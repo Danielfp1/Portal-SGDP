@@ -34,12 +34,12 @@ class CargoComissao(db.Model):
     id:                             Mapped[int] = mapped_column(primary_key=True)
     vinculo_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id')) # Chave estrangeira para a tabela de Vinculos.
     cargo_id:                       Mapped[int] = mapped_column(db.ForeignKey('SGDP_CARGOS.id')) # Chave estrangeira para a tabela de Cargos.
-    unidade_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id')) # Chave estrangeira para a tabela de Unidades.
+    unidade_id:                     Mapped[int] = mapped_column() 
     data_nomeacao:                  Mapped[Optional[date]] = mapped_column() # Data de nomeação do cargo em comissão.
     data_inicio:                    Mapped[Optional[date]] = mapped_column() # Data de início do cargo em comissão.
     data_fim:                       Mapped[Optional[date]] = mapped_column() # Data de fim do cargo em comissão.
-    ocorrencia_inicio_id:           Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_OCORRENCIAS.id')) # Ocorrência de início/nomeação no RHNet.
-    ocorrencia_fim_id:              Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_OCORRENCIAS.id')) # Ocorrência de exoneração no RHNet.
+    ocorrencia_inicio_id_rhnet:     Mapped[Optional[int]] = mapped_column()  # Ocorrência de início/nomeação no RHNet.
+    ocorrencia_fim_id_rhnet:        Mapped[Optional[int]] = mapped_column()  # Ocorrência de exoneração no RHNet.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
 
@@ -49,6 +49,3 @@ class CargoComissao(db.Model):
 
     vinculo:                        Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='cargos_comissoes')
     cargo:                          Mapped["Cargo"] = db.relationship("Cargo", back_populates='cargos_comissoes')
-    unidade:                        Mapped["Unidade"] = db.relationship("Unidade", back_populates='cargos_comissoes')
-    ocorrencia_inicio:              Mapped[Optional["Ocorrencia"]] = db.relationship("Ocorrencia", foreign_keys=[ocorrencia_inicio_id])
-    ocorrencia_fim:                 Mapped[Optional["Ocorrencia"]] = db.relationship("Ocorrencia", foreign_keys=[ocorrencia_fim_id])

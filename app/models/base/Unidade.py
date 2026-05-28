@@ -30,7 +30,6 @@ if TYPE_CHECKING:
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
     from app.models.sistema_de_contratos.inclusao.Contrato import Contrato
     from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
-    from app.models.base.CargoComissao import CargoComissao
 
 # =================================================================================================================================================================
 # Model de Unidade
@@ -68,4 +67,3 @@ class Unidade(db.Model):
     contratos:                  Mapped[List["Contrato"]] = db.relationship("Contrato", back_populates='unidade')
     encaminhamento:             Mapped["EncaminhamentoExcecao"] = db.relationship("EncaminhamentoExcecao", foreign_keys="EncaminhamentoExcecao.unidade_id", back_populates='unidade')
     encaminhamento_responsavel: Mapped["EncaminhamentoExcecao"] = db.relationship("EncaminhamentoExcecao", foreign_keys="EncaminhamentoExcecao.unidade_responsavel_id", back_populates='unidade_responsavel')
-    cargos_comissoes:           Mapped[List["CargoComissao"]] = db.relationship("CargoComissao", back_populates='unidade')
