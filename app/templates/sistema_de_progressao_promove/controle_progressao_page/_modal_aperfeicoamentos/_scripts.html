@@ -1,0 +1,148 @@
+<script>
+    async function abrirModalAperfeicoamentos(id_solicitacao){
+        // Faz a requisição para a API
+        const response = await fetch(`/sistema_de_progressao_promove/editar_aperfeicoamentos?id_solicitacao=${id_solicitacao}`,{
+            method: "GET",
+            headers: {
+                "Content-Type": "application/json"
+            }
+        });
+
+        // Verifica se a requisição foi bem sucedida
+        if(!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        // Pega os dados da resposta
+        const data = await response.json();
+
+        if(data['status'] == "success"){
+            
+            // Preenche os campos
+            document.getElementById("editNome").value = data['dados']['nome']
+            document.getElementById("editCpf").value = data['dados']['cpf']
+            document.getElementById("editVinculo").value = data['dados']['vinculo']
+            document.getElementById("editCargo").value = data['dados']['cargo']
+            document.getElementById("editLotacao").value = data['dados']['lotacao']
+            
+            const tbody = document.querySelector("#tabelaAperfeicoamentos tbody")
+            tbody.innerHTML=""
+
+            const tiposAperfeicoamentos = [
+                "Presencial",
+                "Educação à distância - EAD",
+                "Híbrido"
+            ]
+
+            const tipos = [
+                "Alinhamento",
+                "Conferência",
+                "Congresso",
+                "Curso",
+                "Encontro",
+                "Exposição",
+                "Fórum",
+                "Mediação",
+                "Oficina",
+                "Palestra",
+                "Roda de Conversa",
+                "Seminário",
+                "Simpósio",
+                "Treinamento",
+                "Viagem de estudo ou workshop"
+            ]
+
+            tbody.innerHTML = data["dados"]["aperfeicoamentos"].map((aperfeicoamento, index) => {
+                
+                // Cria as options do alinhamento 
+                const optionsAlinhamento = tipos.map(alinhamento => `
+                    <option
+                        value="${alinhamento}"
+                        ${aperfeicoamento.alinhamento === alinhamento ? "selected" : ""}
+                    >
+                        ${alinhamento}
+                    </option>
+                `).join("")
+
+                // Cria as options dos aperfeicoamentos
+                const optionsModalidade = tiposAperfeicoamentos.map(tipo => `
+                    <option
+                        value="${tipo}"
+                        ${aperfeicoamento.tipo === tipo ? "selected" : ""}
+                    >
+                        ${tipo}
+                    </option>
+                `).join("")
+                
+                return`
+                    <tr>
+                        <td>
+                            <select
+                                class="form-select"
+                                name="tipo_${index}"
+                            >
+                                ${optionsAlinhamento}
+                            </select>
+                        </td>
+
+                        <td>
+                            <select
+                                class="form-select"
+                                name="modalidade_${index}"
+                            >
+                                ${optionsModalidade}
+                            </select>
+                        </td>
+
+                        <td>
+                            <input
+                                type="text"
+                                class="form-control"
+                                value="${aperfeicoamento.acao_educacional || ""}"
+                            >
+                        </td>
+
+                        <td>
+                            <input
+                                type="text"
+                                class="form-control"
+                                value="${aperfeicoamento.instituicao || ""}"
+                            >
+                        </td>
+
+                        <td>
+                            <input
+                                type="text"
+                                class="form-control"
+                                value="${aperfeicoamento.carga_horaria || ""}"
+                            >
+                        </td>
+
+                        <td>
+                            <input
+                                type="date"
+                                class="form-control"
+                                value="${aperfeicoamento.data_conclusao || ""}"
+                            >
+                        </td>
+
+                        <td>
+                            <input
+                                type="file"
+                                class="form-control"
+                                name="anexo_${index}"
+                                accept=".pdf,.jpg,.jpeg,.png"
+                            >
+                        </td>
+
+                    </tr>
+                `
+            })
+            .join("")
+        
+        }else{
+            modalAviso("error", "Erro ao editar processo", data['message']);
+            location.reload();
+        }
+    }
+</script>
