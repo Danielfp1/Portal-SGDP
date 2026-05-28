@@ -11,12 +11,6 @@
     },
 
     {
-        "label": "Relatório Cessoes - excel",
-        "nivel_acesso": 1,
-        "url": url_for('sistema_de_ressarcimentos.relatorio_cessoes_excel_page', **request.args),
-    },
-
-    {
         "label": "Consultar Cessão",
         "nivel_acesso": 1,
         "url": url_for('sistema_de_ressarcimentos.consultar_cessoes_page', **request.args),
@@ -26,6 +20,12 @@
         "label": "Calcular Ressarcimento",
         "nivel_acesso": 1,
         "url": url_for('sistema_de_ressarcimentos.calcular_ressarcimentos_page', **request.args),
+    },
+
+    {
+        "label": "Relatórios",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_ressarcimentos.menu_relatorio', **request.args),
     },
 
     
@@ -49,3 +49,10 @@
     </div>
 
 {% endblock %}
+
+
+    <!-- {
+        "label": "Relatório Cessoes - excel",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_ressarcimentos.relatorio_cessoes_excel_page', **request.args),
+    }, -->
