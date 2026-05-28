@@ -62,4 +62,22 @@ def buscar_unidades():
     
     except Exception as e:
         logging.error(f'Erro ao buscar unidades: {str(e)}\n{traceback.format_exc()}')
-        return {'status': 'error', 'messagem': 'Erro ao buscar unidades.'}
+        return {'status': 'error', 'message': 'Erro ao buscar unidades.'}
+    
+def cadastrar_encaminhamento_excecao(unidade_id, unidade_responsavel_id):
+    """
+    Cadastra um novo encaminhamento.
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/cadastrar_encaminhamento_excecao',
+            json={'unidade_id': unidade_id, 'unidade_responsavel_id': unidade_responsavel_id},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao cadastrar encaminhamento: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao buscar unidades.'}

@@ -18,7 +18,8 @@ from app.utils.log_utils import registrar_log
 from app.utils.acessos_utils import get_nivel_acesso_usuario
 from app.services.sistema_de_atestados.sistema_de_atestados import (
     buscar_encaminhamento_excecao,
-    buscar_unidades
+    buscar_unidades,
+    cadastrar_encaminhamento_excecao
 )
 
 ################################################################################################################################################################################################
@@ -33,7 +34,7 @@ sistema_de_atestados_blueprint = Blueprint('sistema_de_atestados', __name__)
 
 @sistema_de_atestados_blueprint.route("/")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
 def home_page():
     """
     Rota para a página inicial do sistema de atestados.
@@ -59,7 +60,7 @@ def home_page():
 
 @sistema_de_atestados_blueprint.route('/encaminhamento_excecao', methods=['GET', 'POST'])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Desenvolvedor", verifica_pasta_z=False)
 def encaminhamento_excecao_page():
     """
     Rota para acessar a página de consulta de unidades com encaminhamento especial.
@@ -110,7 +111,7 @@ def encaminhamento_excecao_page():
 
 @sistema_de_atestados_blueprint.route('/criar_encaminhamento_excecao', methods=['GET', 'POST'])
 @login_requerido()
-@acesso_requerido(sistema='Sistema de Atestados', descricao_nivel_minimo='Desenvolvedor')
+@acesso_requerido(sistema='Sistema de Atestados', descricao_nivel_minimo='Desenvolvedor', verifica_pasta_z=False)
 def criar_encaminhamento_excecao_page():
     """
     Rota para a página de cadatro de um novo encaminhamento exceção.
@@ -138,6 +139,14 @@ def criar_encaminhamento_excecao_page():
                 unidades_responsavel = unidades,
                 voltar_href=url_for('sistema_de_atestados.encaminhamento_excecao_page')
             )
+        
+        if request.method == 'POST':
+            unidade_id = request.form.get('unidade_id')
+            unidade_responsavel_id = request.form.get('unidade_responsavel_id')
+
+            cadastrar_encaminhamento_excecao(unidade_id, unidade_responsavel_id)
+
+            return redirect(url_for(f'sistema_de_atestados.encaminhamento_excecao_page', **request.args))
         
     except Exception as e:
         flash('Erro na rota principal.', 'error')
