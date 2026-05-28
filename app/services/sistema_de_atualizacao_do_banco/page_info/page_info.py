@@ -47,6 +47,7 @@ PATH_CURSOS = rf"{RELATIVE_PATH}\rhnet_cursos.xlsx"
 PATH_PROCESSOS_SEI = rf"{RELATIVE_PATH}\sei_processos_abertos.xlsx"
 PATH_ESTRUTURAS_SALARIAIS = rf"{RELATIVE_PATH}\rhnet_estruturas_salariais.xlsx"
 PATH_SALARIO_MINIMO = rf"{RELATIVE_PATH}\rhnet_salario_minimo.xlsx"
+PATH_CARGOS_COMISSAO = rf"{RELATIVE_PATH}\rhnet_cargos_comissao.xlsx"
 
 
 WEBSCRAPING_INFO = [
