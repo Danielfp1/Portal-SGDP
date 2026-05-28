@@ -62,7 +62,7 @@ def incluir_anexos(driver, arquivos):
 
         raise Exception("Não foi possivel inserir o/os anexos do candidato.")
 
-def procurar_arquivo(texto_buscado, diretorio):
+def procurar_arquivo(texto_buscado: str, diretorio):
     """
     Procura o arquivo que contém o texto passado dentro de um diretório
     """
@@ -89,7 +89,7 @@ if __name__ == "__main__":
     with app.app_context():
 
         # Pega o resultado da automação e inicia um df
-        arquivo_resultado = rf"Z:\SUPGDP\SISTEMA_SGDP\GRAD\ANEXOS\LISTA4_TURMA1\automacao.xlsx"
+        arquivo_resultado = rf"Z:\SUPGDP\SISTEMA_SGDP\GRAD\ANEXOS\Segundo envio\automacao.xlsx"
         df_resultado = pd.read_excel(arquivo_resultado)
         
         # Filtra pelos registros que ainda precisam ser automatizados
@@ -98,11 +98,12 @@ if __name__ == "__main__":
         # df_erro = df_resultado[df_resultado['anexo'].str.contains('O termo de efetivo exercicio e posse não foi encontrado no diretório.', case=False, na=False)]
 
         # Define o caminho do arquivo que será percorrido e inicia um df
-        arquivo = r"C:\Users\06343161171\Desktop\CONTROLE_CADASTRO_POSSE.xlsx"
-        df_servidores = pd.read_excel(arquivo)
+        arquivo = r"Z:\SUPGDP\SISTEMA_SGDP\GRAD\ANEXOS\Segundo envio\CONTROLE_CADASTRO_POSSE.xlsx"
+        df_servidores = pd.read_excel(arquivo, "SEGUNDA REMESSA")
 
         # FLitra o DF pelos servidores que já estão pronto para ser cadastrados
-        df_servidores = df_servidores[(df_servidores['PRONTO'] == 'Sim') & (df_servidores['STATUS ANEXO'] == 'Candidato não encontrado no municipio e disciplina informado')]
+        # df_servidores = df_servidores[(df_servidores['PRONTO'] == 'Sim') & (df_servidores['STATUS ANEXO'] == 'Candidato não encontrado no municipio e disciplina informado')]
+        df_servidores = df_servidores[(df_servidores['PRONTO'] == 'Sim')]
 
         # Mantém todos o servidores que ainda não foram cadastrados
         df_a_anexar = df_servidores[~df_servidores['CPF'].isin(df_sucesso['cpf'])]
@@ -154,14 +155,16 @@ if __name__ == "__main__":
                 # Verifica se já foi feito o cadastro do dossie
                 if not cadastro == 'lancei manualmente e coloquei dossie':
                     # Diretório onde os arquivos estão guardados
-                    diretorio = Path(rf"Z:\SUPGDP\SISTEMA_SGDP\GRAD\ANEXOS\LISTA4_TURMA1")
+                    diretorio = Path(rf"Z:\SUPGDP\SISTEMA_SGDP\GRAD\ANEXOS\Segundo envio")
 
                     arquivo = procurar_arquivo(cpf_sem_ponto, diretorio)
 
                     if not arquivo: # Salva a resposta 
-                        df_resultado.loc[df_resultado['cpf'] == row['CPF'], 'anexo'] = "O dossie não foi encontrado no diretório."
-                        df_resultado.to_excel(arquivo_resultado, index=False)
-                        continue
+                        arquivo = procurar_arquivo(cpf_com_ponto, diretorio)
+                        if not arquivo:
+                            df_resultado.loc[df_resultado['cpf'] == row['CPF'], 'anexo'] = "O dossie não foi encontrado no diretório."
+                            df_resultado.to_excel(arquivo_resultado, index=False)
+                            continue
 
                     # Verifica se o anexo está corrompido
                     if pdf_esta_corrompido(arquivo):
@@ -172,7 +175,7 @@ if __name__ == "__main__":
                     
                     arquivos.append(arquivo)
 
-                diretorio = Path(rf"Z:\SUPGDP\SISTEMA_SGDP\DOCUMENTOS_CONCURSO_2022\Lista 4\TURMA 1")
+                diretorio = Path(rf"Z:\SUPGDP\SISTEMA_SGDP\DOCUMENTOS_CONCURSO_2022\Lista 4\{row['TURMA']}")
                 
                 arquivo = procurar_arquivo(cpf_com_ponto, diretorio)
 
@@ -185,7 +188,8 @@ if __name__ == "__main__":
 
                 try:
                     # Busca o cargo e municipio do candidato
-                    cargo = str(row['Cargo Grad']).replace('PROFESSOR DE ', "")
+                    cargo = str(row['Cargo Grad'])
+                    # cargo = str(row['Cargo Grad']).replace('PROFESSOR DE ', "")
 
                     # Busca o municipio do candidato
                     municipio = str(row['Cidade Grad'])
@@ -194,7 +198,8 @@ if __name__ == "__main__":
                     buscar_municipio_disciplina(driver, municipio, cargo)
 
                     # Busca o candidato pelo nome
-                    buscar_candidato(driver, cpf_sem_ponto)
+                    # buscar_candidato(driver, cpf_sem_ponto)
+                    buscar_candidato(driver, nome)
 
                     # Inclui os anexos
                     incluir_anexos(driver, arquivos)

@@ -1,0 +1,40 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Barra de pesquisa #}
+    <form style="width: 70%; align-self: center;" class="input-group my-3" action="{{ url_for('sistema_de_atestados.encaminhamento_excecao_page') }}" method="GET">
+        <input type="text" class="form-control" placeholder="Procurar por ID ou Nome da unidade" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+
+    {# Tabela de encaminhamentos #}
+    <div class="table-responsive my-3">
+        <style>.container {max-width: 90%;}</style>
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th class="text-center">ID Unidade</th>
+                    <th class="text-center">Unidade</th>
+                    <th class="text-center">ID Responsável</th>
+                    <th class="text-center">Unidade Responsável</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for linha in linhas_encaminhamentos %}
+                <tr>
+                    <td style="width: 10%;" class="align-middle text-center py-0">{{ linha['unidade_id'] }}</td>
+                    <td style="width: 40%; padding-left: 130px;" class="align-middle text-left py-0 ">{{ linha['unidade_nome'] }}</td>
+                    <td style="width: 15%;" class="align-middle text-center py-0 ">{{ linha['unidade_responsavel_id'] }}</td>
+                    <td style="width: 35%; padding-left: 130px;" class="align-middle text-left py-0 ">{{ linha['unidade_responsavel_nome'] }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center">Nenhum dado encontrado.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>    
+
+{% endblock %}
