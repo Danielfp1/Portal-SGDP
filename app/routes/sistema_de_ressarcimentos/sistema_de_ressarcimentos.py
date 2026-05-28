@@ -48,7 +48,12 @@ from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_c
     gerar_pdf_service,
     nomes_disponiveis_service,
     relatorio_cessoes_service,
-    atualizar_dados_pagamento_service
+    atualizar_dados_pagamento_service,
+    relatorio_ressarcimentos_service,
+    gerar_pdf_relatorio_ressarcimentos_service,
+    relatorio_requisitados_service,
+    gerar_pdf_relatorio_requisitados_service
+    
     
 )
 
@@ -247,9 +252,12 @@ def consultar_cessoes_visualizar_page(id_cessao):
         HTML: Página de visualização.
     """
     
-    cessao = consultar_cessao_ById_service(id_cessao) if id_cessao else None
+    cessao = (consultar_cessao_ById_service(id_cessao)
+        if id_cessao
+        else None
+    )
 
-    return render_template("sistema_de_ressarcimentos/consultar_cessao/visualizar_cessao/visualizar_cessao.html")
+    return render_template("sistema_de_ressarcimentos/cadastro_cessao/cadastrar_cessao.html", cessao=cessao, visualizar=True)
 
 @sistema_de_ressarcimentos_blueprint.route("/buscar_dados_cessao/<string:id>")
 @login_requerido()
@@ -603,7 +611,7 @@ def relatorio_cessoes_excel_page():
         return jsonify({"erro": resultado["erro"]}), 500
 
     return render_template(
-        "sistema_de_ressarcimentos/relatorio_cessoes/relatorio_cessoes.html",
+        "sistema_de_ressarcimentos/relatorios/relatorio_cessoes/relatorio_cessoes.html",
         grupos=resultado["grupos"],
         retornos=resultado["retornos"]
     )
@@ -652,3 +660,76 @@ def preview_relatorio():
 #         grupos=grupos_orgao,
 #         retornos=grupos_retorno
 #     )
+
+@sistema_de_ressarcimentos_blueprint.route("/menu_relatorio", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def menu_relatorio():
+    
+    return render_template("/sistema_de_ressarcimentos/relatorios/menu_relatorio.html")
+
+
+
+@sistema_de_ressarcimentos_blueprint.route("/relatorio_ressarcimentos",methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def relatorio_ressarcimentos_page():
+    
+    try:
+        
+        # busca dados da API
+        servidores = relatorio_ressarcimentos_service()
+
+        # gera PDF
+        resultado = gerar_pdf_relatorio_ressarcimentos_service(servidores)
+
+        if not resultado["sucesso"]:
+            return resultado["erro"], 500
+
+        response = make_response(resultado["pdf"])
+
+        response.headers["Content-Type"] = "application/pdf"
+
+        response.headers["Content-Disposition"] = ('inline; filename=Relatorio_de_Ressarcimentos.pdf') # modo como o relatorio será salvo
+
+        return response
+
+    except Exception as e:
+
+        logging.exception(
+            "Erro na rota relatorio_ressarcimentos"
+        )
+
+        return str(e), 500
+
+
+
+
+
+
+
+@sistema_de_ressarcimentos_blueprint.route("/relatorio_requisitados", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def relatorio_requisitados_page():
+
+    try:
+
+        servidores = relatorio_requisitados_service()
+
+        resultado = gerar_pdf_relatorio_requisitados_service(servidores)
+
+        if not resultado["sucesso"]:
+            return resultado["erro"], 500
+
+        response = make_response(resultado["pdf"])
+        response.headers["Content-Type"] = "application/pdf"
+        response.headers["Content-Disposition"] = (
+            "inline; filename=relatorio_requisitados.pdf"
+        )
+
+        return response
+
+    except Exception as e:
+        logging.exception("Erro na rota relatorio_requisitados")
+        return str(e), 500
