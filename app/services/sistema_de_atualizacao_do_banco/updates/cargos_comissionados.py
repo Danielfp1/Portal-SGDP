@@ -1,49 +1,35 @@
-"""
-Upsert em SGDP_CARGOS_COMISSOES a partir de rhnet_cargos_comissao.xlsx.
-
-Entrada gerada por webscraping/buscar_cargos_comissionados.py (mesmas colunas que COLUNAS_EXCEL).
-Chave de upsert: ocorrencia_inicio_id_rhnet (quando preenchida e válida no SGDP).
-"""
-
 # =================================================================================================================================================================
 # Imports
 # =================================================================================================================================================================
 
-# Imports padrões
 import logging
 import os
 import sys
 from datetime import datetime
 
-# Imports de terceiros
 import pandas as pd
+from sqlalchemy import Table, MetaData, select, update, insert
 
 try:
     from app.config.db import db
     from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_CARGOS_COMISSAO
-    from app.models.base.CargoComissao import CargoComissao
-    from app.models.base.Vinculo import Vinculo
-    from app.models.base.Cargo import Cargo
-    from app.models.base.Ocorrencia import Ocorrencia
     from app.utils.db_utils import set_ultima_atualizacao
 except ModuleNotFoundError:
     # Permite execução direta do arquivo (python path/arquivo.py)
     sys.path.append(os.path.join(os.path.dirname(__file__), "../../../.."))
     from app.config.db import db
     from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_CARGOS_COMISSAO
-    from app.models.base.CargoComissao import CargoComissao
-    from app.models.base.Vinculo import Vinculo
-    from app.models.base.Cargo import Cargo
-    from app.models.base.Ocorrencia import Ocorrencia
     from app.utils.db_utils import set_ultima_atualizacao
 
 
-# Deve coincidir com buscar_cargos_comissionados.COLUNAS_CARGOS_COMISSAO
+# =================================================================================================================================================================
+# Funções auxiliares
+# =================================================================================================================================================================
+
 COLUNAS_EXCEL = [
     "vinculo_id",
     "cargo_id",
     "unidade_id",
-    "vinculo_efetivo",
     "data_nomeacao",
     "data_inicio",
     "data_fim",
@@ -62,13 +48,8 @@ COLUNAS_INT = [
 COLUNAS_DATA = ["data_nomeacao", "data_inicio", "data_fim"]
 
 
-# =================================================================================================================================================================
-# Funções auxiliares
-# =================================================================================================================================================================
-
-
 def _normalizar_df(df: pd.DataFrame) -> pd.DataFrame:
-    """Valida colunas, tipos e remove duplicatas pela chave natural do período."""
+    # Garante colunas esperadas
     faltantes = [c for c in COLUNAS_EXCEL if c not in df.columns]
     if faltantes:
         raise ValueError(f"Excel sem colunas obrigatórias: {faltantes}")
@@ -85,8 +66,6 @@ def _normalizar_df(df: pd.DataFrame) -> pd.DataFrame:
     # Datas (date)
     for col in COLUNAS_DATA:
         df[col] = pd.to_datetime(df[col], errors="coerce").dt.date
-
-    df["vinculo_efetivo"] = df["vinculo_efetivo"].astype("boolean")
 
     # Deduplicação defensiva (chave natural do período)
     df = df.sort_values(
@@ -113,93 +92,47 @@ def _to_date_or_none(valor):
     return valor
 
 
-def _adicionar_novo_registro(
-    vinculo_id: int,
-    cargo_id: int,
-    unidade_id: int | None,
-    vinculo_efetivo: bool | None,
-    data_nomeacao,
-    data_inicio,
-    data_fim,
-    ocorrencia_inicio_id_rhnet: int | None,
-    ocorrencia_fim_id_rhnet: int | None,
-) -> CargoComissao:
-    agora = datetime.now()
-    return CargoComissao(
-        vinculo_id=vinculo_id,
-        cargo_id=cargo_id,
-        unidade_id=unidade_id,
-        vinculo_efetivo=vinculo_efetivo,
-        data_nomeacao=data_nomeacao,
-        data_inicio=data_inicio,
-        data_fim=data_fim,
-        ocorrencia_inicio_id_rhnet=ocorrencia_inicio_id_rhnet,
-        ocorrencia_fim_id_rhnet=ocorrencia_fim_id_rhnet,
-        criado_em=agora,
-        atualizado_em=agora,
-    )
-
-
-def _atualizar_registro(
-    registro: CargoComissao,
-    vinculo_id: int,
-    cargo_id: int,
-    unidade_id: int | None,
-    vinculo_efetivo: bool | None,
-    data_nomeacao,
-    data_inicio,
-    data_fim,
-    ocorrencia_inicio_id_rhnet: int | None,
-    ocorrencia_fim_id_rhnet: int | None,
-) -> None:
-    registro.vinculo_id = vinculo_id
-    registro.cargo_id = cargo_id
-    registro.unidade_id = unidade_id
-    registro.vinculo_efetivo = vinculo_efetivo
-    registro.data_nomeacao = data_nomeacao
-    registro.data_inicio = data_inicio
-    registro.data_fim = data_fim
-    registro.ocorrencia_inicio_id_rhnet = ocorrencia_inicio_id_rhnet
-    registro.ocorrencia_fim_id_rhnet = ocorrencia_fim_id_rhnet
-    registro.atualizado_em = datetime.now()
-
-
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
 
 def atualizar_cargos_comissionados():
     """
-    Lê PATH_CARGOS_COMISSAO e faz upsert em SGDP_CARGOS_COMISSOES.
-    Linhas com vinculo_id/cargo_id inexistentes são ignoradas; IDs de ocorrência
-    inválidos no SGDP viram NULL antes do insert/update.
+    Lê PATH_CARGOS_COMISSAO (Excel) e faz upsert em SGDP_CARGOS_COMISSOES.
+    Chave principal de upsert: ocorrencia_inicio_id_rhnet (quando não nula).
     """
 
     logging.info("Carregando Excel de cargos comissionados: %s", PATH_CARGOS_COMISSAO)
     df = pd.read_excel(PATH_CARGOS_COMISSAO)
     df = _normalizar_df(df)
 
-    vinculos_validos = {vinculo_id for (vinculo_id,) in Vinculo.query.with_entities(Vinculo.id).all()}
-    cargos_validos = {cargo_id for (cargo_id,) in Cargo.query.with_entities(Cargo.id).all()}
-    ocorrencias_validas = {ocorrencia_id for (ocorrencia_id,) in Ocorrencia.query.with_entities(Ocorrencia.id).all()}
+    metadata = MetaData()
+    tabela = Table("SGDP_CARGOS_COMISSOES", metadata, autoload_with=db.engine)
+    tabela_vinculos = Table("SGDP_VINCULOS", metadata, autoload_with=db.engine)
+    tabela_cargos = Table("SGDP_CARGOS", metadata, autoload_with=db.engine)
+    tabela_ocorrencias = Table("SGDP_OCORRENCIAS", metadata, autoload_with=db.engine)
 
+    vinculos_validos = {int(v[0]) for v in db.session.execute(select(tabela_vinculos.c.id))}
+    cargos_validos = {int(v[0]) for v in db.session.execute(select(tabela_cargos.c.id))}
+    ocorrencias_validas = {int(v[0]) for v in db.session.execute(select(tabela_ocorrencias.c.id))}
+
+    # Busca registros existentes por ocorrencia_inicio_id_rhnet
     ocorrencias_inicio = [
         int(v) for v in df["ocorrencia_inicio_id_rhnet"].dropna().tolist()
     ]
 
     existentes = {}
     if ocorrencias_inicio:
-        existentes = {
-            c.ocorrencia_inicio_id_rhnet: c
-            for c in CargoComissao.query.filter(
-                CargoComissao.ocorrencia_inicio_id_rhnet.in_(ocorrencias_inicio)
-            ).all()
-        }
+        stmt = select(
+            tabela.c.id,
+            tabela.c.ocorrencia_inicio_id_rhnet,
+        ).where(tabela.c.ocorrencia_inicio_id_rhnet.in_(ocorrencias_inicio))
+        for row in db.session.execute(stmt):
+            existentes[int(row.ocorrencia_inicio_id_rhnet)] = int(row.id)
 
     inseridos = 0
     atualizados = 0
     ignorados_fk = 0
-    novos_registros = []
 
     try:
         for row in df.itertuples(index=False):
@@ -209,6 +142,7 @@ def atualizar_cargos_comissionados():
             ocorrencia_inicio_id_rhnet = _to_int_or_none(row.ocorrencia_inicio_id_rhnet)
             ocorrencia_fim_id_rhnet = _to_int_or_none(row.ocorrencia_fim_id_rhnet)
 
+            # FKs obrigatórias
             if (
                 vinculo_id not in vinculos_validos
                 or cargo_id not in cargos_validos
@@ -220,6 +154,7 @@ def atualizar_cargos_comissionados():
                 )
                 continue
 
+            # FKs opcionais de ocorrência
             if ocorrencia_inicio_id_rhnet is not None and ocorrencia_inicio_id_rhnet not in ocorrencias_validas:
                 logging.warning("ocorrencia_inicio_id_rhnet inválida (%s) -> ajustado para NULL", ocorrencia_inicio_id_rhnet)
                 ocorrencia_inicio_id_rhnet = None
@@ -227,42 +162,31 @@ def atualizar_cargos_comissionados():
                 logging.warning("ocorrencia_fim_id_rhnet inválida (%s) -> ajustado para NULL", ocorrencia_fim_id_rhnet)
                 ocorrencia_fim_id_rhnet = None
 
-            vinculo_efetivo = None if pd.isna(row.vinculo_efetivo) else bool(row.vinculo_efetivo)
-            data_nomeacao = _to_date_or_none(row.data_nomeacao)
-            data_inicio = _to_date_or_none(row.data_inicio)
-            data_fim = _to_date_or_none(row.data_fim)
+            payload = {
+                "vinculo_id": vinculo_id,
+                "cargo_id": cargo_id,
+                "unidade_id": unidade_id,
+                "data_nomeacao": _to_date_or_none(row.data_nomeacao),
+                "data_inicio": _to_date_or_none(row.data_inicio),
+                "data_fim": _to_date_or_none(row.data_fim),
+                "ocorrencia_inicio_id_rhnet": ocorrencia_inicio_id_rhnet,
+                "ocorrencia_fim_id_rhnet": ocorrencia_fim_id_rhnet,
+                "atualizado_em": datetime.now(),
+            }
 
-            if ocorrencia_inicio_id_rhnet is not None and ocorrencia_inicio_id_rhnet in existentes:
-                _atualizar_registro(
-                    existentes[ocorrencia_inicio_id_rhnet],
-                    vinculo_id,
-                    cargo_id,
-                    unidade_id,
-                    vinculo_efetivo,
-                    data_nomeacao,
-                    data_inicio,
-                    data_fim,
-                    ocorrencia_inicio_id_rhnet,
-                    ocorrencia_fim_id_rhnet,
+            # Upsert por ocorrencia_inicio_id_rhnet
+            if payload["ocorrencia_inicio_id_rhnet"] is not None and payload["ocorrencia_inicio_id_rhnet"] in existentes:
+                db.session.execute(
+                    update(tabela)
+                    .where(tabela.c.id == existentes[payload["ocorrencia_inicio_id_rhnet"]])
+                    .values(**payload)
                 )
                 atualizados += 1
             else:
-                novos_registros.append(
-                    _adicionar_novo_registro(
-                        vinculo_id,
-                        cargo_id,
-                        unidade_id,
-                        vinculo_efetivo,
-                        data_nomeacao,
-                        data_inicio,
-                        data_fim,
-                        ocorrencia_inicio_id_rhnet,
-                        ocorrencia_fim_id_rhnet,
-                    )
-                )
+                payload["criado_em"] = datetime.now()
+                db.session.execute(insert(tabela).values(**payload))
                 inseridos += 1
 
-        db.session.add_all(novos_registros)
         db.session.commit()
         set_ultima_atualizacao("SGDP_CARGOS_COMISSOES")
 

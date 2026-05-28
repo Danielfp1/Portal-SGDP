@@ -1,15 +1,3 @@
-"""
-Extrai períodos de cargo em comissão do RHNet e grava rhnet_cargos_comissao.xlsx.
-
-Fluxo:
-  1. Banco SGDP — ocorrências de investidura/exoneração (tipos LIKE abaixo)
-  2. Selenium — detalhe de cada ocorrência na Consulta Ocorrências do RHNet
-  3. Pandas — monta períodos (investidura + exoneração pareada) → Excel
-  4. updates/cargos_comissionados.py — upsert em SGDP_CARGOS_COMISSOES
-
-Contrato de saída: COLUNAS_CARGOS_COMISSAO (espelhado em cargos_comissionados.COLUNAS_EXCEL).
-"""
-
 # # =================================================================================================================================================================
 # # Imports
 # # =================================================================================================================================================================
@@ -17,18 +5,24 @@ Contrato de saída: COLUNAS_CARGOS_COMISSAO (espelhado em cargos_comissionados.C
 # Imports padrões
 import logging
 import os
+import re
 import sys
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 # Imports de terceiros
+import os
+import time
 import pandas as pd
+from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import NoSuchElementException
+from selenium.common.exceptions import NoSuchElementException, UnexpectedAlertPresentException
+from sqlalchemy import or_, func, and_
+from sqlalchemy.orm import aliased
 
-sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..'))
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera o path para importar módulos locais
 
 
 # Imports locais
@@ -37,49 +31,68 @@ from app.config.config import create_context
 from app.utils.selenium_utils import iniciar_chrome, switch_to_window
 from app.utils.expresso_utils import realizar_login_with_credentials
 from app.utils.rhnet_utils import acessar_rhnet, switch_to_frame, click_on_invisible_element, send_keys, click
+from selenium.webdriver.support.ui import WebDriverWait, Select
+
 from app.models.base.Ocorrencia import Ocorrencia
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Servidor import Servidor
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_CARGOS_COMISSAO
 
-# ---------------------------------------------------------------------------
-# Configuração e filtros
-# ---------------------------------------------------------------------------
-
 VINCULO_ID_TESTE = 26236
 TAMANHO_LOTE_GRUPOS = 800
-TIPO_INVESTIDURA = "Investidura em Cargo Público de Provimento em Comissão%"
+    
+TIPO_INVESTIDURA = "Investidura em Cargo Público de Provimento em Comissão com Vínculo Efetivo no Estado de Goiás - Estatutário%"
 TIPO_EXONERACAO = "Exoneração de Ofício%"
-SUBSTRING_VINCULO_EFETIVO = "Vínculo Efetivo"
-
 
 ORGAO_SEDUC = "309"
 
-# Campos HTML (name=) lidos no popup de detalhe — só os usados no Excel/pareamento
 CAMPOS_INVESTIDURA = [
-    "orrhCodg",  # filtro SEDUC
-    "txtSucessor",  # → cargo_id
-    "txtCodigoUnAdmExerc",  # → unidade_id
+    "idOcorrencia",
+    "txtCodigoTipoOcorrencia",
+    "txtDescricaoTipoOcorrencia",
+    "orrhCodg",
+    "txtDescricaoOrgao",
+    "txtCodigoUnAdmExerc",
+    "txtDescricaoUnAdmExerc",
+    "txtSucessor",
+    "txtSucessoDescricao",
+    "historico",
     "dataExercicioDia",
     "dataExercicioMes",
-    "dataExercicioAno",  # → data_inicio_detalhe
+    "dataExercicioAno",
     "dataNomeacaoDia",
     "dataNomeacaoMes",
-    "dataNomeacaoAno",  # → data_nomeacao_detalhe
+    "dataNomeacaoAno",
+    "dataPosseDia",
+    "dataPosseMes",
+    "dataPosseAno",
 ]
 
-# Exoneração: datas como fallback; cargo_id vem do select "vinculo" (ver cargo_id_da_exoneracao)
 CAMPOS_EXONERACAO = [
+    "txtCodigoTipoOcorrencia",
+    "txtDescricaoTipoOcorrencia",
+    "CPF",
+    "nome",
+    "historico",
     "dataInicioDia",
     "dataInicioMes",
     "dataInicioAno",
+    "codigoDiplomaLegal",
+    "txtDescDiplomaLegal",
+    "numDL",
+    "numrDiarioOficial",
+    "dataDLDia",
+    "dataDLMes",
+    "dataDLAno",
+    "dataPublicacaoDia",
+    "dataPublicacaoMes",
+    "dataPublicacaoAno",
 ]
 
 COLUNAS_CARGOS_COMISSAO = [
     "vinculo_id",
     "cargo_id",
     "unidade_id",
-    "vinculo_efetivo",
     "data_nomeacao",
     "data_inicio",
     "data_fim",
@@ -90,18 +103,6 @@ COLUNAS_CARGOS_COMISSAO = [
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
 
-# ---------------------------------------------------------------------------
-# Navegação RHNet (Consulta Ocorrências)
-# ---------------------------------------------------------------------------
-
-
-def eh_efetivo(tipo_de_ocorrencia: str | None) -> bool:
-    """True quando a investidura está vinculada a vínculo efetivo (texto do tipo no SGDP)."""
-    if not tipo_de_ocorrencia:
-        return False
-    return SUBSTRING_VINCULO_EFETIVO in tipo_de_ocorrencia
-
-
 def abrir_consulta_ocorrencias(driver) -> None:
     driver.switch_to.default_content()
     switch_to_frame(driver, (By.NAME, "principal"))
@@ -109,7 +110,6 @@ def abrir_consulta_ocorrencias(driver) -> None:
 
 
 def preencher_cpf(driver, cpf: str) -> None:
-    """Abre Consulta Ocorrências e preenche CPF (fallback JS se o campo estiver readonly)."""
     abrir_consulta_ocorrencias(driver)
     try:
         send_keys(driver, (By.NAME, "CPF"), cpf)
@@ -129,7 +129,6 @@ def preencher_cpf(driver, cpf: str) -> None:
 
 
 def selecionar_vinculo_e_consultar(driver, cpf: str, vinculo: str) -> None:
-    """Seleciona codVinculo (valor = Vinculo.vinculo no SGDP) e clica Consultar."""
     select_element = WebDriverWait(driver, 30).until(
         EC.presence_of_element_located((By.NAME, "codVinculo"))
     )
@@ -160,13 +159,7 @@ def selecionar_vinculo_e_consultar(driver, cpf: str, vinculo: str) -> None:
     click(driver, (By.NAME, "Consultar"))
 
 
-# ---------------------------------------------------------------------------
-# Transformação: resultados brutos → períodos (investidura + exoneração)
-# ---------------------------------------------------------------------------
-
-
 def parse_data_br(valor):
-    """Converte date, datetime ou string dd/mm/yyyy para date; inválido → None."""
     if valor is None or (isinstance(valor, float) and pd.isna(valor)):
         return None
     if isinstance(valor, date) and not isinstance(valor, datetime):
@@ -210,10 +203,6 @@ def data_referencia_exoneracao(row: dict):
 
 
 def montar_dataframe_investiduras(resultados_brutos: list[dict]) -> pd.DataFrame:
-    """
-    Uma linha por investidura com status=ok.
-    Coluna auxiliar is_ultima_inv_vinculo: última investidura do vínculo (período pode ficar aberto).
-    """
     linhas = []
     for row in resultados_brutos:
         if row.get("categoria") != "investidura" or row.get("status") != "ok":
@@ -223,7 +212,6 @@ def montar_dataframe_investiduras(resultados_brutos: list[dict]) -> pd.DataFrame
             "vinculo_id": row["vinculo_id"],
             "cargo_id": parse_int_safe(detalhes.get("txtSucessor")),
             "unidade_id": parse_int_safe(detalhes.get("txtCodigoUnAdmExerc")),
-            "vinculo_efetivo": eh_efetivo(row.get("tipo_de_ocorrencia")),
             "data_nomeacao": parse_data_br(detalhes.get("data_nomeacao_detalhe")),
             "data_inicio": (
                 parse_data_br(detalhes.get("data_inicio_detalhe"))
@@ -235,13 +223,12 @@ def montar_dataframe_investiduras(resultados_brutos: list[dict]) -> pd.DataFrame
     if not linhas:
         return pd.DataFrame(
             columns=[
-                "vinculo_id", "cargo_id", "unidade_id", "vinculo_efetivo", "data_nomeacao",
+                "vinculo_id", "cargo_id", "unidade_id", "data_nomeacao",
                 "data_inicio", "ocorrencia_inicio_id_rhnet", "is_ultima_inv_vinculo",
             ]
         )
 
     df = pd.DataFrame(linhas)
-    df["vinculo_efetivo"] = df["vinculo_efetivo"].astype("boolean")
     df = df.sort_values(
         ["vinculo_id", "cargo_id", "data_inicio", "ocorrencia_inicio_id_rhnet"],
         na_position="last",
@@ -269,7 +256,6 @@ def montar_dataframe_investiduras(resultados_brutos: list[dict]) -> pd.DataFrame
         na_position="last",
     )
 
-    # Última investidura por vínculo: sem exoneração pareada → data_fim permanece nula (cargo em aberto)
     df["is_ultima_inv_vinculo"] = False
     idx_ultima = df.groupby("vinculo_id")["data_inicio"].idxmax()
     df.loc[idx_ultima, "is_ultima_inv_vinculo"] = True
@@ -283,7 +269,6 @@ def montar_dataframe_investiduras(resultados_brutos: list[dict]) -> pd.DataFrame
 
 
 def montar_dataframe_exoneracoes(resultados_brutos: list[dict]) -> pd.DataFrame:
-    """Uma linha por exoneração ok; usada=False marca exoneração já pareada com uma investidura."""
     linhas = []
     for row in resultados_brutos:
         if row.get("categoria") != "exoneracao" or row.get("status") != "ok":
@@ -331,11 +316,6 @@ def montar_dataframe_exoneracoes(resultados_brutos: list[dict]) -> pd.DataFrame:
 def parear_investiduras_exoneracoes(
     df_inv: pd.DataFrame, df_exo: pd.DataFrame
 ) -> pd.DataFrame:
-    """
-    Para cada investidura, busca exoneração do mesmo (vinculo_id, cargo_id) com data_fim
-    entre data_inicio e a próxima investidura no mesmo cargo. Cada exoneração só pode
-    ser usada uma vez (coluna usada).
-    """
     if df_inv.empty:
         return pd.DataFrame(columns=COLUNAS_CARGOS_COMISSAO)
 
@@ -404,11 +384,10 @@ def parear_investiduras_exoneracoes(
                 )
             continue
 
-        # Entre candidatos válidos, prefere a exoneração mais antiga (fecha o período mais cedo)
         melhor = candidatos.sort_values(
             ["data_fim", "ocorrencia_fim_id_rhnet"], na_position="last"
         ).iloc[0]
-        
+
         df_inv.at[idx, "data_fim"] = melhor["data_fim"]
         df_inv.at[idx, "ocorrencia_fim_id_rhnet"] = melhor["ocorrencia_fim_id_rhnet"]
         df_exo.loc[melhor.name, "usada"] = True
@@ -434,7 +413,6 @@ def parear_investiduras_exoneracoes(
 
 
 def montar_periodos_dataframe(resultados_brutos: list[dict]) -> pd.DataFrame:
-    """Orquestra investiduras → exonerações → pareamento; saída pronta para o Excel."""
     if not resultados_brutos:
         return pd.DataFrame(columns=COLUNAS_CARGOS_COMISSAO)
 
@@ -444,16 +422,13 @@ def montar_periodos_dataframe(resultados_brutos: list[dict]) -> pd.DataFrame:
 
 
 def salvar_periodos_comissao(df_periodos: pd.DataFrame) -> None:
-    """Grava PATH_CARGOS_COMISSAO (page_info); arquivo deve estar fechado no Excel."""
     if df_periodos.empty:
         logging.warning("Nenhum período para salvar em %s", PATH_CARGOS_COMISSAO)
         return
 
     os.makedirs(os.path.dirname(PATH_CARGOS_COMISSAO), exist_ok=True)
     try:
-        df_saida = df_periodos[COLUNAS_CARGOS_COMISSAO].copy()
-        df_saida["vinculo_efetivo"] = df_saida["vinculo_efetivo"].astype("boolean")
-        df_saida.to_excel(PATH_CARGOS_COMISSAO, index=False)
+        df_periodos[COLUNAS_CARGOS_COMISSAO].to_excel(PATH_CARGOS_COMISSAO, index=False)
     except PermissionError as e:
         msg = (
             f"Não foi possível gravar '{PATH_CARGOS_COMISSAO}': o arquivo está em uso ou aberto "
@@ -462,11 +437,6 @@ def salvar_periodos_comissao(df_periodos: pd.DataFrame) -> None:
         logging.error(msg)
         raise PermissionError(msg) from e
     logging.info("Salvo %s períodos em %s", len(df_periodos), PATH_CARGOS_COMISSAO)
-
-
-# ---------------------------------------------------------------------------
-# Selenium: detalhe da ocorrência (popup / URL de exoneração)
-# ---------------------------------------------------------------------------
 
 
 def aceitar_alertas(driver, limite: int = 10) -> None:
@@ -509,7 +479,6 @@ def get_element_value_safe(driver, name: str) -> str:
 
 
 def voltar_para_lista(driver, janela_lista: str) -> None:
-    """Fecha popup de detalhe e restaura frame principal da grid de ocorrências."""
     if len(driver.window_handles) <= 1:
         driver.switch_to.window(janela_lista)
         driver.switch_to.default_content()
@@ -556,11 +525,19 @@ def get_select_value_safe(driver, name: str) -> str:
         return ""
 
 
+def get_select_text_safe(driver, name: str) -> str:
+    try:
+        elements = driver.find_elements(By.NAME, name)
+        if not elements:
+            return ""
+        select = Select(elements[0])
+        option = select.first_selected_option
+        return str(option.text or option.get_attribute("value") or "").strip()
+    except Exception:
+        return ""
+
+
 def coletar_campos_detalhe(driver, categoria: str) -> dict:
-    """
-    Lê CAMPOS_INVESTIDURA ou CAMPOS_EXONERACAO e monta chaves derivadas
-    (*_detalhe) usadas em montar_dataframe_*.
-    """
     driver.implicitly_wait(0)
     try:
         campos = CAMPOS_INVESTIDURA if categoria == "investidura" else CAMPOS_EXONERACAO
@@ -571,7 +548,9 @@ def coletar_campos_detalhe(driver, categoria: str) -> dict:
                 dados[campo] = valor
 
         if categoria == "exoneracao":
-            # value do select: "idVaga,cargo_id,..." — ver cargo_id_da_exoneracao
+            vinculo_vaga = get_select_text_safe(driver, "vinculo")
+            if vinculo_vaga:
+                dados["vinculo_vaga"] = vinculo_vaga
             vinculo_vaga_value = get_select_value_safe(driver, "vinculo")
             if vinculo_vaga_value:
                 dados["vinculo_vaga_value"] = vinculo_vaga_value
@@ -579,6 +558,11 @@ def coletar_campos_detalhe(driver, categoria: str) -> dict:
                 dados.get("dataInicioDia", ""),
                 dados.get("dataInicioMes", ""),
                 dados.get("dataInicioAno", ""),
+            )
+            dados["data_publicacao_detalhe"] = montar_data(
+                dados.get("dataPublicacaoDia", ""),
+                dados.get("dataPublicacaoMes", ""),
+                dados.get("dataPublicacaoAno", ""),
             )
         else:
             dados["data_inicio_detalhe"] = montar_data(
@@ -597,18 +581,20 @@ def coletar_campos_detalhe(driver, categoria: str) -> dict:
         driver.implicitly_wait(3)
 
 
+def descricao_cargo(dados: dict, categoria: str) -> str:
+    if categoria == "exoneracao":
+        return dados.get("vinculo_vaga") or dados.get("txtDescricaoTipoOcorrencia") or ""
+    return dados.get("txtSucessoDescricao") or dados.get("txtSucessor") or ""
+
+
 RHNET_BASE_URL = "https://srh.go.gov.br/srh/servlet/control"
 
 
 def extrair_detalhe_ocorrencia(driver, identificador: str, janela_lista: str, categoria: str, cpf: str = "") -> dict:
-    """
-    Abre o detalhe na grid (identificador = Ocorrencia.identificador no SGDP).
-    Retorno: status (ok | orgao_invalido | erro), detalhes, erro.
-    Exoneração: navega para MntOcorrenciaExclusao para expor o select vinculo.
-    """
     id_str = str(identificador).strip()
     resultado = {
-        "status": "erro",  # ok só após validação; investidura fora SEDUC → orgao_invalido
+        "status": "erro",
+        "orgao_rhnet": None,
         "detalhes": None,
         "erro": None,
     }
@@ -632,7 +618,6 @@ def extrair_detalhe_ocorrencia(driver, identificador: str, janela_lista: str, ca
         switch_to_window(driver, -1)
         aceitar_alertas(driver)
 
-        # Tela padrão do popup não traz o select vinculo; URL direta com CPF carrega o formulário completo
         if categoria == "exoneracao" and cpf:
             url = (
                 f"{RHNET_BASE_URL}?cmd=MntOcorrenciaExclusao&acao=C"
@@ -646,24 +631,28 @@ def extrair_detalhe_ocorrencia(driver, identificador: str, janela_lista: str, ca
 
         if categoria == "investidura":
             orgao = dados.get("orrhCodg", "")
+            resultado["orgao_rhnet"] = orgao
             if orgao and orgao != ORGAO_SEDUC:
                 resultado["status"] = "orgao_invalido"
                 logging.warning("Ident=%s órgão %s (esperado %s)", id_str, orgao, ORGAO_SEDUC)
             else:
                 resultado["status"] = "ok"
                 logging.info(
-                    "Ident=%s ok | unidade_id=%s | cargo_id=%s",
+                    "Ident=%s ok | orgao=%s | unidade=%s | cargo=%s",
                     id_str,
-                    parse_int_safe(dados.get("txtCodigoUnAdmExerc")),
-                    parse_int_safe(dados.get("txtSucessor")),
+                    orgao or "-",
+                    dados.get("txtDescricaoUnAdmExerc") or dados.get("txtCodigoUnAdmExerc"),
+                    descricao_cargo(dados, categoria),
                 )
         else:
+            resultado["orgao_rhnet"] = None
             resultado["status"] = "ok"
             logging.info(
-                "Ident=%s ok | data_fim=%s | cargo_id=%s | vinculo_value=%s",
+                "Ident=%s ok | fim=%s | cargo_id=%s | vinculo_vaga=%s | vinculo_value=%s",
                 id_str,
                 dados.get("data_fim_detalhe"),
                 cargo_id_da_exoneracao(dados),
+                descricao_cargo(dados, categoria),
                 dados.get("vinculo_vaga_value"),
             )
 
@@ -684,10 +673,6 @@ def extrair_detalhe_ocorrencia(driver, identificador: str, janela_lista: str, ca
 
 
 def buscar_ocorrencia_comissao(grupos):
-    """
-    Um login RHNet por lote; grupos = lista de {cpf, vinculo, ocorrencias}.
-    Cada item de ocorrencias é mesclado com o retorno de extrair_detalhe_ocorrencia.
-    """
     resultados = []
     driver = iniciar_chrome()
 
@@ -726,15 +711,7 @@ def buscar_ocorrencia_comissao(grupos):
         driver.quit()
 
     return resultados
-
-
-# ---------------------------------------------------------------------------
-# Consulta ao banco SGDP (fila antes do scraping)
-# ---------------------------------------------------------------------------
-
-
 def buscar_ocorrencias_por_tipo(vinculo_id: int = None, tipo_like: str = None, categoria: str = None) -> list[dict]:
-    """Vínculos ativos (data_fim nulo), ocorrências não invalidadas, tipo LIKE informado."""
     q = (
         Ocorrencia.query
         .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)
@@ -761,16 +738,18 @@ def buscar_ocorrencias_por_tipo(vinculo_id: int = None, tipo_like: str = None, c
     return resultado
 
 def ocorrencia_para_dict(ocorrencia: Ocorrencia, vinculo: Vinculo, servidor: Servidor, categoria: str) -> dict:
-    """Campos mínimos para scraping e pareamento; evite incluir colunas não usadas downstream."""
     return {
         "categoria": categoria,
         "ocorrencia_id": ocorrencia.id,
         "identificador": str(ocorrencia.identificador),
         "tipo_de_ocorrencia": ocorrencia.tipo_de_ocorrencia,
+        "grupo_de_ocorrencia": ocorrencia.grupo_de_ocorrencia,
         "data_da_transacao": ocorrencia.data_da_transacao,
         "data_de_inicio": ocorrencia.data_de_inicio,
+        "data_de_termino": ocorrencia.data_de_termino,
         "vinculo_id": vinculo.id,
         "vinculo": vinculo.vinculo,
+        "servidor_id": servidor.id,
         "cpf": servidor.cpf,
     }
 
@@ -789,7 +768,6 @@ def montar_lista_ocorrencias(vinculo_id: int = None) -> list[dict]:
 
 
 def agrupar_por_servidor(lista):
-    """Agrupa ocorrências por (cpf, vinculo) para uma única sessão Consultar no RHNet."""
     grupos = {}
     for row in lista:
         chave = (row["cpf"], str(row["vinculo"]))
@@ -805,8 +783,8 @@ if __name__ == "__main__":
 
     with app.app_context():
         
-        fila = montar_lista_ocorrencias()                  # Todos os vínculos
-        #fila = montar_lista_ocorrencias(VINCULO_ID_TESTE)   # Só pegar dados de um vínculo
+        fila = montar_lista_ocorrencias() # todos os vínculos
+        #fila = montar_lista_ocorrencias(VINCULO_ID_TESTE)  
 
         grupos = agrupar_por_servidor(fila)
         logging.info("Grupos a processar: %s", len(grupos))
