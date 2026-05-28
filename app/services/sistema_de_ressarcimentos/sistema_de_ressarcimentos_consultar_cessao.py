@@ -10,8 +10,12 @@ import traceback
 import unicodedata
 import base64
 from datetime import datetime
+from pathlib import Path
+from datetime import datetime
+import matplotlib.pyplot as plt, io
 from playwright.sync_api import sync_playwright
 from collections import defaultdict
+
 
 # Imports de terceiros
 from flask import Blueprint, flash, redirect, render_template, jsonify, request, session, url_for, make_response, current_app
@@ -582,6 +586,11 @@ def gerar_pdf_service(data):
             "data_fim": data.get("data_fim"),
             "diario_oficial": data.get("diario_oficial"),
         }
+        
+        caminho_logo = Path(r"C:\Users\70382902157\Desktop\Portal-SGDP\app\static\logos\images.png")
+
+        with open(caminho_logo,"rb") as img:
+            logo_base64 = base64.b64encode(img.read()).decode("utf-8")
 
         response = requests_session.post(
             f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/calcular_ressarcimento_servidor',
@@ -626,7 +635,8 @@ def gerar_pdf_service(data):
             tipo=data.get("tipo"),
             **servidor,
             valores=dados_limpos,
-            total_geral=total_geral
+            total_geral=total_geral,
+            logo=logo_base64
         )
 
         with sync_playwright() as p:
@@ -782,4 +792,205 @@ def atualizar_dados_pagamento_service(dados):
 #             "sucesso": False,
 #             "erro": str(e)
 #         }, 500
+
+def gerar_grafico_processos(dados_meses):
+
+    # proteção caso venha vazio
+    if not dados_meses:
+        return None
+
+    meses = list(dados_meses.keys())
+    valores = list(dados_meses.values())
+
+    plt.figure(figsize=(6, 3))
+    plt.bar(meses, valores, color="#08830e")
+
+    plt.title("Novos processos por mês")
+    plt.tight_layout()
+
+    buffer = io.BytesIO()
+    plt.savefig(buffer, format="png", dpi=150)
+    buffer.seek(0)
+
+    img_base64 = base64.b64encode(buffer.read()).decode("utf-8")
+
+    plt.close()
+
+    return img_base64
     
+
+
+def relatorio_ressarcimentos_service():
+    """
+    Busca os dados da API
+    """
+
+    try:
+
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/relatorio_ressarcimentos')
+
+        response.raise_for_status()
+
+        return response.json()
+
+    except Exception:
+
+        logging.exception("Erro ao buscar relatório de ressarcimentos")
+
+        return []
+
+
+def gerar_pdf_relatorio_ressarcimentos_service(servidores):
+
+    try:
+
+        # =========================
+        # LOGO
+        # =========================
+        caminho_logo = Path(r"C:\Users\70382902157\Desktop\Portal-SGDP\app\static\logos\images.png")
+
+        with open(caminho_logo, "rb") as img:
+            logo_base64 = base64.b64encode(img.read()).decode("utf-8")
+
+
+        # =========================
+        # GRÁFICO - PROCESSOS POR MÊS (TODOS OS ANOS)
+        # =========================
+
+        # inicializa todos os meses (garante zero também)
+        # dados_meses = {i: 0 for i in range(1, 13)}
+
+        # for s in servidores:
+
+        #     data = s.get("data_inicio_cessao")
+
+        #     if not data:
+        #         continue
+
+        #     try:
+        #         mes = datetime.strptime(data, "%d/%m/%Y").month
+        #         dados_meses[mes] += 1
+
+        #     except Exception:
+        #         continue
+
+
+        # # nomes dos meses
+        # meses_map = {
+        #     1: "Jan", 2: "Fev", 3: "Mar", 4: "Abr",
+        #     5: "Mai", 6: "Jun", 7: "Jul", 8: "Ago",
+        #     9: "Set", 10: "Out", 11: "Nov", 12: "Dez"
+        # }
+
+
+        # # ordena corretamente Jan → Dez
+        # dados_formatados = {
+        #     meses_map[k]: dados_meses[k]
+        #     for k in range(1, 13)
+        # }
+
+        # grafico_processos = gerar_grafico_processos(dados_formatados)
+
+
+        # =========================
+        # HTML
+        # =========================
+        html = render_template("sistema_de_ressarcimentos/relatorios/relatorio_ressarcimento/relatorio_ressarcimento.html",
+
+            servidores=servidores,
+            total_servidores=len(servidores),
+
+            current_date=datetime.now().strftime("%d/%m/%Y"),
+            current_time=datetime.now().strftime("%H:%M:%S"),
+
+            logo_principal=logo_base64,
+
+            # grafico_processos=grafico_processos
+        )
+
+
+        # =========================
+        # PDF (Playwright)
+        # =========================
+        with sync_playwright() as p:
+
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
+
+            page.set_content(html, wait_until="networkidle")
+
+            pdf = page.pdf(format="A4", print_background=True)
+
+            browser.close()
+
+
+        return {
+            "sucesso": True,
+            "pdf": pdf
+        }
+
+
+    except Exception as e:
+
+        logging.exception("Erro ao gerar PDF")
+
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+        
+
+def relatorio_requisitados_service():
+
+    try:
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/relatorio_requisitados')
+
+        response.raise_for_status()
+
+        return response.json()
+
+    except Exception:
+        logging.exception("Erro ao buscar relatório de requisitados")
+        return []
+
+
+
+def gerar_pdf_relatorio_requisitados_service(servidores):
+
+    try:
+
+        caminho_logo = Path(r"C:\Users\70382902157\Desktop\Portal-SGDP\app\static\logos\images.png")
+
+        with open(caminho_logo, "rb") as img:
+            logo_base64 = base64.b64encode(img.read()).decode("utf-8")
+
+        html = render_template(
+            "sistema_de_ressarcimentos/relatorios/relatorio_disposicao/relatorio_requisitado.html",
+            servidores=servidores,
+            total_servidores=len(servidores),
+            current_date=datetime.now().strftime("%d/%m/%Y"),
+            current_time=datetime.now().strftime("%H:%M:%S"),
+            logo_principal=logo_base64,
+        )
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.set_content(html, wait_until="networkidle")
+
+            pdf = page.pdf(format="A4", print_background=True)
+
+            browser.close()
+
+        return {
+            "sucesso": True,
+            "pdf": pdf
+        }
+
+    except Exception as e:
+        logging.exception("Erro ao gerar PDF requisitados")
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+        
