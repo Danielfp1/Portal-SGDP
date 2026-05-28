@@ -26,7 +26,7 @@
     {# ======================================================== #}
     {# Formulário #}
 
-    <form class="d-flex flex-row justify-content-center" style="margin-top: 20px; margin-bottom: 20px;">
+    <form class="d-flex flex-row justify-content-center" style="margin-top: 20px; margin-bottom: 20px;" id="form-calcular-pontuacao" name="form-calcular-pontuacao">
         {{ form_calcular_progressao.hidden_tag() }}
 
         <div class="accordion" style="width: 1000px;">
@@ -267,7 +267,7 @@
                                                         }}
                                                     </td>
                                                     <td class="table-custom-border">
-                                                        <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;" id="btn-incluir-afastamentos" name="btn-incluir-afastamentos">Incluir</button>
+                                                        <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-afastamentos" name="btn-incluir-afastamentos">Incluir</button>
                                                     </td>
                                                     <td class="table-custom-border">
                                                         <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -407,7 +407,7 @@
                                                         }}
                                                     </td>
                                                     <td class="table-custom-border">
-                                                        <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;" id="btn-incluir-aperfeicoamentos">Incluir</button>
+                                                        <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-aperfeicoamentos">Incluir</button>
                                                     </td>
                                                     <td class="table-custom-border">
                                                         <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -486,7 +486,7 @@
                                                     }}
                                                 </td>
                                                 <td class="table-custom-border">
-                                                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;" id="btn-incluir-titulacoes">Incluir</button>
+                                                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-titulacoes">Incluir</button>
                                                 </td>
                                                 <td class="table-custom-border">
                                                     <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -644,7 +644,7 @@
                                                             }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;" id="btn-incluir-cargo-comissao">Incluir</button>
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-cargo-comissao">Incluir</button>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -736,7 +736,7 @@
                                                             }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;" id="btn-incluir-fcs-grats">Incluir</button>
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-fcs-grats">Incluir</button>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -828,7 +828,7 @@
                                                             }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;" id="btn-incluir-funcao-designada">Incluir</button>
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-funcao-designada">Incluir</button>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -840,8 +840,8 @@
                                             </table>
                                         </div>
                                         <div class="side-custom-green-1" style="width: 920px;">
-                                            {#=============== Atuação como Agente de Contratação, Gestor / Fiscal de Contratos / Convênios ===============#}
-                                            <h3 class="m-2" style="font-size: large;"><b>Atuação como Agente de Contratação, Gestor / Fiscal de Contratos / Convênios</b></h3>
+                                            {#=============== Atuação como Agente de Contratação ===============#}
+                                            <h3 class="m-2" style="font-size: large;"><b>Atuação como Agente de Contratação</b></h3>
                                             <table style="width: 900px;" class="m-1 mt-3 table-custom-border-2" id="table-agente">
                                                 <colgroup>
                                                     <col style="width: 16%;">
@@ -920,7 +920,99 @@
                                                             }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;" id="btn-incluir-agente">Incluir</button>
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-agente">Incluir</button>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="side-custom-green-1" style="width: 920px;">
+                                            {#=============== Atuação como Gestor ou Fiscal de Contratos ou Convênios ===============#}
+                                            <h3 class="m-2" style="font-size: large;"><b>Atuação como Gestor ou Fiscal de Contratos ou Convênios</b></h3>
+                                            <table style="width: 900px;" class="m-1 mt-3 table-custom-border-2" id="table-gestor">
+                                                <colgroup>
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                </colgroup>
+                                                <thead>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.faixa_atuacao_gestor.label()
+                                                                }}
+                                                            </p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.data_inicio_atuacao_gestor.label()
+                                                                }}
+                                                            </p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.data_fim_atuacao_gestor.label()
+                                                                }}
+                                                            </p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Situação</p>
+                                                        </td>
+                                                    </tr>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.faixa_atuacao_gestor(
+                                                                    class="form-select",
+                                                                )
+                                                            }}
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.data_inicio_atuacao_gestor(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.data_fim_atuacao_gestor(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.sem_data_fim_atuacao_gestor(
+                                                                    class="form-check-input",
+                                                                    style="margin-left: 10px;"
+                                                                )
+                                                            }}
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.sem_data_fim_atuacao_gestor.label()
+                                                            }}
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-gestor">Incluir</button>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -1012,7 +1104,7 @@
                                                             }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;" id="btn-incluir-conselho">Incluir</button>
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-conselho">Incluir</button>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -1104,7 +1196,7 @@
                                                             }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;" id="btn-incluir-prioritario">Incluir</button>
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-prioritario">Incluir</button>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -1195,7 +1287,7 @@
                                                             }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;" id="btn-incluir-issn">Incluir</button>
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-issn">Incluir</button>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -1271,7 +1363,7 @@
                                                             }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;" id="btn-incluir-isbn">Incluir</button>
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-isbn">Incluir</button>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -1348,7 +1440,7 @@
                                                             }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;" id="btn-incluir-artigos_eventos">Incluir</button>
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-artigos_eventos">Incluir</button>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -1425,7 +1517,7 @@
                                                             }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;" id="btn-incluir-patente">Incluir</button>
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-patente">Incluir</button>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -1502,7 +1594,7 @@
                                                             }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;" id="btn-incluir-doutoral">Incluir</button>
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-doutoral">Incluir</button>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -1532,6 +1624,23 @@
             <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; margin-top: 1px; height: 57px;" id="btn-gerar-requisicao" name="btn-gerar-requisicao">Gerar Requisição</button>
             <button type="button" class="btn btn-primary btn-danger border-0" style="margin-right: 5px; margin-left: 5px; margin-top: 2px; height: 57px;" id="btn-resetar-pontuacao" name="btn-resetar-pontuacao">Desbloquear</button>
         </div>
+
+        <section style="position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;" id="modal-confirmar-calculo-aposentadoria" name="modal-confirmar-calculo-aposentadoria" hidden>
+            <div style="width: 350px; height: 25vh; overflow-y: auto; border-top-left-radius: 13px; border-top-right-radius: 13px; border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; background-color: whitesmoke; border: 2px solid #3b9c20">
+                <div class="d-flex flex-column justify-content-center" style="height: 19vh; padding-left: 10%; padding-right: 10%;">
+                    <label>
+                        <input class="form-check-input" type="radio" name="aposentadoria_especial_check" value="sim"> Possui direito a aposentadoria especial
+                    </label>
+                    <label>
+                        <input class="form-check-input" type="radio" name="aposentadoria_especial_check" value="não"> Não possui direito a aposentadoria especial
+                    </label>
+                </div>
+                <div class="d-flex flex-row justify-content-center" style="height: 5vh;">
+                    <button type="button" class="btn btn-primary bg-custom-green-1" style="height: 45px;" id="btn-confirmar-calculo" name="btn-confirmar-calculo"><p class="m-1">Calcular</p></button>
+                </div>
+            </div>
+        </section>
+
         <section style="position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;" id="modal-confirmar-requisicao" name="modal-confirmar-requisicao" hidden>
             <div style="width: 350px; height: 25vh; overflow-y: auto; border-top-left-radius: 13px; border-top-right-radius: 13px; border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; background-color: whitesmoke; border: 2px solid #3b9c20">
                 <div class="d-flex flex-column justify-content-center bg-custom-green-1" style="height: 5vh;">
