@@ -370,8 +370,10 @@ def initialize_models():
     from app.models.sistema_de_declaracoes.LevantamentoPGE import LevantamentoPGE
     from app.models.sistema_de_ressarcimentos.DadosCessao import DadosCessao
     from app.models.sistema_de_ressarcimentos.CessaoVinculos import CessaoVinculos
-    from app.models.sistema_processo_seletivo_simplificado.Regiao import Regiao
+    from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
+    from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
     from app.models.sistema_de_ressarcimentos.VinculosExternos import VinculosExternos
+    from app.models.sistema_processo_seletivo_simplificado.Regiao import Regiao
     from app.models.sistema_de_aposentadoria.Analista import Analista
     from app.models.sistema_de_aposentadoria.SalarioMinimo import SalarioMinimo
     from app.models.sistema_de_aposentadoria.EstruturaSalarial import EstruturaSalarial
@@ -430,8 +432,6 @@ def initialize_models():
     from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
     from app.models.sistema_de_cadastro_de_processos.RegistroInteressados import RegistroInteressados
     from app.models.sistema_de_cadastro_de_processos.TabelaSuperintendente import TabelaSuperintendente
-    from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
-    from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
     from app.models.sistema_de_cadastro_de_processos.LogDocumentosSEI import LogDocumentosSEI
     from app.models.sistema_de_atestados.Auditoria import Auditoria
     from app.models.sistema_de_atestados.Justificativa import Justificativa
