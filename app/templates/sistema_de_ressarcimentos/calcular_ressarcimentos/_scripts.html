@@ -372,7 +372,7 @@ async function carregarRubricas() {
         const select = document.getElementById("selectVinculo");
 
         if (!select.value) {
-            alert("Selecione um vínculo");
+            alert("Selecione um Ano ou Servidor do ano escolhido");
             return;
         }
 
@@ -1031,7 +1031,7 @@ function mostrarDescontos(dados){
                 return;
             }
 
-            const itens = Array.from(checkboxes).map(cb => {
+            const dados = Array.from(checkboxes).map(cb => {
 
                 const row = cb.closest(".linha-ressarcimento");
 
@@ -1072,6 +1072,12 @@ function mostrarDescontos(dados){
             btn.innerText = "Salvar Dados";
         }
     });
+
+    const botoes = document.querySelectorAll('btn-voltar');
+
+    if (botoes.length > 1) {
+        botoes[1].remove(); // remove o segundo
+    }
 
 });
 
