@@ -41,8 +41,15 @@ from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PAT
 VINCULO_ID_TESTE = 26236
 TAMANHO_LOTE_GRUPOS = 800
     
-TIPO_INVESTIDURA = "Investidura em Cargo Público de Provimento em Comissão com Vínculo Efetivo no Estado de Goiás - Estatutário%"
+TIPO_INVESTIDURA = "Investidura em Cargo Público de Provimento em Comissão%"
 TIPO_EXONERACAO = "Exoneração de Ofício%"
+SUBSTRING_VINCULO_EFETIVO = "Vínculo Efetivo"
+
+
+def eh_efetivo(tipo_de_ocorrencia: str | None) -> bool:
+    if not tipo_de_ocorrencia:
+        return False
+    return SUBSTRING_VINCULO_EFETIVO in tipo_de_ocorrencia
 
 ORGAO_SEDUC = "309"
 
@@ -93,6 +100,7 @@ COLUNAS_CARGOS_COMISSAO = [
     "vinculo_id",
     "cargo_id",
     "unidade_id",
+    "vinculo_efetivo",
     "data_nomeacao",
     "data_inicio",
     "data_fim",
@@ -212,6 +220,7 @@ def montar_dataframe_investiduras(resultados_brutos: list[dict]) -> pd.DataFrame
             "vinculo_id": row["vinculo_id"],
             "cargo_id": parse_int_safe(detalhes.get("txtSucessor")),
             "unidade_id": parse_int_safe(detalhes.get("txtCodigoUnAdmExerc")),
+            "vinculo_efetivo": eh_efetivo(row.get("tipo_de_ocorrencia")),
             "data_nomeacao": parse_data_br(detalhes.get("data_nomeacao_detalhe")),
             "data_inicio": (
                 parse_data_br(detalhes.get("data_inicio_detalhe"))
@@ -223,12 +232,13 @@ def montar_dataframe_investiduras(resultados_brutos: list[dict]) -> pd.DataFrame
     if not linhas:
         return pd.DataFrame(
             columns=[
-                "vinculo_id", "cargo_id", "unidade_id", "data_nomeacao",
+                "vinculo_id", "cargo_id", "unidade_id", "vinculo_efetivo", "data_nomeacao",
                 "data_inicio", "ocorrencia_inicio_id_rhnet", "is_ultima_inv_vinculo",
             ]
         )
 
     df = pd.DataFrame(linhas)
+    df["vinculo_efetivo"] = df["vinculo_efetivo"].astype("boolean")
     df = df.sort_values(
         ["vinculo_id", "cargo_id", "data_inicio", "ocorrencia_inicio_id_rhnet"],
         na_position="last",
@@ -428,7 +438,9 @@ def salvar_periodos_comissao(df_periodos: pd.DataFrame) -> None:
 
     os.makedirs(os.path.dirname(PATH_CARGOS_COMISSAO), exist_ok=True)
     try:
-        df_periodos[COLUNAS_CARGOS_COMISSAO].to_excel(PATH_CARGOS_COMISSAO, index=False)
+        df_saida = df_periodos[COLUNAS_CARGOS_COMISSAO].copy()
+        df_saida["vinculo_efetivo"] = df_saida["vinculo_efetivo"].astype("boolean")
+        df_saida.to_excel(PATH_CARGOS_COMISSAO, index=False)
     except PermissionError as e:
         msg = (
             f"Não foi possível gravar '{PATH_CARGOS_COMISSAO}': o arquivo está em uso ou aberto "
