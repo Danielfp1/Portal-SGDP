@@ -23,26 +23,25 @@ def calcular_progressao(dados_form: dict):
         dt_fim_pontos = validar_datas()
         # Desconta os afastamentos registrados
         dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_pontos, dt_fim_item=dt_fim_pontos, afastamentos=dados_form["afastamentos"])
-        dt_fim_pontos = dt_fim_pontos - timedelta(days=dias_descontados_afastamento)
-        periodo_exercicio = relativedelta(dt_fim_pontos, dt_inicio_pontos)
+        dt_fim_pontos_afastamentos_descontados = dt_fim_pontos - timedelta(days=dias_descontados_afastamento)
+        periodo_exercicio = relativedelta(dt_fim_pontos_afastamentos_descontados, dt_inicio_pontos)
 
         pontuacao_unica, pontuacao_unica_afastamentos, minimo = calcular_pontuacao_efetivo_exercicio(periodo_exercicio=periodo_exercicio, afastamentos=dados_form["afastamentos"])
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Efetivo exercício", "minimo": minimo})
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["efetivo_exercicio"] = {"dt_inicio_pontos": dt_inicio_pontos, "pontuacao_total": pontuacao_unica}
-        logs["afastamentos_nao_considerados_efetivo_exercicio"] = {"pontuacao_total": pontuacao_unica, "afastamentos": dados_form["afastamentos"]}
+        logs["efetivo_exercicio"] = {"pontuacao_total": pontuacao_unica, "dt_inicio_pontos": dt_inicio_pontos, "afastamentos_nao_considerados_efetivo_exercicio": dados_form["afastamentos"]}
         minimo = None
 
         ################################################################################################################
         ##################################### DESEMPENHO DE ATRIBUIÇÕES ################################################
         ################################################################################################################
 
-        pontuacao_unica, minimo = calcular_pontuacao_desempenho_atribuicoes(periodo_exercicio=periodo_exercicio, afastamentos=dados_form["afastamentos"])
+        pontuacao_unica, minimo = calcular_pontuacao_desempenho_atribuicoes(dt_inicio_pontos=dt_inicio_pontos, dt_fim_pontos=dt_fim_pontos, afastamentos=dados_form["afastamentos"])
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Desempenho", "minimo": minimo})
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["desempenho"] = {"pontuacao_total": 0}
+        logs["desempenho"] = {"pontuacao_total": 0, "afastamentos": dados_form["afastamentos"]}
 
         ################################################################################################################
         ######################################### APERFEIÇOAMENTOS #####################################################
@@ -206,15 +205,38 @@ def calcular_pontuacao_efetivo_exercicio(mapping: dict = EFETIVO_EXERCICIO, req_
         return pontuacao_efetivo_exercicio, pontuacao_afastamentos, None
 
 
-def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUICOES, req_obrigatorios: dict | float = REQ_OBRIGATORIOS, pontuacao: float = 0, periodo_exercicio: relativedelta = None, afastamentos = None) -> float:
+def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUICOES, req_obrigatorios: dict | float = REQ_OBRIGATORIOS, pontuacao: float = 0, dt_inicio_pontos: relativedelta = None, dt_fim_pontos: relativedelta = None, afastamentos = None) -> float:
     try:
-        # Calcula os pontos
-        pontuacao_mensal = (periodo_exercicio.years * 12) + periodo_exercicio.months
-        pontuacao_mensal = pontuacao_mensal * mapping["mensal"]
-        pontuacao_diaria = periodo_exercicio.days * mapping["diaria"]
-        pontuacao_desempenho = pontuacao_mensal + pontuacao_diaria
+        semestres = dividir_em_semestres(dt_inicio=dt_inicio_pontos, dt_fim=dt_fim_pontos)
+        pontuacao_desempenho = 0.0
+        dados_desempenho = []
+        minimo = []
 
-        pontuacao_desempenho = pontuacao_desempenho if pontuacao_desempenho <= mapping["ciclo"] else mapping["ciclo"]
+        for semestre in semestres:
+            desempenho = {"dt_inicio_semestre": semestre[0], "dt_fim_semestre": semestre[1]}
+            dt_inicio_semestre = validar_datas(semestre[0])
+            dt_fim_semestre = validar_datas(semestre[1])
+            dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_semestre, dt_fim_item=dt_fim_semestre, item=desempenho, afastamentos=afastamentos)
+            dt_fim_semestre_descontado = dt_fim_semestre - timedelta(days=dias_descontados_afastamento)
+
+            # Calcula os pontos
+            periodo_exercicio = relativedelta(dt_fim_semestre_descontado, dt_inicio_semestre)
+            pontuacao_mensal = (periodo_exercicio.years * 12) + periodo_exercicio.months
+            pontuacao_mensal = max(0, pontuacao_mensal) * mapping["mensal"]
+            pontuacao_diaria = max(0, periodo_exercicio.days) * mapping["diaria"]
+            pontuacao_semestre = pontuacao_mensal + pontuacao_diaria
+            desempenho["pontuacao"] = pontuacao_semestre
+
+            dados_desempenho.append(desempenho)
+            # Não atingiu a mínima não considera para a pontuação total
+            if pontuacao_semestre < req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_minima"]:
+                minimo.append(desempenho)
+                continue
+            pontuacao_desempenho = pontuacao_desempenho + pontuacao_semestre
+
+        # pontuacao_desempenho = pontuacao_desempenho if pontuacao_desempenho <= req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_maxima"] else req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_maxima"]
+        if minimo:
+            return pontuacao_desempenho, minimo
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_aperfeicoamento\". Erro: ", e)
@@ -222,11 +244,7 @@ def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUI
 
     else:
         # Retorno
-        return 
-    
-
-    ... # To-do: Verificar como será realizada a pontuação do desempenho
-        # Adicionar a pontuação no formulário (page), mapping e método
+        return pontuacao_desempenho, None
 
 
 def calcular_pontuacao_aperfeicoamento(mapping: dict = APERFEICOAMENTOS, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, aperfeicoamentos = []):
@@ -613,3 +631,23 @@ def validar_progressao(pontuacao_total: float, meses_em_efetivo_exercicio: int, 
         if meses_em_efetivo_exercicio >= REQ_OBRIGATORIOS["intervalo"]["regular"] and pontuacao_total >= REQ_OBRIGATORIOS["pontos"]["regular"]:
             return True
     return False
+
+
+def dividir_em_semestres(dt_inicio, dt_fim):
+    # start_date = datetime.strptime(start_date_str, "%Y-%m-%d")
+    # end_date = datetime.strptime(end_date_str, "%Y-%m-%d")
+    
+    semestres = []
+    inicio_atual = dt_inicio
+    
+    while inicio_atual < dt_fim:
+        fim_atual = inicio_atual + relativedelta(months=6) + relativedelta(days=-1)
+        
+        if fim_atual > dt_fim:
+            fim_atual = dt_fim
+            
+        semestres.append([inicio_atual.strftime("%d-%m-%Y"), fim_atual.strftime("%d-%m-%Y")])
+        
+        inicio_atual = inicio_atual + relativedelta(months=6)
+
+    return semestres
