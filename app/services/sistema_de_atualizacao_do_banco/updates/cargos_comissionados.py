@@ -1,3 +1,10 @@
+"""
+Upsert em SGDP_CARGOS_COMISSOES a partir de rhnet_cargos_comissao.xlsx.
+
+Entrada gerada por webscraping/buscar_cargos_comissionados.py (mesmas colunas que COLUNAS_EXCEL).
+Chave de upsert: ocorrencia_inicio_id_rhnet (quando preenchida e válida no SGDP).
+"""
+
 # =================================================================================================================================================================
 # Imports
 # =================================================================================================================================================================
@@ -31,10 +38,7 @@ except ModuleNotFoundError:
     from app.utils.db_utils import set_ultima_atualizacao
 
 
-# =================================================================================================================================================================
-# Funções auxiliares
-# =================================================================================================================================================================
-
+# Deve coincidir com buscar_cargos_comissionados.COLUNAS_CARGOS_COMISSAO
 COLUNAS_EXCEL = [
     "vinculo_id",
     "cargo_id",
@@ -58,8 +62,13 @@ COLUNAS_INT = [
 COLUNAS_DATA = ["data_nomeacao", "data_inicio", "data_fim"]
 
 
+# =================================================================================================================================================================
+# Funções auxiliares
+# =================================================================================================================================================================
+
+
 def _normalizar_df(df: pd.DataFrame) -> pd.DataFrame:
-    # Garante colunas esperadas
+    """Valida colunas, tipos e remove duplicatas pela chave natural do período."""
     faltantes = [c for c in COLUNAS_EXCEL if c not in df.columns]
     if faltantes:
         raise ValueError(f"Excel sem colunas obrigatórias: {faltantes}")
@@ -161,8 +170,9 @@ def _atualizar_registro(
 
 def atualizar_cargos_comissionados():
     """
-    Lê PATH_CARGOS_COMISSAO (Excel) e faz upsert em SGDP_CARGOS_COMISSOES.
-    Chave principal de upsert: ocorrencia_inicio_id_rhnet (quando não nula).
+    Lê PATH_CARGOS_COMISSAO e faz upsert em SGDP_CARGOS_COMISSOES.
+    Linhas com vinculo_id/cargo_id inexistentes são ignoradas; IDs de ocorrência
+    inválidos no SGDP viram NULL antes do insert/update.
     """
 
     logging.info("Carregando Excel de cargos comissionados: %s", PATH_CARGOS_COMISSAO)
