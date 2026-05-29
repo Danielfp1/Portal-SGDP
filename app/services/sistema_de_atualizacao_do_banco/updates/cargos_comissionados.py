@@ -30,6 +30,7 @@ COLUNAS_EXCEL = [
     "vinculo_id",
     "cargo_id",
     "unidade_id",
+    "vinculo_efetivo",
     "data_nomeacao",
     "data_inicio",
     "data_fim",
@@ -66,6 +67,8 @@ def _normalizar_df(df: pd.DataFrame) -> pd.DataFrame:
     # Datas (date)
     for col in COLUNAS_DATA:
         df[col] = pd.to_datetime(df[col], errors="coerce").dt.date
+
+    df["vinculo_efetivo"] = df["vinculo_efetivo"].astype("boolean")
 
     # Deduplicação defensiva (chave natural do período)
     df = df.sort_values(
@@ -166,6 +169,7 @@ def atualizar_cargos_comissionados():
                 "vinculo_id": vinculo_id,
                 "cargo_id": cargo_id,
                 "unidade_id": unidade_id,
+                "vinculo_efetivo": None if pd.isna(row.vinculo_efetivo) else bool(row.vinculo_efetivo),
                 "data_nomeacao": _to_date_or_none(row.data_nomeacao),
                 "data_inicio": _to_date_or_none(row.data_inicio),
                 "data_fim": _to_date_or_none(row.data_fim),
