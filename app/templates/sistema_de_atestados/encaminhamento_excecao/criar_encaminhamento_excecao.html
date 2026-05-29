@@ -139,10 +139,10 @@
                         </div>
                         <ul>
                             {% for unidade in unidades %}
-                                <li class="dropdown-item" data-id="{{ unidade.unidade_id }}">{{unidade.unidade_id}} - {{ unidade.unidade_nome }}</li>
+                                <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% endfor %}
                         </ul>
-                        <input type="hidden" name="unidade_id" value="" required>
+                        <input type="hidden" name="unidade_mdl" value="" required>
                     </div>
                 </div>
             
@@ -156,10 +156,10 @@
                         </div>
                         <ul>
                             {% for unidade in unidades %}
-                                <li class="dropdown-item" data-id="{{ unidade.unidade_id }}">{{unidade.unidade_id}} - {{ unidade.unidade_nome }}</li>
+                                <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% endfor %}
                         </ul>
-                        <input type="hidden" name="unidade_responsavel_id" value="" required>
+                        <input type="hidden" name="unidade_responsavel_mdl" value="" required>
                     </div>
                 </div>
             

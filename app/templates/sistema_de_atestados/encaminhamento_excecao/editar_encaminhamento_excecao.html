@@ -131,7 +131,7 @@
             <div class="col-12">
                 <div class="dropdown-box">
                     <div class="selected-item" id="unidades">
-                        <input type="text" value="{{ unidades[index_unidade].unidade_id }} - {{ unidades[index_unidade].unidade_nome }}" readonly required>
+                        <input type="text" value="{{ unidades[index_unidade].unidade_mdl }} - {{ unidades[index_unidade].unidade_nome }}" readonly required>
                     </div>
                     <div class="dropdown-content">
                         <div class="search-input">
@@ -139,20 +139,20 @@
                         </div>
                         <ul>
                             {% for unidade in unidades %}
-                            {% if unidade.unidade_id == unidade_editada %}
-                                <li class="dropdown-item active" data-id="{{ unidade.unidade_id }}">{{unidade.unidade_id}} - {{ unidade.unidade_nome }}</li>
+                            {% if unidade.unidade_mdl == unidade_editada %}
+                                <li class="dropdown-item active" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% else %}
-                                <li class="dropdown-item" data-id="{{ unidade.unidade_id }}">{{unidade.unidade_id}} - {{ unidade.unidade_nome }}</li>
+                                <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% endif %}
                             {% endfor %}
                         </ul>
-                        <input type="hidden" name="unidade_id" value="{{ unidade_editada }}" required>
+                        <input type="hidden" name="unidade_mdl" value="{{ unidade_editada }}" required>
                     </div>
                 </div>
             
                 <div class="dropdown-box responsavel">
                     <div class="selected-item" id="unidades_responsaveis">
-                        <input type="text" value="{{ unidades[index_unidade_responsavel].unidade_id }} - {{ unidades[index_unidade_responsavel].unidade_nome }}" readonly required>
+                        <input type="text" value="{{ unidades[index_unidade_responsavel].unidade_mdl }} - {{ unidades[index_unidade_responsavel].unidade_nome }}" readonly required>
                     </div>
                     <div class="dropdown-content">
                         <div class="search-input">
@@ -161,13 +161,13 @@
                         <ul>
                             {% for unidade in unidades %}
                             {% if unidade.unidade_id == unidade_responsavel_editada %}
-                                <li class="dropdown-item active" data-id="{{ unidade.unidade_id }}">{{unidade.unidade_id}} - {{ unidade.unidade_nome }}</li>
+                                <li class="dropdown-item active" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% else %}
-                                <li class="dropdown-item" data-id="{{ unidade.unidade_id }}">{{unidade.unidade_id}} - {{ unidade.unidade_nome }}</li>
+                                <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% endif %}
                             {% endfor %}
                         </ul>
-                        <input type="hidden" name="unidade_responsavel_id" value="{{ unidade_responsavel_editada }}" required>
+                        <input type="hidden" name="unidade_responsavel_mdl" value="{{ unidade_responsavel_editada }}" required>
                     </div>
                 </div>
             

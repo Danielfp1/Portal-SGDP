@@ -64,7 +64,7 @@ def buscar_unidades():
         logging.error(f'Erro ao buscar unidades: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao buscar unidades.'}
     
-def cadastrar_encaminhamento_excecao(unidade_id, unidade_responsavel_id):
+def cadastrar_encaminhamento_excecao(unidade_mdl, unidade_responsavel_mdl):
     """
     Cadastra um novo encaminhamento.
     """
@@ -72,7 +72,7 @@ def cadastrar_encaminhamento_excecao(unidade_id, unidade_responsavel_id):
     try:
         response = requests_session.post(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/cadastrar_encaminhamento_excecao',
-            json={'unidade_id': unidade_id, 'unidade_responsavel_id': unidade_responsavel_id},
+            json={'unidade_mdl': unidade_mdl, 'unidade_responsavel_mdl': unidade_responsavel_mdl},
             headers={'Content-Type': 'application/json'}
         )
 
@@ -82,7 +82,7 @@ def cadastrar_encaminhamento_excecao(unidade_id, unidade_responsavel_id):
         logging.error(f'Erro ao cadastrar encaminhamento: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao cadastrar encaminhamento.'}
     
-def editar_encaminhamento_excecao(encaminhamento_id, unidade_id, unidade_responsavel_id):
+def editar_encaminhamento_excecao(encaminhamento_id, unidade_mdl, unidade_responsavel_mdl):
     """
     Edita um encaminhamento.
     """
@@ -90,7 +90,7 @@ def editar_encaminhamento_excecao(encaminhamento_id, unidade_id, unidade_respons
     try:
         response = requests_session.post(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_encaminhamento_excecao',
-            json={'encaminhamento_id': encaminhamento_id, 'unidade_id': unidade_id, 'unidade_responsavel_id': unidade_responsavel_id},
+            json={'encaminhamento_id': encaminhamento_id, 'unidade_mdl': unidade_mdl, 'unidade_responsavel_mdl': unidade_responsavel_mdl},
             headers={'Content-Type': 'application/json'}
         )
 
