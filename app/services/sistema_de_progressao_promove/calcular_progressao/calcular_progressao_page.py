@@ -4,13 +4,13 @@ import os
 from datetime import datetime, date
 from flask import session
 
-from .calculo_progressao_promove import calcular_pontuacao
+from .calculo_progressao_promove import calcular_progressao
 from ....config.requests import requests_session
 
 
-def calcular_pontuacao_service(dados_form: dict, logs: bool = False) -> tuple:
+def calcular_progressao_service(dados_form: dict, logs: bool = False) -> tuple:
     try:
-        pontuacao_total, req_nao_atingidos, _logs = calcular_pontuacao(dados_form)
+        pontuacao_total, req_nao_atingidos, _logs = calcular_progressao(dados_form)
 
     except Exception as e:
         logging.error(f"Erro no cálculo da pontuação. Erro: {e}")
@@ -165,7 +165,7 @@ def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
 
         # Busca os dados para logs
         dados_banco = detalhar_servidor_service(dados_form["cpf_servidor"], dados_form["dt_inicio_pontos"])
-        _logs = calcular_pontuacao_service(dados_form, True)
+        _logs = calcular_progressao_service(dados_form, True)
         if dados_banco["status"] == "success" and _logs:
             dados_banco = dados_banco["data"]
         else:
