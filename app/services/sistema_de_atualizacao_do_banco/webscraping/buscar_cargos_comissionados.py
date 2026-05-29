@@ -8,21 +8,16 @@ import os
 import re
 import sys
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 
 # Imports de terceiros
-import os
-import time
 import pandas as pd
-from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import NoSuchElementException, UnexpectedAlertPresentException
-from sqlalchemy import or_, func, and_
-from sqlalchemy.orm import aliased
+from selenium.common.exceptions import NoSuchElementException
 
-sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera o path para importar módulos locais
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..'))
 
 
 # Imports locais
@@ -31,8 +26,6 @@ from app.config.config import create_context
 from app.utils.selenium_utils import iniciar_chrome, switch_to_window
 from app.utils.expresso_utils import realizar_login_with_credentials
 from app.utils.rhnet_utils import acessar_rhnet, switch_to_frame, click_on_invisible_element, send_keys, click
-from selenium.webdriver.support.ui import WebDriverWait, Select
-
 from app.models.base.Ocorrencia import Ocorrencia
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Servidor import Servidor
@@ -54,46 +47,21 @@ def eh_efetivo(tipo_de_ocorrencia: str | None) -> bool:
 ORGAO_SEDUC = "309"
 
 CAMPOS_INVESTIDURA = [
-    "idOcorrencia",
-    "txtCodigoTipoOcorrencia",
-    "txtDescricaoTipoOcorrencia",
     "orrhCodg",
-    "txtDescricaoOrgao",
-    "txtCodigoUnAdmExerc",
-    "txtDescricaoUnAdmExerc",
     "txtSucessor",
-    "txtSucessoDescricao",
-    "historico",
+    "txtCodigoUnAdmExerc",
     "dataExercicioDia",
     "dataExercicioMes",
     "dataExercicioAno",
     "dataNomeacaoDia",
     "dataNomeacaoMes",
     "dataNomeacaoAno",
-    "dataPosseDia",
-    "dataPosseMes",
-    "dataPosseAno",
 ]
 
 CAMPOS_EXONERACAO = [
-    "txtCodigoTipoOcorrencia",
-    "txtDescricaoTipoOcorrencia",
-    "CPF",
-    "nome",
-    "historico",
     "dataInicioDia",
     "dataInicioMes",
     "dataInicioAno",
-    "codigoDiplomaLegal",
-    "txtDescDiplomaLegal",
-    "numDL",
-    "numrDiarioOficial",
-    "dataDLDia",
-    "dataDLMes",
-    "dataDLAno",
-    "dataPublicacaoDia",
-    "dataPublicacaoMes",
-    "dataPublicacaoAno",
 ]
 
 COLUNAS_CARGOS_COMISSAO = [
@@ -537,18 +505,6 @@ def get_select_value_safe(driver, name: str) -> str:
         return ""
 
 
-def get_select_text_safe(driver, name: str) -> str:
-    try:
-        elements = driver.find_elements(By.NAME, name)
-        if not elements:
-            return ""
-        select = Select(elements[0])
-        option = select.first_selected_option
-        return str(option.text or option.get_attribute("value") or "").strip()
-    except Exception:
-        return ""
-
-
 def coletar_campos_detalhe(driver, categoria: str) -> dict:
     driver.implicitly_wait(0)
     try:
@@ -560,9 +516,6 @@ def coletar_campos_detalhe(driver, categoria: str) -> dict:
                 dados[campo] = valor
 
         if categoria == "exoneracao":
-            vinculo_vaga = get_select_text_safe(driver, "vinculo")
-            if vinculo_vaga:
-                dados["vinculo_vaga"] = vinculo_vaga
             vinculo_vaga_value = get_select_value_safe(driver, "vinculo")
             if vinculo_vaga_value:
                 dados["vinculo_vaga_value"] = vinculo_vaga_value
@@ -570,11 +523,6 @@ def coletar_campos_detalhe(driver, categoria: str) -> dict:
                 dados.get("dataInicioDia", ""),
                 dados.get("dataInicioMes", ""),
                 dados.get("dataInicioAno", ""),
-            )
-            dados["data_publicacao_detalhe"] = montar_data(
-                dados.get("dataPublicacaoDia", ""),
-                dados.get("dataPublicacaoMes", ""),
-                dados.get("dataPublicacaoAno", ""),
             )
         else:
             dados["data_inicio_detalhe"] = montar_data(
@@ -593,12 +541,6 @@ def coletar_campos_detalhe(driver, categoria: str) -> dict:
         driver.implicitly_wait(3)
 
 
-def descricao_cargo(dados: dict, categoria: str) -> str:
-    if categoria == "exoneracao":
-        return dados.get("vinculo_vaga") or dados.get("txtDescricaoTipoOcorrencia") or ""
-    return dados.get("txtSucessoDescricao") or dados.get("txtSucessor") or ""
-
-
 RHNET_BASE_URL = "https://srh.go.gov.br/srh/servlet/control"
 
 
@@ -606,7 +548,6 @@ def extrair_detalhe_ocorrencia(driver, identificador: str, janela_lista: str, ca
     id_str = str(identificador).strip()
     resultado = {
         "status": "erro",
-        "orgao_rhnet": None,
         "detalhes": None,
         "erro": None,
     }
@@ -643,28 +584,24 @@ def extrair_detalhe_ocorrencia(driver, identificador: str, janela_lista: str, ca
 
         if categoria == "investidura":
             orgao = dados.get("orrhCodg", "")
-            resultado["orgao_rhnet"] = orgao
             if orgao and orgao != ORGAO_SEDUC:
                 resultado["status"] = "orgao_invalido"
                 logging.warning("Ident=%s órgão %s (esperado %s)", id_str, orgao, ORGAO_SEDUC)
             else:
                 resultado["status"] = "ok"
                 logging.info(
-                    "Ident=%s ok | orgao=%s | unidade=%s | cargo=%s",
+                    "Ident=%s ok | unidade_id=%s | cargo_id=%s",
                     id_str,
-                    orgao or "-",
-                    dados.get("txtDescricaoUnAdmExerc") or dados.get("txtCodigoUnAdmExerc"),
-                    descricao_cargo(dados, categoria),
+                    parse_int_safe(dados.get("txtCodigoUnAdmExerc")),
+                    parse_int_safe(dados.get("txtSucessor")),
                 )
         else:
-            resultado["orgao_rhnet"] = None
             resultado["status"] = "ok"
             logging.info(
-                "Ident=%s ok | fim=%s | cargo_id=%s | vinculo_vaga=%s | vinculo_value=%s",
+                "Ident=%s ok | data_fim=%s | cargo_id=%s | vinculo_value=%s",
                 id_str,
                 dados.get("data_fim_detalhe"),
                 cargo_id_da_exoneracao(dados),
-                descricao_cargo(dados, categoria),
                 dados.get("vinculo_vaga_value"),
             )
 
@@ -755,13 +692,10 @@ def ocorrencia_para_dict(ocorrencia: Ocorrencia, vinculo: Vinculo, servidor: Ser
         "ocorrencia_id": ocorrencia.id,
         "identificador": str(ocorrencia.identificador),
         "tipo_de_ocorrencia": ocorrencia.tipo_de_ocorrencia,
-        "grupo_de_ocorrencia": ocorrencia.grupo_de_ocorrencia,
         "data_da_transacao": ocorrencia.data_da_transacao,
         "data_de_inicio": ocorrencia.data_de_inicio,
-        "data_de_termino": ocorrencia.data_de_termino,
         "vinculo_id": vinculo.id,
         "vinculo": vinculo.vinculo,
-        "servidor_id": servidor.id,
         "cpf": servidor.cpf,
     }
 
@@ -795,8 +729,8 @@ if __name__ == "__main__":
 
     with app.app_context():
         
-        fila = montar_lista_ocorrencias() # todos os vínculos
-        #fila = montar_lista_ocorrencias(VINCULO_ID_TESTE)  
+        fila = montar_lista_ocorrencias()                  # Todos os vínculos
+        #fila = montar_lista_ocorrencias(VINCULO_ID_TESTE)   # Só pegar dados de um vínculo
 
         grupos = agrupar_por_servidor(fila)
         logging.info("Grupos a processar: %s", len(grupos))
