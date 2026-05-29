@@ -6,7 +6,7 @@
         <span class="text-primary-emphasis">CONSULTA DE ENCAMINHAMENTOS EXCEÇÕES</span>
     </h2>
 
-    <div class="col-12 d-flex align-items-center flex-wrap gap-3 mx-auto my-3" style="width: 95%;">
+    <div class="col-12 d-flex align-items-center flex-wrap gap-3 mx-auto my-3" style="width: 96%;">
         <div style="flex: 1;" class="d-flex justify-content-start">
             <a class="btn btn-primary px-4" href="{{ url_for('sistema_de_atestados.criar_encaminhamento_excecao_page') }}" method="GET">Criar Encaminhamento</a>           
         </div>
@@ -30,6 +30,7 @@
                     <th class="text-center">Unidade</th>
                     <th class="text-center">ID Responsável</th>
                     <th class="text-center">Unidade Responsável</th>
+                    <th class="text-center">Ações</th>
                 </tr>
             </thead>
             <tbody>
@@ -39,6 +40,18 @@
                     <td style="width: 40%; padding-left: 130px;" class="align-middle text-left py-0 ">{{ linha['unidade_nome'] }}</td>
                     <td style="width: 15%;" class="align-middle text-center py-0 ">{{ linha['unidade_responsavel_id'] }}</td>
                     <td style="width: 35%; padding-left: 130px;" class="align-middle text-left py-0 ">{{ linha['unidade_responsavel_nome'] }}</td>
+                    <td class="text-center align-middle text-nowrap py-0" style="padding: 8px !important;">
+                        <a class="text-decoration-none btn btn-primary px-3 py-0" title="Editar encaminhamento" href="{{ url_for('sistema_de_atestados.editar_encaminhamento_excecao_page', encaminhamento_id=linha['id'], unidade_editada=linha['unidade_id'], unidade_responsavel_editada=linha['unidade_responsavel_id']) }}" method="GET">
+                            <img src="{{ url_for('static', filename='sistema_de_acessos/home/pencil.svg') }}" alt="Editar encaminhamento" style="width: 16px; height: 16px;">
+                        </a>
+                        <form action="{{ url_for('sistema_de_atestados.deletar_encaminhamento_excecao_page') }}" method="POST" style="display: inline;">
+                            <input type="hidden" name="encaminhamento_id" value="{{ linha['id'] }}">
+
+                            <button type="submit" class="text-decoration-none btn px-3 py-0 btn-danger" title="Deletar encaminhamento" onclick="return confirm('Deseja mesmo deletar o encaminhamento \n {{ linha['unidade_id'] }} - {{ linha['unidade_nome'] }} -> {{ linha['unidade_responsavel_id'] }} - {{ linha['unidade_responsavel_nome'] }}');">
+                                <img src="{{ url_for('static', filename='sistema_de_acessos/home/Lixo.svg') }}" alt="Deletar encaminhamento" style="width: 16px; height: 16px;">
+                            </button>
+                        </form>
+                    </td>
                 </tr>
                 {% else %}
                 <tr>

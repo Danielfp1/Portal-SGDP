@@ -80,4 +80,40 @@ def cadastrar_encaminhamento_excecao(unidade_id, unidade_responsavel_id):
     
     except Exception as e:
         logging.error(f'Erro ao cadastrar encaminhamento: {str(e)}\n{traceback.format_exc()}')
-        return {'status': 'error', 'message': 'Erro ao buscar unidades.'}
+        return {'status': 'error', 'message': 'Erro ao cadastrar encaminhamento.'}
+    
+def editar_encaminhamento_excecao(encaminhamento_id, unidade_id, unidade_responsavel_id):
+    """
+    Edita um encaminhamento.
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_encaminhamento_excecao',
+            json={'encaminhamento_id': encaminhamento_id, 'unidade_id': unidade_id, 'unidade_responsavel_id': unidade_responsavel_id},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao editar encaminhamento: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao editar encaminhamento.'}
+    
+def deletar_encaminhamento_excecao(encaminhamento_id):
+    """
+    Deleta um encaminhamento.
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/deletar_encaminhamento_excecao',
+            json={'encaminhamento_id': encaminhamento_id},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao deletar encaminhamento: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao deletar encaminhamento.'}
