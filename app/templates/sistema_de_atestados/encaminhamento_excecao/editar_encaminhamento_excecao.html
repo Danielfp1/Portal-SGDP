@@ -124,7 +124,7 @@
 
 <div class="container d-flex justify-content-center">
     <div class="card shadow-lg p-4 my-5" style="width: 100%; max-width: 1500px;">
-        <h1 class="text-center fw-bold mb-4">Editar Encaminhamento Exceção</h1>
+        <h1 class="text-center fw-bold mb-4">Editar Encaminhamento Especial</h1>
 
         <form action="{{ url_for('sistema_de_atestados.editar_encaminhamento_excecao_page') }}" method="POST" class="row g-3">
             
@@ -135,7 +135,7 @@
                     </div>
                     <div class="dropdown-content">
                         <div class="search-input">
-                            <input type="text" placeholder="Pesquisar Unidade">
+                            <input type="text" placeholder="Pesquisar Unidade de Lotação">
                         </div>
                         <ul>
                             {% for unidade in unidades %}
@@ -156,7 +156,7 @@
                     </div>
                     <div class="dropdown-content">
                         <div class="search-input">
-                            <input type="text" placeholder="Pesquisar Unidade Responsável">
+                            <input type="text" placeholder="Pesquisar Unidade Superior">
                         </div>
                         <ul>
                             {% for unidade in unidades %}
