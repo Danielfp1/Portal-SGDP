@@ -1152,6 +1152,28 @@
 
                         document.getElementById("btn-incluir-fcs-grats").click();
                     })
+
+                    // Cargos em comissão
+                    const cargos_comissao = servidor_data.cargos_comissao;
+                    const element_cargo_comissao_simbolo = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-simbolo_cargo_comissao");
+                    const element_cargo_comissao_dt_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-data_inicio_comissao");
+                    const element_cargo_comissao_dt_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-data_fim_comissao");
+                    const element_cargo_comissao_sem_dt_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-sem_data_fim_comissao");
+                    const btn_incluir_cargo_comissao = document.getElementById("btn-incluir-cargo-comissao");
+                    cargos_comissao.forEach(cargo => {
+                        element_cargo_comissao_simbolo.value = cargo.simbolo;
+                        element_cargo_comissao_dt_inicio.value = cargo.data_inicio;
+                        if (cargo.data_fim === "None") {
+                            element_cargo_comissao_sem_dt_fim.checked = true;
+                        }
+                        else {
+                            element_cargo_comissao_dt_fim.value = cargo.data_fim;
+                            element_cargo_comissao_sem_dt_fim.checked = false;
+                        }
+                        btn_incluir_cargo_comissao.click();
+                    })
+
+
                     // ##########################################################################################################################
                 }
                 else {

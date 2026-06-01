@@ -4,7 +4,7 @@ import os
 from datetime import datetime, date
 from flask import session
 
-from .calculo_progressao_promove import calcular_progressao
+from .calculo_progressao_promove import calcular_progressao, validar_datas
 from ....config.requests import requests_session
 
 
@@ -58,6 +58,15 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str) -> dict:
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         servidor["FCs_GRATs"] = response["data"]
+
+        response = buscar_cargos_comissao_service(servidor_id=servidor["servidor_id"], dt_inicio_pontos=dt_inicio_pontos)
+        if response["status"] == "error":
+            return {"status": "error", "message": response["message"], "data": "error"}
+        response = response["data"]
+        for cargo in response:
+            if validar_datas(cargo["data_inicio"]) < validar_datas(dt_inicio_pontos):
+                cargo["data_inicio"] = dt_inicio_pontos
+        servidor["cargos_comissao"] = response
 
     except Exception as e:
         logging.error(f"Erro detalhar_servidor. Erro: {e}")
@@ -141,6 +150,27 @@ def buscar_formacao_servidor_service(cpf_servidor: str) -> dict:
         response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/buscar_formacao_servidor",
                                         json={
                                             "cpf_servidor": cpf_servidor,
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+        if response["status"] == "error":
+            return {"status": "error", "message": "Erro na busca de formação do servidor. Formação não consultadas.", "data": "error"}
+
+    except Exception as e:
+        logging.error(f"Erro na busca de formação do servidor. Erro: {e}")
+        return {"status": "error", "message": "Erro na busca de formação do servidor. Formação não consultadas.", "data": "error"}
+    else:
+        return response
+
+
+def buscar_cargos_comissao_service(servidor_id: int, dt_inicio_pontos):
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/buscar_cargos_comissao",
+                                        params={
+                                            "servidor_id": servidor_id,
+                                            "dt_inicio_pontos": dt_inicio_pontos
                                         },
                                         timeout=300
                                     )
