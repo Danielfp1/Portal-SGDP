@@ -130,7 +130,7 @@
             
             <div class="col-12">
                 <div class="dropdown-box">
-                    <div class="selected-item" id="unidades">
+                    <div class="selected-item" id="unidades_lotacao">
                         <input type="text" value="Selecione a Unidade de Lotação" readonly required>
                     </div>
                     <div class="dropdown-content">
@@ -142,12 +142,12 @@
                                 <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% endfor %}
                         </ul>
-                        <input type="hidden" name="unidade_mdl" value="" required>
+                        <input type="hidden" name="unidade_lotacao_mdl" value="" required>
                     </div>
                 </div>
             
                 <div class="dropdown-box responsavel">
-                    <div class="selected-item" id="unidades_responsaveis">
+                    <div class="selected-item" id="unidades_superiores">
                         <input type="text" value="Selecione a Unidade Superior" readonly required>
                     </div>
                     <div class="dropdown-content">
@@ -159,7 +159,7 @@
                                 <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% endfor %}
                         </ul>
-                        <input type="hidden" name="unidade_responsavel_mdl" value="" required>
+                        <input type="hidden" name="unidade_superior_mdl" value="" required>
                     </div>
                 </div>
             
