@@ -321,6 +321,6 @@ if __name__ == "__main__":
     with app.app_context():
         
         # pre_analise(2026)
-        # servidores_aposentados(2026
-        servidores_lap(2026)
+        servidores_aposentados(2026)
+        # servidores_lap(2026)
 
