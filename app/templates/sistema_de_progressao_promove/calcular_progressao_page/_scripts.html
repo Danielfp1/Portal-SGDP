@@ -347,14 +347,14 @@
         return true;
     };
 
-    // Valida se a data_fim é maior que a data_inicio (deve ser passado os elementos)
+    // Valida se a data_fim é maior ou igual que a data_inicio (deve ser passado os elementos)
     function validar_datas(element_data_inicio, element_data_fim) {
         var [data_inicio, data_fim] = converter_datas_element(element_data_inicio, element_data_fim);
         if (isNaN(data_fim)) {
             return false;
         }
 
-        if (!isNaN(data_fim.getTime()) && (data_fim <= data_inicio)) {
+        if (!isNaN(data_fim.getTime()) && (data_fim < data_inicio)) {
             show_custom_alert("Certifique-se de que a \"Data de Fim\" seja maior que a \"Data de Início\".");
             return false;
         }
@@ -366,7 +366,7 @@
         for (var campo of campos) {
             if (!campo.value.trim() || campo.value.trim() === "Não houve" || campo.value.trim() <= "0") {
                 var label = document.querySelector(`label[for="${campo.id}"]`);
-                show_custom_alert(`Dado inserido inválido.\n\nCampo: "${label.textContent}"`);
+                show_custom_alert(`<p style=\"font-size: medium; text-align: center\"><b>Dado(s) inserido(s) inválido(s):</b></p>Campo: ${label.textContent}`);
                 return false;
             }
         };
@@ -395,7 +395,7 @@
         if (campos[0].value && campos[1].value) {
             // document.getElementById("requisitos_obrigatorios_section-afastamentos-total_dias_afastamento").value = 
             var [data_inicio, data_fim] = converter_datas_element(campos[0], campos[1]);
-            var total_dias = (data_fim - data_inicio) / (1000 * 60 * 60 * 24);
+            var total_dias = ((data_fim - data_inicio) / (1000 * 60 * 60 * 24)) + 1;
 
             document.getElementById("requisitos_obrigatorios_section-afastamentos-total_dias_afastamento").value = total_dias;
         }
@@ -891,9 +891,9 @@
                     document.getElementById("pontuacao-total").value = pontuacao;
 
                     if (req_minimos.length) {
-                        var req_minimos_str = "<p style=\"font-size: medium; text-align: center\">Requisitos não atingidos:</p><br>";
+                        var req_minimos_str = "<p style=\"font-size: medium; text-align: center\"><b>Requisitos não atingidos:</b></p>";
                         req_minimos.forEach(req => {
-                            req_minimos_str += req.minimo
+                            req_minimos_str += "<b>" + req.requisito + ":</b> " + req.minimo + "<br>"
                         })
                         btn_gerar_requisicao.hidden = true;
                         show_custom_alert(req_minimos_str);
@@ -1116,7 +1116,6 @@
                     }
 
                     // FCs e GRATs
-                    // ano_referencia: 2025, cpf_servidor: "002.845.661-01", geral_nome: "Dedicação Plena e Integral", id: 49231, mes_referencia: 12, nivel_fc: "", nome_servidor: "ADERCINA FERREIRA LEITE", referencia_completa: "12/2025", tipada_descricao: "GDPI - C - Lei 21.316", tipada_obs: null, valor: 500
                     const fcs_grats = servidor_data.FCs_GRATs;
                     const element_valor_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-valor_fcs_grats");
                     const element_dt_inicio_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_inicio_fcs_grats");
