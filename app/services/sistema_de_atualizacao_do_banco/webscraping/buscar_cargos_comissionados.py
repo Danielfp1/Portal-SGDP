@@ -810,8 +810,8 @@ def buscar_cargos_comissionados() -> dict:
 
     with app.app_context():
 
-        #fila = montar_lista_ocorrencias()                  # Todos os vínculos
-        fila = montar_lista_ocorrencias(VINCULO_ID_TESTE)   # Só pegar dados de um vínculo
+        fila = montar_lista_ocorrencias()                  # Todos os vínculos
+        #fila = montar_lista_ocorrencias(VINCULO_ID_TESTE)   # Só pegar dados de um vínculo
 
         grupos = agrupar_por_servidor(fila)
         logging.info("Grupos a processar: %s", len(grupos))
@@ -841,6 +841,5 @@ def buscar_cargos_comissionados() -> dict:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
     resultado = buscar_cargos_comissionados()
     print(resultado)
