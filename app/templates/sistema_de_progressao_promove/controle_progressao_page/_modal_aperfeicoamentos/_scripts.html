@@ -98,6 +98,8 @@
                             <input
                                 type="text"
                                 class="form-control"
+                                name="carga_horaria[]"
+                                id="carga_horaria_${index}"
                                 value="${aperfeicoamento.acao_educacional || ""}"
                             >
                         </td>
@@ -106,6 +108,8 @@
                             <input
                                 type="text"
                                 class="form-control"
+                                name="instituicao[]"
+                                id="instituicao_${index}"
                                 value="${aperfeicoamento.instituicao || ""}"
                             >
                         </td>
@@ -114,6 +118,8 @@
                             <input
                                 type="text"
                                 class="form-control"
+                                name="carga_horaria[]"
+                                id="carga_horaria_${index}"
                                 value="${aperfeicoamento.carga_horaria || ""}"
                             >
                         </td>
@@ -122,6 +128,8 @@
                             <input
                                 type="date"
                                 class="form-control"
+                                name="data_conclusao[]"
+                                id="data_conclusao_${index}"
                                 value="${aperfeicoamento.data_conclusao || ""}"
                             >
                         </td>
@@ -130,7 +138,8 @@
                             <input
                                 type="file"
                                 class="form-control"
-                                name="anexo_${index}"
+                                name="anexo[]"
+                                id="anexo_${index}"
                                 accept=".pdf,.jpg,.jpeg,.png"
                             >
                         </td>
@@ -145,4 +154,6 @@
             location.reload();
         }
     }
+
+    
 </script>

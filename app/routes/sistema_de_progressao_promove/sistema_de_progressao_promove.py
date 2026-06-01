@@ -213,7 +213,7 @@ def controle_progressao_page():
 def editar_aperfeicoamentos():
     
     if request.method == "POST":
-        return ""
+        tipos = request.form.getlist("tipo[]")
     
     id_progressao = request.args.get("id_solicitacao")
 
