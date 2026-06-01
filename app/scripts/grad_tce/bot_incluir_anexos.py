@@ -155,7 +155,7 @@ if __name__ == "__main__":
                 # Verifica se já foi feito o cadastro do dossie
                 if not cadastro == 'lancei manualmente e coloquei dossie':
                     # Diretório onde os arquivos estão guardados
-                    diretorio = Path(rf"Z:\SUPGDP\SISTEMA_SGDP\GRAD\ANEXOS\Segundo envio")
+                    diretorio = Path(rf"Z:\SUPGDP\SISTEMA_SGDP\GRAD\ANEXOS\LISTA4_TURMA1")
 
                     arquivo = procurar_arquivo(cpf_sem_ponto, diretorio)
 
@@ -172,7 +172,7 @@ if __name__ == "__main__":
                         df_resultado.loc[df_resultado['cpf'] == row['CPF'], 'anexo'] = "O arquivo não está legivel."
                         df_resultado.to_excel(arquivo_resultado, index=False)
                         continue
-                    
+
                     arquivos.append(arquivo)
 
                 diretorio = Path(rf"Z:\SUPGDP\SISTEMA_SGDP\DOCUMENTOS_CONCURSO_2022\Lista 4\{row['TURMA']}")
