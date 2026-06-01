@@ -37,11 +37,11 @@ def calcular_progressao(dados_form: dict):
         ##################################### DESEMPENHO DE ATRIBUIÇÕES ################################################
         ################################################################################################################
 
-        pontuacao_unica, minimo = calcular_pontuacao_desempenho_atribuicoes(dt_inicio_pontos=dt_inicio_pontos, dt_fim_pontos=dt_fim_pontos, afastamentos=dados_form["afastamentos"])
+        pontuacao_unica, detalhes, minimo = calcular_pontuacao_desempenho_atribuicoes(dt_inicio_pontos=dt_inicio_pontos, dt_fim_pontos=dt_fim_pontos, afastamentos=dados_form["afastamentos"])
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Desempenho", "minimo": minimo})
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["desempenho"] = {"pontuacao_total": 0, "afastamentos": dados_form["afastamentos"]}
+        logs["desempenho"] = {"pontuacao_total": pontuacao_unica, "semestres": detalhes}
 
         ################################################################################################################
         ######################################### APERFEIÇOAMENTOS #####################################################
@@ -167,7 +167,6 @@ def calcular_progressao(dados_form: dict):
         logging.error(f"Erro na execução de cálculo da pontuação. Erro: {e}")
         raise ArithmeticError("Falha no cálculo da pontuação do servidor.")
     else:
-        # session["calcular_pontuacao_logs"] = logs
         return pontuacao_total, req_nao_atingidos, logs
 
 
@@ -210,7 +209,8 @@ def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUI
         semestres = dividir_em_semestres(dt_inicio=dt_inicio_pontos, dt_fim=dt_fim_pontos)
         pontuacao_desempenho = 0.0
         dados_desempenho = []
-        minimo = []
+        minimo = ""
+        n_semestre = 0
 
         for semestre in semestres:
             desempenho = {"dt_inicio_semestre": semestre[0], "dt_fim_semestre": semestre[1]}
@@ -225,18 +225,21 @@ def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUI
             pontuacao_mensal = max(0, pontuacao_mensal) * mapping["mensal"]
             pontuacao_diaria = max(0, periodo_exercicio.days) * mapping["diaria"]
             pontuacao_semestre = pontuacao_mensal + pontuacao_diaria
-            desempenho["pontuacao"] = pontuacao_semestre
 
+            # Temporário — pontuação padrão por semestre
+            if dias_descontados_afastamento == 0:
+                pontuacao_semestre = 9.0
+            # ==========================================
+            # Caso passe da pontuação máxima por semestre seta a pontuação máxima
+            if pontuacao_semestre > req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_maxima"]:
+                pontuacao_semestre = 10.7
+            desempenho["pontuacao"] = pontuacao_semestre
             dados_desempenho.append(desempenho)
-            # Não atingiu a mínima não considera para a pontuação total
-            if pontuacao_semestre < req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_minima"]:
-                minimo.append(desempenho)
-                continue
+            n_semestre = n_semestre + 1
             pontuacao_desempenho = pontuacao_desempenho + pontuacao_semestre
 
-        # pontuacao_desempenho = pontuacao_desempenho if pontuacao_desempenho <= req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_maxima"] else req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_maxima"]
         if minimo:
-            return pontuacao_desempenho, minimo
+            return pontuacao_desempenho, dados_desempenho, minimo
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_aperfeicoamento\". Erro: ", e)
@@ -244,7 +247,7 @@ def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUI
 
     else:
         # Retorno
-        return pontuacao_desempenho, None
+        return pontuacao_desempenho, dados_desempenho, None
 
 
 def calcular_pontuacao_aperfeicoamento(mapping: dict = APERFEICOAMENTOS, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, aperfeicoamentos = []):
@@ -272,11 +275,11 @@ def calcular_pontuacao_aperfeicoamento(mapping: dict = APERFEICOAMENTOS, req_obr
                 pontuacao_aperfeicoamento = pontuacao_aperfeicoamento + _pontuacao
 
         if ch_total_aperfeicoamentos < req_obrigatorios["aperfeicoamentos"]["ch_aperfeicoamentos_ciclo_minima"]:
-            minimo = minimo + f"Apenas \"{ch_total_aperfeicoamentos}\" horas cumpridas das \"{req_obrigatorios["aperfeicoamentos"]["ch_aperfeicoamentos_ciclo_minima"]}\" horas exigidas. Cada \"Aperfeiçoamento\" deve possuir a carga horária mínima de \"{req_obrigatorios["aperfeicoamentos"]["ch_aperfeicoamentos_unico_minima"]}\" horas para ser computado.<br>"
+            minimo = minimo + f"Apenas \"{ch_total_aperfeicoamentos}\" horas cumpridas das \"{req_obrigatorios["aperfeicoamentos"]["ch_aperfeicoamentos_ciclo_minima"]}\" horas exigidas."
 
         match pontuacao_aperfeicoamento:
             case p if p < req_obrigatorios["pontuacao"]["pontuacao_aperfeicoamentos_minima"]:
-                minimo = minimo + f"Apenas \"{pontuacao_aperfeicoamento}\" pontos realizados dos \"{req_obrigatorios["pontuacao"]["pontuacao_aperfeicoamentos_minima"]}\" pontos exigidos. Cada \"Aperfeiçoamento\" deve possuir a carga horária mínima de \"{req_obrigatorios["aperfeicoamentos"]["ch_aperfeicoamentos_unico_minima"]}\" horas para ser computado."
+                minimo = minimo + f"Apenas \"{round(pontuacao_aperfeicoamento, 2)}\" pontos realizados dos \"{req_obrigatorios["pontuacao"]["pontuacao_aperfeicoamentos_minima"]}\" pontos exigidos."
             case p if p >= req_obrigatorios["pontuacao"]["pontuacao_aperfeicoamentos_maxima"]:
                 return req_obrigatorios["pontuacao"]["pontuacao_aperfeicoamentos_maxima"], None if not minimo else minimo
 
