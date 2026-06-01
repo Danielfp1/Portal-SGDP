@@ -51,6 +51,8 @@ class ProcessosPGE(db.Model):
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     prazo_solicitacao:              Mapped[Optional[str]] = mapped_column(String(255)) # Prazo para solicitação de informações adicionais.
     nome_servidor:                  Mapped[Optional[str]] = mapped_column(String(255)) # Nome do servidor vinculado ao processo.
+    lotacao_servidor:               Mapped[Optional[str]] = mapped_column(String(255)) # Lotação do servidor vinculado ao processo.
+    cpf_servidor:                   Mapped[Optional[str]] = mapped_column(String(14)) # CPF do servidor.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
