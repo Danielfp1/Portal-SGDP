@@ -1,8 +1,7 @@
 """
-Upsert em SGDP_CARGOS_COMISSOES a partir de rhnet_cargos_comissao.xlsx.
+Atualização em SGDP_CARGOS_COMISSOES a partir de rhnet_cargos_comissao.xlsx.
 
-Entrada gerada por webscraping/buscar_cargos_comissionados.py (mesmas colunas que COLUNAS_EXCEL).
-Chave de upsert: ocorrencia_inicio_id_rhnet (quando preenchida e válida no SGDP).
+Entrada gerada por webscraping/buscar_cargos_comissionados.py.
 """
 
 # =================================================================================================================================================================
@@ -170,7 +169,7 @@ def _atualizar_registro(
 
 def atualizar_cargos_comissionados():
     """
-    Lê PATH_CARGOS_COMISSAO e faz upsert em SGDP_CARGOS_COMISSOES.
+    Lê PATH_CARGOS_COMISSAO e faz Atualização em SGDP_CARGOS_COMISSOES.
     Linhas com vinculo_id/cargo_id inexistentes são ignoradas; IDs de ocorrência
     inválidos no SGDP viram NULL antes do insert/update.
     """
@@ -267,24 +266,21 @@ def atualizar_cargos_comissionados():
         set_ultima_atualizacao("SGDP_CARGOS_COMISSOES")
 
         logging.info(
-            "Upsert SGDP_CARGOS_COMISSOES concluído: %s inseridos, %s atualizados, %s ignorados por FK.",
+            "Upsert SGDP_CARGOS_COMISSOES concluído: %s inseridos, %s atualizados.",
             inseridos,
-            atualizados,
-            ignorados_fk,
+            atualizados
         )
 
         return {
             "inseridos": inseridos,
             "atualizados": atualizados,
             "total_excel": len(df),
-            "ignorados_fk": ignorados_fk,
             "ultima_atualizacao": datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
         }
 
     except Exception:
         db.session.rollback()
         raise
-
 
 if __name__ == "__main__":
     from app.config.config import create_context
@@ -294,3 +290,4 @@ if __name__ == "__main__":
     with app.app_context():
         resultado = atualizar_cargos_comissionados()
         print(resultado)
+    

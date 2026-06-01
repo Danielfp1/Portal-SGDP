@@ -28,12 +28,8 @@ from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import NoSuchElementException
 
-sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..'))
-
-
 # Imports locais
-from app.config.config import db
-from app.config.config import create_context
+from app.config.db import db
 from app.utils.selenium_utils import iniciar_chrome, switch_to_window
 from app.utils.expresso_utils import realizar_login_with_credentials
 from app.utils.rhnet_utils import acessar_rhnet, switch_to_frame, click_on_invisible_element, send_keys, click
@@ -41,6 +37,10 @@ from app.models.base.Ocorrencia import Ocorrencia
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Servidor import Servidor
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_CARGOS_COMISSAO
+
+
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..'))
+
 
 # ---------------------------------------------------------------------------
 # Configuração e filtros
@@ -68,7 +68,7 @@ CAMPOS_INVESTIDURA = [
     "dataNomeacaoAno",  # → data_nomeacao_detalhe
 ]
 
-# Exoneração: datas como fallback; cargo_id vem do select "vinculo" (ver cargo_id_da_exoneracao)
+
 CAMPOS_EXONERACAO = [
     "dataInicioDia",
     "dataInicioMes",
@@ -729,7 +729,7 @@ def buscar_ocorrencia_comissao(grupos):
 
 
 # ---------------------------------------------------------------------------
-# Consulta ao banco SGDP (fila antes do scraping)
+# Consulta ao banco SGDP
 # ---------------------------------------------------------------------------
 
 
@@ -798,7 +798,8 @@ def agrupar_por_servidor(lista):
         grupos[chave]["ocorrencias"].append(row)
     return list(grupos.values())
 
-if __name__ == "__main__":
+def buscar_cargos_comissionados() -> dict:
+    from app.config.config import create_context
 
     # Cria o contexto do app
     app = create_context()
@@ -831,4 +832,5 @@ if __name__ == "__main__":
             len(df_periodos),
             time.perf_counter() - t_inicio,
         )
+        return {"message": "Dados buscados com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
         
