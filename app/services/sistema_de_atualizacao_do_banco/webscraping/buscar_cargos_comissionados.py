@@ -6,8 +6,6 @@ Fluxo:
   2. Selenium — detalhe de cada ocorrência na Consulta Ocorrências do RHNet
   3. Pandas — monta períodos (investidura + exoneração pareada) → Excel
   4. updates/cargos_comissionados.py — upsert em SGDP_CARGOS_COMISSOES
-
-Contrato de saída: COLUNAS_CARGOS_COMISSAO (espelhado em cargos_comissionados.COLUNAS_EXCEL).
 """
 
 # # =================================================================================================================================================================
@@ -20,6 +18,8 @@ import os
 import sys
 import time
 from datetime import date, datetime
+
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..'))
 
 # Imports de terceiros
 import pandas as pd
@@ -39,14 +39,11 @@ from app.models.base.Servidor import Servidor
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_CARGOS_COMISSAO
 
 
-sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..'))
-
-
 # ---------------------------------------------------------------------------
 # Configuração e filtros
 # ---------------------------------------------------------------------------
 
-VINCULO_ID_TESTE = 26236
+VINCULO_ID_TESTE = 16451
 TAMANHO_LOTE_GRUPOS = 800
 TIPO_INVESTIDURA = "Investidura em Cargo Público de Provimento em Comissão%"
 TIPO_EXONERACAO = "Exoneração de Ofício%"
@@ -350,6 +347,12 @@ def parear_investiduras_exoneracoes(
         .shift(-1)
     )
 
+    # Limite superior por ocorrencia_id: exoneração deve ter sido registrada antes da próxima investidura
+    df_inv["proximo_ocorrencia_id"] = (
+        df_inv.groupby(["vinculo_id", "cargo_id"], dropna=False)["ocorrencia_inicio_id_rhnet"]
+        .shift(-1)
+    )
+
     df_inv["data_fim"] = None
     df_inv["ocorrencia_fim_id_rhnet"] = None
 
@@ -361,7 +364,7 @@ def parear_investiduras_exoneracoes(
         vinculo_id = df_inv.at[idx, "vinculo_id"]
         cargo_id = df_inv.at[idx, "cargo_id"]
         data_inicio = df_inv.at[idx, "data_inicio"]
-        proximo = df_inv.at[idx, "proximo_data_inicio"]
+        proximo_ocorrencia_id = df_inv.at[idx, "proximo_ocorrencia_id"]
 
         if cargo_id is None or (isinstance(cargo_id, float) and pd.isna(cargo_id)):
             continue
@@ -378,8 +381,8 @@ def parear_investiduras_exoneracoes(
         if data_inicio is not None and not (isinstance(data_inicio, float) and pd.isna(data_inicio)):
             mask &= df_exo["data_fim"].isna() | (df_exo["data_fim"] >= data_inicio)
 
-        if proximo is not None and not (isinstance(proximo, float) and pd.isna(proximo)):
-            mask &= df_exo["data_fim"].isna() | (df_exo["data_fim"] <= proximo)
+        if proximo_ocorrencia_id is not None and not (isinstance(proximo_ocorrencia_id, float) and pd.isna(proximo_ocorrencia_id)):
+            mask &= df_exo["ocorrencia_fim_id_rhnet"] < proximo_ocorrencia_id
 
         candidatos = df_exo[mask]
 
@@ -798,6 +801,7 @@ def agrupar_por_servidor(lista):
         grupos[chave]["ocorrencias"].append(row)
     return list(grupos.values())
 
+
 def buscar_cargos_comissionados() -> dict:
     from app.config.config import create_context
 
@@ -805,9 +809,9 @@ def buscar_cargos_comissionados() -> dict:
     app = create_context()
 
     with app.app_context():
-        
-        fila = montar_lista_ocorrencias()                  # Todos os vínculos
-        #fila = montar_lista_ocorrencias(VINCULO_ID_TESTE)   # Só pegar dados de um vínculo
+
+        #fila = montar_lista_ocorrencias()                  # Todos os vínculos
+        fila = montar_lista_ocorrencias(VINCULO_ID_TESTE)   # Só pegar dados de um vínculo
 
         grupos = agrupar_por_servidor(fila)
         logging.info("Grupos a processar: %s", len(grupos))
@@ -832,5 +836,11 @@ def buscar_cargos_comissionados() -> dict:
             len(df_periodos),
             time.perf_counter() - t_inicio,
         )
-        return {"message": "Dados buscados com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
-        
+
+    return {"message": "Dados buscados com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+    resultado = buscar_cargos_comissionados()
+    print(resultado)
