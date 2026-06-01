@@ -30,7 +30,7 @@ def calcular_progressao(dados_form: dict):
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Efetivo exercício", "minimo": minimo})
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["efetivo_exercicio"] = {"pontuacao_total": pontuacao_unica, "dt_inicio_pontos": dt_inicio_pontos, "afastamentos_nao_considerados_efetivo_exercicio": dados_form["afastamentos"]}
+        logs["efetivo_exercicio"] = {"pontuacao_total": pontuacao_unica, "dt_inicio_pontos": dados_form["dt_inicio_pontos"], "afastamentos_nao_considerados_efetivo_exercicio": dados_form["afastamentos"]}
         minimo = None
 
         ################################################################################################################
@@ -152,7 +152,7 @@ def calcular_progressao(dados_form: dict):
 
         if not validacao:
             # O break é para quebrar a linha no modal de avisos da página
-            req_nao_atingidos.append({"requisito": "Pontuação/Efetivo Exercício", "minimo": f"Apenas \"{meses_em_efetivo_exercicio} meses\" e \"{pontuacao_total} pontos\" realizados no ciclo de pelo menos:<br>A) {REQ_OBRIGATORIOS["intervalo"]["regular"]} meses e {REQ_OBRIGATORIOS["pontos"]["regular"]} pontos; ou<br>B) {REQ_OBRIGATORIOS["intervalo"]["aposentadoria_especial"]} meses e {REQ_OBRIGATORIOS["pontos"]["regular"]} pontos (Aposentadoria Especial); ou<br>C) {REQ_OBRIGATORIOS["intervalo"]["acumulo"]} meses e {REQ_OBRIGATORIOS["pontos"]["acumulo"]} pontos"})
+            req_nao_atingidos.append({"requisito": "Pontuação / Tempo em Efetivo Exercício", "minimo": f"Apenas \"{meses_em_efetivo_exercicio} meses\" e \"{pontuacao_total} pontos\" realizados no ciclo de pelo menos:<br>A) {REQ_OBRIGATORIOS["intervalo"]["regular"]} meses e {REQ_OBRIGATORIOS["pontos"]["regular"]} pontos; ou<br>B) {REQ_OBRIGATORIOS["intervalo"]["aposentadoria_especial"]} meses e {REQ_OBRIGATORIOS["pontos"]["regular"]} pontos (Aposentadoria Especial); ou<br>C) {REQ_OBRIGATORIOS["intervalo"]["acumulo"]} meses e {REQ_OBRIGATORIOS["pontos"]["acumulo"]} pontos"})
 
         ################################################################################################################
 
@@ -190,10 +190,10 @@ def calcular_pontuacao_efetivo_exercicio(mapping: dict = EFETIVO_EXERCICIO, req_
         # Checa se atingiu os requisitos mínimos por ciclo
         if isinstance(req_obrigatorios, dict):
             if pontuacao_efetivo_exercicio < req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]:
-                return pontuacao_efetivo_exercicio,  pontuacao_afastamentos, f"Apenas \"{pontuacao_efetivo_exercicio}\" pontos realizados da pontuação mínima de \"{req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]}\" pontos de \"Efetivo exercício\"."
+                return pontuacao_efetivo_exercicio,  pontuacao_afastamentos, f"Apenas \"{round(pontuacao_efetivo_exercicio, 2)}\" pontos realizados da pontuação mínima de \"{req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]}\" pontos de \"Efetivo exercício\"."
         else:
             if pontuacao_efetivo_exercicio < req_obrigatorios:
-                return pontuacao_efetivo_exercicio, pontuacao_afastamentos, f"Apenas \"{pontuacao_efetivo_exercicio}\" pontos realizados da pontuação mínima de \"{req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]}\" pontos de \"Efetivo exercício\"."
+                return pontuacao_efetivo_exercicio, pontuacao_afastamentos, f"Apenas \"{round(pontuacao_efetivo_exercicio, 2)}\" pontos realizados da pontuação mínima de \"{req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]}\" pontos de \"Efetivo exercício\"."
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_efetivo_exercicio\". Erro: ", e)
@@ -238,6 +238,8 @@ def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUI
             n_semestre = n_semestre + 1
             pontuacao_desempenho = pontuacao_desempenho + pontuacao_semestre
 
+        if dados_desempenho[-1]["pontuacao"] < req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_minima"]:
+            minimo = minimo + f"Apenas \"{dados_desempenho[-1]["pontuacao"]} pontos\" realizados no semestre de pelo menos \"{req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_minima"]} pontos.\" "
         if minimo:
             return pontuacao_desempenho, dados_desempenho, minimo
 
@@ -265,9 +267,9 @@ def calcular_pontuacao_aperfeicoamento(mapping: dict = APERFEICOAMENTOS, req_obr
                 logging.error("Não encontrada a data de validação do aperfeiçoamento. Aperfeiçoamento: %s", aperfeicoamento)
                 raise ValueError("Não encontrada a data de validação do aperfeiçoamento.")
 
-            aperfeicoamento["dt_validacao"] = datetime.strptime(aperfeicoamento["dt_validacao"], "%d/%m/%Y").date()
-            if aperfeicoamento["dt_validacao"] > dt_validacao_max:
-                aperfeicoamento["pontuacao"] = "Invalidado: Dt. validação maior que a data atual da simulação."
+            aperfeicoamento_dt_validacao = datetime.strptime(aperfeicoamento["dt_validacao"], "%d/%m/%Y").date()
+            if aperfeicoamento_dt_validacao > dt_validacao_max:
+                aperfeicoamento["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
                 continue
             if float(aperfeicoamento["carga_horaria"]) >= req_obrigatorios["aperfeicoamentos"]["ch_aperfeicoamentos_unico_minima"]:
                 _pontuacao = float(aperfeicoamento["carga_horaria"]) * mapping["pontos"]
@@ -275,7 +277,7 @@ def calcular_pontuacao_aperfeicoamento(mapping: dict = APERFEICOAMENTOS, req_obr
                 pontuacao_aperfeicoamento = pontuacao_aperfeicoamento + _pontuacao
 
         if ch_total_aperfeicoamentos < req_obrigatorios["aperfeicoamentos"]["ch_aperfeicoamentos_ciclo_minima"]:
-            minimo = minimo + f"Apenas \"{ch_total_aperfeicoamentos}\" horas cumpridas das \"{req_obrigatorios["aperfeicoamentos"]["ch_aperfeicoamentos_ciclo_minima"]}\" horas exigidas."
+            minimo = minimo + f"Apenas \"{ch_total_aperfeicoamentos}\" horas cumpridas das \"{req_obrigatorios["aperfeicoamentos"]["ch_aperfeicoamentos_ciclo_minima"]}\" horas exigidas. "
 
         match pontuacao_aperfeicoamento:
             case p if p < req_obrigatorios["pontuacao"]["pontuacao_aperfeicoamentos_minima"]:
@@ -304,7 +306,7 @@ def calcular_pontuacao_titulacoes(mapping: dict = TITULACOES, req_obrigatorios: 
 
             titulacao["dt_validacao"] = datetime.strptime(titulacao["dt_validacao"], "%d/%m/%Y").date()
             if titulacao["dt_validacao"] > dt_validacao_max:
-                titulacao["pontuacao"] = "Invalidado: Dt. validação maior que a data atual da simulação."
+                titulacao["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
                 continue
 
             # Calcula os pontos
@@ -608,7 +610,7 @@ def calcular_pontuacao_unica(mapping: dict = {}, lista: list = [], keyword: str 
 
             item["dt_validacao"] = datetime.strptime(item["dt_validacao"], "%d/%m/%Y").date()
             if item["dt_validacao"] > dt_validacao_max:
-                item["pontuacao"] = "Invalidado: Dt. validação maior que a data atual da simulação."
+                item["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
                 continue
 
             _pontuacao = mapping[item[keyword]] * float(item["qt"])

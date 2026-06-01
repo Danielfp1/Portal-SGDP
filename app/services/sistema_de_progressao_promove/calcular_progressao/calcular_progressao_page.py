@@ -208,8 +208,8 @@ def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
         # Verifica se já existe uma progressão requisitada para o servidor atual, de nível atual e para o próximo nível
             # Se existir retorna o número do processo
         response = verificar_progressao_requisitada_existe(dados_form=dados_form)
-        if response:
-            return {"status": "success", "message": f"Já existe uma progressão cadastrada para o servidor atual no nível atual. Processo: {response}", "data": response}
+        if response["data"]:
+            return {"status": "error", "message": f"Já existe uma progressão cadastrada para o servidor no nível atual", "data": response["data"]}
 
             # Se não existir cria uma nova requisição
         response = gerar_progressao_requisitada_db(dados_form=dados_form, dados_banco=dados_banco, logs=_logs)
@@ -239,7 +239,7 @@ def verificar_progressao_requisitada_existe(dados_form: dict) -> bool:
         logging.error(f"Erro verificar_progressao_requisitada_existe. Erro: {e}")
         raise
     else:
-        return response["data"]
+        return response
 
 
 def gerar_progressao_requisitada_db(dados_form: dict, dados_banco: dict, logs: dict):

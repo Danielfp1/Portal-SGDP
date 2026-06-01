@@ -1207,15 +1207,15 @@
             .then(response => {
                 // detravarPagina();
                 document.getElementById("modal-confirmar-requisicao").hidden = true;
+                solicitacao_data = response.data;
                 if (response.status === "success") {
-                    solicitacao_data = response.data;
 
-                    show_custom_alert(`Solicitação criada com sucesso para o servidor ${solicitacao_data.nome_servidor};<br><br>Nº do processo: ${solicitacao_data.processo_promove.processo};<br>Progressão: ${solicitacao_data.progressao_promove.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.progressao_promove.proximo_nivel}`);
+                    show_custom_alert(`Solicitação criada com sucesso para o servidor(a) ${solicitacao_data.nome_servidor};<br><br>Nº do processo: <b>${solicitacao_data.processo_promove.processo}</b>;<br>Progressão: ${solicitacao_data.progressao_promove.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.progressao_promove.proximo_nivel}`);
                     // modal-alert-texto
                 }
                 else {
                     btn_resetar_pontuacao.click();
-                    show_custom_alert(`Erro: ${response.message}`);
+                    show_custom_alert(`${response.message}.<br><br>Processo: <b>${solicitacao_data.processo}</b><br>Progressão: ${solicitacao_data.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.proximo_nivel}`);
                 }
             })
     })
@@ -1233,7 +1233,7 @@
     }
 
     // Modal de alert fechar
-    const btn_confirmar_alert = document.getElementById("modal-alert-requisicao");
+    const btn_confirmar_alert = document.getElementById("btn-confirmar-alert");
     btn_confirmar_alert.addEventListener("click", () => {
         document.getElementById("modal-alert-requisicao").hidden = true;
     })
