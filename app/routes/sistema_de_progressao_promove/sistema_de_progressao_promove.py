@@ -23,7 +23,7 @@ from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
     Docs_dados_servidor_chefia
 )
 from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_progressao_page import (
-    calcular_pontuacao_service,
+    calcular_progressao_service,
     detalhar_servidor_service,
     gerar_requisicao_progressao_service
 )
@@ -94,7 +94,7 @@ def calcular_progressao():
     if not dados_form:
         return {"status": "error", "message": "Dados do formulário não enviados.", "data": "error"}, 400
 
-    response = calcular_pontuacao_service(dados_form)
+    response = calcular_progressao_service(dados_form)
     if response["status"] == "success":
         return response, 200
     return response, 500

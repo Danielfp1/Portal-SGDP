@@ -6,7 +6,10 @@
 NIVEIS = {"A": 0, "B": 48, "C": 96,"D": 144, "E": 192, "F": 240, "G": 288, "H": 336, "I": 384, "J": 432, "K": 480, "L": 528, "M": 576, "N": 624, "O": 672, "P": 720, "Q": 768, "R": 816, "S": 864}
 
 REQ_OBRIGATORIOS = {
-    "pontos": 48,
+    "pontos": {
+        "regular": 48,
+        "acumulo": 96
+    },
     "intervalo": {
         # em meses
         "regular": 18,
@@ -41,7 +44,9 @@ EFETIVO_EXERCICIO = {
 }
 
 DESEMPENHO_ATRIBUICOES = {
-    ...
+    "ciclo": 9.0,
+    "mensal": 1.5,
+    "diaria": 0.05
 }
 
 APERFEICOAMENTOS = {

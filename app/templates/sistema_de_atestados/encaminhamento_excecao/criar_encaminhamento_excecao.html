@@ -6,19 +6,11 @@
     .dropdown-box {
         display: inline-block;
         width: 100%;
-        padding: .375rem 2.25rem .375rem .75rem;
         font-size: 1rem;
         font-weight: 400;
         line-height: 1.5;
         color: var(--bs-body-color);
-        -webkit-appearance: none;
-        -moz-appearance: none;
-        appearance: none;
         background-color: var(--bs-body-bg);
-        background-image: var(--bs-form-select-bg-img), var(--bs-form-select-bg-icon, none);
-        background-repeat: no-repeat;
-        background-position: right .75rem center;
-        background-size: 16px 12px;
         border: var(--bs-border-width) solid var(--bs-border-color);
         border-radius: var(--bs-border-radius);
         transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
@@ -27,16 +19,37 @@
     }
 
     .dropdown-box .selected-item {
+        position: relative;
+        cursor: pointer;
         width: 100%;
     }
 
     .dropdown-box .selected-item input {
         width: 100%;
+        padding: .375rem 2.25rem .375rem .75rem;
         box-sizing: border-box;
+        cursor: pointer;
         border: none;
+        background-color: transparent;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right .75rem center;
+        background-size: 16px 12px;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        white-space: nowrap;
+    }
+
+    .dropdown-box .selected-item input:focus {
+        outline: none;
+    }
+
+    .dropdown-box.active .selected-item input {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 11 6-6 6 6'/%3e%3c/svg%3e");
     }
 
     .dropdown-box .dropdown-content {
+        box-shadow: var(--bs-box-shadow-lg) !important;
         position: absolute;
         left: 0;
         right: 0;
@@ -47,26 +60,11 @@
         overflow: auto;
         display: none;
         background-color: white;
-        margin-top: 7px;
-    }
-
-    .search-input {
-        padding-top: 3px;
-        padding-left: 5px;
-    }
-
-    .search-input input {
-        border-radius: 0.375rem;
-        border-color: rgb(222 226 230);
-        width: 100%;
-        box-sizing: border-box;
     }
 
     .dropdown-box.active .dropdown-content {
         display: block;
-        border-left: solid;
-        border-right: solid;
-        border-bottom: solid;
+        border: solid;
         border-width: 1px;
         border-color: rgb(222 226 230);
         border-radius: 0.375rem;
@@ -74,12 +72,14 @@
 
     .dropdown-box .dropdown-content ul {
         list-style: none;
-        padding-left: 10px;
+        padding-left: 0px;
+        color: black;
     }
 
     .dropdown-box .dropdown-content ul li {
-        padding: 2px 5px;
+        padding: 2px 15px;
         cursor: pointer;
+        margin-top: 3px;
     }
     
     .dropdown-box .dropdown-content ul li.hide {
@@ -88,36 +88,32 @@
 
     .dropdown-box .dropdown-content ul li:hover{
         background-color: rgb(230 230 230);
+        border-radius: 0.175rem;
+        margin-top: 3px;
     }
 
     .dropdown-box .dropdown-content ul li.active {
         background-color: rgb(230 230 230);
-    }
-    
-    .dropdown-box .selected-item {
-        position: relative;
+        border-radius: 0.375rem;
     }
 
-    .dropdown-box .selected-item::after {
-        content: "";
-        width: 3px;
-        height: 3px;
-        border: 2px solid;
-        border-color: transparent rgb(129, 129, 129) rgb(129, 129, 129) transparent;
-        position: absolute;
-        top: 50%;
-        right: 20px;
-        transform: translateY(-70%) rotate(45deg);
+    .search-input {
+        padding-top: 3px;
+        padding-left: 10px;
     }
 
-    .dropdown-box .selected-item,
-    .dropdown-box .selected-item input {
-        cursor: pointer;
-        /* border: none; */
+    .search-input input {
+        border-radius: 0.275rem;
+        margin-top: 3px;
+        border-color: rgb(222 226 230);
+        width: 100%;
+        box-sizing: border-box;
     }
 
-    .dropdown-box .selected-item input:focus {
-        outline: none;
+    .search-input input:focus {
+        border-color: rgb(222 226 230);
+        width: 100%;
+        box-sizing: border-box;
     }
 
     .dropdown-box .dropdown-content .selected-item .search-input {
@@ -130,38 +126,40 @@
     <div class="card shadow-lg p-4 my-5" style="width: 100%; max-width: 1500px;">
         <h1 class="text-center fw-bold mb-4">Cadastrar Novo Encaminhamento Exceção</h1>
 
-        <form action="{{ url_for('sistema_de_atestados.criar_encaminhamento_excecao_page') }}" method="GET" class="row g-3">
+        <form action="{{ url_for('sistema_de_atestados.criar_encaminhamento_excecao_page') }}" method="POST" class="row g-3">
             
             <div class="col-12">
                 <div class="dropdown-box">
-                    <div class="selected-item" name="unidade_id" id="unidades" required>
-                        <input type="text" name="" id="" value="Selecione uma Unidade" readonly>
+                    <div class="selected-item" id="unidades">
+                        <input type="text" value="Selecione uma Unidade" readonly required>
                     </div>
                     <div class="dropdown-content">
                         <div class="search-input">
-                            <input type="text" name="" id="" placeholder="Pesquisar Unidade">
+                            <input type="text" placeholder="Pesquisar Unidade">
                         </div>
                         <ul>
                             {% for unidade in unidades %}
-                                <li class="dropdown-item" value="{{ unidade.unidade_id }}">{{unidade.unidade_id}} - {{ unidade.unidade_nome }}</li>
+                                <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% endfor %}
                         </ul>
+                        <input type="hidden" name="unidade_mdl" value="" required>
                     </div>
                 </div>
             
                 <div class="dropdown-box responsavel">
-                    <div class="selected-item" name="unidade_responsavel_id" id="unidades_responsaveis" required>
-                        <input type="text" name="" id="" value="Selecione uma Unidade Responsável" readonly>
+                    <div class="selected-item" id="unidades_responsaveis">
+                        <input type="text" value="Selecione uma Unidade Responsável" readonly required>
                     </div>
                     <div class="dropdown-content">
                         <div class="search-input">
-                            <input type="text" name="" id="" placeholder="Pesquisar Unidade Responsável">
+                            <input type="text" placeholder="Pesquisar Unidade Responsável">
                         </div>
                         <ul>
                             {% for unidade in unidades %}
-                                <li class="dropdown-item" value="{{ unidade.unidade_id }}">{{unidade.unidade_id}} - {{ unidade.unidade_nome }}</li>
+                                <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% endfor %}
                         </ul>
+                        <input type="hidden" name="unidade_responsavel_mdl" value="" required>
                     </div>
                 </div>
             
@@ -175,6 +173,6 @@
     </div>
 </div>
 
-{% include 'sistema_de_atestados/encaminhamento_excecao/_script_criar_encaminhamento.html' %}
+{% include 'sistema_de_atestados/encaminhamento_excecao/_script_encaminhamento.html' %}
 
 {% endblock %}
