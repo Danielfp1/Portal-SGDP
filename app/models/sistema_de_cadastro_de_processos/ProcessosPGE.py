@@ -52,6 +52,7 @@ class ProcessosPGE(db.Model):
     prazo_solicitacao:              Mapped[Optional[str]] = mapped_column(String(255)) # Prazo para solicitação de informações adicionais.
     nome_servidor:                  Mapped[Optional[str]] = mapped_column(String(255)) # Nome do servidor vinculado ao processo.
     lotacao_servidor:               Mapped[Optional[str]] = mapped_column(String(255)) # Lotação do servidor vinculado ao processo.
+    cpf_servidor:                   Mapped[Optional[str]] = mapped_column(String(14)) # CPF do servidor.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

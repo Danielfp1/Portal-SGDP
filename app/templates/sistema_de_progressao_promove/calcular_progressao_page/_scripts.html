@@ -347,14 +347,14 @@
         return true;
     };
 
-    // Valida se a data_fim é maior que a data_inicio (deve ser passado os elementos)
+    // Valida se a data_fim é maior ou igual que a data_inicio (deve ser passado os elementos)
     function validar_datas(element_data_inicio, element_data_fim) {
         var [data_inicio, data_fim] = converter_datas_element(element_data_inicio, element_data_fim);
         if (isNaN(data_fim)) {
             return false;
         }
 
-        if (!isNaN(data_fim.getTime()) && (data_fim <= data_inicio)) {
+        if (!isNaN(data_fim.getTime()) && (data_fim < data_inicio)) {
             show_custom_alert("Certifique-se de que a \"Data de Fim\" seja maior que a \"Data de Início\".");
             return false;
         }
@@ -366,7 +366,7 @@
         for (var campo of campos) {
             if (!campo.value.trim() || campo.value.trim() === "Não houve" || campo.value.trim() <= "0") {
                 var label = document.querySelector(`label[for="${campo.id}"]`);
-                show_custom_alert(`Dado inserido inválido.\n\nCampo: "${label.textContent}"`);
+                show_custom_alert(`<p style=\"font-size: medium; text-align: center\"><b>Dado(s) inserido(s) inválido(s):</b></p>Campo: ${label.textContent}`);
                 return false;
             }
         };
@@ -395,7 +395,7 @@
         if (campos[0].value && campos[1].value) {
             // document.getElementById("requisitos_obrigatorios_section-afastamentos-total_dias_afastamento").value = 
             var [data_inicio, data_fim] = converter_datas_element(campos[0], campos[1]);
-            var total_dias = (data_fim - data_inicio) / (1000 * 60 * 60 * 24);
+            var total_dias = ((data_fim - data_inicio) / (1000 * 60 * 60 * 24)) + 1;
 
             document.getElementById("requisitos_obrigatorios_section-afastamentos-total_dias_afastamento").value = total_dias;
         }
@@ -891,9 +891,9 @@
                     document.getElementById("pontuacao-total").value = pontuacao;
 
                     if (req_minimos.length) {
-                        var req_minimos_str = "<p style=\"font-size: medium; text-align: center\">Requisitos não atingidos:</p><br>";
+                        var req_minimos_str = "<p style=\"font-size: medium; text-align: center\"><b>Requisitos não atingidos:</b></p>";
                         req_minimos.forEach(req => {
-                            req_minimos_str += req.minimo
+                            req_minimos_str += "<b>" + req.requisito + ":</b> " + req.minimo + "<br>"
                         })
                         btn_gerar_requisicao.hidden = true;
                         show_custom_alert(req_minimos_str);
@@ -1116,7 +1116,6 @@
                     }
 
                     // FCs e GRATs
-                    // ano_referencia: 2025, cpf_servidor: "002.845.661-01", geral_nome: "Dedicação Plena e Integral", id: 49231, mes_referencia: 12, nivel_fc: "", nome_servidor: "ADERCINA FERREIRA LEITE", referencia_completa: "12/2025", tipada_descricao: "GDPI - C - Lei 21.316", tipada_obs: null, valor: 500
                     const fcs_grats = servidor_data.FCs_GRATs;
                     const element_valor_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-valor_fcs_grats");
                     const element_dt_inicio_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_inicio_fcs_grats");
@@ -1153,6 +1152,28 @@
 
                         document.getElementById("btn-incluir-fcs-grats").click();
                     })
+
+                    // Cargos em comissão
+                    const cargos_comissao = servidor_data.cargos_comissao;
+                    const element_cargo_comissao_simbolo = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-simbolo_cargo_comissao");
+                    const element_cargo_comissao_dt_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-data_inicio_comissao");
+                    const element_cargo_comissao_dt_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-data_fim_comissao");
+                    const element_cargo_comissao_sem_dt_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-sem_data_fim_comissao");
+                    const btn_incluir_cargo_comissao = document.getElementById("btn-incluir-cargo-comissao");
+                    cargos_comissao.forEach(cargo => {
+                        element_cargo_comissao_simbolo.value = cargo.simbolo;
+                        element_cargo_comissao_dt_inicio.value = cargo.data_inicio;
+                        if (cargo.data_fim === "None") {
+                            element_cargo_comissao_sem_dt_fim.checked = true;
+                        }
+                        else {
+                            element_cargo_comissao_dt_fim.value = cargo.data_fim;
+                            element_cargo_comissao_sem_dt_fim.checked = false;
+                        }
+                        btn_incluir_cargo_comissao.click();
+                    })
+
+
                     // ##########################################################################################################################
                 }
                 else {
@@ -1186,15 +1207,15 @@
             .then(response => {
                 // detravarPagina();
                 document.getElementById("modal-confirmar-requisicao").hidden = true;
+                solicitacao_data = response.data;
                 if (response.status === "success") {
-                    solicitacao_data = response.data;
 
-                    show_custom_alert(`Solicitação criada com sucesso para o servidor ${solicitacao_data.nome_servidor};<br><br>Nº do processo: ${solicitacao_data.processo_promove.processo};<br>Progressão: ${solicitacao_data.progressao_promove.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.progressao_promove.proximo_nivel}`);
+                    show_custom_alert(`Solicitação criada com sucesso para o servidor(a) ${solicitacao_data.nome_servidor};<br><br>Nº do processo: <b>${solicitacao_data.processo_promove.processo}</b>;<br>Progressão: ${solicitacao_data.progressao_promove.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.progressao_promove.proximo_nivel}`);
                     // modal-alert-texto
                 }
                 else {
                     btn_resetar_pontuacao.click();
-                    show_custom_alert(`Erro: ${response.message}`);
+                    show_custom_alert(`${response.message}.<br><br>Processo: <b>${solicitacao_data.processo}</b><br>Progressão: ${solicitacao_data.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.proximo_nivel}`);
                 }
             })
     })
@@ -1212,7 +1233,7 @@
     }
 
     // Modal de alert fechar
-    const btn_confirmar_alert = document.getElementById("modal-alert-requisicao");
+    const btn_confirmar_alert = document.getElementById("btn-confirmar-alert");
     btn_confirmar_alert.addEventListener("click", () => {
         document.getElementById("modal-alert-requisicao").hidden = true;
     })

@@ -4,7 +4,7 @@ import os
 from datetime import datetime, date
 from flask import session
 
-from .calculo_progressao_promove import calcular_progressao
+from .calculo_progressao_promove import calcular_progressao, validar_datas
 from ....config.requests import requests_session
 
 
@@ -21,8 +21,9 @@ def calcular_progressao_service(dados_form: dict, logs: bool = False) -> tuple:
         return _logs
 
 
-def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str) -> dict:
+def detalhar_servidor_service(servidor_cpf: str) -> dict:
     try:
+        # Vinculo
         response = buscar_detalhes_servidor_service(servidor_cpf)
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
@@ -37,27 +38,51 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str) -> dict:
         else:
             servidor = data[0]
 
-        if not dt_inicio_pontos:
-            ... # To-do: Buscar do banco de dados a data da última progressão registrada
+        # Dt. Enquadramento, Dt. Início dos Pontos, Pontuação Excedente
+        response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"])
+        if response["status"] == "error":
+            return {"status": "error", "message": response["message"], "data": "error"}
+        data = response["data"]
+        if data:
+            servidor["pontos_excedentes"] = max(0, data.get("pontos", 0) - 48)
+            # dt_inicio_pontos = To-do
+        else:
+            dt_inicio_pontos = "01/01/2024"
+        dt_enquadramento = "01/01/2024"
+
+        # Afastamentos
         response = buscar_afastamentos_servidor_service(int(servidor["vinculo_id"]), dt_inicio_pontos)
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         servidor["afastamentos"] = response["data"]
 
+        # Aperfeiçoamentos
         response = buscar_aperfeicoamento_servidor_service(int(servidor["servidor_cpf"].replace(".", "").replace("-", "")), dt_inicio_pontos)
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         servidor["aperfeicoamentos"] = response["data"]
 
+        # Formações
         response = buscar_formacao_servidor_service(cpf_servidor=servidor.get("servidor_cpf"))
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         servidor["titulacoes_academicas"] = response["data"]
 
+        # FCs e GRATs
         response = buscar_fcs_grats_service(cpf_servidor=servidor.get("servidor_cpf"), dt_inicio_pontos=dt_inicio_pontos, start=True)
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         servidor["FCs_GRATs"] = response["data"]
+
+        # Cargos em comissão
+        response = buscar_cargos_comissao_service(servidor_id=servidor["servidor_id"], dt_inicio_pontos=dt_inicio_pontos)
+        if response["status"] == "error":
+            return {"status": "error", "message": response["message"], "data": "error"}
+        response = response["data"]
+        for cargo in response:
+            if validar_datas(cargo["data_inicio"]) < validar_datas(dt_inicio_pontos):
+                cargo["data_inicio"] = dt_inicio_pontos
+        servidor["cargos_comissao"] = response
 
     except Exception as e:
         logging.error(f"Erro detalhar_servidor. Erro: {e}")
@@ -156,6 +181,27 @@ def buscar_formacao_servidor_service(cpf_servidor: str) -> dict:
         return response
 
 
+def buscar_cargos_comissao_service(servidor_id: int, dt_inicio_pontos):
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/buscar_cargos_comissao",
+                                        params={
+                                            "servidor_id": servidor_id,
+                                            "dt_inicio_pontos": dt_inicio_pontos
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+        if response["status"] == "error":
+            return {"status": "error", "message": "Erro na busca de formação do servidor. Formação não consultadas.", "data": "error"}
+
+    except Exception as e:
+        logging.error(f"Erro na busca de formação do servidor. Erro: {e}")
+        return {"status": "error", "message": "Erro na busca de formação do servidor. Formação não consultadas.", "data": "error"}
+    else:
+        return response
+
+
 def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
     try:
         # Valida se campos necessários para os dados para logs foram passadas
@@ -177,9 +223,9 @@ def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
 
         # Verifica se já existe uma progressão requisitada para o servidor atual, de nível atual e para o próximo nível
             # Se existir retorna o número do processo
-        response = verificar_progressao_requisitada_existe(dados_form=dados_form)
-        if response:
-            return {"status": "success", "message": f"Já existe uma progressão cadastrada para o servidor atual no nível atual. Processo: {response}", "data": response}
+        response = read_progressao_recente(vinculo=dados_form["vinculo_servidor"], nivel_atual=dados_form["nivel_atual"], proximo_nivel=dados_form["proximo_nivel"])
+        if response["data"]:
+            return {"status": "error", "message": f"Já existe uma progressão cadastrada para o servidor no nível atual", "data": response["data"]}
 
             # Se não existir cria uma nova requisição
         response = gerar_progressao_requisitada_db(dados_form=dados_form, dados_banco=dados_banco, logs=_logs)
@@ -192,11 +238,13 @@ def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
         return response
 
 
-def verificar_progressao_requisitada_existe(dados_form: dict) -> bool:
+def read_progressao_recente(vinculo: int, nivel_atual: str = "", proximo_nivel: str = "") -> bool:
     try:
-        response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/verificar_progressao_existe",
-                                        json={
-                                            "dados_form": dados_form,
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/read_progressao_recente",
+                                        params={
+                                            "vinculo": vinculo,
+                                            "nivel_atual": nivel_atual,
+                                            "proximo_nivel": proximo_nivel
                                         },
                                         timeout=300
                                     )
@@ -209,7 +257,7 @@ def verificar_progressao_requisitada_existe(dados_form: dict) -> bool:
         logging.error(f"Erro verificar_progressao_requisitada_existe. Erro: {e}")
         raise
     else:
-        return response["data"]
+        return response
 
 
 def gerar_progressao_requisitada_db(dados_form: dict, dados_banco: dict, logs: dict):

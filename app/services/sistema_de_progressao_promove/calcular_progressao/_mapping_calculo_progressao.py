@@ -14,7 +14,8 @@ REQ_OBRIGATORIOS = {
         # em meses
         "regular": 18,
         "aposentadoria_especial": 15,
-        "acumulo": 12
+        "acumulo": 12,
+        "mes": 15 # Quantos dias mínimo deve ser considerado como um mês em efetivo exercício para o cálculo de pontuações mensais
     },
     "pontuacao": {
         "pontuacao_efetivo_exercicio_minima": 2.4,
@@ -22,9 +23,10 @@ REQ_OBRIGATORIOS = {
         # Por ciclo semestral
         "pontuacao_desempenho_atribuicoes_minima": 7,
         "pontuacao_desempenho_atribuicoes_maxima": 10.7,
+
         # ==============================================================
         "pontuacao_aperfeicoamentos_minima": 5.4,
-        "pontuacao_aperfeicoamentos_maxima": 9,
+        "pontuacao_aperfeicoamentos_maxima": 9
     },
     "aperfeicoamentos": {
         # Mínima de 60 horas por ciclo de evolução
