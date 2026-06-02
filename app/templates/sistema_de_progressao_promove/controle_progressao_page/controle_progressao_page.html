@@ -75,7 +75,7 @@
                                         {% endif %}
                                         {% if "Titulação Acadêmica" in progressao["aceleradores"] %}
                                             {# Botão Titulação Acadêmica #}
-                                            <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm btn-docs-titulacao-academica" id="btn-docs-titulacao-academica" name="btn-docs-titulacao-academica"><p style="font-size: smaller; margin-bottom: 0;">T</p></button>
+                                            <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm btn-docs-titulacao-academica" id="btn-docs-titulacao-academica" name="btn-docs-titulacao-academica" data-bs-toggle="modal" data-bs-target="#modalEditarTitulos" name="btn-docs-titulos" onclick="abrirModalTitulos({{ progressao['id_solicitacao'] }})"><p style="font-size: smaller; margin-bottom: 0;">T</p></button>
                                         {% endif %}
                                     </td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["status"] }}</p></td>
@@ -843,5 +843,6 @@
     {# script #}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_scripts.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_aperfeicoamentos/_modal_aperfeicoamentos.html' %}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_titulos/_modal_titulos.html' %}
 
 {% endblock %}
