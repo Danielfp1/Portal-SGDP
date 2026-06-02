@@ -2898,6 +2898,126 @@
         if (box) box.remove();
     }
 
+    function adicionarLinhaCalculoIntegral() {
+        const tbody = document.getElementById('tbody_calculo_integral_dinamico');
+        if (!tbody) return;
+
+        const rowId = `calculo_integral_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+        const html = `
+            <tr id="${rowId}">
+                <td class="border-dark py-1">
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="text" name="calculo_integral_descricao[]" class="form-control form-control-sm flex-grow-1 fw-bold" placeholder="Descrição" style="font-weight: 700;" />
+                        <input type="text" name="calculo_integral_percentual[]" class="form-control form-control-sm" style="width: 70px;" placeholder="%" onblur="formatarPercentualInput(this); if(typeof calcularTudoFinanceiro === 'function') calcularTudoFinanceiro();" />
+                    </div>
+                </td>
+                <td class="border-dark py-1">
+                    <input type="text" name="calculo_integral_valor[]" class="form-control form-control-sm text-end" placeholder="R$ 0,00" onblur="formatarMoeda(this); if(typeof calcularTudoFinanceiro === 'function') calcularTudoFinanceiro();" />
+                </td>
+                <td class="border-dark text-center py-1">
+                    <button type="button" class="btn btn-sm btn-outline-danger border-0" onclick="removerLinhaCalculoIntegral('${rowId}'); if(typeof calcularTudoFinanceiro === 'function') calcularTudoFinanceiro();" title="Remover">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+
+        tbody.insertAdjacentHTML('beforeend', html);
+        if (typeof calcularTudoFinanceiro === 'function') calcularTudoFinanceiro();
+    }
+
+    function removerLinhaCalculoIntegral(id) {
+        const row = document.getElementById(id);
+        if (row) row.remove();
+    }
+
+    function parseBRL(valor) {
+        if (valor === null || valor === undefined) return 0;
+        if (typeof valor !== 'string' && typeof valor !== 'number') return 0;
+        const texto = String(valor).trim().replace(/R\$\s*/g, '').replace(/\./g, '').replace(/,/g, '.');
+        const numero = parseFloat(texto);
+        return isNaN(numero) ? 0 : numero;
+    }
+
+    function obterVencimentoAnualAtual() {
+        const primeiraLinha = document.querySelector('#tbody_calculo_integral tr:nth-child(1) td:nth-child(2)');
+        if (primeiraLinha && primeiraLinha.innerText.trim()) {
+            const texto = primeiraLinha.innerText.trim();
+            const valor = parseBRL(texto);
+            if (valor > 0) return valor;
+        }
+        const el = document.getElementById('fin_vencimento_anual');
+        if (!el) return 0;
+        return parseBRL(el.value);
+    }
+
+    function formatarMoedaInput(elemento, valor) {
+        if (!elemento) return;
+        const numero = Number(valor) || 0;
+        const valorFormatado = numero.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        elemento.value = `R$ ${valorFormatado}`;
+    }
+
+    function formatarPercentualInput(elemento) {
+        let valor = elemento.value.replace(/[^0-9,]/g, '');
+        if (valor === '') {
+            elemento.value = '';
+            return;
+        }
+        valor = valor.replace(/,/g, '.');
+        const numero = Math.round(parseFloat(valor));
+        if (!isNaN(numero)) {
+            elemento.value = numero + '%';
+
+            const linha = elemento.closest('tr');
+            if (linha) {
+                const valorInput = linha.querySelector('input[name="calculo_integral_valor[]"]');
+                const vencimentoAnual = obterVencimentoAnualAtual();
+                if (valorInput && vencimentoAnual > 0) {
+                    const valorCalculado = (vencimentoAnual * numero) / 100;
+                    formatarMoedaInput(valorInput, valorCalculado);
+                }
+            }
+        } else {
+            elemento.value = '';
+        }
+    }
+
+    function coletarRubricasCalculoIntegralDinamicas() {
+        const linhas = document.querySelectorAll('#tbody_calculo_integral_dinamico tr');
+        const resultado = [];
+        const vencimentoAnual = obterVencimentoAnualAtual();
+        linhas.forEach(tr => {
+            const descricaoInput = tr.querySelector('input[name="calculo_integral_descricao[]"]');
+            const percentualInput = tr.querySelector('input[name="calculo_integral_percentual[]"]');
+            const valorInput = tr.querySelector('input[name="calculo_integral_valor[]"]');
+
+            const nome = descricaoInput ? descricaoInput.value.trim() : '';
+            let percentual = 0;
+            if (percentualInput && percentualInput.value.trim()) {
+                const txt = percentualInput.value.replace(/[^0-9]/g, '');
+                percentual = parseInt(txt) || 0;
+            }
+
+            let valorAnual = 0;
+            if (valorInput && valorInput.value.trim()) {
+                valorAnual = parseBRL(valorInput.value);
+            }
+            if (valorAnual <= 0 && percentual > 0 && vencimentoAnual > 0) {
+                valorAnual = (vencimentoAnual * percentual) / 100;
+            }
+
+            if (nome || valorAnual > 0) {
+                resultado.push({
+                    nome: nome || 'Valor Adicional',
+                    percentual: percentual,
+                    valor_anual: valorAnual
+                });
+            }
+        });
+        return resultado;
+    }
+
     // FUNÇÃO PARA RESETAR TODAS AS DECLARAÇÕES
     function resetarDeclaracoes() {
         const container = document.getElementById('container_declaracoes');
@@ -5254,7 +5374,12 @@
                 }
             }
 
-            // SE NÃO FOR PLANILHA NEM TABELA, O FORMULÁRIO SEGUE NORMALMENTE AQUI
+// Garante que a planilha esteja atualizada antes do envio
+                if (tipoReal === 'planilha_carga_horaria' && typeof calcularTudoFinanceiro === 'function') {
+                    calcularTudoFinanceiro();
+                }
+
+                // SE NÃO FOR PLANILHA NEM TABELA, O FORMULÁRIO SEGUE NORMALMENTE AQUI
             return true;
         });
     }
@@ -6201,6 +6326,21 @@
             }
         }
 
+        // D. LINHAS MANUAIS ADICIONADAS PELO USUÁRIO
+        const linhasManuais = coletarRubricasCalculoIntegralDinamicas();
+        for (const linha of linhasManuais) {
+            const valorAnual = parseFloat(linha.valor_anual) || 0;
+            if (valorAnual <= 0) continue;
+
+            totalGeralAnual += valorAnual;
+            listaRubricasParaPython.push({
+                nome: linha.nome,
+                valor_anual: valorAnual,
+                percentual: linha.percentual || 0,
+                qtd_qq: 0
+            });
+        }
+
         // C. TOTAIS FINAIS
         const mensalFinal = totalGeralAnual / 12;
 
@@ -6590,14 +6730,29 @@
         elemento.value = valor;
     }
 
+
+
+    function formatarMoeda(elemento) {
+        let valor = elemento.value.replace(/\D/g, ""); // Remove tudo que não é dígito
+        
+        if (valor === "") {
+            elemento.value = "R$ 0,00";
+            return;
+        }
+        
+        valor = (parseInt(valor) / 100).toFixed(2) + "";
+        valor = valor.replace(".", ",");
+        valor = valor.replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1.");
+        elemento.value = "R$ " + valor;
+    }
+
     /**
      * Converte string moeda "1.234,56" para float 1234.56
      */
     function parseMoeda(valorStr) {
         if (!valorStr) return 0;
-        // Remove pontos de milhar e troca vírgula decimal por ponto
-        let limpo = valorStr.replace(/\./g, "").replace(",", ".");
-        return parseFloat(limpo) || 0;
+        const texto = String(valorStr).trim().replace(/R\$\s*/g, '').replace(/\./g, '').replace(/,/g, '.');
+        return parseFloat(texto) || 0;
     }
 
     // ==============================================================================

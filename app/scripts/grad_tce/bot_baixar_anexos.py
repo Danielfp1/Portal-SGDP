@@ -28,6 +28,8 @@ if __name__ == "__main__":
     # Cria o contexto do app
     app = create_context()
     with app.app_context():
+        processos_pular=[202600005002539, 202500005043117, 202600005001062, 202600005001058]
+
         logging.info(f"Iniciando a leitura do arquivo excel.")
       
         # Define o caminho do arquivo que será percorrido e inicia um df
@@ -65,7 +67,7 @@ if __name__ == "__main__":
             if not pasta.exists():
                 pasta.mkdir()
             
-            if(row['PROCESSO'] == 202600005002539 or row['PROCESSO'] == 202500005043117):
+            if(row['PROCESSO'] in processos_pular):
                 continue
 
             buscar_processo(driver, str(row['PROCESSO']))

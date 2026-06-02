@@ -862,6 +862,12 @@
                                     </tbody>
                                 </table>
 
+                                <div class="d-flex justify-content-end mt-2">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="adicionarLinhaCalculoIntegral()">
+                                        <i class="bi bi-plus-circle-fill me-1"></i> Adicionar linha
+                                    </button>
+                                </div>
+
                                 <!-- MOVIDOS PARA FORA DA TABLE, MAS DENTRO DO CONTAINER -->
                                 <!-- ISSO GARANTE QUE ELES EXISTAM SEMPRE -->
                                 <input type="hidden" id="qq_is_editable" value="0">
@@ -999,7 +1005,7 @@
                             <input type="hidden" name="fin_letra" id="fin_letra">
                             <input type="hidden" name="qq_quantidade_final" id="qq_quantidade_final">
                             <!-- Input para guardar a média calculada -->
-                            <input type="hidden" id="media_carga_horaria">
+                            <input type="hidden" name="media_carga_horaria" id="media_carga_horaria">
                             <input type="hidden" name="salario_minimo" id="salario_minimo"> 
 
                         </div> <!-- Fim Conteúdo Planilha -->

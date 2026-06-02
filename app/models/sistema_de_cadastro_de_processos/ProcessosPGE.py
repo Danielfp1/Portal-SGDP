@@ -35,13 +35,13 @@ class ProcessosPGE(db.Model):
 
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
-    servidor_id:                    Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id')) # Id referente ao vínculo provido da tabela SGDP_VINCULOS.
+    servidor_id:                    Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id')) # Id referente ao vínculo provido da tabela SGDP_VINCULOS.
     processo:                       Mapped[int] = mapped_column(String(255)) # Número do processo.
     autos_judiciais:                Mapped[Optional[int]] = mapped_column(String(1000)) # Data de autuação do processo.
     referencia_id:                  Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"))
     usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id"))
     observacao:                     Mapped[Optional[str]] = mapped_column(String(255)) # Observação a respeito do registro
-    periodo:                        Mapped[Optional[date]] = mapped_column() # Período de Análise
+    periodo:                        Mapped[Optional[str]] = mapped_column(String(255)) # Período de Análise
     evento_oficio:                  Mapped[Optional[int]] = mapped_column(String(15)) # Número de evento gerado via serviço API SEI.
     evento_decisao_judicial:        Mapped[Optional[int]] = mapped_column(String(15)) # Número de evento gerado via serviço API SEI.
     verificado_pge:                 Mapped[Optional[int]] = mapped_column(String(1)) # 0 Verificar, 1 Cadastrado Via Api, 2 Cadastrado Manualmente.
@@ -49,6 +49,10 @@ class ProcessosPGE(db.Model):
     verificado_sgdp:                Mapped[Optional[int]] = mapped_column(String(1)) # 0 Verificar, 1 Verificado.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    prazo_solicitacao:              Mapped[Optional[str]] = mapped_column(String(255)) # Prazo para solicitação de informações adicionais.
+    nome_servidor:                  Mapped[Optional[str]] = mapped_column(String(255)) # Nome do servidor vinculado ao processo.
+    lotacao_servidor:               Mapped[Optional[str]] = mapped_column(String(255)) # Lotação do servidor vinculado ao processo.
+    cpf_servidor:                   Mapped[Optional[str]] = mapped_column(String(14)) # CPF do servidor.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

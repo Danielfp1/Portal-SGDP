@@ -1,0 +1,86 @@
+<script>
+    window.addEventListener("load", () => {
+
+        /* Evento para detectar click no dropdown */
+        window.addEventListener("click", windowClickEvent => {
+            const target = windowClickEvent.target;
+            const clickedHeader = target.closest(".selected-item");
+
+            if (clickedHeader) {
+                const currentDropdown = clickedHeader.closest(".dropdown-box");
+
+                if (currentDropdown) {
+                    const isActive = currentDropdown.classList.contains("active");
+
+                    fecharTodosDropdowns();
+
+                    if (!isActive) {
+                        currentDropdown.classList.add("active");
+
+                        const searchInput = currentDropdown.querySelector(".search-input input");
+                        if (searchInput) {
+                            setTimeout(() => {
+                                searchInput.focus();
+                            }, 0);
+                        }
+                    }
+                }
+            } else if (!target.closest(".dropdown-content")){
+                fecharTodosDropdowns();
+            }
+        });
+
+        /* Função para substituir o item exibido*/
+        document.querySelectorAll(".dropdown-box").forEach(dropdown => {
+            const dropdownItems = dropdown.querySelectorAll(".dropdown-item");
+            const selectedItemInput = dropdown.querySelector(".selected-item input");
+            const inputHidden = dropdown.querySelector("input[type='hidden']");
+            const searchInput = dropdown.querySelector(".search-input input");
+
+            dropdownItems.forEach(dropdownItem => {
+                dropdownItem.addEventListener("click", (e) => {
+                    dropdownItems.forEach(innerDropdownItem => innerDropdownItem.classList.remove("active"));
+                    dropdownItem.classList.add("active");
+
+                    const idSelecionado = dropdownItem.getAttribute('data-id');
+                    const textoSelecionado = dropdownItem.textContent.trim();
+
+                    if (selectedItemInput) {
+                        selectedItemInput.value = textoSelecionado;
+                        selectedItemInput.removeAttribute('required');
+                    }
+
+                    if (inputHidden) {
+                        inputHidden.value = idSelecionado;
+                    }
+
+                    fecharTodosDropdowns();
+                    e.stopPropagation()
+                });
+            });
+
+            /* Filtro automático de acordo com pesquisa */
+            if (searchInput) {
+                searchInput.addEventListener("keyup", () => {
+                    const filter = searchInput.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+                    dropdownItems.forEach(dropdownItem => {
+                        const itemText = dropdownItem.innerText.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+                        if (itemText.includes(filter)) {
+                            dropdownItem.classList.remove("hide");
+                        } else {
+                            dropdownItem.classList.add("hide");
+                        }
+                    });
+                });
+            }
+        });
+    });
+
+    function fecharTodosDropdowns() {
+        document.querySelectorAll(".dropdown-box.active").forEach(dropdown => {
+            dropdown.classList.remove("active");
+        });
+    }
+</script>

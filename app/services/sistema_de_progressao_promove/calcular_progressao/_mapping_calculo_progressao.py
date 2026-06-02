@@ -6,12 +6,16 @@
 NIVEIS = {"A": 0, "B": 48, "C": 96,"D": 144, "E": 192, "F": 240, "G": 288, "H": 336, "I": 384, "J": 432, "K": 480, "L": 528, "M": 576, "N": 624, "O": 672, "P": 720, "Q": 768, "R": 816, "S": 864}
 
 REQ_OBRIGATORIOS = {
-    "pontos": 48,
+    "pontos": {
+        "regular": 48,
+        "acumulo": 96
+    },
     "intervalo": {
         # em meses
         "regular": 18,
         "aposentadoria_especial": 15,
-        "acumulo": 12
+        "acumulo": 12,
+        "mes": 15 # Quantos dias mínimo deve ser considerado como um mês em efetivo exercício para o cálculo de pontuações mensais
     },
     "pontuacao": {
         "pontuacao_efetivo_exercicio_minima": 2.4,
@@ -19,9 +23,10 @@ REQ_OBRIGATORIOS = {
         # Por ciclo semestral
         "pontuacao_desempenho_atribuicoes_minima": 7,
         "pontuacao_desempenho_atribuicoes_maxima": 10.7,
+
         # ==============================================================
         "pontuacao_aperfeicoamentos_minima": 5.4,
-        "pontuacao_aperfeicoamentos_maxima": 9,
+        "pontuacao_aperfeicoamentos_maxima": 9
     },
     "aperfeicoamentos": {
         # Mínima de 60 horas por ciclo de evolução
@@ -41,7 +46,9 @@ EFETIVO_EXERCICIO = {
 }
 
 DESEMPENHO_ATRIBUICOES = {
-    ...
+    "ciclo": 9.0,
+    "mensal": 1.5,
+    "diaria": 0.05
 }
 
 APERFEICOAMENTOS = {

@@ -50,35 +50,35 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {% if servidores_solicitados %}
-                            {% for servidor in servidores_solicitados %}
+                        {% if progressoes_solicitadas %}
+                            {% for progressao in progressoes_solicitadas %}
                                 <tr>
-                                    <td><p class="m-1" style="text-align: center;">{{ servidor["vinculo"] }}</p></td>
-                                    <td><p class="m-1" style="text-align: center;">{{ servidor["cpf"] }}</p></td>
-                                    <td><p class="m-1" style="text-align: left;">{{ servidor["nome"] }}</p></td>
+                                    <td><p class="m-1" style="text-align: center;">{{ progressao["vinculo"] }}</p></td>
+                                    <td><p class="m-1" style="text-align: center;">{{ progressao["cpf"] }}</p></td>
+                                    <td><p class="m-1" style="text-align: left;">{{ progressao["nome"] }}</p></td>
                                     <td>
-                                        {% if servidor["aperfeicoamento"] %}
+                                        {% if "Aperfeiçoamento" in progressao["aceleradores"] %}
                                             {# Botão Aperfeiçoamentos #}
-                                            <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm btn-docs-aperfeicoamento" id="btn-docs-aperfeicoamento-{{ loop.index0 }}" name="btn-docs-aperfeicoamento"><p style="font-size: smaller; margin-bottom: 0;">A</p></button>
+                                            <button href="#" class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm btn-docs-aperfeicoamento" data-bs-toggle="modal" data-bs-target="#modalEditarAperfeicoamentos" name="btn-docs-aperfeicoamento" onclick="abrirModalAperfeicoamentos({{ progressao['id_solicitacao'] }})"><p style="font-size: smaller; margin-bottom: 0;">A</p></button>
                                         {% endif %}
-                                        {% if servidor["assuncoes_unicas"] %}
+                                        {% if "Atuações Únicas" in progressao["aceleradores"] %}
                                             {# Botão Atuações  Únicas #}
                                             <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm btn-docs-assuncoes-unicas" id="btn-docs-atuacoes-unicas" name="btn-docs-atuacoes-unicas"><p style="font-size: smaller; margin-bottom: 0;">U</p></button>
                                         {% endif %}
-                                        {% if servidor["assuncoes_mensais_convenios"] %}
+                                        {% if "Mensais - Contratos" in progressao["aceleradores"] %}
                                             {# Botão Atuações Mensais - Convênios #}
                                             <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm btn-docs-assuncoes-mensais-convenios" id="btn-docs-assuncoes-mensais-convenios" name="btn-docs-assuncoes-mensais-convenios"><p style="font-size: smaller; margin-bottom: 0;">C</p></button>
                                         {% endif %}
-                                        {% if servidor["assuncoes_mensais_geral"] %}
+                                        {% if "Mensais - Geral" in progressao["aceleradores"] %}
                                             {# Botão Atuações Mensais - Geral #}
                                             <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm btn-docs-assuncoes-mensais-geral" id="btn-docs-assuncoes-mensais-geral" name="btn-docs-assuncoes-mensais-geral"><p style="font-size: smaller; margin-bottom: 0;">M</p></button>
                                         {% endif %}
-                                        {% if servidor["titulacoes"] %}
+                                        {% if "Titulação Acadêmica" in progressao["aceleradores"] %}
                                             {# Botão Titulação Acadêmica #}
                                             <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm btn-docs-titulacao-academica" id="btn-docs-titulacao-academica" name="btn-docs-titulacao-academica"><p style="font-size: smaller; margin-bottom: 0;">T</p></button>
                                         {% endif %}
                                     </td>
-                                    <td><p class="m-1" style="text-align: center;">{{ servidor["status"] }}</p></td>
+                                    <td><p class="m-1" style="text-align: center;">{{ progressao["status"] }}</p></td>
                                 </tr>
                             {% endfor %}
                         {% else %}
@@ -842,5 +842,6 @@
 
     {# script #}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_scripts.html' %}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_aperfeicoamentos/_modal_aperfeicoamentos.html' %}
 
 {% endblock %}

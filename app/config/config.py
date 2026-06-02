@@ -54,6 +54,8 @@ from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_cont
 from app.routes.sistema_de_consultas_de_pad.sistema_de_consultas_de_pad import sistema_de_consultas_de_pad_blueprint
 from app.routes.relatorio_de_ocorrencias.relatorio_de_ocorrencias import relatorio_de_ocorrencias_blueprint
 from app.routes.sistema_de_progressao_promove.sistema_de_progressao_promove import sistema_de_progressao_promove_blueprint
+from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
+from app.routes.sistema_de_documentos_sei.sistema_de_documentos_sei import sistema_de_documentos_sei_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -86,7 +88,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.6'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.6.1' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.6.2' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
@@ -101,6 +103,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Consultas de PAD'] = '1'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.4.2'
     app.config['Sistema de Progressão Promove'] = '0.0.1'
+    app.config['Sistema de Atestados'] = '0.0.1'
 
 
 def configure_blueprints(app) -> None:
@@ -137,6 +140,8 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_consultas_de_pad_blueprint, url_prefix='/sistema_de_consultas_de_pad')
     app.register_blueprint(relatorio_de_ocorrencias_blueprint, url_prefix='/sistema_de_relatorios_de_ocorrencias')
     app.register_blueprint(sistema_de_progressao_promove_blueprint, url_prefix='/sistema_de_progressao_promove')
+    app.register_blueprint(sistema_de_atestados_blueprint, url_prefix='/sistema_de_atestados')
+    app.register_blueprint(sistema_de_documentos_sei_blueprint, url_prefix='/sistema_de_documentos_sei')
 
 def configure_dotenv() -> dict:
     """
