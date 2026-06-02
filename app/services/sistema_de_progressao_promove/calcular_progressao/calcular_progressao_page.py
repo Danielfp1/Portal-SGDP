@@ -1,4 +1,5 @@
 import logging
+import asyncio
 import os
 
 from datetime import datetime, date
@@ -21,7 +22,7 @@ def calcular_progressao_service(dados_form: dict, logs: bool = False) -> tuple:
         return _logs
 
 
-def detalhar_servidor_service(servidor_cpf: str) -> dict:
+def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_enquadramento: str = "") -> dict:
     try:
         # Vinculo
         response = buscar_detalhes_servidor_service(servidor_cpf)
@@ -39,16 +40,16 @@ def detalhar_servidor_service(servidor_cpf: str) -> dict:
             servidor = data[0]
 
         # Dt. Enquadramento, Dt. Início dos Pontos, Pontuação Excedente
-        response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"])
+        response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"], ultima_concluida=True)
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         data = response["data"]
-        if data:
-            servidor["pontos_excedentes"] = max(0, data.get("pontos", 0) - 48)
-            # dt_inicio_pontos = To-do
-        else:
-            dt_inicio_pontos = "01/01/2024"
-        dt_enquadramento = "01/01/2024"
+        # if data:
+        servidor["pontos_excedentes"] = max(0, data.get("pontos", 0) - 48) if data else 0
+        if not dt_inicio_pontos:
+            dt_inicio_pontos = datetime.strptime(data.get("atualizado_em"), "%a, %d %b %Y %H:%M:%S %Z").strftime("%Y-%m-%d") if data else "2025-01-01"
+        servidor["dt_inicio_pontos"] = dt_inicio_pontos
+        servidor["dt_enquadramento"] = validar_datas().strftime("%Y-%m-%d") if not dt_enquadramento else dt_enquadramento
 
         # Afastamentos
         response = buscar_afastamentos_servidor_service(int(servidor["vinculo_id"]), dt_inicio_pontos)
@@ -238,13 +239,14 @@ def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
         return response
 
 
-def read_progressao_recente(vinculo: int, nivel_atual: str = "", proximo_nivel: str = "") -> bool:
+def read_progressao_recente(vinculo: int, nivel_atual: str = "", proximo_nivel: str = "", ultima_concluida: bool = False) -> bool:
     try:
         response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/read_progressao_recente",
                                         params={
                                             "vinculo": vinculo,
                                             "nivel_atual": nivel_atual,
-                                            "proximo_nivel": proximo_nivel
+                                            "proximo_nivel": proximo_nivel,
+                                            "ultima_concluida": ultima_concluida
                                         },
                                         timeout=300
                                     )
