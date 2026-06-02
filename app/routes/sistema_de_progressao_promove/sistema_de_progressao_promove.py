@@ -3,14 +3,17 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import copy
 import os
 import logging
 from datetime import date,datetime
+
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
+from app.config.db import db
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
 from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
@@ -31,6 +34,7 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     buscar_lista_solicitados_service
 )
 
+from pathlib import Path
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
 from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
 from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
@@ -212,7 +216,49 @@ def controle_progressao_page():
 def editar_aperfeicoamentos():
     
     if request.method == "POST":
+        id_progressao = request.form.get("progressao_id")
         tipos = request.form.getlist("tipo[]")
+        modalidades = request.form.getlist("modalidade[]")
+        carga_horarias = request.form.getlist("carga_horaria[]")
+        instituicoes = request.form.getlist("instituicao[]")
+        acoes_educacionais = request.form.getlist("acao_educacional[]")
+        datas_conclusao = request.form.getlist("data_conclusao[]")
+        anexos = request.files.getlist("anexo[]")
+        nome = request.form.get("editNome")
+        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\APERFEICOAMENTOS\{nome}"
+
+        aperfeicoamento = Acelerador.query.filter(Acelerador.progressao_id == id_progressao, Acelerador.tipo == "Aperfeiçoamento").first()
+        aperfeicoamentos = copy.deepcopy(aperfeicoamento.dados_documento)
+        
+        for i in range(0, len(tipos)):
+            aperfeicoamentos['aperfeicoamentos']['aperfeicoamentos'][i]["tipo"] = tipos[i]
+            aperfeicoamentos['aperfeicoamentos']['aperfeicoamentos'][i]["modalidade"] = modalidades[i]
+            aperfeicoamentos['aperfeicoamentos']['aperfeicoamentos'][i]["acao_educacional"] = acoes_educacionais[i]
+            aperfeicoamentos['aperfeicoamentos']['aperfeicoamentos'][i]["instituicao"] = instituicoes[i]
+            aperfeicoamentos['aperfeicoamentos']['aperfeicoamentos'][i]["carga_horaria"] = carga_horarias[i]
+            aperfeicoamentos['aperfeicoamentos']['aperfeicoamentos'][i]["data_conclusao"] = datas_conclusao[i]
+            
+            # Verifica se está vindo algum arquivo para ser salvo
+            if anexos[i].filename:
+                # Veririca se a pasta existe e cria caso necessário
+                pasta = Path(caminho)
+                pasta.mkdir(parents=True, exist_ok=True)
+                
+                # cria o nome do arquivo
+                arquivo = f"{acoes_educacionais[i]}-{i}{Path(anexos[i].filename).suffix}"
+                
+                # Cria uma cópia na pasta do servidor
+                anexos[i].save(rf"{caminho}\{arquivo}")
+
+                aperfeicoamentos['aperfeicoamentos']['aperfeicoamentos'][i]["anexo"] = rf"{caminho}\{arquivo}"
+
+        aperfeicoamento.dados_documento = aperfeicoamentos
+        db.session.commit()
+
+        flash("Os dados foram gravados com sucesso!", "success")
+
+        return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+
     
     id_progressao = request.args.get("id_solicitacao")
 
@@ -225,6 +271,7 @@ def editar_aperfeicoamentos():
         "status": "success",
         "message": "Cursos buscados com sucesso.",
         "dados":{
+            "progressao_id": aperfeicoamento.progressao_id,
             "nome":  aperfeicoamento.progressao.processo.vinculo.servidor.nome,
             "cpf":  aperfeicoamento.progressao.processo.vinculo.servidor.cpf,
             "vinculo": aperfeicoamento.progressao.processo.vinculo.vinculo,
