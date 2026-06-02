@@ -7,6 +7,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 from selenium.common.exceptions import TimeoutException, WebDriverException
 from datetime import datetime
 import json
+import re
 
 # Imports locais
 from app.utils.formatacoes_utils import formatar_cpf
@@ -27,6 +28,7 @@ from app.services.sistema_de_cadastro_de_processos.gefop.etapa_final import fina
 from app.services.sistema_de_cadastro_de_processos.gefop.lote_finalizar import executar_lote_finalizar
 from app.services.sistema_de_cadastro_de_processos.suap.retificados.geral_retificado import gerar_docs_retificados
 from app.services.sistema_de_cadastro_de_processos.suap.retificados.lote_retificado import executar_lote_retificados
+from app.services.sistema_de_documentos_sei.sgdp.processos_sei_sgdp import listar_processos_por_unidade_e_atribuicao_sgdp
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
 
@@ -524,14 +526,60 @@ def home_page_criar_documento():
 
         }
         json_tabela = request.form.get("tabela_carga_horaria_json")
-        try: 
+        try:
             dados_planilha_ch = json.loads(json_planilha)
             # Você pode passar os dados financeiros dentro do dicionário da planilha
             dados_planilha_ch['financeiro'] = dados_financeiros_planilha
             # CAPTURA DO NOVO CAMPO
             artigo_termo_ciencia = request.form.get("tipo_artigo_termo_ciencia")
             dados_planilha_ch['artigo_termo_ciencia'] = artigo_termo_ciencia
-        except: 
+
+            # Fallback: inclui linhas adicionadas manualmente pelo usuário
+            def parse_percentual(valor):
+                if not valor: return 0
+                texto = re.sub(r'[^0-9\.-]', '', valor)
+                try:
+                    return int(round(float(texto)))
+                except:
+                    return 0
+
+            def parse_moeda(valor):
+                if not valor: return 0
+                texto = re.sub(r'[^0-9,\.-]', '', valor).replace('.', '').replace(',', '.')
+                try:
+                    return float(texto)
+                except:
+                    return 0
+
+            descricao_vals = request.form.getlist("calculo_integral_descricao[]")
+            percentual_vals = request.form.getlist("calculo_integral_percentual[]")
+            valor_vals = request.form.getlist("calculo_integral_valor[]")
+            manual_rubricas = []
+            max_len = max(len(descricao_vals), len(percentual_vals), len(valor_vals))
+            for i in range(max_len):
+                descricao = descricao_vals[i].strip() if i < len(descricao_vals) and descricao_vals[i] else ''
+                percentual = parse_percentual(percentual_vals[i]) if i < len(percentual_vals) else 0
+                valor_anual = parse_moeda(valor_vals[i]) if i < len(valor_vals) else 0
+                if descricao or valor_anual > 0:
+                    manual_rubricas.append({
+                        'nome': descricao or 'Valor Adicional',
+                        'percentual': percentual,
+                        'valor_anual': valor_anual,
+                        'qtd_qq': 0
+                    })
+
+            if manual_rubricas:
+                existing = dados_planilha_ch.get('rubricas_calculadas', []) or []
+                for manual in manual_rubricas:
+                    duplicate = any(
+                        str(item.get('nome')).strip() == manual['nome'].strip() and
+                        float(item.get('valor_anual', 0)) == float(manual['valor_anual'])
+                        for item in existing
+                    )
+                    if not duplicate:
+                        existing.append(manual)
+                dados_planilha_ch['rubricas_calculadas'] = existing
+        except:
             pass
 
     # Captura genérica dos subtipos (Certidão ou Diligência)

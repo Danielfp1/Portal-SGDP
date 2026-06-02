@@ -6,6 +6,7 @@
 import os
 import logging
 from datetime import date,datetime
+
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for
 
@@ -28,7 +29,8 @@ from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_prog
     gerar_requisicao_progressao_service
 )
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
-    buscar_lista_solicitados_service
+    buscar_lista_solicitados_service,
+    editar_aperfeicoamentos_service
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -214,7 +216,23 @@ def controle_progressao_page():
 def editar_aperfeicoamentos():
     
     if request.method == "POST":
+
+        id_progressao = request.form.get("progressao_id")
         tipos = request.form.getlist("tipo[]")
+        modalidades = request.form.getlist("modalidade[]")
+        carga_horarias = request.form.getlist("carga_horaria[]")
+        instituicoes = request.form.getlist("instituicao[]")
+        acoes_educacionais = request.form.getlist("acao_educacional[]")
+        datas_conclusao = request.form.getlist("data_conclusao[]")
+        anexos = request.files.getlist("anexo[]")
+        nome = request.form.get("editNome")
+        
+        response = editar_aperfeicoamentos_service(id_progressao, tipos, modalidades, carga_horarias, instituicoes, acoes_educacionais, datas_conclusao, anexos, nome)
+
+        flash(response["message"], response['status'])
+
+        return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+
     
     id_progressao = request.args.get("id_solicitacao")
 
@@ -227,6 +245,7 @@ def editar_aperfeicoamentos():
         "status": "success",
         "message": "Cursos buscados com sucesso.",
         "dados":{
+            "progressao_id": aperfeicoamento.progressao_id,
             "nome":  aperfeicoamento.progressao.processo.vinculo.servidor.nome,
             "cpf":  aperfeicoamento.progressao.processo.vinculo.servidor.cpf,
             "vinculo": aperfeicoamento.progressao.processo.vinculo.vinculo,

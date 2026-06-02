@@ -1,0 +1,134 @@
+# Imports padrões
+import logging
+import traceback
+from flask import Blueprint, flash, request, render_template, session
+import os
+from app.config.requests import requests_session
+
+# Imports locais
+from app.utils.acessos_utils import acesso_requerido, login_requerido
+from app.services.sistema_de_documentos_sei.sgdp.processos_sei_sgdp import listar_processos_por_unidade_e_atribuicao_sgdp
+
+sistema_de_documentos_sei_blueprint = Blueprint('sistema_de_documentos_sei', __name__)
+
+@sistema_de_documentos_sei_blueprint.route("/", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Documentos SEI", descricao_nivel_minimo="Usuário")
+def menu():
+    """
+    Menu Principal: Consulta API para saber quais cards mostrar.
+    """
+    try:
+
+        api_base_url = os.getenv('API_BASE_URL')
+        # 1. Chama a API para pegar os cartoes permitidos
+        servidor_id = session["servidor"]["id"]
+
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_documentos_sei/verificar_acesso_cartoes", json={"servidor_id": servidor_id}
+        )
+        
+        cartoes_permitidos = []
+        
+        if response.ok:
+            data = response.json()
+            if data.get("status") == "success":
+                cartoes_permitidos = data.get("cartoes", [])
+            else:
+                flash(f"Erro de permissão: {data.get('message')}", "error")
+        else:
+            flash(f"Erro ao consultar API de acessos: {response.status_code}", "error")
+
+        # 2. Renderiza o menu
+        # Passa a lista para o template decidir quais cards mostrar
+        return render_template(
+            "sistema_de_documentos_sei/menu/menu.html",
+            cartoes_permitidos=cartoes_permitidos
+        )
+
+    except Exception as e:
+        flash(f"Erro interno ao carregar menu: {str(e)}", "error")
+        return render_template("sistema_de_documentos_sei/menu/menu.html", dashboards_permitidos=[])
+
+# ==============================================================================
+# Página SGDP
+# ==============================================================================
+@sistema_de_documentos_sei_blueprint.route("/sgdp_page", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Documentos SEI", descricao_nivel_minimo="Usuário")
+def sgdp_page():
+    # 1. Capture Params
+    query = request.args.get('query', default='', type=str)
+    page = request.args.get("page", 1, type=int)
+    
+    # New Filters
+    filtro_ano = request.args.get('filtro_ano', default='', type=str)
+    filtro_mes = request.args.get('filtro_mes', default='', type=str)
+    filtro_dia = request.args.get('filtro_dia', default='', type=str)
+    filtro_novos = request.args.get('filtro_novos', default='', type=str)
+    filtro_sem_cpf = request.args.get('filtro_sem_cpf', default='', type=str)
+    filtro_tipo = request.args.get('filtro_tipo', default='', type=str)
+
+    try:
+        servidor_id = session["servidor"]["id"]
+        ids_permitidos_corset = [36006, 30469, 13522, 35844, 29984, 32523, 42446, 39733, 24938, 514991, 22890]
+        exibir_botao_corset = servidor_id in ids_permitidos_corset
+        ids_permitidos_editar_html = [36006, 13197, 42446, 39733, 22890, 36865]
+        exibir_btn_edit_html = servidor_id in ids_permitidos_editar_html
+        ids_permitidos_processos = [36006, 42446, 39733, 22890, 24650, 36865]
+        exibir_btn_atualizar_html = servidor_id in ids_permitidos_processos
+        
+        # 2. Call Service with Filters
+        resultado = listar_processos_por_unidade_e_atribuicao_sgdp(
+            servidor_id=servidor_id,
+            page=page,
+            per_page=15,
+            search_query=query,
+            filtro_ano=filtro_ano,
+            filtro_mes=filtro_mes,
+            filtro_dia=filtro_dia,
+            filtro_novos=filtro_novos,
+            filtro_sem_cpf=filtro_sem_cpf,
+            filtro_tipo=filtro_tipo
+        )
+
+        if resultado.get("status") == "error":
+            flash(resultado["message"], "error")
+            processos_data = {"items": [], "pages": 0, "total": 0}
+        else:
+            processos_data = resultado["processos"]
+
+    except Exception as e:
+        flash("Erro ao acessar a página de processos.", "error")
+        logging.error('Erro ao carregar home: ' + str(e) + '\n' + traceback.format_exc())
+        processos_data = {"items": [], "pages": 0, "total": 0}
+        exibir_botao_corset = False
+    
+    filtros_disponiveis = processos_data.get("filtros_disponiveis", {})
+    tipos_disponiveis = processos_data.get("tipos_disponiveis", [])
+
+    # 3. Pass filters back to template
+    return render_template("sistema_de_documentos_sei/sgdp/sgdp.html", 
+        processos=processos_data["items"],
+        hide_btn_voltar=True,
+        page=page,
+        query=query,
+        pages=processos_data["pages"],
+        total=processos_data["total"],
+        assuntos=[],
+        exibir_botao_corset=exibir_botao_corset,
+        exibir_btn_edit_html=exibir_btn_edit_html,
+        exibir_btn_atualizar_html=exibir_btn_atualizar_html,
+
+        # Passa explicitamente para o template
+        filtros_disponiveis=filtros_disponiveis,
+        tipos_disponiveis=tipos_disponiveis,
+
+        # FILTERS
+        filtro_ano=filtro_ano,
+        filtro_mes=filtro_mes,
+        filtro_dia=filtro_dia,
+        filtro_novos=filtro_novos,
+        filtro_sem_cpf=filtro_sem_cpf,
+        filtro_tipo=filtro_tipo
+    )

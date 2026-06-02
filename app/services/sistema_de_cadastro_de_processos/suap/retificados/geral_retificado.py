@@ -53,8 +53,7 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
         current_date = datetime.now().strftime("%d/%m/%Y")
 
         # 1. Login SEI
-        drivers, process_numbers = select_processo_sei(driver, process_number)
-        if not all([drivers], [process_numbers]):
+        if not select_processo_sei(driver, process_number):
             steps["extracao_sei"] = "failed"
             save_failed_process(process_number)
             raise Exception("Falha ao extrair dados do Despacho do Gabinete.")

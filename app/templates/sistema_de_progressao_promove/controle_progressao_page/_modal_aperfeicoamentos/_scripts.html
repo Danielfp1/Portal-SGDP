@@ -24,11 +24,12 @@
             document.getElementById("editVinculo").value = data['dados']['vinculo']
             document.getElementById("editCargo").value = data['dados']['cargo']
             document.getElementById("editLotacao").value = data['dados']['lotacao']
+            document.getElementById("progressao_id").value = data['dados']['progressao_id']
             
             const tbody = document.querySelector("#tabelaAperfeicoamentos tbody")
             tbody.innerHTML=""
 
-            const tiposAperfeicoamentos = [
+            const modalidades = [
                 "Presencial",
                 "Educação à distância - EAD",
                 "Híbrido"
@@ -55,17 +56,7 @@
             tbody.innerHTML = data["dados"]["aperfeicoamentos"].map((aperfeicoamento, index) => {
                 
                 // Cria as options do alinhamento 
-                const optionsAlinhamento = tipos.map(alinhamento => `
-                    <option
-                        value="${alinhamento}"
-                        ${aperfeicoamento.alinhamento === alinhamento ? "selected" : ""}
-                    >
-                        ${alinhamento}
-                    </option>
-                `).join("")
-
-                // Cria as options dos aperfeicoamentos
-                const optionsModalidade = tiposAperfeicoamentos.map(tipo => `
+                const optionsTipos = tipos.map(tipo => `
                     <option
                         value="${tipo}"
                         ${aperfeicoamento.tipo === tipo ? "selected" : ""}
@@ -73,22 +64,35 @@
                         ${tipo}
                     </option>
                 `).join("")
+
+                // Cria as options dos aperfeicoamentos
+                const optionsModalidade = modalidades.map(modalidade => `
+                    <option
+                        value="${modalidade}"
+                        ${aperfeicoamento.modalidade === modalidade ? "selected" : ""}
+                    >
+                        ${modalidade}
+                    </option>
+                `).join("")
                 
                 return`
                     <tr>
                         <td>
                             <select
-                                class="form-select"
-                                name="tipo_${index}"
+                                class="form-select form-select-sm"
+                                name="tipo[]"
+                                style="min-width: 150px;"
+                                id="tipo_${index}"
                             >
-                                ${optionsAlinhamento}
+                                ${optionsTipos}
                             </select>
                         </td>
 
                         <td>
                             <select
-                                class="form-select"
-                                name="modalidade_${index}"
+                                class="form-select form-select-sm w-auto"
+                                name="modalidade[]"
+                                id="modalidade_${index}"
                             >
                                 ${optionsModalidade}
                             </select>
@@ -97,9 +101,9 @@
                         <td>
                             <input
                                 type="text"
-                                class="form-control"
-                                name="carga_horaria[]"
-                                id="carga_horaria_${index}"
+                                class="form-control form-control-sm w-auto"
+                                name="acao_educacional[]"
+                                id="acao_educacional${index}"
                                 value="${aperfeicoamento.acao_educacional || ""}"
                             >
                         </td>
@@ -107,7 +111,7 @@
                         <td>
                             <input
                                 type="text"
-                                class="form-control"
+                                class="form-control form-control-sm w-auto"
                                 name="instituicao[]"
                                 id="instituicao_${index}"
                                 value="${aperfeicoamento.instituicao || ""}"
@@ -117,7 +121,7 @@
                         <td>
                             <input
                                 type="text"
-                                class="form-control"
+                                class="form-control form-control-sm w-5"
                                 name="carga_horaria[]"
                                 id="carga_horaria_${index}"
                                 value="${aperfeicoamento.carga_horaria || ""}"
@@ -127,7 +131,7 @@
                         <td>
                             <input
                                 type="date"
-                                class="form-control"
+                                class="form-control form-control-sm w-5"
                                 name="data_conclusao[]"
                                 id="data_conclusao_${index}"
                                 value="${aperfeicoamento.data_conclusao || ""}"
@@ -135,13 +139,28 @@
                         </td>
 
                         <td>
-                            <input
-                                type="file"
-                                class="form-control"
-                                name="anexo[]"
-                                id="anexo_${index}"
-                                accept=".pdf,.jpg,.jpeg,.png"
-                            >
+                            <div class="input-group input-group-sm flex-nowrap">
+                                ${
+                                    aperfeicoamento.anexo
+                                        ? `
+                                            <a
+                                                href="${aperfeicoamento.anexo}"
+                                                target="_blank"
+                                                class="btn btn-outline-primary btn-sm"
+                                            >
+                                                Ver
+                                            </a>
+                                        `
+                                        : ""
+                                }
+                                <input
+                                    type="file"
+                                    class="form-control form-control-sm"
+                                    style="min-width: 250px;"
+                                    name="anexo[]"
+                                    accept=".pdf,.jpg,.jpeg,.png"
+                                >
+                            </div>
                         </td>
 
                     </tr>
