@@ -52,7 +52,8 @@ from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_c
     relatorio_ressarcimentos_service,
     gerar_pdf_relatorio_ressarcimentos_service,
     relatorio_requisitados_service,
-    gerar_pdf_relatorio_requisitados_service
+    gerar_pdf_relatorio_requisitados_service,
+    servidores_disposicao_prazo_service,
     
     
 )
@@ -733,3 +734,31 @@ def relatorio_requisitados_page():
     except Exception as e:
         logging.exception("Erro na rota relatorio_requisitados")
         return str(e), 500
+    
+
+@sistema_de_ressarcimentos_blueprint.route("/disposicao", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def servidores_disposicao_page():
+    
+    try:
+        
+        return render_template("sistema_de_ressarcimentos/servidores_disposicao/servidores_disposicao.html")
+    except Exception as e:
+        print(f"Erro na página disposicao: {e}")
+        return "Erro interno", 500
+
+@sistema_de_ressarcimentos_blueprint.route("/disposicao_prazo", methods=["GET"])
+@login_requerido()
+def servidores_disposicao_prazo():
+
+    try:
+        resultado = servidores_disposicao_prazo_service()
+
+        return jsonify(resultado), 200
+
+    except Exception as e:
+        return jsonify({
+            "sucesso": False,
+            "erro": str(e)
+        }), 500
