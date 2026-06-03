@@ -41,7 +41,7 @@ except ModuleNotFoundError:
 COLUNAS_EXCEL = [
     "vinculo_id",
     "cargo_id",
-    "unidade_id",
+    "unidade_mdl",
     "vinculo_efetivo",
     "data_nomeacao",
     "data_inicio",
@@ -53,7 +53,7 @@ COLUNAS_EXCEL = [
 COLUNAS_INT = [
     "vinculo_id",
     "cargo_id",
-    "unidade_id",
+    "unidade_mdl",
     "ocorrencia_inicio_id_rhnet",
     "ocorrencia_fim_id_rhnet",
 ]
@@ -115,7 +115,7 @@ def _to_date_or_none(valor):
 def _adicionar_novo_registro(
     vinculo_id: int,
     cargo_id: int,
-    unidade_id: int | None,
+    unidade_mdl: int | None,
     vinculo_efetivo: bool | None,
     data_nomeacao,
     data_inicio,
@@ -127,7 +127,7 @@ def _adicionar_novo_registro(
     return CargoComissao(
         vinculo_id=vinculo_id,
         cargo_id=cargo_id,
-        unidade_id=unidade_id,
+        unidade_mdl=unidade_mdl,
         vinculo_efetivo=vinculo_efetivo,
         data_nomeacao=data_nomeacao,
         data_inicio=data_inicio,
@@ -143,7 +143,7 @@ def _atualizar_registro(
     registro: CargoComissao,
     vinculo_id: int,
     cargo_id: int,
-    unidade_id: int | None,
+    unidade_mdl: int | None,
     vinculo_efetivo: bool | None,
     data_nomeacao,
     data_inicio,
@@ -153,7 +153,7 @@ def _atualizar_registro(
 ) -> None:
     registro.vinculo_id = vinculo_id
     registro.cargo_id = cargo_id
-    registro.unidade_id = unidade_id
+    registro.unidade_mdl = unidade_mdl
     registro.vinculo_efetivo = vinculo_efetivo
     registro.data_nomeacao = data_nomeacao
     registro.data_inicio = data_inicio
@@ -204,7 +204,7 @@ def atualizar_cargos_comissionados():
         for row in df.itertuples(index=False):
             vinculo_id = _to_int_or_none(row.vinculo_id)
             cargo_id = _to_int_or_none(row.cargo_id)
-            unidade_id = _to_int_or_none(row.unidade_id)
+            unidade_mdl = _to_int_or_none(row.unidade_mdl)
             ocorrencia_inicio_id_rhnet = _to_int_or_none(row.ocorrencia_inicio_id_rhnet)
             ocorrencia_fim_id_rhnet = _to_int_or_none(row.ocorrencia_fim_id_rhnet)
 
@@ -236,7 +236,7 @@ def atualizar_cargos_comissionados():
                     existentes[ocorrencia_inicio_id_rhnet],
                     vinculo_id,
                     cargo_id,
-                    unidade_id,
+                    unidade_mdl,
                     vinculo_efetivo,
                     data_nomeacao,
                     data_inicio,
@@ -250,7 +250,7 @@ def atualizar_cargos_comissionados():
                     _adicionar_novo_registro(
                         vinculo_id,
                         cargo_id,
-                        unidade_id,
+                        unidade_mdl,
                         vinculo_efetivo,
                         data_nomeacao,
                         data_inicio,

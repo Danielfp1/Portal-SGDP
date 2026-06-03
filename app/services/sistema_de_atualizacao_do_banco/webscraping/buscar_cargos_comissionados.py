@@ -56,7 +56,7 @@ ORGAO_SEDUC = "309"
 CAMPOS_INVESTIDURA = [
     "orrhCodg",  # filtro SEDUC
     "txtSucessor",  # → cargo_id
-    "txtCodigoUnAdmExerc",  # → unidade_id
+    "txtCodigoUnAdmExerc",  # → unidade_mdl
     "dataExercicioDia",
     "dataExercicioMes",
     "dataExercicioAno",  # → data_inicio_detalhe
@@ -75,7 +75,7 @@ CAMPOS_EXONERACAO = [
 COLUNAS_CARGOS_COMISSAO = [
     "vinculo_id",
     "cargo_id",
-    "unidade_id",
+    "unidade_mdl",
     "vinculo_efetivo",
     "data_nomeacao",
     "data_inicio",
@@ -219,7 +219,7 @@ def montar_dataframe_investiduras(resultados_brutos: list[dict]) -> pd.DataFrame
         linhas.append({
             "vinculo_id": row["vinculo_id"],
             "cargo_id": parse_int_safe(detalhes.get("txtSucessor")),
-            "unidade_id": parse_int_safe(detalhes.get("txtCodigoUnAdmExerc")),
+            "unidade_mdl": parse_int_safe(detalhes.get("txtCodigoUnAdmExerc")),
             "vinculo_efetivo": eh_efetivo(row.get("tipo_de_ocorrencia")),
             "data_nomeacao": parse_data_br(detalhes.get("data_nomeacao_detalhe")),
             "data_inicio": (
@@ -232,7 +232,7 @@ def montar_dataframe_investiduras(resultados_brutos: list[dict]) -> pd.DataFrame
     if not linhas:
         return pd.DataFrame(
             columns=[
-                "vinculo_id", "cargo_id", "unidade_id", "vinculo_efetivo", "data_nomeacao",
+                "vinculo_id", "cargo_id", "unidade_mdl", "vinculo_efetivo", "data_nomeacao",
                 "data_inicio", "ocorrencia_inicio_id_rhnet", "is_ultima_inv_vinculo",
             ]
         )
@@ -429,7 +429,7 @@ def parear_investiduras_exoneracoes(
         ["vinculo_id", "data_inicio", "ocorrencia_inicio_id_rhnet"],
         na_position="last",
     )
-    for col in ("cargo_id", "unidade_id", "ocorrencia_inicio_id_rhnet", "ocorrencia_fim_id_rhnet"):
+    for col in ("cargo_id", "unidade_mdl", "ocorrencia_inicio_id_rhnet", "ocorrencia_fim_id_rhnet"):
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors="coerce").astype("Int64")
 
@@ -655,7 +655,7 @@ def extrair_detalhe_ocorrencia(driver, identificador: str, janela_lista: str, ca
             else:
                 resultado["status"] = "ok"
                 logging.info(
-                    "Ident=%s ok | unidade_id=%s | cargo_id=%s",
+                    "Ident=%s ok | unidade_mdl=%s | cargo_id=%s",
                     id_str,
                     parse_int_safe(dados.get("txtCodigoUnAdmExerc")),
                     parse_int_safe(dados.get("txtSucessor")),
