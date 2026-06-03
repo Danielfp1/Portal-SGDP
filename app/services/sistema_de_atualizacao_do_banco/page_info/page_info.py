@@ -61,6 +61,7 @@ WEBSCRAPING_INFO = [
     {"nome": "Rubricas", "descricao": "Extrai as rubricas visíveis no RHNet.", "id": "buscar_rubricas", "action": "buscar_rubricas", "path": PATH_RUBRICAS, "sistema": "Expresso", "atualizacao_automatica": True },
     {"nome": "Unidades", "descricao": "Extrai as unidades visíveis no RHNet.", "id": "buscar_unidades", "action": "buscar_unidades", "path": PATH_UNIDADES, "sistema": "Expresso", "atualizacao_automatica": True },
     {"nome": "Processos SEI", "descricao": "Busca os processos abertos no SEI.", "id": "buscar_processos_sei", "action": "buscar_processos_sei", "path": PATH_PROCESSOS_SEI, "sistema": "SEI", "atualizacao_automatica": True },
+    {"nome": "Ocorrências - Faltas", "descricao": "Busca os detalhes das ocorrências de faltas", "id": "buscar_ocorrencias_faltas", "action": "atualizar_detalhes_faltas", "path": "", "sistema": "Expresso", "atualizacao_automatica": False}
 ]
 
 

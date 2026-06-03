@@ -11,7 +11,7 @@ from playwright.async_api import (
 )
 
 
-async def iniciar_chrome(playwright: Playwright) -> Page:
+async def iniciar_chrome(playwright: Playwright, headless: bool = True) -> Page:
     """
     Inicia a instância do Playwright e retorna a página (branca).
 
@@ -21,7 +21,7 @@ async def iniciar_chrome(playwright: Playwright) -> Page:
     Returns:
         Page: Página aberta (em branco).
     """
-    browser = await playwright.chromium.launch(channel="chrome", headless=True)
+    browser = await playwright.chromium.launch(channel="chrome", headless=headless)
     page = await browser.new_page()
     return page
 
@@ -63,11 +63,15 @@ async def buscar_faltas_rhnet(page: Page, servidor_cpf: str, ocorrencia_identifi
     await page.locator("frame[name=\"principal\"]").content_frame.get_by_role("textbox").fill(servidor_cpf)
     await page.locator("frame[name=\"principal\"]").content_frame.get_by_role("button", name="Consultar CPF").click()
 
+    if await page.locator("frame[name=\"principal\"]").content_frame.locator("#status").is_enabled():
+        await page.locator("frame[name=\"principal\"]").content_frame.locator("#status").select_option("Ativado")
+
     await page.locator("frame[name=\"principal\"]").content_frame.locator("input[name=\"filtroGridRh\"]").fill(str(ocorrencia_identificador))
     await page.locator("frame[name=\"principal\"]").content_frame.locator("input[name=\"filtroGridRh\"]").press("Enter")
     await page.locator("frame[name=\"principal\"]").content_frame.get_by_role("radio").click()
     async with page.expect_popup() as detalhes:
         await page.locator("frame[name=\"principal\"]").content_frame.get_by_role("button", name="Consultar").nth(1).click()
+        await page.locator("frame[name=\"principal\"]").content_frame.get_by_role("cell", name="Todas Consultar").get_by_role("button").click()
 
     detalhes = await detalhes.value
     tabela = detalhes.locator("#tabelaDadosPeriodos")

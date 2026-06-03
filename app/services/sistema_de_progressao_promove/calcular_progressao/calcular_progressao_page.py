@@ -3,29 +3,19 @@ import asyncio
 import os
 
 from datetime import datetime, date
+from dateutil.relativedelta import relativedelta
 from flask import session
 
 from .calculo_progressao_promove import calcular_progressao, validar_datas
 from ....config.requests import requests_session
+from ._mapping_calculo_progressao import DT_ENQUADRAMENTO
 
-
-def calcular_progressao_service(dados_form: dict, logs: bool = False) -> tuple:
-    try:
-        pontuacao_total, req_nao_atingidos, _logs = calcular_progressao(dados_form)
-
-    except Exception as e:
-        logging.error(f"Erro no cálculo da pontuação. Erro: {e}")
-        return {"status": "error", "message": "Erro no cálculo de pontuação. Cálculo não realizado.", "data": "error"}
-    else:
-        if not logs:
-            return {"status": "success", "message": "success", "data": (pontuacao_total, req_nao_atingidos)}
-        return _logs
 
 
 def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_enquadramento: str = "") -> dict:
     try:
         # Vinculo
-        response = buscar_detalhes_servidor_service(servidor_cpf)
+        response = buscar_servidor_service(servidor_cpf)
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         data = response["data"]
@@ -47,9 +37,9 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
         # if data:
         servidor["pontos_excedentes"] = max(0, data.get("pontos", 0) - 48) if data else 0
         if not dt_inicio_pontos:
-            dt_inicio_pontos = datetime.strptime(data.get("atualizado_em"), "%a, %d %b %Y %H:%M:%S %Z").strftime("%Y-%m-%d") if data else "2025-01-01"
+            dt_inicio_pontos = datetime.strptime(data.get("atualizado_em"), "%a, %d %b %Y %H:%M:%S %Z").strftime("%Y-%m-%d") if data else "2025-02-01"
         servidor["dt_inicio_pontos"] = dt_inicio_pontos
-        servidor["dt_enquadramento"] = validar_datas().strftime("%Y-%m-%d") if not dt_enquadramento else dt_enquadramento
+        servidor["dt_enquadramento"] = DT_ENQUADRAMENTO if not dt_enquadramento else dt_enquadramento
 
         # Afastamentos
         response = buscar_afastamentos_servidor_service(int(servidor["vinculo_id"]), dt_inicio_pontos)
@@ -92,7 +82,7 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
         return {"status": "success", "message": "success", "data": servidor}
 
 
-def buscar_detalhes_servidor_service(servidor_cpf: str) -> dict:
+def buscar_servidor_service(servidor_cpf: str) -> dict:
     try:
 
         response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/buscar_detalhes_servidor",
@@ -203,6 +193,53 @@ def buscar_cargos_comissao_service(servidor_id: int, dt_inicio_pontos):
         return response
 
 
+def buscar_fcs_grats_service(cpf_servidor: str, dt_inicio_pontos: datetime, start: bool = False):
+    try:
+        lista_fcs_grats = list()
+        dt_inicio_pontos = datetime.strptime(dt_inicio_pontos, "%Y-%m-%d").year if isinstance(dt_inicio_pontos, str) else dt_inicio_pontos
+        if start:
+            ano_atual = datetime.now()
+
+            anos_desde_inicio = list(range(dt_inicio_pontos + 1, ano_atual.year + 1))
+            for anos in anos_desde_inicio:
+                lista_fcs_grats.extend(buscar_fcs_grats_service(cpf_servidor=cpf_servidor, dt_inicio_pontos=anos))
+
+        response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/buscar_fcs_grats",
+                                        json={
+                                            "cpf_servidor": cpf_servidor,
+                                            "ano_consulta": dt_inicio_pontos
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if start:
+            lista_fcs_grats.extend(response["data"])
+
+        if response["status"] == "error":
+            raise Exception("Erro na requisição das fcs_grats.")
+
+    except Exception as e:
+        logging.error(f"Erro buscar_fcs_grats_service. Erro: {e}")
+        raise
+    else:
+        if start:
+            return {"status": "success", "message": "success", "data": lista_fcs_grats}
+        return response["data"]
+
+
+def calcular_progressao_service(dados_form: dict, logs: bool = False) -> tuple:
+    try:
+        pontuacao_total, req_nao_atingidos, _logs = calcular_progressao(dados_form)
+
+    except Exception as e:
+        logging.error(f"Erro no cálculo da pontuação. Erro: {e}")
+        return {"status": "error", "message": "Erro no cálculo de pontuação. Cálculo não realizado.", "data": "error"}
+    else:
+        if not logs:
+            return {"status": "success", "message": "success", "data": (pontuacao_total, req_nao_atingidos)}
+        return _logs
+
+
 def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
     try:
         # Valida se campos necessários para os dados para logs foram passadas
@@ -282,36 +319,3 @@ def gerar_progressao_requisitada_db(dados_form: dict, dados_banco: dict, logs: d
     else:
         return response
 
-
-def buscar_fcs_grats_service(cpf_servidor: str, dt_inicio_pontos: datetime, start: bool = False):
-    try:
-        lista_fcs_grats = list()
-        dt_inicio_pontos = datetime.strptime(dt_inicio_pontos, "%Y-%m-%d").year if isinstance(dt_inicio_pontos, str) else dt_inicio_pontos
-        if start:
-            ano_atual = datetime.now()
-
-            anos_desde_inicio = list(range(dt_inicio_pontos + 1, ano_atual.year + 1))
-            for anos in anos_desde_inicio:
-                lista_fcs_grats.extend(buscar_fcs_grats_service(cpf_servidor=cpf_servidor, dt_inicio_pontos=anos))
-
-        response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/buscar_fcs_grats",
-                                        json={
-                                            "cpf_servidor": cpf_servidor,
-                                            "ano_consulta": dt_inicio_pontos
-                                        },
-                                        timeout=300
-                                    )
-        response = response.json()
-        if start:
-            lista_fcs_grats.extend(response["data"])
-
-        if response["status"] == "error":
-            raise Exception("Erro na requisição das fcs_grats.")
-
-    except Exception as e:
-        logging.error(f"Erro buscar_fcs_grats_service. Erro: {e}")
-        raise
-    else:
-        if start:
-            return {"status": "success", "message": "success", "data": lista_fcs_grats}
-        return response["data"]
