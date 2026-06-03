@@ -30,6 +30,7 @@ from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_prog
 )
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
     buscar_lista_solicitados_service,
+    buscar_progressoes_solicitadas,
     editar_aperfeicoamentos_service,
     editar_titulos_service
 )
@@ -142,56 +143,28 @@ def gerar_requisicao_progressao():
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
 def controle_progressao_page():
     try:
-        progressoes_solicitadas = []
-        
-        servidores = Progressao.query\
-            .join(Acelerador, Acelerador.progressao_id == Progressao.id)\
-            .filter(Progressao.status == "PROGRESSÃO SOLICITADA").all()
+        # Busca os dados vindo da requisição
+        query = request.args.get("query", default="")
+        status = request.args.get("status", default="PROGRESSÃO SOLICITADA")
+        page = request.args.get("page", default=1)
 
-        # Percorre os servidores que estão solicitando progressão
-        for servidor in servidores:
-            
-            aceleradores = servidor.aceleradores
-            lista_aceleradores = []
-            aceleradores_pronto = True
+        # Chama o serviço que busca as solicitações
+        data = buscar_progressoes_solicitadas(query, status, page)
 
-            # Percorre os aceleradores cadastrados
-            for acelerador in aceleradores:
-                tipo_acelerador = acelerador.tipo
-                lista_aceleradores.append(tipo_acelerador)
-                
-                if tipo_acelerador == "Aperfeiçoamento":
-                    cursos = acelerador.dados_documento["aperfeicoamentos"]["aperfeicoamentos"]
-
-                    for curso in cursos:
-                        if not "anexo" in curso:
-                            aceleradores_pronto = False
-                            break
-
-            progressoes_solicitadas.append({
-                "id_solicitacao": servidor.id,
-                "nome": servidor.processo.vinculo.servidor.nome,
-                "cpf": servidor.processo.vinculo.servidor.cpf,
-                "vinculo": servidor.processo.vinculo.vinculo,
-                "aceleradores": lista_aceleradores,
-                "aceleradores_pronto": aceleradores_pronto,
-                "status": servidor.status
-            })
-
-
-        if request.method == "POST":
-            # if buscar_servidor_form
-            ...
+        if data['status'] == "error":
+            flash(data['message'], data['status'])
+            redirect(url_for("sistema_de_progressao_promove.home_page"))
 
         return render_template("sistema_de_progressao_promove/controle_progressao_page/controle_progressao_page.html",
-                            hide_btn_voltar=True,
-                            progressoes_solicitadas=progressoes_solicitadas,
-                            page=1
-                            )
+            hide_btn_voltar=True,
+            progressoes_solicitadas=data["progressoes_solicitadas"],
+            total_solicitacoes=data['total_solcitacoes'],
+            pages=data["paginas_total"],
+            page=page
+        )
     
     except Exception as e:
         logging.error(f"Erro: {e}")
-    
     
 @sistema_de_progressao_promove_blueprint.route("/editar_aperfeicoamentos", methods=["GET", "POST"])
 @login_requerido()
