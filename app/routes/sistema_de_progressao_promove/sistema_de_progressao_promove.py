@@ -50,7 +50,7 @@ sistema_de_progressao_promove_blueprint= Blueprint('sistema_de_progressao_promov
 
 @sistema_de_progressao_promove_blueprint.route("/", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
 def home_page():
     """
     #
@@ -72,7 +72,7 @@ def home_page():
 
 @sistema_de_progressao_promove_blueprint.route("/calcular_progressao_page", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
 def calcular_progressao_page():
     """
     #
@@ -88,7 +88,7 @@ def calcular_progressao_page():
 
 @sistema_de_progressao_promove_blueprint.route("/calcular_progressao", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
 def calcular_progressao():
     _request = request.get_json()
     dados_form = _request["dados_form"]
@@ -104,14 +104,16 @@ def calcular_progressao():
 
 @sistema_de_progressao_promove_blueprint.route("/buscar_detalhes_servidor", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
 def buscar_detalhes_servidor():
     servidor_cpf = request.args.get("servidor_cpf")
+    dt_inicio_pontos = request.args.get("dt_inicio_pontos")
+    dt_enquadramento = request.args.get("dt_enquadramento")
 
     if not servidor_cpf:
         return {"status": "error", "message": "Dados do formulário não enviados.", "data": "error"}, 400
 
-    response = detalhar_servidor_service(servidor_cpf)
+    response = detalhar_servidor_service(servidor_cpf=servidor_cpf, dt_inicio_pontos=dt_inicio_pontos, dt_enquadramento=dt_enquadramento)
     if response["status"] == "success":
         return response, 200
     return response, 500
@@ -119,7 +121,7 @@ def buscar_detalhes_servidor():
 
 @sistema_de_progressao_promove_blueprint.route("/gerar_requisicao_progressao", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
 def gerar_requisicao_progressao():
     json = request.get_json()
     dados_form = json.get("dados_form")
@@ -136,7 +138,7 @@ def gerar_requisicao_progressao():
 
 @sistema_de_progressao_promove_blueprint.route("/controle_progressao_page", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
 def controle_progressao_page():
     buscar_servidor_form = Buscar_servidor()
 
@@ -210,47 +212,104 @@ def controle_progressao_page():
     
 @sistema_de_progressao_promove_blueprint.route("/editar_aperfeicoamentos", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
 def editar_aperfeicoamentos():
-    
-    if request.method == "POST":
+    try:
+        if request.method == "POST":
 
-        id_progressao = request.form.get("progressao_id")
-        tipos = request.form.getlist("tipo[]")
-        modalidades = request.form.getlist("modalidade[]")
-        carga_horarias = request.form.getlist("carga_horaria[]")
-        instituicoes = request.form.getlist("instituicao[]")
-        acoes_educacionais = request.form.getlist("acao_educacional[]")
-        datas_conclusao = request.form.getlist("data_conclusao[]")
-        anexos = request.files.getlist("anexo[]")
-        nome = request.form.get("editNome")
+            id_progressao = request.form.get("progressao_id")
+            tipos = request.form.getlist("tipo[]")
+            modalidades = request.form.getlist("modalidade[]")
+            carga_horarias = request.form.getlist("carga_horaria[]")
+            instituicoes = request.form.getlist("instituicao[]")
+            acoes_educacionais = request.form.getlist("acao_educacional[]")
+            datas_conclusao = request.form.getlist("data_conclusao[]")
+            anexos = request.files.getlist("anexo[]")
+            nome = request.form.get("editNome")
+            
+            response = editar_aperfeicoamentos_service(id_progressao, tipos, modalidades, carga_horarias, instituicoes, acoes_educacionais, datas_conclusao, anexos, nome)
+
+            flash(response["message"], response['status'])
+
+            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+
         
-        response = editar_aperfeicoamentos_service(id_progressao, tipos, modalidades, carga_horarias, instituicoes, acoes_educacionais, datas_conclusao, anexos, nome)
+        id_progressao = request.args.get("id_solicitacao")
 
-        flash(response["message"], response['status'])
+        # Busca os aperfeiçoamentos
+        aperfeicoamento = Acelerador.query.filter(Acelerador.progressao_id == id_progressao, Acelerador.tipo == "Aperfeiçoamento").first()
+
+        aperfeicoamentos = aperfeicoamento.dados_documento["aperfeicoamentos"]["aperfeicoamentos"]
+
+        json = {
+            "status": "success",
+            "message": "Cursos buscados com sucesso.",
+            "dados":{
+                "progressao_id": aperfeicoamento.progressao_id,
+                "nome":  aperfeicoamento.progressao.processo.vinculo.servidor.nome,
+                "cpf":  aperfeicoamento.progressao.processo.vinculo.servidor.cpf,
+                "vinculo": aperfeicoamento.progressao.processo.vinculo.vinculo,
+                "cargo": aperfeicoamento.progressao.processo.vinculo.cargo.descricao,
+                "lotacao": aperfeicoamento.progressao.processo.vinculo.unidade.nome_analitico,
+                "aperfeicoamentos": aperfeicoamentos
+            }
+        }
+
+        return json
+    except Exception as e:
+        
+        flash(f"Erro ao editar aperfeicoamento - {str(e)}", "error")
 
         return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
-
     
-    id_progressao = request.args.get("id_solicitacao")
+@sistema_de_progressao_promove_blueprint.route("/editar_titulos", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def editar_titulos():
+    try:
+        if request.method == "POST":
 
-    # Busca os aperfeiçoamentos
-    aperfeicoamento = Acelerador.query.filter(Acelerador.progressao_id == id_progressao, Acelerador.tipo == "Aperfeiçoamento").first()
+            id_progressao = request.form.get("progressao_id")
+            tipos = request.form.getlist("tipo[]")
+            modalidades = request.form.getlist("modalidade[]")
+            carga_horarias = request.form.getlist("carga_horaria[]")
+            instituicoes = request.form.getlist("instituicao[]")
+            acoes_educacionais = request.form.getlist("acao_educacional[]")
+            datas_conclusao = request.form.getlist("data_conclusao[]")
+            anexos = request.files.getlist("anexo[]")
+            nome = request.form.get("editNome")
+            
+            response = editar_aperfeicoamentos_service(id_progressao, tipos, modalidades, carga_horarias, instituicoes, acoes_educacionais, datas_conclusao, anexos, nome)
 
-    aperfeicoamentos = aperfeicoamento.dados_documento["aperfeicoamentos"]["aperfeicoamentos"]
+            flash(response["message"], response['status'])
 
-    json = {
-        "status": "success",
-        "message": "Cursos buscados com sucesso.",
-        "dados":{
-            "progressao_id": aperfeicoamento.progressao_id,
-            "nome":  aperfeicoamento.progressao.processo.vinculo.servidor.nome,
-            "cpf":  aperfeicoamento.progressao.processo.vinculo.servidor.cpf,
-            "vinculo": aperfeicoamento.progressao.processo.vinculo.vinculo,
-            "cargo": aperfeicoamento.progressao.processo.vinculo.cargo.descricao,
-            "lotacao": aperfeicoamento.progressao.processo.vinculo.unidade.nome_analitico,
-            "aperfeicoamentos": aperfeicoamentos
+            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+
+        
+        id_progressao = request.args.get("id_solicitacao")
+
+        # Busca os aperfeiçoamentos
+        titulo = Acelerador.query.filter(Acelerador.progressao_id == id_progressao, Acelerador.tipo == "Titulação Acadêmica").first()
+
+        titulos = titulo.dados_documento["titulacoes_academicas"]["titulacoes"]
+
+        json = {
+            "status": "success",
+            "message": "Cursos buscados com sucesso.",
+            "dados":{
+                "progressao_id": titulo.progressao_id,
+                "nome":  titulo.progressao.processo.vinculo.servidor.nome,
+                "cpf":  titulo.progressao.processo.vinculo.servidor.cpf,
+                "vinculo": titulo.progressao.processo.vinculo.vinculo,
+                "cargo": titulo.progressao.processo.vinculo.cargo.descricao,
+                "lotacao": titulo.progressao.processo.vinculo.unidade.nome_analitico,
+                "titulos": titulos
+            }
         }
-    }
 
-    return json
+        return json
+    except Exception as e:
+        
+        flash(f"Erro ao editar titulações - {str(e)}", "error")
+
+        return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))

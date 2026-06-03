@@ -12,6 +12,8 @@ import re
 from app.utils.selenium_utils import *
 from app.utils.sei_utils import *
 from app.utils.formatacoes_utils import formatar_cpf
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 
 ################################################################################################################################################################################################
 # Services
@@ -32,7 +34,8 @@ def consultar_sei(cpf: str, nome: str = None) -> list:
     unidades = [
         "SEDUC/CORSET-16095", 
         "SEDUC/SIND1-20564", "SEDUC/SIND2-20565", "SEDUC/PAD1-20566", 
-        "SEDUC/PAD2-20567", "SEDUC/PAD3-20568"
+        "SEDUC/PAD2-20567", "SEDUC/PAD3-20568", 
+        "SEDUC/CEPAD-23746", "SEDUC/COES-SEDUC-20453"
     ]
 
     try:
@@ -72,12 +75,34 @@ def consultar_sei(cpf: str, nome: str = None) -> list:
 def _buscar_e_extrair(driver, query, unidade):
     """Função auxiliar para realizar a busca e extração sem fechar o navegador"""
     registros = []
-    
+
     # Realiza a consulta
-    click(driver, (By.XPATH, '//*[@title="Pesquisa Rápida"]'))
-    send_keys(driver, (By.NAME, 'q'), f'"{query}"')
-    send_keys(driver, (By.NAME, 'txtUnidade'), unidade, check_value=False)
+
+    # WebDriverWait(driver, 5).until(EC.any_of(
+    #     EC.presence_of_element_located((By.XPATH,
+
+    pesquisa_rapida = WebDriverWait(driver, 30).until(
+        EC.presence_of_element_located((By.XPATH, '//*[@title="Pesquisa Rápida"]'))
+    )
+
+    # click(driver, (By.XPATH, '//*[@title="Pesquisa Rápida"]'))
+    # send_keys(driver, (By.NAME, 'q'), f'"{query}"')
+    # send_keys(driver, (By.NAME, 'txtUnidade'), unidade, check_value=False)
     
+    pesquisa_rapida.click()
+
+    elemento_q = WebDriverWait(driver, 30).until(
+        EC.presence_of_element_located((By.NAME, 'q'))
+    )
+
+    elemento_q.send_keys(f'"{query}"')
+
+    elemento_unidade = WebDriverWait(driver, 30).until(
+        EC.presence_of_element_located((By.NAME, 'txtUnidade'))
+    )
+
+    elemento_unidade.send_keys(unidade)
+
     # Wait for Unit AJAX
     timeout = 0
     while not driver.find_elements(By.ID, 'divInfraAjaxtxtUnidade'):
@@ -87,14 +112,14 @@ def _buscar_e_extrair(driver, query, unidade):
         
     if driver.find_elements(By.ID, 'divInfraAjaxtxtUnidade'):
         click(driver, (By.ID, 'divInfraAjaxtxtUnidade'))
-        
+    time.sleep(0.5)
     click(driver, (By.ID, 'sbmPesquisar'))
     
     # Coleta os resultados
     while driver.find_elements(By.CLASS_NAME, 'pesquisaResultado'):
         registros_page = extrair_dados_pagina_pesquisa(driver)
         registros.extend(registros_page)
-        
+
         if not driver.find_elements(By.XPATH, '//*[text()="Próxima"]'):
             break
         click(driver, (By.XPATH, '//*[text()="Próxima"]'))
@@ -111,18 +136,29 @@ def extrair_dados_pagina_processo(driver):
     
     # Muda para o frame do conteúdo para extrair informações
     switch_to_frame(driver, (By.ID, 'ifrArvore'))
-    processo_element = driver.find_element(By.XPATH, '/html/body/div[1]/div/a[2]/span')
+
+    processo_element = WebDriverWait(driver, 30).until(
+        EC.presence_of_element_located((By.XPATH, '/html/body/div[1]/div/a[2]/span'))
+    )
+    # processo_element = driver.find_element(By.XPATH, '/html/body/div[1]/div/a[2]/span')
+
     processo = processo_element.text
     processo_id = re.search(r'\d+', processo_element.get_attribute("id")).group()
 
     # Pega o nome e ID do documento aberto
-    documento_element = driver.find_element(By.CLASS_NAME, 'infraArvoreNoSelecionado')
+
+    documento_element = WebDriverWait(driver, 30).until(
+        EC.presence_of_element_located((By.CLASS_NAME, 'infraArvoreNoSelecionado'))
+    )
+    # documento_element = driver.find_element(By.CLASS_NAME, 'infraArvoreNoSelecionado')
+
     nome_documento = documento_element.text
     numero_documento = re.search(r'\((\d+)\)', documento_element.text).group(1)
     documento_id = re.search(r'\d+', documento_element.get_attribute("id")).group()
-    
+    time.sleep(0.5)
     # Retorna para o frame padrão
     driver.switch_to.default_content()
+    time.sleep(0.5)
     
     # Cria um registro manualmente
     registro_page = {
@@ -146,21 +182,38 @@ def extrair_dados_pagina_processo(driver):
 def extrair_dados_pagina_pesquisa(driver):
         
     # Buscar a tabela de resultados
-    tabela = driver.find_element(By.CLASS_NAME, 'pesquisaResultado')
-        
+    tabela = WebDriverWait(driver, 30).until(
+        EC.presence_of_element_located((By.CLASS_NAME, 'pesquisaResultado'))
+    )
+    # tabela = driver.find_element(By.CLASS_NAME, 'pesquisaResultado')
+    
     # Encontrar todos os registros (cada registro tem 3 linhas: título, snippet, metadados)
     registros = []
+
     linhas_titulo = tabela.find_elements(By.CLASS_NAME, "pesquisaTituloRegistro")
     for i in range(0, len(linhas_titulo)):
-        
         # Pega o número do processo
-        processo_element = linhas_titulo[i].find_elements(By.CLASS_NAME, "protocoloNormal")[0]
+        processo_element = WebDriverWait(linhas_titulo[i], 30).until(
+            EC.presence_of_element_located((By.CLASS_NAME, 'protocoloNormal'))
+        )
+        # processo_element = linhas_titulo[i].find_elements(By.CLASS_NAME, "protocoloNormal")[0]
         processo = processo_element.text
         processo_id = re.search(r'\d+', processo_element.get_attribute("href")).group()
 
         # Pega o número do documento
-        documento_element = linhas_titulo[i].find_element(By.XPATH, ".//*[contains(@class, 'pesquisaTituloDireita')]/a")
-        nome_documento = linhas_titulo[i].find_elements(By.CLASS_NAME, "protocoloNormal")[1].text
+        documento_element = WebDriverWait(linhas_titulo[i], 30).until(
+            EC.presence_of_element_located((By.XPATH, ".//*[contains(@class, 'pesquisaTituloDireita')]/a"))
+        )
+        # documento_element = linhas_titulo[i].find_element(By.XPATH, ".//*[contains(@class, 'pesquisaTituloDireita')]/a")
+
+        elementos_protocolo = WebDriverWait(linhas_titulo[i], 30).until(
+            EC.presence_of_all_elements_located((By.CLASS_NAME, 'protocoloNormal'))
+        )
+
+        # Agora você acessa o índice 1 da lista retornada
+        nome_documento = elementos_protocolo[1].text
+
+        # nome_documento = linhas_titulo[i].find_elements(By.CLASS_NAME, "protocoloNormal")[1].text
         numero_documento = documento_element.text
         documento_id = re.search(r'\d+', documento_element.get_attribute("href")).group()
         

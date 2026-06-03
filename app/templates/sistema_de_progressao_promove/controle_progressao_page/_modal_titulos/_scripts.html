@@ -1,0 +1,187 @@
+<script>
+    async function abrirModalTitulos(id_solicitacao){
+        // Faz a requisição para a API
+        const response = await fetch(`/sistema_de_progressao_promove/editar_titulos?id_solicitacao=${id_solicitacao}`,{
+            method: "GET",
+            headers: {
+                "Content-Type": "application/json"
+            }
+        });
+
+        // Verifica se a requisição foi bem sucedida
+        if(!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        // Pega os dados da resposta
+        const data = await response.json();
+
+        if(data['status'] == "success"){
+            
+            // Preenche os campos
+            document.getElementById("editNomeTitulos").value = data['dados']['nome']
+            document.getElementById("editCpfTitulos").value = data['dados']['cpf']
+            document.getElementById("editVinculoTitulos").value = data['dados']['vinculo']
+            document.getElementById("editCargoTitulos").value = data['dados']['cargo']
+            document.getElementById("editLotacaoTitulos").value = data['dados']['lotacao']
+            document.getElementById("progressao_id_titulos").value = data['dados']['progressao_id']
+            
+            const tbody = document.querySelector("#tabelaTitulos tbody")
+            tbody.innerHTML=""
+
+            const tipos = [
+                "Graduação de nível superior",
+                "Especialização",
+                "Mestrado",
+                "Doutorado"
+            ]
+
+            const usados = [
+                "Não utilizado previamente",
+                "Utilizado previamente"
+            ]
+
+            tbody.innerHTML = data["dados"]["titulos"].map((titulo, index) => {
+                
+                // Cria as options do alinhamento 
+                const optionsTipos = tipos.map(tipo => `
+                    <option
+                        value="${tipo}"
+                        ${titulo.tipo === tipo ? "selected" : ""}
+                    >
+                        ${tipo}
+                    </option>
+                `).join("")
+
+                // Cria as options dos titulos
+                const optionsUsado = usados.map(usado => `
+                    <option
+                        value="${usado}"
+                        ${titulo.usado === usado ? "selected" : ""}
+                    >
+                        ${usado}
+                    </option>
+                `).join("")
+                
+                return`
+                    <tr>
+                        <td>
+                            <select
+                                class="form-select form-select-sm"
+                                name="tipo[]"
+                                style="min-width: 150px;"
+                                id="tipo_${index}"
+                            >
+                                ${optionsTipos}
+                            </select>
+                        </td>
+
+                        
+                        <td>
+                            <input
+                            type="text"
+                            class="form-control form-control-sm w-auto"
+                            name="nome_titulo[]"
+                            id="nome_titulo${index}"
+                            value="${titulo.nome_titulo || ""}"
+                            >
+                        </td>
+                        
+                        <td>
+                            <input
+                            type="text"
+                            class="form-control form-control-sm w-auto"
+                            name="instituicao[]"
+                            id="instituicao_${index}"
+                            value="${titulo.instituicao || ""}"
+                            >
+                        </td>
+                        
+                        <td>
+                            <input
+                            type="text"
+                            class="form-control form-control-sm w-5"
+                            name="area_conhecimento[]"
+                            id="area_conhecimento_${index}"
+                            value="${titulo.area_conhecimento || ""}"
+                            >
+                        </td>
+                        
+                        <td>
+                            <input
+                            type="text"
+                            class="form-control form-control-sm w-5"
+                            name="relacao_atribuicoes[]"
+                            id="relacao_atribuicoes_${index}"
+                            value="${titulo.relacao_atribuicoes || ""}"
+                            >
+                        </td>
+
+                        <td>
+                            <input
+                            type="text"
+                            class="form-control form-control-sm w-5"
+                            name="carga_horaria[]"
+                            id="carga_horaria_${index}"
+                            value="${titulo.carga_horaria || ""}"
+                            >
+                        </td>
+                        
+                        <td>
+                            <input
+                            type="date"
+                            class="form-control form-control-sm w-5"
+                            name="data_conclusao[]"
+                            id="data_conclusao_${index}"
+                            value="${titulo.data_conclusao || ""}"
+                            >
+                        </td>
+                        
+                        <td>
+                            <select
+                                class="form-select form-select-sm w-auto"
+                                name="usado[]"
+                                id="usado_${index}"
+                            >
+                                ${optionsUsado}
+                            </select>
+                        </td>
+                        
+                        <td>
+                            <div class="input-group input-group-sm flex-nowrap">
+                                ${
+                                    titulo.anexo
+                                        ? `
+                                            <a
+                                                href="${titulo.anexo}"
+                                                target="_blank"
+                                                class="btn btn-outline-primary btn-sm"
+                                            >
+                                                Ver
+                                            </a>
+                                        `
+                                        : ""
+                                }
+                                <input
+                                    type="file"
+                                    class="form-control form-control-sm"
+                                    style="min-width: 250px;"
+                                    name="anexo[]"
+                                    accept=".pdf,.jpg,.jpeg,.png"
+                                >
+                            </div>
+                        </td>
+
+                    </tr>
+                `
+            })
+            .join("")
+        
+        }else{
+            modalAviso("error", "Erro ao editar titulos", data['message']);
+            location.reload();
+        }
+    }
+
+    
+</script>
