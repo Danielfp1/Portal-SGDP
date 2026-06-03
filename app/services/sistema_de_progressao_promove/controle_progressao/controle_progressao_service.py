@@ -74,3 +74,46 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
 
     return data
 
+def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list, carga_horarias: list, instituicoes: list, areas_de_conhecimento: list, relacoes_com_atribuicoes: list, usados: list, datas_conclusao: list, anexos: list, nome: str):
+    """
+    Função utilizada para fazer a edição dos titulos cadastradas na solicitação
+    """
+    # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
+    titulos = []
+    caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\TITULOS\{nome}"
+
+    for i in range(0, len(anexos)):
+        # Verifica se está vindo algum arquivo para ser salvo
+        if anexos[i].filename:
+            # Veririca se a pasta existe e cria caso necessário
+            pasta = Path(caminho)
+            pasta.mkdir(parents=True, exist_ok=True)
+            
+            # cria o nome do arquivo
+            arquivo = f"{nomes_titulos[i]}-{i}{Path(anexos[i].filename).suffix}"
+            
+            # Cria uma cópia na pasta do servidor
+            anexos[i].save(rf"{caminho}\{arquivo}")
+
+        titulos.append({
+            "tipo": tipos[i],
+            "nome_titulo": nomes_titulos[i],
+            "instituicao": instituicoes[i],
+            "carga_horaria": carga_horarias[i],
+            "area_de_conhecimento": areas_de_conhecimento[i],
+            "relacao_com_atribuicao": relacoes_com_atribuicoes[i],
+            "usado": usados[i],
+            "data_conclusao": datas_conclusao[i],
+            "anexo": arquivo if anexos[i].filename else ""
+        })
+
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_titulos', headers={"Content-Type": "application/json"}, json={
+        "id_progressao": id_progressao,
+        "titulos": titulos
+    })
+    
+    # Busca a resposta da API
+    data = response.json()
+
+    return data
+
