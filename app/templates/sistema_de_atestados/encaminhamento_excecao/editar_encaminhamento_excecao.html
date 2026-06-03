@@ -124,50 +124,50 @@
 
 <div class="container d-flex justify-content-center">
     <div class="card shadow-lg p-4 my-5" style="width: 100%; max-width: 1500px;">
-        <h1 class="text-center fw-bold mb-4">Editar Encaminhamento Exceção</h1>
+        <h1 class="text-center fw-bold mb-4">Editar Encaminhamento Especial</h1>
 
         <form action="{{ url_for('sistema_de_atestados.editar_encaminhamento_excecao_page') }}" method="POST" class="row g-3">
             
             <div class="col-12">
                 <div class="dropdown-box">
-                    <div class="selected-item" id="unidades">
-                        <input type="text" value="{{ unidades[index_unidade].unidade_mdl }} - {{ unidades[index_unidade].unidade_nome }}" readonly required>
+                    <div class="selected-item" id="unidades_lotacao">
+                        <input type="text" value="{{ unidades[index_unidade_lotacao].unidade_mdl }} - {{ unidades[index_unidade_lotacao].unidade_nome }}" readonly required>
                     </div>
                     <div class="dropdown-content">
                         <div class="search-input">
-                            <input type="text" placeholder="Pesquisar Unidade">
+                            <input type="text" placeholder="Pesquisar Unidade de Lotação">
                         </div>
                         <ul>
                             {% for unidade in unidades %}
-                            {% if unidade.unidade_mdl == unidade_editada %}
+                            {% if unidade.unidade_mdl == unidade_lotacao_editada %}
                                 <li class="dropdown-item active" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% else %}
                                 <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% endif %}
                             {% endfor %}
                         </ul>
-                        <input type="hidden" name="unidade_mdl" value="{{ unidade_editada }}" required>
+                        <input type="hidden" name="unidade_lotacao_mdl" value="{{ unidade_lotacao_editada }}" required>
                     </div>
                 </div>
             
                 <div class="dropdown-box responsavel">
-                    <div class="selected-item" id="unidades_responsaveis">
-                        <input type="text" value="{{ unidades[index_unidade_responsavel].unidade_mdl }} - {{ unidades[index_unidade_responsavel].unidade_nome }}" readonly required>
+                    <div class="selected-item" id="unidades_superiores">
+                        <input type="text" value="{{ unidades[index_unidade_superior].unidade_mdl }} - {{ unidades[index_unidade_superior].unidade_nome }}" readonly required>
                     </div>
                     <div class="dropdown-content">
                         <div class="search-input">
-                            <input type="text" placeholder="Pesquisar Unidade Responsável">
+                            <input type="text" placeholder="Pesquisar Unidade Superior">
                         </div>
                         <ul>
                             {% for unidade in unidades %}
-                            {% if unidade.unidade_id == unidade_responsavel_editada %}
+                            {% if unidade.unidade_id == unidade_superior_editada %}
                                 <li class="dropdown-item active" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% else %}
                                 <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% endif %}
                             {% endfor %}
                         </ul>
-                        <input type="hidden" name="unidade_responsavel_mdl" value="{{ unidade_responsavel_editada }}" required>
+                        <input type="hidden" name="unidade_superior_mdl" value="{{ unidade_superior_editada }}" required>
                     </div>
                 </div>
             

@@ -124,42 +124,42 @@
 
 <div class="container d-flex justify-content-center">
     <div class="card shadow-lg p-4 my-5" style="width: 100%; max-width: 1500px;">
-        <h1 class="text-center fw-bold mb-4">Cadastrar Novo Encaminhamento Exceção</h1>
+        <h1 class="text-center fw-bold mb-4">Cadastrar Novo Encaminhamento Especial</h1>
 
         <form action="{{ url_for('sistema_de_atestados.criar_encaminhamento_excecao_page') }}" method="POST" class="row g-3">
             
             <div class="col-12">
                 <div class="dropdown-box">
-                    <div class="selected-item" id="unidades">
-                        <input type="text" value="Selecione uma Unidade" readonly required>
+                    <div class="selected-item" id="unidades_lotacao">
+                        <input type="text" value="Selecione a Unidade de Lotação" readonly required>
                     </div>
                     <div class="dropdown-content">
                         <div class="search-input">
-                            <input type="text" placeholder="Pesquisar Unidade">
+                            <input type="text" placeholder="Pesquisar Unidade de Lotação">
                         </div>
                         <ul>
                             {% for unidade in unidades %}
                                 <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% endfor %}
                         </ul>
-                        <input type="hidden" name="unidade_mdl" value="" required>
+                        <input type="hidden" name="unidade_lotacao_mdl" value="" required>
                     </div>
                 </div>
             
                 <div class="dropdown-box responsavel">
-                    <div class="selected-item" id="unidades_responsaveis">
-                        <input type="text" value="Selecione uma Unidade Responsável" readonly required>
+                    <div class="selected-item" id="unidades_superiores">
+                        <input type="text" value="Selecione a Unidade Superior" readonly required>
                     </div>
                     <div class="dropdown-content">
                         <div class="search-input">
-                            <input type="text" placeholder="Pesquisar Unidade Responsável">
+                            <input type="text" placeholder="Pesquisar Unidade Superior">
                         </div>
                         <ul>
                             {% for unidade in unidades %}
                                 <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% endfor %}
                         </ul>
-                        <input type="hidden" name="unidade_responsavel_mdl" value="" required>
+                        <input type="hidden" name="unidade_superior_mdl" value="" required>
                     </div>
                 </div>
             

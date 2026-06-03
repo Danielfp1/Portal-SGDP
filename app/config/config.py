@@ -101,7 +101,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
-    app.config['Sistema de Relatórios de Ocorrências'] = '1.4.2'
+    app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Progressão Promove'] = '0.0.1'
     app.config['Sistema de Atestados'] = '0.0.1'
 
@@ -413,7 +413,7 @@ def initialize_models():
     from app.models.sistema_de_atestados.Justificativa import Justificativa
     from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
     from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
-    from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
+    from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
     from app.models.base.UsuarioSei import UsuarioSei
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador

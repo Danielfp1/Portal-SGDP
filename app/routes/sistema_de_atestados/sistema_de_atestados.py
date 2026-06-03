@@ -123,15 +123,14 @@ def criar_encaminhamento_excecao_page():
             return render_template(
                 'sistema_de_atestados/encaminhamento_excecao/criar_encaminhamento_excecao.html',
                 unidades = unidades,
-                unidades_responsavel = unidades,
                 voltar_href=url_for('sistema_de_atestados.encaminhamento_excecao_page')
             )
         
         if request.method == 'POST':
-            unidade_mdl = request.form.get('unidade_mdl')
-            unidade_responsavel_mdl = request.form.get('unidade_responsavel_mdl')
+            unidade_lotacao_mdl = request.form.get('unidade_lotacao_mdl')
+            unidade_superior_mdl = request.form.get('unidade_superior_mdl')
 
-            cadastrar_encaminhamento_excecao(unidade_mdl, unidade_responsavel_mdl)
+            cadastrar_encaminhamento_excecao(unidade_lotacao_mdl, unidade_superior_mdl)
 
             return redirect(url_for(f'sistema_de_atestados.encaminhamento_excecao_page', **request.args))
         
@@ -155,8 +154,8 @@ def editar_encaminhamento_excecao_page():
         if request.method == 'GET':
 
             encaminhamento_id = request.args.get('encaminhamento_id', default=1, type=int)
-            unidade_mdl = request.args.get('unidade_editada', default=1, type=int)
-            unidade_responsavel_mdl = request.args.get('unidade_responsavel_editada', default=1, type=int)
+            unidade_lotacao_mdl = request.args.get('unidade_lotacao_editada', default=1, type=int)
+            unidade_superior_mdl = request.args.get('unidade_superior_editada', default=1, type=int)
 
             # Busca Unidades para popular o select
             data = buscar_unidades()
@@ -171,27 +170,27 @@ def editar_encaminhamento_excecao_page():
 
             mapped_index = {u['unidade_mdl']: i for i, u in enumerate(unidades)}
 
-            index_unidade = mapped_index.get(unidade_mdl)
+            index_unidade_lotacao = mapped_index.get(unidade_lotacao_mdl)
 
-            index_unidade_responsavel = mapped_index.get(unidade_responsavel_mdl)
+            index_unidade_superior = mapped_index.get(unidade_superior_mdl)
 
             return render_template(
                 'sistema_de_atestados/encaminhamento_excecao/editar_encaminhamento_excecao.html',
                 encaminhamento_id = encaminhamento_id,
                 unidades = unidades,
-                index_unidade = index_unidade,
-                index_unidade_responsavel = index_unidade_responsavel,
-                unidade_editada = unidade_mdl,
-                unidade_responsavel_editada = unidade_responsavel_mdl,
+                index_unidade_lotacao = index_unidade_lotacao,
+                index_unidade_superior = index_unidade_superior,
+                unidade_lotacao_editada = unidade_lotacao_mdl,
+                unidade_superior_editada = unidade_superior_mdl,
                 voltar_href=url_for('sistema_de_atestados.encaminhamento_excecao_page')
             )
         
         if request.method == 'POST':
             encaminhamento_id = request.form.get('encaminhamento_id')
-            unidade_mdl = request.form.get('unidade_mdl')
-            unidade_responsavel_mdl = request.form.get('unidade_responsavel_mdl')
+            unidade_lotacao_mdl = request.form.get('unidade_lotacao_mdl')
+            unidade_superior_mdl = request.form.get('unidade_superior_mdl')
 
-            editar_encaminhamento_excecao(encaminhamento_id, unidade_mdl, unidade_responsavel_mdl)
+            editar_encaminhamento_excecao(encaminhamento_id, unidade_lotacao_mdl, unidade_superior_mdl)
 
             return redirect(url_for(f'sistema_de_atestados.encaminhamento_excecao_page', **request.args))
         

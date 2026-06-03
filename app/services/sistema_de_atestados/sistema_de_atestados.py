@@ -13,7 +13,7 @@ from flask import flash, redirect, request, url_for, render_template, session, j
 
 # Imports locais
 from app.config.requests import requests_session
-from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
+from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
 
 ################################################################################################################################################################################################
 # Services
@@ -64,7 +64,7 @@ def buscar_unidades():
         logging.error(f'Erro ao buscar unidades: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao buscar unidades.'}
     
-def cadastrar_encaminhamento_excecao(unidade_mdl, unidade_responsavel_mdl):
+def cadastrar_encaminhamento_excecao(unidade_lotacao_mdl, unidade_superior_mdl):
     """
     Cadastra um novo encaminhamento.
     """
@@ -72,7 +72,7 @@ def cadastrar_encaminhamento_excecao(unidade_mdl, unidade_responsavel_mdl):
     try:
         response = requests_session.post(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/cadastrar_encaminhamento_excecao',
-            json={'unidade_mdl': unidade_mdl, 'unidade_responsavel_mdl': unidade_responsavel_mdl},
+            json={'unidade_lotacao_mdl': unidade_lotacao_mdl, 'unidade_superior_mdl': unidade_superior_mdl},
             headers={'Content-Type': 'application/json'}
         )
 
@@ -82,7 +82,7 @@ def cadastrar_encaminhamento_excecao(unidade_mdl, unidade_responsavel_mdl):
         logging.error(f'Erro ao cadastrar encaminhamento: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao cadastrar encaminhamento.'}
     
-def editar_encaminhamento_excecao(encaminhamento_id, unidade_mdl, unidade_responsavel_mdl):
+def editar_encaminhamento_excecao(encaminhamento_id, unidade_lotaca_mdl, unidade_superior_mdl):
     """
     Edita um encaminhamento.
     """
@@ -90,7 +90,7 @@ def editar_encaminhamento_excecao(encaminhamento_id, unidade_mdl, unidade_respon
     try:
         response = requests_session.post(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_encaminhamento_excecao',
-            json={'encaminhamento_id': encaminhamento_id, 'unidade_mdl': unidade_mdl, 'unidade_responsavel_mdl': unidade_responsavel_mdl},
+            json={'encaminhamento_id': encaminhamento_id, 'unidade_lotaca_mdl': unidade_lotaca_mdl, 'unidade_superior_mdl': unidade_superior_mdl},
             headers={'Content-Type': 'application/json'}
         )
 

@@ -30,7 +30,9 @@ from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_prog
 )
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
     buscar_lista_solicitados_service,
-    editar_aperfeicoamentos_service
+    buscar_progressoes_solicitadas,
+    editar_aperfeicoamentos_service,
+    editar_titulos_service
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -140,75 +142,29 @@ def gerar_requisicao_progressao():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
 def controle_progressao_page():
-    buscar_servidor_form = Buscar_servidor()
-
-    # Docs
-    dados_servidor_chefia_form = Docs_dados_servidor_chefia()
-    aperfeicoamento_servidor_form = Docs_aperfeicoamento_servidor()
-    titulacao_geral_form = Docs_titulacao_geral()
-    assuncoes_unicas_form = Docs_assuncoes_unicas()
-    assuncoes_mensais_agente_gestor_form = Docs_assuncoes_mensais_agente_gestor()
-    assuncoes_mensais_fcs_grats_conselho_prioritaria_form = Docs_assuncoes_mensais_fcs_grats_conselho_prioritaria()
-
     try:
-        progressoes_solicitadas = []
-        servidores_solicitados = list()
-        # servidores_solicitados = buscar_lista_solicitados_service()
-        
-        servidores = Progressao.query\
-            .join(Acelerador, Acelerador.progressao_id == Progressao.id)\
-            .filter(Progressao.status == "PROGRESSÃO SOLICITADA").all()
+        # Busca os dados vindo da requisição
+        query = request.args.get("query", default="")
+        status = request.args.get("status", default="PROGRESSÃO SOLICITADA")
+        page = request.args.get("page", default=1)
 
-        # Percorre os servidores que estão solicitando progressão
-        for servidor in servidores:
-            
-            aceleradores = servidor.aceleradores
-            lista_aceleradores = []
-            aceleradores_pronto = True
+        # Chama o serviço que busca as solicitações
+        data = buscar_progressoes_solicitadas(query, status, page)
 
-            # Percorre os aceleradores cadastrados
-            for acelerador in aceleradores:
-                tipo_acelerador = acelerador.tipo
-                lista_aceleradores.append(tipo_acelerador)
-                
-                if tipo_acelerador == "Aperfeiçoamento":
-                    cursos = acelerador.dados_documento["aperfeicoamentos"]["aperfeicoamentos"]
+        if data['status'] == "error":
+            flash(data['message'], data['status'])
+            redirect(url_for("sistema_de_progressao_promove.home_page"))
 
-                    for curso in cursos:
-                        if not "anexo" in curso:
-                            aceleradores_pronto = False
-                            break
-
-            progressoes_solicitadas.append({
-                "id_solicitacao": servidor.id,
-                "nome": servidor.processo.vinculo.servidor.nome,
-                "cpf": servidor.processo.vinculo.servidor.cpf,
-                "vinculo": servidor.processo.vinculo.vinculo,
-                "aceleradores": lista_aceleradores,
-                "aceleradores_pronto": aceleradores_pronto,
-                "status": servidor.status
-            })
-
-
-        if request.method == "POST":
-            # if buscar_servidor_form
-            ...
-
+        return render_template("sistema_de_progressao_promove/controle_progressao_page/controle_progressao_page.html",
+            hide_btn_voltar=True,
+            progressoes_solicitadas=data["progressoes_solicitadas"],
+            total_solicitacoes=data['total_solcitacoes'],
+            pages=data["paginas_total"],
+            page=page
+        )
+    
     except Exception as e:
         logging.error(f"Erro: {e}")
-    else:
-        return render_template("sistema_de_progressao_promove/controle_progressao_page/controle_progressao_page.html",
-                            hide_btn_voltar=True,
-                            progressoes_solicitadas=progressoes_solicitadas,
-                            buscar_servidor_form=buscar_servidor_form,
-                            aperfeicoamento_servidor_form=aperfeicoamento_servidor_form,
-                            titulacao_geral_form=titulacao_geral_form,
-                            assuncoes_unicas_form=assuncoes_unicas_form,
-                            assuncoes_mensais_agente_gestor_form=assuncoes_mensais_agente_gestor_form,
-                            assuncoes_mensais_fcs_grats_conselho_prioritaria_form=assuncoes_mensais_fcs_grats_conselho_prioritaria_form,
-                            dados_servidor_chefia_form=dados_servidor_chefia_form,
-                            servidores_solicitados=servidores_solicitados
-                            )
     
 @sistema_de_progressao_promove_blueprint.route("/editar_aperfeicoamentos", methods=["GET", "POST"])
 @login_requerido()
@@ -269,17 +225,19 @@ def editar_titulos():
     try:
         if request.method == "POST":
 
-            id_progressao = request.form.get("progressao_id")
+            id_progressao = request.form.get("progressao_id_titulos")
             tipos = request.form.getlist("tipo[]")
-            modalidades = request.form.getlist("modalidade[]")
-            carga_horarias = request.form.getlist("carga_horaria[]")
+            nomes_titulos = request.form.getlist("nome_titulo[]")
             instituicoes = request.form.getlist("instituicao[]")
-            acoes_educacionais = request.form.getlist("acao_educacional[]")
+            areas_conhecimento = request.form.getlist("area_conhecimento[]")
+            relacao_atribuicoes = request.form.getlist("relacao_atribuicoes[]")
+            carga_horarias = request.form.getlist("carga_horaria[]")
             datas_conclusao = request.form.getlist("data_conclusao[]")
+            usados = request.form.getlist("usado[]")
             anexos = request.files.getlist("anexo[]")
             nome = request.form.get("editNome")
             
-            response = editar_aperfeicoamentos_service(id_progressao, tipos, modalidades, carga_horarias, instituicoes, acoes_educacionais, datas_conclusao, anexos, nome)
+            response = editar_titulos_service(id_progressao, tipos, nomes_titulos, carga_horarias, instituicoes, areas_conhecimento, relacao_atribuicoes, usados, datas_conclusao, anexos, nome)
 
             flash(response["message"], response['status'])
 
