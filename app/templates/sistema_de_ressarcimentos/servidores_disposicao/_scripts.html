@@ -1,0 +1,67 @@
+<script>
+
+console.log("JS carregou");
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    fetch("/sistema_de_ressarcimentos/disposicao_prazo")
+        .then(response => response.json())
+        .then(data => {
+
+            if (!data.sucesso) {
+                console.error("Erro na API");
+                return;
+            }
+
+            // KPIs
+            document.getElementById("kpiNoPrazo").textContent =
+                data.prazo ?? 0;
+
+            document.getElementById("kpiVencendo").textContent =
+                data.vencendo ?? 0;
+
+            document.getElementById("kpiVencidos").textContent =
+                data.vencidos ?? 0;
+
+            document.getElementById("kpiTotal").textContent =
+                data.total_geral ?? 0;
+
+            // Tabela
+            const tbody = document.getElementById("tbodyServidores");
+
+            tbody.innerHTML = "";
+
+            data.servidores.forEach(servidor => {
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${servidor.nome || "-"}</td>
+                        <td>${servidor.vinculo || "-"}</td>
+                        <td>${servidor.cessionario || "-"}</td>
+                        <td>${servidor.data_inicio_cessao || "-"}</td>
+                        <td>${servidor.data_fim_cessao || "-"}</td>
+                        <td>
+                            <span class="badge bg-${servidor.badge || "secondary"}">
+                                ${servidor.status || "Sem Status"}
+                            </span>
+                        </td>
+                        <td>
+                            <button
+                                class="btn btn-sm btn-outline-primary"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalServidor"
+                            >
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+        })
+        .catch(error => {
+            console.error("Erro no fetch:", error);
+        });
+
+});
+</script>
