@@ -1,4 +1,159 @@
+<!-- SCRIPT DO NOVO LAYOUT -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap5.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+
 <script>
+
+    // SCRIPT DO NOVO LAYOUT 
+    /* =====================================================
+    DATATABLE
+    ===================================================== */
+
+    $('#tabelaServidores').DataTable({
+
+        responsive:true,
+
+        pageLength:10,
+
+        language:{
+
+            url:'https://cdn.datatables.net/plug-ins/1.13.8/i18n/pt-BR.json'
+
+        }
+
+    });
+
+    /* =====================================================
+    DARK MODE
+    ===================================================== */
+
+    document
+    .getElementById('toggleTheme')
+    .addEventListener('click',()=>{
+
+        document.body.classList.toggle(
+            'dark-mode'
+        );
+
+    });
+
+    /* =====================================================
+    CHART
+    ===================================================== */
+
+    const ctx =
+    document
+    .getElementById(
+        'graficoProcessos'
+    );
+
+    new Chart(ctx,{
+
+        type:'line',
+
+        data:{
+
+            labels:[
+                'Jan',
+                'Fev',
+                'Mar',
+                'Abr',
+                'Mai',
+                'Jun',
+                'Jul',
+                'Ago',
+                'Set',
+                'Out',
+                'Nov',
+                'Dez'
+            ],
+
+            datasets:[{
+
+                label:'Processos',
+
+                data:[
+                    12,
+                    19,
+                    15,
+                    23,
+                    28,
+                    32,
+                    36,
+                    42,
+                    39,
+                    45,
+                    50,
+                    55
+                ],
+
+                borderWidth:3,
+
+                tension:.4
+
+            }]
+
+        },
+
+        options:{
+
+            responsive:true,
+
+            plugins:{
+
+                legend:{
+                    display:false
+                }
+
+            }
+
+        }
+
+    });
+
+
+
+
+    window.addEventListener("load", function () {
+
+        document.querySelectorAll(".sidebar-link").forEach(link => {
+
+            link.addEventListener("click", function (e) {
+
+                if (this.href && !this.href.includes("#")) {
+
+                    e.preventDefault();
+
+                    document.body.style.opacity = "0";
+
+                    setTimeout(() => {
+                        window.location.href = this.href;
+                    }, 200);
+
+                }
+            });
+
+        });
+
+    });
+
+// FIM DO SCRIPT DO NOVO LAYOUT 
+
+
+
 // Função que recebe uma data no formato YYYY-MM-DD
 function formatarData(data) {
 
