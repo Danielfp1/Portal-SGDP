@@ -413,7 +413,7 @@ def initialize_models():
     from app.models.sistema_de_atestados.Justificativa import Justificativa
     from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
     from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
-    from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
+    from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
     from app.models.base.UsuarioSei import UsuarioSei
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador

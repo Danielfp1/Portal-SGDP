@@ -13,7 +13,7 @@ from flask import flash, redirect, request, url_for, render_template, session, j
 
 # Imports locais
 from app.config.requests import requests_session
-from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
+from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
 
 ################################################################################################################################################################################################
 # Services
