@@ -30,17 +30,19 @@
                 <table class="col-md-7 table table-striped table-bordered">
                     <thead class="">
                         <tr>
-                            <th><p class="m-1">Vínculo</p></th>
-                            <th><p class="m-1">CPF</p></th>
-                            <th><p class="m-1">Nome</p></th>
-                            <th><p class="m-1">Ações</p></th>
-                            <th><p class="m-1">Status</p></th>
+                            <th><p class="m-1" style="text-align: center;">Processo</p></th>
+                            <th><p class="m-1" style="text-align: center;">Vínculo</p></th>
+                            <th><p class="m-1" style="text-align: center;">CPF</p></th>
+                            <th><p class="m-1" style="text-align: center;">Nome</p></th>
+                            <th><p class="m-1" style="text-align: center;">Ações</p></th>
+                            <th><p class="m-1" style="text-align: center;">Status</p></th>
                         </tr>
                     </thead>
                     <tbody>
                         {% if progressoes_solicitadas %}
                             {% for progressao in progressoes_solicitadas %}
                                 <tr>
+                                    <td><p class="m-1" style="text-align: center;">{{ progressao["processo"] }}</p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["vinculo"] }}</p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["cpf"] }}</p></td>
                                     <td><p class="m-1" style="text-align: left;">{{ progressao["nome"] }}</p></td>
@@ -53,7 +55,7 @@
                                                 data-bs-target="#modalEditarAperfeicoamentos"
                                                 onclick="abrirModalAperfeicoamentos({{ progressao['id_solicitacao'] }})"
                                                 title="Aperfeiçoamento">
-                                                <i class="bi bi-mortarboard-fill"></i>
+                                                <i class="bi bi-award-fill"></i>
                                             </button>
                                         {% endif %}
 
@@ -88,7 +90,7 @@
                                                 data-bs-target="#modalEditarTitulos"
                                                 onclick="abrirModalTitulos({{ progressao['id_solicitacao'] }})"
                                                 title="Titulação Acadêmica">
-                                                <i class="bi bi-award-fill"></i>
+                                                <i class="bi bi-mortarboard-fill"></i>
                                             </button>
                                         {% endif %}
                                     </td>
@@ -123,7 +125,7 @@
 
     <ul class="list-unstyled small mb-3">
         <li class="d-flex align-items-center mb-1">
-            <i class="bi bi-mortarboard-fill text-primary me-2"></i>
+            <i class="bi bi-award-fill text-primary me-2"></i>
             <span>Aperfeiçoamento - Servidor</span>
         </li>
 
@@ -143,7 +145,7 @@
         </li>
 
         <li class="d-flex align-items-center">
-            <i class="bi bi-award-fill text-danger me-2"></i>
+            <i class="bi bi-mortarboard-fill text-danger me-2"></i>
             <span>Titulação Acadêmica - Geral</span>
         </li>
     </ul>
@@ -166,5 +168,6 @@
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_scripts.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_aperfeicoamentos/_modal_aperfeicoamentos.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_titulos/_modal_titulos.html' %}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_pdf_preview/_modal_pdf_preview.html' %}
 
 {% endblock %}

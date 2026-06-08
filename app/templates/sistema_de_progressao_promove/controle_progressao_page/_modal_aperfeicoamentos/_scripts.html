@@ -143,13 +143,13 @@
                                 ${
                                     aperfeicoamento.anexo
                                         ? `
-                                            <a
-                                                href="${aperfeicoamento.anexo}"
-                                                target="_blank"
+                                            <button
+                                                type="button"
                                                 class="btn btn-outline-primary btn-sm"
+                                                onclick="abrirPreviewDocumento('APERFEICOAMENTOS', '${data['dados']['nome']}', '${aperfeicoamento.anexo}')"
                                             >
                                                 Ver
-                                            </a>
+                                            </button>
                                         `
                                         : ""
                                 }
