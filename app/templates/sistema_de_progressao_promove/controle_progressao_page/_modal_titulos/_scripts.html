@@ -152,13 +152,13 @@
                                 ${
                                     titulo.anexo
                                         ? `
-                                            <a
-                                                href="${titulo.anexo}"
-                                                target="_blank"
+                                            <button
+                                                type="button"
                                                 class="btn btn-outline-primary btn-sm"
+                                                onclick="abrirPreviewDocumento('TITULOS', '${data['dados']['nome']}', '${titulo.anexo}')"
                                             >
                                                 Ver
-                                            </a>
+                                            </button>
                                         `
                                         : ""
                                 }
