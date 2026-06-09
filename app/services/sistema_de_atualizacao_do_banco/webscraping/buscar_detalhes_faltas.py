@@ -10,42 +10,59 @@ from ....utils.playwright_utils import iniciar_chrome, acessar_rhnet, buscar_fal
 
 
 def atualizar_detalhes_faltas():
-    asyncio.run(_atualizar_detalhes_faltas())
-
-async def _atualizar_detalhes_faltas():
     try:
         cargos = {
             "3677": "2024-01-01"
         }
-
-        async with async_playwright() as playwright:
-            page = await iniciar_chrome(playwright=playwright, headless=False)
-            await acessar_rhnet(page)
-            await page.locator("frame[name=\"menu\"]").content_frame.get_by_text("Cadastro").click()
-            await page.locator("frame[name=\"principal\"]").content_frame.get_by_text("Consulta Ocorrências").click()
-
-            for cargo, dt_inicio in cargos.items():
-                continuar = True
-                pagina = 1
-                while continuar:
-                    detalhes = []
-                    response = read_faltas_sem_detalhes(cargo=cargo, dt_inicio=dt_inicio, pagina=pagina, tamanho=100)
-                    total_paginas = int(response.get("total_pagina"))
-                    for ocorrencia in response.get("ocorrencias"):
-                        if not ocorrencia.get("identificador") or not ocorrencia.get("servidor_cpf"):
-                            continue
-                        data = await buscar_faltas_rhnet(page=page, servidor_cpf=ocorrencia.get("servidor_cpf"), ocorrencia_identificador=ocorrencia.get("identificador"))
-                        detalhes.append({"id_ocorrencia": ocorrencia.get("id"), "detalhes_faltas": data})
-                    pagina = pagina + 1
-                    for detalhe in detalhes:
-                        atualizar_faltas_detalhes_service(id_ocorrencia=detalhe.get("id_ocorrencia"), detalhes_faltas=detalhe.get("detalhes_faltas"))
-                    if pagina > total_paginas:
-                        continuar = False
-                atualizar_ocorrencias_faltas_invalidadas_service()
-
+        asyncio.run(_atualizar_detalhes_faltas(cargos))
+        for cargo in cargos.keys():
+            atualizar_ocorrencias_faltas_invalidadas_service(cargo)
     except Exception as e:
-        logging.error("Erro buscar_detalhes_faltas. Erro: %s", e)
-        raise
+        logging.error("Erro na atualização de detalhes das faltas. Erro: atualizar_detalhes_faltas; %s", e)
+        return {"status": "error", "message": "Erro na atualização de detalhes das faltas.", "data": "error"}
+    else:
+        return {"status": "sucess", "message": "Atualização dos detalhes das faltas realizado com sucesso.", "data": "success"}
+
+
+
+async def _atualizar_detalhes_faltas(cargos: dict):
+    retry = True
+    while retry:
+        id_ocorrencia = None
+        try:
+            async with async_playwright() as playwright:
+                page = await iniciar_chrome(playwright=playwright, headless=False)
+                await acessar_rhnet(page)
+                await page.locator("frame[name=\"menu\"]").content_frame.get_by_text("Cadastro").click()
+                await page.locator("frame[name=\"principal\"]").content_frame.get_by_text("Consulta Ocorrências").click()
+
+                for cargo, dt_inicio in cargos.items():
+                    continuar = True
+                    pagina = 1
+                    while continuar:
+                        detalhes = []
+                        response = read_faltas_sem_detalhes(cargo=cargo, dt_inicio=dt_inicio, pagina=pagina, tamanho=100)
+                        if not response:
+                            continuar = False
+                            break
+                        total_paginas = int(response.get("total_pagina"))
+                        for ocorrencia in response.get("ocorrencias"):
+                            if not ocorrencia.get("identificador") or not ocorrencia.get("servidor_cpf"):
+                                continue
+                            id_ocorrencia = ocorrencia.get("id")
+                            data = await buscar_faltas_rhnet(page=page, servidor_cpf=ocorrencia.get("servidor_cpf"), ocorrencia_identificador=ocorrencia.get("identificador"))
+                            detalhes.append({"id_ocorrencia": ocorrencia.get("id"), "detalhes_faltas": data})
+                        pagina = pagina + 1
+                        for detalhe in detalhes:
+                            atualizar_faltas_detalhes_service(id_ocorrencia=detalhe.get("id_ocorrencia"), detalhes_faltas=detalhe.get("detalhes_faltas"))
+                        if pagina > total_paginas:
+                            continuar = False
+            retry = False
+
+        except Exception as e:
+            logging.error("Erro buscar_detalhes_faltas. Erro: %s", e)
+            if id_ocorrencia is not None:
+                atualizar_faltas_detalhes_service(id_ocorrencia=id_ocorrencia, detalhes_faltas="erro")
 
 
 def read_faltas_sem_detalhes(cargo: int, dt_inicio: str = "", pagina: int = 1, tamanho: int = 100):
