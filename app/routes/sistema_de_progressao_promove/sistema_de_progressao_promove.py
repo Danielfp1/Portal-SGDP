@@ -8,7 +8,7 @@ import logging
 from datetime import date,datetime
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for
+from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for, send_file
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -145,26 +145,34 @@ def controle_progressao_page():
     try:
         # Busca os dados vindo da requisição
         query = request.args.get("query", default="")
-        status = request.args.get("status", default="PROGRESSÃO SOLICITADA")
+        status = request.args.get("status", default="AGUARDANDO DOCUMENTAÇÃO")
         page = request.args.get("page", default=1)
+
+        status_list = ["TODOS", "AGUARDANDO DOCUMENTAÇÃO", "AGUARDANDO ANÁLISE CHEFE", "AGUARDANDO ANÁLISE COMISSÃO", "CONCLUIDO"]
 
         # Chama o serviço que busca as solicitações
         data = buscar_progressoes_solicitadas(query, status, page)
 
         if data['status'] == "error":
             flash(data['message'], data['status'])
-            redirect(url_for("sistema_de_progressao_promove.home_page"))
+            return redirect(url_for("sistema_de_progressao_promove.home_page"))
 
         return render_template("sistema_de_progressao_promove/controle_progressao_page/controle_progressao_page.html",
             hide_btn_voltar=True,
-            progressoes_solicitadas=data["progressoes_solicitadas"],
-            total_solicitacoes=data['total_solcitacoes'],
+            progressoes_solicitadas=data["solicitacoes"],
+            total_solicitacoes=data['total_solicitacoes'],
             pages=data["paginas_total"],
-            page=page
+            page=int(page),
+            status_list=status_list,
+            status=status,
+            query=query
         )
     
     except Exception as e:
+        
         logging.error(f"Erro: {e}")
+        flash(f"Não foi possível carregar as solicitações - Error: {str(e)}", "error")
+        return redirect(url_for("sistema_de_progressao_promove.home_page"))
     
 @sistema_de_progressao_promove_blueprint.route("/editar_aperfeicoamentos", methods=["GET", "POST"])
 @login_requerido()
@@ -235,7 +243,7 @@ def editar_titulos():
             datas_conclusao = request.form.getlist("data_conclusao[]")
             usados = request.form.getlist("usado[]")
             anexos = request.files.getlist("anexo[]")
-            nome = request.form.get("editNome")
+            nome = request.form.get("editNomeTitulos")
             
             response = editar_titulos_service(id_progressao, tipos, nomes_titulos, carga_horarias, instituicoes, areas_conhecimento, relacao_atribuicoes, usados, datas_conclusao, anexos, nome)
 
@@ -271,3 +279,19 @@ def editar_titulos():
         flash(f"Erro ao editar titulações - {str(e)}", "error")
 
         return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+    
+@sistema_de_progressao_promove_blueprint.route("/visualizar_documento", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def visualizar_documento():
+    """
+    Rota utilizada para buscar o documento na pasta z para ser exibido na página
+    """
+
+    nome_servidor = request.args.get("nome_servidor")
+    nome_arquivo = request.args.get("nome_arquivo")
+    acelerador = request.args.get("acelerador")
+
+    caminho_arquivo = os.path.join (r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE", acelerador, nome_servidor, nome_arquivo)
+
+    return send_file(caminho_arquivo)
