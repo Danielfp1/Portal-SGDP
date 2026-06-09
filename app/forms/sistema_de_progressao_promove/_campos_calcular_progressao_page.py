@@ -24,17 +24,22 @@ AFASTAMENTOS = (
 )
 
 APERFEICOAMENTOS = (
-    "Educação",
-    "Artes e humanidades", 
-    "Ciências sociais, jornalismo e informação",
-    "Negócios, administração e direito",
-    "Ciências naturais, matemática e estatística",
-    "Computação e Tecnologias da Informação e Comunicação (TIC)",
-    "Engenharia, produção e construção",
-    "Agricultura, silvicultura, pesca e veterinária",
-    "Saúde e bem-estar",
-    "Serviços",
-    "Outros Cursos"
+    "Alinhamento",
+    "Conferência",
+    "Congresso",
+    "Curso",
+    "Encontro",
+    "Exposição",
+    "Fórum",
+    "Mediação",
+    "Oficina",
+    "Palestra",
+    "Roda de conversa",
+    "Seminário",
+    "Simpósio",
+    "Treinamento",
+    "Viagem de estudo",
+    "Workshop"
 )
 
 TITULACOES = (

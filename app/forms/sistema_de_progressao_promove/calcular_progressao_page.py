@@ -114,13 +114,13 @@ class Desempenho_atribuicoes(FlaskForm):
         ]
     )
     pontuacao_semestral_desempenho = FloatField(
-        label="Pontuação Semestral",
+        label="Pontuação Diária",
         validators=[
             validators.DataRequired()
         ]
     )
     pontuacao_final_desempenho = FloatField(
-        label="Pontuação Final por Ciclo de Evolução",
+        label="Ciclo de Evolução",
         validators=[
             validators.DataRequired()
         ]
@@ -129,7 +129,7 @@ class Desempenho_atribuicoes(FlaskForm):
 
 class Aperfeicoamentos(FlaskForm):
     data_validacao_aperfeicoamento = DateField(
-        label="Data de Validação",
+        label="Data de Conclusão",
         format="%d-%m-%Y",
         validators=[
             validators.Optional()
@@ -152,7 +152,7 @@ class Aperfeicoamentos(FlaskForm):
 
 class Titulacoes_academicas(FlaskForm):
     data_validacao_titulacoes = DateField(
-        label="Data de Validação",
+        label="Data de Conclusão",
         format="%d-%m-%Y",
         validators=[
             validators.Optional()
