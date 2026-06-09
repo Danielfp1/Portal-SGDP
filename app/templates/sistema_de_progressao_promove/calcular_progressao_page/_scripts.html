@@ -1029,8 +1029,8 @@
                     })
 
                     // Aperfeiçoamentos
-                    if (servidor_data.aperfeicoamentos) {
-                        const element_aperfeicoamentos_encontrados = document.getElementById("div-aperfeicoamentos-encontrados");
+                    const element_aperfeicoamentos_encontrados = document.getElementById("div-aperfeicoamentos-encontrados");
+                    if (servidor_data.aperfeicoamentos.length) {
                         if (element_aperfeicoamentos_encontrados.hidden === true) {
                             element_aperfeicoamentos_encontrados.hidden = false;
                         }
@@ -1146,7 +1146,11 @@
                             element_aperfeicoamentos_encontrados_body.appendChild(tr);
                         })
                     }
-
+                    else {
+                        if (element_aperfeicoamentos_encontrados.hidden === false) {
+                            element_aperfeicoamentos_encontrados.hidden = true;
+                        }
+                    }
 
                     // Pontos excedentes
                     if (servidor_data.pontos_excedentes) {
@@ -1157,8 +1161,8 @@
                     }
 
                     // Titulações
-                    if (servidor_data.titulacoes_academicas) {
-                        const element_titulacoes_encontradas = document.getElementById("div-titulacoes-encontradas");
+                    const element_titulacoes_encontradas = document.getElementById("div-titulacoes-encontradas");
+                    if (servidor_data.titulacoes_academicas.length) {
                         if (element_titulacoes_encontradas.hidden === true) {
                             element_titulacoes_encontradas.hidden = false;
                         }
@@ -1259,6 +1263,11 @@
                             tr.classList.add("bg-danger-subtle", "formacoes-encontradas-row", "adicionado-dinamicamente");
                             element_titulacoes_encontradas_body.appendChild(tr);
                         })
+                    }
+                    else {
+                        if (element_titulacoes_encontradas.hidden === false) {
+                            element_titulacoes_encontradas.hidden = true;
+                        }
                     }
 
                     // FCs e GRATs
