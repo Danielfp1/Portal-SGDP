@@ -34,12 +34,13 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         data = response["data"]
-        # if data:
         servidor["pontos_excedentes"] = max(0, data.get("pontos", 0) - 48) if data else 0
-        if not dt_inicio_pontos:
+        if not dt_inicio_pontos or (data and data.get("atualizado_em")):
             dt_inicio_pontos = datetime.strptime(data.get("atualizado_em"), "%a, %d %b %Y %H:%M:%S %Z").strftime("%Y-%m-%d") if data else "2025-02-01"
         servidor["dt_inicio_pontos"] = dt_inicio_pontos
         servidor["dt_enquadramento"] = DT_ENQUADRAMENTO if not dt_enquadramento else dt_enquadramento
+        if data and data.get("proximo_nivel"):
+            servidor["nivel_atual"] = data.get("proximo_nivel")
 
         # Afastamentos
         response = buscar_afastamentos_servidor_service(int(servidor["vinculo_id"]), dt_inicio_pontos)
@@ -261,7 +262,7 @@ def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
 
         # Verifica se já existe uma progressão requisitada para o servidor atual, de nível atual e para o próximo nível
             # Se existir retorna o número do processo
-        response = read_progressao_recente(vinculo=dados_form["vinculo_servidor"], nivel_atual=dados_form["nivel_atual"], proximo_nivel=dados_form["proximo_nivel"])
+        response = read_progressao_recente(vinculo=dados_form["vinculo_servidor"], nivel_atual=dados_form["nivel_atual"], proximo_nivel=dados_form["proximo_nivel"], ultima_concluida=False)
         if response["data"]:
             return {"status": "error", "message": f"Já existe uma progressão cadastrada para o servidor no nível atual", "data": response["data"]}
 
@@ -318,4 +319,3 @@ def gerar_progressao_requisitada_db(dados_form: dict, dados_banco: dict, logs: d
         raise
     else:
         return response
-
