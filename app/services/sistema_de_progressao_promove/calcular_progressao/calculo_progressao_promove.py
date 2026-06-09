@@ -217,18 +217,19 @@ def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUI
             dt_inicio_semestre = validar_datas(semestre[0])
             dt_fim_semestre = validar_datas(semestre[1])
             dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_semestre, dt_fim_item=dt_fim_semestre, item=desempenho, afastamentos=afastamentos)
-            dt_fim_semestre_descontado = dt_fim_semestre - timedelta(days=dias_descontados_afastamento)
+            # dt_fim_semestre_descontado = dt_fim_semestre - timedelta(days=dias_descontados_afastamento)
 
             # Calcula os pontos
-            periodo_exercicio = relativedelta(dt_fim_semestre_descontado, dt_inicio_semestre)
+            periodo_exercicio = relativedelta(dt_fim_semestre, dt_inicio_semestre)
             pontuacao_mensal = (periodo_exercicio.years * 12) + periodo_exercicio.months
             pontuacao_mensal = max(0, pontuacao_mensal) * mapping["mensal"]
             pontuacao_diaria = max(0, periodo_exercicio.days) * mapping["diaria"]
-            pontuacao_semestre = pontuacao_mensal + pontuacao_diaria
+            pontuacao_semestre = pontuacao_mensal + pontuacao_diaria if pontuacao_mensal + pontuacao_diaria <= 9.0 else 9.0
 
             # Temporário — pontuação padrão por semestre
-            if dias_descontados_afastamento == 0:
-                pontuacao_semestre = 9.0
+            if dias_descontados_afastamento != 0:
+                pontuacao_descontada = dias_descontados_afastamento * mapping["diaria"]
+                pontuacao_semestre = max(0, pontuacao_semestre - pontuacao_descontada)
             # ==========================================
             # Caso passe da pontuação máxima por semestre seta a pontuação máxima
             if pontuacao_semestre > req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_maxima"]:
@@ -263,11 +264,11 @@ def calcular_pontuacao_aperfeicoamento(mapping: dict = APERFEICOAMENTOS, req_obr
 
         dt_validacao_max = validar_datas()
         for aperfeicoamento in aperfeicoamentos:
-            if not aperfeicoamento.get("dt_validacao"):
+            if not aperfeicoamento.get("dt_conclusao"):
                 logging.error("Não encontrada a data de validação do aperfeiçoamento. Aperfeiçoamento: %s", aperfeicoamento)
                 raise ValueError("Não encontrada a data de validação do aperfeiçoamento.")
 
-            aperfeicoamento_dt_validacao = datetime.strptime(aperfeicoamento["dt_validacao"], "%d/%m/%Y").date()
+            aperfeicoamento_dt_validacao = datetime.strptime(aperfeicoamento["dt_conclusao"], "%d/%m/%Y").date()
             if aperfeicoamento_dt_validacao > dt_validacao_max:
                 aperfeicoamento["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
                 continue
@@ -300,17 +301,18 @@ def calcular_pontuacao_titulacoes(mapping: dict = TITULACOES, req_obrigatorios: 
 
         dt_validacao_max = validar_datas()
         for titulacao in titulacoes:
-            if not titulacao.get("dt_validacao"):
+            if not titulacao.get("dt_conclusao"):
                 logging.error("Não encontrada a data de validação da titulação. Titulação: %s", titulacao)
                 raise ValueError("Não encontrada a data de validação do titulação.")
 
-            titulacao["dt_validacao"] = datetime.strptime(titulacao["dt_validacao"], "%d/%m/%Y").date()
-            if titulacao["dt_validacao"] > dt_validacao_max:
+            titulacao["dt_conclusao"] = datetime.strptime(titulacao["dt_conclusao"], "%d/%m/%Y").date()
+            if titulacao["dt_conclusao"] > dt_validacao_max:
                 titulacao["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
                 continue
 
             # Calcula os pontos
             _pontuacao = mapping[titulacao["tipo_titulacao"]]
+            titulacao["dt_conclusao"] = str(titulacao["dt_conclusao"])
             titulacao["pontuacao"] = _pontuacao
             pontuacao_titulacao = pontuacao_titulacao + _pontuacao
 
@@ -378,7 +380,42 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
 
         if agentes:
             agentes = [agente for agente in agentes if agente["situacao"] == "Incluso"]
-            pontuacao_agente = calcular_pontuacao_mensal(mapping=mapping, lista=agentes, keyword="faixa", afastamentos=afastamentos)
+
+            for item in agentes:
+                if not item["dt_fim"] and item["sem_dt_fim"] == "Marcado Sem Data Fim":
+                    # Busca as datas
+                    dt_inicio_item = validar_datas(item["dt_inicio"])
+                    dt_fim_item = validar_datas()
+
+                    # Desconta os afastamentos registrados
+                    dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_item, dt_fim_item=dt_fim_item, afastamentos=afastamentos, item=item)
+                    dt_fim_item = dt_fim_item - timedelta(days=dias_descontados_afastamento)
+                    periodo_item = relativedelta(dt_fim_item, dt_inicio_item)
+
+                    # Calcula os pontos
+                    pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
+                    pontuacao_mensal = pontuacao_mensal * mapping[item["faixa"]] if pontuacao_mensal > 0 else 0
+                    if periodo_item.days >= 15:
+                        pontuacao_mensal = pontuacao_mensal + mapping[item["faixa"]]
+                    item["pontuacao"] = pontuacao_mensal
+                    pontuacao_agente = pontuacao_agente + pontuacao_mensal
+                elif not item["sem_dt_fim"] and item["dt_fim"]:
+                    # Busca as datas
+                    dt_inicio_item = validar_datas(item["dt_inicio"])
+                    dt_fim_item = validar_datas(item["dt_fim"])
+
+                    # Desconta os afastamentos registrados
+                    dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_item, dt_fim_item=dt_fim_item, afastamentos=afastamentos, item=item)
+                    dt_fim_item = dt_fim_item - timedelta(days=dias_descontados_afastamento)
+                    periodo_item = relativedelta(dt_fim_item, dt_inicio_item)
+
+                    # Calcula os pontos
+                    pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
+                    pontuacao_mensal = pontuacao_mensal * mapping[item["faixa"]] if pontuacao_mensal > 0 else 0
+                    if periodo_item.days >= 15:
+                        pontuacao_mensal = pontuacao_mensal + mapping[item["faixa"]]
+                    item["pontuacao"] = pontuacao_mensal
+                    pontuacao_agente = pontuacao_agente + pontuacao_mensal
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_agente\". Erro: ", e)
@@ -567,10 +604,12 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                 periodo_item = relativedelta(dt_fim_item, dt_inicio_item)
 
                 # Calcula os pontos
-                _pontuacao = ((periodo_item.years * 12) + periodo_item.months)
-                _pontuacao = _pontuacao * mapping[item[keyword]] if _pontuacao > 0 else 0
-                item["pontuacao"] = _pontuacao
-                pontuacao_item = pontuacao_item + _pontuacao
+                pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
+                pontuacao_mensal = pontuacao_mensal * mapping[item[keyword]] if pontuacao_mensal > 0 else 0
+                pontuacao_diaria = periodo_item.days * (mapping[item[keyword]] / 30)
+                pontuacao_total_item = pontuacao_mensal + pontuacao_diaria
+                item["pontuacao"] = pontuacao_total_item
+                pontuacao_item = pontuacao_item + pontuacao_total_item
             elif not item["sem_dt_fim"] and item["dt_fim"]:
                 # Busca as datas
                 dt_inicio_item = validar_datas(item["dt_inicio"])
@@ -582,10 +621,12 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                 periodo_item = relativedelta(dt_fim_item, dt_inicio_item)
 
                 # Calcula os pontos
-                _pontuacao = ((periodo_item.years * 12) + periodo_item.months)
-                _pontuacao = _pontuacao * mapping[item[keyword]] if _pontuacao > 0 else 0
-                item["pontuacao"] = _pontuacao
-                pontuacao_item = pontuacao_item + _pontuacao
+                pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
+                pontuacao_mensal = pontuacao_mensal * mapping[item[keyword]] if pontuacao_mensal > 0 else 0
+                pontuacao_diaria = periodo_item.days * (mapping[item[keyword]] / 30)
+                pontuacao_total_item = pontuacao_mensal + pontuacao_diaria
+                item["pontuacao"] = pontuacao_total_item
+                pontuacao_item = pontuacao_item + pontuacao_total_item
 
     except Exception:
         raise
