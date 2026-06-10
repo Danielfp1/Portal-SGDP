@@ -376,11 +376,11 @@ def buscar_afastamentos_vinculos_analisados(ano):
                 VinculosFeriasColetivas.ano == ano
             ).first()
 
-            analiseVinculo.status = "PENDENTE CRE"
+            analiseVinculo.status = "ANALISADO"
             analiseVinculo.analise_inicial = 0
             analiseVinculo.analise_cre = 0
             analiseVinculo.analise_final = 0
-            analiseVinculo.justificativa = "Servidor possui afastamento(s) lançado(s). "
+            analiseVinculo.justificativa = "Servidor possui afastamento(s) lançado(s). Definido como carta de férias pelo script pós prazo de análise"
 
         db.session.commit()
 
@@ -421,5 +421,5 @@ if __name__ == "__main__":
         # acrescentar_servidores_ferias(2026)
         # pre_analise_acrescentados_recentemente(2026)
         # servidores_lap(2026)
-        # buscar_afastamentos_vinculos_analisados(2026)
-        retirar_servidores_regionais(2026)
+        buscar_afastamentos_vinculos_analisados(2026)
+        # retirar_servidores_regionais(2026)
