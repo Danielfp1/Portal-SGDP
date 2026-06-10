@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from app.models.base.Modulacao import Modulacao
     from app.models.base.Aula import Aula
     from app.models.base.RubricaVinculo import RubricaVinculo
+    from app.models.base.Ferias import Ferias
     from app.models.sistema_de_atualizacao_do_banco.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
     from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
     from app.models.sistema_de_gratificacao_formacao_avancada.ProcessoVinculo import ProcessoVinculo
@@ -101,6 +102,7 @@ class Vinculo(db.Model):
     vinculo_solicitacoes:               Mapped[List["SolicitacaoVinculo"]] = db.relationship("SolicitacaoVinculo", back_populates="vinculo")
     encaminhamento:                     Mapped["Encaminhamento"] = db.relationship("Encaminhamento", back_populates="vinculo_chefia")
     cargos_comissoes:                   Mapped[List["CargoComissao"]] = db.relationship("CargoComissao", back_populates="vinculo")
+    ferias:                             Mapped[List["Ferias"]] = db.relationship("Ferias", back_populates="vinculo")
     
 # =================================================================================================================================================================
 # Métodos da classe

@@ -311,6 +311,7 @@ def initialize_models():
     from app.models.base.CoordenacaoRegional import CoordenacaoRegional
     from app.models.base.Endereco import Endereco
     from app.models.base.Funcao import Funcao
+    from app.models.base.Ferias import Ferias
     from app.models.base.FuncaoHistorico import FuncaoHistorico
     from app.models.base.Modulacao import Modulacao
     from app.models.base.Municipio import Municipio
