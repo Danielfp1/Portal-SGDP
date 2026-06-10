@@ -1,102 +1,54 @@
 <script>
-    // document.getElementById("list_docs_aperfeicoamentos-0-aperfeicoamento_comprovante").addEventListener("change", function () {
-        // const fileName = this.files.length ? this.files[0].name : "";
-        // document.getElementById("detalhes-arquivo").textContent = fileName;
-    // });
+    async function chamar_rota(url = "", method = "", data = {}) {
+        let response;
 
-    // ###############################################################################################
-    // Files
-    document.querySelectorAll('button[id*="btn-list_docs"]')
-    .forEach((btn) => {
-        btn.addEventListener("click", function () {
-            const input = document.getElementById(
-                `${this.id.replace("btn-", "")}`
+        if (method === "POST") {
+            response = await fetch(url, {
+                method: method,
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(data),
+                }
             );
+        }
+        else if (method === "GET") {
+            const params = new URLSearchParams(data).toString();
+            response = await fetch(`${url}?${params}`, {
+                method: 'GET',
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
+        }
 
-            if (input) {
-                input.click();
+        const json = await response.json();
+        return json;
+    }
+
+    function incluir_documentos() {
+        try {
+            // Trava a página
+            travarPagina();
+            const tr = event.target.closest("tr");
+            const documentos = [];
+
+            for (const child of tr.children[4].children) {
+                documentos.push(child.title);
             }
-        });
-    });
-    document.querySelectorAll(
-        'input[type="file"]'
-    ).forEach((input) => {
-        input.addEventListener("change", function () {
-            const fileName = this.files.length ? this.files[0].name : "";
-            const index = this.id.match(/\d+/)[0];
+            dados_requisicao = {
+                nro_processo: tr.children[0].textContent,
+                vinculo_servidor: tr.children[1].textContent,
+                cpf_servidor: tr.children[2].textContent,
+                nome_servidor: tr.children[3].textContent,
+                documentos: documentos
+            }
 
-            document.getElementById(
-                `${this.id}-detalhes-arquivo`
-            ).textContent = fileName;
-        });
-    });
-
-    // ###############################################################################################
-    // Modals
-
-    // Fechar modal
-    const btn_fechar_docs = document.getElementById("btn-fechar-modal-docs")
-    btn_fechar_docs.addEventListener("click", () => {
-            document.getElementById("modal-docs-aperfeicoamento-servidor").hidden = true;
-            document.getElementById("modal-docs-titulacao-geral").hidden = true;
-            document.getElementById("modal-docs-assuncoes-unicas").hidden = true;
-            document.getElementById("modal-docs-assuncoes-mensais-convenios").hidden = true;
-            document.getElementById("modal-docs-assuncoes-mensais-geral").hidden = true;
-            document.getElementById("modal-docs").hidden = true;
-
-            document.getElementById("modal-docs-aperfeicoamento-servidor-btn-cadastrar").hidden = true;
-            document.getElementById("modal-docs-titulacao-geral-btn-cadastrar").hidden = true;
-            document.getElementById("modal-docs-assuncoes-unicas-btn-cadastrar").hidden = true;
-            document.getElementById("modal-docs-assuncoes-mensais-convenios-btn-cadastrar").hidden = true;
-            document.getElementById("modal-docs-assuncoes-mensais-geral-btn-cadastrar").hidden = true;
-    })
-
-    // Abrir modal
-    document.addEventListener("click", (event) => {
-        const btn_open = event.target;
-
-        if (btn_open.closest(".btn-docs-aperfeicoamento")) {
-            document.getElementById("modal-docs").hidden = false;
-            document.getElementById("modal-docs-aperfeicoamento-servidor").hidden = false;
-            document.getElementById("modal-docs-titulo").textContent = "Aperfeiçoamento";
-            document.getElementById("modal-docs-aperfeicoamento-servidor-btn-cadastrar").hidden = false;
-
-            document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
+            chamar_rota("/sistema_de_progressao_promove/incluir_documentos", "POST", {dados_requisicao})
         }
-        else if (btn_open.closest(".btn-docs-assuncoes-unicas")) {
-            document.getElementById("modal-docs").hidden = false;
-            document.getElementById("modal-docs-assuncoes-unicas").hidden = false;
-            document.getElementById("modal-docs-titulo").textContent = "Atuações Únicas";
-            document.getElementById("modal-docs-assuncoes-unicas-btn-cadastrar").hidden = false;
-
-            document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
+        finally {
+            destravarPagina();
         }
-        else if (btn_open.closest(".btn-docs-assuncoes-mensais-convenios")) {
-            document.getElementById("modal-docs").hidden = false;
-            document.getElementById("modal-docs-assuncoes-mensais-convenios").hidden = false;
-            document.getElementById("modal-docs-titulo").textContent = "Atuações Mensais - Contratos ou Convênios";
-            document.getElementById("modal-docs-assuncoes-mensais-convenios-btn-cadastrar").hidden = false;
-
-            document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
-        }
-        else if (btn_open.closest(".btn-docs-assuncoes-mensais-geral")) {
-            document.getElementById("modal-docs").hidden = false;
-            document.getElementById("modal-docs-assuncoes-mensais-geral").hidden = false;
-            document.getElementById("modal-docs-titulo").textContent = "Atuações Mensais - Geral";
-            document.getElementById("modal-docs-assuncoes-mensais-geral-btn-cadastrar").hidden = false;
-
-            document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
-        }
-        else if (btn_open.closest(".btn-docs-titulacao-academica")) {
-            document.getElementById("modal-docs").hidden = false;
-            document.getElementById("modal-docs-titulacao-geral").hidden = false;
-            document.getElementById("modal-docs-titulo").textContent = "Titulação Acadêmica - Geral";
-            document.getElementById("modal-docs-titulacao-geral-btn-cadastrar").hidden = false;
-
-            document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
-        }
-    })
-
-    // ###############################################################################################
+    }
 
 </script>
