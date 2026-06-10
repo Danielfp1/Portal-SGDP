@@ -1,4 +1,5 @@
 import os
+import base64
 import logging
 from pathlib import Path
 
@@ -54,7 +55,7 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
     try:
         # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
         aperfeicoamentos = []
-        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\APERFEICOAMENTOS\{nome}"
+        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
 
         for i in range(0, len(anexos)):
             # Verifica se está vindo algum arquivo para ser salvo
@@ -64,7 +65,13 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
                 pasta.mkdir(parents=True, exist_ok=True)
                 
                 # cria o nome do arquivo
-                arquivo = f"{acoes_educacionais[i]}-{i}{Path(anexos[i].filename).suffix}"
+                prefix = f"{acoes_educacionais[i]}-{i}"
+                arquivo = f"{prefix}{Path(anexos[i].filename).suffix}"
+                # Deleta arquivoS com o mesmo nome
+                for doc in os.listdir(caminho):
+                    if prefix == os.path.splitext(doc)[0]:
+                        doc_caminho_completo = os.path.join(caminho, doc)
+                        os.remove(doc_caminho_completo)
                 
                 # Cria uma cópia na pasta do servidor
                 anexos[i].save(rf"{caminho}\{arquivo}")
@@ -93,45 +100,123 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
         
         return {"message": f"Não foi possível editar os titulos. Problema no service - {str(e)}", "status": "error"}
 
+
 def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list, carga_horarias: list, instituicoes: list, areas_de_conhecimento: list, relacoes_com_atribuicoes: list, usados: list, datas_conclusao: list, anexos: list, nome: str):
     """
     Função utilizada para fazer a edição dos titulos cadastradas na solicitação
     """
     # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
-    titulos = []
-    caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\TITULOS\{nome}"
+    try:
+        titulos = []
+        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\TITULOS"
 
-    for i in range(0, len(anexos)):
-        # Verifica se está vindo algum arquivo para ser salvo
-        if anexos[i].filename:
-            # Veririca se a pasta existe e cria caso necessário
-            pasta = Path(caminho)
-            pasta.mkdir(parents=True, exist_ok=True)
+        for i in range(0, len(anexos)):
+            # Verifica se está vindo algum arquivo para ser salvo
+            if anexos[i].filename:
+                # Veririca se a pasta existe e cria caso necessário
+                pasta = Path(caminho)
+                pasta.mkdir(parents=True, exist_ok=True)
             
-            # cria o nome do arquivo
-            arquivo = f"{nomes_titulos[i]}-{i}{Path(anexos[i].filename).suffix}"
+                # cria o nome do arquivo
+                prefix = f"{nomes_titulos[i]}-{i}"
+                arquivo = f"{prefix}{Path(anexos[i].filename).suffix}"
+                # Deleta arquivoS com o mesmo nome
+                for doc in os.listdir(caminho):
+                    if prefix == os.path.splitext(doc)[0]:
+                        doc_caminho_completo = os.path.join(caminho, doc)
+                        os.remove(doc_caminho_completo)
             
-            # Cria uma cópia na pasta do servidor
-            anexos[i].save(rf"{caminho}\{arquivo}")
+                # Cria uma cópia na pasta do servidor
+                anexos[i].save(rf"{caminho}\{arquivo}")
 
-        titulos.append({
-            "tipo": tipos[i],
-            "nome_titulo": nomes_titulos[i],
-            "instituicao": instituicoes[i],
-            "carga_horaria": carga_horarias[i],
-            "area_de_conhecimento": areas_de_conhecimento[i],
-            "relacao_com_atribuicao": relacoes_com_atribuicoes[i],
-            "usado": usados[i],
-            "data_conclusao": datas_conclusao[i],
-            "anexo": arquivo if anexos[i].filename else ""
+            titulos.append({
+                "tipo": tipos[i],
+                "nome_titulo": nomes_titulos[i],
+                "instituicao": instituicoes[i],
+                "carga_horaria": carga_horarias[i],
+                "area_de_conhecimento": areas_de_conhecimento[i],
+                "relacao_com_atribuicao": relacoes_com_atribuicoes[i],
+                "usado": usados[i],
+                "data_conclusao": datas_conclusao[i],
+                "anexo": arquivo if anexos[i].filename else ""
+            })
+
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_titulos', headers={"Content-Type": "application/json"}, json={
+            "id_progressao": id_progressao,
+            "titulos": titulos
         })
-
-    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_titulos', headers={"Content-Type": "application/json"}, json={
-        "id_progressao": id_progressao,
-        "titulos": titulos
-    })
     
-    # Busca a resposta da API
-    data = response.json()
+        # Busca a resposta da API
+        data = response.json()
 
-    return data
+        return data
+    except Exception as e:
+        logging.error("Erro editar_titulos_service. Erro: %s", e)
+        return {"message": f"Não foi possível editar os titulos. Problema no service - {str(e)}", "status": "error"}
+
+
+def incluir_documentos_service(dados_requisicao: dict) -> tuple:
+    try:
+        # ========================================================================================================================================
+        # Validação dos dados enviados
+        # ========================================================================================================================================
+        nro_processo = dados_requisicao.get("nro_processo")
+        vinculo_servidor = dados_requisicao.get("vinculo_servidor")
+        cpf_servidor = dados_requisicao.get("cpf_servidor")
+        nome_servidor = dados_requisicao.get("nome_servidor")
+
+        if not nro_processo or not vinculo_servidor or not cpf_servidor or not nome_servidor:
+            raise ValueError("Dados da requisição não enviados.")
+
+        validacao = int(nro_processo)
+        validacao = int(vinculo_servidor)
+        validacao = int(cpf_servidor.replace("-", "").replace(".", ""))
+        del validacao
+
+        if len(nome_servidor) > 256:
+            raise ValueError("Nome do servidor excede o limite definido.")
+
+        # ========================================================================================================================================
+        # Busca os arquivos
+        # ========================================================================================================================================
+        caminho_documentos = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome_servidor}"
+        documentos = []
+
+        if os.path.exists(caminho_documentos) and os.path.isdir(caminho_documentos):
+            # Loopa todos os diretórios do servidor
+            for tipo_documento in os.listdir(caminho_documentos):
+                caminho_tipo_documento = os.path.join(caminho_documentos, tipo_documento)
+                documentos_salvos = []
+                # Loopa todos os arquivos do diretório
+                for doc in os.listdir(caminho_tipo_documento):
+                    caminho_doc_completo = os.path.join(caminho_tipo_documento, doc)
+                    if os.path.isfile(caminho_doc_completo):
+                        with open(caminho_doc_completo, "rb") as file:
+                            file_binary = file.read()
+                            encoded_binary = base64.b64encode(file_binary).decode('utf-8')
+                            documentos.append((tipo_documento, (doc, encoded_binary))) # Salva o arquivo em uma lista
+
+        if not documentos:
+            raise ValueError("Documentos para a requisição inválidos ou inexistentes.")
+
+    except Exception as e:
+        logging.error("Erro incluir_documentos_service. Erro: %s", e)
+        return {"status": "error", "message": "Dados da requisição não enviados ou inválidos.", "data": "error"}, 500
+    else:
+        try:
+            response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/incluir_documentos_progressao",
+                                            json={
+                                                "nro_processo": nro_processo,
+                                                "vinculo_servidor": vinculo_servidor,
+                                                "cpf_servidor": cpf_servidor,
+                                                "nome_servidor": nome_servidor,
+                                                "documentos": documentos
+                                            },
+                                            timeout=600)
+            response = response.json()
+
+        except Exception as e:
+            logging.error("Erro incluir_documentos_service. Erro: %s", e)
+            return {"status": "error", "message": "Falha na inclusão de documentos no processo SEI.", "data": "error"}, 500
+        else:
+            return {"status": "success", "message": "Documentos incluídos com sucesso no processo SEI.", "data": response.get("data")}
