@@ -34,7 +34,7 @@ class CargoComissao(db.Model):
     id:                             Mapped[int] = mapped_column(primary_key=True)
     vinculo_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id')) # Chave estrangeira para a tabela de Vinculos.
     cargo_id:                       Mapped[int] = mapped_column(db.ForeignKey('SGDP_CARGOS.id')) # Chave estrangeira para a tabela de Cargos.
-    unidade_id:                     Mapped[int] = mapped_column()
+    unidade_mdl:                    Mapped[int] = mapped_column()
     vinculo_efetivo:                Mapped[bool] = mapped_column(nullable=True) # Se o cargo em comissão é com vínculo efetivo. 
     data_nomeacao:                  Mapped[Optional[date]] = mapped_column() # Data de nomeação do cargo em comissão.
     data_inicio:                    Mapped[Optional[date]] = mapped_column() # Data de início do cargo em comissão.

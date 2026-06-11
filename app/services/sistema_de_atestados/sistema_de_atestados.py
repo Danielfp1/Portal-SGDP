@@ -13,26 +13,23 @@ from flask import flash, redirect, request, url_for, render_template, session, j
 
 # Imports locais
 from app.config.requests import requests_session
-from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
+from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
 
 ################################################################################################################################################################################################
 # Services
 ################################################################################################################################################################################################
 
-def buscar_encaminhamento_excecao(query: str):
+def buscar_encaminhamento(query: str):
     """
-    Busca os registros de unidades com encaminhamentos especiais.
+    Busca os registros de unidades com encaminhamentos.
     """
 
     try:
+        
         # Gera json para requisição a API
-        json_payload = {
-            'query': query
-        }
-
         response = requests_session.post(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_encaminhamento_excecao",
-            json = json_payload,
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_encaminhamento",
+            json = {'query': query},
             headers={'Content-type': 'application/json'}
         )
 
@@ -41,10 +38,10 @@ def buscar_encaminhamento_excecao(query: str):
         return response.json()
     
     except Exception as e:
-        logging.error(f'Erro ao buscar encaminhamentos exceções: {str(e)}\n{traceback.format_exc()}')
+        logging.error(f'Erro ao buscar encaminhamentos: {str(e)}\n{traceback.format_exc()}')
         return{
             "status": "error",
-            "message": "Error ao buscar encaminhamentos exceções"
+            "message": "Error ao buscar encaminhamentos"
         }
     
 def buscar_unidades():
@@ -63,16 +60,34 @@ def buscar_unidades():
     except Exception as e:
         logging.error(f'Erro ao buscar unidades: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao buscar unidades.'}
+
+def buscar_vinculos(query):
+    """
+    Busca vínculos.
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_vinculos',
+            json={'query': query},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
     
-def cadastrar_encaminhamento_excecao(unidade_mdl, unidade_responsavel_mdl):
+    except Exception as e:
+        logging.error(f'Erro ao buscar vínculos: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao buscar vínculos.'}
+
+def cadastrar_encaminhamento(nivel_analise, unidade_lotacao_mdl, unidade_superior_mdl, vinculo_chefia_id):
     """
     Cadastra um novo encaminhamento.
     """
 
     try:
         response = requests_session.post(
-            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/cadastrar_encaminhamento_excecao',
-            json={'unidade_mdl': unidade_mdl, 'unidade_responsavel_mdl': unidade_responsavel_mdl},
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/cadastrar_encaminhamento',
+            json={'nivel_analise': nivel_analise, 'unidade_lotacao_mdl': unidade_lotacao_mdl, 'unidade_superior_mdl': unidade_superior_mdl, 'vinculo_chefia_id': vinculo_chefia_id},
             headers={'Content-Type': 'application/json'}
         )
 
@@ -82,15 +97,15 @@ def cadastrar_encaminhamento_excecao(unidade_mdl, unidade_responsavel_mdl):
         logging.error(f'Erro ao cadastrar encaminhamento: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao cadastrar encaminhamento.'}
     
-def editar_encaminhamento_excecao(encaminhamento_id, unidade_mdl, unidade_responsavel_mdl):
+def editar_encaminhamento(encaminhamento_id, nivel_analise, unidade_lotacao_mdl, vinculo_chefia_id, unidade_superior_mdl):
     """
     Edita um encaminhamento.
     """
 
     try:
         response = requests_session.post(
-            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_encaminhamento_excecao',
-            json={'encaminhamento_id': encaminhamento_id, 'unidade_mdl': unidade_mdl, 'unidade_responsavel_mdl': unidade_responsavel_mdl},
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_encaminhamento',
+            json={'encaminhamento_id': encaminhamento_id, 'nivel_analise': nivel_analise, 'unidade_lotacao_mdl': unidade_lotacao_mdl, 'vinculo_chefia_id': vinculo_chefia_id, 'unidade_superior_mdl': unidade_superior_mdl},
             headers={'Content-Type': 'application/json'}
         )
 
@@ -100,14 +115,14 @@ def editar_encaminhamento_excecao(encaminhamento_id, unidade_mdl, unidade_respon
         logging.error(f'Erro ao editar encaminhamento: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao editar encaminhamento.'}
     
-def deletar_encaminhamento_excecao(encaminhamento_id):
+def deletar_encaminhamento(encaminhamento_id):
     """
     Deleta um encaminhamento.
     """
 
     try:
         response = requests_session.post(
-            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/deletar_encaminhamento_excecao',
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/deletar_encaminhamento',
             json={'encaminhamento_id': encaminhamento_id},
             headers={'Content-Type': 'application/json'}
         )

@@ -5,9 +5,29 @@
 {# Opções do usuário com base no nível de acesso #}
 {% set options = [
     {
-        "label": "Encaminhamentos Especiais",
+        "label": "Solicitações de Atestado",
+        "nivel_acesso": [1, 2, 3, 10],
+        "url": url_for('sistema_de_atestados.encaminhamento_page')
+    },
+    {
+        "label": "Análise de 1º Nível",
+        "nivel_acesso": [2, 10],
+        "url": url_for('sistema_de_atestados.encaminhamento_page')
+    },
+    {
+        "label": "Análise de 2º Nível",
+        "nivel_acesso": [3, 10],
+        "url": url_for('sistema_de_atestados.encaminhamento_page')
+    },
+    {
+        "label": "Análise da Folha",
+        "nivel_acesso": [4, 10],
+        "url": url_for('sistema_de_atestados.encaminhamento_page')
+    },
+    {
+        "label": "Encaminhamentos",
         "nivel_acesso": [10],
-        "url": url_for('sistema_de_atestados.encaminhamento_excecao_page'),
+        "url": url_for('sistema_de_atestados.encaminhamento_page')
     }
 ] %}
 

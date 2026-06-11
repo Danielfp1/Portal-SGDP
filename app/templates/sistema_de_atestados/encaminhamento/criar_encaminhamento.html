@@ -56,7 +56,7 @@
         width: 100%;
         box-sizing: border-box;
         z-index: 1000;
-        max-height: 500px;
+        max-height: 440px;
         overflow: auto;
         display: none;
         background-color: white;
@@ -88,6 +88,12 @@
 
     .dropdown-box .dropdown-content ul li:hover{
         background-color: rgb(230 230 230);
+        border-radius: 0.175rem;
+        margin-top: 3px;
+    }
+
+    .dropdown-box .dropdown-content ul li.teclado-foco {
+        background-color: rgb(230 230 230); /* Uma cor levemente mais escura que o hover para destacar a seleção por teclado */
         border-radius: 0.175rem;
         margin-top: 3px;
     }
@@ -124,55 +130,82 @@
 
 <div class="container d-flex justify-content-center">
     <div class="card shadow-lg p-4 my-5" style="width: 100%; max-width: 1500px;">
-        <h1 class="text-center fw-bold mb-4">Cadastrar Novo Encaminhamento Exceção</h1>
+        <h1 class="text-center fw-bold mb-4">Cadastrar Novo Encaminhamento</h1>
 
-        <form action="{{ url_for('sistema_de_atestados.criar_encaminhamento_excecao_page') }}" method="POST" class="row g-3">
+        <form action="{{ url_for('sistema_de_atestados.criar_encaminhamento_page') }}" method="POST" class="row g-3" id="form-principal">
             
             <div class="col-12">
+                <select class="btn border text-start" style="width: 325px; margin-bottom: 15px;" name="nivel_analise">
+                    <option value="" selected>Selecione o nível de análise da unidade</option>
+                    <option value="0">0 - Sem Análise</option>
+                    <option value="1">1 - Análise de Coordenação</option>
+                    <option value="2">2 - Análise de Gerência</option>
+                    <option value="3">3 - Análise de Superintendência</option>
+                    <option value="4">4 - Análise da Folha</option>
+                </select>
+
                 <div class="dropdown-box">
-                    <div class="selected-item" id="unidades">
-                        <input type="text" value="Selecione uma Unidade" readonly required>
+                    <div class="selected-item" id="unidades_lotacao">
+                        <input type="text" value="Selecione a Unidade de Lotação" readonly required>
                     </div>
                     <div class="dropdown-content">
                         <div class="search-input">
-                            <input type="text" placeholder="Pesquisar Unidade">
+                            <input type="text" placeholder="Pesquisar Unidade de Lotação">
                         </div>
                         <ul>
                             {% for unidade in unidades %}
                                 <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
                             {% endfor %}
                         </ul>
-                        <input type="hidden" name="unidade_mdl" value="" required>
+                        <input type="hidden" name="unidade_lotacao_mdl" value="" form="form-principal" required>
                     </div>
-                </div>
-            
-                <div class="dropdown-box responsavel">
-                    <div class="selected-item" id="unidades_responsaveis">
-                        <input type="text" value="Selecione uma Unidade Responsável" readonly required>
-                    </div>
-                    <div class="dropdown-content">
-                        <div class="search-input">
-                            <input type="text" placeholder="Pesquisar Unidade Responsável">
-                        </div>
-                        <ul>
-                            {% for unidade in unidades %}
-                                <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
-                            {% endfor %}
-                        </ul>
-                        <input type="hidden" name="unidade_responsavel_mdl" value="" required>
-                    </div>
-                </div>
-            
-                <div class="col-12 text-center">
-                    <button class="btn btn-primary mt-3 px-4" type="submit">Criar Encaminhamento</button>
                 </div>
             </div>
-
         </form>
+                
+        <form style="width: 38%" class="input-group my-0" id="form-vinculos">
+            <input type="text" class="form-control" id="input-buscar-chefia" placeholder="Procurar pelo nome do servidor chefia da unidade">
+            <button class="btn btn-primary bg-custom-green-1 border-0" type="button" id="btn-procurar-chefia">Procurar</button>
+        </form>
+
+        <div class="dropdown-box vinculos">
+            <div class="selected-item" id="vinculos">
+                <input type="text" value="Selecione o vínculo chefia da unidade de lotação" readonly required>
+            </div>
+            <div class="dropdown-content">
+                <div class="search-input">
+                    <input type="text" placeholder="Pesquisar Vínculo">
+                </div>
+                <ul id="lista-vinculos">
+                </ul>
+                <input type="hidden" name="vinculo_chefia_id" value="" form="form-principal" required>
+            </div>
+        </div>
+            
+        <div class="dropdown-box superiror">
+            <div class="selected-item" id="unidades_superiores">
+                <input type="text" value="Selecione a Unidade Superior" readonly required>
+            </div>
+            <div class="dropdown-content">
+                <div class="search-input">
+                    <input type="text" placeholder="Pesquisar Unidade Superior">
+                </div>
+                <ul>
+                    {% for unidade in unidades %}
+                        <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
+                    {% endfor %}
+                </ul>
+                <input type="hidden" name="unidade_superior_mdl" value="" form="form-principal" required>
+            </div>
+        </div>
+    
+        <div class="col-12 text-center">
+            <button class="btn btn-primary mt-3 px-4" type="submit" form="form-principal">Criar Encaminhamento</button>
+        </div>
 
     </div>
 </div>
 
-{% include 'sistema_de_atestados/encaminhamento_excecao/_script_encaminhamento.html' %}
+{% include 'sistema_de_atestados/encaminhamento/_script_encaminhamento.html' %}
 
 {% endblock %}

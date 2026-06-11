@@ -57,6 +57,9 @@ from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_estruturas_
 from app.services.sistema_de_atualizacao_do_banco.updates.estruturas_salariais import atualizar_estruturas_salariais     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_salario_minimo import buscar_salario_minimo         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.updates.salario_minimo import atualizar_salario_minimo                 # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_detalhes_faltas import atualizar_detalhes_faltas    # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_cargos_comissionados import buscar_cargos_comissionados    # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_de_atualizacao_do_banco.updates.cargos_comissionados import atualizar_cargos_comissionados            # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 ################################################################################################################################################################################################
 # Blueprint

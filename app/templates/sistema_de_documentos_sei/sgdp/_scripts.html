@@ -36,7 +36,13 @@
         const currentAno = urlParams.get('filtro_ano') || '';
         const currentMes = urlParams.get('filtro_mes') || '';
         const currentDia = urlParams.get('filtro_dia') || '';
+        const currentTipo = urlParams.get('filtro_tipo') || '';
+        const currentNovos = urlParams.get('filtro_novos') === 'true';
         const currentSemCPF = urlParams.get('filtro_sem_cpf') === 'true' || urlParams.has('filtro_sem_cpf');
+        
+        if (checkNovos) {
+            checkNovos.checked = currentNovos;
+        }
         
         // 4. POPULAR SELECTS
         const years = Object.keys(DADOS_FILTROS_SERVER).sort((a, b) => b - a);
@@ -67,9 +73,17 @@
         }
 
         // 5. VISIBILIDADE DO BOTÃO LIMPAR (CORRIGIDO AQUI)
-        // Adicionado o 'currentUnidade' na verificação
-        if (currentAno || currentMes || currentDia || checkNovos.checked || inputQuery.value || currentUnidade || currentSemCPF) {
+        // Adicionado o 'currentUnidade' e o 'currentTipo' na verificação
+        if (currentAno || currentMes || currentDia || currentTipo || currentNovos || inputQuery.value || currentUnidade || currentSemCPF) {
             btnLimpar.classList.remove('d-none');
+        }
+
+        // Listener para o filtro NOVOS
+        if (checkNovos) {
+            checkNovos.addEventListener('change', function() {
+                showLoading();
+                mainForm.submit();
+            });
         }
 
         // Listener para o filtro de Tipo
@@ -89,10 +103,21 @@
             });
         }
 
-        // No botão Limpar, adicione a limpeza do Tipo
+        // No botão Limpar, adicione a limpeza de todos os filtros
         btnLimpar.addEventListener('click', function() {
             if (selectTipo) selectTipo.value = "";
-            // ... resto da limpeza ...
+            if (checkNovos) checkNovos.checked = false;
+            if (selectAno) selectAno.value = "";
+            if (selectMes) selectMes.value = "";
+            if (selectDia) selectDia.value = "";
+            if (inputQuery) inputQuery.value = "";
+
+            const hiddenSemCpf = mainForm.querySelector('input[name="filtro_sem_cpf"]');
+            if (hiddenSemCpf) hiddenSemCpf.value = '';
+
+            const hiddenUnidade = mainForm.querySelector('input[name="filtro_unidade"]');
+            if (hiddenUnidade) hiddenUnidade.value = '';
+
             showLoading();
             mainForm.submit();
         });
