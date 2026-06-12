@@ -32,7 +32,8 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     buscar_lista_solicitados_service,
     buscar_progressoes_solicitadas,
     editar_aperfeicoamentos_service,
-    editar_titulos_service
+    editar_titulos_service,
+    incluir_documentos_service
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -280,6 +281,7 @@ def editar_titulos():
 
         return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
     
+
 @sistema_de_progressao_promove_blueprint.route("/visualizar_documento", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
@@ -292,6 +294,21 @@ def visualizar_documento():
     nome_arquivo = request.args.get("nome_arquivo")
     acelerador = request.args.get("acelerador")
 
-    caminho_arquivo = os.path.join (r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE", acelerador, nome_servidor, nome_arquivo)
+    caminho_arquivo = os.path.join (r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE", nome_servidor, acelerador, nome_arquivo)
 
     return send_file(caminho_arquivo)
+
+
+@sistema_de_progressao_promove_blueprint.route("/incluir_documentos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def incluir_documentos():
+    """
+    Rota para incluir a documentação dos "Aperfeiçoamentos", incluindo os comprovantes, no processo do SEI.
+    """
+    json = request.get_json()
+    dados_requisicao = json.get("dados_requisicao", None)
+    if not dados_requisicao:
+        return {"status": "error", "message": "Dados da requisição não enviados.", "data": "error"}, 400
+    response = incluir_documentos_service(dados_requisicao=dados_requisicao)
+    return response

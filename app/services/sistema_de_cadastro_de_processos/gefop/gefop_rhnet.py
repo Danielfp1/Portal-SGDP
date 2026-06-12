@@ -204,6 +204,9 @@ def fill_form_and_select_option(driver, cpf_number, processo, vinculo, tipo_apos
                 alert.accept()
                 return False, "CPF inválido ou sem acesso"
         
+            elif "Certifique-se que a ocorrência de Cessão foi invalidada antes de continuar. Se não, cancele esta ocorrência e proceda com a invalidação." in texto_alerta:
+                alert.accept()
+                return False, "Cessão não invalidada"
             # 5. Aceita qualquer outro alerta genérico
             else:
                 alert.accept()

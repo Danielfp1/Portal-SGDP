@@ -93,7 +93,7 @@
         {# BOTÕES DE AÇÃO (Mantidos) #}
         {% if exibir_btn_atualizar_html %}
         <button id="btnAtualizarSEI" type="button" 
-                class="btn btn-warning text-dark fw-bold ms-2"
+                class="btn btn-warning text-dark fw-bold ms-2" hidden
                 data-bs-toggle="modal"
                 data-bs-target="#modalEscolherUnidadeAtualizacao"
                 onclick="carregarUnidadesAtualizacao()"
@@ -181,22 +181,17 @@
 
                                 <td class="align-middle py-1" style="min-width: 150px;">{{ processo.marcadores }}</td>
                                 <td class="align-middle py-0">{{ processo.observacao }}</td>
+                                <!-- Procure o loop for processo in processos e altere o botão de ações -->
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    <!-- BOTÃO ATUALIZADO COM OS NOVOS PARÂMETROS -->
-                                    <button type="button" class="btn px-3 py-0 btn-primary bg-custom-green-1 border-0" 
-                                        onclick='setDocumentoItem(
-                                            {{ processo.numero_processo|tojson }}, 
-                                            {{ processo.interessados|tojson }}, 
-                                            {{ processo.sub_unidade|tojson }},
-                                            {{ processo.cpf_registrado|default("")|tojson }},
-                                            {{ processo.tipo_aposentadoria|default("")|tojson }},
-                                            {{ processo.vinculo_id_registrado|default("")|tojson }}
-                                        )'
-                                        title="Criar Documento" 
-                                        data-bs-toggle="modal" 
-                                        data-bs-target="#modalCriarDocumento">
-                                        <i class="bi bi-file-earmark-text" style="font-size: 16px; color: white;"></i>
-                                    </button>
+                                    <a href="{{ url_for('sistema_de_documentos_sei.gerar_documento_page', 
+                                                processo=processo.numero_processo, 
+                                                interessado=processo.interessados, 
+                                                unidade=processo.sub_unidade, 
+                                                cpf=processo.cpf_registrado) }}" 
+                                    class="btn px-3 py-1 btn-primary bg-custom-green-1 border-0" 
+                                    title="Gerar Documento">
+                                        <i class="bi bi-file-earmark-plus-fill"></i>
+                                    </a>
                                 </td>
                             </tr>
                     {% endfor %}
@@ -249,8 +244,4 @@
     {# Scripts #}
     {% include 'sistema_de_documentos_sei/sgdp/_scripts.html' %}
     
-    {# Modais #}
-    {% include 'sistema_de_documentos_sei/sgdp/_modal_criar_documento/_modal_criar_documento.html' %}
-    {% include 'sistema_de_documentos_sei/sgdp/_modal_criar_documento/_scripts.html' %}
-
 {% endblock %}

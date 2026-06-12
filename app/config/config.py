@@ -104,6 +104,8 @@ def configure_flask(app) -> None:
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Progressão Promove'] = '0.0.1'
     app.config['Sistema de Atestados'] = '0.0.1'
+    app.config['Sistema de Documentos SEI'] = '0.0.1'
+
 
 
 def configure_blueprints(app) -> None:
@@ -311,6 +313,7 @@ def initialize_models():
     from app.models.base.CoordenacaoRegional import CoordenacaoRegional
     from app.models.base.Endereco import Endereco
     from app.models.base.Funcao import Funcao
+    from app.models.base.Ferias import Ferias
     from app.models.base.FuncaoHistorico import FuncaoHistorico
     from app.models.base.Modulacao import Modulacao
     from app.models.base.Municipio import Municipio
