@@ -423,3 +423,38 @@ def ler_arquivo(file, sheet_name: str | tuple, file_type: str = "excel", dtype =
     if len(dfs) > 1:
         return dfs
     return dfs[0]
+
+def tratar_vigencia_funcao(filename: str, fileTratado: str) -> None:
+    """
+    Lê o arquivo Excel de modulação com todas as funções, agrupa por id e aplica regra:
+    1. Se houver registro com data_fim_da_vigenia None, mantém ele.
+    2. Caso contrário, matém o registro com maior data_fim_da_vigencia.
+
+    Args:
+        filename (str): Caminho do arquivo Excel.
+
+    Returns:
+        pd.DataFrame: DataFrame tratado e deduplicado por 'id'.
+    """
+
+    df = pd.read_excel(filename)
+
+    # Garante que a coluna data_fim_da_vigencia está como datatime para ordenação correta.
+    df['data_fim_da_vigencia'] = pd.to_datetime(df['data_fim_da_vigencia'], errors='coerce')
+
+    # Ordena os valores nulos de data_fim_da_vigencia primeiro
+    # Depois, ordena as dats válidas de forma decrescente
+    df_ordenado = df.sort_values(
+        by=['id', 'data_fim_da_vigencia'],
+        ascending=(True, False),
+        na_position='first'
+    )
+
+    # Agrupa por 'id' da função e pega o primeiro registro de cada grupo
+    df_tratado = df_ordenado.groupby('id', as_index=False).head(1)
+
+    # Formata a coluna data_fim_da_vigencia de volta para o formato YYYY-mm-dd
+    df_tratado['data_fim_da_vigencia'] = df_tratado['data_fim_da_vigencia'].dt.strftime('%Y-%m-%d')
+    df_tratado['data_fim_da_vigencia'] = df_tratado['data_fim_da_vigencia'].where(df_tratado['data_fim_da_vigencia'].notna(), None)
+
+    df_tratado.to_excel(fileTratado, index=False)
