@@ -132,7 +132,7 @@ def calcular_progressao(dados_form: dict):
         ######################################## ADICIONA PRÓXIMO NÍVEL ################################################
         ################################################################################################################
         _niveis = [nivel for nivel in NIVEIS.keys()]
-        dados_form["proximo_nivel"] = _niveis[_niveis.index(dados_form["nivel_atual"]) + 1]
+        dados_form["proximo_nivel"] = _niveis[_niveis.index(dados_form["nivel_atual"]) + 1] if dados_form["nivel_atual"] != "S" else dados_form["nivel_atual"]
 
         ################################################################################################################
         ################################# PONTUAÇÃO TOTAL E APOSENTADORIA ESPECIAL #####################################
@@ -212,6 +212,9 @@ def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUI
         minimo = ""
         n_semestre = 0
 
+        if not semestres:
+            return pontuacao_desempenho, dados_desempenho, None
+
         for semestre in semestres:
             desempenho = {"dt_inicio_semestre": semestre[0], "dt_fim_semestre": semestre[1]}
             dt_inicio_semestre = validar_datas(semestre[0])
@@ -268,7 +271,7 @@ def calcular_pontuacao_aperfeicoamento(mapping: dict = APERFEICOAMENTOS, req_obr
                 logging.error("Não encontrada a data de validação do aperfeiçoamento. Aperfeiçoamento: %s", aperfeicoamento)
                 raise ValueError("Não encontrada a data de validação do aperfeiçoamento.")
 
-            aperfeicoamento_dt_validacao = datetime.strptime(aperfeicoamento["dt_conclusao"], "%d/%m/%Y").date()
+            aperfeicoamento_dt_validacao = datetime.strptime(aperfeicoamento["dt_conclusao"], "%Y-%m-%d").date()
             if aperfeicoamento_dt_validacao > dt_validacao_max:
                 aperfeicoamento["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
                 continue
@@ -649,8 +652,7 @@ def calcular_pontuacao_unica(mapping: dict = {}, lista: list = [], keyword: str 
                 logging.error("Não encontrada a data de validação. Item com erro: %s", item)
                 raise ValueError("Não encontrada a data de validação do item.")
 
-            item["dt_validacao"] = datetime.strptime(item["dt_validacao"], "%d/%m/%Y").date()
-            if item["dt_validacao"] > dt_validacao_max:
+            if datetime.strptime(item["dt_validacao"], "%Y-%m-%d").date() > dt_validacao_max:
                 item["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
                 continue
 

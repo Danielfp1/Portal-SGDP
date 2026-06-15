@@ -74,8 +74,8 @@
                 var celula = linha.querySelectorAll("td");
 
                 return {
-                    dt_inicio: celula[0]?.textContent.trim(),
-                    dt_fim: celula[1]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[0]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[1]?.textContent.trim()),
                     total_dias: celula[2]?.textContent.trim(),
                     tipo_afastamento: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
@@ -95,7 +95,7 @@
                 var celula = linha.querySelectorAll("td");
 
                 return {
-                    dt_conclusao: celula[0]?.textContent.trim(),
+                    dt_conclusao: formatar_datas_value(celula[0]?.textContent.trim()),
                     carga_horaria: celula[1]?.textContent.trim(),
                     tipo_capacitacao: celula[2]?.textContent.trim(),
                     situacao: celula[4]?.textContent.trim()
@@ -125,8 +125,8 @@
 
                 return {
                     simbolo: celula[0]?.textContent.trim(),
-                    dt_inicio: celula[1]?.textContent.trim(),
-                    dt_fim: celula[2]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -141,8 +141,8 @@
 
                 return {
                     valor: celula[0]?.textContent.trim(),
-                    dt_inicio: celula[1]?.textContent.trim(),
-                    dt_fim: celula[2]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -157,8 +157,8 @@
 
                 return {
                     selecione: celula[0]?.textContent.trim(),
-                    dt_inicio: celula[1]?.textContent.trim(),
-                    dt_fim: celula[2]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -173,8 +173,8 @@
 
                 return {
                     faixa: celula[0]?.textContent.trim(),
-                    dt_inicio: celula[1]?.textContent.trim(),
-                    dt_fim: celula[2]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -189,8 +189,8 @@
 
                 return {
                     faixa: celula[0]?.textContent.trim(),
-                    dt_inicio: celula[1]?.textContent.trim(),
-                    dt_fim: celula[2]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -205,8 +205,8 @@
 
                 return {
                     selecione: celula[0]?.textContent.trim(),
-                    dt_inicio: celula[1]?.textContent.trim(),
-                    dt_fim: celula[2]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -221,8 +221,8 @@
 
                 return {
                     selecione: celula[0]?.textContent.trim(),
-                    dt_inicio: celula[1]?.textContent.trim(),
-                    dt_fim: celula[2]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -238,7 +238,7 @@
                 return {
                     faixa: celula[0]?.textContent.trim(),
                     qt: celula[1]?.textContent.trim(),
-                    dt_validacao: celula[2]?.textContent.trim(),
+                    dt_validacao: formatar_datas_value(celula[2]?.textContent.trim()),
                     situacao: celula[4]?.textContent.trim()
                 };
                 }
@@ -253,7 +253,7 @@
                 return {
                     faixa: celula[0]?.textContent.trim(),
                     qt: celula[1]?.textContent.trim(),
-                    dt_validacao: celula[2]?.textContent.trim(),
+                    dt_validacao: formatar_datas_value(celula[2]?.textContent.trim()),
                     situacao: celula[4]?.textContent.trim()
                 };
                 }
@@ -268,7 +268,7 @@
                 return {
                     faixa: celula[0]?.textContent.trim(),
                     qt: celula[1]?.textContent.trim(),
-                    dt_validacao: celula[2]?.textContent.trim(),
+                    dt_validacao: formatar_datas_value(celula[2]?.textContent.trim()),
                     situacao: celula[4]?.textContent.trim()
                 };
                 }
@@ -283,7 +283,7 @@
                 return {
                     faixa: celula[0]?.textContent.trim(),
                     qt: celula[1]?.textContent.trim(),
-                    dt_validacao: celula[2]?.textContent.trim(),
+                    dt_validacao: formatar_datas_value(celula[2]?.textContent.trim()),
                     situacao: celula[4]?.textContent.trim()
                 };
                 }
@@ -298,7 +298,7 @@
                 return {
                     faixa: celula[0]?.textContent.trim(),
                     qt: celula[1]?.textContent.trim(),
-                    dt_validacao: celula[2]?.textContent.trim(),
+                    dt_validacao: formatar_datas_value(celula[2]?.textContent.trim()),
                     situacao: celula[4]?.textContent.trim()
                 };
                 }
@@ -418,7 +418,14 @@
         var [y, m, d] = value.split("-");
         var result = new Date(y, m - 1, d);
 
-        return result
+        return result;
+    }
+
+    // Formata as datas para o envio ao service
+    function formatar_datas_value(value){
+        var [d, m, y] = value.split("/");
+
+        return `${y}-${m}-${d}`;
     }
 
     // Helper Incluir / Remover da linha (row)
