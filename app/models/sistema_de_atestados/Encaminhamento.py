@@ -29,10 +29,10 @@ class Encaminhamento(db.Model):
 
     # Colunas da tabela
     id:                     Mapped[int] = mapped_column(primary_key=True)
-    nivel_analise:          Mapped[int] = mapped_column()   # Define o nível de análise do atestado com base na unidade de lotação (0 - Sem análise, 1 - Análise Coordenação, 2 - Análise Gerência, 3 - Análise Superintendência, 4 - Análise da Folha)
+    nivel_analise:          Mapped[int] = mapped_column(nullable=True)   # Define o nível de análise do atestado com base na unidade de lotação (0 - Sem análise, 1 - Análise Coordenação, 2 - Análise Gerência, 3 - Análise Superintendência, 4 - Análise da Folha)
     unidade_lotacao_id:     Mapped[int] = mapped_column(db.ForeignKey("SGDP_UNIDADES.id"))  # Unidade de origem do atestado (nível_análise e vinculo_chefia_id se referem à unidade de lotação)
-    unidade_superior_id:    Mapped[int] = mapped_column(db.ForeignKey("SGDP_UNIDADES.id"))  # Unidade de destino do atestado.
-    vinculo_chefia_id:      Mapped[int] = mapped_column(db.ForeignKey("SGDP_VINCULOS.id"))  # Vínculo do servidor chefia da unidade de lotação (é o responsável por fazer a análise dos atestados, de acordo com o nível de análise da unidade, e encaminhá-los para a unidade superior)
+    unidade_superior_id:    Mapped[int] = mapped_column(db.ForeignKey("SGDP_UNIDADES.id"), nullable=True)  # Unidade de destino do atestado.
+    vinculo_chefia_id:      Mapped[int] = mapped_column(db.ForeignKey("SGDP_VINCULOS.id"), nullable=True)  # Vínculo do servidor chefia da unidade de lotação (é o responsável por fazer a análise dos atestados, de acordo com o nível de análise da unidade, e encaminhá-los para a unidade superior)
     editado_manualmente:    Mapped[bool] = mapped_column(default=False) # Define se o encaminhamento foi criado/editado manualmente (True) ou se foi gerado automaticamente (False). Se essa coluna for True, o encaminhamento não será afetado por scripts de atualização automática dos encaminhamentos
 
 # =================================================================================================================================================================
