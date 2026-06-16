@@ -73,10 +73,9 @@ def encaminhamento_page():
     """
 
     try:
-        query = request.args.get('query', default=None, type=str)
 
         # Busca todos os encaminhamentos registrados
-        dados = buscar_encaminhamento(query)
+        dados = buscar_encaminhamento()
 
         if dados['status'] == 'error':
             logging.error(f'{dados['message']} - {dados['traceback']}')

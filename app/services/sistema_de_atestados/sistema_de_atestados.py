@@ -19,7 +19,7 @@ from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
 # Services
 ################################################################################################################################################################################################
 
-def buscar_encaminhamento(query: str):
+def buscar_encaminhamento():
     """
     Busca os registros de unidades com encaminhamentos.
     """
@@ -29,7 +29,6 @@ def buscar_encaminhamento(query: str):
         # Gera json para requisição a API
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_encaminhamento",
-            json = {'query': query},
             headers={'Content-type': 'application/json'}
         )
 

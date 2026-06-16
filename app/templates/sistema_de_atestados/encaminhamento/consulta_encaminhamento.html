@@ -5,6 +5,10 @@
 <style>
     .container { max-width: 90%; }
 
+    .table tbody tr.linha-zebra td {
+        background-color: var(--bs-table-striped-bg, rgba(0, 0, 0, 0.05)) !important;
+    }
+
     /* Configuração do container do tooltip */
     .tooltip-chefia, .tooltip-lotacao, .tooltip-superior, .tooltip-nivel {
         cursor: pointer;
@@ -69,18 +73,22 @@
         </div>
 
         {# Barra de pesquisa #}
-        <form style="width: 47%" class="input-group my-0" action="{{ url_for('sistema_de_atestados.encaminhamento_page') }}" method="GET">
-            <input type="text" class="form-control" placeholder="Procurar por MDL ou Nome da unidade" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
-            <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+        <form style="width: 47%" class="input-group my-0" id="form-pesquisa-tabela" onsubmit="event.preventDefault()">
+            <input type="text" class="form-control" placeholder="Procurar por MDL ou Nome da unidade" aria-label="Procurar" id="input-pesquisa-tabela">
+            <button class="btn btn-primary bg-custom-green-1 border-0" type="button" id="btn-limpar-pesquisa">Limpar</button>
         </form>
 
         <div style="flex: 1;" class="d-none d-md-block"></div>
     </div>
 
+    <div class="mx-auto text-secondary small md-2" style="width: 96%;" id="contador-resultados">
+        exibindo <strong id="total-registros">{{ linhas_encaminhamentos|length }}</strong> registro(s).
+    </div>
+
     {# Tabela de encaminhamentos #}
     <div class="table-responsive my-3">
         <style>.container {max-width: 90%;}</style>
-        <table class="table table-striped">
+        <table class="table">
             <thead>
                 <tr>
                     <th class="text-center">Nível</th>
@@ -96,7 +104,12 @@
                     <td style="width: 7%; position: relative;" class="align-middle text-center py-0 tooltip-nivel" data-tooltip="{{ linha.nivel_descricao }}">{{ linha.nivel_analise }}</td>
                     <td style="width: 38%; position: relative; padding-left: 40px;" class="align-middle text-left py-0 tooltip-lotacao" data-tooltip="{{ linha.unidade_lotacao_nome }}">{{ linha.unidade_lotacao_mdl }} - {{ linha.unidade_lotacao_nome }}</td>
                     <td style="width: 5%; position: relative;" class="align-middle text-center py-0 tooltip-chefia" data-tooltip="{{ linha.vinculo_servidor_nome }}">{{ linha.vinculo_chefia_id }}</td>
-                    <td style="width: 45%; position: relative; padding-left: 50px;" class="align-middle text-left py-0 tooltip-superior" data-tooltip="{{ linha.unidade_superior_nome }}">{{ linha.unidade_superior_mdl }} - {{ linha.unidade_superior_nome }}</td>
+                    <td style="width: 45%; position: relative; padding-left: 50px;" class="align-middle text-left py-0 tooltip-superior" data-tooltip="{{ linha.unidade_superior_nome }}">
+                        {% if linha.unidade_superior_mdl %}
+                            {{ linha.unidade_superior_mdl }} - 
+                        {% endif %}
+                            {{ linha.unidade_superior_nome }}
+                    </td>
                     <td class="text-center align-middle text-nowrap py-0" style="padding: 8px !important;">
                         <a class="text-decoration-none btn btn-primary px-3 py-0" title="Editar encaminhamento" href="{{ url_for('sistema_de_atestados.editar_encaminhamento_page', encaminhamento_id=linha.id, nivel_analise=linha.nivel_analise, unidade_lotacao_editada=linha.unidade_lotacao_mdl, vinculo_chefia_editado=linha.vinculo_chefia_id, vinculo_servidor_nome = linha.vinculo_servidor_nome , unidade_superior_editada=linha.unidade_superior_mdl) }}" method="GET">
                             <img src="{{ url_for('static', filename='sistema_de_acessos/home/pencil.svg') }}" alt="Editar encaminhamento" style="width: 16px; height: 16px;">
@@ -115,13 +128,15 @@
                               </div>
                               <div class="modal-body text-start">
                                 <p>Deseja mesmo deletar o encaminhamento?</p>
-                                <strong class="d-block text-break" style="white-space: normal;" title="{{ linha.unidade_lotacao_mdl }} - {{ linha.unidade_lotacao_nome }}">
+                                <strong>Unidade de lotação:</strong>
+                                <div class="d-block text-break" style="white-space: normal;" title="{{ linha.unidade_lotacao_mdl }} - {{ linha.unidade_lotacao_nome }}">
                                     {{ linha.unidade_lotacao_mdl }} - {{ linha.unidade_lotacao_nome }}
-                                </strong>
-                                <div class="my-1">-----------------------------------------------------------------------</div>
-                                <strong class="d-block text-break" style="white-space: normal;" title="{{ linha.unidade_superior_mdl }} - {{ linha.unidade_superior_nome }}">
+                                </div>
+                                <strong>Unidade de superior:</strong>
+                            
+                                <div class="d-block text-break" style="white-space: normal;" title="{{ linha.unidade_superior_mdl }} - {{ linha.unidade_superior_nome }}">
                                     {{ linha.unidade_superior_mdl }} - {{ linha.unidade_superior_nome }}
-                                </strong>
+                                </div>
                               </div>
                               <div class="modal-footer">
                                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
@@ -143,6 +158,8 @@
                 {% endfor %}
             </tbody>
         </table>
-    </div>    
+    </div>  
+
+{% include 'sistema_de_atestados/encaminhamento/_script_consulta_encaminhamento.html' %}
 
 {% endblock %}
