@@ -1,13 +1,17 @@
 # Imports padrões
 import logging
 import traceback
-from flask import Blueprint, flash, request, render_template, session
+from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for
+
 import os
 from app.config.requests import requests_session
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_documentos_sei.sgdp.processos_sei_sgdp import listar_processos_por_unidade_e_atribuicao_sgdp
+from app.services.sistema_de_documentos_sei.sgdp.criar_documento import inserir_documento_service_sgdp
+from app.services.sistema_de_documentos_sei.sgdp.buscar_ficha_financeira_sgdp import buscar_ficha_rhnet_sgdp
+from app.services.sistema_de_documentos_sei.sgdp.buscar_modulacao_sgdp import buscar_modulacao_sgdp
 
 sistema_de_documentos_sei_blueprint = Blueprint('sistema_de_documentos_sei', __name__)
 
@@ -132,3 +136,144 @@ def sgdp_page():
         filtro_sem_cpf=filtro_sem_cpf,
         filtro_tipo=filtro_tipo
     )
+
+@sistema_de_documentos_sei_blueprint.route("/get_dados_mainframe", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Documentos SEI", descricao_nivel_minimo="Usuário")
+def portal_get_dados_mainframe():
+    try:
+        data = request.get_json()
+        
+        # Chama a API externa
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/get_dados_mainframe",
+            json=data,
+            timeout=10 # Recomendado adicionar timeout
+        )
+        
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar mainframe: {str(e)}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_documentos_sei_blueprint.route("/get_vinculos_by_cpf", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Documentos SEI", descricao_nivel_minimo="Usuário")
+def home_page_criar_processo_buscar_vinculos():
+    cpf = request.get_json().get("cpf")
+    if not cpf: return jsonify({"status": "error", "message": "CPF não informado."}), 400
+
+    try:
+        # Calls API to get vinculos AND local name (logic moved to API)
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/get_vinculos_by_cpf",
+            json={"cpf": cpf}
+        )
+
+        resultado = response.json()
+
+        return jsonify(resultado), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_documentos_sei_blueprint.route("/get_dados_vinculo_interessado", methods=["POST"])
+@login_requerido()
+def get_dados_vinculo_interessado():
+    # Call API
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_vinculo_detalhado",
+            json=request.get_json()
+        )
+        resultado = response.json()
+        return jsonify(resultado), response.status_code
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_documentos_sei_blueprint.route("/templates-declaracao", methods=["GET"])
+@login_requerido()
+def get_templates_declaracao():
+    # Call API to retrieve declaration templates
+    try:
+        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/templates_declaracao")
+        return jsonify(response.json()), response.status_code
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+    
+@sistema_de_documentos_sei_blueprint.route("/templates-declaracao", methods=["POST"])
+@login_requerido()
+def save_template_declaracao():
+    # Call API to save a template
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/templates_declaracao",
+            json=request.get_json()
+        )
+        return jsonify(response.json()), response.status_code
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+    
+# Página para gerar documentos
+@sistema_de_documentos_sei_blueprint.route("/gerar_documento", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Documentos SEI", descricao_nivel_minimo="Usuário")
+def gerar_documento_page():
+    if request.method == "GET":
+        # Captura os dados da URL vindos da tabela
+        dados = {
+            "processo": request.args.get('processo', ''),
+            "interessado": request.args.get('interessado', ''),
+            "unidade": request.args.get('unidade', ''),
+            "cpf": request.args.get('cpf', '')
+        }
+        return render_template("sistema_de_documentos_sei/sgdp/gerar_documento/gerar_documento.html", **dados, hide_btn_voltar=True)
+    
+    # Lógica de POST para salvar o documento final (implementar depois)
+    return redirect(url_for('sistema_de_documentos_sei.sgdp_page'))
+
+# Fetch data from ProcessosPGE
+@sistema_de_documentos_sei_blueprint.route("/buscar_dados_processo", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Documentos SEI", descricao_nivel_minimo="Usuário")
+def portal_buscar_dados_processo_sgdp():
+    processo_numero = request.args.get("processo_numero")
+    if not processo_numero:
+        return jsonify({"status": "error", "message": "Número do processo não informado."}), 400
+
+    try:
+        # CORREÇÃO: URL alinhada com a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_dados_processo_sgdp",
+            json={"processo_numero": processo_numero},
+            timeout=10
+        )
+        resultado = response.json()
+        return jsonify(resultado), response.status_code
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_documentos_sei_blueprint.route("/criar_documento_sgdp", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Documentos SEI", descricao_nivel_minimo="Usuário")
+def home_page_criar_documento_sgdp():
+    try:
+        dados = request.get_json()
+        tipo_doc = dados.get("tipo_documento")
+
+        # Lógica de detecção do serviço baseada no tipo de documento
+        if tipo_doc == "ficha_financeira_anual":
+            # Certifique-se de importar esta função no topo do arquivo
+            resultado = buscar_ficha_rhnet_sgdp(dados)
+        elif tipo_doc == "anexo_modulacao":
+            # Certifique-se de importar esta função no topo do arquivo
+            resultado = buscar_modulacao_sgdp(dados)
+        else:
+            # Serviço padrão para os outros despachos
+            resultado = inserir_documento_service_sgdp(dados)
+            
+        return jsonify(resultado)
+    except Exception as e:
+        logging.error(f"Erro na rota criar_documento_sgdp: {str(e)}")
+        return jsonify({"status": "error", "message": str(e)}), 500
