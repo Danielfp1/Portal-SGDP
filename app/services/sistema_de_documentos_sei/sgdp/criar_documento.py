@@ -128,6 +128,8 @@ def inserir_documento_service_sgdp(dados):
 
             assunto_doc = f"""
                 <p class='Texto_Alinhado_Esquerda'>Assunto: Atendimento ao Ofício n° {numero_oficio} {evento_link_oficio}.</p>
+                <br>
+                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E !  P R A Z O - 2 ( D O I S ) D I A S  Ú T E I S</b></span></p>
             """
 
             data_documento = """
@@ -156,6 +158,8 @@ def inserir_documento_service_sgdp(dados):
 
             assunto_doc = f"""
                 <p class='Texto_Alinhado_Esquerda'>Assunto: <b>Informações funcionais</b></p>
+                <br>
+                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E !  P R A Z O - 2 ( D O I S ) D I A S  Ú T E I S</b></span></p>
             """
 
             data_documento = """
@@ -214,6 +218,8 @@ def inserir_documento_service_sgdp(dados):
 
             assunto_doc = f"""
                 <p class='Texto_Alinhado_Esquerda'><b>Assunto: Solicitação Atendida</b></p>
+                <br>
+                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E !  P R A Z O - 2 ( D O I S ) D I A S  Ú T E I S</b></span></p>
             """
 
             data_documento = """
