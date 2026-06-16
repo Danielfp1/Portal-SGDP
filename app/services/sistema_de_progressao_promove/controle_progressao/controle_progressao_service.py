@@ -48,7 +48,7 @@ def buscar_progressoes_solicitadas(query: str, status: str, page: int):
     except Exception as e:
         return {"message": f"Não foi possivel carregar as progressões. Problema no service - {str(e)}", "status": "error"}
     
-def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades: list, carga_horarias: list, instituicoes: list, acoes_educacionais: list, datas_conclusao: list, anexos: list, nome: str):
+def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades: list, carga_horarias: list, instituicoes: list, acoes_educacionais: list, datas_conclusao: list, anexos: list, nome: str, ids_aceleradores: int):
     """
     Função utilizada para fazer a edição dos aperfeicoamentos cadastradas na simulação
     """
@@ -65,11 +65,11 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
                 pasta.mkdir(parents=True, exist_ok=True)
                 
                 # cria o nome do arquivo
-                prefix = f"{acoes_educacionais[i]}-{i}"
+                prefix = f"{acoes_educacionais[i]}-{ids_aceleradores[i]}"
                 arquivo = f"{prefix}{Path(anexos[i].filename).suffix}"
                 # Deleta arquivoS com o mesmo nome
                 for doc in os.listdir(caminho):
-                    if prefix == os.path.splitext(doc)[0]:
+                    if ids_aceleradores[i] == os.path.splitext(doc)[0][-1]:
                         doc_caminho_completo = os.path.join(caminho, doc)
                         os.remove(doc_caminho_completo)
                 
@@ -77,6 +77,7 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
                 anexos[i].save(rf"{caminho}\{arquivo}")
 
             aperfeicoamentos.append({
+                "id_acelerador": ids_aceleradores[i],
                 "tipo": tipos[i],
                 "modalidade": modalidades[i],
                 "carga_horaria": carga_horarias[i],
@@ -160,6 +161,7 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
         # ========================================================================================================================================
         # Validação dos dados enviados
         # ========================================================================================================================================
+        id_solicitacao = dados_requisicao.get("id_solicitacao")
         nro_processo = dados_requisicao.get("nro_processo")
         vinculo_servidor = dados_requisicao.get("vinculo_servidor")
         cpf_servidor = dados_requisicao.get("cpf_servidor")
@@ -171,6 +173,7 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
         validacao = int(nro_processo)
         validacao = int(vinculo_servidor)
         validacao = int(cpf_servidor.replace("-", "").replace(".", ""))
+        validacao = int(id_solicitacao)
         del validacao
 
         if len(nome_servidor) > 256:
@@ -194,7 +197,7 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
                         with open(caminho_doc_completo, "rb") as file:
                             file_binary = file.read()
                             encoded_binary = base64.b64encode(file_binary).decode('utf-8')
-                            documentos.append((tipo_documento, (doc, encoded_binary))) # Salva o arquivo em uma lista
+                            documentos.append((tipo_documento, (doc, encoded_binary), os.path.splitext(doc)[0][-1])) # Salva o arquivo em uma lista
 
         if not documentos:
             raise ValueError("Documentos para a requisição inválidos ou inexistentes.")
@@ -204,14 +207,16 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
         return {"status": "error", "message": "Dados da requisição não enviados ou inválidos.", "data": "error"}, 500
     else:
         try:
+            payload = {
+                "id_solicitacao": id_solicitacao,
+                "nro_processo": nro_processo,
+                "vinculo_servidor": vinculo_servidor,
+                "cpf_servidor": cpf_servidor,
+                "nome_servidor": nome_servidor,
+                "documentos": documentos
+            }
             response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/incluir_documentos_progressao",
-                                            json={
-                                                "nro_processo": nro_processo,
-                                                "vinculo_servidor": vinculo_servidor,
-                                                "cpf_servidor": cpf_servidor,
-                                                "nome_servidor": nome_servidor,
-                                                "documentos": documentos
-                                            },
+                                            json=payload,
                                             timeout=600)
             response = response.json()
 
