@@ -183,6 +183,7 @@ def editar_aperfeicoamentos():
         if request.method == "POST":
 
             id_progressao = request.form.get("progressao_id")
+            ids_aceleradores = request.form.getlist("id[]")
             tipos = request.form.getlist("tipo[]")
             modalidades = request.form.getlist("modalidade[]")
             carga_horarias = request.form.getlist("carga_horaria[]")
@@ -192,7 +193,7 @@ def editar_aperfeicoamentos():
             anexos = request.files.getlist("anexo[]")
             nome = request.form.get("editNome")
             
-            response = editar_aperfeicoamentos_service(id_progressao, tipos, modalidades, carga_horarias, instituicoes, acoes_educacionais, datas_conclusao, anexos, nome)
+            response = editar_aperfeicoamentos_service(id_progressao, tipos, modalidades, carga_horarias, instituicoes, acoes_educacionais, datas_conclusao, anexos, nome, ids_aceleradores)
 
             flash(response["message"], response['status'])
 

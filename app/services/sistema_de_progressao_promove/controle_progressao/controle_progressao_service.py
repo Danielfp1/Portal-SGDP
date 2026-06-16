@@ -65,7 +65,7 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
                 pasta.mkdir(parents=True, exist_ok=True)
                 
                 # cria o nome do arquivo
-                prefix = f"{acoes_educacionais[i]}-{ids_aceleradores[i]}"
+                prefix = f"{acoes_educacionais[i]}-aperfeicoamentos-{ids_aceleradores[i]}"
                 arquivo = f"{prefix}{Path(anexos[i].filename).suffix}"
                 # Deleta arquivoS com o mesmo nome
                 for doc in os.listdir(caminho):
@@ -102,7 +102,7 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
         return {"message": f"Não foi possível editar os titulos. Problema no service - {str(e)}", "status": "error"}
 
 
-def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list, carga_horarias: list, instituicoes: list, areas_de_conhecimento: list, relacoes_com_atribuicoes: list, usados: list, datas_conclusao: list, anexos: list, nome: str):
+def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list, carga_horarias: list, instituicoes: list, areas_de_conhecimento: list, relacoes_com_atribuicoes: list, usados: list, datas_conclusao: list, anexos: list, nome: str, ids_aceleradores: list):
     """
     Função utilizada para fazer a edição dos titulos cadastradas na solicitação
     """
@@ -119,7 +119,7 @@ def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list,
                 pasta.mkdir(parents=True, exist_ok=True)
             
                 # cria o nome do arquivo
-                prefix = f"{nomes_titulos[i]}-{i}"
+                prefix = f"{nomes_titulos[i]}-titulacoes-{ids_aceleradores[i]}"
                 arquivo = f"{prefix}{Path(anexos[i].filename).suffix}"
                 # Deleta arquivoS com o mesmo nome
                 for doc in os.listdir(caminho):
