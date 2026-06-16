@@ -67,7 +67,7 @@ def calculo():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def atribuir_processo():
-    """Listagem paginada de processos SEI para criação de despacho."""
+    """Listagem de processos SEI para criação de despacho."""
     return render_template(
         "sistema_de_licenca_premio/home/atribuir_processo.html",
         url_listar=url_for("sistema_de_licenca_premio.atribuir_processo_listar"),
@@ -78,12 +78,12 @@ def atribuir_processo():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def atribuir_processo_listar():
-    """Proxy que encaminha a listagem paginada de processos SEI para a API SGDP."""
+    """Proxy que encaminha a listagem de processos SEI para a API SGDP."""
     payload = request.get_json(silent=True) or {}
     try:
         resultado = listar_processos_atribuicao_service(
-            page=payload.get("page") or 1,
-            per_page=payload.get("per_page") or 10,
+            filtro_atribuicao=payload.get("filtro_atribuicao"),
+            numero_processo=payload.get("numero_processo"),
         )
         status_code = 200 if resultado.get("status") == "success" else 500
         return jsonify(resultado), status_code

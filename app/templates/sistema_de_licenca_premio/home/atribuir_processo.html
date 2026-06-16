@@ -10,7 +10,7 @@
         overflow-x: hidden;
     }
 
-    .lp-despacho-outer {
+    .lp-processo-outer {
         width: 100vw;
         margin-left: calc(50% - 50vw);
         margin-right: calc(50% - 50vw);
@@ -18,79 +18,138 @@
         font-size: 0.875rem;
     }
 
-    .lp-despacho-outer h2 {
+    .lp-processo-outer h2 {
         font-size: 1.35em;
         font-weight: 600;
     }
 
-    .lp-despacho-table-card {
+    .lp-processo-layout {
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100vh - 7.5rem);
+        max-height: calc(100vh - 4.5rem);
+        width: min(1800px, 100%);
+        margin-left: auto;
+        margin-right: auto;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .lp-processo-inner {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    @media (min-width: 992px) {
+        .lp-processo-inner {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+    }
+
+    .lp-processo-table-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    .lp-processo-footer-bar {
+        flex: 0 0 auto;
+        background: var(--bs-body-bg, #fff);
+        border-top: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.1));
+        padding: 0.6rem 1rem 0.75rem;
+        margin-top: 0;
+    }
+
+    @media (min-width: 992px) {
+        .lp-processo-footer-bar {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+    }
+
+    .lp-processo-table-card {
         border: 1px solid var(--bs-border-color, #dee2e6);
         border-radius: 0.375rem;
         overflow: hidden;
     }
 
-    #lp-despacho-tabela {
+    #lp-processo-tabela {
         table-layout: fixed;
         width: 100%;
         margin-bottom: 0;
         font-size: 1em;
     }
 
-    #lp-despacho-tabela col.lp-col-data {
-        width: 1.5rem;
+    #lp-processo-tabela col.lp-col-data,
+    #lp-processo-tabela col.lp-col-data-envio {
+        width: 6.75rem;
     }
 
-    #lp-despacho-tabela col.lp-col-data-envio {
-        width: 1.5rem;
-    }
-
-    #lp-despacho-tabela col.lp-col-assunto {
-        width: 17%;
-    }
-
-    #lp-despacho-tabela col.lp-col-processo {
-        width: 8%;
-    }
-
-    #lp-despacho-tabela col.lp-col-interessados {
+    #lp-processo-tabela col.lp-col-assunto {
         width: 30%;
     }
 
-    #lp-despacho-tabela col.lp-col-cpf {
+    #lp-processo-tabela col.lp-col-marcadores {
+        width: 11%;
+    }
+
+    #lp-processo-tabela col.lp-col-observacao {
+        width: 14%;
+    }
+
+    #lp-processo-tabela col.lp-col-atribuir {
+        width: 12rem;
+    }
+
+    #lp-processo-tabela col.lp-col-processo {
+        width: 12%;
+    }
+
+    #lp-processo-tabela col.lp-col-interessados {
+        width: 18%;
+    }
+
+    #lp-processo-tabela col.lp-col-cpf {
         width: 8.75rem;
     }
 
-    #lp-despacho-tabela th,
-    #lp-despacho-tabela td {
+    #lp-processo-tabela th,
+    #lp-processo-tabela td {
         vertical-align: middle;
         padding-top: 0.5rem;
         padding-bottom: 0.5rem;
     }
 
-    #lp-despacho-tabela th {
+    #lp-processo-tabela th {
         white-space: nowrap;
     }
 
-    #lp-despacho-tabela .lp-cell-data,
-    #lp-despacho-tabela .lp-cell-cpf {
+    #lp-processo-tabela .lp-cell-data,
+    #lp-processo-tabela .lp-cell-cpf {
         white-space: nowrap;
     }
 
-    #lp-despacho-tabela .lp-cell-processo {
+    #lp-processo-tabela .lp-cell-processo {
         font-variant-numeric: tabular-nums;
         word-break: break-all;
     }
 
-    #lp-despacho-tabela .lp-cell-assunto,
-    #lp-despacho-tabela .lp-cell-interessados {
+    #lp-processo-tabela .lp-cell-assunto,
+    #lp-processo-tabela .lp-cell-interessados,
+    #lp-processo-tabela .lp-cell-marcadores,
+    #lp-processo-tabela .lp-cell-observacao {
         word-break: break-word;
         hyphens: auto;
     }
 
-    .lp-despacho-pagination {
-        margin-top: 1rem;
-        padding-top: 0.75rem;
-        border-top: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.1));
+    #lp-processo-tabela .lp-cell-atribuir .form-select {
+        min-width: 6.5rem;
+        max-width: 8rem;
     }
 
     /* Skeleton */
@@ -106,136 +165,214 @@
         height: 1rem;
         border-radius: 0.375rem;
     }
+
+    .lp-filtro-atribuicao-wrap label {
+        display: block;
+        text-align: center;
+    }
+
+    .lp-filtro-atribuicao-wrap .form-select {
+        min-width: 12rem;
+    }
+
+    .lp-busca-processo-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .lp-btn-busca-processo {
+        width: 2.35rem;
+        height: 2.35rem;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .lp-btn-busca-processo .bi {
+        font-size: 1.1rem;
+    }
+
+    .lp-input-busca-processo {
+        width: 15ch;
+        max-width: 9rem;
+        min-width: 9rem;
+        flex: 0 0 auto;
+    }
+
+    .lp-filtros-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: flex-end;
+        gap: 1rem 1.75rem;
+    }
+
+    .lp-filtros-toolbar .lp-filtro-busca label {
+        display: block;
+        text-align: center;
+    }
+
 </style>
 {% endblock %}
 
 {% block content %}
 
-<div id="lp-despacho-boot" data-url-listar="{{ url_listar }}" hidden></div>
+<div id="lp-processo-boot" data-url-listar="{{ url_listar }}" hidden></div>
 
-<div class="lp-despacho-outer">
-    <div class="d-flex justify-content-center" style="min-height: 70vh; width: 100%; box-sizing: border-box;">
-        <div class="px-3 px-lg-4" style="width: min(1800px, 100%); min-width: 0; box-sizing: border-box;">
+<div class="lp-processo-outer">
+    <div class="lp-processo-layout">
+        <div class="lp-processo-inner">
 
             <h2 class="text-center my-3">Atribuir Processo</h2>
 
-            <div id="lp-despacho-alerta-erro" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
+            <div id="lp-processo-alerta-erro" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
 
-            <div class="table-responsive lp-despacho-table-card">
-                <table class="table table-striped align-middle lh-base" id="lp-despacho-tabela">
-                    <colgroup>
-                        <col class="lp-col-data" />
-                        <col class="lp-col-data-envio" />
-                        <col class="lp-col-assunto" />
-                        <col class="lp-col-processo" />
-                        <col class="lp-col-interessados" />
-                        <col class="lp-col-cpf" />
-                    </colgroup>
-
-                    <thead class="table-light">
-                        <tr>
-                            <th class="text-center" scope="col">Data Autuação</th>
-                            <th class="text-center" scope="col">Data Envio</th>
-                            <th class="text-center" scope="col">Assunto</th>
-                            <th class="text-center" scope="col">Processo</th>
-                            <th class="text-center" scope="col">Interessados</th>
-                            <th class="text-center" scope="col">CPF</th>
-                        </tr>
-                    </thead>
-
-                    <tbody id="lp-despacho-tbody">
-                        <!-- Skeleton inicial -->
-                        {% for i in range(5) %}
-                        <tr class="lp-skeleton-row">
-                            <td>
-                                <span class="placeholder-glow d-block">
-                                    <span class="placeholder lp-skeleton col-10"></span>
-                                </span>
-                            </td>
-
-                            <td>
-                                <span class="placeholder-glow d-block">
-                                    <span class="placeholder lp-skeleton col-10"></span>
-                                </span>
-                            </td>
-
-                            <td>
-                                <span class="placeholder-glow d-block">
-                                    <span class="placeholder lp-skeleton col-12"></span>
-                                </span>
-                            </td>
-
-                            <td>
-                                <span class="placeholder-glow d-block">
-                                    <span class="placeholder lp-skeleton col-8"></span>
-                                </span>
-                            </td>
-
-                            <td>
-                                <span class="placeholder-glow d-block">
-                                    <span class="placeholder lp-skeleton col-12"></span>
-                                </span>
-                            </td>
-
-                            <td>
-                                <span class="placeholder-glow d-block">
-                                    <span class="placeholder lp-skeleton col-9"></span>
-                                </span>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+            <div class="lp-filtros-toolbar mb-3">
+                <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center">
+                    <label for="lp-processo-filtro-atribuicao" class="form-label small mb-1 text-muted">Atribuição</label>
+                    <select class="form-select form-select-sm" id="lp-processo-filtro-atribuicao" aria-label="Filtrar por atribuição">
+                        <option value="atribuidos">Atribuídos</option>
+                        <option value="sem_atribuicao">Sem atribuição</option>
+                        <option value="todos" selected>Todos</option>
+                    </select>
+                </div>
+                <div class="lp-filtro-busca">
+                    <label for="lp-processo-busca-processo" class="form-label small mb-0 text-muted">Número do processo</label>
+                    <div class="lp-busca-processo-wrap justify-content-center">
+                        <input type="text" class="form-control form-control-sm lp-input-busca-processo" id="lp-processo-busca-processo" placeholder="000000000000000" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" />
+                        <button type="button" class="btn btn-outline-secondary lp-btn-busca-processo" id="lp-processo-btn-buscar" title="Buscar" aria-label="Buscar processo">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
 
-            <footer class="lp-despacho-pagination">
-                <div id="lp-despacho-resumo" class="text-center text-muted small mb-2 d-none"></div>
+            <div class="lp-processo-table-scroll">
+                <div class="table-responsive lp-processo-table-card">
+                    <table class="table table-striped align-middle lh-base" id="lp-processo-tabela">
+                        <colgroup>
+                            <col class="lp-col-data" />
+                            <col class="lp-col-data-envio" />
+                            <col class="lp-col-assunto" />
+                            <col class="lp-col-processo" />
+                            <col class="lp-col-interessados" />
+                            <col class="lp-col-cpf" />
+                            <col class="lp-col-marcadores" />
+                            <col class="lp-col-observacao" />
+                            <col class="lp-col-atribuir" />
+                        </colgroup>
 
-                <div id="lp-despacho-nav" class="d-flex flex-wrap justify-content-center align-items-center gap-2 d-none">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" scope="col">Data Autuação</th>
+                                <th class="text-center" scope="col">Data Envio</th>
+                                <th class="text-center" scope="col">Assunto</th>
+                                <th class="text-center" scope="col">Processo</th>
+                                <th class="text-center" scope="col">Interessados</th>
+                                <th class="text-center" scope="col">CPF</th>
+                                <th class="text-center" scope="col">Marcadores</th>
+                                <th class="text-center" scope="col">Observação</th>
+                                <th class="text-center" scope="col">Atribuir</th>
+                            </tr>
+                        </thead>
 
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-despacho-btn-anterior" disabled>
-                        Anterior
-                    </button>
-
-                    <span class="small text-muted" id="lp-despacho-paginas"></span>
-
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-despacho-btn-proximo" disabled>
-                        Próximo
-                    </button>
+                        <tbody id="lp-processo-tbody">
+                            {% for i in range(5) %}
+                            <tr class="lp-skeleton-row">
+                                {% for j in range(9) %}
+                                <td>
+                                    <span class="placeholder-glow d-block">
+                                        <span class="placeholder lp-skeleton col-10"></span>
+                                    </span>
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
-            </footer>
+            </div>
 
         </div>
+
+        <footer class="lp-processo-footer-bar">
+            <div id="lp-processo-resumo" class="text-center text-muted small mb-2 d-none"></div>
+
+            <div id="lp-processo-nav" class="d-flex flex-wrap justify-content-center align-items-center gap-2 d-none">
+
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-processo-btn-anterior" disabled>
+                    Anterior
+                </button>
+
+                <span class="small text-muted" id="lp-processo-paginas"></span>
+
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-processo-btn-proximo" disabled>
+                    Próximo
+                </button>
+            </div>
+        </footer>
     </div>
 </div>
 
 <script>
     (function() {
 
-        var boot = document.getElementById('lp-despacho-boot');
+        var boot = document.getElementById('lp-processo-boot');
 
         var urlListar = boot ?
             (boot.getAttribute('data-url-listar') || '') :
             '';
 
-        var btnPrev = document.getElementById('lp-despacho-btn-anterior');
-        var btnNext = document.getElementById('lp-despacho-btn-proximo');
+        var btnPrev = document.getElementById('lp-processo-btn-anterior');
+        var btnNext = document.getElementById('lp-processo-btn-proximo');
 
-        var alerta = document.getElementById('lp-despacho-alerta-erro');
-        var resumo = document.getElementById('lp-despacho-resumo');
-        var nav = document.getElementById('lp-despacho-nav');
+        var alerta = document.getElementById('lp-processo-alerta-erro');
+        var resumo = document.getElementById('lp-processo-resumo');
+        var nav = document.getElementById('lp-processo-nav');
 
-        var tbody = document.getElementById('lp-despacho-tbody');
-        var spanPaginas = document.getElementById('lp-despacho-paginas');
+        var tbody = document.getElementById('lp-processo-tbody');
+        var spanPaginas = document.getElementById('lp-processo-paginas');
+
+        var selFiltroAtribuicao = document.getElementById('lp-processo-filtro-atribuicao');
+        var inputBuscaProcesso = document.getElementById('lp-processo-busca-processo');
+        var btnBuscarProcesso = document.getElementById('lp-processo-btn-buscar');
 
         var PER_PAGE = 10;
+        var NUM_COLS_TABELA = 9;
+        var DEBOUNCE_BUSCA_MS = 400;
+        var debounceBuscaTimer = null;
+        var MAX_BUSCA_DIGITOS = 15;
 
         if (!urlListar || !tbody) return;
+
+        tbody.addEventListener('click', function(ev) {
+
+            var okBtn = ev.target.closest('.lp-atribuir-ok');
+
+            if (okBtn && tbody.contains(okBtn)) {
+
+                var row = okBtn.closest('tr');
+                var sel = row ? row.querySelector('.lp-atribuir-select') : null;
+                var val = sel ? String(sel.value || '').trim() : '';
+
+                if (!val) {
+                    return;
+                }
+
+                /* Reservado: integrar envio ao servidor (processo + pessoa). */
+                return;
+            }
+        });
 
         var state = {
             page: 1,
             total: 0,
-            carregouAlgumaVez: false
+            carregouAlgumaVez: false,
+            rowsAll: []
         };
 
         function esc(s) {
@@ -275,23 +412,72 @@
             alerta.classList.add('d-none');
         }
 
+        function soDigitosBusca(val) {
+
+            return String(val != null ? val : '').replace(/\D/g, '').slice(0, MAX_BUSCA_DIGITOS);
+        }
+
+        function aplicarSoDigitosNoCampoBusca() {
+
+            if (!inputBuscaProcesso) return;
+
+            var v = soDigitosBusca(inputBuscaProcesso.value);
+
+            if (inputBuscaProcesso.value !== v) {
+                inputBuscaProcesso.value = v;
+            }
+        }
+
+        function filtrosListagem() {
+
+            var fa = 'todos';
+
+            if (selFiltroAtribuicao && selFiltroAtribuicao.value) {
+                fa = String(selFiltroAtribuicao.value).trim();
+            }
+
+            if (['todos', 'atribuidos', 'sem_atribuicao'].indexOf(fa) < 0) {
+                fa = 'todos';
+            }
+
+            return {
+                filtro_atribuicao: fa,
+                numero_processo: inputBuscaProcesso ? soDigitosBusca(inputBuscaProcesso.value) : ''
+            };
+        }
+
+        function agendarRecarregarPorBusca() {
+
+            if (debounceBuscaTimer) {
+                clearTimeout(debounceBuscaTimer);
+            }
+
+            debounceBuscaTimer = setTimeout(function() {
+
+                debounceBuscaTimer = null;
+                recarregarDoServidor();
+            }, DEBOUNCE_BUSCA_MS);
+        }
+
         function renderSkeleton() {
 
             tbody.innerHTML = '';
 
-            for (var i = 0; i < 10; i++) {
+            var skelTd = '<td><span class="placeholder-glow d-block"><span class="placeholder lp-skeleton col-10"></span></span></td>';
+            var r;
+            var c;
+
+            for (r = 0; r < 10; r++) {
 
                 var tr = document.createElement('tr');
 
                 tr.className = 'lp-skeleton-row';
 
-                tr.innerHTML =
-                    '<td><span class="placeholder-glow d-block"><span class="placeholder lp-skeleton col-10"></span></span></td>' +
-                    '<td><span class="placeholder-glow d-block"><span class="placeholder lp-skeleton col-10"></span></span></td>' +
-                    '<td><span class="placeholder-glow d-block"><span class="placeholder lp-skeleton col-12"></span></span></td>' +
-                    '<td><span class="placeholder-glow d-block"><span class="placeholder lp-skeleton col-8"></span></span></td>' +
-                    '<td><span class="placeholder-glow d-block"><span class="placeholder lp-skeleton col-12"></span></span></td>' +
-                    '<td><span class="placeholder-glow d-block"><span class="placeholder lp-skeleton col-9"></span></span></td>';
+                tr.innerHTML = '';
+
+                for (c = 0; c < NUM_COLS_TABELA; c++) {
+                    tr.innerHTML += skelTd;
+                }
 
                 tbody.appendChild(tr);
             }
@@ -354,6 +540,22 @@
             atualizarBotoesNavegacao();
         }
 
+        function atribuicaoProcessoPreenchida(val) {
+
+            if (val == null) {
+                return false;
+            }
+
+            var s = String(val);
+            var t = s.replace(/^\s+|\s+$/g, '');
+
+            if (t === '' || t === '\xa0' || t === ' ') {
+                return false;
+            }
+
+            return true;
+        }
+
         function preencherLinhas(rows) {
 
             tbody.querySelectorAll('tr').forEach(function(tr) {
@@ -365,7 +567,7 @@
                 var trEmpty = document.createElement('tr');
 
                 trEmpty.innerHTML =
-                    '<td colspan="6" class="text-center text-muted py-3">' +
+                    '<td colspan="' + NUM_COLS_TABELA + '" class="text-center text-muted py-3">' +
                     'Nenhum registro nesta página.' +
                     '</td>';
 
@@ -380,19 +582,83 @@
 
                 var r = row || {};
 
+                var procRaw = r.processo != null ? String(r.processo) : '';
+                var celulaProcesso = procRaw ?
+                    '<span>' + esc(procRaw) + '</span>' :
+                    '<span class="text-muted">—</span>';
+
+                var marcTxt = r.marcadores != null ? String(r.marcadores) : '';
+                var obsTxt = r.observacao != null ? String(r.observacao) : '';
+                var procData = procRaw ? encodeURIComponent(procRaw) : '';
+                var jaAtribuido = atribuicaoProcessoPreenchida(r.atribuicao);
+
+                var celulaAtribuir;
+
+                if (jaAtribuido) {
+
+                    var atribExibir = r.atribuicao != null ? String(r.atribuicao).trim() : '';
+
+                    celulaAtribuir =
+                        '<span class="small text-break lp-atribuicao-lida" title="Atribuição no SEI">' +
+                        esc(atribExibir) +
+                        '</span>';
+                } else {
+
+                    celulaAtribuir =
+                        '<div class="d-flex align-items-center justify-content-center gap-1 flex-wrap">' +
+                        '<select class="form-select form-select-sm lp-atribuir-select" aria-label="Pessoa para atribuir" data-numero-enc="' +
+                        procData + '">' +
+                        '<option value="">Selecione</option>' +
+                        '<option value="joao">João</option>' +
+                        '<option value="maria">Maria</option>' +
+                        '</select>' +
+                        '<button type="button" class="btn btn-sm btn-primary lp-atribuir-ok" title="Confirmar" data-numero-enc="' +
+                        procData + '">OK</button>' +
+                        '</div>';
+                }
+
                 tr.innerHTML =
                     '<td class="text-center lp-cell-data">' + esc(formatarDataIsoParaBr(r.data_autuacao)) + '</td>' +
                     '<td class="text-center lp-cell-data">' + esc(formatarDataIsoParaBr(r.data_envio)) + '</td>' +
                     '<td class="lp-cell-assunto">' + esc(r.assunto) + '</td>' +
-                    '<td class="text-center lp-cell-processo">' + esc(r.processo) + '</td>' +
+                    '<td class="text-center lp-cell-processo">' + celulaProcesso + '</td>' +
                     '<td class="lp-cell-interessados">' + esc(r.interessados) + '</td>' +
-                    '<td class="text-center lp-cell-cpf">' + esc(r.cpf) + '</td>';
+                    '<td class="text-center lp-cell-cpf">' + esc(r.cpf) + '</td>' +
+                    '<td class="lp-cell-marcadores small">' + esc(marcTxt) + '</td>' +
+                    '<td class="lp-cell-observacao small">' + esc(obsTxt) + '</td>' +
+                    '<td class="text-center lp-cell-atribuir">' + celulaAtribuir + '</td>';
 
                 tbody.appendChild(tr);
             });
         }
 
-        function aplicarJson(data) {
+        function mostrarPagina(desiredPage) {
+
+            var per = PER_PAGE;
+            var total = state.total || 0;
+            var maxPage = total > 0 ? Math.max(1, Math.ceil(total / per)) : 1;
+            var p = parseInt(desiredPage, 10);
+
+            if (isNaN(p) || p < 1) {
+                p = 1;
+            }
+
+            if (p > maxPage) {
+                p = maxPage;
+            }
+
+            state.page = p;
+
+            var start = (p - 1) * per;
+            var all = state.rowsAll || [];
+            var slice = all.slice(start, start + per);
+
+            preencherLinhas(slice);
+            atualizarUiPaginacao();
+            atualizarBotoesNavegacao();
+        }
+
+        function aplicarRespostaLista(data) {
 
             if (!data || data.status !== 'success') {
 
@@ -407,28 +673,20 @@
 
             limparErro();
 
-            state.total =
-                typeof data.total === 'number' ?
-                data.total :
-                parseInt(data.total, 10) || 0;
-
-            state.page =
-                typeof data.page === 'number' ?
-                data.page :
-                parseInt(data.page, 10) || 1;
-
+            state.rowsAll = data.rows || [];
+            state.total = state.rowsAll.length;
             state.carregouAlgumaVez = true;
 
-            preencherLinhas(data.rows || []);
-
-            atualizarUiPaginacao();
+            mostrarPagina(1);
         }
 
-        function carregarPagina(desiredPage) {
+        function recarregarDoServidor() {
 
             limparErro();
 
             renderSkeleton();
+
+            var filtros = filtrosListagem();
 
             fetch(urlListar, {
                     method: 'POST',
@@ -437,7 +695,8 @@
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                        page: desiredPage
+                        filtro_atribuicao: filtros.filtro_atribuicao,
+                        numero_processo: filtros.numero_processo
                     }),
                 })
 
@@ -464,7 +723,7 @@
                 })
 
                 .then(function(data) {
-                    aplicarJson(data);
+                    aplicarRespostaLista(data);
                 })
 
                 .catch(function(err) {
@@ -477,7 +736,7 @@
 
                     tbody.innerHTML =
                         '<tr>' +
-                        '<td colspan="6" class="text-center text-danger py-4">' +
+                        '<td colspan="' + NUM_COLS_TABELA + '" class="text-center text-danger py-4">' +
                         'Erro ao carregar dados.' +
                         '</td>' +
                         '</tr>';
@@ -494,7 +753,7 @@
 
                 if (state.page <= 1) return;
 
-                carregarPagina(state.page - 1);
+                mostrarPagina(state.page - 1);
             });
         }
 
@@ -502,11 +761,57 @@
 
             btnNext.addEventListener('click', function() {
 
-                carregarPagina(state.page + 1);
+                mostrarPagina(state.page + 1);
             });
         }
 
-        carregarPagina(1);
+        if (selFiltroAtribuicao) {
+
+            selFiltroAtribuicao.addEventListener('change', function() {
+
+                recarregarDoServidor();
+            });
+        }
+
+        if (inputBuscaProcesso) {
+
+            inputBuscaProcesso.addEventListener('input', function() {
+
+                aplicarSoDigitosNoCampoBusca();
+                agendarRecarregarPorBusca();
+            });
+
+            inputBuscaProcesso.addEventListener('keydown', function(ev) {
+
+                if (ev.key === 'Enter') {
+
+                    ev.preventDefault();
+
+                    if (debounceBuscaTimer) {
+                        clearTimeout(debounceBuscaTimer);
+                        debounceBuscaTimer = null;
+                    }
+
+                    recarregarDoServidor();
+                }
+            });
+        }
+
+        if (btnBuscarProcesso) {
+
+            btnBuscarProcesso.addEventListener('click', function() {
+
+                if (debounceBuscaTimer) {
+                    clearTimeout(debounceBuscaTimer);
+                    debounceBuscaTimer = null;
+                }
+
+                aplicarSoDigitosNoCampoBusca();
+                recarregarDoServidor();
+            });
+        }
+
+        recarregarDoServidor();
 
     })();
 </script>

@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import logging
 import os
 import time
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 # Imports de terceiros
 from flask import session
@@ -37,36 +37,32 @@ def gerar_preview_pdf_local_bytes(tamanho: str) -> bytes:
     return build_ficha_de_analise_pdf(preview_data)
 
 
-def listar_processos_atribuicao_service(page: int = 1, per_page: int = 10) -> Dict[str, Any]:
+def listar_processos_atribuicao_service(
+    filtro_atribuicao: Optional[str] = None,
+    numero_processo: Optional[str] = None,
+) -> Dict[str, Any]:
     """
-    Encaminha a chamada para a API SGDP (BFF) e retorna a lista paginada de
+    Encaminha a chamada para a API SGDP (BFF) e retorna a lista completa de
     processos SEI da unidade SEDUC/SUPLIC-12479 para a página "Atribuir Processo".
 
     Args:
-        page: número da página (1-indexed).
-        per_page: quantidade de itens por página.
+        filtro_atribuicao: ``todos``, ``atribuidos`` ou ``sem_atribuicao``.
+        numero_processo: quando informado, repassa à API; filtro por
+            igualdade exata com o número do processo (sem LIKE).
 
     Returns:
-        Dict no formato esperado pelo JS do template:
-        {
-            "status": "success",
-            "page": N,
-            "total": N,
-            "rows": [{ "data_autuacao", "data_envio", "assunto", "processo", "interessados", "cpf" }, ...]
-        }
+        Dict repassado da API SGDP: ``status``, ``total``, ``rows`` (lista
+        completa). Cada linha inclui os campos usados pelo template e extras, com datas em
+        ``dd/mm/YYYY`` ou textos como ``Restrito``.
     """
-    try:
-        page = max(int(page or 1), 1)
-    except (TypeError, ValueError):
-        page = 1
-    try:
-        per_page = max(int(per_page or 10), 1)
-    except (TypeError, ValueError):
-        per_page = 10
+    payload: Dict[str, Any] = {
+        "filtro_atribuicao": (filtro_atribuicao or "").strip(),
+        "numero_processo": (numero_processo or "").strip(),
+    }
 
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/listar_processos_atribuicao",
-        json={"page": page, "per_page": per_page},
+        json=payload,
         timeout=60,
     )
     response.raise_for_status()
