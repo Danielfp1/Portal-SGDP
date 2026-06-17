@@ -1,9 +1,9 @@
 import os
 import logging
 
-from requests import session
 from app.config.requests import requests_session
 import re
+from flask import session
 
 def processar_links_evento(text, id_procedimento):
     """
@@ -278,7 +278,7 @@ def inserir_documento_service_sgdp(dados):
                     "evento": evento,
                     "idUnidade": id_unidade_sei,
                     "documento_gerado": tipo_documento,
-                    "conteudo_documento": "",
+                    "conteudo_documento": text_with_events,
                     "status": "PGE SGDP",
                     "link_acesso": link_acesso,
                     "bloco_interno": "",
