@@ -188,7 +188,7 @@
         </form>
 
         <form style="width: 38%" class="input-group my-0" id="form-vinculos">
-            <input type="text" class="form-control" id="input-buscar-chefia" value="{% if vinculo_servidor_nome %}{{ vinculo_servidor_nome }}{% endif %}" placeholder="Procurar pelo nome do servidor chefia da unidade">
+            <input type="text" class="form-control" id="input-buscar-chefia" value="{% if vinculo_servidor_nome and vinculo_servidor_nome != 'Sem chefe cadastrado' %}{{ vinculo_servidor_nome }}{% endif %}" placeholder="Procurar pelo nome do servidor chefia da unidade">
             <button class="btn btn-primary bg-custom-green-1 border-0" type="button" id="btn-procurar-chefia">Procurar</button>
         </form>
 
@@ -208,7 +208,11 @@
             
         <div class="dropdown-box superiror">
             <div class="selected-item" id="unidades_superiores">
-                <input type="text" value="{{ unidades[index_unidade_superior].unidade_mdl }} - {{ unidades[index_unidade_superior].unidade_nome }}" readonly required>
+                {% if index_unidade_superior is not none %}
+                    <input type="text" value="{{ unidades[index_unidade_superior].unidade_mdl }} - {{ unidades[index_unidade_superior].unidade_nome }}" readonly required>
+                {% else %}
+                    <input type="text" value="Selecione a Unidade Superior" readonly required>
+                {% endif %}
             </div>
             <div class="dropdown-content">
                 <div class="search-input">
@@ -216,16 +220,18 @@
                 </div>
                 <ul>
                     {% for unidade in unidades %}
-                    {% if unidade.unidade_id == unidade_superior_editada %}
-                        <li class="dropdown-item active" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
-                    {% else %}
-                        <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
-                    {% endif %}
+                            {% if unidade.unidade_id == unidade_superior_editada %}
+                                <li class="dropdown-item active" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
+                        {% else %}
+                            <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
+                        {% endif %}
                     {% endfor %}
                 </ul>
                 <input type="hidden" name="unidade_superior_mdl" value="{{ unidade_superior_editada }}" form="form-principal" required>
             </div>
         </div>
+
+        <input type="hidden" name="vinculo_chefia_id_antigo" value="{{ vinculo_chefia_editado }}" form="form-principal" required>
     
         <div class="col-12 text-center">
             <input type="hidden" name="encaminhamento_id" value="{{ encaminhamento_id }}" form="form-principal" required>

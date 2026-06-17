@@ -236,86 +236,85 @@ def realizar_login_mdl(driver: webdriver, exception: bool = True, socket: bool =
 
 def baixar_modulacoes(vinculos: list, periodo: str, download_folder: str, driver) -> tuple:
     """
-    Baixa as modulações dos vínculos fornecidos.
+    Baixa as modulações dos vínculos fornecidos, consultando Janeiro e Dezembro de cada ano.
     """
-
     anos_encontrados = re.findall(r'\d{4}', str(periodo))
     
     if anos_encontrados:
-        # Converte para inteiro para encontrar min e max com precisão
         anos_int = [int(a) for a in anos_encontrados]
         ano_ini = min(anos_int)
         ano_fim = max(anos_int)
     else:
         ano_ini = ano_fim = datetime.now().year
 
-    # Inicializa o diretório de downloads   
     if not os.path.exists(download_folder): os.makedirs(download_folder)
     limpar_diretorio(download_folder)
 
-    # Inicia o driver
     realizar_login_mdl(driver)
 
+    # Navegação inicial
     WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, 'lblNomeSistema'))).click()
     WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))).click()
 
-    # Preenche o CPF
+    # Preenche o CPF (comum a todos)
     WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_txtServidor_TxtCodigo'))).clear()
     WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_txtServidor_TxtCodigo'))).send_keys(vinculos[0]['cpf'])
-    WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, "//*[text()='Secretaria de Estado da Educação']"))).click()  # Remove o foco do campo de CPF para consultar
+    WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, "//*[text()='Secretaria de Estado da Educação']"))).click()
 
-    # Inicializa o contador de modulações
     num_modulacoes_baixadas = 0
 
-    # 4. Itera por cada ANO do período solicitado
+    # 1. Itera por cada ANO do período solicitado
     for ano in range(ano_ini, ano_fim + 1):
-        # Data de referência para consulta (01/06 do ano em questão)
-        data_referencia_str = f"01/06/{ano}"
-        data_referencia_dt = datetime(ano, 6, 1)
-
-        # Encontra qual vínculo da lista estava ativo nesta data
-        vinculo_ativo = None
-        for v in vinculos:
-            v_inicio = datetime.strptime(v['data_inicio'], '%d/%m/%Y')
-            # Se não tiver data fim, considera que está ativo até hoje
-            v_fim = datetime.strptime(v['data_fim'], '%d/%m/%Y') if v.get('data_fim') else datetime.now()
-            
-            if v_inicio <= data_referencia_dt <= v_fim:
-                vinculo_ativo = v
-                break
         
-        # Se encontrou um vínculo para aquele ano, realiza a exportação
-        if vinculo_ativo:
-            # Seleciona o vínculo no dropdown
-            select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=vinculo_ativo['vinculo'])
-            
-            # Preenche a data de vigência
-            campo_data = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
-            campo_data.clear()
-            campo_data.send_keys(data_referencia_str)
-            
-            # Consultar e Gerar PDF
-            click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
-            time.sleep(1) # Aguarda processamento da lista
-            
-            try:
-                click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
-                num_modulacoes_baixadas += 1
-            except Exception:
-                # Caso ocorra erro (ex: modal de "não encontrado"), tenta fechar e seguir
-                logging.warning(f"Modulação não encontrada para o ano {ano}")
-                if len(driver.find_elements(By.XPATH, '//*[@id="painelMensagem"]/div/div/input')) > 0:
-                    click(driver, (By.XPATH, '//*[@id="painelMensagem"]/div/div/input'))
+        # 2. Itera pelas duas datas de referência por ano
+        for mes_ref in ["01/01", "01/12"]:
+            data_referencia_str = f"{mes_ref}/{ano}"
+            data_referencia_dt = datetime.strptime(data_referencia_str, '%d/%m/%Y')
 
-    # 5. Finalização
+            # 3. Encontra qual vínculo estava ativo nesta data específica
+            vinculo_ativo = None
+            for v in vinculos:
+                v_inicio = datetime.strptime(v['data_inicio'], '%d/%m/%Y')
+                v_fim = datetime.strptime(v['data_fim'], '%d/%m/%Y') if v.get('data_fim') else datetime.now()
+                
+                if v_inicio <= data_referencia_dt <= v_fim:
+                    vinculo_ativo = v
+                    break
+            
+            if vinculo_ativo:
+                try:
+                    # Seleciona o vínculo no dropdown
+                    select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=vinculo_ativo['vinculo'])
+                    
+                    # Preenche a data de vigência (Jan ou Dez)
+                    campo_data = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
+                    campo_data.clear()
+                    campo_data.send_keys(data_referencia_str)
+                    
+                    click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
+                    time.sleep(1.5) # Aguarda processamento
+                    
+                    # Tenta gerar o PDF
+                    if len(driver.find_elements(By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF')) > 0:
+                        click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
+                        num_modulacoes_baixadas += 1
+                        logging.info(f"Modulação baixada: {data_referencia_str}")
+                    else:
+                        # Se não achou o botão, tenta fechar o modal de "Não encontrado"
+                        if len(driver.find_elements(By.XPATH, '//*[@id="painelMensagem"]/div/div/input')) > 0:
+                            click(driver, (By.XPATH, '//*[@id="painelMensagem"]/div/div/input'))
+                
+                except Exception as e:
+                    logging.warning(f"Erro ao processar {data_referencia_str}: {str(e)}")
+
+    # 4. Finalização
     if num_modulacoes_baixadas == 0:
         return None, None
 
-    # Aguarda os downloads
+    # Aguarda os arquivos aparecerem na pasta
     while contar_arquivos(download_folder) < num_modulacoes_baixadas:
         time.sleep(1)
 
-    # Junta os PDFs em um único arquivo
     nome_final = f"modulacao_{vinculos[0]['cpf'].replace('.','').replace('-','')}.pdf"
     output_path = os.path.join(download_folder, nome_final)
     juntar_pdfs(download_folder, output_path)
