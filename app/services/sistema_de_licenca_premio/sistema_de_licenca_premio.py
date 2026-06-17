@@ -31,7 +31,7 @@ from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
 
 
 def gerar_preview_pdf_local_bytes(tamanho: str) -> bytes:
-    """Gera bytes do PDF de pré-visualização local (mock). ``tamanho``: p, m ou g."""
+    """Gera bytes do PDF de pré-visualização local (mock). "tamanho": p, m ou g."""
     tamanho = (tamanho or "m").strip().lower()
     preview_data = mock.get(tamanho, mock["m"])
     return build_ficha_de_analise_pdf(preview_data)
@@ -46,14 +46,14 @@ def listar_processos_atribuicao_service(
     processos SEI da unidade SEDUC/SUPLIC-12479 para a página "Atribuir Processo".
 
     Args:
-        filtro_atribuicao: ``todos``, ``atribuidos`` ou ``sem_atribuicao``.
+        filtro_atribuicao: "todos", "atribuidos" ou "sem_atribuicao".
         numero_processo: quando informado, repassa à API; filtro por
             igualdade exata com o número do processo (sem LIKE).
 
     Returns:
-        Dict repassado da API SGDP: ``status``, ``total``, ``rows`` (lista
+        Dict repassado da API SGDP: "status", "total", "rows" (lista
         completa). Cada linha inclui os campos usados pelo template e extras, com datas em
-        ``dd/mm/YYYY`` ou textos como ``Restrito``.
+        "dd/mm/YYYY" ou textos como "Restrito".
     """
     payload: Dict[str, Any] = {
         "filtro_atribuicao": (filtro_atribuicao or "").strip(),
