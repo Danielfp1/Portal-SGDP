@@ -530,6 +530,15 @@
             const resultado = await response.json();
 
             if (resultado.success === true || resultado.status === 'success') {
+                
+                // --- O PONTO CHAVE ESTÁ AQUI ---
+                // Atualiza os dados globais do processo para pegar o novo evento gerado
+                await buscarDadosPGE(); 
+                
+                // Re-renderiza os inputs para que, se o usuário mudar de modelo, 
+                // o campo EVENTO_FICHA_ANUAL já apareça preenchido
+                renderizarInputsVariaveis();
+
                 await Swal.fire({
                     icon: 'success',
                     title: 'Sucesso!',
@@ -537,11 +546,9 @@
                     confirmButtonText: 'OK'
                 });
             } else {
-                // Se o backend mandou success: False, ele cai aqui
                 throw new Error(resultado.message || "Erro desconhecido no servidor.");
             }
         } catch (error) {
-            // Exibe o erro real no modal
             Swal.fire('Erro ao Gerar', error.message, 'error');
         }
     }
