@@ -556,7 +556,9 @@
             if (!toastCopiadoEl || typeof bootstrap === 'undefined' || !bootstrap.Toast) return;
             posicionarToast(ev);
             animarBarraToast();
-            bootstrap.Toast.getOrCreateInstance(toastCopiadoEl, { delay: TOAST_DELAY_MS }).show();
+            bootstrap.Toast.getOrCreateInstance(toastCopiadoEl, {
+                delay: TOAST_DELAY_MS
+            }).show();
         }
 
         function copiarTexto(texto, onDone) {
@@ -579,7 +581,9 @@
             ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
             document.body.appendChild(ta);
             ta.select();
-            try { document.execCommand('copy'); } catch (e) {}
+            try {
+                document.execCommand('copy');
+            } catch (e) {}
             document.body.removeChild(ta);
         }
 
@@ -590,8 +594,25 @@
             if (btnCopiar && tbody.contains(btnCopiar)) {
                 var enc = btnCopiar.getAttribute('data-numero-enc') || '';
                 var numero = '';
-                try { numero = decodeURIComponent(enc); } catch (e) { numero = enc; }
-                copiarTexto(numero, function() { mostrarToastCopiado(ev); });
+                try {
+                    numero = decodeURIComponent(enc);
+                } catch (e) {
+                    numero = enc;
+                }
+                copiarTexto(numero, function() {
+                    mostrarToastCopiado(ev);
+                });
+                return;
+            }
+
+            var btnEditarAtrib = ev.target.closest('.lp-atribuir-editar');
+
+            if (btnEditarAtrib && tbody.contains(btnEditarAtrib)) {
+                var tdAtrib = btnEditarAtrib.closest('td');
+                var enc = btnEditarAtrib.dataset.numeroEnc || '';
+                if (tdAtrib) {
+                    mostrarEdicaoAtribuicao(tdAtrib, enc);
+                }
                 return;
             }
 
