@@ -470,6 +470,20 @@
     </div>
 </div>
 
+<template id="tpl-lp-linha">
+    <tr>
+        <td class="text-center lp-cell-data"></td>
+        <td class="text-center lp-cell-data"></td>
+        <td class="lp-cell-assunto"></td>
+        <td class="text-center lp-cell-processo"></td>
+        <td class="lp-cell-interessados"></td>
+        <td class="text-center lp-cell-cpf"></td>
+        <td class="lp-cell-marcadores small"></td>
+        <td class="lp-cell-observacao small"></td>
+        <td class="text-center lp-cell-atribuir"></td>
+    </tr>
+</template>
+
 <script>
     (function() {
 
@@ -600,14 +614,11 @@
             page: 1,
             total: 0,
             carregouAlgumaVez: false,
-            rowsAll: []
+            rowsAll: [],
+            usuariosAtribuicao: []
         };
 
-        function esc(s) {
-            var d = document.createElement('div');
-            d.textContent = s != null ? String(s) : '';
-            return d.innerHTML;
-        }
+        var AVISO_SEM_ACESSO = 'Usuário não possui acesso';
 
         function formatarDataIsoParaBr(iso) {
 
@@ -689,22 +700,22 @@
 
         function renderSkeleton() {
 
-            tbody.innerHTML = '';
+            tbody.replaceChildren();
 
-            var skelTd = '<td><span class="placeholder-glow d-block"><span class="placeholder lp-skeleton col-10"></span></span></td>';
-            var r;
-            var c;
-
-            for (r = 0; r < 10; r++) {
+            for (var r = 0; r < 10; r++) {
 
                 var tr = document.createElement('tr');
-
                 tr.className = 'lp-skeleton-row';
 
-                tr.innerHTML = '';
-
-                for (c = 0; c < NUM_COLS_TABELA; c++) {
-                    tr.innerHTML += skelTd;
+                for (var c = 0; c < NUM_COLS_TABELA; c++) {
+                    var td = document.createElement('td');
+                    var glow = document.createElement('span');
+                    glow.className = 'placeholder-glow d-block';
+                    var skel = document.createElement('span');
+                    skel.className = 'placeholder lp-skeleton col-10';
+                    glow.appendChild(skel);
+                    td.appendChild(glow);
+                    tr.appendChild(td);
                 }
 
                 tbody.appendChild(tr);
@@ -784,82 +795,304 @@
             return true;
         }
 
+        function mapaAtribuicao() {
+
+            var map = {};
+
+            function registrar(chave, usuario) {
+
+                if (!chave) {
+                    return;
+                }
+
+                map[String(chave).toUpperCase()] = usuario;
+            }
+
+            (state.usuariosAtribuicao || []).forEach(function(u) {
+
+                if (!u) {
+                    return;
+                }
+
+                if (u.id_sei != null && String(u.id_sei).trim() !== '') {
+                    registrar(String(u.id_sei).trim(), u);
+                }
+
+                if (u.sigla != null && String(u.sigla).trim() !== '') {
+                    registrar(String(u.sigla).trim(), u);
+                }
+
+                if (u.nome != null && String(u.nome).trim() !== '') {
+                    registrar(String(u.nome).trim(), u);
+                }
+            });
+
+            return map;
+        }
+
+        function mostrarEdicaoAtribuicao(tdAtrib, enc) {
+
+            var nodosOriginais = Array.from(tdAtrib.childNodes).map(function(n) {
+                return n.cloneNode(true);
+            });
+
+            tdAtrib.replaceChildren();
+
+            var wrap = document.createElement('div');
+            wrap.className = 'lp-atribuir-wrap';
+
+            var sel = document.createElement('select');
+            sel.className = 'form-select form-select-sm lp-atribuir-select';
+            sel.setAttribute('aria-label', 'Pessoa para atribuir');
+            sel.dataset.numeroEnc = enc;
+            preencherSelectAtribuicao(sel);
+
+            var btnOk = document.createElement('button');
+            btnOk.type = 'button';
+            btnOk.className = 'btn btn-sm btn-primary lp-atribuir-ok';
+            btnOk.title = 'Confirmar';
+            btnOk.dataset.numeroEnc = enc;
+            btnOk.textContent = 'OK';
+
+            var btnCancelar = document.createElement('button');
+            btnCancelar.type = 'button';
+            btnCancelar.className = 'btn btn-sm btn-outline-secondary lp-atribuir-cancelar';
+            btnCancelar.title = 'Cancelar';
+            btnCancelar.textContent = 'Cancelar';
+
+            btnCancelar.addEventListener('click', function() {
+                tdAtrib.replaceChildren.apply(tdAtrib, nodosOriginais);
+            });
+
+            wrap.appendChild(sel);
+            wrap.appendChild(btnOk);
+            wrap.appendChild(btnCancelar);
+            tdAtrib.appendChild(wrap);
+        }
+
+        function preencherSelectAtribuicao(selectEl) {
+
+            selectEl.replaceChildren();
+
+            selectEl.appendChild(new Option('Selecione', ''));
+
+            var comAcesso = [];
+            var semAcesso = [];
+
+            (state.usuariosAtribuicao || []).forEach(function(u) {
+
+                if (!u || String(u.nome || '').trim() === '') {
+                    return;
+                }
+
+                if (u.acesso_ao_sistema !== false) {
+                    comAcesso.push(u);
+                } else {
+                    semAcesso.push(u);
+                }
+            });
+
+            function adicionarGrupo(lista, labelGrupo) {
+
+                if (!lista.length) {
+                    return;
+                }
+
+                var grupo = document.createElement('optgroup');
+                grupo.label = labelGrupo;
+
+                lista.forEach(function(u) {
+                    var idSei = u.id_sei != null ? String(u.id_sei).trim() : '';
+                    var opt = new Option(String(u.nome).trim(), idSei);
+                    if (!idSei) {
+                        opt.disabled = true;
+                    }
+                    grupo.appendChild(opt);
+                });
+
+                selectEl.appendChild(grupo);
+            }
+
+            adicionarGrupo(comAcesso, 'Com acesso ao sistema');
+            adicionarGrupo(semAcesso, 'Sem acesso ao sistema');
+        }
+
+        function resolverAtribuicao(valor, mapa) {
+
+            var s = valor != null ? String(valor).replace(/^\s+|\s+$/g, '') : '';
+
+            if (!s) {
+                return { nome: '', acesso_ao_sistema: true };
+            }
+
+            var u = (mapa || mapaAtribuicao())[s.toUpperCase()];
+
+            if (u) {
+                return {
+                    nome: u.nome != null ? String(u.nome).replace(/^\s+|\s+$/g, '') : s,
+                    acesso_ao_sistema: u.acesso_ao_sistema !== false
+                };
+            }
+
+            return { nome: s, acesso_ao_sistema: true };
+        }
+
         function preencherLinhas(rows) {
 
-            tbody.querySelectorAll('tr').forEach(function(tr) {
-                tr.remove();
-            });
+            tbody.replaceChildren();
 
             if (!rows || !rows.length) {
 
                 var trEmpty = document.createElement('tr');
-
-                trEmpty.innerHTML =
-                    '<td colspan="' + NUM_COLS_TABELA + '" class="text-center text-muted py-3">' +
-                    'Nenhum registro nesta página.' +
-                    '</td>';
-
+                var tdEmpty = document.createElement('td');
+                tdEmpty.colSpan = NUM_COLS_TABELA;
+                tdEmpty.className = 'text-center text-muted py-3';
+                tdEmpty.textContent = 'Nenhum registro nesta página.';
+                trEmpty.appendChild(tdEmpty);
                 tbody.appendChild(trEmpty);
-
                 return;
             }
 
+            var tplLinha = document.getElementById('tpl-lp-linha').content;
+            var mapa = mapaAtribuicao();
+
             rows.forEach(function(row) {
 
-                var tr = document.createElement('tr');
-
                 var r = row || {};
+                var tr = tplLinha.cloneNode(true).querySelector('tr');
+                var tds = tr.querySelectorAll('td');
 
+                // Data Autuação
+                tds[0].textContent = formatarDataIsoParaBr(r.data_autuacao != null ? String(r.data_autuacao) : '');
+
+                // Data Envio
+                tds[1].textContent = formatarDataIsoParaBr(r.data_envio != null ? String(r.data_envio) : '');
+
+                // Assunto
+                tds[2].textContent = r.assunto != null ? String(r.assunto) : '';
+
+                // Processo (botão copiar ou traço)
                 var procRaw = r.processo != null ? String(r.processo) : '';
-                var procEnc = encodeURIComponent(procRaw);
-                var celulaProcesso = procRaw ?
-                    '<button type="button" class="lp-processo-copiar" title="Copiar número do processo" ' +
-                    'aria-label="Copiar número do processo" data-numero-enc="' + procEnc + '">' +
-                    esc(procRaw) +
-                    '<i class="bi bi-copy lp-processo-copiar-ico" aria-hidden="true"></i>' +
-                    '</button>' :
-                    '<span class="text-muted">—</span>';
-
-                var marcTxt = r.marcadores != null ? String(r.marcadores) : '';
-                var obsTxt = r.observacao != null ? String(r.observacao) : '';
-                var procData = procRaw ? encodeURIComponent(procRaw) : '';
-                var jaAtribuido = atribuicaoProcessoPreenchida(r.atribuicao);
-
-                var celulaAtribuir;
-
-                if (jaAtribuido) {
-
-                    var atribExibir = r.atribuicao != null ? String(r.atribuicao).trim() : '';
-
-                    celulaAtribuir =
-                        '<span class="small text-break lp-atribuicao-lida" title="Atribuição no SEI">' +
-                        esc(atribExibir) +
-                        '</span>';
+                if (procRaw) {
+                    var btnProc = document.createElement('button');
+                    btnProc.type = 'button';
+                    btnProc.className = 'lp-processo-copiar';
+                    btnProc.title = 'Copiar número do processo';
+                    btnProc.setAttribute('aria-label', 'Copiar número do processo');
+                    btnProc.dataset.numeroEnc = encodeURIComponent(procRaw);
+                    btnProc.textContent = procRaw;
+                    var ico = document.createElement('i');
+                    ico.className = 'bi bi-copy lp-processo-copiar-ico';
+                    ico.setAttribute('aria-hidden', 'true');
+                    btnProc.appendChild(ico);
+                    tds[3].appendChild(btnProc);
                 } else {
-
-                    celulaAtribuir =
-                        '<div class="d-flex align-items-center justify-content-center gap-1 flex-wrap">' +
-                        '<select class="form-select form-select-sm lp-atribuir-select" aria-label="Pessoa para atribuir" data-numero-enc="' +
-                        procData + '">' +
-                        '<option value="">Selecione</option>' +
-                        '<option value="joao">João</option>' +
-                        '<option value="maria">Maria</option>' +
-                        '</select>' +
-                        '<button type="button" class="btn btn-sm btn-primary lp-atribuir-ok" title="Confirmar" data-numero-enc="' +
-                        procData + '">OK</button>' +
-                        '</div>';
+                    var dash = document.createElement('span');
+                    dash.className = 'text-muted';
+                    dash.textContent = '—';
+                    tds[3].appendChild(dash);
                 }
 
-                tr.innerHTML =
-                    '<td class="text-center lp-cell-data">' + esc(formatarDataIsoParaBr(r.data_autuacao)) + '</td>' +
-                    '<td class="text-center lp-cell-data">' + esc(formatarDataIsoParaBr(r.data_envio)) + '</td>' +
-                    '<td class="lp-cell-assunto">' + esc(r.assunto) + '</td>' +
-                    '<td class="text-center lp-cell-processo">' + celulaProcesso + '</td>' +
-                    '<td class="lp-cell-interessados">' + esc(r.interessados) + '</td>' +
-                    '<td class="text-center lp-cell-cpf">' + esc(r.cpf) + '</td>' +
-                    '<td class="lp-cell-marcadores small">' + esc(marcTxt) + '</td>' +
-                    '<td class="lp-cell-observacao small">' + esc(obsTxt) + '</td>' +
-                    '<td class="text-center lp-cell-atribuir">' + celulaAtribuir + '</td>';
+                // Interessados
+                var textoInt = r.interessados != null ? String(r.interessados).trim() : '';
+                var LIMITE_CHARS_INT = 80;
+
+                var containerInt = document.createElement('div');
+                containerInt.className = 'lp-interessados-container';
+
+                if (textoInt.length > LIMITE_CHARS_INT) {
+
+                    var spanInt = document.createElement('span');
+                    spanInt.className = 'lp-interessados-texto';
+                    spanInt.textContent = textoInt;
+
+                    var btnExpandir = document.createElement('button');
+                    btnExpandir.type = 'button';
+                    btnExpandir.className = 'lp-interessados-expandir d-block';
+                    btnExpandir.textContent = 'ver mais';
+
+                    btnExpandir.addEventListener('click', function() {
+                        spanInt.classList.toggle('lp-interessados-texto');
+                        var expandido = !spanInt.classList.contains('lp-interessados-texto');
+                        containerInt.classList.toggle('expandido', expandido);
+                        btnExpandir.textContent = expandido ? 'ver menos' : 'ver mais';
+                    });
+
+                    containerInt.appendChild(spanInt);
+                    containerInt.appendChild(btnExpandir);
+
+                } else {
+                    containerInt.textContent = textoInt;
+                }
+
+                tds[4].appendChild(containerInt);
+
+                // CPF
+                tds[5].textContent = r.cpf != null ? String(r.cpf) : '';
+
+                // Marcadores
+                tds[6].textContent = r.marcadores != null ? String(r.marcadores) : '';
+
+                // Observação
+                tds[7].textContent = r.observacao != null ? String(r.observacao) : '';
+
+                // Atribuição
+                var tdAtrib = tds[8];
+                var enc = encodeURIComponent(procRaw);
+
+                if (atribuicaoProcessoPreenchida(r.atribuicao)) {
+
+                    var info = resolverAtribuicao(r.atribuicao, mapa);
+                    var span = document.createElement('span');
+                    span.className = 'small lp-atribuicao-lida';
+                    span.textContent = info.nome;
+
+                    if (info.acesso_ao_sistema === false) {
+                        span.classList.add('text-warning', 'fw-bold');
+                        span.title = AVISO_SEM_ACESSO;
+                    } else {
+                        span.title = 'Atribuição no SEI';
+                    }
+
+                    var btnEditar = document.createElement('button');
+                    btnEditar.type = 'button';
+                    btnEditar.className = 'btn btn-sm btn-warning lp-atribuir-editar ms-1';
+                    btnEditar.title = 'Editar atribuição';
+                    btnEditar.setAttribute('aria-label', 'Editar atribuição');
+                    btnEditar.dataset.numeroEnc = enc;
+                    var icoEditar = document.createElement('i');
+                    icoEditar.className = 'bi bi-pencil';
+                    icoEditar.setAttribute('aria-hidden', 'true');
+                    btnEditar.appendChild(icoEditar);
+
+                    var wrapAtrib = document.createElement('div');
+                    wrapAtrib.className = 'lp-atribuir-wrap';
+                    wrapAtrib.appendChild(span);
+                    wrapAtrib.appendChild(btnEditar);
+                    tdAtrib.appendChild(wrapAtrib);
+
+                } else {
+
+                    var wrap = document.createElement('div');
+                    wrap.className = 'lp-atribuir-wrap';
+
+                    var sel = document.createElement('select');
+                    sel.className = 'form-select form-select-sm lp-atribuir-select';
+                    sel.setAttribute('aria-label', 'Pessoa para atribuir');
+                    sel.dataset.numeroEnc = enc;
+                    preencherSelectAtribuicao(sel);
+
+                    var btnOk = document.createElement('button');
+                    btnOk.type = 'button';
+                    btnOk.className = 'btn btn-sm btn-primary lp-atribuir-ok';
+                    btnOk.title = 'Confirmar';
+                    btnOk.dataset.numeroEnc = enc;
+                    btnOk.textContent = 'OK';
+
+                    wrap.appendChild(sel);
+                    wrap.appendChild(btnOk);
+                    tdAtrib.appendChild(wrap);
+                }
 
                 tbody.appendChild(tr);
             });
@@ -907,6 +1140,7 @@
             limparErro();
 
             state.rowsAll = data.rows || [];
+            state.usuariosAtribuicao = data.usuarios_atribuicao || [];
             state.total = state.rowsAll.length;
             state.carregouAlgumaVez = true;
 
@@ -967,12 +1201,13 @@
                         'Falha na requisição.'
                     );
 
-                    tbody.innerHTML =
-                        '<tr>' +
-                        '<td colspan="' + NUM_COLS_TABELA + '" class="text-center text-danger py-4">' +
-                        'Erro ao carregar dados.' +
-                        '</td>' +
-                        '</tr>';
+                    var trErr = document.createElement('tr');
+                    var tdErr = document.createElement('td');
+                    tdErr.colSpan = NUM_COLS_TABELA;
+                    tdErr.className = 'text-center text-danger py-4';
+                    tdErr.textContent = 'Erro ao carregar dados.';
+                    trErr.appendChild(tdErr);
+                    tbody.replaceChildren(trErr);
                 })
 
                 .finally(function() {
