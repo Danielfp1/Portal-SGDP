@@ -70,12 +70,13 @@
             // Afastamentos Não Considerados como Efetivo Exercício
             afastamentos: Array.from(
                     document.querySelectorAll("#table-afastamentos tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
-                    dt_inicio: celula[0]?.textContent.trim(),
-                    dt_fim: celula[1]?.textContent.trim(),
+                    id: index,
+                    dt_inicio: formatar_datas_value(celula[0]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[1]?.textContent.trim()),
                     total_dias: celula[2]?.textContent.trim(),
                     tipo_afastamento: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
@@ -91,11 +92,12 @@
             // Aperfeiçoamentos
             aperfeicoamentos: Array.from(
                     document.querySelectorAll("#table-aperfeicoamentos tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
-                    dt_conclusao: celula[0]?.textContent.trim(),
+                    id: index,
+                    dt_conclusao: formatar_datas_value(celula[0]?.textContent.trim()),
                     carga_horaria: celula[1]?.textContent.trim(),
                     tipo_capacitacao: celula[2]?.textContent.trim(),
                     situacao: celula[4]?.textContent.trim()
@@ -106,10 +108,11 @@
             // Titulações Acadêmicas
             titulacoes: Array.from(
                     document.querySelectorAll("#table-titulacoes tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
+                    id: index,
                     dt_conclusao: celula[0]?.textContent.trim(),
                     tipo_titulacao: celula[1]?.textContent.trim(),
                     situacao: celula[3]?.textContent.trim()
@@ -120,13 +123,14 @@
             // Exercício de Cargo em Comissão
             cargo_comissao: Array.from(
                     document.querySelectorAll("#table-cargo-comissao tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
+                    id: index,
                     simbolo: celula[0]?.textContent.trim(),
-                    dt_inicio: celula[1]?.textContent.trim(),
-                    dt_fim: celula[2]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -136,13 +140,14 @@
             // Exercício de Função Comissionada / Gratificada
             fcs_grats: Array.from(
                     document.querySelectorAll("#table-fcs-grats tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
+                    id: index,
                     valor: celula[0]?.textContent.trim(),
-                    dt_inicio: celula[1]?.textContent.trim(),
-                    dt_fim: celula[2]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -152,13 +157,14 @@
             // Exercício de Função Designada
             funcao_designada: Array.from(
                     document.querySelectorAll("#table-funcao-designada tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
+                    id: index,
                     selecione: celula[0]?.textContent.trim(),
-                    dt_inicio: celula[1]?.textContent.trim(),
-                    dt_fim: celula[2]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -168,13 +174,14 @@
             // Atuação como Agente de Contratação
             agente: Array.from(
                     document.querySelectorAll("#table-agente tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
+                    id: index,
                     faixa: celula[0]?.textContent.trim(),
-                    dt_inicio: celula[1]?.textContent.trim(),
-                    dt_fim: celula[2]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -184,13 +191,14 @@
             // Atuação como Gestor ou Fiscal de Contratos ou Convênios
             gestor: Array.from(
                     document.querySelectorAll("#table-gestor tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
+                    id: index,
                     faixa: celula[0]?.textContent.trim(),
-                    dt_inicio: celula[1]?.textContent.trim(),
-                    dt_fim: celula[2]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -200,13 +208,14 @@
             // Atuação em Conselho, Comitê, Câmara Técnica, Comissão ou Grupo de Trabalho
             conselho: Array.from(
                     document.querySelectorAll("#table-conselho tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
+                    id: index,
                     selecione: celula[0]?.textContent.trim(),
-                    dt_inicio: celula[1]?.textContent.trim(),
-                    dt_fim: celula[2]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -216,13 +225,14 @@
             // Exercício em Atuação Prioritária
             prioritaria: Array.from(
                     document.querySelectorAll("#table-prioritario tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
+                    id: index,
                     selecione: celula[0]?.textContent.trim(),
-                    dt_inicio: celula[1]?.textContent.trim(),
-                    dt_fim: celula[2]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -232,13 +242,14 @@
             // Publicação de Artigos ou Pesquisas Científicos com ISSN
             issn: Array.from(
                     document.querySelectorAll("#table-issn tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
+                    id: index,
                     faixa: celula[0]?.textContent.trim(),
                     qt: celula[1]?.textContent.trim(),
-                    dt_validacao: celula[2]?.textContent.trim(),
+                    dt_validacao: formatar_datas_value(celula[2]?.textContent.trim()),
                     situacao: celula[4]?.textContent.trim()
                 };
                 }
@@ -247,13 +258,14 @@
             // Publicação de Livros com Corpo Editorial e ISBN
             isbn: Array.from(
                     document.querySelectorAll("#table-isbn tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
+                    id: index,
                     faixa: celula[0]?.textContent.trim(),
                     qt: celula[1]?.textContent.trim(),
-                    dt_validacao: celula[2]?.textContent.trim(),
+                    dt_validacao: formatar_datas_value(celula[2]?.textContent.trim()),
                     situacao: celula[4]?.textContent.trim()
                 };
                 }
@@ -262,13 +274,14 @@
             // Publicação de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos
             eventos: Array.from(
                     document.querySelectorAll("#table-artigos_eventos tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
+                    id: index,
                     faixa: celula[0]?.textContent.trim(),
                     qt: celula[1]?.textContent.trim(),
-                    dt_validacao: celula[2]?.textContent.trim(),
+                    dt_validacao: formatar_datas_value(celula[2]?.textContent.trim()),
                     situacao: celula[4]?.textContent.trim()
                 };
                 }
@@ -277,13 +290,14 @@
             // Registro de Patente ou Cultivas
             cultivar: Array.from(
                     document.querySelectorAll("#table-patente tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
+                    id: index,
                     faixa: celula[0]?.textContent.trim(),
                     qt: celula[1]?.textContent.trim(),
-                    dt_validacao: celula[2]?.textContent.trim(),
+                    dt_validacao: formatar_datas_value(celula[2]?.textContent.trim()),
                     situacao: celula[4]?.textContent.trim()
                 };
                 }
@@ -292,13 +306,14 @@
             // Estágio Pós-doutoral Desenvolvido no Órgão
             doutoral: Array.from(
                     document.querySelectorAll("#table-doutoral tbody tr")
-                ).map(linha => {
+                ).map((linha, index) => {
                 var celula = linha.querySelectorAll("td");
 
                 return {
+                    id: index,
                     faixa: celula[0]?.textContent.trim(),
                     qt: celula[1]?.textContent.trim(),
-                    dt_validacao: celula[2]?.textContent.trim(),
+                    dt_validacao: formatar_datas_value(celula[2]?.textContent.trim()),
                     situacao: celula[4]?.textContent.trim()
                 };
                 }
@@ -418,7 +433,14 @@
         var [y, m, d] = value.split("-");
         var result = new Date(y, m - 1, d);
 
-        return result
+        return result;
+    }
+
+    // Formata as datas para o envio ao service
+    function formatar_datas_value(value){
+        var [d, m, y] = value.split("/");
+
+        return `${y}-${m}-${d}`;
     }
 
     // Helper Incluir / Remover da linha (row)

@@ -1,5 +1,7 @@
 import os
 import logging
+
+from requests import session
 from app.config.requests import requests_session
 import re
 
@@ -128,6 +130,8 @@ def inserir_documento_service_sgdp(dados):
 
             assunto_doc = f"""
                 <p class='Texto_Alinhado_Esquerda'>Assunto: Atendimento ao Ofício n° {numero_oficio} {evento_link_oficio}.</p>
+                <br>
+                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E !  P R A Z O - 2 ( D O I S ) D I A S  Ú T E I S</b></span></p>
             """
 
             data_documento = """
@@ -156,6 +160,8 @@ def inserir_documento_service_sgdp(dados):
 
             assunto_doc = f"""
                 <p class='Texto_Alinhado_Esquerda'>Assunto: <b>Informações funcionais</b></p>
+                <br>
+                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E !  P R A Z O - 2 ( D O I S ) D I A S  Ú T E I S</b></span></p>
             """
 
             data_documento = """
@@ -214,6 +220,8 @@ def inserir_documento_service_sgdp(dados):
 
             assunto_doc = f"""
                 <p class='Texto_Alinhado_Esquerda'><b>Assunto: Solicitação Atendida</b></p>
+                <br>
+                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E !  P R A Z O - 2 ( D O I S ) D I A S  Ú T E I S</b></span></p>
             """
 
             data_documento = """
@@ -255,8 +263,30 @@ def inserir_documento_service_sgdp(dados):
         if response.status_code == 200:
             data_resp = response.json()
             if data_resp.get("status") == "success" or "DocumentoFormatado" in data_resp:
-                doc_numero = data_resp.get("DocumentoFormatado") or data_resp.get("data", {}).get("DocumentoFormatado")
-                return {"status": "success", "message": f"Documento {doc_numero} gerado com sucesso!"}
+                #doc_numero = data_resp.get("DocumentoFormatado") or data_resp.get("data", {}).get("DocumentoFormatado")
+
+                evento = data_resp["data"].get("DocumentoFormatado")
+                link_acesso = data_resp["data"].get("LinkAcesso")
+
+            servidor_id = session["servidor"]["id"]
+
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
+                json={
+                    "servidor_id": servidor_id,
+                    "process_number": numero_processo, 
+                    "evento": evento,
+                    "idUnidade": id_unidade_sei,
+                    "documento_gerado": tipo_documento,
+                    "conteudo_documento": "",
+                    "status": "PGE SGDP",
+                    "link_acesso": link_acesso,
+                    "bloco_interno": "",
+                    "bloco_assinatura": ""
+                }
+            )
+
+            return {"status": "success", "message": f"Documento {evento} gerado com sucesso!"}
         
         return {"status": "error", "message": f"Erro na API SEI: {response.text}"}
     

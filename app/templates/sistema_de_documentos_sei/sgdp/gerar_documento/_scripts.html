@@ -89,7 +89,7 @@
 
         const config = {
             despacho_sgdp_1: ['NOME_SERVIDOR', 'EVENTO_DECISAO', 'AUTOS_JUDICIAIS', 'EVENTO_OFICIO', 'PERIODO', 'EVENTO_FICHA_ANUAL', 'LISTA_VINCULOS'],
-            despacho_sgdp_2: ['NOME_SERVIDOR', 'EVENTO_DECISAO', 'AUTOS_JUDICIAIS', 'PERIODO', 'EVENTO_OFICIO', 'CARGO_SERVIDOR', 'LOTACAO_SERVIDOR', 'CRE_SERVIDOR', 'LISTA_ENCAMINHAR'],
+            despacho_sgdp_2: ['NOME_SERVIDOR', 'EVENTO_DECISAO', 'AUTOS_JUDICIAIS', 'PERIODO', 'EVENTO_OFICIO', 'CRE_SERVIDOR', 'LISTA_ENCAMINHAR'],
             despacho_sgdp_3: ['NOME_SERVIDOR', 'EVENTO_OFICIO', 'EVENTO_DECISAO', 'AUTOS_JUDICIAIS', 'PERIODO', 'CARGO_SERVIDOR', 'LOTACAO_SERVIDOR'],
             despacho_sgdp_4: ['NOME_SERVIDOR', 'EVENTO_DECISAO', 'AUTOS_JUDICIAIS', 'PERIODO', 'EVENTO_OFICIO'],
             ficha_financeira_anual: ['PERIODO'],
@@ -146,14 +146,13 @@
                     <textarea class="form-control form-control-sm var-input" data-var="LISTA_VINCULOS" rows="3" oninput="atualizarTextoDocumento()"></textarea>`;
             } else if (campo === 'LISTA_ENCAMINHAR') {
                 col.innerHTML = `
-                    <label class="small fw-bold text-primary">Encaminhamentos (Clique para adicionar)</label>
-                    <div class="d-flex gap-1 mb-2">
-                        <button type="button" class="btn btn-xs btn-outline-success py-0" style="font-size: 0.65rem;" onclick="addEncaminhamento(1)">CRE</button>
-                        <button type="button" class="btn btn-xs btn-outline-success py-0" style="font-size: 0.65rem;" onclick="addEncaminhamento(2)">Folha</button>
-                        <button type="button" class="btn btn-xs btn-outline-success py-0" style="font-size: 0.65rem;" onclick="addEncaminhamento(3)">Modulação</button>
-                        <button type="button" class="btn btn-xs btn-outline-success py-0" style="font-size: 0.65rem;" onclick="addEncaminhamento(4)">Arquivo</button>
+                    <label class="small fw-bold text-primary">Encaminhamento para CRE</label>
+                    <div class="mb-2">
+                        <button type="button" class="btn btn-sm btn-outline-success w-100" onclick="addEncaminhamento(1)">
+                            <i class="bi bi-plus-circle me-1"></i> Adicionar Texto Padrão (CRE)
+                        </button>
                     </div>
-                    <textarea id="input_LISTA_ENCAMINHAR" class="form-control form-control-sm var-input" data-var="LISTA_ENCAMINHAR" rows="4" oninput="atualizarTextoDocumento()"></textarea>`;
+                    <textarea id="input_LISTA_ENCAMINHAR" class="form-control form-control-sm var-input" data-var="LISTA_ENCAMINHAR" rows="4" oninput="atualizarTextoDocumento()" placeholder="O texto aparecerá aqui..."></textarea>`;
             } else {
                 const label = campo === 'CRE_SERVIDOR' ? 'CRE_SERVIDOR / Unidade Superior' : campo.replace('_', ' ');
                 const corLabel = campo === 'CRE_SERVIDOR' ? 'text-success' : '';
@@ -167,29 +166,16 @@
     function addEncaminhamento(opcao) {
         const txt = document.getElementById('input_LISTA_ENCAMINHAR');
         
-        // 1. Captura os valores dos inputs no momento do clique
-        // Buscamos o valor do input 'CRE_SERVIDOR' e 'PERIODO'
-        let valorCre = document.querySelector('[data-var="CRE_SERVIDOR"]')?.value;
-        if (valorCre === '-') valorCre = ""; 
-        
-        const valorPeriodo = document.querySelector('[data-var="PERIODO"]')?.value || "";
-
-        // Fallbacks amigáveis caso os campos estejam vazios
-        const creFinal = valorCre || "[INFORME A CRE]";
-        const periodoFinal = valorPeriodo || "[INFORME O PERÍODO]";
-
-        // 2. Define os textos já com os valores substituídos
+        // Inserimos as TAGS literais. 
+        // O motor de renderização (atualizarTextoDocumento) substituirá pelos valores reais em tempo real.
         const textos = {
-            1: `<b>${creFinal}</b> para apresentação de cópias do contrato de trabalho, diários de classe e registros de frequência referentes aos anos de ${periodoFinal}, devidamente assinados pela servidora e atestados pela chefia imediata, bem como demais informações relativas à carga horária exercida, com especificação dos horários de entrada e saída;`,
-            2: `<b>Gerência de Folha de Pagamento e Registros Funcionais</b>, para juntada dos contracheques da parte autora referentes ao ano de ${periodoFinal};`,
-            3: `<b>Gerência de Modulação de Servidores</b>, para juntar a modulação e lotação do servidor em questão, retirada do Sistema de Gestão Escolar - SIGE e Sistema de Modulação de Servidores - MDL, referente ao período de ${periodoFinal};`,
-            4: `<b>Divisão de Protocolo e Arquivo</b>, com vistas à realização de diligências junto ao Arquivo Setorial desta Pasta, objetivando a localização dos registros de frequência da servidora, referentes ao período de 2016.`
+            1: `{CRE} para apresentação de cópias do contrato de trabalho, diários de classe e registros de frequência referentes aos anos de {PERIODO}, devidamente assinados pela servidora e atestados pela chefia imediata, bem como demais informações relativas à carga horária exercida, com especificação dos horários de entrada e saída;`,
         };
 
-        // 3. Insere no textarea
-        txt.value += (txt.value ? '\n' : '') + textos[opcao];
+        // Adiciona o texto ao que já existe (ou limpa e coloca o novo, conforme sua preferência)
+        txt.value = textos[opcao]; 
         
-        // 4. Atualiza o preview do documento
+        // Dispara a atualização do preview
         atualizarTextoDocumento();
     }
 
@@ -337,6 +323,7 @@
         const containerMainframe = document.getElementById('container_mainframe_vinculo');
         const nomeDisplay = document.getElementById('display_nome_mainframe');
 
+        // Só limpa se o PGE não tiver preenchido nada
         if (!DADOS_PGE?.nome_servidor && nomeDisplay) nomeDisplay.innerText = '';
         
         areaDados.classList.remove('d-none');
@@ -351,39 +338,52 @@
             });
             const dataVinculos = await resVinculos.json();
 
-            if (dataVinculos.status === 'success' && dataVinculos.vinculos?.length > 0) {
-                selectVinculo.disabled = false;
-                selectVinculo.innerHTML = dataVinculos.vinculos.map(v => `<option value="${v.id}" data-info='${JSON.stringify(v)}'>${v.data_inicio || '-'} - ${v.cargo?.descricao || v.cargo || 'Cargo'}</option>`).join('');
-                selectVinculo.onchange = async function() {
-                    const info = JSON.parse(this.options[this.selectedIndex].getAttribute('data-info'));
-                    const vId = info.id || info.vinculo;
-                    try {
-                        const resDet = await fetch("{{ url_for('sistema_de_documentos_sei.get_dados_vinculo_interessado') }}", {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ vinculo_id: vId, cpf: cpfComMascara })
-                        });
-                        const dataDet = await resDet.json();
-                        const det = dataDet.vinculo || dataDet;
-                        document.getElementById('display_cre').innerText = det.nome_cre || det.unidade_superior || '-';
-                        document.getElementById('display_lotacao').innerText = det.lotacao || '-';
-                        document.getElementById('display_tempo').innerText = det.tempo_servico || '-';
-                        document.getElementById('display_idade').innerText = det.idade || '-';
-                    } catch (e) {
-                        document.getElementById('display_cre').innerText = info.unidade_superior || 'N/A';
-                        document.getElementById('display_lotacao').innerText = info.lotacao || 'N/A';
+            if (dataVinculos.status === 'success') {
+                // --- CORREÇÃO AQUI: Chave correta vinda do Python ---
+                const nomeLocal = dataVinculos.nome_servidor_local;
+                if (nomeLocal && nomeLocal !== "NOME NÃO ENCONTRADO" && nomeDisplay) {
+                    // Só atualiza se o display estiver vazio ou for o placeholder de erro
+                    if (!nomeDisplay.innerText || nomeDisplay.innerText === "") {
+                        nomeDisplay.innerText = nomeLocal;
                     }
-                    fetchHistoricoMainframe(vId, cpfComMascara);
+                }
 
-                    await fetchHistoricoMainframe(vId, cpfComMascara);
+                if (dataVinculos.vinculos?.length > 0) {
+                    selectVinculo.disabled = false;
+                    selectVinculo.innerHTML = dataVinculos.vinculos.map(v => `<option value="${v.id}" data-info='${JSON.stringify(v)}'>${v.data_inicio || '-'} - ${v.cargo?.descricao || v.cargo || 'Cargo'} [${v.vinculo || '-'}]</option>`).join('');
                     
-                    // ADICIONE ISSO AQUI:
-                    // Re-renderiza os inputs para atualizar o campo CARGO_SERVIDOR com o novo vínculo
-                    renderizarInputsVariaveis();
-                    atualizarTextoDocumento();
+                    selectVinculo.onchange = async function() {
+                        const info = JSON.parse(this.options[this.selectedIndex].getAttribute('data-info'));
+                        const vId = info.id || info.vinculo;
+                        
+                        // Se o vínculo tem o nome do servidor, garantimos que ele apareça
+                        if (info.servidor?.nome && nomeDisplay && (!nomeDisplay.innerText || nomeDisplay.innerText === "")) {
+                            nomeDisplay.innerText = info.servidor.nome;
+                        }
 
-                };
-                selectVinculo.dispatchEvent(new Event('change'));
+                        try {
+                            const resDet = await fetch("{{ url_for('sistema_de_documentos_sei.get_dados_vinculo_interessado') }}", {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ vinculo_id: vId, cpf: cpfComMascara })
+                            });
+                            const dataDet = await resDet.json();
+                            const det = dataDet.vinculo || dataDet;
+                            document.getElementById('display_cre').innerText = det.nome_cre || det.unidade_superior || '-';
+                            document.getElementById('display_lotacao').innerText = det.lotacao || '-';
+                            document.getElementById('display_tempo').innerText = det.tempo_servico || '-';
+                            document.getElementById('display_idade').innerText = det.idade || '-';
+                        } catch (e) {
+                            document.getElementById('display_cre').innerText = info.unidade_superior || 'N/A';
+                            document.getElementById('display_lotacao').innerText = info.lotacao || 'N/A';
+                        }
+                        
+                        fetchHistoricoMainframe(vId, cpfComMascara);
+                        renderizarInputsVariaveis();
+                        atualizarTextoDocumento();
+                    };
+                    selectVinculo.dispatchEvent(new Event('change'));
+                } else { throw new Error(); }
             } else { throw new Error(); }
         } catch (err) {
             selectVinculo.innerHTML = '<option value="">Servidor Externo (Histórico Geral)</option>';
@@ -394,7 +394,8 @@
 
     function fetchHistoricoMainframe(vinculoId, cpf) {
         const container = document.getElementById('container_mainframe_vinculo');
-        const nomeDisplay = document.getElementById('display_nome_mainframe');
+        // Removida a variável nomeDisplay daqui para não haver conflito de sobrescrita
+        
         fetch("{{ url_for('sistema_de_documentos_sei.portal_get_dados_mainframe') }}", {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -403,8 +404,11 @@
         .then(res => res.json())
         .then(data => {
             const historico = data.dados || [];
-            if (historico.length > 0 && nomeDisplay) nomeDisplay.innerText = historico[0].nome || '';
+            // Apenas renderiza a tabela. O nome já foi tratado no fluxo de Vínculos/PGE.
             renderizarTabelaMainframe(historico);
+        })
+        .catch(err => {
+            container.innerHTML = '<p class="text-muted small italic">Erro ao carregar histórico.</p>';
         });
     }
 
@@ -413,10 +417,10 @@
         if (!container) return;
         if (lista.length === 0) { container.innerHTML = '<p class="text-muted small italic">Sem registros.</p>'; return; }
         let html = `<div class="table-responsive"><table class="table table-sm table-bordered small mb-0">
-            <thead class="table-light"><tr><th>Início</th><th>Fim</th><th>Unidade</th><th>Função</th><th>CH</th></tr></thead>
+            <thead class="table-light"><tr><th>Matrícula</th><th>Início</th><th>Fim</th><th>Unidade</th><th>Função</th><th>CH Semanal</th><th>CH Mensal</th></tr></thead>
             <tbody>`;
         lista.forEach(item => {
-            html += `<tr><td>${item.data_inicio || '-'}</td><td>${item.data_fim || '-'}</td><td>${item.unidade || '-'}</td><td>${item.nome_funcao || '-'}</td><td>${item.carga_horaria_semanal || '-'}</td></tr>`;
+            html += `<tr><td>${item.matricula || '-'}</td><td>${item.data_inicio || '-'}</td><td>${item.data_fim || '-'}</td><td>${item.unidade || '-'}</td><td>${item.nome_funcao || '-'}</td><td>${item.carga_horaria_semanal || '-'}</td><td>${item.carga_horaria_mensal || '-'}</td></tr>`;
         });
         html += `</tbody></table></div>`;
         container.innerHTML = html;

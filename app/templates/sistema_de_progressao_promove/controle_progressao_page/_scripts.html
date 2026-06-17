@@ -37,10 +37,11 @@
                 documentos.push(child.title);
             }
             dados_requisicao = {
-                nro_processo: tr.children[0].textContent,
-                vinculo_servidor: tr.children[1].textContent,
-                cpf_servidor: tr.children[2].textContent,
-                nome_servidor: tr.children[3].textContent,
+                id_solicitacao: tr.children[0].textContent,
+                nro_processo: tr.children[1].textContent,
+                vinculo_servidor: tr.children[2].textContent,
+                cpf_servidor: tr.children[3].textContent,
+                nome_servidor: tr.children[4].textContent,
                 documentos: documentos
             }
 

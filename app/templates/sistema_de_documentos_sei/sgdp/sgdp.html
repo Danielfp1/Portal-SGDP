@@ -90,18 +90,18 @@
             </span>
         </div>
 
-        {# BOTÕES DE AÇÃO (Mantidos) #}
-        {% if exibir_btn_atualizar_html %}
-        <button id="btnAtualizarSEI" type="button" 
-                class="btn btn-warning text-dark fw-bold ms-2" hidden
-                data-bs-toggle="modal"
-                data-bs-target="#modalEscolherUnidadeAtualizacao"
-                onclick="carregarUnidadesAtualizacao()"
+        <button id="btnAtualizarSEI" 
+                type="submit" 
+                formaction="{{ url_for('sistema_de_documentos_sei.executar_atualizacao_sei') }}" 
+                formmethod="POST" 
+                class="btn btn-warning text-dark fw-bold" 
                 title="Atualizar Processos SEI">
-            <b class="bi bi-arrow-repeat"> Atualizar Processos</b>
+            <span id="spinnerBtn" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+            <b id="textoBtn" class="bi bi-arrow-repeat"> Atualizar Processos</b>
         </button>
-        {% endif %}
 
+        {# BOTÕES DE AÇÃO (Mantidos) #}
+        
     </form>
 
     {# Tabela de processos #}

@@ -122,4 +122,34 @@
             mainForm.submit();
         });
     });
+
+document.getElementById('btnAtualizarSEI')?.addEventListener('click', function(e) {
+    const btn = this;
+    const spinner = document.getElementById('spinnerBtn');
+    const texto = document.getElementById('textoBtn');
+
+    // 1. Mostra o spinner e remove o ícone original
+    spinner.classList.remove('d-none');
+    texto.classList.remove('bi-arrow-repeat');
+    
+    // 2. Desativa o botão para evitar cliques repetidos
+    // Usamos um pequeno timeout para garantir que o formulário seja enviado antes do 'disabled' travar o submit
+    setTimeout(() => {
+        btn.disabled = true;
+    }, 10);
+
+    // 3. Opcional: Alerta visual de longa espera (já que envolve Selenium)
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            title: 'Atualizando Processos...',
+            text: 'O sistema está sincronizando com o SEI. Isso pode levar alguns minutos.',
+            allowOutsideClick: false,
+            showConfirmButton: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+    }
+});
+
 </script>

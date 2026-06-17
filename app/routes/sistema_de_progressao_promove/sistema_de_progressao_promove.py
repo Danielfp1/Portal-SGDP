@@ -183,6 +183,7 @@ def editar_aperfeicoamentos():
         if request.method == "POST":
 
             id_progressao = request.form.get("progressao_id")
+            ids_aceleradores = request.form.getlist("id[]")
             tipos = request.form.getlist("tipo[]")
             modalidades = request.form.getlist("modalidade[]")
             carga_horarias = request.form.getlist("carga_horaria[]")
@@ -192,7 +193,7 @@ def editar_aperfeicoamentos():
             anexos = request.files.getlist("anexo[]")
             nome = request.form.get("editNome")
             
-            response = editar_aperfeicoamentos_service(id_progressao, tipos, modalidades, carga_horarias, instituicoes, acoes_educacionais, datas_conclusao, anexos, nome)
+            response = editar_aperfeicoamentos_service(id_progressao, tipos, modalidades, carga_horarias, instituicoes, acoes_educacionais, datas_conclusao, anexos, nome, ids_aceleradores)
 
             flash(response["message"], response['status'])
 
@@ -235,6 +236,7 @@ def editar_titulos():
         if request.method == "POST":
 
             id_progressao = request.form.get("progressao_id_titulos")
+            ids_aceleradores = request.form.getlist("id[]")
             tipos = request.form.getlist("tipo[]")
             nomes_titulos = request.form.getlist("nome_titulo[]")
             instituicoes = request.form.getlist("instituicao[]")
@@ -246,7 +248,7 @@ def editar_titulos():
             anexos = request.files.getlist("anexo[]")
             nome = request.form.get("editNomeTitulos")
             
-            response = editar_titulos_service(id_progressao, tipos, nomes_titulos, carga_horarias, instituicoes, areas_conhecimento, relacao_atribuicoes, usados, datas_conclusao, anexos, nome)
+            response = editar_titulos_service(id_progressao, tipos, nomes_titulos, carga_horarias, instituicoes, areas_conhecimento, relacao_atribuicoes, usados, datas_conclusao, anexos, nome, ids_aceleradores)
 
             flash(response["message"], response['status'])
 

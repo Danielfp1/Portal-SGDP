@@ -18,13 +18,70 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
 from selenium.common.exceptions import StaleElementReferenceException, ElementClickInterceptedException, UnexpectedAlertPresentException
+import socketio
 
 # Imports locais
 from app.utils.selenium_utils import clear, select_option, wait_for_staleness_or_timeout, send_keys, click, click_on_invisible_element, switch_to_frame, find, iniciar_chrome
-from app.utils.expresso_utils import realizar_login as realizar_login_expresso
-from app.utils.mdl_utils import realizar_login as realizar_login_mdl
+#from app.utils.expresso_utils import realizar_login as realizar_login_expresso
+#from app.utils.mdl_utils import realizar_login as realizar_login_mdl
 from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.file_utils import limpar_diretorio, juntar_pdfs, contar_arquivos
+
+def realizar_login_expresso(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
+    """
+    Realiza o login no sistema Expresso.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        exception (bool): Se True, lança exceção em caso de erro.
+        socket (bool): Se True, envia mensagens de erro para o frontend.
+
+    Returns:
+        bool: Indica se o login foi realizado com sucesso.
+    """
+
+    # Acessa a página de login
+    driver.get("https://aplicacoes.expresso.go.gov.br/")
+
+    # Envia o usuário
+    WebDriverWait(driver, 10).until(EC.any_of(
+        EC.element_to_be_clickable((By.ID, "usernameUserInput"))))
+
+    clear(driver, (By.ID, "usernameUserInput"))
+    send_keys(driver, (By.ID, "usernameUserInput"), os.getenv("usuario_Expresso"))
+
+    # Envia a senha
+    WebDriverWait(driver, 10).until(EC.any_of(
+        EC.element_to_be_clickable((By.ID, "password"))))
+
+    clear(driver, (By.ID, "password"))
+    send_keys(driver, (By.ID, "password"), os.getenv("senha_Expresso"))
+
+    # Clica no botão de login
+    click(driver, (By.XPATH, '//*[text()="Entrar"]'))
+
+    # Verifica se o login foi realizado com sucesso
+    WebDriverWait(driver, 10).until(EC.any_of(
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
+
+    # Verifica se o login foi realizado com sucesso
+    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
+
+        # Retorna True se o login foi realizado com sucesso
+        return True
+    
+    # Envia mensagem de erro para o frontend de acordo com a flag socket
+    if socket:
+        socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
+
+    # Se o login falhou, lança exceção
+    if exception:
+        driver.quit()
+        raise Exception("Erro ao realizar login no sistema Expresso.")
+    
+    # Retorna False se o login falhou
+    return False
 
 def consultar_vinculos_rhnet(cpf: str, driver) -> list:
     """
@@ -123,6 +180,59 @@ def consultar_vinculos_rhnet(cpf: str, driver) -> list:
 
     # Retorna a lista de vínculos
     return {"status": "success", "message": "Vínculos buscados com sucesso", "vinculos": vinculos}
+
+def realizar_login_mdl(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
+    """
+    Realiza o login no sistema MDL (Modulação) usando as credenciais fornecidas.
+
+    Args:
+        driver (webdriver): Instância do WebDriver.
+        socket (bool): Se True, envia mensagens de erro para o frontend.
+
+    Returns:
+        bool: True se o login foi realizado com sucesso, False caso contrário.
+
+    Raises:
+        Exception: Se ocorrer um erro ao realizar o login.
+    """
+    
+    # Acessa a página de login
+    driver.get("https://modulacao.educacao.go.gov.br")
+
+    # Envia o usuário
+    WebDriverWait(driver, 10).until(EC.any_of(
+        EC.element_to_be_clickable((By.ID, "txtLogin"))))
+
+    clear(driver, (By.ID, "txtLogin"))
+    send_keys(driver, (By.ID, "txtLogin"), os.getenv("usuario_Modulacao"))
+
+    # Envia a senha
+    WebDriverWait(driver, 10).until(EC.any_of(
+        EC.element_to_be_clickable((By.ID, "txtSenha"))))
+
+    clear(driver, (By.ID, "txtSenha"))
+    send_keys(driver, (By.ID, "txtSenha"), os.getenv("senha_Modulacao"))
+
+    # Clica no botão de login
+    driver.find_element(By.ID, 'btnLogon').click()
+
+    # Verifica se o login foi realizado com sucesso. A modulação não mostra indicador de usuário/senha inválidos
+    WebDriverWait(driver, 10).until(EC.any_of(
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))))
+    
+    # Verifica se o login foi realizado com sucesso
+    if len(driver.find_elements(By.XPATH, '//*[text()="Consultar Modulação Servidor"]')) > 0:
+
+        # Retorna True se o login foi realizado com sucesso
+        return True
+    
+    # Se o login falhou, lança exceção
+    if exception:
+        driver.quit()
+        raise Exception("Erro ao realizar login no sistema Expresso.")
+    
+    # Retorna False se o login falhou
+    return False
 
 def baixar_modulacoes(vinculos: list, periodo: str, download_folder: str, driver) -> tuple:
     """
