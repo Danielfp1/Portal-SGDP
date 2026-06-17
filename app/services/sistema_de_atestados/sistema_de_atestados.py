@@ -96,7 +96,7 @@ def cadastrar_encaminhamento(nivel_analise, unidade_lotacao_mdl, unidade_superio
         logging.error(f'Erro ao cadastrar encaminhamento: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao cadastrar encaminhamento.'}
     
-def editar_encaminhamento(encaminhamento_id, nivel_analise, unidade_lotacao_mdl, vinculo_chefia_id, unidade_superior_mdl):
+def editar_encaminhamento(encaminhamento_id, nivel_analise, unidade_lotacao_mdl, vinculo_chefia_id, vinculo_chefia_id_antigo, unidade_superior_mdl):
     """
     Edita um encaminhamento.
     """
@@ -104,7 +104,7 @@ def editar_encaminhamento(encaminhamento_id, nivel_analise, unidade_lotacao_mdl,
     try:
         response = requests_session.post(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_encaminhamento',
-            json={'encaminhamento_id': encaminhamento_id, 'nivel_analise': nivel_analise, 'unidade_lotacao_mdl': unidade_lotacao_mdl, 'vinculo_chefia_id': vinculo_chefia_id, 'unidade_superior_mdl': unidade_superior_mdl},
+            json={'encaminhamento_id': encaminhamento_id, 'nivel_analise': nivel_analise, 'unidade_lotacao_mdl': unidade_lotacao_mdl, 'vinculo_chefia_id': vinculo_chefia_id, 'vinculo_chefia_id_antigo': vinculo_chefia_id_antigo, 'unidade_superior_mdl': unidade_superior_mdl},
             headers={'Content-Type': 'application/json'}
         )
 

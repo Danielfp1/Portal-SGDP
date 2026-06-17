@@ -137,10 +137,10 @@ def criar_encaminhamento_page():
             )
         
         if request.method == 'POST':
-            nivel_analise = request.form.get('nivel_analise')
-            unidade_lotacao_mdl = request.form.get('unidade_lotacao_mdl')
-            unidade_superior_mdl = request.form.get('unidade_superior_mdl')
-            vinculo_chefia_id = request.form.get('vinculo_chefia_id')
+            nivel_analise = request.form.get('nivel_analise', default=None)
+            unidade_lotacao_mdl = request.form.get('unidade_lotacao_mdl', default=None)
+            unidade_superior_mdl = request.form.get('unidade_superior_mdl', default=None)
+            vinculo_chefia_id = request.form.get('vinculo_chefia_id', default=None)
 
             status_cadastro = cadastrar_encaminhamento(nivel_analise, unidade_lotacao_mdl, unidade_superior_mdl, vinculo_chefia_id)
 
@@ -221,9 +221,10 @@ def editar_encaminhamento_page():
             nivel_analise = request.form.get('nivel_analise')
             unidade_lotacao_mdl = request.form.get('unidade_lotacao_mdl')
             vinculo_chefia_id = request.form.get('vinculo_chefia_id')
+            vinculo_chefia_id_antigo = request.form.get('vinculo_chefia_id_antigo')
             unidade_superior_mdl = request.form.get('unidade_superior_mdl')
 
-            status_editar = editar_encaminhamento(encaminhamento_id, nivel_analise, unidade_lotacao_mdl, vinculo_chefia_id, unidade_superior_mdl)
+            status_editar = editar_encaminhamento(encaminhamento_id, nivel_analise, unidade_lotacao_mdl, vinculo_chefia_id, vinculo_chefia_id_antigo, unidade_superior_mdl)
             
             if status_editar['status'] == 'error':
                 logging.error(f'{status_editar['message']} - {status_editar['traceback']}')
