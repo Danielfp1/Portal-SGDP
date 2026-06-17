@@ -350,7 +350,7 @@
 
                 if (dataVinculos.vinculos?.length > 0) {
                     selectVinculo.disabled = false;
-                    selectVinculo.innerHTML = dataVinculos.vinculos.map(v => `<option value="${v.id}" data-info='${JSON.stringify(v)}'>${v.data_inicio || '-'} - ${v.cargo?.descricao || v.cargo || 'Cargo'}</option>`).join('');
+                    selectVinculo.innerHTML = dataVinculos.vinculos.map(v => `<option value="${v.id}" data-info='${JSON.stringify(v)}'>${v.data_inicio || '-'} - ${v.cargo?.descricao || v.cargo || 'Cargo'} [${v.vinculo || '-'}]</option>`).join('');
                     
                     selectVinculo.onchange = async function() {
                         const info = JSON.parse(this.options[this.selectedIndex].getAttribute('data-info'));
