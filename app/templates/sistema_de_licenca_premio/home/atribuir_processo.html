@@ -103,7 +103,7 @@
     }
 
     #lp-processo-tabela col.lp-col-atribuir {
-        width: 12rem;
+        width: 18rem;
     }
 
     #lp-processo-tabela col.lp-col-processo {
@@ -150,6 +150,67 @@
     #lp-processo-tabela .lp-cell-atribuir .form-select {
         min-width: 6.5rem;
         max-width: 8rem;
+    }
+
+    #lp-processo-tabela tbody tr {
+        height: 58px;
+    }
+
+    #lp-processo-tabela .lp-cell-atribuir {
+        vertical-align: middle;
+    }
+
+    #lp-processo-tabela .lp-cell-atribuir .lp-atribuir-wrap {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 0.25rem;
+        flex-wrap: nowrap;
+        overflow: hidden;
+    }
+
+    /* Nome atribuído: trunca com reticências, nunca quebra linha */
+    #lp-processo-tabela .lp-atribuicao-lida {
+        flex: 1 1 0;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .lp-cell-interessados {
+        max-width: 0;
+    }
+
+    /* Container que limita o conteúdo de "Interessados" à altura da linha */
+    .lp-interessados-container {
+        max-height: calc(58px - 1rem);
+        overflow: hidden;
+    }
+
+    .lp-interessados-container.expandido {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .lp-interessados-texto {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        word-break: break-word;
+        hyphens: auto;
+    }
+
+    .lp-interessados-expandir {
+        appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        color: var(--bs-primary);
+        cursor: pointer;
+        font-size: 0.8em;
+        text-decoration: underline;
     }
 
     /* Skeleton */
@@ -267,13 +328,13 @@
     }
 
     .lp-toast-copiado-wrap .toast {
-    pointer-events: auto;
-    font-size: 0.8rem;
-    width: auto;        
-    min-width: 5rem;    
-    max-width: 12rem;   
-    overflow: hidden;
-}
+        pointer-events: auto;
+        font-size: 0.8rem;
+        width: auto;
+        min-width: 5rem;
+        max-width: 12rem;
+        overflow: hidden;
+    }
 
     .lp-toast-copiado-progress {
         position: absolute;
@@ -291,8 +352,13 @@
     }
 
     @keyframes lp-toast-countdown {
-        from { transform: scaleX(1); }
-        to   { transform: scaleX(0); }
+        from {
+            transform: scaleX(1);
+        }
+
+        to {
+            transform: scaleX(0);
+        }
     }
 
 </style>
@@ -355,7 +421,7 @@
                                 <th class="text-center" scope="col">CPF</th>
                                 <th class="text-center" scope="col">Marcadores</th>
                                 <th class="text-center" scope="col">Observação</th>
-                                <th class="text-center" scope="col">Atribuir</th>
+                                <th class="text-center" scope="col">Atribuição</th>
                             </tr>
                         </thead>
 
