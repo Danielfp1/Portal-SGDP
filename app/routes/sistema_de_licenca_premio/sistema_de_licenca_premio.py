@@ -5,7 +5,7 @@
 # Imports de terceiros
 from io import BytesIO
 
-from flask import Blueprint, jsonify, render_template, request, send_file, url_for
+from flask import Blueprint, jsonify, render_template, request, send_file, session, url_for
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -38,7 +38,11 @@ def home_page():
     Returns:
         render_template: Template HTML da página inicial do sistema de licenca_premio.
     """
-    return render_template("sistema_de_licenca_premio/home/home.html")
+    nivel_acesso_id = session.get("nivel_acesso_atual", {}).get("id", 0)
+    return render_template(
+        "sistema_de_licenca_premio/home/home.html",
+        nivel_acesso_id=nivel_acesso_id,
+    )
 
 
 @sistema_de_licenca_premio_blueprint.route("/ficha_de_analise", methods=["GET"])
@@ -65,7 +69,7 @@ def calculo():
 
 @sistema_de_licenca_premio_blueprint.route("/atribuir_processo", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário 3")
 def atribuir_processo():
     """Listagem de processos SEI para criação de despacho."""
     return render_template(
@@ -76,7 +80,7 @@ def atribuir_processo():
 
 @sistema_de_licenca_premio_blueprint.route("/atribuir_processo/listar", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário 3")
 def atribuir_processo_listar():
     """Proxy que encaminha a listagem de processos SEI para a API SGDP."""
     payload = request.get_json(silent=True) or {}
