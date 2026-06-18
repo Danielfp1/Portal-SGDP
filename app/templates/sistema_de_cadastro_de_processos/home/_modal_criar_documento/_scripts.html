@@ -6433,6 +6433,12 @@
                             usouRegraIII = true; // Rastreia uso da regra III
                         }
 
+                        if ([130].some(v => Math.abs(chOriginal - v) < 0.1)) {
+                            chParaCalculo = (Math.abs(chOriginal - 108) < 0.1) ? 100 : 150;
+                            tipoAjuste = "iii";
+                            usouRegraIII = true
+                        }
+
                         if ([105, 157.5, 210].some(v => Math.abs(chOriginal - v) < 0.1)) {
                             chParaCalculo = chOriginal * (200 / 210);
                             tipoAjuste = "i";

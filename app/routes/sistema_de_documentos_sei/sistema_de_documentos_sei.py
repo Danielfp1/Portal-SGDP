@@ -12,6 +12,8 @@ from app.services.sistema_de_documentos_sei.sgdp.processos_sei_sgdp import lista
 from app.services.sistema_de_documentos_sei.sgdp.criar_documento import inserir_documento_service_sgdp
 from app.services.sistema_de_documentos_sei.sgdp.buscar_ficha_financeira_sgdp import buscar_ficha_rhnet_sgdp
 from app.services.sistema_de_documentos_sei.sgdp.buscar_modulacao_sgdp import buscar_modulacao_sgdp
+from app.utils.log_utils import registrar_log
+from app.services.sistema_de_documentos_sei.atualizar_processos_unidade import executar_atualizacao_sei_por_unidade_service
 
 sistema_de_documentos_sei_blueprint = Blueprint('sistema_de_documentos_sei', __name__)
 
@@ -79,8 +81,6 @@ def sgdp_page():
         exibir_botao_corset = servidor_id in ids_permitidos_corset
         ids_permitidos_editar_html = [36006, 13197, 42446, 39733, 22890, 36865]
         exibir_btn_edit_html = servidor_id in ids_permitidos_editar_html
-        ids_permitidos_processos = [36006, 42446, 39733, 22890, 24650, 36865]
-        exibir_btn_atualizar_html = servidor_id in ids_permitidos_processos
         
         # 2. Call Service with Filters
         resultado = listar_processos_por_unidade_e_atribuicao_sgdp(
@@ -122,7 +122,6 @@ def sgdp_page():
         assuntos=[],
         exibir_botao_corset=exibir_botao_corset,
         exibir_btn_edit_html=exibir_btn_edit_html,
-        exibir_btn_atualizar_html=exibir_btn_atualizar_html,
 
         # Passa explicitamente para o template
         filtros_disponiveis=filtros_disponiveis,
@@ -277,3 +276,28 @@ def home_page_criar_documento_sgdp():
     except Exception as e:
         logging.error(f"Erro na rota criar_documento_sgdp: {str(e)}")
         return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_documentos_sei_blueprint.route("/executar_atualizacao_sei", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Documentos SEI", descricao_nivel_minimo="Usuário")
+def executar_atualizacao_sei():
+    """
+    Rota chamada quando o usuário clica em "Confirmar" no modal.
+    """
+    unidade_selecionada = "SEDUC/SGDP-15916"
+    # Chama o serviço de scraping REAL (importado do arquivo atualizar_processos_unidade.py)
+    # Este serviço roda o Selenium e salva no banco
+    try:
+        resultado = executar_atualizacao_sei_por_unidade_service(unidade_selecionada)
+        
+        if resultado['status'] == 'success':
+            flash(f"Sucesso! {resultado['message']}", "success")
+            registrar_log("info", f"Atualizou processos da unidade {unidade_selecionada}")
+        else:
+            flash(f"Erro ao atualizar: {resultado['message']}", "danger")
+            
+    except Exception as e:
+        logging.error(f"Erro crítico na rota de atualização: {e}")
+        flash(f"Erro interno: {str(e)}", "danger")
+        
+    return redirect(url_for('sistema_de_documentos_sei.sgdp_page'))
