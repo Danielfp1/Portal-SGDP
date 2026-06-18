@@ -195,6 +195,7 @@
 
     .lp-interessados-texto {
         display: -webkit-box;
+        line-clamp: 2;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
@@ -636,7 +637,8 @@
             total: 0,
             carregouAlgumaVez: false,
             rowsAll: [],
-            usuariosAtribuicao: []
+            usuariosAtribuicao: [],
+            niveisElegiveisAtribuicao: []
         };
 
         var AVISO_SEM_ACESSO = 'Usuário não possui acesso';
@@ -891,6 +893,24 @@
             tdAtrib.appendChild(wrap);
         }
 
+        function idSeiAtribuicao(u) {
+            if (!u || u.id_sei == null) {
+                return '';
+            }
+            return String(u.id_sei).trim();
+        }
+
+        function nivelPermitidoParaAtribuicao(u) {
+            if (!u || u.nivel_acesso_id == null) {
+                return true;
+            }
+            var niveis = state.niveisElegiveisAtribuicao || [];
+            if (!niveis.length) {
+                return u.elegivel_para_atribuicao !== false;
+            }
+            return niveis.indexOf(u.nivel_acesso_id) >= 0;
+        }
+
         function preencherSelectAtribuicao(selectEl) {
 
             selectEl.replaceChildren();
@@ -898,7 +918,7 @@
             selectEl.appendChild(new Option('Selecione', ''));
 
             var comAcesso = [];
-            var semAcesso = [];
+            var atribuicoesExistentes = [];
 
             (state.usuariosAtribuicao || []).forEach(function(u) {
 
@@ -906,36 +926,41 @@
                     return;
                 }
 
-                if (u.acesso_ao_sistema !== false) {
-                    comAcesso.push(u);
-                } else {
-                    semAcesso.push(u);
-                }
-            });
-
-            function adicionarGrupo(lista, labelGrupo) {
-
-                if (!lista.length) {
+                if (u.atribuicao_existente === true && u.acesso_ao_sistema === false) {
+                    atribuicoesExistentes.push(u);
                     return;
                 }
 
+                if (u.elegivel_para_atribuicao === false) {
+                    return;
+                }
+
+                if (!nivelPermitidoParaAtribuicao(u)) {
+                    return;
+                }
+
+                comAcesso.push(u);
+            });
+
+            function adicionarGrupo(lista, labelGrupo) {
+                if (!lista.length) {
+                    return;
+                }
                 var grupo = document.createElement('optgroup');
                 grupo.label = labelGrupo;
-
                 lista.forEach(function(u) {
-                    var idSei = u.id_sei != null ? String(u.id_sei).trim() : '';
+                    var idSei = idSeiAtribuicao(u);
                     var opt = new Option(String(u.nome).trim(), idSei);
                     if (!idSei) {
                         opt.disabled = true;
                     }
                     grupo.appendChild(opt);
                 });
-
                 selectEl.appendChild(grupo);
             }
 
             adicionarGrupo(comAcesso, 'Com acesso ao sistema');
-            adicionarGrupo(semAcesso, 'Sem acesso ao sistema');
+            adicionarGrupo(atribuicoesExistentes, 'Atribuições existentes');
         }
 
         function resolverAtribuicao(valor, mapa) {
@@ -1162,6 +1187,7 @@
 
             state.rowsAll = data.rows || [];
             state.usuariosAtribuicao = data.usuarios_atribuicao || [];
+            state.niveisElegiveisAtribuicao = data.niveis_elegiveis_atribuicao || [];
             state.total = state.rowsAll.length;
             state.carregouAlgumaVez = true;
 
