@@ -1,4 +1,5 @@
 import os
+import re
 import base64
 import logging
 from pathlib import Path
@@ -195,9 +196,13 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
                     caminho_doc_completo = os.path.join(caminho_tipo_documento, doc)
                     if os.path.isfile(caminho_doc_completo):
                         with open(caminho_doc_completo, "rb") as file:
+                            file_name = os.path.splitext(doc)[0]
+                            file_subtipo = re.search(r'-([^-]+)-\d+$', file_name).group(1)
+                            file_id_acelerador = re.search(r'-(\d+)\s*$', file_name).group(1)
                             file_binary = file.read()
                             encoded_binary = base64.b64encode(file_binary).decode('utf-8')
-                            documentos.append((tipo_documento, (doc, encoded_binary), os.path.splitext(doc)[0][-1])) # Salva o arquivo em uma lista
+
+                            documentos.append((tipo_documento, (doc, file_id_acelerador, file_subtipo, encoded_binary))) # Salva o arquivo em uma lista
 
         if not documentos:
             raise ValueError("Documentos para a requisição inválidos ou inexistentes.")
