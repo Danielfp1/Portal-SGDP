@@ -79,6 +79,7 @@
                                 name="tipo[]"
                                 style="min-width: 150px;"
                                 id="tipo_${index}"
+                                required
                             >
                                 ${optionsTipos}
                             </select>
@@ -92,6 +93,7 @@
                             name="nome_titulo[]"
                             id="nome_titulo${index}"
                             value="${titulo.nome_titulo || ""}"
+                            required
                             >
                         </td>
                         
@@ -102,6 +104,7 @@
                             name="instituicao[]"
                             id="instituicao_${index}"
                             value="${titulo.instituicao || ""}"
+                            required
                             >
                         </td>
                         
@@ -112,6 +115,7 @@
                             name="area_conhecimento[]"
                             id="area_conhecimento_${index}"
                             value="${titulo.area_conhecimento || ""}"
+                            required
                             >
                         </td>
                         
@@ -122,6 +126,7 @@
                             name="relacao_atribuicoes[]"
                             id="relacao_atribuicoes_${index}"
                             value="${titulo.relacao_atribuicoes || ""}"
+                            required
                             >
                         </td>
 
@@ -132,6 +137,7 @@
                             name="carga_horaria[]"
                             id="carga_horaria_${index}"
                             value="${titulo.carga_horaria || ""}"
+                            required
                             >
                         </td>
                         
@@ -142,6 +148,7 @@
                             name="data_conclusao[]"
                             id="data_conclusao_${index}"
                             value="${titulo.data_conclusao || ""}"
+                            required
                             >
                         </td>
                         
@@ -150,6 +157,7 @@
                                 class="form-select form-select-sm w-auto"
                                 name="usado[]"
                                 id="usado_${index}"
+                                required
                             >
                                 ${optionsUsado}
                             </select>

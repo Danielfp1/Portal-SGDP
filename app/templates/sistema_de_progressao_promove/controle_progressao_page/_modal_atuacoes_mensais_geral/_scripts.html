@@ -1,0 +1,524 @@
+<script>
+    async function abrirModalAtuacoesMensaisGerais(id_solicitacao){
+        // Faz a requisição para a API
+        const response = await fetch(`/sistema_de_progressao_promove/editar_atuacoes_mensais_geral?id_solicitacao=${id_solicitacao}&acelerador=Mensais+-+Geral`,{
+            method: "GET",
+            headers: {
+                "Content-Type": "application/json"
+            }
+        });
+
+        // Verifica se a requisição foi bem sucedida
+        if(!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        // Pega os dados da resposta
+        const data = await response.json();
+
+        if(data['status'] == "success"){
+            
+            // Preenche os campos
+            document.getElementById("editNomeMensaisGeral").value = data['dados']['nome']
+            document.getElementById("editCpfMensaisGeral").value = data['dados']['cpf']
+            document.getElementById("editVinculoMensaisGeral").value = data['dados']['vinculo']
+            document.getElementById("editCargoMensaisGeral").value = data['dados']['cargo']
+            document.getElementById("editLotacaoMensaisGeral").value = data['dados']['lotacao']
+            document.getElementById("progressao_id_mensais_geral").value = data['dados']['progressao_id']
+            
+            const tbodyCargosComissionados = document.querySelector("#tabelaAtuacoesMensaisGeraisCargosComissionados tbody")
+            const tbodyFuncoesComissionadasGratificadas = document.querySelector("#tabelaAtuacoesMensaisGeraisFuncoesComissionadasGratificadas tbody")
+            const tbodyFuncoesDesignadas = document.querySelector("#tabelaAtuacoesMensaisGeraisFuncoesDesignadas tbody")
+            const tbodyConselhosComites = document.querySelector("#tabelaAtuacoesMensaisGeraisConselhosComites tbody")
+            const tbodyPrioritarias = document.querySelector("#tabelaAtuacoesMensaisGeraisPrioritarias tbody")
+
+            tbodyCargosComissionados.innerHTML=""
+            tbodyFuncoesComissionadasGratificadas.innerHTML=""
+            tbodyFuncoesDesignadas.innerHTML=""
+            tbodyConselhosComites.innerHTML=""
+            tbodyPrioritarias.innerHTML=""
+
+            if (data["dados"]["aceleradores"]["cargo_em_comissao"].length === 0 ){
+                tbodyCargosComissionados.innerHTML = `<td colspan="5"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+            } else {
+
+                tbodyCargosComissionados.innerHTML = data["dados"]["aceleradores"]['cargo_em_comissao'].map((atuacao, index) => {
+                    
+                    return`
+                        <tr>
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="simbolo_cargo_comissao[]"
+                                id="simbolo_cargo_comissao_atuacao_mensal_geral_${index}"
+                                value="${atuacao.simbolo || ""}"
+                                required
+                                readonly
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="portaria_cargo_comissao[]"
+                                id="portaria_cargo_comissao_atuacao_mensal_geral_${index}"
+                                value="${atuacao.portaria || ""}"
+                                required
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="date"
+                                class="form-control form-control-sm w-5"
+                                name="data_inicio_cargo_comissao[]"
+                                id="data_inicio_cargo_comissao_atuacao_mensal_geral_${index}"
+                                value="${atuacao.dt_inicio || ""}"
+                                required
+                                readonly
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="date"
+                                class="form-control form-control-sm w-5"
+                                name="data_fim_cargo_comissao[]"
+                                id="data_fim_cargo_comissao_atuacao_mensal_geral_${index}"
+                                value="${atuacao.dt_fim || ""}"
+                                readonly
+                                >
+                            </td>
+    
+                            <td>
+                                <div class="input-group input-group-sm flex-nowrap">
+                                    ${
+                                        atuacao.anexo
+                                            ? `
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-outline-primary btn-sm"
+                                                    onclick="abrirPreviewDocumento('ATUACOES_MENSAIS_GERAL', '${data['dados']['nome']}', '${atuacao.anexo}')"
+                                                >
+                                                    Ver
+                                                </button>
+                                            `
+                                            : ""
+                                    }
+                                    <input
+                                        type="file"
+                                        class="form-control form-control-sm"
+                                        style="min-width: 250px;"
+                                        name="anexo_cargo_comissao[]"
+                                        accept=".pdf"
+                                    >
+                                </div>
+                            </td>
+    
+                        </tr>
+                    `
+                })
+                .join("")
+            }
+            
+            if (data["dados"]["aceleradores"]["fc_grat"].length === 0 ){
+                tbodyFuncoesComissionadasGratificadas.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+            } else {
+
+                tbodyFuncoesComissionadasGratificadas.innerHTML = data["dados"]["aceleradores"]['fc_grat'].map((atuacao, index) => {
+                    const tiposFuncoes = [
+                        "Funcão Comissionada",
+                        "Função Gratificada"
+                    ]
+
+                    const optionsTiposFuncoes = tiposFuncoes.map(tipo => `
+                        <option
+                            value="${tipo}"
+                            ${atuacao.tipo === tipo ? "selected" : ""}
+                        >
+                            ${tipo}
+                        </option>
+                    `).join("")
+
+                    return`
+                        <tr>
+                            <td>
+                                <select
+                                    class="form-select form-select-sm"
+                                    name="tipo_fc_grat[]"
+                                    style="min-width: 150px;"
+                                    id="tipo_fc_grat_atuacao_mensal_${index}"
+                                    required
+                                >
+                                    <option value="">Selecione..</option>
+                                    ${optionsTiposFuncoes}
+                                </select>
+                            </td>
+
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="valor_fc_grat[]"
+                                id="valor_fc_grat_atuacao_mensal_geral_${index}"
+                                value="${atuacao.valor || ""}"
+                                required
+                                readonly
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="portaria_fc_grat[]"
+                                id="portaria_fc_grat_atuacao_mensal_geral_${index}"
+                                value="${atuacao.portaria || ""}"
+                                required
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="date"
+                                class="form-control form-control-sm w-5"
+                                name="data_inicio_fc_grat[]"
+                                id="data_inicio_fc_grat_atuacao_mensal_geral_${index}"
+                                value="${atuacao.dt_inicio || ""}"
+                                required
+                                readonly
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="date"
+                                class="form-control form-control-sm w-5"
+                                name="data_fim_fc_grat[]"
+                                id="data_fim_fc_grat_atuacao_mensal_geral_${index}"
+                                value="${atuacao.dt_fim || ""}"
+                                readonly
+                                >
+                            </td>
+    
+                            <td>
+                                <div class="input-group input-group-sm flex-nowrap">
+                                    ${
+                                        atuacao.anexo
+                                            ? `
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-outline-primary btn-sm"
+                                                    onclick="abrirPreviewDocumento('ATUACOES_MENSAIS_GERAL', '${data['dados']['nome']}', '${atuacao.anexo}')"
+                                                >
+                                                    Ver
+                                                </button>
+                                            `
+                                            : ""
+                                    }
+                                    <input
+                                        type="file"
+                                        class="form-control form-control-sm"
+                                        style="min-width: 250px;"
+                                        name="anexo_fc_grat[]"
+                                        accept=".pdf"
+                                    >
+                                </div>
+                            </td>
+    
+                        </tr>
+                    `
+                })
+                .join("")
+            }
+
+            if (data["dados"]["aceleradores"]["funcao_designada"].length === 0 ){
+                tbodyFuncoesDesignadas.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+            } else {
+
+                tbodyFuncoesDesignadas.innerHTML = data["dados"]["aceleradores"]['funcao_designada'].map((atuacao, index) => {
+                    
+                    return`
+                        <tr>
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="valor_funcao_designada[]"
+                                id="valor_funcao_designada_atuacao_mensal_geral_${index}"
+                                value="${atuacao.valor || ""}"
+                                required
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="portaria_funcao_designada[]"
+                                id="portaria_funcao_designada_atuacao_mensal_geral_${index}"
+                                value="${atuacao.portaria || ""}"
+                                required
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="date"
+                                class="form-control form-control-sm w-5"
+                                name="data_inicio_funcao_designada[]"
+                                id="data_inicio_funcao_designada_atuacao_mensal_geral_${index}"
+                                value="${atuacao.dt_inicio || ""}"
+                                required
+                                readonly
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="date"
+                                class="form-control form-control-sm w-5"
+                                name="data_fim_funcao_designada[]"
+                                id="data_fim_funcao_designada_atuacao_mensal_geral_${index}"
+                                value="${atuacao.dt_fim || ""}"
+                                readonly
+                                >
+                            </td>
+    
+                            <td>
+                                <div class="input-group input-group-sm flex-nowrap">
+                                    ${
+                                        atuacao.anexo
+                                            ? `
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-outline-primary btn-sm"
+                                                    onclick="abrirPreviewDocumento('ATUACOES_MENSAIS_GERAL', '${data['dados']['nome']}', '${atuacao.anexo}')"
+                                                >
+                                                    Ver
+                                                </button>
+                                            `
+                                            : ""
+                                    }
+                                    <input
+                                        type="file"
+                                        class="form-control form-control-sm"
+                                        style="min-width: 250px;"
+                                        name="anexo_funcao_designada[]"
+                                        accept=".pdf"
+                                    >
+                                </div>
+                            </td>
+    
+                        </tr>
+                    `
+                })
+                .join("")
+            }
+
+            if (data["dados"]["aceleradores"]["conselhos_comites"].length === 0){
+                tbodyConselhosComites.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+            } else {
+                const tiposConselhosComites = [
+                    "Conselho",
+                    "Comitê",
+                    "Câmara técnica",
+                    "Comissão",
+                    "Grupo de Trabalho"
+                ]
+
+                tbodyConselhosComites.innerHTML = data["dados"]["aceleradores"]["conselhos_comites"].map((atuacao, index) => {
+                    
+                    // Cria as options do alinhamento 
+                    const optionsTiposConselhoComite = tiposConselhosComites.map(tipo => `
+                        <option
+                            value="${tipo}"
+                            ${atuacao.tipo === tipo ? "selected" : ""}
+                        >
+                            ${tipo}
+                        </option>
+                    `).join("")
+                    
+                    return`
+                        <tr>
+                            <td>
+                                <select
+                                    class="form-select form-select-sm"
+                                    name="tipo_conselho_comite[]"
+                                    style="min-width: 150px;"
+                                    id="tipo_atuacao_mensal_conselho_comite_${index}"
+                                    required
+                                >
+                                    <option value="">Selecione..</option>
+                                    ${optionsTiposConselhoComite}
+                                </select>
+                            </td>
+
+                            
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="objeto_conselho_comite[]"
+                                id="objeto_atuacao_mensal_conselho_comite_${index}"
+                                value="${atuacao.objeto || ""}"
+                                required
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="portaria_conselho_comite[]"
+                                id="portaria_atuacao_mensal_conselho_comite_${index}"
+                                value="${atuacao.portaria || ""}"
+                                required
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="date"
+                                class="form-control form-control-sm w-5"
+                                name="data_inicio_conselho_comite[]"
+                                id="data_inicio_atuacao_mensal_conselho_comite_${index}"
+                                value="${atuacao.dt_inicio || ""}"
+                                required
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="date"
+                                class="form-control form-control-sm w-5"
+                                name="data_fim_conselho_comite[]"
+                                id="data_fim_atuacao_mensal_conselho_comite_${index}"
+                                value="${atuacao.dt_fim || ""}"
+                                required
+                                >
+                            </td>
+
+                            <td>
+                                <div class="input-group input-group-sm flex-nowrap">
+                                    ${
+                                        atuacao.anexo
+                                            ? `
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-outline-primary btn-sm"
+                                                    onclick="abrirPreviewDocumento('ATUACOES_MENSAIS_GERAL', '${data['dados']['nome']}', '${atuacao.anexo}')"
+                                                >
+                                                    Ver
+                                                </button>
+                                            `
+                                            : ""
+                                    }
+                                    <input
+                                        type="file"
+                                        class="form-control form-control-sm"
+                                        style="min-width: 250px;"
+                                        name="anexo_conselho_comite[]"
+                                        accept=".pdf"
+                                    >
+                                </div>
+                            </td>
+
+                        </tr>
+                    `
+                })
+                .join("")
+            }
+
+            if (data["dados"]["aceleradores"]["prioritarias"].length === 0){
+                tbodyPrioritarias.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+            } else {
+
+                tbodyPrioritarias.innerHTML = data["dados"]["aceleradores"]["conselhos_comites"].map((atuacao, index) => {
+                    
+                    return`
+                        <tr>
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="descricao_prioritaria[]"
+                                id="descricao_atuacao_mensal_prioritaria_${index}"
+                                value="${atuacao.objeto || ""}"
+                                required
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="portaria_prioritaria[]"
+                                id="portaria_atuacao_mensal_prioritaria_${index}"
+                                value="${atuacao.portaria || ""}"
+                                required
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="date"
+                                class="form-control form-control-sm w-5"
+                                name="data_inicio_prioritaria[]"
+                                id="data_inicio_atuacao_mensal_prioritaria_${index}"
+                                value="${atuacao.dt_inicio || ""}"
+                                required
+                                >
+                            </td>
+                            
+                            <td>
+                                <input
+                                type="date"
+                                class="form-control form-control-sm w-5"
+                                name="data_fim_prioritaria[]"
+                                id="data_fim_atuacao_mensal_prioritaria_${index}"
+                                value="${atuacao.dt_fim || ""}"
+                                required
+                                >
+                            </td>
+
+                            <td>
+                                <div class="input-group input-group-sm flex-nowrap">
+                                    ${
+                                        atuacao.anexo
+                                            ? `
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-outline-primary btn-sm"
+                                                    onclick="abrirPreviewDocumento('ATUACOES_MENSAIS_GERAL', '${data['dados']['nome']}', '${atuacao.anexo}')"
+                                                >
+                                                    Ver
+                                                </button>
+                                            `
+                                            : ""
+                                    }
+                                    <input
+                                        type="file"
+                                        class="form-control form-control-sm"
+                                        style="min-width: 250px;"
+                                        name="anexo_prioritaria[]"
+                                        accept=".pdf"
+                                    >
+                                </div>
+                            </td>
+
+                        </tr>
+                    `
+                })
+                .join("")
+            }
+        }else{
+            modalAviso("error", "Erro ao editar atuacao", data['message']);
+            location.reload();
+        }
+    }
+
+    
+</script>

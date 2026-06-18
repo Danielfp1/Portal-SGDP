@@ -59,23 +59,11 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
         caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
 
         for i in range(0, len(anexos)):
+            arquivo = ""
+
             # Verifica se está vindo algum arquivo para ser salvo
             if anexos[i].filename:
-                # Veririca se a pasta existe e cria caso necessário
-                pasta = Path(caminho)
-                pasta.mkdir(parents=True, exist_ok=True)
-                
-                # cria o nome do arquivo
-                prefix = f"{acoes_educacionais[i]}-aperfeicoamentos-{ids_aceleradores[i]}"
-                arquivo = f"{prefix}{Path(anexos[i].filename).suffix}"
-                # Deleta arquivoS com o mesmo nome
-                for doc in os.listdir(caminho):
-                    if ids_aceleradores[i] == os.path.splitext(doc)[0][-1]:
-                        doc_caminho_completo = os.path.join(caminho, doc)
-                        os.remove(doc_caminho_completo)
-                
-                # Cria uma cópia na pasta do servidor
-                anexos[i].save(rf"{caminho}\{arquivo}")
+                arquivo = salvar_anexo(caminho, f"{acoes_educacionais[i]}-aperfeicoamentos-{ids_aceleradores[i]}", anexos[i])
 
             aperfeicoamentos.append({
                 "id_acelerador": ids_aceleradores[i],
@@ -85,7 +73,7 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
                 "instituicao": instituicoes[i],
                 "acao_educacional": acoes_educacionais[i],
                 "data_conclusao": datas_conclusao[i],
-                "anexo": arquivo if anexos[i].filename else ""
+                "anexo": arquivo
             })
 
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_aperfeicoamentos', headers={"Content-Type": "application/json"}, json={
@@ -100,36 +88,24 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
     
     except Exception as e:
         
-        return {"message": f"Não foi possível editar os titulos. Problema no service - {str(e)}", "status": "error"}
+        return {"message": f"Não foi possível editar os titulos. Problema no service (PORTAL) - {str(e)}", "status": "error"}
 
 
 def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list, carga_horarias: list, instituicoes: list, areas_de_conhecimento: list, relacoes_com_atribuicoes: list, usados: list, datas_conclusao: list, anexos: list, nome: str, ids_aceleradores: list):
     """
     Função utilizada para fazer a edição dos titulos cadastradas na solicitação
     """
-    # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
     try:
+        # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
         titulos = []
         caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\TITULOS"
 
         for i in range(0, len(anexos)):
+            arquivo = ""
+
             # Verifica se está vindo algum arquivo para ser salvo
             if anexos[i].filename:
-                # Veririca se a pasta existe e cria caso necessário
-                pasta = Path(caminho)
-                pasta.mkdir(parents=True, exist_ok=True)
-            
-                # cria o nome do arquivo
-                prefix = f"{nomes_titulos[i]}-titulacoes-{ids_aceleradores[i]}"
-                arquivo = f"{prefix}{Path(anexos[i].filename).suffix}"
-                # Deleta arquivoS com o mesmo nome
-                for doc in os.listdir(caminho):
-                    if prefix == os.path.splitext(doc)[0]:
-                        doc_caminho_completo = os.path.join(caminho, doc)
-                        os.remove(doc_caminho_completo)
-            
-                # Cria uma cópia na pasta do servidor
-                anexos[i].save(rf"{caminho}\{arquivo}")
+                arquivo = salvar_anexo(caminho, f"{nomes_titulos[i]}-titulacoes-{ids_aceleradores[i]}", anexos[i])
 
             titulos.append({
                 "tipo": tipos[i],
@@ -140,21 +116,20 @@ def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list,
                 "relacao_com_atribuicao": relacoes_com_atribuicoes[i],
                 "usado": usados[i],
                 "data_conclusao": datas_conclusao[i],
-                "anexo": arquivo if anexos[i].filename else ""
+                "anexo": arquivo
             })
 
+        # Busca a resposta da API
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_titulos', headers={"Content-Type": "application/json"}, json={
             "id_progressao": id_progressao,
             "titulos": titulos
         })
-    
-        # Busca a resposta da API
         data = response.json()
 
         return data
     except Exception as e:
         logging.error("Erro editar_titulos_service. Erro: %s", e)
-        return {"message": f"Não foi possível editar os titulos. Problema no service - {str(e)}", "status": "error"}
+        return {"message": f"Não foi possível editar os titulos. Problema no service (PORTAL) - {str(e)}", "status": "error"}
 
 
 def incluir_documentos_service(dados_requisicao: dict) -> tuple:
@@ -230,3 +205,145 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
             return {"status": "error", "message": "Falha na inclusão de documentos no processo SEI.", "data": "error"}, 500
         else:
             return {"status": "success", "message": "Documentos incluídos com sucesso no processo SEI.", "data": response.get("data")}
+
+def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_comissao: list, fcs_grat: list, funcoes_designadas: list, conselhos_comites: list, prioritarias: list):
+    """
+    Função que copia o arquivo para o diretório desejado e faz a edição dos dados cadastrados
+    """
+    try:
+        # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
+        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_GERAL"
+        lista_cargos_comissao = []
+        lista_fcs_grat = []
+        lista_funcoes_designadas = []
+        lista_conselho_comites = []
+        lista_prioritarias = []
+
+        for index, cargo in enumerate(cargos_comissao):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if cargo['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"CARGO_COMISSIONADO-{index}", cargo['anexo'])
+
+            lista_cargos_comissao.append({
+                "simbolo": cargo["simbolo"],
+                "portaria": cargo["portaria"],
+                "data_inicio": cargo["data_inicio"],
+                "data_fim": cargo["data_fim"],
+                "anexo": arquivo
+            })
+        
+        for index, fc_grat in enumerate(fcs_grat):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if fc_grat['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"FUNCAO_COMISSIONADA_GRATIFICADA-{index}", fc_grat['anexo'])
+
+            lista_fcs_grat.append({
+                "tipo": fc_grat["tipo"],
+                "valor": fc_grat["valor"],
+                "portaria": fc_grat["portaria"],
+                "data_inicio": fc_grat["data_inicio"],
+                "data_fim": fc_grat["data_fim"],
+                "anexo": arquivo
+            })
+
+        for index, funcao_designada in enumerate(funcoes_designadas):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if funcao_designada['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"FUNCAO_DESIGNADA-{index}", funcao_designada['anexo'])
+
+            lista_funcoes_designadas.append({
+                "valor": funcao_designada["valor"],
+                "portaria": funcao_designada["portaria"],
+                "data_inicio": funcao_designada["data_inicio"],
+                "data_fim": funcao_designada["data_fim"],
+                "anexo": arquivo
+            })
+
+        for index, conselho_comite in enumerate(conselhos_comites):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if conselho_comite['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"CONSELHO_COMITE-{index}", conselho_comite['anexo'])
+
+            lista_conselho_comites.append({
+                "tipo": conselho_comite["tipo"],
+                "objeto": conselho_comite["objeto"],
+                "portaria": conselho_comite["portaria"],
+                "data_inicio": conselho_comite["data_inicio"],
+                "data_fim": conselho_comite["data_fim"],
+                "anexo": arquivo
+            })
+
+        for index, prioritaria in enumerate(prioritarias):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if prioritaria['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"PRIORITARIA-{index}", prioritaria['anexo'])
+
+            lista_prioritarias.append({
+                "descricao": prioritaria["descricao"],
+                "portaria": prioritaria["portaria"],
+                "data_inicio": prioritaria["data_inicio"],
+                "data_fim": prioritaria["data_fim"],
+                "anexo": arquivo
+            })
+
+        payload = {
+            "id_progressao": id_progressao,
+            "atuacoes_mensais_geral": {
+                "cargos_comissao": lista_cargos_comissao,
+                "fcs_grat": lista_fcs_grat,
+                "funcoes_designadas": lista_funcoes_designadas,
+                "conselhos_comites": lista_conselho_comites,
+                "prioritarias": lista_prioritarias
+            }
+        }
+        
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_atuacoes_mensais_geral', headers={"Content-Type": "application/json"}, json=payload)
+        
+        # Busca a resposta da API
+        data = response.json()
+
+        return data
+    
+    except Exception as e:    
+        logging.error(f"Não foi possível alterar as atuações mensais - Erro: {str(e)}")
+        return {"message": f"Não foi possível alterar as atuações mensais - Problema no service (PORTAL) - {str(e)}", "status": "error"}
+
+def buscar_dados_aceleradores_service(id_progressao: int, acelerador: str):
+    """
+    Função que busca os dados que aparecem no modal de edição dos aceleradores
+    """
+
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_aceleradores?id_progressao={id_progressao}&acelerador={acelerador}', headers={"Content-Type": "application/json"})
+
+    return response.json()
+
+def salvar_anexo(caminho: str, prefix: str, fileObject):
+    """
+    Função que fica por conta de salvar os anexos no caminho informado
+    """
+    # Veririca se a pasta existe e cria caso necessário
+    pasta = Path(caminho)
+    pasta.mkdir(parents=True, exist_ok=True)
+
+    arquivo = f"{prefix}{Path(fileObject.filename).suffix}"
+    
+    # Deleta arquivos com o mesmo nome
+    for doc in os.listdir(caminho):
+        if prefix == os.path.splitext(doc)[0]:
+            doc_caminho_completo = os.path.join(caminho, doc)
+            os.remove(doc_caminho_completo)
+
+    # Cria uma cópia na pasta do servidor
+    fileObject.save(rf"{caminho}\{arquivo}")
+
+    return arquivo
