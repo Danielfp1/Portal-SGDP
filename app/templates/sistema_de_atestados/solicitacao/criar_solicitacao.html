@@ -1,0 +1,65 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+<style>
+    .container { max-width: 90%; }
+</style>
+
+<div class="container my-4">
+    <h2 class="text-center fw-bold my-4 text-primary-emphasis">
+        NOVA SOLICITAÇÃO DE ATESTADO
+    </h2>
+
+    <div>
+        <form action="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}" method="POST" class="row g-3" id="form-principal">
+            
+            <div class="row g-3 align-items-end mb-4">
+                {# Seletor para categoria de atestado #}
+                <label class="form-label small fw-bold text-muted mb-1">Categoria</label>
+                <input type="radio" id="comparecimento" name="categoria" value="comparecimento">
+                <label for="comparecimento">Atestado de Comparecimento</label><br>
+                <input type="radio" id="medico" name="categoria" value="medico">
+                <label for="medico">Atestado Médico</label>
+                {% if tipo_vinculo is not none and tipo_vinculo == 2 %}
+                    {# Menos opacidade para indicar desativado #}
+                    <input class="desativado" type="radio" id="acompanhamento" name="categoria" value="acompanhamento">
+                    <label class="desativado" for="acompanhamento">Acompanhamento de Familiar</label>
+                {% else %}
+                    <input type="radio" id="acompanhamento" name="categoria" value="acompanhamento">
+                    <label for="acompanhamento">Acompanhamento de Familiar</label>
+                {% endif %}
+
+                {% if categoria == 'acompanhamento' %}
+                    <label class="form-label small fw-bold text-muted mb-1">Parentesco</label>
+                    <input type="radio" id="pai" name="parentesco" value="pai">
+                    <label for="pais">Pai/Mãe</label>
+                    <input type="radio" id="conjuge" name="parentesco" value="conjunge">
+                    <label for="conjuge">Cônjuge</label>
+                    <input type="radio" id="filho" name="parentesco" value="filho">
+                    <label for="filho">Filho(a)</label>
+                {% endif %}
+
+                {# Seletor de vínculo do usuário #}
+                <label class="form-label small fw-bold text-muted mb-1">Selecione o vínculo</label>
+                {% for vinculo in vinculos %}
+                    <input type="radio" id="{{ vinculo }}" name="vinculo" value="{{ vinculo }}">
+                    <label for="{{ vinculo }}">{{ vinculo }}</label>
+                {% endfor %}
+                {% if vinculo is not none %}
+                    <span>Atestado será encaminhado para chefia {{ encaminhamento.vinculo_servidor_nome }}</span>
+                {% endif %}
+            </div>
+
+            <div class="row g-3 align-items-end mb-4">
+                <label class="form-label small fw-bold text-muted mb-1">Data de início</label>
+                <input type="date" id="data_de_inicio" class="form-control" value="2026-06-18"/>
+
+                <label class="form-label small fw-bold text-muted mb-1">
+                    <select name="tipo_periodo" id="tipo_periodo"></select>
+                </label>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

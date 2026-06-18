@@ -22,7 +22,8 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     buscar_vinculos,
     cadastrar_encaminhamento,
     editar_encaminhamento,
-    deletar_encaminhamento
+    deletar_encaminhamento,
+    buscar_solicitacao
 )
 
 ################################################################################################################################################################################################
@@ -33,6 +34,10 @@ sistema_de_atestados_blueprint = Blueprint('sistema_de_atestados', __name__)
 
 ################################################################################################################################################################################################
 # Rotas
+################################################################################################################################################################################################
+
+################################################################################################################################################################################################
+# Rotas de Encaminhamentos
 ################################################################################################################################################################################################
 
 @sistema_de_atestados_blueprint.route("/")
@@ -61,7 +66,7 @@ def home_page():
         hide_btn_voltar=True
     )
 
-@sistema_de_atestados_blueprint.route('/encaminhamento', methods=['GET', 'POST'])
+@sistema_de_atestados_blueprint.route('/encaminhamento', methods=['GET'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Desenvolvedor", verifica_pasta_z=False)
 def encaminhamento_page():
@@ -152,8 +157,8 @@ def criar_encaminhamento_page():
             return redirect(url_for(f'sistema_de_atestados.encaminhamento_page', **request.args))
         
     except Exception as e:
-        flash('Erro na rota principal.', 'error')
-        logging.error(f'Erro ao buscar dados de unidades: {str(e)}\n{traceback.format_exc()}')
+        flash('Erro na rota de criação de encaminhamento.', 'error')
+        logging.error(f'Erro ao criar encaminhamento: {str(e)}\n{traceback.format_exc()}')
         return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
     
 @sistema_de_atestados_blueprint.route('/editar_encaminhamento', methods=['GET', 'POST'])
@@ -234,10 +239,10 @@ def editar_encaminhamento_page():
             return redirect(url_for(f'sistema_de_atestados.encaminhamento_page', **request.args))
         
     except Exception as e:
-        flash('Erro na rota principal.', 'error')
+        flash('Erro na rota de edição de encaminhamento.', 'error')
         logging.error(f'Erro ao editar encaminhamento: {str(e)}\n{traceback.format_exc()}')
         return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
-    
+
 @sistema_de_atestados_blueprint.route('/deletar_encaminhamento', methods=['POST'])
 @login_requerido()
 @acesso_requerido(sistema='Sistema de Atestados', descricao_nivel_minimo='Desenvolvedor', verifica_pasta_z=False)
@@ -257,6 +262,81 @@ def deletar_encaminhamento_page():
         return redirect(url_for(f'sistema_de_atestados.encaminhamento_page', **request.args))
     
     except Exception as e:
-        flash('Erro na rota principal.', 'error')
+        flash('Erro na rota de exclução de encaminhamento.', 'error')
         logging.error(f'Erro ao deletar encaminhamento: {str(e)}\n{traceback.format_exc()}')
         return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
+
+################################################################################################################################################################################################
+# Rotas de Solicitações
+################################################################################################################################################################################################
+
+@sistema_de_atestados_blueprint.route('/solicitacao', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def solicitacao_page():
+    """
+    Rota para acessar a página de consulta de solicitações de atestados do usuário.
+    
+    Returns:
+        render_template: Template HTML da página de solicitações do usuário.
+    """
+
+    try:
+        
+        # Busca solicitações do usuário
+        dados = buscar_solicitacao()
+
+        if dados['status'] == 'error':
+            logging.error(f'{dados['message']} - {dados['traceback']}')
+            flash(dados['message'], dados['status'])
+            return redirect(url_for('sistema_de_atestados.home_page', **request.args))
+        
+        linhas_solicitacoes = dados.get('data')
+
+        # Renderiza a página
+        return render_template(
+            'sistema_de_atestados/solicitacao/consulta_solicitacao.html',
+            linhas_solicitacoes = linhas_solicitacoes,
+            numero_pendencias = 2,
+            voltar_href=url_for('sistema_de_atestados.home_page')
+        )
+    
+    except Exception as e:
+        flash('Erro ao buscar solicitações de atestado.', 'error')
+        logging.error(f'Erro ao buscar os dados das solicitações de atestado: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.home_page', **request.args))
+    
+@sistema_de_atestados_blueprint.route('/criar_solicitacao', methods=['GET', 'POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def criar_solicitacao_page():
+    """
+    Rota para a página de cadastro de nova solicitação de atestado.
+
+    Returns:
+        render_template: Template HTML da página de criação de solicitação.
+    """
+
+    try:
+        if request.method == 'GET':
+            
+            return render_template(
+                'sistema_de_atestados/solicitacao/criar_solicitacao.html',
+                voltar_href=url_for('sistema_de_atestados.solicitacao_page')
+            )
+    except Exception as e:
+        flash('Erro na rota de criação de solicitação.', 'error')
+        logging.error(f'Erro ao criar solicitação: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+
+@sistema_de_atestados_blueprint.route('/editar_solicitacao', methods=['GET', 'POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def editar_solicitacao_page():
+    return
+
+@sistema_de_atestados_blueprint.route('/editar_solicitacao', methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def deletar_solicitacao_page():
+    return
