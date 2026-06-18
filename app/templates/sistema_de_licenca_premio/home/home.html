@@ -1,6 +1,9 @@
 {% extends 'base/template/template.html' %}
 
 {% from 'base/home/_card/_card.html' import option %}
+{% from 'sistema_de_licenca_premio/home/_card/_card.html' import option_inativo %}
+
+{% set pode_atribuir = nivel_acesso_id in (4, 11) %}
 
 {% block content %}
 
@@ -11,7 +14,22 @@
 <div class="p-5 d-flex flex-wrap gap-5">
     {{ option('Ficha de análise', url_for('sistema_de_licenca_premio.ficha_de_analise_page')) }}
     {{ option('Cálculo', url_for('sistema_de_licenca_premio.calculo')) }}
-    {{ option('Atribuir Processo', url_for('sistema_de_licenca_premio.atribuir_processo')) }}
+    {% if pode_atribuir %}
+        {{ option('Atribuir Processo', url_for('sistema_de_licenca_premio.atribuir_processo')) }}
+    {% else %}
+        {{ option_inativo('Atribuir Processo') }}
+    {% endif %}
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof bootstrap === 'undefined' || !bootstrap.Tooltip) {
+            return;
+        }
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function(el) {
+            bootstrap.Tooltip.getOrCreateInstance(el);
+        });
+    });
+</script>
 
 {% endblock %}
