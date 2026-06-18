@@ -36,12 +36,14 @@
                             <th><p class="m-1" style="text-align: center;">Nome</p></th>
                             <th><p class="m-1" style="text-align: center;">Ações</p></th>
                             <th><p class="m-1" style="text-align: center;">Status</p></th>
+                            <th><p class="m-1" style="text-align: center;">Gerar</p></th>
                         </tr>
                     </thead>
                     <tbody>
                         {% if progressoes_solicitadas %}
                             {% for progressao in progressoes_solicitadas %}
                                 <tr>
+                                    <td hidden><p>{{ progressao["id_solicitacao"] }}</p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["processo"] }}</p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["vinculo"] }}</p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["cpf"] }}</p></td>
@@ -95,6 +97,7 @@
                                         {% endif %}
                                     </td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["status"] }}</p></td>
+                                    <td><p class="m-1" style="text-align: center;"><button type="button" onclick="incluir_documentos()" class="btn-incluir-documentos">Gerar Solicitação</button></p></td>
                                 </tr>
                             {% endfor %}
                         {% else %}
