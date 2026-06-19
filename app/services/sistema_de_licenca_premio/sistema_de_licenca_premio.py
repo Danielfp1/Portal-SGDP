@@ -68,6 +68,21 @@ def listar_processos_atribuicao_service(
     response.raise_for_status()
     return response.json() or {}
 
+
+def buscar_processos_atribuidos_a_mim_service() -> Dict[str, Any]:
+    """
+    Encaminha a chamada para a API SGDP (BFF) e retorna os processos SEI
+    atribuídos ao usuário logado na unidade LP.
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/processos_atribuidos_a_mim",
+        json={},
+        timeout=60,
+    )
+    response.raise_for_status()
+    return response.json() or {}
+
+
 def buscar_dados_do_servidor_service(vinculo_id: int | str) -> Dict[str, Any]:
     """
     Encaminha a chamada para a API SGDP (BFF) e retorna os dados do servidor

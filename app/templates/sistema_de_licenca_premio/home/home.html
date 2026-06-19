@@ -12,13 +12,14 @@
 <h2 class="text-center my-3 fs-4">Sistema de Licença de Prêmio</h2>
 
 <div class="p-5 d-flex flex-wrap gap-5">
-    {{ option('Ficha de análise', url_for('sistema_de_licenca_premio.ficha_de_analise_page')) }}
-    {{ option('Cálculo', url_for('sistema_de_licenca_premio.calculo')) }}
     {% if pode_atribuir %}
         {{ option('Atribuir Processo', url_for('sistema_de_licenca_premio.atribuir_processo')) }}
     {% else %}
         {{ option_inativo('Atribuir Processo') }}
     {% endif %}
+    {{ option('Ficha de análise', url_for('sistema_de_licenca_premio.ficha_de_analise_page')) }}
+    {{ option('Cálculo', url_for('sistema_de_licenca_premio.calculo')) }}
+    {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
 </div>
 
 <script>
