@@ -145,11 +145,12 @@
 
                 return {
                     id: index,
-                    valor: celula[0]?.textContent.trim(),
-                    dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
-                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
-                    sem_dt_fim: celula[3]?.textContent.trim(),
-                    situacao: celula[5]?.textContent.trim()
+                    simbolo: celula[0]?.textContent.trim(),
+                    valor: celula[1]?.textContent.trim(),
+                    dt_inicio: formatar_datas_value(celula[2]?.textContent.trim()),
+                    dt_fim: formatar_datas_value(celula[3]?.textContent.trim()),
+                    sem_dt_fim: celula[4]?.textContent.trim(),
+                    situacao: celula[6]?.textContent.trim()
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -437,7 +438,7 @@
     }
 
     // Formata as datas para o envio ao service
-    function formatar_datas_value(value){
+    function formatar_datas_value(value) {
         var [d, m, y] = value.split("/");
 
         return `${y}-${m}-${d}`;
@@ -481,6 +482,9 @@
             tr.appendChild(td);
             tr.className = "adicionado-dinamicamente";
             campo.value = NaN
+            if (campo.value === "NaN") {
+                campo.value = ""
+            }
         });
 
         // Adiciona o Botão a linha
@@ -668,13 +672,14 @@
     // EventListener Incluir FCs e GRATs
     const btn_incluir_fcs_grats = document.getElementById("btn-incluir-fcs-grats");
     btn_incluir_fcs_grats.addEventListener("click", () => {
+        const element_simbolo = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-simbolo_fcs_grats");
         const element_valor = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-valor_fcs_grats");
         const element_data_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_inicio_fcs_grats");
         const element_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_fim_fcs_grats");
         const element_sem_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-sem_data_fim_fcs_grats");
         const element_tabela = document.getElementById("table-fcs-grats");
 
-        const campos = [element_valor, element_data_inicio, element_data_fim, element_sem_data_fim];
+        const campos = [element_simbolo, element_valor, element_data_inicio, element_data_fim, element_sem_data_fim];
         var validacao = validar_campos([element_valor, element_data_inicio]);
         if (validacao === false) {
             return;
@@ -1294,10 +1299,12 @@
 
                     // FCs e GRATs
                     const fcs_grats = servidor_data.FCs_GRATs;
+                    const element_simbolo_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-simbolo_fcs_grats");
                     const element_valor_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-valor_fcs_grats");
                     const element_dt_inicio_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_inicio_fcs_grats");
                     const element_dt_fim_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_fim_fcs_grats");
                     fcs_grats.forEach(fc_grat => {
+                        element_simbolo_fcs_grats.value = fc_grat.simbolo;
                         _valor = fc_grat.valor;
                         if (_valor <= 750) {
                             element_valor_fcs_grats.value = "até R$ 750,00";
@@ -1316,13 +1323,7 @@
                         }
 
                         var dt_inicio_fc_grat = `${fc_grat.ano_referencia}-${String(fc_grat.mes_referencia).padStart(2, "0")}-01`;
-                        ano_dt_fim_fc_grat = fc_grat.ano_referencia;
-                        mes_dt_fim_fc_grat = fc_grat.mes_referencia + 1;
-                        if (mes_dt_fim_fc_grat > 12) {
-                            ano_dt_fim_fc_grat = fc_grat.ano_referencia + 1;
-                            mes_dt_fim_fc_grat = 1;
-                        }
-                        var dt_fim_fc_grat = `${ano_dt_fim_fc_grat}-${String(mes_dt_fim_fc_grat).padStart(2, "0")}-01`;
+                        var dt_fim_fc_grat = `${fc_grat.dt_ano_fim}-${String(fc_grat.dt_mes_fim).padStart(2, "0")}-${String(fc_grat.dt_dia_fim).padStart(2, "0")}`;
 
                         element_dt_inicio_fcs_grats.value = dt_inicio_fc_grat;
                         element_dt_fim_fcs_grats.value = dt_fim_fc_grat;
