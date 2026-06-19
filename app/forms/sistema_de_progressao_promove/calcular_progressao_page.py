@@ -210,11 +210,20 @@ class Cargo_comissao(FlaskForm):
 
 
 class Fcs_grats(FlaskForm):
+    simbolo_fcs_grats = StringField(
+        label="Símbolo",
+        render_kw={
+            "aria-label": "Selecione o símboloda da FC ou GRAT recebida pelo servidor."
+        },
+        validators=[
+            validators.Optional()
+        ]
+    )
     valor_fcs_grats = SelectField(
         label="Valor",
         choices=FCS_GRATS,
         render_kw={
-            "aria-label": "Selecione o valor da função comissionada ou gratificada executado pelo servidor."
+            "aria-label": "Selecione o valor da função comissionada ou gratificada recebida pelo servidor."
         },
         validators=[
             validators.Optional()
