@@ -1073,14 +1073,40 @@ function mostrarDescontos(dados){
         }
     });
 
-    const botoes = document.querySelectorAll('btn-voltar');
+    // const botoes = document.querySelectorAll('btn-voltar');
 
-    if (botoes.length > 1) {
-        botoes[1].remove(); // remove o segundo
-    }
+    // if (botoes.length > 1) {
+    //     botoes[1].remove(); // remove o segundo
+    // }
 
 });
 
+</script>
+
+<script>
+const btn = document.getElementById("toggleTheme");
+
+btn.addEventListener("click", () => {
+    document.body.classList.toggle("dark-mode");
+
+    if(document.body.classList.contains("dark-mode")){
+        localStorage.setItem("theme","dark");
+        //btn.innerHTML = "☀️";
+    } else {
+        localStorage.setItem("theme","light");
+       //btn.innerHTML = "🌙";
+    }
+});
+
+// aplicar ao carregar
+(function(){
+    const theme = localStorage.getItem("theme");
+
+    if(theme === "dark"){
+        document.body.classList.add("dark-mode");
+        //btn.innerHTML = "☀️";
+    }
+})();
 </script>
 
 
