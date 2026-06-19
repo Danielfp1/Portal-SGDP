@@ -378,7 +378,7 @@ def editar_atuacoes_mensais_geral():
             ]
 
             # Dados de funções designadas - fd
-            valores_fd = request.form.getlist("simbolo_funcao_designada[]")
+            valores_fd = request.form.getlist("valor_funcao_designada[]")
             portarias_fd = request.form.getlist("portaria_funcao_designada[]")
             datas_inicio_fd = request.form.getlist("data_inicio_funcao_designada[]")
             datas_fim_fd = request.form.getlist("data_fim_funcao_designada[]")
@@ -402,7 +402,7 @@ def editar_atuacoes_mensais_geral():
 
             # Dados de conselhos e comitês - con
             tipos_con = request.form.getlist("tipo_conselho_comite[]")
-            objetos_con = request.form.getlist("simbolo_conselho_comite[]")
+            objetos_con = request.form.getlist("objeto_conselho_comite[]")
             portarias_con = request.form.getlist("portaria_conselho_comite[]")
             datas_inicio_con = request.form.getlist("data_inicio_conselho_comite[]")
             datas_fim_con = request.form.getlist("data_fim_conselho_comite[]")
