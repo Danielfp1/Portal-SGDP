@@ -1,32 +1,15 @@
 <style>
-/* NOVO LAYOUT */
-
-.main{
-    padding:30px;
-    animation: pageEnter .45s ease;
-}
-
-@keyframes pageEnter{
-    from{
-        opacity:0;
-        transform:translateY(20px);
-    }
-    to{
-        opacity:1;
-        transform:translateY(0);
-    }
-}
-
 
 /* =====================================================
-   ROOT
+   ROOT (VARIÁVEIS BASE)
 ===================================================== */
 
 :root{
-    --sidebar-width:280px;
+
+    --sidebar-width:290px;
 
     --primary:#14b31c;
-    --primary-light:#0c832a;
+    --primary-dark:#0c832a;
 
     --success:#16a34a;
     --warning:#f59e0b;
@@ -34,38 +17,40 @@
 
     --background:#f5f7fb;
     --surface:#ffffff;
-    --surface-secondary:#f9fafb;
-    --surface-hover:#f1f5f9;
 
     --border:#e2e8f0;
 
     --text:#0f172a;
     --text-light:#64748b;
 
+    --hover-bg:#eff6ff;
+    --active-bg:#dbeafe;
+
     --shadow:0 10px 25px rgba(15,23,42,.05);
+
+    --container-cadastro:#e8f5e9;
 }
 
 /* =====================================================
-   DARK MODE
+   DARK MODE (SÓ ALTERA VARIÁVEIS)
 ===================================================== */
 
 body.dark-mode{
+
     --background:#0f172a;
     --surface:#111827;
-    --surface-secondary:#1f2937;
-    --surface-hover:#374151;
 
-    --border:#374151;
+    --border:#1f2937;
 
     --text:#f8fafc;
     --text-light:#94a3b8;
 
-    --shadow:0 10px 25px rgba(0,0,0,.25);
+    --hover-bg:#1e293b;
+    --active-bg:#334155;
 
-    transition:
-        background-color 0.4s ease,
-        color 0.4s ease,
-        opacity 0.4s ease;
+    --container-cadastro:#18261a;
+
+    --shadow:0 10px 25px rgba(0,0,0,.35);
 }
 
 /* =====================================================
@@ -73,20 +58,13 @@ body.dark-mode{
 ===================================================== */
 
 body{
+    margin:0;
     background:var(--background);
     color:var(--text);
-
-    font-family:
-        Inter,
-        Segoe UI,
-        sans-serif;
+    font-family:Inter, Segoe UI, sans-serif;
     overflow-x:hidden;
 
-    transition:
-        background-color 0.3s ease,
-        color 0.3s ease,
-        opacity 0.3s ease;
-
+    transition:background .3s ease, color .3s ease;
 }
 
 a{
@@ -96,7 +74,6 @@ a{
 .wrapper{
     display:flex;
     min-height:100vh;
-    /* padding-top: 10px; */
 }
 
 /* =====================================================
@@ -107,54 +84,48 @@ a{
     width:var(--sidebar-width);
     background:var(--surface);
     border-right:1px solid var(--border);
-
-    /* position:fixed; */
-    top:106px;
-    left:0;
-
-    height:calc(100vh - 106px);
-
-    padding-top:10px;
-
-    z-index:1000;
-    transition:.3s;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
 }
 
+/* HEADER */
 .sidebar-header{
-    padding:24px;
+    padding:26px 24px;
     border-bottom:1px solid var(--border);
-
 }
 
+/* SGDP FORTE E VERDE */
 .sidebar-logo{
-    font-size:24px;
+    font-size:26px;
     font-weight:700;
-    color:var(--primary);
-
+    letter-spacing:1px;
+     color:var(--primary);
+    text-transform:uppercase;
 }
 
 .sidebar-subtitle{
     font-size:12px;
     color:var(--text-light);
-
+    margin-top:4px;
 }
 
+/* MENU */
 .sidebar-menu{
-    padding:20px 15px;
-
+    padding:18px 14px;
+    overflow-y:auto;
 }
 
-.sidebar-section{
-    margin-top:25px;
-    margin-bottom:10px;
-    padding-left:12px;
+.sidebar-section h2{
+    margin:22px 0 8px;
+    padding-left:10px;
     font-size:11px;
     letter-spacing:1px;
     color:var(--text-light);
     text-transform:uppercase;
-
 }
 
+/* LINKS */
 .sidebar-link{
     display:flex;
     align-items:center;
@@ -168,13 +139,12 @@ a{
 }
 
 .sidebar-link:hover{
-    background:#eff6ff;
+    background:var(--hover-bg);
     color:var(--primary);
-
 }
 
 .sidebar-link.active{
-    background:#dbeafe;
+    background:var(--active-bg);
     color:var(--primary);
     font-weight:600;
 }
@@ -189,13 +159,8 @@ a{
 
 .content{
     flex:1;
-    margin-left:0;
-}
-
-.container{
-    max-width:90% !important;
-    margin-left:20px !important;
-    margin-right:auto !important;
+    display:flex;
+    flex-direction:column;
 }
 
 /* =====================================================
@@ -213,49 +178,33 @@ a{
 }
 
 .page-title{
-    font-size:24px;
+    font-size:22px;
     font-weight:700;
-    margin:0;
 }
 
 .page-subtitle{
-    font-size:13px;
+    font-size:12px;
     color:var(--text-light);
 }
 
-.topbar-right{
-    display:flex;
-    align-items:center;
-    gap:20px;
-}
-
-.notification-btn{
+/* BOTÃO TEMA */
+.theme-toggle{
     width:42px;
     height:42px;
     border-radius:50%;
+    border:none;
+    cursor:pointer;
     display:flex;
     align-items:center;
     justify-content:center;
-    background:var(--surface-secondary);
-    cursor:pointer;;
+    font-size:18px;
+    background:#f8fafc;
+    transition:.3s;
 }
 
-.user-box{
-    display:flex;
-    align-items:center;
-    gap:12px;
-}
-
-.user-avatar{
-    width:42px;
-    height:42px;
-    border-radius:50%;
-    background:var(--primary);
-    color:white;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-weight:700;
+body.dark-mode .theme-toggle{
+    background:#1f2937;
+    color:#fff;
 }
 
 /* =====================================================
@@ -264,7 +213,12 @@ a{
 
 .main{
     padding:30px;
-    /* padding:15px 15px 15px 5px; */
+    animation:pageEnter .45s ease;
+}
+
+@keyframes pageEnter{
+    from{opacity:0; transform:translateY(15px);}
+    to{opacity:1; transform:translateY(0);}
 }
 
 /* =====================================================
@@ -278,10 +232,6 @@ a{
     box-shadow:var(--shadow);
 }
 
-.card-body-sgdp{
-    padding:24px;
-}
-
 /* =====================================================
    KPI
 ===================================================== */
@@ -289,7 +239,6 @@ a{
 .kpi-card{
     border:none;
     border-radius:20px;
-    overflow:hidden;
     background:var(--surface);
     box-shadow:var(--shadow);
     transition:.3s;
@@ -299,50 +248,22 @@ a{
     transform:translateY(-5px);
 }
 
-.kpi-body{
-    padding:25px;
-}
-
-.kpi-label{
-    font-size:13px;
-    color:var(--text-light);
-}
-
 .kpi-number{
     font-size:42px;
     font-weight:700;
-    line-height:1;
-    margin-top:10px;
 }
 
-.kpi-icon{
-    width:60px;
-    height:60px;
-    border-radius:16px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-size:26px;
-}
+/* =====================================================
+   CONTAINER CADASTRO
+===================================================== */
 
-.bg-soft-success{
-    background:#dcfce7;
-    color:#15803d;
-}
-
-.bg-soft-warning{
-    background:#fef3c7;
-    color:#b45309;
-}
-
-.bg-soft-danger{
-    background:#fee2e2;
-    color:#b91c1c;
-}
-
-.bg-soft-primary{
-    background:#dbeafe;
-    color:#1d4ed8;
+.res-container-cadastro{
+    width:100%;
+    max-width:95%;
+    margin:0 auto;
+    padding:12px;
+    background:var(--container-cadastro);
+    border-radius:12px;
 }
 
 /* =====================================================
@@ -351,25 +272,25 @@ a{
 
 @media(max-width:991px){
     .sidebar{
-        transform:translateX(-100%);
+        width:100%;
+        height:auto;
     }
 
-    .content{
-        margin-left:0;
+    .wrapper{
+        flex-direction:column;
     }
-
 }
+
 
 /* FIM DO NOVO LAYOUT */
 
 
 
-
-
-
 /* ===== BASE ===== */
-.container {
-    max-width: 90%;
+.container{
+    max-width:95%;
+    margin-left:10px;
+    margin-right:auto;
 }
 
 body {
@@ -377,9 +298,6 @@ body {
     font-family: 'Segoe UI', Arial, sans-serif;
     color: var(--text);
 }
-
-
-
 
 /* ===== CONTAINER ===== */
 .res-container {
