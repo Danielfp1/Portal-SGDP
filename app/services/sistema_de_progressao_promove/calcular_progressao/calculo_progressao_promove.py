@@ -382,9 +382,11 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
         pontuacao_agente = 0
 
         if agentes:
-            agentes = [agente for agente in agentes if agente["situacao"] == "Incluso"]
+            agentes = [agente for agente in agentes if agente["situacao"] == "Incluso" and int(agente["qt_processos"]) > 0]
 
-            for item in agentes:
+            for index, item in enumerate(agentes):
+                agentes[index]["qt_processos"] = int(agentes[index]["qt_processos"])
+                agentes[index]["faixa"] = FAIXAS[item["qt_processos"]] if item["qt_processos"] in FAIXAS.keys() else "I"
                 if not item["dt_fim"] and item["sem_dt_fim"] == "Marcado Sem Data Fim":
                     # Busca as datas
                     dt_inicio_item = validar_datas(item["dt_inicio"])

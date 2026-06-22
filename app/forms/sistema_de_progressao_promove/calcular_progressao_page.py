@@ -348,9 +348,8 @@ class Atuacao_gestor(FlaskForm):
 
 
 class Atuacao_agente(FlaskForm):
-    faixa_atuacao_agente = SelectField(
-        label="Faixa",
-        choices=AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS,
+    faixa_atuacao_agente = IntegerField(
+        label="Qt. Processos",
         render_kw={
             "aria-label": "Selecione a faixa de atuação como agente de contratação executado pelo servidor."
         },
