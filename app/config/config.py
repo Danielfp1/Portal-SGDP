@@ -104,7 +104,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Progressão Promove'] = '0.0.1'
     app.config['Sistema de Atestados'] = '0.0.1'
-    app.config['Sistema de Documentos SEI'] = '0.0.5'
+    app.config['Sistema de Documentos SEI'] = '0.0.6'
 
 
 
