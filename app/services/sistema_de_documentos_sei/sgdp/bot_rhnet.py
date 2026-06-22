@@ -184,7 +184,7 @@ def fill_form_and_select_option(driver, cpf_number, periodo, download_folder):
         elif len(driver.find_elements(By.XPATH, "//*[text()='* Adicione um ou mais cpfs válidos a LISTA DE CPFs!']")) > 0:
             return False
 
-    filename = f"ficha_financeira_anual_{cpf_number}_{periodo}.pdf"
+    filename = f"ficha_financeira_anual_{cpf_number}_{data_ini_value}_{data_fim_value}.pdf"
     old_path = os.path.join(download_folder, files[0])
     new_path = os.path.join(download_folder, filename)
     
