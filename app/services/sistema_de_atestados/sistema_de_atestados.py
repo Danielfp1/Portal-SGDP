@@ -162,3 +162,43 @@ def buscar_solicitacao():
             "status": "error",
             "message": "Erro ao buscar solicitações de atestado"
         }
+
+def buscar_vinculos_usuario():
+    """
+    Busca os vinculos do usuário.
+    """
+
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_vinculos_usuario",
+            json={'servidor_id': session["usuario"]["servidor_id"]},
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar vínculos do usuário: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro ao buscar vínculos do usuário"
+        }
+
+def buscar_chefia_unidade(vinculo):
+    """
+    Busca encarregado da unidade com base no vínculo escolhido.
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_chefia_unidade',
+            json={'vinculo': vinculo},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar encarregado da unidade: {str(e)}\n{traceback.format_exc()}')

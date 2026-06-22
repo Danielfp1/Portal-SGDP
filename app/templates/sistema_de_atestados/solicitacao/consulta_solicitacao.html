@@ -69,9 +69,9 @@
             <label class="form-label small fw-bold text-muted mb-1">Filtrar data de início das Solicitações</label>
             <div class="input-group">
                 <span class="input-group-text small">De</span>
-                <input type="date" id="inicio" class="form-control" max="2026-06-18"/>
+                <input type="date" id="inicio" class="form-control" max="{{ hoje }}"/>
                 <span class="input-group-text small">Até</span>
-                <input type="date" id="fim" class="form-control" max="2026-06-18"/>
+                <input type="date" id="fim" class="form-control" max="{{ hoje }}"/>
             </div>
         </div>
     </div>

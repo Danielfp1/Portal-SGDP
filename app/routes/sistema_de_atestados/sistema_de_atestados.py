@@ -6,8 +6,7 @@
 import logging
 import traceback
 from datetime import date
-import datetime
-import calendar
+import unicodedata
 
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session
@@ -23,7 +22,9 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     cadastrar_encaminhamento,
     editar_encaminhamento,
     deletar_encaminhamento,
-    buscar_solicitacao
+    buscar_solicitacao,
+    buscar_chefia_unidade,
+    buscar_vinculos_usuario
 )
 
 ################################################################################################################################################################################################
@@ -282,6 +283,8 @@ def solicitacao_page():
     """
 
     try:
+
+        hoje = date.today()
         
         # Busca solicitações do usuário
         dados = buscar_solicitacao()
@@ -296,6 +299,7 @@ def solicitacao_page():
         # Renderiza a página
         return render_template(
             'sistema_de_atestados/solicitacao/consulta_solicitacao.html',
+            hoje = hoje,
             linhas_solicitacoes = linhas_solicitacoes,
             numero_pendencias = 2,
             voltar_href=url_for('sistema_de_atestados.home_page')
@@ -318,10 +322,55 @@ def criar_solicitacao_page():
     """
 
     try:
+        hoje = date.today()
+
         if request.method == 'GET':
+
+            vinculo = request.args.get('vinculo', default=None, type=str)
+
+            # Detecta se a achamada é assíncrona vinda do Javascript
+            ajax = request.args.get('ajax', default=False, type=bool)
+
+            if ajax:
+                chefia_unidade = buscar_chefia_unidade(vinculo)
+
+                if chefia_unidade['status'] == 'error':
+                    logging.error(f'{chefia_unidade['message']} - {chefia_unidade['traceback']}')
+                    flash(chefia_unidade['message'], chefia_unidade['status'])
+                    return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+                
+                return jsonify(chefia_unidade)
+            
+            data = buscar_vinculos_usuario()
+
+            # Verifica se a requisição foi bem sucedida
+            if data['status'] == 'error':
+                logging.error(f'{data['message']} - {data['traceback']}')
+                flash(data['message'], data['status'])
+                return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
+            
+            vinculos_usuario = []
+
+            vinculos = data.get('data')
+
+            for vinculo in vinculos:
+
+                if "temporário" in vinculo.get('situacao_vinculo', '').lower():
+                    tipo = 'temporario'
+                else:
+                    tipo = 'efetivo/comissionado'
+                
+                vinculos_usuario.append(
+                    {
+                        'vinculo_usuario': vinculo['vinculo_usuario'],
+                        'tipo_vinculo': tipo
+                    }
+                )
             
             return render_template(
                 'sistema_de_atestados/solicitacao/criar_solicitacao.html',
+                hoje = hoje,
+                vinculos_usuario = vinculos_usuario,
                 voltar_href=url_for('sistema_de_atestados.solicitacao_page')
             )
     except Exception as e:
