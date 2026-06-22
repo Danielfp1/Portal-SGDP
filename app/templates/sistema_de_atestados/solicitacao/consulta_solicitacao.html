@@ -1,0 +1,147 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<style>
+    .container { max-width: 90%; }
+
+    .table tbody tr.linha-zebra td {
+        background-color: var(--bs-table-striped-bg, rgba(0, 0, 0, 0.05)) !important;
+    }
+
+    .table custom-td{
+        vertical-align: middle;
+    }
+</style>
+
+<div class="container my-4">
+
+    <h2 class="text-center fw-bold my-4 text-primary-emphasis">
+        MINHAS SOLICITAÇÕES DE ATESTADO
+    </h2>
+    
+    <!-- <div class="d-flex align-items-center mb-4 p-3 bg-light rounded shadow-sm" style="max-width: max-content;">
+        <span class="fw-semibold me-3 text-secondary">Pendências:</span>
+        
+        {% if numero_pendencias > 0 %}
+            <button type="button" 
+                onclick="filtrarPorDevolvidos()" 
+                class="badge rounded-circle bg-danger d-inline-flex align-items-center justify-content-center fw-bold border-0 p-0" 
+                title="Clique para filtrar devoluções"
+                style="width: 32px; height: 32px; font-size: 0.95rem; cursor: pointer;">
+            {{ numero_pendencias }}
+        </button>
+        {% else %}
+            <button
+            type="button" 
+            class="badge rounded-circle bg-secondary d-inline-flex align-items-center justify-content-center fw-bold border-0 p-0 text-wrap" 
+            style="width: 32px; height: 32px; font-size: 0.95rem; opacity: 0.6; cursor: not-allowed;" 
+            disabled>
+                0
+            </button>
+        {% endif %}
+    </div> -->
+
+    <div class="row g-3 align-items-end mb-4">
+        <div class="col-12 col-md-auto">
+            <a class="btn btn-primary w-100 px-4" href="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}" method="GET">
+                Nova Solicitação
+            </a>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3">
+
+            <label class="form-label small fw-bold text-muted mb-1">Status</label>
+            <select class="form-select" name="status">
+                <option value="" selected>Filtrar por status</option>
+                <option value="Em análise da Coordenação">Em análise da Coordenação</option>
+                <option value="Em análise da Gerência">Em análise da Gerência</option>
+                <option value="Em análise da Superintendência">Em análise da Superintendência</option>
+                <option value="Em análise da folha">Em análise da folha</option>
+                <option value="Aprovado">Aprovado</option>
+                <option value="Lançado no RHNet">Lançado no RHNet</option>
+                <option value="Rejeitado">Rejeitado</option>
+                <option value="Devolvido para correção">Devolvido para correção</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-5">
+            <label class="form-label small fw-bold text-muted mb-1">Filtrar data de início das Solicitações</label>
+            <div class="input-group">
+                <span class="input-group-text small">De</span>
+                <input type="date" id="inicio" class="form-control" max="{{ hoje }}"/>
+                <span class="input-group-text small">Até</span>
+                <input type="date" id="fim" class="form-control" max="{{ hoje }}"/>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover table-zebra align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center text-secondary py-3" style="width: 15%;">Data Início</th>
+                        <th class="text-center text-secondary py-3" style="width: 15%;">Horas Abonadas</th>
+                        <th class="text-center text-secondary py-3" style="width: 45%;">Status</th>
+                        <th class="text-center text-secondary py-3" style="width: 25%;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for linha in linhas_solicitacoes %}
+                    <tr>
+                        <td class="text-center">{{ linha.data_inicio }}</td>
+                        <td class="text-center">{{ linha.horas }}</td>
+                        <td class="text-center">
+                            <span class="badge bg-light text-dark border px-2 py-1.5 fs-7 fw-normal">
+                                {{ linha.status }}
+                            </span>
+                        </td>
+                        <td class="text-center text-nowrap">
+                            <a class="btn btn-sm btn-outline-secondary me-1" title="Visualizar solicitação" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
+                                <img src="{{ url_for('static', filename='sistema_de_acessos/home/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                            </a>
+
+                            <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
+                                <img src="{{ url_for('static', filename='sistema_de_acessos/home/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
+                            </a>
+
+                            <button type="button" class="btn btn-sm btn-outline-danger" title="Deletar solicitação" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}">
+                                <img src="{{ url_for('static', filename='sistema_de_acessos/home/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                            </button>
+
+                            <div class="modal fade" id="modalDeletar{{ linha['id'] }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title fw-bold text-danger">Confirmar Exclusão</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body text-start">
+                                            <p>Deseja mesmo deletar essa solicitação?</p>
+                                            <hr>
+                                            <p class="mb-1"><strong>Data Início:</strong> {{ linha.data_inicio }}</p>
+                                            <p class="mb-0"><strong>Horas abonadas:</strong> {{ linha.horas }}</p>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
+                                            <form action="{{ url_for('sistema_de_atestados.deletar_solicitacao_page') }}" method="POST" style="display: inline;">
+                                                <input type="hidden" name="solicitacao_id" value="{{ linha['id'] }}">
+                                                <button type="submit" class="btn btn-danger">Deletar</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% include 'sistema_de_atestados/solicitacao/_script_consulta_solicitacao.html' %}
+
+{% endblock %}
