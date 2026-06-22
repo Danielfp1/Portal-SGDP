@@ -27,7 +27,7 @@ def buscar_ficha_rhnet_sgdp(dados):
         numero_processo = dados.get("numero_processo")
         periodo = dados.get("periodo")
 
-        download_folder_extracted, filename = automate_RHnet(
+        download_folder_extracted, filename, ano_ini, ano_fim = automate_RHnet(
             cpf_number=cpf,
             driver=driver,
             periodo=periodo,
@@ -42,7 +42,7 @@ def buscar_ficha_rhnet_sgdp(dados):
 
 
         # 6. UPLOAD FICHA FINANCEIRA
-        if upload_Ficha_Financeira(download_folder_extracted, numero_processo, idUnidade, filename, cpf, periodo, download_folder):
+        if upload_Ficha_Financeira(download_folder_extracted, numero_processo, idUnidade, filename, cpf, periodo, download_folder, ano_ini, ano_fim):
             steps["upload_ficha"] = "success"
         else:
             steps["upload_ficha"] = "failed"
