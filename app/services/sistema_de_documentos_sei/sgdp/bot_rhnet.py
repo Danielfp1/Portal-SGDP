@@ -38,7 +38,7 @@ def automate_RHnet(cpf_number, driver=None, periodo=None, download_folder=None):
             logging.error("Navigation to 'Consultar Ficha Financeira' failed.")
             return None
             
-        download_folder_extracted, filename = fill_form_and_select_option(driver, cpf_number, periodo=periodo, download_folder=download_folder)
+        download_folder_extracted, filename, ano_ini, ano_fim = fill_form_and_select_option(driver, cpf_number, periodo=periodo, download_folder=download_folder)
         if not download_folder_extracted:
             logging.error("Form filling and option selection failed.")
             return None
@@ -56,7 +56,7 @@ def automate_RHnet(cpf_number, driver=None, periodo=None, download_folder=None):
     finally:
         print("End RHNet exec")
             
-    return download_folder_extracted, filename
+    return download_folder_extracted, filename, ano_ini, ano_fim
 
 def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
     # Acessa a página de login
@@ -184,7 +184,7 @@ def fill_form_and_select_option(driver, cpf_number, periodo, download_folder):
         elif len(driver.find_elements(By.XPATH, "//*[text()='* Adicione um ou mais cpfs válidos a LISTA DE CPFs!']")) > 0:
             return False
 
-    filename = f"ficha_financeira_anual_{cpf_number}_{periodo}.pdf"
+    filename = f"ficha_financeira_anual_{cpf_number}_{data_ini_value}_{data_fim_value}.pdf"
     old_path = os.path.join(download_folder, files[0])
     new_path = os.path.join(download_folder, filename)
     
@@ -194,7 +194,7 @@ def fill_form_and_select_option(driver, cpf_number, periodo, download_folder):
     # Verifica se o arquivo foi renomeado com sucesso
     if os.path.exists(new_path):
         logging.info(f"Arquivo renomeado para: {new_path}")
-        return new_path, filename
+        return new_path, filename, data_ini_value, data_fim_value
     
 def save_document_pages(driver, download_dir):
     """Saves each document page as a PDF to the specified directory."""

@@ -15,7 +15,7 @@ from datetime import datetime
 from app.config.requests import requests_session
 from flask import session
 
-def upload_Ficha_Financeira(download_folder_extracted, process_number, idUnidade, filename=None, cpf=None, periodo=None, download_folder=None):
+def upload_Ficha_Financeira(download_folder_extracted, process_number, idUnidade, filename=None, cpf=None, periodo=None, download_folder=None, ano_ini=None, ano_fim=None):
     """Main upload function with aligned verification logic"""
 
     try:
@@ -30,7 +30,7 @@ def upload_Ficha_Financeira(download_folder_extracted, process_number, idUnidade
                 "Tipo": "R",
                 "IdProcedimento": process_number,
                 "IdSerie": "1098",
-                "NomeArvore": f"- {cpf} - {periodo}",
+                "NomeArvore": f"- {cpf} - {ano_ini}_{ano_fim}",
                 "Data": datetime.now().strftime("%d/%m/%Y"),
                 "Descricao": "Documento inserido via API",
                 "NivelAcesso": 0,

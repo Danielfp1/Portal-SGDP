@@ -1,0 +1,18 @@
+<script>
+function filtrarPorDevolvidos() {
+    const selectStatus = document.querySelector('select[name="status"]');
+    const inputInicio = document.getElementById('inicio');
+    const inputFim = document.getElementById('fim');
+    
+    if (selectStatus) {
+        // Altera o valor para a opção exata de devolução
+        selectStatus.value = "Devolvido para correção";
+
+        // Reseta as datas para buscar todo o período
+        if (inputInicio) inputInicio.value = "";
+        if (inputFim) inputFim.value = "";
+        
+        selectStatus.dispatchEvent(new Event('change'));
+    }
+}
+</script>
