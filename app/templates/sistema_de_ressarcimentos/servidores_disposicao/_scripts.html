@@ -1,11 +1,27 @@
 <script>
-
 console.log("JS carregou");
 
-document.addEventListener("DOMContentLoaded", function () {
+let graficoProcessos = null;
 
-    fetch("/sistema_de_ressarcimentos/disposicao_prazo")
-        .then(response => response.json())
+// ==============================
+// CARREGAR DADOS (API + KPIs + TABELA + GRÁFICO)
+// ==============================
+function carregarDados() {
+
+    const status = document.getElementById("filtroStatus")?.value || "";
+    const cessionario = document.getElementById("filtroCessionario")?.value || "";
+    const pesquisa = document.getElementById("filtroPesquisa")?.value || "";
+
+    const params = new URLSearchParams();
+
+    if (status) params.append("status", status);
+    if (cessionario) params.append("cessionario", cessionario);
+    if (pesquisa) params.append("pesquisa", pesquisa);
+
+    const url = `/sistema_de_ressarcimentos/disposicao_prazo?${params.toString()}`;
+
+    fetch(url)
+        .then(res => res.json())
         .then(data => {
 
             if (!data.sucesso) {
@@ -13,55 +29,252 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
+            // ======================
             // KPIs
-            document.getElementById("kpiNoPrazo").textContent =
-                data.prazo ?? 0;
+            // ======================
+            document.getElementById("kpiNoPrazo").textContent = data.prazo ?? 0;
+            document.getElementById("kpiVencendo").textContent = data.vencendo ?? 0;
+            document.getElementById("kpiVencidos").textContent = data.vencidos ?? 0;
+            document.getElementById("kpiTotal").textContent = data.total_geral ?? 0;
 
-            document.getElementById("kpiVencendo").textContent =
-                data.vencendo ?? 0;
+            // ======================
+            // INDICADORES
+            // ======================
+            document.getElementById("taxaRegularidade").textContent = `${data.taxa_regularidade ?? 0}%`;
+            document.getElementById("processosAtivos").textContent = data.processos_ativos ?? 0;
+            document.getElementById("processosFinalizados").textContent = data.processos_finalizados ?? 0;
+            document.getElementById("vencimentosProximos").textContent = data.vencimentos_proximos ?? 0;
 
-            document.getElementById("kpiVencidos").textContent =
-                data.vencidos ?? 0;
+            // ======================
+            // CESSIONÁRIOS
+            // ======================
+            carregarCessionarios(data);
 
-            document.getElementById("kpiTotal").textContent =
-                data.total_geral ?? 0;
-
-            // Tabela
+            // ======================
+            // TABELA
+            // ======================
             const tbody = document.getElementById("tbodyServidores");
 
-            tbody.innerHTML = "";
+            if (tbody) {
+                tbody.innerHTML = "";
 
-            data.servidores.forEach(servidor => {
+                if (!data.servidores || data.servidores.length === 0) {
 
-                tbody.innerHTML += `
-                    <tr>
-                        <td>${servidor.nome || "-"}</td>
-                        <td>${servidor.vinculo || "-"}</td>
-                        <td>${servidor.cessionario || "-"}</td>
-                        <td>${servidor.data_inicio_cessao || "-"}</td>
-                        <td>${servidor.data_fim_cessao || "-"}</td>
-                        <td>
-                            <span class="badge bg-${servidor.badge || "secondary"}">
-                                ${servidor.status || "Sem Status"}
-                            </span>
-                        </td>
-                        <td>
-                            <button
-                                class="btn btn-sm btn-outline-primary"
-                                data-bs-toggle="modal"
-                                data-bs-target="#modalServidor"
-                            >
-                                <i class="bi bi-eye"></i>
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            });
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="7" class="text-center">
+                                Nenhum registro encontrado
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
 
+                data.servidores.forEach(s => {
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${s.nome || "-"}</td>
+                            <td>${s.vinculo || "-"}</td>
+                            <td>${s.cessionario || "-"}</td>
+                            <td>${s.data_inicio_cessao || "-"}</td>
+                            <td>${s.data_fim_cessao || "-"}</td>
+                            <td>
+                                <span class="badge bg-${s.badge || "secondary"}">
+                                    ${s.status || "Sem Status"}
+                                </span>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary btnVisualizar"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalServidor"
+
+                                        data-nome="${s.nome || ''}"
+                                        data-cpf="${s.cpf || ''}"
+                                        data-vinculo="${s.vinculo || ''}"
+                                        data-origem="${s.origem || ''}"
+                                        data-cessionario="${s.cessionario || ''}"
+                                        data-status="${s.status || ''}"
+                                        data-inicio="${s.data_inicio_cessao || ''}"
+                                        data-fim="${s.data_fim_cessao || ''}"
+                                        data-retorno="${s.data_retorno || ''}">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+
+            // ======================
+            // GRÁFICO
+            // ======================
+            renderGrafico(data.grafico_mensal || []);
         })
-        .catch(error => {
-            console.error("Erro no fetch:", error);
-        });
+        .catch(err => console.error("Erro no fetch:", err));
+}
 
+
+// ==============================
+// GRÁFICO CHART.JS
+// ==============================
+function renderGrafico(dados) {
+
+    const canvas = document.getElementById('graficoProcessos');
+
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+
+    const labels = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+    // destrói gráfico anterior
+    if (graficoProcessos) {
+        graficoProcessos.destroy();
+    }
+
+    graficoProcessos = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Processos',
+                data: dados,
+                borderWidth: 2,
+                tension: 0.4,
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13,110,253,0.2)',
+                fill: true,
+                pointRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+
+// ==============================
+// CARREGAR CESSIONÁRIOS
+// ==============================
+function carregarCessionarios(data) {
+
+    const select = document.getElementById("filtroCessionario");
+
+    if (!select || !data?.cessionarios) return;
+
+    const valorAtual = select.value;
+
+    select.innerHTML = `<option value="">Todos</option>`;
+
+    data.cessionarios.forEach(nome => {
+        select.innerHTML += `
+            <option value="${nome}">
+                ${nome}
+            </option>
+        `;
+    });
+
+    select.value = valorAtual;
+}
+
+
+// ==============================
+// INIT (quando a página carrega)
+// ==============================
+document.addEventListener("DOMContentLoaded", function () {
+
+    console.log("Dashboard inicializado");
+
+    const cpfInput = document.getElementById("filtroPesquisa");
+
+    if (cpfInput) {
+        cpfInput.addEventListener("input", function (e) {
+            let value = e.target.value;
+
+            // Se contém letras, não faz nada
+            if (/[a-zA-ZÀ-ÿ]/.test(value)) {
+                return;
+            }
+
+            // Se for número, aplica máscara CPF
+            value = value.replace(/\D/g, "");
+
+            if (value.length <= 11) {
+
+                value = value.replace(/(\d{3})(\d)/, "$1.$2");
+                value = value.replace(/(\d{3})(\d)/, "$1.$2");
+                value = value.replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+
+            }
+
+            e.target.value = value;
+
+        });
+    }
+
+    carregarDados();
+
+    document.getElementById("filtroStatus")?.addEventListener("change", carregarDados);
+    document.getElementById("filtroCessionario")?.addEventListener("change", carregarDados);
+    document.getElementById("filtroPesquisa")?.addEventListener("keypress", function (e) {
+            if (e.key === "Enter") {
+                carregarDados();
+            }
+        });
 });
+
+document.addEventListener("click", function(e){
+
+    const btn = e.target.closest(".btnVisualizar");
+
+    if(!btn) return;
+
+    document.getElementById("modalNome").textContent = btn.dataset.nome || "-";
+    document.getElementById("modalCpf").textContent = btn.dataset.cpf || "-";
+    document.getElementById("modalVinculo").textContent = btn.dataset.vinculo || "-";
+    document.getElementById("modalOrigem").textContent = btn.dataset.origem || "-";
+    document.getElementById("modalCessionario").textContent = btn.dataset.cessionario || "-";
+    document.getElementById("modalStatus").textContent = btn.dataset.status || "-";
+    document.getElementById("modalInicio").textContent = btn.dataset.inicio || "-";
+    document.getElementById("modalFim").textContent = btn.dataset.fim || "-";
+    document.getElementById("modalRetorno").textContent = btn.dataset.retorno || "-";
+});
+</script>
+
+<script>
+const btn = document.getElementById("toggleTheme");
+
+btn.addEventListener("click", () => {
+    document.body.classList.toggle("dark-mode");
+
+    if(document.body.classList.contains("dark-mode")){
+        localStorage.setItem("theme","dark");
+        //btn.innerHTML = "☀️";
+    } else {
+        localStorage.setItem("theme","light");
+        //btn.innerHTML = "🌙";
+    }
+});
+
+// aplicar ao carregar
+(function(){
+    const theme = localStorage.getItem("theme");
+
+    if(theme === "dark"){
+        document.body.classList.add("dark-mode");
+        //btn.innerHTML = "☀️";
+    }
+})();
 </script>
