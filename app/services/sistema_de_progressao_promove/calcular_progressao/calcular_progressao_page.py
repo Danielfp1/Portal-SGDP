@@ -31,12 +31,12 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
             servidor = data[0]
 
         # Dt. Enquadramento, Dt. Início dos Pontos, Pontuação Excedente
-        response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"], ultima_concluida=True)
+        response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"], ultima_concluida=False)
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         data = response["data"]
         servidor["pontos_excedentes"] = max(0, data.get("pontos", 0) - 48) if data else 0
-        if not dt_inicio_pontos or (data and data.get("atualizado_em")):
+        if not dt_inicio_pontos or (not dt_inicio_pontos and data and data.get("atualizado_em")):
             dt_inicio_pontos = datetime.strptime(data.get("atualizado_em"), "%a, %d %b %Y %H:%M:%S %Z").strftime("%Y-%m-%d") if data else "2025-02-01"
         servidor["dt_inicio_pontos"] = dt_inicio_pontos
         servidor["dt_enquadramento"] = DT_ENQUADRAMENTO if not dt_enquadramento else dt_enquadramento
