@@ -14,6 +14,7 @@ from app.services.sistema_de_documentos_sei.sgdp.buscar_ficha_financeira_sgdp im
 from app.services.sistema_de_documentos_sei.sgdp.buscar_modulacao_sgdp import buscar_modulacao_sgdp
 from app.utils.log_utils import registrar_log
 from app.services.sistema_de_documentos_sei.atualizar_processos_unidade import executar_atualizacao_sei_por_unidade_service
+# from app.services.sistema_de_documentos_sei.geaads.concurso_007 
 
 sistema_de_documentos_sei_blueprint = Blueprint('sistema_de_documentos_sei', __name__)
 
@@ -301,3 +302,58 @@ def executar_atualizacao_sei():
         flash(f"Erro interno: {str(e)}", "danger")
         
     return redirect(url_for('sistema_de_documentos_sei.sgdp_page'))
+
+# ==============================================================================
+# Página GEAADS
+# ==============================================================================
+# @sistema_de_cadastro_de_processos_blueprint.route("/geaads_page", methods=["GET"])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+# def geaads_page():
+
+#     api_base_url = os.getenv('API_BASE_URL')
+
+#     usuario_logado = session["servidor"]["id"]
+    
+#     # 1. LÓGICA DE REFERÊNCIA PADRÃO
+#     hoje = datetime.now()
+#     mes_padrao = hoje.month
+#     ano_padrao = hoje.year
+
+#     # bloco_f = request.args.get("blocoInterno")
+
+#     # Regra de virada de folha (ajuste o dia conforme sua regra de negócio, ex: 10 ou 19)
+#     if hoje.day > 10:
+#         if mes_padrao == 12:
+#             mes_padrao = 1
+#             ano_padrao += 1
+#         else:
+#             mes_padrao += 1
+    
+#     # Busca os valores da página (filtros da URL)
+#     mes = request.args.get("mes", default=mes_padrao, type=int)
+#     ano = request.args.get("ano", default=ano_padrao, type=int)
+#     query = request.args.get("query", default=None, type=str)
+#     page = request.args.get("page", default=1, type=int)
+#     usuario = request.args.get("usuario", default=0, type=int)
+#     status = request.args.getlist("status")
+#     if not status:
+#         status = ["todos"]
+
+#     # Monta o payload para enviar para a API
+#     payload = {
+#         "mes": mes,
+#         "ano": ano,
+#         "query": query,
+#         "usuario": usuario,
+#         "status": status,
+#         "page": page,
+#         "page_size": 15,
+#         "usuario_logado": usuario_logado
+#     }
+
+#     # Retornamos todos os dados para a página HTML
+#     return render_template(
+#         "sistema_de_cadastro_de_processos/geaads/geaads.html",
+#         title="Módulo SUAP",
+#     )
