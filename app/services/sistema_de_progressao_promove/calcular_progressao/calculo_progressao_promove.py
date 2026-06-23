@@ -137,10 +137,10 @@ def calcular_progressao(dados_form: dict):
         ################################################################################################################
         ################################# PONTUAÇÃO TOTAL E APOSENTADORIA ESPECIAL #####################################
         ################################################################################################################
-        pontuacao_total = round(pontuacao_total, 3)
+        pontuacao_total = round(pontuacao_total, 4)
 
-        if dados_form.get("aposentadoria_especial") and (dados_form.get("aposentadoria_especial").casefold() == "sim".casefold() or (dados_form.get("aposentadoria_especial").casefold() == "não")):
-            dados_form["aposentadoria_especial"] = True if dados_form.get("aposentadoria_especial").casefold() == "sim".casefold() else "não"
+        if dados_form.get("aposentadoria_especial") and (dados_form.get("aposentadoria_especial").lower() == "Possui direito".lower() or dados_form.get("aposentadoria_especial").lower() == "Não possui direito".lower()):
+            dados_form["aposentadoria_especial"] = True if dados_form.get("aposentadoria_especial").lower() == "Possui direito".lower() else "Não possui direito"
         else:
             raise KeyError("Chave de \"Aposentadoria Especial\" enviada incorreta ou inválida.")
 
@@ -165,7 +165,7 @@ def calcular_progressao(dados_form: dict):
 
     except Exception as e:
         logging.error(f"Erro na execução de cálculo da pontuação. Erro: {e}")
-        raise ArithmeticError("Falha no cálculo da pontuação do servidor.")
+        raise ArithmeticError(f"{e}")
     else:
         return pontuacao_total, req_nao_atingidos, logs
 
@@ -185,15 +185,15 @@ def calcular_pontuacao_efetivo_exercicio(mapping: dict = EFETIVO_EXERCICIO, req_
         pontuacao_mensal = pontuacao_mensal * mapping["mensal"] if pontuacao_mensal > 0 else 0
         pontuacao_diaria = periodo_exercicio.days * mapping["diario"] if periodo_exercicio.days > 0 else 0
 
-        pontuacao_efetivo_exercicio = round(max(0, pontuacao_mensal + pontuacao_diaria), 3)
+        pontuacao_efetivo_exercicio = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
 
         # Checa se atingiu os requisitos mínimos por ciclo
         if isinstance(req_obrigatorios, dict):
             if pontuacao_efetivo_exercicio < req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]:
-                return pontuacao_efetivo_exercicio,  pontuacao_afastamentos, f"Apenas \"{round(pontuacao_efetivo_exercicio, 3)}\" pontos realizados da pontuação mínima de \"{req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]}\" pontos de \"Efetivo exercício\"."
+                return pontuacao_efetivo_exercicio,  pontuacao_afastamentos, f"Apenas \"{round(pontuacao_efetivo_exercicio, 4)}\" pontos realizados da pontuação mínima de \"{req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]}\" pontos de \"Efetivo exercício\"."
         else:
             if pontuacao_efetivo_exercicio < req_obrigatorios:
-                return pontuacao_efetivo_exercicio, pontuacao_afastamentos, f"Apenas \"{round(pontuacao_efetivo_exercicio, 3)}\" pontos realizados da pontuação mínima de \"{req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]}\" pontos de \"Efetivo exercício\"."
+                return pontuacao_efetivo_exercicio, pontuacao_afastamentos, f"Apenas \"{round(pontuacao_efetivo_exercicio, 4)}\" pontos realizados da pontuação mínima de \"{req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]}\" pontos de \"Efetivo exercício\"."
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_efetivo_exercicio\". Erro: ", e)
@@ -278,14 +278,14 @@ def calcular_pontuacao_aperfeicoamento(mapping: dict = APERFEICOAMENTOS, req_obr
             if float(aperfeicoamento["carga_horaria"]) >= req_obrigatorios["aperfeicoamentos"]["ch_aperfeicoamentos_unico_minima"]:
                 _pontuacao = max(0, float(aperfeicoamento["carga_horaria"]) * mapping["pontos"])
                 aperfeicoamento["pontuacao"] = _pontuacao
-                pontuacao_aperfeicoamento = round((pontuacao_aperfeicoamento + _pontuacao), 3)
+                pontuacao_aperfeicoamento = round((pontuacao_aperfeicoamento + _pontuacao), 4)
 
         if ch_total_aperfeicoamentos < req_obrigatorios["aperfeicoamentos"]["ch_aperfeicoamentos_ciclo_minima"]:
             minimo = minimo + f"Apenas \"{ch_total_aperfeicoamentos}\" horas cumpridas das \"{req_obrigatorios["aperfeicoamentos"]["ch_aperfeicoamentos_ciclo_minima"]}\" horas exigidas. "
 
         match pontuacao_aperfeicoamento:
             case p if p < req_obrigatorios["pontuacao"]["pontuacao_aperfeicoamentos_minima"]:
-                minimo = minimo + f"Apenas \"{round(pontuacao_aperfeicoamento, 3)}\" pontos realizados dos \"{req_obrigatorios["pontuacao"]["pontuacao_aperfeicoamentos_minima"]}\" pontos exigidos."
+                minimo = minimo + f"Apenas \"{round(pontuacao_aperfeicoamento, 4)}\" pontos realizados dos \"{req_obrigatorios["pontuacao"]["pontuacao_aperfeicoamentos_minima"]}\" pontos exigidos."
             case p if p >= req_obrigatorios["pontuacao"]["pontuacao_aperfeicoamentos_maxima"]:
                 return req_obrigatorios["pontuacao"]["pontuacao_aperfeicoamentos_maxima"], None if not minimo else minimo
 

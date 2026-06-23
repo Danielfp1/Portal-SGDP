@@ -257,8 +257,8 @@ def calcular_progressao_service(dados_form: dict, logs: bool = False) -> tuple:
         pontuacao_total, req_nao_atingidos, _logs = calcular_progressao(dados_form)
 
     except Exception as e:
-        logging.error(f"Erro no cálculo da pontuação. Erro: {e}")
-        return {"status": "error", "message": "Erro no cálculo de pontuação. Cálculo não realizado.", "data": "error"}
+        logging.error(f"Erro calcular_progressao_service. Erro: {e}")
+        return {"status": "error", "message": f"Erro no cálculo de pontuação; cálculo não realizado. Erro: {e}", "data": "error"}
     else:
         if not logs:
             return {"status": "success", "message": "success", "data": (pontuacao_total, req_nao_atingidos)}
