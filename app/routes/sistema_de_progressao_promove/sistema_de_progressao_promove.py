@@ -14,6 +14,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
+from ...templates.sistema_de_progressao_promove.calcular_progressao_page._tooltips import *
 from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
     Buscar_servidor,
     Docs_aperfeicoamento_servidor,
@@ -86,8 +87,25 @@ def calcular_progressao_page():
 
     # Renderiza a página
     return render_template("sistema_de_progressao_promove/calcular_progressao_page/calcular_progressao_page.html",
-                           hide_btn_voltar=True,
-                           form_calcular_progressao=form_calcular_progressao,
+                            hide_btn_voltar=True,
+                            form_calcular_progressao=form_calcular_progressao,
+                            tooltip_efetivo_exercicio=TOOLTIP_EFETIVO_EXERCICIO,
+                            tooltip_desempenho=TOOLTIP_DESEMPENHO,
+                            tooltip_aperfeicoamento=TOOLTIP_APERFEICOAMENTO,
+                            tooltip_titulacao_academica=TOOLTIP_TITULACAO_ACADEMICA,
+                            tooltip_formacoes_encontradas=TOOLTIP_FORMACOES_ENCONTRADAS,
+                            tooltip_fcs_grats=TOOLTIP_FCS_GRATS,
+                            tooltip_cargo_comissao=TOOLTIP_CARGO_COMISSAO,
+                            tooltip_funcao_designada=TOOLTIP_FUNCAO_DESIGNADA,
+                            tooltip_atuacao_agente_contratacao=TOOLTIP_ATUACAO_AGENTE_CONTRATACAO,
+                            tooltip_atuacao_gestor_fiscal=TOOLTIP_ATUACAO_GESTOR_FISCAL,
+                            tooltip_conselho_comite_camara_comissao_grupo=TOOLTIP_CONSELHO_COMITE_CAMARA_COMISSAO_GRUPO,
+                            tooltip_prioritaria=TOOLTIP_PRIORITARIA,
+                            tooltip_issn=TOOLTIP_ISSN,
+                            tooltip_isbn=TOOLTIP_ISBN,
+                            tooltip_eventos_cientificos=TOOLTIP_EVENTOS_CIENTIFICOS,
+                            tooltip_patente_cultivar=TOOLTIP_PATENTE_CULTIVAR,
+                            tooltip_pos_doutoral_no_orgao=TOOLTIP_POS_DOUTORAL_NO_ORGAO
                         )
 
 
