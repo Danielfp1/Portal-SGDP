@@ -359,7 +359,7 @@ def buscar_dados_cessao_service(id):
 # FINALIZAR CESSÃO
 # =================================================================================================================================================================
 
-def finalizar_cessao_service(id_cessao, data_retorno):
+def finalizar_cessao_service(id_cessao, data_retorno, processo_ato_retorno=None, numero_ato_retorno=None, ato_retorno=None):
     """
     Finaliza uma cessão.
 
@@ -378,30 +378,33 @@ def finalizar_cessao_service(id_cessao, data_retorno):
     """
 
     try:
-        response = requests_session.post(
+        response = requests_session.patch(
             f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/finalizar_cessao',
             headers={"Content-Type": "application/json"},
             json={
                 "id_cessao": id_cessao,
-                "data_retorno": data_retorno
+                "data_retorno": data_retorno,
+                "processo_retorno": processo_ato_retorno,
+                "numero_ato_retorno": numero_ato_retorno,
+                "ato_retorno": ato_retorno
             }
         )
 
         if not response.ok:
             return {
-                "sucesso": False,
-                "erro": response.text
+                "status": "error",
+                "message": response.text
             }
 
         return {
-            "sucesso": True,
-            "dados": response.json()
+            "status": "success",
+            "data": response.json()
         }
 
     except Exception as e:
         return {
-            "sucesso": False,
-            "erro": str(e)
+            "status": "error",
+            "message": str(e)
         }
 
 
@@ -844,14 +847,53 @@ def gerar_pdf_relatorio_ressarcimentos_service(servidores):
 
     try:
 
-        # =========================
+
         # LOGO
-        # =========================
         caminho_logo = Path(r"C:\Users\70382902157\Desktop\Portal-SGDP\app\static\logos\images.png")
 
         with open(caminho_logo, "rb") as img:
             logo_base64 = base64.b64encode(img.read()).decode("utf-8")
+            
+            
+        # REGRAS PROCESSOS
+        hoje = datetime.now().date()
+        
+        processos_ativos = []
+        processos_finalizados = []
+        
+        servidores_agrupados = defaultdict(list)
+        
+        for servidor in servidores:
+            
+            orgao = servidor.get("orgao_destino") or "Sem Órgão"
+            servidores_agrupados[orgao].append(servidor)
 
+            data_fim = servidor.get("data_fim_cessao")
+            data_retorno = servidor.get("data_retorno")
+            orgao_destino = servidor.get("orgao_destino")
+            
+
+            # (opcional, mas recomendado) garante que existe no objeto
+            servidor["orgao_destino"] = orgao_destino or "Não informado"
+
+            # converte dd/mm/yyyy -> date
+            if data_fim:
+                data_fim = datetime.strptime(data_fim, "%d/%m/%Y").date()
+
+            if data_retorno:
+                data_retorno = datetime.strptime(data_retorno, "%d/%m/%Y").date()
+  
+            # DEFINE DATA DE REFERÊNCIA
+            data_ref = data_retorno if data_retorno else data_fim
+
+            # CLASSIFICAÇÃO ÚNICA
+            if data_ref and data_ref < hoje:
+                processos_finalizados.append(servidor)
+
+            elif data_ref and data_ref >= hoje:
+                processos_ativos.append(servidor)
+                
+        
 
         # =========================
         # GRÁFICO - PROCESSOS POR MÊS (TODOS OS ANOS)
@@ -898,7 +940,14 @@ def gerar_pdf_relatorio_ressarcimentos_service(servidores):
         html = render_template("sistema_de_ressarcimentos/relatorios/relatorio_ressarcimento/relatorio_ressarcimento.html",
 
             servidores=servidores,
+            servidores_agrupados=servidores_agrupados,
+            
+            processos_ativos=processos_ativos,
+            processos_finalizados=processos_finalizados,
+
             total_servidores=len(servidores),
+            total_ativos=len(processos_ativos),
+            total_finalizados=len(processos_finalizados),
 
             current_date=datetime.now().strftime("%d/%m/%Y"),
             current_time=datetime.now().strftime("%H:%M:%S"),
@@ -950,7 +999,9 @@ def relatorio_requisitados_service():
         return response.json()
 
     except Exception:
+        
         logging.exception("Erro ao buscar relatório de requisitados")
+        
         return []
 
 
@@ -963,13 +1014,63 @@ def gerar_pdf_relatorio_requisitados_service(servidores):
 
         with open(caminho_logo, "rb") as img:
             logo_base64 = base64.b64encode(img.read()).decode("utf-8")
+            
+        # REGRAS PROCESSOS
+        hoje = datetime.now().date()
+
+        processos_ativos = []
+        processos_finalizados = []
+
+        servidores_agrupados = defaultdict(list)
+
+        for servidor in servidores:
+
+            orgao = servidor.get("orgao_origem") or "Sem Órgão"
+            servidores_agrupados[orgao].append(servidor)
+
+            data_fim = servidor.get("data_fim_cessao")
+            data_retorno = servidor.get("data_retorno")
+
+            data_fim = (
+                datetime.strptime(data_fim, "%d/%m/%Y").date()
+                if data_fim else None
+            )
+
+            data_retorno = (
+                datetime.strptime(data_retorno, "%d/%m/%Y").date()
+                if data_retorno else None
+            )
+
+            data_ref = data_retorno or data_fim
+
+            if not data_ref:
+                processos_ativos.append(servidor)
+
+            elif data_ref < hoje:
+                processos_finalizados.append(servidor)
+
+            else:
+                processos_ativos.append(servidor)
+
+        servidores_agrupados = dict(servidores_agrupados)
+                    
 
         html = render_template(
-            "sistema_de_ressarcimentos/relatorios/relatorio_disposicao/relatorio_requisitado.html",
+            "sistema_de_ressarcimentos/relatorios/relatorio_requisitado/relatorio_requisitado.html",
+            
             servidores=servidores,
+            servidores_agrupados=servidores_agrupados,
+            
+            processos_ativos=processos_ativos,
+            processos_finalizados=processos_finalizados,
+            
             total_servidores=len(servidores),
+            total_ativos=len(processos_ativos),
+            total_finalizados=len(processos_finalizados),
+            
             current_date=datetime.now().strftime("%d/%m/%Y"),
             current_time=datetime.now().strftime("%H:%M:%S"),
+            
             logo_principal=logo_base64,
         )
 
@@ -994,3 +1095,42 @@ def gerar_pdf_relatorio_requisitados_service(servidores):
             "erro": str(e)
         }
         
+  
+def servidores_disposicao_prazo_service(status=None, pesquisa=None, cessionario=None):
+
+    try:
+        
+        params = {}
+        
+        if status:
+            params["status"] = status
+            
+        if pesquisa:
+            params["pesquisa"] = pesquisa
+            
+        if cessionario:
+            params["cessionario"] = cessionario
+    
+        response = requests_session.get(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/servidores_com_prazo_route',
+            params=params,
+            headers={"Content-Type": "application/json"},
+            timeout=30
+        )
+        
+        print(response.status_code)
+        print(response.text)
+
+        if not response.ok:
+            return {
+                "sucesso": False,
+                "erro": response.text
+            }
+
+        return response.json()
+
+    except Exception as e:
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
