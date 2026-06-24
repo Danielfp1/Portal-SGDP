@@ -137,7 +137,8 @@ def buscar_dados_servidor(cpf):
         resultado = buscar_dados_servidor_service(cpf, tipo_cessao)
         
         if not resultado["sucesso"]:
-            return jsonify({"erro": resultado["erro"],
+            return jsonify({
+                "erro": resultado["erro"],
                 "status": resultado.get("status"),
                 "resposta": resultado.get("resposta")}),500
 
@@ -367,18 +368,25 @@ def finalizar_cessao(id_cessao):
     try:
 
         data_retorno = request.form.get("data_retorno")
+        processo_ato_retorno = request.form.get("processo_ato_retorno")
+        numero_ato_retorno = request.form.get("numero_ato_retorno")
+        ato_retorno = request.form.get("ato_retorno")
 
-        resultado = finalizar_cessao_service(id_cessao=id_cessao, data_retorno=data_retorno)
+        resultado = finalizar_cessao_service(
+            id_cessao=id_cessao, 
+            data_retorno=data_retorno,
+            processo_ato_retorno=processo_ato_retorno,
+            numero_ato_retorno=numero_ato_retorno,
+            ato_retorno=ato_retorno,
+            )
 
         if resultado.get("status") == "error":
-
             flash(resultado.get("message"), "error")
-
             return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page"))
 
         flash("Cessão finalizada com sucesso.", "success")
-
         return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page"))
+
 
     except Exception as e:
 
@@ -619,6 +627,8 @@ def relatorio_cessoes_excel_page():
     
     
 @sistema_de_ressarcimentos_blueprint.route("/preview_relatorio", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
 def preview_relatorio():
     dados = request.json
 
@@ -750,10 +760,21 @@ def servidores_disposicao_page():
 
 @sistema_de_ressarcimentos_blueprint.route("/disposicao_prazo", methods=["GET"])
 @login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
 def servidores_disposicao_prazo():
 
     try:
-        resultado = servidores_disposicao_prazo_service()
+        
+        status = request.args.get("status")
+        pesquisa = request.args.get("pesquisa")
+        cessionario = request.args.get("cessionario")
+        
+        
+        resultado = servidores_disposicao_prazo_service(
+            status=status,
+            pesquisa=pesquisa,
+            cessionario=cessionario,
+        )
 
         return jsonify(resultado), 200
 
@@ -762,3 +783,43 @@ def servidores_disposicao_prazo():
             "sucesso": False,
             "erro": str(e)
         }), 500
+        
+        
+@sistema_de_ressarcimentos_blueprint.route("/relatorio_anual", methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def relatorio_anual_page():
+    """
+    Exibe a página de cálculo de ressarcimentos.
+
+    Inicialmente a tela é carregada sem resultados.
+
+    Returns:
+        HTML
+    """
+    query = request.args.get('query', '')
+
+    # Inicialmente nenhum resultado
+    resultado = None
+
+    return render_template("sistema_de_ressarcimentos/relatorios/relatorio_anual/relatorio_anual.html", query=query, resultado=resultado)
+
+
+@sistema_de_ressarcimentos_blueprint.route("/servidores_ressarcidos", methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def servidores_ressarcidos_page():
+    """
+    Exibe a página de cálculo de ressarcimentos.
+
+    Inicialmente a tela é carregada sem resultados.
+
+    Returns:
+        HTML
+    """
+    query = request.args.get('query', '')
+
+    # Inicialmente nenhum resultado
+    resultado = None
+
+    return render_template("sistema_de_ressarcimentos/servidores_ressarcidos/servidores_ressarcidos.html", query=query, resultado=resultado)
