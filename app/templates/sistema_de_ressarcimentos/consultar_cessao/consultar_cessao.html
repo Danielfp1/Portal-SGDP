@@ -227,7 +227,7 @@
                                                                 title="Adicionar"></i>
                                                         </a>
 
-                                                        <a href="#" class="res-btn-icon danger" title="Finalizar" data-bs-toggle="modal"
+                                                        <a href="sistema_de_ressarcimento/confirmar_finalizacao_consulta" class="res-btn-icon danger" title="Finalizar" data-bs-toggle="modal"
                                                             data-bs-target="#modalFinalizar{{ processo.id }}">
                                                                 <i class="bi bi-check-circle"></i>
                                                         </a>
@@ -237,6 +237,9 @@
                                                 </td>
 
                                             </tr>
+
+
+
 
                                             <!-- MODAL -->
                                             <div class="modal" id="modalFinalizar{{ processo.id }}"tabindex="-1">
@@ -296,10 +299,26 @@
                                                                     </div>
 
                                                                     <!-- CAMPO EDITÁVEL -->
-                                                                    <div class="col-md-4">
+                                                                    <div class="col-md-3">
                                                                         <label class="form-label fw-semibold">Data Retorno</label>
-                                                                        <input type="date" name="data_retorno" class="form-control">
+                                                                        <input type="date" name="data_retorno" class="form-control" value="{{ processo.data_retorno or '' }}">
                                                                     </div>
+
+                                                                    <div class="col-md-3">
+                                                                        <label class="form-label fw-semibold">Processo Retorno</label>
+                                                                        <input type="text" name="processo_ato_retorno" class="form-control" value="{{ processo.processo_retorno or '' }}">
+                                                                    </div>
+                                                                    
+                                                                    <div class="col-md-3">
+                                                                        <label class="form-label fw-semibold">Numero do Ato</label>
+                                                                        <input type="text" name="numero_ato_retorno" class="form-control" value="{{ processo.numero_ato_retorno or '' }}">
+                                                                    </div>
+
+                                                                    <div class="col-md-3">
+                                                                        <label class="form-label fw-semibold">Ato do Retorno</label>
+                                                                        <input type="text" name="ato_retorno" class="form-control" value="{{ processo.ato_retorno or '' }}">
+                                                                    </div>
+
 
                                                                 </div>
 
@@ -355,9 +374,9 @@
                                 </div>
 
                                 <!-- BOTÃO (DIREITA) -->
-                                <div class="d-flex justify-content-end me-5 mb-4">
+                                <!-- <div class="d-flex justify-content-end me-5 mb-4">
                                     <button type="button" id="btnAtualizarDados" class="btn btn-atualizar btn-sm btn-custom">Atualizar Dados</button>
-                                </div>
+                                </div> -->
 
                             </div>
 
@@ -386,32 +405,6 @@
 
 
 {% include 'sistema_de_ressarcimentos/consultar_cessao/_styles.html' %}
-<script>
-
-    // ESCURECER A PAGINA
-    document.addEventListener("DOMContentLoaded", function () {
-
-        const toggleTheme = document.getElementById("toggleTheme");
-
-        toggleTheme.addEventListener("click", function () {
-
-            document.body.classList.toggle("dark-mode");
-
-            const icon = toggleTheme.querySelector("i");
-
-            if(document.body.classList.contains("dark-mode")){
-                icon.classList.remove("bi-moon");
-                icon.classList.add("bi-sun");
-            }else{
-                icon.classList.remove("bi-sun");
-                icon.classList.add("bi-moon");
-            }
-
-        });
-
-    });
-
-    
-</script>
+{% include 'sistema_de_ressarcimentos/consultar_cessao/_scripts.html' %}
 
 {% endblock %}
