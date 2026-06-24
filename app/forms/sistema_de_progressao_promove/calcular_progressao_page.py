@@ -210,11 +210,20 @@ class Cargo_comissao(FlaskForm):
 
 
 class Fcs_grats(FlaskForm):
+    simbolo_fcs_grats = StringField(
+        label="Símbolo",
+        render_kw={
+            "aria-label": "Selecione o símboloda da FC ou GRAT recebida pelo servidor."
+        },
+        validators=[
+            validators.Optional()
+        ]
+    )
     valor_fcs_grats = SelectField(
         label="Valor",
         choices=FCS_GRATS,
         render_kw={
-            "aria-label": "Selecione o valor da função comissionada ou gratificada executado pelo servidor."
+            "aria-label": "Selecione o valor da função comissionada ou gratificada recebida pelo servidor."
         },
         validators=[
             validators.Optional()
@@ -339,9 +348,8 @@ class Atuacao_gestor(FlaskForm):
 
 
 class Atuacao_agente(FlaskForm):
-    faixa_atuacao_agente = SelectField(
-        label="Faixa",
-        choices=AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS,
+    faixa_atuacao_agente = IntegerField(
+        label="Qt. Processos",
         render_kw={
             "aria-label": "Selecione a faixa de atuação como agente de contratação executado pelo servidor."
         },

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 # Imports locais
 from app.config.db import db
 from app.models.base.Modulacao import Modulacao
+from app.models.sistema_de_documentos_sei.HistoricoGeaads import HistoricoGeaads
 
 # =================================================================================================================================================================
 # Type para o mapping de colunas
@@ -103,6 +104,7 @@ class Vinculo(db.Model):
     encaminhamento:                     Mapped["Encaminhamento"] = db.relationship("Encaminhamento", back_populates="vinculo_chefia")
     cargos_comissoes:                   Mapped[List["CargoComissao"]] = db.relationship("CargoComissao", back_populates="vinculo")
     ferias:                             Mapped[List["Ferias"]] = db.relationship("Ferias", back_populates="vinculo")
+    vinculo_geaads:                     Mapped["HistoricoGeaads"] = db.relationship("HistoricoGeaads", back_populates="vinculo")
     
 # =================================================================================================================================================================
 # Métodos da classe

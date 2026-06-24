@@ -1,6 +1,7 @@
+import os
 import logging
 import asyncio
-import os
+import calendar
 
 from datetime import datetime, date
 from dateutil.relativedelta import relativedelta
@@ -30,12 +31,12 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
             servidor = data[0]
 
         # Dt. Enquadramento, Dt. Início dos Pontos, Pontuação Excedente
-        response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"], ultima_concluida=True)
+        response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"], ultima_concluida=False)
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         data = response["data"]
         servidor["pontos_excedentes"] = max(0, data.get("pontos", 0) - 48) if data else 0
-        if not dt_inicio_pontos or (data and data.get("atualizado_em")):
+        if not dt_inicio_pontos or (not dt_inicio_pontos and data and data.get("atualizado_em")):
             dt_inicio_pontos = datetime.strptime(data.get("atualizado_em"), "%a, %d %b %Y %H:%M:%S %Z").strftime("%Y-%m-%d") if data else "2025-02-01"
         servidor["dt_inicio_pontos"] = dt_inicio_pontos
         servidor["dt_enquadramento"] = DT_ENQUADRAMENTO if not dt_enquadramento else dt_enquadramento
@@ -224,7 +225,30 @@ def buscar_fcs_grats_service(cpf_servidor: str, dt_inicio_pontos: datetime, star
         raise
     else:
         if start:
-            return {"status": "success", "message": "success", "data": lista_fcs_grats}
+            data = list()
+            lista_fcs_grats = sorted(lista_fcs_grats, key=lambda i: (i["ano_referencia"], i["mes_referencia"]))
+            RANGE_MAPPING = [750.00, 1200.00, 1650.00, 2250.00, float("inf")]
+            for i, fcs_grats in enumerate(lista_fcs_grats):
+                if i == 0:
+                    data.append(fcs_grats)
+                else:
+                    # Checa se deve considerar como a mesma FC/GRAT
+                    # Se considerada altera a data de fim da FC/GRAT anterior já existente em data (lista de retorno)
+                        # Condições: possuem o mesmo ano_referencia, mes_referencia + 1
+                    if \
+                        ((fcs_grats.get("ano_referencia") == lista_fcs_grats[i-1].get("ano_referencia")) and ((fcs_grats.get("mes_referencia") - 1) == lista_fcs_grats[i-1].get("mes_referencia")) or ((fcs_grats.get("ano_referencia") - 1) == lista_fcs_grats[i-1].get("ano_referencia")) and ((fcs_grats.get("mes_referencia") - 1) == 0)) and ((fcs_grats.get("geral_nome") == lista_fcs_grats[i-1].get("geral_nome")) and (fcs_grats.get("tipada_descricao") == lista_fcs_grats[i-1].get("tipada_descricao"))) \
+                        and \
+                        ((lambda v: next((i for i, b in enumerate(RANGE_MAPPING) if v <= b), len(RANGE_MAPPING)))(fcs_grats.get("valor")) == (lambda v: next((i for i, b in enumerate(RANGE_MAPPING) if v <= b), len(RANGE_MAPPING)))(lista_fcs_grats[i-1].get("valor"))):
+                            data[len(data) - 1]["dt_mes_fim"] = fcs_grats.get("mes_referencia")
+                            data[len(data) - 1]["dt_ano_fim"] = fcs_grats.get("ano_referencia")
+                            data[len(data) - 1]["dt_dia_fim"] = calendar.monthrange(data[len(data) - 1].get("dt_ano_fim"), data[len(data) - 1].get("dt_mes_fim"))[1]
+                    else:
+                        # Se não for considerado a mesma FC/GRAT adiciona a lista
+                        fcs_grats["dt_mes_fim"] = fcs_grats.get("mes_referencia")
+                        fcs_grats["dt_dia_fim"] = calendar.monthrange(fcs_grats.get("ano_referencia"), fcs_grats.get("mes_referencia"))[1]
+                        data.append(fcs_grats)
+
+            return {"status": "success", "message": "success", "data": data}
         return response["data"]
 
 

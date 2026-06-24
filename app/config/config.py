@@ -57,6 +57,7 @@ from app.routes.sistema_de_progressao_promove.sistema_de_progressao_promove impo
 from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
 from app.routes.sistema_de_documentos_sei.sistema_de_documentos_sei import sistema_de_documentos_sei_blueprint
 
+from app.routes.sistema_de_financas.sistema_de_financas import sistema_de_financas_blueprint
 # =================================================================================================================================================================
 # Funções auxiliares
 # =================================================================================================================================================================
@@ -104,9 +105,10 @@ def configure_flask(app) -> None:
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Progressão Promove'] = '0.0.1'
     app.config['Sistema de Atestados'] = '0.0.1'
-    app.config['Sistema de Documentos SEI'] = '0.0.4'
+    app.config['Sistema de Documentos SEI'] = '0.0.6'
 
 
+    app.config['Sistema de Finanças'] = '0.0.1'
 
 def configure_blueprints(app) -> None:
     """
@@ -144,6 +146,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_progressao_promove_blueprint, url_prefix='/sistema_de_progressao_promove')
     app.register_blueprint(sistema_de_atestados_blueprint, url_prefix='/sistema_de_atestados')
     app.register_blueprint(sistema_de_documentos_sei_blueprint, url_prefix='/sistema_de_documentos_sei')
+    app.register_blueprint(sistema_de_financas_blueprint, url_prefix='/sistema_de_financas')
 
 def configure_dotenv() -> dict:
     """

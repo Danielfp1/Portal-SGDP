@@ -34,7 +34,8 @@ def buscar_lista_solicitados_service(servidor_cpf: str = "", servidor_vinculo: s
         return {"status": "error", "message": "Erro na busca de detalhes do servidor. Detalhes não consultados.", "data": "error"}
     else:
         return response
-    
+
+
 def buscar_progressoes_solicitadas(query: str, status: str, page: int):
     """
     Busca as solicitações cadastradas na regional do usuário
@@ -49,6 +50,7 @@ def buscar_progressoes_solicitadas(query: str, status: str, page: int):
     except Exception as e:
         return {"message": f"Não foi possivel carregar as progressões. Problema no service - {str(e)}", "status": "error"}
     
+
 def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades: list, carga_horarias: list, instituicoes: list, acoes_educacionais: list, datas_conclusao: list, anexos: list, nome: str, ids_aceleradores: int):
     """
     Função utilizada para fazer a edição dos aperfeicoamentos cadastradas na simulação
@@ -206,6 +208,7 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
         else:
             return {"status": "success", "message": "Documentos incluídos com sucesso no processo SEI.", "data": response.get("data")}
 
+
 def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_comissao: list, fcs_grat: list, funcoes_designadas: list, conselhos_comites: list, prioritarias: list):
     """
     Função que copia o arquivo para o diretório desejado e faz a edição dos dados cadastrados
@@ -224,7 +227,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if cargo['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"CARGO_COMISSIONADO-{index}", cargo['anexo'])
+                arquivo = salvar_anexo(caminho, f"{cargo["simbolo"]}-cargos_em_comissao-{index}", cargo['anexo'])
 
             lista_cargos_comissao.append({
                 "simbolo": cargo["simbolo"],
@@ -239,7 +242,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if fc_grat['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"FUNCAO_COMISSIONADA_GRATIFICADA-{index}", fc_grat['anexo'])
+                arquivo = salvar_anexo(caminho, f"{fc_grat["portaria"]}-fcs_grats-{index}", fc_grat['anexo'])
 
             lista_fcs_grat.append({
                 "tipo": fc_grat["tipo"],
@@ -255,7 +258,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if funcao_designada['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"FUNCAO_DESIGNADA-{index}", funcao_designada['anexo'])
+                arquivo = salvar_anexo(caminho, f"{funcao_designada["portaria"]}-funcoes_designada-{index}", funcao_designada['anexo'])
 
             lista_funcoes_designadas.append({
                 "valor": funcao_designada["valor"],
@@ -270,7 +273,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if conselho_comite['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"CONSELHO_COMITE-{index}", conselho_comite['anexo'])
+                arquivo = salvar_anexo(caminho, f"{conselho_comite["portaria"]}-atuacoes-{index}", conselho_comite['anexo'])
 
             lista_conselho_comites.append({
                 "tipo": conselho_comite["tipo"],
@@ -286,7 +289,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if prioritaria['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"PRIORITARIA-{index}", prioritaria['anexo'])
+                arquivo = salvar_anexo(caminho, f"{prioritaria["portaria"]}-atuacoes-{index}", prioritaria['anexo'])
 
             lista_prioritarias.append({
                 "descricao": prioritaria["descricao"],
@@ -372,6 +375,7 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
             "processos": processos_agentes_contratacao
         })
 
+
 def buscar_dados_aceleradores_service(id_progressao: int, acelerador: str):
     """
     Função que busca os dados que aparecem no modal de edição dos aceleradores
@@ -380,6 +384,7 @@ def buscar_dados_aceleradores_service(id_progressao: int, acelerador: str):
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_aceleradores?id_progressao={id_progressao}&acelerador={acelerador}', headers={"Content-Type": "application/json"})
 
     return response.json()
+
 
 def salvar_anexo(caminho: str, prefix: str, fileObject):
     """
