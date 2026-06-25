@@ -942,7 +942,6 @@
     const btn_calcular_pontuacao = document.getElementById("btn-calcular-pontuacao");
     btn_calcular_pontuacao.addEventListener("click", () => {
         try {
-            document.getElementById("modal-confirmar-calculo-aposentadoria").hidden = true;
             const element_data_enquadramento = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_enquadramento_servidor");
             const element_data_inicio_pontos = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor");
             const element_vinculo = document.getElementById("servidor_section-vinculo_servidor");
@@ -966,11 +965,17 @@
                     const btn_gerar_requisicao = document.getElementById("btn-gerar-requisicao");
 
                     if (response.status === "success") {
-                        pontuacao_data = response.data
-                        pontuacao = pontuacao_data[0];
-                        req_minimos = pontuacao_data[1];
+                        const pontuacao_data = response.data
+                        var pontuacao = pontuacao_data[0];
+                        var req_minimos = pontuacao_data[1];
+                        var pontuacao_carreira_limite_titulacoes = pontuacao_data[2];
+                        var pontuacao_carreira_limite_assuncoes = pontuacao_data[3];
+                        var limite_titulacoes = pontuacao_data[4];
+                        var limite_assuncoes = pontuacao_data[5];
 
                         document.getElementById("pontuacao-total").value = pontuacao;
+                        document.getElementById("pontuacao-carreira-titulacoes").value = `${String(pontuacao_carreira_limite_titulacoes).replace(".", ",")} / ${limite_titulacoes}`
+                        document.getElementById("pontuacao-carreira-assuncoes").value = `${String(pontuacao_carreira_limite_assuncoes).replace(".", ",")} / ${limite_assuncoes}`
 
                         if (req_minimos.length) {
                             var req_minimos_str = "<p style=\"font-size: medium; text-align: center\"><b>Requisitos não atingidos:</b></p>";
@@ -1496,7 +1501,7 @@
             show_custom_alert(`Erro: ${error.message}`)
         }
         finally {
-            detravarPagina();
+            destravarPagina();
         }
     })
 
