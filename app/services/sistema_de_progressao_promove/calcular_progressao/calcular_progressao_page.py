@@ -9,7 +9,7 @@ from flask import session
 
 from .calculo_progressao_promove import calcular_progressao, validar_datas
 from ....config.requests import requests_session
-from ._mapping_calculo_progressao import DT_ENQUADRAMENTO, PONTUACAO_CARREIRA_LIMITE_TITULACOES, PONTUACAO_CARREIRA_LIMITE_ASSUNCOES, DESEMPENHO_ATRIBUICOES
+from .mapping_calculo_progressao import DT_ENQUADRAMENTO, PONTUACAO_CARREIRA_LIMITE_TITULACOES, PONTUACAO_CARREIRA_LIMITE_ASSUNCOES, DESEMPENHO_ATRIBUICOES
 
 
 

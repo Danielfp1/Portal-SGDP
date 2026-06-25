@@ -4,7 +4,7 @@ from datetime import datetime, date, timedelta
 from dateutil.relativedelta import relativedelta
 from flask import session
 
-from ._mapping_calculo_progressao import *
+from .mapping_calculo_progressao import *
 
 
 def calcular_progressao(dados_form: dict):
