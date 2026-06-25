@@ -1,7 +1,7 @@
 <script>
     window.addEventListener("load", () => {
 
-        const radiosVinculo = document.querySelectorAll('.radio-vinculo');
+        const checkboxesVinculo = document.querySelectorAll('.checkbox-vinculo');
         const radiosCategoria = document.querySelectorAll('input[name="categoria"]');
         const radioParentesco = document.querySelector('.radio-parentesco');
         const chefiaUnidade = document.getElementById('chefia_unidade');
@@ -13,15 +13,29 @@
 
         function gerenciarRegrasFormulario() {
             const categoriaSelecionada = document.querySelector('input[name="categoria"]:checked');
-            const vinculoSelecionado = document.querySelector('.radio-vinculo:checked');
+            const vinculosSelecionados = document.querySelectorAll('.checkbox-vinculo:checked');
+
+            const containerAnexoParentesco = document.getElementById('container-anexo-parentesco');
+            const inputArquivoParentesco = document.getElementById('arquivoParentesco');
 
             // Exibe as opções de parentesco quando a categoria "Acompanhamento de Familiar é selecionada"
             if (categoriaSelecionada && categoriaSelecionada.value === 'acompanhamento') {
                 radioParentesco.style.display = "block";
-
                 inputPai.required = true;
+
+                containerAnexoParentesco.style.display = "block";
+                inputArquivoParentesco.required = true;
+
             } else {
                 radioParentesco.style.display = "none";
+                
+                containerAnexoParentesco.style.display = "none";
+                inputArquivoParentesco.required = false;
+                inputArquivoParentesco.value = "";
+
+                document.getElementById('upload-text-parentesco').textContent = "Selecionar um arquivo";
+                document.getElementById('upload-box-parentesco').style.borderColor = '#dee2e6';
+                document.getElementById('upload-box-parentesco').style.backgroundColor = '';
 
                 inputsParentesco.forEach(input => {
                     input.checked = false;
@@ -29,20 +43,20 @@
                     input.required = false;
                 });
                 
-                if (inputPai.parentElement)
-                    inputPai.parentElement.classList.remove('disabled-radio');
-
-                if (inputConjuge.parentElement)
-                    inputConjuge.parentElement.classList.remove('disabled-radio');
-                
+                if (inputPai.parentElement) inputPai.parentElement.classList.remove('disabled-radio');
+                if (inputConjuge.parentElement) inputConjuge.parentElement.classList.remove('disabled-radio');
                 return;
             }
 
             // Define quais tipos de parentesco estão ativos de acordo com o tipo de vínculo
-            if (vinculoSelecionado) {
-                const tipoVinculo = vinculoSelecionado.getAttribute('data-tipo');
+            if (vinculosSelecionados.length > 0) {
 
-                if (tipoVinculo === 'temporario') {
+                const possuiVinculoNaoTemporario = Array.from(vinculosSelecionados).some(vinculo => {
+                    return vinculo.getAttribute('data-tipo') !== 'temporario';
+                });
+
+                // Verifica se todos os vínculos são temporários
+                if (!possuiVinculoNaoTemporario) {
                         
                     inputPai.disabled = true;
                     inputPai.checked = false;
@@ -51,65 +65,168 @@
 
                     inputConjuge.disabled = true;
                     inputConjuge.checked = false;
-                    inputPai.required = false;
+                    inputConjuge.required = false;
                     inputConjuge.parentElement.classList.add('disabled-radio');
 
                     inputFilho.disabled = false;
-                    inputPai.required = true;
-                } else {
-                    inputsParentesco.forEach(input => input.disabled = false);
+                    inputFilho.required = true; 
+                    inputFilho.parentElement.classList.remove('disabled-radio');
 
-                    inputPai.parentElement.classList.remove('disabled-radio');
-                    inputConjuge.parentElement.classList.remove('disabled-radio');
+                } else {
+                    inputsParentesco.forEach(input => {
+                        input.disabled = false;
+                        input.required = false;
+                        input.parentElement.classList.remove('disabled-radio');
+                    });
+
+                    // Aplica required em apenas 1 elemento.
+                    inputPai.required = true;
                 }
             } else {
-                inputsParentesco.forEach(input => input.disabled = true);
+                inputsParentesco.forEach(input => {
+                    input.disabled = true;
+                    input.checked = false;
+                    input.required = false;
+                    input.parentElement.classList.add('disabled-radio');
+                });
             }
+        }
+
+        // Exibe a unidade e chefe do(s) vínculo(s) selecionado(s)
+        function atualizarChefias() {
+            const vinculosSelecionados = document.querySelectorAll('.checkbox-vinculo:checked');
+            
+            if (vinculosSelecionados.length === 0) {
+                chefiaUnidade.innerHTML = '';
+                return;
+            }
+
+            const promessas = Array.from(vinculosSelecionados).map(checkbox => {
+                const vinculoId = checkbox.value;
+                const url = "{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}?vinculo=" + encodeURIComponent(vinculoId) + "&ajax=1";
+                
+                return fetch(url)
+                    .then(res => { if (!res.ok) throw new Error(); return res.json(); })
+                    .catch(() => ({ status: 'error', message: 'Erro ao conectar ao servidor' }));
+            });
+
+            Promise.all(promessas).then(resultados => {
+                chefiaUnidade.innerHTML = '';
+                
+                const blocosUnicos = new Set();
+                let erroDetectado = false;
+
+                resultados.forEach(data => {
+                    if (data.status === 'error') {
+                        erroDetectado = true;
+                        return;
+                    }
+
+                    let textoBloco = '';
+                    if (!data.nome_chefia || data.nome_chefia.trim().length === 0) {
+                        textoBloco = '<i class="bi bi-info-circle-fill"></i> O atestado será encaminhado para a unidade superior.';
+                    } else {
+                        textoBloco = `<i class="bi bi-info-circle-fill"></i> O atestado será encaminhado para <strong>${data.nome_chefia}</strong>, chefe da unidade <strong>${data.nome_unidade}</strong>.`;
+                    }
+                    
+                    blocosUnicos.add(textoBloco);
+                });
+
+                if (erroDetectado) {
+                    chefiaUnidade.innerHTML = `<span class="text-danger"><i class="bi bi-exclamation-triangle-fill"></i> Erro ao carregar informações de chefia.</span>`;
+                    return;
+                }
+
+                // Alerta o usuário quando mais de uma solicitação for ser gerada
+                if (blocosUnicos.size > 1) {
+                    const alertaMultiplos = document.createElement('div');
+                    alertaMultiplos.className = 'alert alert-warning d-flex align-items-center mb-3 p-2 small';
+                    alertaMultiplos.style.borderRadius = '6px';
+                    alertaMultiplos.innerHTML = `
+                        <i class="bi bi-exclamation-diamond-fill me-2 fs-5 text-warning-emphasis"></i>
+                        <div>
+                            <strong>Atenção:</strong> Como foram selecionados vínculos com unidades diferentes, o sistema gerará <strong>uma solicitação separada para cada unidade</strong> automaticamente ao enviar.
+                        </div>
+                    `;
+                    chefiaUnidade.appendChild(alertaMultiplos);
+                }
+
+                blocosUnicos.forEach(bloco => {
+                    const divItem = document.createElement('div');
+                    divItem.className = 'mb-2 pb-2 border-bottom border-light';
+                    divItem.innerHTML = bloco;
+                    chefiaUnidade.appendChild(divItem);
+                });
+            });
         }
         
         // Chama a função ao selecionar uma categoria de atestado
         radiosCategoria.forEach(radio => {
-            radio.addEventListener('change', alternarParentesco => {
+            radio.addEventListener('change', () => {
                 gerenciarRegrasFormulario();
             });
         });
 
-        // Exibe a unidade e chefe do vínculo selecionado
-        radiosVinculo.forEach(radio => {
-            radio.addEventListener('change', (event) => {
-
+        checkboxesVinculo.forEach(checkbox => {
+            checkbox.addEventListener('change', () => {
                 gerenciarRegrasFormulario();
-                
-                const vinculo = event.target.value;
-                const url = "{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}?vinculo=" + encodeURIComponent(vinculo) + "&ajax=1";                
-                
-                fetch(url)
-                .then(response => {
-                    if (!response.ok) throw new Error('Erro ao selecionar vínculo');
-                    return response.json();
-                })
-                .then(data => {
-                    chefiaUnidade.innerHTML = '';
-
-                    if (data.status === 'error') {
-                        chefiaUnidade.innerHTML = `<span class="text-danger"><i class="bi bi-exclamation-triangle-fill"></i> Erro: ${data.message}</span>`;
-                        return;
-                    }
-
-                    if (!data.nome_chefia || data.nome_chefia.trim().length === 0) {
-                        chefiaUnidade.innerHTML = '<i class="bi bi-info-circle-fill"></i> O atestado será encaminhado para a unidade superior.';
-                        return;
-                    }
-
-                    chefiaUnidade.innerHTML = `<i class="bi bi-info-circle-fill"></i> O atestado será encaminhado para<br><strong>${data.nome_chefia}</strong>,<br>chefe da unidade<br><strong>${data.nome_unidade}</strong>.`;
-                })
-                .catch(err => {
-                    console.error('Erro ao buscar responsável da unidade:', err);
-                    chefiaUnidade.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle-fill"></i> Erro ao conectar com o servidor.</span>';
-                });
+                atualizarChefias();
             });
         });
 
         gerenciarRegrasFormulario();
+
+        // Lógica para o arquivo de Atestado
+        const inputAtestado = document.getElementById('arquivoAtestado');
+        const textAtestado = document.getElementById('upload-text-atestado');
+        const boxAtestado = document.getElementById('upload-box-atestado');
+
+        inputAtestado.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                textAtestado.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 100%; vertical-align: middle;">${e.target.files[0].name}</span>`;
+                boxAtestado.style.borderColor = '#198754';
+                boxAtestado.style.backgroundColor = '#f8fff9';
+            } else {
+                textAtestado.textContent = "Selecionar um arquivo";
+                boxAtestado.style.borderColor = '#dee2e6';
+                boxAtestado.style.backgroundColor = '';
+            }
+        });
+
+        // Lógica para o arquivo de Parentesco
+        const inputParentesco = document.getElementById('arquivoParentesco');
+        const textParentesco = document.getElementById('upload-text-parentesco');
+        const boxParentesco = document.getElementById('upload-box-parentesco');
+
+        inputParentesco.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                textParentesco.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 100%; vertical-align: middle;">${e.target.files[0].name}</span>`;
+                boxParentesco.style.borderColor = '#198754';
+                boxParentesco.style.backgroundColor = '#f8fff9';
+            } else {
+                textParentesco.textContent = "Selecionar um arquivo";
+                boxParentesco.style.borderColor = '#dee2e6';
+                boxParentesco.style.backgroundColor = '';
+            }
+        });
+
+        document.getElementById('data_de_inicio').addEventListener('change', function() {
+            const dataEscolhidaStr = this.value;
+
+            if (!dataEscolhidaStr) return;
+
+            const dataEscolhida = new Date(dataEscolhidaStr + 'T00:00:00');
+
+            const hoje = new Date();
+            hoje.setHours(0, 0, 0, 0);
+
+            const dataLimite = new Date(hoje);
+            dataLimite.setDate(hoje.getDate() - 3);
+
+            if (dataEscolhida < dataLimite) {
+
+            } else {
+            }
+        });
     });
 </script>

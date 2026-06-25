@@ -5,7 +5,7 @@
 # Imports padrões
 import logging
 import traceback
-from datetime import date
+from datetime import date, datetime
 import unicodedata
 
 # Imports de terceiros
@@ -24,7 +24,8 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     deletar_encaminhamento,
     buscar_solicitacao,
     buscar_chefia_unidade,
-    buscar_vinculos_usuario
+    buscar_vinculos_usuario,
+    cadastrar_solicitacao
 )
 
 ################################################################################################################################################################################################
@@ -355,15 +356,19 @@ def criar_solicitacao_page():
 
             for vinculo in vinculos:
 
-                if "temporário" in vinculo.get('situacao_vinculo', '').lower():
+                situacao_vinculo_normalizado = unicodedata.normalize('NFD', vinculo.get('situacao_vinculo', '').lower()).encode('ascii', 'ignore').decode('utf-8')
+
+                if "temporario" in situacao_vinculo_normalizado:
                     tipo = 'temporario'
                 else:
                     tipo = 'efetivo/comissionado'
                 
                 vinculos_usuario.append(
                     {
+                        'vinculo_id': vinculo['vinculo_id'],
                         'vinculo_usuario': vinculo['vinculo_usuario'],
-                        'tipo_vinculo': tipo
+                        'tipo_vinculo': tipo,
+                        'cargo_descricao': vinculo['cargo_descricao']
                     }
                 )
             
@@ -373,6 +378,62 @@ def criar_solicitacao_page():
                 vinculos_usuario = vinculos_usuario,
                 voltar_href=url_for('sistema_de_atestados.solicitacao_page')
             )
+        
+        if request.method == 'POST':
+            vinculos = request.form.getlist('vinculo[]')
+            categoria_atestado = request.form.get('categoria', default=None)
+            parentesco = request.form.get('parentesco', default=None)
+            data_inicio = request.form.get('data_inicio', default=None)
+            quantidade_periodo = request.form.get('quantidade_periodo', default=None)
+            tipo_periodo = request.form.get('tipo_periodo', default=None)
+            
+            justificativa = request.form.get('justificativa', default=None)
+            if not justificativa:
+                justificativa = None
+
+            caminho_atestado = request.form.get('caminho_atestado', default=None)
+            caminho_parentesco = request.form.get('caminho_parentesco', default=None)
+            if not caminho_parentesco:
+                caminho_parentesco = None
+
+            # Verifica se o atestado foi submetido dentro do prazo de 3 dias úteis
+
+            if (hoje - datetime.strptime(data_inicio, "%Y-%m-%d").date()).days > 3:
+                entrega_fora_do_prazo = True
+            else:
+                entrega_fora_do_prazo = False
+
+            unidades_agrupadas = {}
+
+            for vinculo_id in vinculos:
+                info_chefia = buscar_chefia_unidade(vinculo_id)
+
+                if info_chefia['status'] == 'error':
+                    logging.error(f'{chefia_unidade['message']} - {chefia_unidade['traceback']}')
+                    flash(chefia_unidade['message'], chefia_unidade['status'])
+                    return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+                
+                chave_unidade = info_chefia.get('nome_unidade')
+                
+                if chave_unidade not in unidades_agrupadas:
+                    unidades_agrupadas[chave_unidade] = []
+                
+                unidades_agrupadas[chave_unidade].append(vinculo_id)
+
+            resultados_cadastro = []
+
+            for chave_unidade, vinculos_da_unidade in unidades_agrupadas.items():
+                status_cadastro = cadastrar_solicitacao(vinculos_da_unidade, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo)
+
+                if status_cadastro['status'] == 'error':
+                    logging.error(f'{status_cadastro['message']} - {status_cadastro['traceback']}')
+                    flash(status_cadastro['message'], status_cadastro['status'])
+                    return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+
+                resultados_cadastro.append(status_cadastro)
+            
+            return redirect(url_for(f'sistema_de_atestados.solicitacao_page', **request.args))
+
     except Exception as e:
         flash('Erro na rota de criação de solicitação.', 'error')
         logging.error(f'Erro ao criar solicitação: {str(e)}\n{traceback.format_exc()}')

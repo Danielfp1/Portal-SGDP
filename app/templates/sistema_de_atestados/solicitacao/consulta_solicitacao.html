@@ -69,9 +69,9 @@
             <label class="form-label small fw-bold text-muted mb-1">Filtrar data de início das Solicitações</label>
             <div class="input-group">
                 <span class="input-group-text small">De</span>
-                <input type="date" id="inicio" class="form-control" max="{{ hoje }}"/>
+                <input type="date" id="inicio" class="form-control"/>
                 <span class="input-group-text small">Até</span>
-                <input type="date" id="fim" class="form-control" max="{{ hoje }}"/>
+                <input type="date" id="fim" class="form-control"/>
             </div>
         </div>
     </div>
@@ -98,16 +98,16 @@
                             </span>
                         </td>
                         <td class="text-center text-nowrap">
-                            <a class="btn btn-sm btn-outline-secondary me-1" title="Visualizar solicitação" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
-                                <img src="{{ url_for('static', filename='sistema_de_acessos/home/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                            <a class="btn btn-sm btn-outline-secondary me-1" title="Visualizar solicitação" style="background-color: #3b9c20; border-color: #3b9c20;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
                             </a>
 
-                            <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
-                                <img src="{{ url_for('static', filename='sistema_de_acessos/home/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
+                            <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
                             </a>
 
-                            <button type="button" class="btn btn-sm btn-outline-danger" title="Deletar solicitação" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}">
-                                <img src="{{ url_for('static', filename='sistema_de_acessos/home/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                            <button type="button" class="btn btn-sm btn-outline-danger" style="background-color: #dc3545;" title="Deletar solicitação" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                             </button>
 
                             <div class="modal fade" id="modalDeletar{{ linha['id'] }}" tabindex="-1" aria-hidden="true">
