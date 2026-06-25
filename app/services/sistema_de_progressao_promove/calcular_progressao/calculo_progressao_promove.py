@@ -8,12 +8,20 @@ from ._mapping_calculo_progressao import *
 
 
 def calcular_progressao(dados_form: dict):
+    from .calcular_progressao_page import buscar_pontuacoes_titulacoes_assuncoes_service
+
     req_nao_atingidos = list()
     pontuacao_total = 0
     minimo = None
     logs = dict()
 
+
     try:
+        ################################################################################################################
+        ########################################## EFETIVO EXERCÍCIO ###################################################
+        ################################################################################################################
+        pontuacao_carreira_titulacoes, pontuacao_carreira_assuncoes = buscar_pontuacoes_titulacoes_assuncoes_service(vinculo=dados_form["vinculo_servidor"])
+
         ################################################################################################################
         ########################################## EFETIVO EXERCÍCIO ###################################################
         ################################################################################################################
@@ -57,6 +65,7 @@ def calcular_progressao(dados_form: dict):
         ######################################## Titulações Acadêmicas #################################################
         ################################################################################################################
         pontuacao_unica = calcular_pontuacao_titulacoes(pontuacao=pontuacao_total, titulacoes=dados_form["titulacoes"])
+        pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_titulacoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_TITULACOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["titulacoes_academicas"] = {"pontuacao_total": pontuacao_unica, "titulacoes": dados_form["titulacoes"]}
 
@@ -66,36 +75,43 @@ def calcular_progressao(dados_form: dict):
 
         #=================================== Exercício de Cargo em Comissão ===========================================#
         pontuacao_unica = calcular_pontuacao_cargo_comissao(pontuacao=pontuacao_total, cargos_comissao=dados_form["cargo_comissao"], afastamentos=dados_form["afastamentos"])
+        pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["cargo_em_comissao"] = {"pontuacao_total": pontuacao_unica, "cargos_em_comissao": dados_form["cargo_comissao"]}
 
         #============================ Exercício de Função Comissionada / Gratificada ==================================#
         pontuacao_unica = calcular_pontuacao_fcs_grats(pontuacao=pontuacao_total, fcs_grats=dados_form["fcs_grats"], afastamentos=dados_form["afastamentos"])
+        pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["fc_grat"] = {"pontuacao_total": pontuacao_unica, "fcs_grats": dados_form["fcs_grats"]}
 
         #=================================== Exercício de Função Designada ============================================#
         pontuacao_unica = calcular_pontuacao_funcao_designada(pontuacao=pontuacao_total, funcoes_designadas=dados_form["funcao_designada"], afastamentos=dados_form["afastamentos"])
+        pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["funcao_designada"] = {"pontuacao_total": pontuacao_unica, "funcoes_designada": dados_form["funcao_designada"]}
 
         #================================ Atuação como Agente de Contratação ==========================================#
-        pontuacao_unica = calcular_pontuacao_agente(pontuacao=pontuacao_total, agentes=dados_form["agente"], afastamentos=dados_form["afastamentos"])
+        pontuacao_unica = calcular_pontuacao_agente(pontuacao=pontuacao_total, agentes=dados_form["agente"], afastamentos=dados_form["afastamentos"], agentes_contratos = True)
+        pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["agente_contratacao"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["agente"]}
 
         #========================= Atuação como Gestor ou Fiscal de Contratos ou Convênios ============================#
         pontuacao_unica = calcular_pontuacao_agente(pontuacao=pontuacao_total, agentes=dados_form["gestor"], afastamentos=dados_form["afastamentos"])
+        pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["gestor_fiscal"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["gestor"]}
 
         #=============== Atuação em Conselho, Comitê, Cãmara tècnica, Comissão ou Grupo de Trabalho ===================#
         pontuacao_unica = calcular_pontuacao_conselho(pontuacao=pontuacao_total, conselhos=dados_form["conselho"], afastamentos=dados_form["afastamentos"])
+        pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["conselho_comite"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["conselho"]}
 
         #================================ Exercício em Atuação Prioritária ============================================#
         pontuacao_unica = calcular_pontuacao_prioritaria(pontuacao=pontuacao_total, prioritarias=dados_form["prioritaria"], afastamentos=dados_form["afastamentos"])
+        pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["prioritaria"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["prioritaria"]}
 
@@ -105,26 +121,31 @@ def calcular_progressao(dados_form: dict):
 
         #======================== Publicação de Artigos ou Pesquisas Científicos com ISSN =============================#
         pontuacao_unica = calcular_pontuacao_issn(pontuacao=pontuacao_total, issns=dados_form["issn"])
+        pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["publicacoes_issn"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["issn"]}
 
         #============================ Publicação de Livros com Corpo Editorial e ISBN =================================#
         pontuacao_unica = calcular_pontuacao_isbn(pontuacao=pontuacao_total, isbns=dados_form["isbn"])
+        pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["publicacoes_isbn"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["isbn"]}
 
         #============ Publicações de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos ================#
         pontuacao_unica = calcular_pontuacao_eventos(pontuacao=pontuacao_total, eventos=dados_form["eventos"])
+        pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["publicacoes_eventos"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["eventos"]}
 
         #================================== Registro de Patente ou Cultivar ===========================================#
         pontuacao_unica = calcular_pontuacao_cultivar(pontuacao=pontuacao_total, cultivars=dados_form["cultivar"])
+        pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["publicacoes_patente_cultivar"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["cultivar"]}
 
         #============================= Estágio Pós-doutoral Desenvolvido no Órgão =====================================#
         pontuacao_unica = calcular_pontuacao_doutoral(pontuacao=pontuacao_total, doutorals=dados_form["doutoral"])
+        pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["estagio_pos_doutoral"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["doutoral"]}
 
@@ -377,16 +398,17 @@ def calcular_pontuacao_funcao_designada(mapping: dict = FUNCAO_DESIGNADA, req_ob
         return pontuacao_funcao_designada
 
 
-def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, agentes = [], afastamentos: list = []):
+def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, agentes = [], afastamentos: list = [], agentes_contratos: bool = False):
     try:
         pontuacao_agente = 0
 
         if agentes:
-            agentes = [agente for agente in agentes if agente["situacao"] == "Incluso" and int(agente["qt_processos"]) > 0]
+            agentes = [agente for agente in agentes if agente["situacao"] == "Incluso"]
 
             for index, item in enumerate(agentes):
-                agentes[index]["qt_processos"] = int(agentes[index]["qt_processos"])
-                agentes[index]["faixa"] = FAIXAS[item["qt_processos"]] if item["qt_processos"] in FAIXAS.keys() else "I"
+                if agentes_contratos:
+                    agentes[index]["qt_processos"] = int(agentes[index]["qt_processos"])
+                    agentes[index]["faixa"] = FAIXAS[item["qt_processos"]] if item["qt_processos"] in FAIXAS.keys() else "I"
                 if not item["dt_fim"] and item["sem_dt_fim"] == "Marcado Sem Data Fim":
                     # Busca as datas
                     dt_inicio_item = validar_datas(item["dt_inicio"])
@@ -701,3 +723,13 @@ def dividir_em_semestres(dt_inicio, dt_fim):
         inicio_atual = inicio_atual + relativedelta(months=6)
 
     return semestres
+
+
+def checar_pontuacao_carreira(pontuacao_unica: float, pontuacao_carreira: float, pontuacao_carreira_limite: float | int):
+    pontuacao_excesso = 0
+    pontuacao_unica = round(pontuacao_unica, 4)
+    sum_unica_carreira = round(pontuacao_unica + pontuacao_carreira, 4) 
+    if sum_unica_carreira > pontuacao_carreira_limite:
+        pontuacao_excesso = max(0, sum_unica_carreira - pontuacao_carreira_limite)
+        pontuacao_unica = max(0, pontuacao_unica - pontuacao_excesso)
+    return pontuacao_unica, pontuacao_excesso

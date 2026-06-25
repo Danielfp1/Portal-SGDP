@@ -347,20 +347,44 @@
 
     // Limpar dados dos formulários
     function limpar_dados_form() {
+        const element_nome_servidor = document.getElementById("servidor_section-nome_servidor");
+        const element_vinculo_servidor = document.getElementById("servidor_section-vinculo_servidor");
+        const element_pontuacao_semestral = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_semestral_desempenho");
+        const element_pontuacao_mensal = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_mensal_desempenho");
+        const element_pontuacao_final = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_final_desempenho");
+        const element_pontos_excedentes = document.getElementById("requisitos_obrigatorios_section-dados_servidor-pontos_excedentes_servidor");
+        const element_nivel_atual = document.getElementById("requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor");
+        const element_pontuacao_carreira_assuncoes = document.getElementById("pontuacao-carreira-assuncoes");
+        const element_pontuacao_carreira_titulacoes = document.getElementById("pontuacao-carreira-titulacoes");
+
+        const elements_reset_color = [element_nome_servidor, element_vinculo_servidor, element_pontuacao_semestral, element_pontuacao_mensal, element_pontuacao_final, element_pontos_excedentes, element_nivel_atual, element_pontuacao_carreira_assuncoes, element_pontuacao_carreira_titulacoes]
+        elements_reset_color.forEach((element) => {
+            element.style.color = "initial";
+            element.style.backgroundColor = "initial";
+        })
+
         document.getElementById("form-calcular-pontuacao").reset();
         document.querySelectorAll(".adicionado-dinamicamente").forEach(linha => {
             linha.remove();
         })
+        document.getElementById("pontuacao-carreira-assuncoes").value = "";
+        document.getElementById("pontuacao-carreira-titulacoes").value = "";
         const element_formacoes_encontradas_servidor = document.getElementById("div-titulacoes-encontradas");
         if (element_formacoes_encontradas_servidor.hidden === false) {
             element_formacoes_encontradas_servidor.hidden = true;
         }
-        const element_vinculo_servidor = document.getElementById("servidor_section-vinculo_servidor");
         const select_vinculo = document.getElementById('servidor_section-vinculo_servidor');
         const option_vinculo = new Option("Nenhum vínculo encontrado", "Nenhum vínculo encontrado");
         select_vinculo.add(option_vinculo);
         select_vinculo.remove(0);
         select_vinculo.value = "Nenhum vínculo encontrado";
+
+        const elements_selectors = document.querySelectorAll('select');
+        elements_selectors.forEach((select) => {
+            if (select.id !== "servidor_section-vinculo_servidor" && select.id !== "requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor") {
+                select.value = NaN;
+            }
+        })
     }
 
     // Valida se sem_data_fim está marcada OU se possui data_fim
@@ -1032,6 +1056,8 @@
                         const element_dt_inicio_pontos = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor");
                         const element_dt_enquadramento = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_enquadramento_servidor");
                         const element_nivel_atual = document.getElementById("requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor");
+                        const element_pontuacao_carreira_assuncoes = document.getElementById("pontuacao-carreira-assuncoes");
+                        const element_pontuacao_carreira_titulacoes = document.getElementById("pontuacao-carreira-titulacoes");
                         // Desempenho
                         const element_desempenho_mensal = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_mensal_desempenho");
                         const element_desempenho_semestral = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_semestral_desempenho");
@@ -1066,6 +1092,14 @@
                         element_nivel_atual.style.backgroundColor = '#cce5ff'
                         element_nivel_atual.style.color = 'blue'
 
+                        // Pontuação carreira
+                        element_pontuacao_carreira_assuncoes.value = servidor_data.pontuacao_carreira_assuncoes;
+                        element_pontuacao_carreira_assuncoes.style.backgroundColor = '#cce5ff'
+                        element_pontuacao_carreira_assuncoes.style.color = 'blue'
+                        element_pontuacao_carreira_titulacoes.value = servidor_data.pontuacao_carreira_titulacoes;
+                        element_pontuacao_carreira_titulacoes.style.backgroundColor = '#cce5ff'
+                        element_pontuacao_carreira_titulacoes.style.color = 'blue'
+
                         // Vínculo
                         select_vinculo.add(option_vinculo);
                         select_vinculo.remove(0);
@@ -1074,9 +1108,9 @@
                         select_vinculo.style.color = 'blue'
 
                         // Desempenho
-                        element_desempenho_semestral.value = 0.05;
-                        element_desempenho_mensal.value = 1.5;
-                        element_desempenho_ciclo.value = 9;
+                        element_desempenho_semestral.value = servidor_data.desempenho_diario;
+                        element_desempenho_mensal.value = servidor_data.desempenho_mensal;
+                        element_desempenho_ciclo.value = servidor_data.desempenho_ciclo_evolucao;
                         element_desempenho_semestral.style.background = '#cce5ff'
                         element_desempenho_mensal.style.background = '#cce5ff'
                         element_desempenho_ciclo.style.background = '#cce5ff'
@@ -1412,6 +1446,7 @@
                 });
         }
         catch (error) {
+            limpar_dados_form()
             console.error("An error occurred:", error.message);
             show_custom_alert(`Erro: ${error.message}`)
         }

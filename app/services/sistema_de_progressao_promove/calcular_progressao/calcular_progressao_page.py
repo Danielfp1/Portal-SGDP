@@ -9,7 +9,7 @@ from flask import session
 
 from .calculo_progressao_promove import calcular_progressao, validar_datas
 from ....config.requests import requests_session
-from ._mapping_calculo_progressao import DT_ENQUADRAMENTO
+from ._mapping_calculo_progressao import DT_ENQUADRAMENTO, PONTUACAO_CARREIRA_LIMITE_TITULACOES, PONTUACAO_CARREIRA_LIMITE_ASSUNCOES, DESEMPENHO_ATRIBUICOES
 
 
 
@@ -43,11 +43,21 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
         if data and data.get("proximo_nivel"):
             servidor["nivel_atual"] = data.get("proximo_nivel")
 
+        # Pontuações realizadas em aceleradores
+        pontuacao_carreira_titulacoes, pontuacao_carreira_assuncoes = buscar_pontuacoes_titulacoes_assuncoes_service(int(servidor["vinculo_vinculo"]))
+        servidor["pontuacao_carreira_titulacoes"] = f"{str(pontuacao_carreira_titulacoes).replace(".", ",")} / {PONTUACAO_CARREIRA_LIMITE_TITULACOES}"
+        servidor["pontuacao_carreira_assuncoes"] = f"{str(pontuacao_carreira_assuncoes).replace(".", ",")} / {PONTUACAO_CARREIRA_LIMITE_ASSUNCOES}"
+
         # Afastamentos
         response = buscar_afastamentos_servidor_service(int(servidor["vinculo_id"]), dt_inicio_pontos)
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         servidor["afastamentos"] = response["data"]
+
+        # Desempenho
+        servidor["desempenho_diario"] = DESEMPENHO_ATRIBUICOES["diaria"]
+        servidor["desempenho_mensal"] = DESEMPENHO_ATRIBUICOES["mensal"]
+        servidor["desempenho_ciclo_evolucao"] = DESEMPENHO_ATRIBUICOES["ciclo"]
 
         # Aperfeiçoamentos
         response = buscar_aperfeicoamento_servidor_service(int(servidor["servidor_cpf"].replace(".", "").replace("-", "")), dt_inicio_pontos)
@@ -78,10 +88,30 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
         servidor["cargos_comissao"] = response
 
     except Exception as e:
-        logging.error(f"Erro detalhar_servidor. Erro: {e}")
+        logging.error(f"Erro Service: detalhar_servidor_service. Erro: {e}")
         return {"status": "error", "message": "Erro inesperado no detalhamento do servidor.", "data": "error"}
     else:
         return {"status": "success", "message": "success", "data": servidor}
+
+
+def read_pontuacao_aceleradores_carreira_service(vinculo: int) -> dict:
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/pontuacao_aceleradores_carreira",
+                                        params={
+                                            "vinculo": vinculo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+        if response["status"] == "error":
+            return {"status": "error", "message": response.get("message"), "data": response.get("data")}
+
+    except Exception as e:
+        logging.error(f"Erro Service: read_pontuacao_aceleradores_carreira_service. Erro: {e}")
+        return {"status": "error", "message": "Não foi possível consultar a pontuação total na carreira realizado pelo servidor em aceleradores.", "data": "error"}
+    else:
+        return response
 
 
 def buscar_servidor_service(servidor_cpf: str) -> dict:
@@ -343,3 +373,20 @@ def gerar_progressao_requisitada_db(dados_form: dict, dados_banco: dict, logs: d
         raise
     else:
         return response
+
+
+def buscar_pontuacoes_titulacoes_assuncoes_service(vinculo: int) -> tuple[int, int]:
+    try:
+        response = read_pontuacao_aceleradores_carreira_service(vinculo=vinculo)
+        if response["status"] == "error":
+            raise Exception("Erro na consulta da pontuação dos aceleradores realizados na carreira pelo servidor.")
+        data = response.get("data")
+
+        sum_aceleradores_titulacoes = sum([d["pontuacao"] for d in data if d["tipo_acelerador"] == "Titulação Acadêmica"])
+        sum_aceleradores_assuncoes = sum([d["pontuacao"] for d in data if d["tipo_acelerador"] == "Mensais - Contratos" or d["tipo_acelerador"] == "Mensais - Geral" or d["tipo_acelerador"] == "Atuações Únicas"])
+
+    except Exception as e:
+        logging.error("Erro Service: buscar_pontuacoes_realizadas_carreira. Erro: %s", e)
+        raise
+    else:
+        return sum_aceleradores_titulacoes, sum_aceleradores_assuncoes
