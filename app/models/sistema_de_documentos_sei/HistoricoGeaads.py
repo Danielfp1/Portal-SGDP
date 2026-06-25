@@ -33,12 +33,13 @@ class HistoricoGeaads(db.Model):
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
     vinculo_id:                     Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id')) # Id referente ao vínculo provido da tabela SGDP_VINCULOS.
-    processo:                       Mapped[int] = mapped_column(String(255)) # Número do processo.
+    processo:                       Mapped[Optional[int]] = mapped_column(String(255)) # Número do processo de posse.
     referencia_id:                  Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"))
     verificado:                     Mapped[Optional[int]] = mapped_column(String(1)) # 0 Verificar, 1 Verificado.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
-
+    numero_portaria:                Mapped[Optional[int]] = mapped_column(String(10)) # N° Portaria Cadastrado pelo usuário
+    processo_api:                   Mapped[Optional[int]] = mapped_column(String(255)) # N° do processo gerado via API service
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================

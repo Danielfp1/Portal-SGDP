@@ -108,6 +108,14 @@ def iniciar_firefox(download_path: str = None, headless: bool = False, implicit_
         options.set_preference("browser.download.manager.showWhenStarting", False)
         options.set_preference("browser.helperApps.neverAsk.saveToDisk", "application/pdf")
 
+        options.set_preference(
+        "browser.helperApps.neverAsk.saveToDisk",
+        "application/pdf"
+        )
+
+        # Não abrir o PDF no navegador
+        options.set_preference("pdfjs.disabled", True)
+        
     # Inicia o WebDriver
     driver = webdriver.Firefox(options=options)
 

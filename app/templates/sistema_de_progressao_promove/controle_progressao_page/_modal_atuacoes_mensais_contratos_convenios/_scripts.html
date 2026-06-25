@@ -1,0 +1,364 @@
+<script>
+    async function abrirModalAtuacoesMensaisContratosConvenios(id_solicitacao){
+        // Faz a requisição para a API
+        const response = await fetch(`/sistema_de_progressao_promove/editar_atuacoes_mensais_contratos_convenios?id_solicitacao=${id_solicitacao}&acelerador=Mensais+-+Contratos`,{
+            method: "GET",
+            headers: {
+                "Content-Type": "application/json"
+            }
+        });
+
+        // Verifica se a requisição foi bem sucedida
+        if(!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        // Pega os dados da resposta
+        const data = await response.json();
+
+        if(data['status'] == "success"){
+            
+            // Preenche os campos
+            document.getElementById("editNomeMensaisContratosConvenios").value = data['dados']['nome']
+            document.getElementById("editCpfMensaisContratosConvenios").value = data['dados']['cpf']
+            document.getElementById("editVinculoMensaisContratosConvenios").value = data['dados']['vinculo']
+            document.getElementById("editCargoMensaisContratosConvenios").value = data['dados']['cargo']
+            document.getElementById("editLotacaoMensaisContratosConvenios").value = data['dados']['lotacao']
+            document.getElementById("progressao_id_mensais_contratos_convenios").value = data['dados']['progressao_id']
+            document.getElementById("status_mensais_contratos_convenios").value = "{{ request.args.get('status') }}"
+            document.getElementById("query_mensais_contratos_convenios").value = {{ request.args.get('query') }}
+            document.getElementById("page_mensais_contratos_convenios").value = {{ request.args.get('page') }}
+            
+            const tbodyAgenteContratacao = document.querySelector("#tabelaAtuacoesMensaisContratosConveniosAgente tbody")
+            const tbodyGestorFiscal = document.querySelector("#tabelaAtuacoesMensaisContratosConveniosGestorFiscal tbody")
+
+            tbodyAgenteContratacao.innerHTML=""
+            tbodyGestorFiscal.innerHTML=""
+            
+            if (data["dados"]["aceleradores"]["agente_contratacao"].length === 0 ){
+                tbodyAgenteContratacao.innerHTML = `<td colspan="5"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+            } else {
+                tbodyAgenteContratacao.innerHTML = data["dados"]["aceleradores"]["agente_contratacao"].map((atuacao, index) => {
+                    
+                    return`
+                        <tr>
+                            <td style="width: 3.8%;">
+                                <button
+                                    class="btn btn-sm btn-primary align-middle"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#processos-${atuacao.faixa}-${index}">
+                                    <i class="bi bi-chevron-down"></i>
+                                </button>
+                            </td>
+                            
+                            <td class="fw-semibold text-center align-middle">${atuacao.faixa} <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="faixa_agente_contratacao[]"
+                                id="faixa_agente_contratacao_atuacao_mensal_contratos_convenios_${index}"
+                                value="${atuacao.faixa}"
+                                readonly
+                                hidden
+                                >
+                            </td>
+                            <td class="fw-semibold text-center align-middle">${atuacao.dt_inicio || ""}</td>
+                            <td class="fw-semibold text-center align-middle">${atuacao.dt_fim || ""}</td>
+                            <td class="fw-semibold text-center align-middle">
+                                <div class="form-check form-switch d-flex justify-content-center">
+                                    <input
+                                        class="form-check-input"
+                                        type="checkbox"
+                                        role="switch"
+                                        name="designado_agente_contratacao_${index}"
+                                        id="designado_agente_contratacao_${index}"
+                                        ${atuacao.designado ? "checked" : ""}
+                                    >
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td colspan="5" class="p-0 border-0">
+                                <div class="collapse" id="processos-${atuacao.faixa}-${index}">
+                                    <div class="p-3 bg-light">
+                                        <table class="table table-sm table-bordered table-striped mt-2 mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th class="fw-semibold text-center align-middle">ID</th>
+                                                    <th class="fw-semibold text-center align-middle">Processo SEI</th>
+                                                    <th class="fw-semibold text-center align-middle">Objeto</th>
+                                                    <th class="fw-semibold text-center align-middle">Portaria</th>
+                                                    <th class="fw-semibold text-center align-middle">Periodo</th>
+                                                    <th class="fw-semibold text-center align-middle text-nowrap">Anexo</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${atuacao.processos.map((p, processoIndex) => `
+                                                    <tr>
+                                                        <td class="text-center align-middle">${p.id}</td>
+                                                        <td>
+                                                            <input
+                                                            type="text"
+                                                            class="form-control form-control-sm w-auto"
+                                                            name="processo_agente_contratacao_${index}"
+                                                            id="processo_agente_contratacao_atuacao_mensal_contratos_convenios_${processoIndex}"
+                                                            value="${p.processo || ""}"
+                                                            maxlength="15"
+                                                            required
+                                                            >
+                                                        </td>
+                                                        <td>
+                                                            <input
+                                                            type="text"
+                                                            class="form-control form-control-sm w-auto"
+                                                            name="objeto_agente_contratacao_${index}"
+                                                            id="objeto_agente_contratacao_atuacao_contratos_convenios_${processoIndex}"
+                                                            value="${p.objeto || ""}"
+                                                            required
+                                                            >
+                                                        </td>
+                                                        <td>
+                                                            <input
+                                                            type="text"
+                                                            class="form-control form-control-sm w-auto"
+                                                            name="portaria_agente_contratacao_${index}"
+                                                            id="portaria_agente_contratacao_atuacao_contratos_convenios_${processoIndex}"
+                                                            value="${p.portaria || ""}"
+                                                            required
+                                                            >
+                                                        </td>
+                                                        <td>
+                                                            <input
+                                                            type="number"
+                                                            class="form-control form-control-sm w-auto"
+                                                            name="periodo_agente_contratacao_${index}"
+                                                            id="periodo_agente_contratacao_atuacao_contratos_convenios_${processoIndex}"
+                                                            value="${p.periodo || ""}"
+                                                            required
+                                                            >
+                                                        </td>
+                                                        <td>
+                                                            <div class="input-group input-group-sm flex-nowrap">
+                                                                ${
+                                                                    p.anexo
+                                                                        ? `
+                                                                            <button
+                                                                                type="button"
+                                                                                class="btn btn-outline-primary btn-sm"
+                                                                                onclick="abrirPreviewDocumento('ATUACOES_MENSAIS_GERAL', '${data['dados']['nome']}', '${p.anexo}')"
+                                                                            >
+                                                                                Ver
+                                                                            </button>
+                                                                        `
+                                                                        : ""
+                                                                }
+                                                                <input
+                                                                    type="file"
+                                                                    class="form-control form-control-sm"
+                                                                    style="min-width: 250px;"
+                                                                    name="anexo_agente_contratacao_${index}"
+                                                                    accept=".pdf"
+                                                                >
+                                                            </div>
+                                                        </td>
+
+                                                    </tr>
+                                                `).join("")}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    `
+                })
+                .join("")
+            }
+            
+            if (data["dados"]["aceleradores"]["gestor_fiscal"].length === 0 ){
+                tbodyGestorFiscal.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+            } else {
+                const niveisComplexidade = [
+                    "I",
+                    "II",
+                    "III"
+                ]
+
+                tbodyGestorFiscal.innerHTML = data["dados"]["aceleradores"]["gestor_fiscal"].map((atuacao, index) => {
+                 
+                    return`
+                        <tr>
+                            <td style="width: 3.8%;">
+                                <button
+                                    class="btn btn-sm btn-primary align-middle"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#processos-${atuacao.faixa}-${index}-gestor-fiscal">
+                                    <i class="bi bi-chevron-down"></i>
+                                </button>
+                            </td>
+                            
+                            <td class="fw-semibold text-center align-middle">${atuacao.faixa}
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="faixa_gestor_fiscal[]"
+                                id="faixa_gestor_fiscal_atuacao_mensal_contratos_convenios_${index}"
+                                value="${atuacao.faixa}"
+                                readonly
+                                hidden
+                                >
+                            </td>
+                            <td class="fw-semibold text-center align-middle">${atuacao.dt_inicio || ""}</td>
+                            <td class="fw-semibold text-center align-middle">${atuacao.dt_fim || ""}</td>
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-5"
+                                name="nivel_qtd_gestor_fiscal_${index}"
+                                id="nivel_qtd_gestor_fiscal_atuacao_mensal_contratos_convenios_${index}"
+                                value="${atuacao.nivel_qtd || ""}"
+                                required
+                                >
+                            </td>
+                            <td class="fw-semibold text-center align-middle">
+                                 <div class="form-check form-switch d-flex justify-content-center">
+                                    <input
+                                        class="form-check-input"
+                                        type="checkbox"
+                                        role="switch"
+                                        name="designado_gestor_fiscal_${index}"
+                                        id="designado_gestor_fiscal_${index}"
+                                        ${atuacao.designado ? "checked" : ""}
+                                    >
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td colspan="6" class="p-0 border-0">
+                                <div class="collapse" id="processos-${atuacao.faixa}-${index}-gestor-fiscal">
+                                    <div class="p-3 bg-light">
+                                        <table class="table table-sm table-bordered table-striped mt-2 mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th class="fw-semibold text-center align-middle">ID</th>
+                                                    <th class="fw-semibold text-center align-middle">Processo SEI</th>
+                                                    <th class="fw-semibold text-center align-middle">Objeto</th>
+                                                    <th class="fw-semibold text-center align-middle">Portaria</th>
+                                                    <th class="fw-semibold text-center align-middle">Nível Complexidade</th>
+                                                    <th class="fw-semibold text-center align-middle">Periodo</th>
+                                                    <th class="fw-semibold text-center align-middle text-nowrap">Anexo</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${atuacao.processos.map((p, processoIndex) => {
+                                                    const optionsNiveisComplexidade = niveisComplexidade.map(nivel_complexidade => `
+                                                        <option
+                                                            value="${nivel_complexidade}"
+                                                            ${p.nivel_complexidade === nivel_complexidade ? "selected" : ""}
+                                                        >
+                                                            ${nivel_complexidade}
+                                                        </option>
+                                                    `).join("")
+
+                                                    return`
+                                                    <tr>
+                                                        <td class="text-center align-middle">${p.id}</td>
+                                                        <td>
+                                                            <input
+                                                            type="text"
+                                                            class="form-control form-control-sm w-auto"
+                                                            name="processo_gestor_fiscal_${index}"
+                                                            id="processo_gestor_fiscal_atuacao_mensal_contratos_convenios_${processoIndex}"
+                                                            value="${p.processo || ""}"
+                                                            maxlength="15"
+                                                            required
+                                                            >
+                                                        </td>
+                                                        <td>
+                                                            <input
+                                                            type="text"
+                                                            class="form-control form-control-sm w-auto"
+                                                            name="objeto_gestor_fiscal_${index}"
+                                                            id="objeto_gestor_fiscal_atuacao_contratos_convenios_${processoIndex}"
+                                                            value="${p.objeto || ""}"
+                                                            required
+                                                            >
+                                                        </td>
+                                                        <td>
+                                                            <input
+                                                            type="text"
+                                                            class="form-control form-control-sm w-auto"
+                                                            name="portaria_gestor_fiscal_${index}"
+                                                            id="portaria_gestor_fiscal_atuacao_contratos_convenios_${processoIndex}"
+                                                            value="${p.portaria || ""}"
+                                                            required
+                                                            >
+                                                        </td>
+                                                        <td>
+                                                            <select
+                                                            class="form-select form-select-sm"
+                                                            name="nivel_complexidade_gestor_fiscal_${index}"
+                                                            style="min-width: 150px;"
+                                                            id="nivel_complexidade_gestor_fiscal_atuacao_contratos_convenios_${processoIndex}"
+                                                            required
+                                                            >
+                                                                <option value="">Selecione...</option>
+                                                                ${optionsNiveisComplexidade}
+                                                            </select>
+                                                        </td>
+                                                        <td>
+                                                            <input
+                                                            type="number"
+                                                            class="form-control form-control-sm w-auto"
+                                                            name="periodo_gestor_fiscal_${index}"
+                                                            id="periodo_gestor_fiscal_atuacao_contratos_convenios_${processoIndex}"
+                                                            value="${p.periodo || ""}"
+                                                            required
+                                                            >
+                                                        </td>
+                                                        <td>
+                                                            <div class="input-group input-group-sm flex-nowrap">
+                                                                ${
+                                                                    p.anexo
+                                                                        ? `
+                                                                            <button
+                                                                                type="button"
+                                                                                class="btn btn-outline-primary btn-sm"
+                                                                                onclick="abrirPreviewDocumento('ATUACOES_MENSAIS_GERAL', '${data['dados']['nome']}', '${p.anexo}')"
+                                                                            >
+                                                                                Ver
+                                                                            </button>
+                                                                        `
+                                                                        : ""
+                                                                }
+                                                                <input
+                                                                    type="file"
+                                                                    class="form-control form-control-sm"
+                                                                    style="min-width: 250px;"
+                                                                    name="anexo_gestor_fiscal_${index}"
+                                                                    accept=".pdf"
+                                                                >
+                                                            </div>
+                                                        </td>
+
+                                                    </tr>
+                                                `}).join("")}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    `
+                })
+                .join("")
+            }    
+        }else{
+            modalAviso("error", "Erro ao editar atuacao", data['message']);
+            location.reload();
+        }
+    }
+
+    
+</script>

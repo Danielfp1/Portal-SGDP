@@ -42,7 +42,7 @@ def buscar_empenhos(sequencial: str):
     realizar_login(driver)
     driver.maximize_window()
     click(driver, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-    click(driver, (By.XPATH, '//*[text()="Ex.Orçamento"]'))
+    click(driver, (By.XPATH, '//*[text()="Ex.Orçamento"]'),delay=30)
     click(driver, (By.XPATH, '//*[text()="Consulta Elemento SubElemento"]'))
 
     # Navega para a página de consultas do SIOFI
@@ -202,7 +202,7 @@ def migrar_empenhos(sequencial: str):
     
     # Navega para a página de migrações do SIOFI
     click(driver, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-    click(driver, (By.XPATH, '//*[text()="Ex.Orçamento"]'))
+    click(driver, (By.XPATH, '//*[text()="Ex.Orçamento"]'),delay=30)
     click_on_invisible_element(driver, (By.XPATH, '//*[text()="Migrar Saldo Entre Elemento SubElemento"]'))
 
     # Realiza as transferências
