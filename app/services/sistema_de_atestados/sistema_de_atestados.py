@@ -222,6 +222,7 @@ def buscar_chefia_unidade(vinculo):
     except Exception as e:
         logging.error(f'Erro ao buscar encarregado da unidade: {str(e)}\n{traceback.format_exc()}')
 
+<<<<<<< HEAD
 def verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo, categoria):
     """
     Verifica o limite de atestados associados ao vínculo.
@@ -231,12 +232,36 @@ def verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tip
         response = requests_session.post(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/verificar_limite_atestados',
             json={'solicitacaoId': solicitacaoId, 'vinculo': vinculo, 'data': data, 'duracaoPeriodo': duracaoPeriodo, 'tipoPeriodo': tipoPeriodo, 'categoria': categoria},
+=======
+def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo):
+    """
+    Cadastra uma ou mais solicitações novas
+    """
+
+    try:
+
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/cadastrar_solicitacao',
+            json={
+                'vinculos': vinculos,
+                'categoria_atestado': categoria_atestado,
+                'parentesco': parentesco,
+                'data_inicio': data_inicio,
+                'quantidade_periodo': quantidade_periodo,
+                'tipo_periodo': tipo_periodo,
+                'justificativa': justificativa,
+                'caminho_atestado': caminho_atestado,
+                'caminho_parentesco': caminho_parentesco,
+                'entrega_fora_do_prazo': entrega_fora_do_prazo
+            },
+>>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
             headers={'Content-Type': 'application/json'}
         )
 
         return response.json()
     
     except Exception as e:
+<<<<<<< HEAD
         logging.error(f'Erro ao buscar atestados do vínculo: {str(e)}\n{traceback.format_exc()}')
 
 def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, carga_horaria, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, atestado_file, parentesco_file, cpf, entrega_fora_do_prazo):
@@ -476,3 +501,6 @@ def buscar_aguardando_lancamento(servidor_id):
     except Exception as e:
         logging.error(f'Erro ao buscar solicitações para análise: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao buscar solicitações aguardando lançamento no RHNet'}
+=======
+        logging.error(f'Erro ao cadastrar nova solicitação: {str(e)}\n{traceback.format_exc()}')
+>>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)

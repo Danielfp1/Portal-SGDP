@@ -323,7 +323,11 @@
                         const li = document.createElement('li');
                         li.className = 'dropdown-item';
                         li.setAttribute('data-id', vinculo.vinculo_id);
+<<<<<<< HEAD:app/templates/sistema_de_atestados/encaminhamento/scripts/_script_encaminhamento.html
                         li.textContent = `${vinculo.vinculo_servidor_nome} - ${vinculo.unidade_nome}`;
+=======
+                        li.textContent = `${vinculo.vinculo_servidor_nome} - ${vinculo.unidade_nome})`;
+>>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação):app/templates/sistema_de_atestados/encaminhamento/_script_encaminhamento.html
 
                         if (String(vinculo.vinculo_id) === String(chefiaIdInicial)) {
                             li.classList.add('active');

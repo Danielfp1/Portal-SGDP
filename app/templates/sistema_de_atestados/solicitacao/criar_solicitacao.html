@@ -12,6 +12,7 @@
         opacity: 0.5;
         cursor: not-allowed;
     }
+<<<<<<< HEAD
 
     .border-dashed {
         border-style: dashed !important;
@@ -23,11 +24,22 @@
         border-color: #dee2e6 !important;
     }
 
+=======
+    .border-dashed {
+        border-style: dashed !important;
+    }
+    #upload-box-atestado, #upload-box-parentesco {
+        transition: all 0.2s ease-in-out;
+        border-color: #dee2e6 !important;
+    }
+    /* Efeito individual ao passar o mouse */
+>>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
     .position-relative:hover #upload-box-atestado,
     .position-relative:hover #upload-box-parentesco {
         background-color: #f1f3f5 !important;
         border-color: #0d6efd !important;
     }
+<<<<<<< HEAD
 
     /* Ajustes das Opções de Categoria em Mobile */
     .categoria-option {
@@ -54,6 +66,8 @@
         display: block;
         margin-top: 2px;
     }
+=======
+>>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
 </style>
 
 <div class="container my-3 my-md-5 px-2 px-md-3" style="max-width: 900px;">
@@ -71,6 +85,7 @@
                 <!-- Vínculos -->
                 <div class="col-12 col-md-6">
                     <label class="form-label d-block fw-bold text-secondary mb-2">Selecione o(s) Vínculo(s)</label>
+<<<<<<< HEAD
                     <div class="bg-light p-3 rounded border">
                         {% for vinculo in vinculos_usuario %}
                         <div class="form-check mb-2">
@@ -82,6 +97,14 @@
                             </label>
                         </div>
                         {% endfor %}
+=======
+                    {% for vinculo in vinculos_usuario %}
+                    <div class="form-check">
+                        <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}" name="vinculo[]" value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}">
+                        <label class="form-check-label" for="vinculo_{{ loop.index }}">
+                            <strong>{{ vinculo['vinculo_usuario'] }}</strong> - {{ vinculo['cargo_descricao'] }}
+                        </label>
+>>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
                     </div>
 
                     <div class="invalid-feedback d-block" id="erro-vinculo" style="display: none !important;">
@@ -247,7 +270,45 @@
                     placeholder="Digite aqui informações adicionais sobre a solicitação..."></textarea>
             </div>
 
+<<<<<<< HEAD
         </div>
+=======
+            <div class="row g-4 mb-4">
+                <div class="col-12 col-md-6">
+                    <label class="form-label fw-bold text-secondary mb-2">Anexar Atestado</label>
+                    <div class="position-relative">
+                        <input type="file" id="arquivoAtestado" name="atestado_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;" required>
+                        <input type="hidden" name="caminho_atestado" value="pasta_z/teste" required>
+
+                        <div id="upload-box-atestado" class="p-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
+                            <i class="bi bi-cloud-arrow-up-fill text-primary fs-2 mb-2 d-block"></i>
+                            <span class="fw-semibold text-dark d-block" id="upload-text-atestado">Selecionar um arquivo</span>
+                            <span class="text-secondary small d-block mt-1">Formatos aceitos: PDF (Máx: 1MB)</span>
+                        </div>
+                    </div>
+                </div>
+            
+                <div class="col-12 col-md-6" id="container-anexo-parentesco" style="display: none;">
+                    <label class="form-label fw-bold text-secondary mb-2">Anexar Comprovante de Parentesco</label>
+                    <div class="position-relative">
+                        <input type="file" id="arquivoParentesco" name="parentesco_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;">
+                        <input type="hidden" name="caminho_parentesco" value="" required>
+
+                        <div id="upload-box-parentesco" class="p-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
+                            <i class="bi bi-cloud-arrow-up-fill text-primary fs-2 mb-2 d-block"></i>
+                            <span class="fw-semibold text-dark d-block" id="upload-text-parentesco">Selecionar um arquivo</span>
+                            <span class="text-secondary small d-block mt-1">Formatos aceitos: PDF (Máx: 1MB)</span>
+                        </div>
+                    </div>
+                </div>
+            
+            </div> <hr class="my-4 text-muted">
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <a href="javascript:history.back()" class="btn btn-light border px-4">Cancelar</a>
+                <button type="submit" class="btn btn-primary px-5">Enviar Solicitação</button>
+            </div>
+>>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
 
         <!-- Botões de Ação Adaptativos para Mobile -->
         <div class="d-flex flex-column-reverse flex-md-row justify-content-md-end gap-2 mt-4">

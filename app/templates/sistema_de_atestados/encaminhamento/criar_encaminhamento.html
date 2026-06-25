@@ -192,6 +192,7 @@
                     <span>Localizar Responsável pelas Análises da Unidade</span>
                 </div>
                 
+<<<<<<< HEAD
                 <div class="bg-light-subtle-box mb-3">
                     <p class="text-muted small mb-3">
                         <i class="bi bi-info-circle-fill text-primary me-1"></i>
@@ -276,6 +277,50 @@
             </div>
 
         </form>
+=======
+        <form style="width: 38%" class="input-group my-0" id="form-vinculos">
+            <input type="text" class="form-control" id="input-buscar-chefia" placeholder="Procurar pelo nome do servidor chefe da unidade">
+            <button class="btn btn-primary bg-custom-green-1 border-0" type="button" id="btn-procurar-chefia">Procurar</button>
+        </form>
+
+        <i class="bi bi-info-circle-fill" style="color: #3b9c20; padding-left: 5px;"> Pesquise pelo nome do servidor.</i>
+
+        <div class="dropdown-box vinculos">
+            <div class="selected-item" id="vinculos">
+                <input type="text" value="Selecione o vínculo chefia da unidade de lotação" readonly required>
+            </div>
+            <div class="dropdown-content">
+                <div class="search-input">
+                    <input type="text" placeholder="Pesquisar Vínculo">
+                </div>
+                <ul id="lista-vinculos">
+                </ul>
+                <input type="hidden" name="vinculo_chefia_id" value="" form="form-principal" required>
+            </div>
+        </div>
+            
+        <div class="dropdown-box superiror">
+            <div class="selected-item" id="unidades_superiores">
+                <input type="text" value="Selecione a Unidade Superior" readonly required>
+            </div>
+            <div class="dropdown-content">
+                <div class="search-input">
+                    <input type="text" placeholder="Pesquisar Unidade Superior">
+                </div>
+                <ul>
+                    {% for unidade in unidades %}
+                        <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
+                    {% endfor %}
+                </ul>
+                <input type="hidden" name="unidade_superior_mdl" value="" form="form-principal" required>
+            </div>
+        </div>
+    
+        <div class="col-12 text-center">
+            <button class="btn btn-primary mt-3 px-4" type="submit" form="form-principal">Criar Encaminhamento</button>
+        </div>
+
+>>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
     </div>
 </div>
 
