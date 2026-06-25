@@ -1,0 +1,55 @@
+<script>
+    async function chamar_rota(url = "", method = "", data = {}) {
+        let response;
+
+        if (method === "POST") {
+            response = await fetch(url, {
+                method: method,
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(data),
+                }
+            );
+        }
+        else if (method === "GET") {
+            const params = new URLSearchParams(data).toString();
+            response = await fetch(`${url}?${params}`, {
+                method: 'GET',
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
+        }
+
+        const json = await response.json();
+        return json;
+    }
+
+    function incluir_documentos() {
+        try {
+            // Trava a página
+            travarPagina();
+            const tr = event.target.closest("tr");
+            const documentos = [];
+
+            for (const child of tr.children[4].children) {
+                documentos.push(child.title);
+            }
+            dados_requisicao = {
+                id_solicitacao: tr.children[0].textContent,
+                nro_processo: tr.children[1].textContent,
+                vinculo_servidor: tr.children[2].textContent,
+                cpf_servidor: tr.children[3].textContent,
+                nome_servidor: tr.children[4].textContent,
+                documentos: documentos
+            }
+
+            chamar_rota("/sistema_de_progressao_promove/incluir_documentos", "POST", {dados_requisicao})
+        }
+        finally {
+            destravarPagina();
+        }
+    }
+
+</script>

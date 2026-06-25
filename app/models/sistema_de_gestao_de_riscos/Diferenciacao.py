@@ -33,7 +33,7 @@ class Diferenciacao(db.Model):
     setor:                          Mapped[str] = mapped_column(String(100)) # Nome do setor em que deve ser realizada a diferenciação.
     cargo:                          Mapped[Optional[str]] = mapped_column(String(100)) # Nome do cargo que deve ser diferenciado no setor ou None se for para todos os cargos do setor.
     subtitulo:                      Mapped[str] = mapped_column(String(100)) # Subtítulo que será exibido na diferenciação.
-    descricao:                      Mapped[str] = mapped_column(String(500)) # Descrição que será exibida na diferenciação.
+    descricao:                      Mapped[str] = mapped_column(String(999)) # Descrição que será exibida na diferenciação.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 

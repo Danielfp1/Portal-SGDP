@@ -1,0 +1,391 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+import logging
+import traceback
+from datetime import date
+import unicodedata
+
+# Imports de terceiros
+from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session
+
+# Imports locais
+from app.utils.acessos_utils import acesso_requerido, login_requerido
+from app.utils.log_utils import registrar_log
+from app.utils.acessos_utils import get_nivel_acesso_usuario
+from app.services.sistema_de_atestados.sistema_de_atestados import (
+    buscar_encaminhamento,
+    buscar_unidades,
+    buscar_vinculos,
+    cadastrar_encaminhamento,
+    editar_encaminhamento,
+    deletar_encaminhamento,
+    buscar_solicitacao,
+    buscar_chefia_unidade,
+    buscar_vinculos_usuario
+)
+
+################################################################################################################################################################################################
+# Blueprint
+################################################################################################################################################################################################
+
+sistema_de_atestados_blueprint = Blueprint('sistema_de_atestados', __name__)
+
+################################################################################################################################################################################################
+# Rotas
+################################################################################################################################################################################################
+
+################################################################################################################################################################################################
+# Rotas de Encaminhamentos
+################################################################################################################################################################################################
+
+@sistema_de_atestados_blueprint.route("/")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def home_page():
+    """
+    Rota para a página inicial do sistema de atestados.
+
+    - /home (GET) - Rota para a página inicial do sistema de atestados.
+
+    Return:
+        render_template: Template HTML da página inicial do sistema de atestados.
+    """
+
+    # Busca o nível de acesso do usuário nesse sistema
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de Atestados")
+
+    # Registra o log de acesso ao sistema
+    registrar_log(tipo='info', mensagem=f'Usuário {session['servidor']['nome']} acessou o sistema de atestados')
+
+    # Renderiza a página
+    return render_template(
+        'sistema_de_atestados/home/home.html',
+        nivel_acesso=nivel_acesso,
+        hide_btn_voltar=True
+    )
+
+@sistema_de_atestados_blueprint.route('/encaminhamento', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Desenvolvedor", verifica_pasta_z=False)
+def encaminhamento_page():
+    """
+    Rota para acessar a página de consulta de encaminhamentos.
+
+    Returns:
+        render_template: Template HTML da página de encaminhamentos.
+    """
+
+    try:
+
+        # Busca todos os encaminhamentos registrados
+        dados = buscar_encaminhamento()
+
+        if dados['status'] == 'error':
+            logging.error(f'{dados['message']} - {dados['traceback']}')
+            flash(dados['message'], dados['status'])
+            return redirect(url_for('sistema_de_atestados.home_page', **request.args))
+        
+        linhas_encaminhamentos = dados.get('data')
+
+        # Renderiza a página
+        return render_template(
+            'sistema_de_atestados/encaminhamento/consulta_encaminhamento.html',
+            linhas_encaminhamentos = linhas_encaminhamentos,
+            voltar_href=url_for('sistema_de_atestados.home_page')
+        )
+    
+    except Exception as e:
+        flash('Erro ao buscar os encaminhamentos.', 'error')
+        logging.error(f'Erro ao buscar os dados de encaminhamentos: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.home_page', **request.args))    
+
+@sistema_de_atestados_blueprint.route('/criar_encaminhamento', methods=['GET', 'POST'])
+@login_requerido()
+@acesso_requerido(sistema='Sistema de Atestados', descricao_nivel_minimo='Desenvolvedor', verifica_pasta_z=False)
+def criar_encaminhamento_page():
+    """
+    Rota para a página de cadatro de um novo encaminhamento.
+    
+    Returns:
+        render_template: Template HTML da página de criação de encaminhamento.
+    """
+
+    try:
+        if request.method == 'GET':
+            query = request.args.get('query', default=None, type=str)
+            
+            # Detecta se a chamada é assíncrona vinda do JavaScript
+            ajax = request.args.get('ajax', default=False, type=bool)
+
+            if ajax:
+                vinculos = buscar_vinculos(query)
+                return jsonify(vinculos)
+
+            data = buscar_unidades()
+
+            # Verifica se a requisição foi bem sucedida
+            if data['status'] == 'error':
+                logging.error(f'{data['message']} - {data['traceback']}')
+                flash(data['message'], data['status'])
+                return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
+
+            unidades = data.get('unidades')
+            vinculos = None
+
+            return render_template(
+                'sistema_de_atestados/encaminhamento/criar_encaminhamento.html',
+                unidades = unidades,
+                vinculos = vinculos,
+                voltar_href=url_for('sistema_de_atestados.encaminhamento_page')
+            )
+        
+        if request.method == 'POST':
+            nivel_analise = request.form.get('nivel_analise', default=None)
+            unidade_lotacao_mdl = request.form.get('unidade_lotacao_mdl', default=None)
+            unidade_superior_mdl = request.form.get('unidade_superior_mdl', default=None)
+            vinculo_chefia_id = request.form.get('vinculo_chefia_id', default=None)
+
+            status_cadastro = cadastrar_encaminhamento(nivel_analise, unidade_lotacao_mdl, unidade_superior_mdl, vinculo_chefia_id)
+
+            if status_cadastro['status'] == 'error':
+                logging.error(f'{status_cadastro['message']} - {status_cadastro['traceback']}')
+                flash(status_cadastro['message'], status_cadastro['status'])
+                return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
+
+            return redirect(url_for(f'sistema_de_atestados.encaminhamento_page', **request.args))
+        
+    except Exception as e:
+        flash('Erro na rota de criação de encaminhamento.', 'error')
+        logging.error(f'Erro ao criar encaminhamento: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
+    
+@sistema_de_atestados_blueprint.route('/editar_encaminhamento', methods=['GET', 'POST'])
+@login_requerido()
+@acesso_requerido(sistema='Sistema de Atestados', descricao_nivel_minimo='Desenvolvedor', verifica_pasta_z=False)
+def editar_encaminhamento_page():
+    """
+    Rota para a página de edição de encaminhamento.
+    
+    Returns:
+        render_template: Template HTML da página de edição de encaminhamento.
+    """
+
+    try:
+        if request.method == 'GET':
+
+            encaminhamento_id = request.args.get('encaminhamento_id', default=None, type=int)
+            nivel_analise = request.args.get('nivel_analise', default=None, type=int)
+            unidade_lotacao_mdl = request.args.get('unidade_lotacao_editada', default=None, type=int)
+            vinculo_chefia_editado = request.args.get('vinculo_chefia_editado', default=None, type=int)
+            vinculo_servidor_nome = request.args.get('vinculo_servidor_nome', default=None, type=str)
+            unidade_superior_mdl = request.args.get('unidade_superior_editada', default=None, type=int)
+
+            query = request.args.get('query', default=None, type=str)
+
+            # Detecta se a chamada é assíncrona vinda do JavaScript
+            ajax = request.args.get('ajax', default=False, type=bool)
+
+            if ajax:
+                vinculos = buscar_vinculos(query)
+                return jsonify(vinculos)
+            
+            data = buscar_unidades()
+
+            # Verifica se a requisição foi bem sucedida
+            if data['status'] == 'error':
+                logging.error(f'{data['message']} - {data['traceback']}')
+                flash(data['message'], data['status'])
+                return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
+            
+            unidades = data.get('unidades')
+
+            mapped_index = {u['unidade_mdl']: i for i, u in enumerate(unidades)}
+
+            index_unidade_lotacao = mapped_index.get(unidade_lotacao_mdl)
+
+            index_unidade_superior = mapped_index.get(unidade_superior_mdl)
+
+            return render_template(
+                'sistema_de_atestados/encaminhamento/editar_encaminhamento.html',
+                encaminhamento_id = encaminhamento_id,
+                nivel_analise = nivel_analise,
+                unidades = unidades,
+                index_unidade_lotacao = index_unidade_lotacao,
+                unidade_lotacao_editada = unidade_lotacao_mdl,
+                vinculo_chefia_editado = vinculo_chefia_editado,
+                vinculo_servidor_nome = vinculo_servidor_nome,
+                index_unidade_superior = index_unidade_superior,
+                unidade_superior_editada = unidade_superior_mdl,
+                voltar_href=url_for('sistema_de_atestados.encaminhamento_page')
+            )
+        
+        if request.method == 'POST':
+            encaminhamento_id = request.form.get('encaminhamento_id')
+            nivel_analise = request.form.get('nivel_analise')
+            unidade_lotacao_mdl = request.form.get('unidade_lotacao_mdl')
+            vinculo_chefia_id = request.form.get('vinculo_chefia_id')
+            vinculo_chefia_id_antigo = request.form.get('vinculo_chefia_id_antigo')
+            unidade_superior_mdl = request.form.get('unidade_superior_mdl')
+
+            status_editar = editar_encaminhamento(encaminhamento_id, nivel_analise, unidade_lotacao_mdl, vinculo_chefia_id, vinculo_chefia_id_antigo, unidade_superior_mdl)
+            
+            if status_editar['status'] == 'error':
+                logging.error(f'{status_editar['message']} - {status_editar['traceback']}')
+                flash(status_editar['message'], status_editar['status'])
+                return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
+
+            return redirect(url_for(f'sistema_de_atestados.encaminhamento_page', **request.args))
+        
+    except Exception as e:
+        flash('Erro na rota de edição de encaminhamento.', 'error')
+        logging.error(f'Erro ao editar encaminhamento: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
+
+@sistema_de_atestados_blueprint.route('/deletar_encaminhamento', methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema='Sistema de Atestados', descricao_nivel_minimo='Desenvolvedor', verifica_pasta_z=False)
+def deletar_encaminhamento_page():
+    """
+    Rota para deletar um encaminhamento.
+    
+    Returns:
+        Deleta o encaminhamento selecionado e retorna para o render_template da tela de consulta.
+    """
+
+    try:
+        encaminhamento_id = request.form.get('encaminhamento_id')
+
+        deletar_encaminhamento(encaminhamento_id)
+
+        return redirect(url_for(f'sistema_de_atestados.encaminhamento_page', **request.args))
+    
+    except Exception as e:
+        flash('Erro na rota de exclução de encaminhamento.', 'error')
+        logging.error(f'Erro ao deletar encaminhamento: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
+
+################################################################################################################################################################################################
+# Rotas de Solicitações
+################################################################################################################################################################################################
+
+@sistema_de_atestados_blueprint.route('/solicitacao', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def solicitacao_page():
+    """
+    Rota para acessar a página de consulta de solicitações de atestados do usuário.
+    
+    Returns:
+        render_template: Template HTML da página de solicitações do usuário.
+    """
+
+    try:
+
+        hoje = date.today()
+        
+        # Busca solicitações do usuário
+        dados = buscar_solicitacao()
+
+        if dados['status'] == 'error':
+            logging.error(f'{dados['message']} - {dados['traceback']}')
+            flash(dados['message'], dados['status'])
+            return redirect(url_for('sistema_de_atestados.home_page', **request.args))
+        
+        linhas_solicitacoes = dados.get('data')
+
+        # Renderiza a página
+        return render_template(
+            'sistema_de_atestados/solicitacao/consulta_solicitacao.html',
+            hoje = hoje,
+            linhas_solicitacoes = linhas_solicitacoes,
+            numero_pendencias = 2,
+            voltar_href=url_for('sistema_de_atestados.home_page')
+        )
+    
+    except Exception as e:
+        flash('Erro ao buscar solicitações de atestado.', 'error')
+        logging.error(f'Erro ao buscar os dados das solicitações de atestado: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.home_page', **request.args))
+    
+@sistema_de_atestados_blueprint.route('/criar_solicitacao', methods=['GET', 'POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def criar_solicitacao_page():
+    """
+    Rota para a página de cadastro de nova solicitação de atestado.
+
+    Returns:
+        render_template: Template HTML da página de criação de solicitação.
+    """
+
+    try:
+        hoje = date.today()
+
+        if request.method == 'GET':
+
+            vinculo = request.args.get('vinculo', default=None, type=str)
+
+            # Detecta se a achamada é assíncrona vinda do Javascript
+            ajax = request.args.get('ajax', default=False, type=bool)
+
+            if ajax:
+                chefia_unidade = buscar_chefia_unidade(vinculo)
+
+                if chefia_unidade['status'] == 'error':
+                    logging.error(f'{chefia_unidade['message']} - {chefia_unidade['traceback']}')
+                    flash(chefia_unidade['message'], chefia_unidade['status'])
+                    return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+                
+                return jsonify(chefia_unidade)
+            
+            data = buscar_vinculos_usuario()
+
+            # Verifica se a requisição foi bem sucedida
+            if data['status'] == 'error':
+                logging.error(f'{data['message']} - {data['traceback']}')
+                flash(data['message'], data['status'])
+                return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
+            
+            vinculos_usuario = []
+
+            vinculos = data.get('data')
+
+            for vinculo in vinculos:
+
+                if "temporário" in vinculo.get('situacao_vinculo', '').lower():
+                    tipo = 'temporario'
+                else:
+                    tipo = 'efetivo/comissionado'
+                
+                vinculos_usuario.append(
+                    {
+                        'vinculo_usuario': vinculo['vinculo_usuario'],
+                        'tipo_vinculo': tipo
+                    }
+                )
+            
+            return render_template(
+                'sistema_de_atestados/solicitacao/criar_solicitacao.html',
+                hoje = hoje,
+                vinculos_usuario = vinculos_usuario,
+                voltar_href=url_for('sistema_de_atestados.solicitacao_page')
+            )
+    except Exception as e:
+        flash('Erro na rota de criação de solicitação.', 'error')
+        logging.error(f'Erro ao criar solicitação: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+
+@sistema_de_atestados_blueprint.route('/editar_solicitacao', methods=['GET', 'POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def editar_solicitacao_page():
+    return
+
+@sistema_de_atestados_blueprint.route('/editar_solicitacao', methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def deletar_solicitacao_page():
+    return

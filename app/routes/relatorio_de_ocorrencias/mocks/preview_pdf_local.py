@@ -125,12 +125,25 @@ mock_pdf_preview = {
                 "dados_da_invalidacao": "",
             }
         ],
-        "outro": [
+        "cargo_em_comissao": [
+            {
+                "identificador": "8001",
+                "rubrica": "0",
+                "tipo_de_ocorrencia": "Investidura em Cargo Público de Provimento em Comissão",
+                "grupo_de_ocorrencia": "Cargo em Comissão",
+                "data_da_transacao": "2024-03-15",
+                "data_de_termino": "2024-06-15",
+                "data_de_inicio": "2024-03-15",
+                "data_de_invalidacao": None,
+                "dados_da_invalidacao": "",
+            }
+        ],
+        "cessao": [
             {
                 "identificador": "9001",
                 "rubrica": "0",
-                "tipo_de_ocorrencia": "Outro Afastamento",
-                "grupo_de_ocorrencia": "Outros",
+                "tipo_de_ocorrencia": "Cessão",
+                "grupo_de_ocorrencia": "Cessão e Disposição",
                 "data_da_transacao": "2024-04-10",
                 "data_de_termino": "2024-04-25",
                 "data_de_inicio": "2024-04-10",

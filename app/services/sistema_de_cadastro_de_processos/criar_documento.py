@@ -612,7 +612,10 @@ def inserir_documento_service(
                         elif val_display == 'LAC':
                             bg_style = 'background-color:#d1e7dd;' 
                         elif val_display == 'LPF':
-                            bg_style = 'background-color:#fff3cd;' 
+                            bg_style = 'background-color:#fff3cd;'
+                        elif val_display == 'LAPOL':
+                            bg_style = 'background-color:#f8d7da;'
+                        
                             
                         html_table += f'<td style="{bg_style}">{val_display}</td>'
                     html_table += "</tr>"
@@ -627,6 +630,10 @@ def inserir_documento_service(
                     '<span style="background-color:#cfe2ff; border:1px solid #ccc; padding:0px 4px;"><b>LIP</b></span> Licença por interesse particular &nbsp; '
                     '<span style="background-color:#d1e7dd; border:1px solid #ccc; padding:0px 4px;"><b>LAC</b></span> Licença por afastamento de cônjuge &nbsp; '
                     '<span style="background-color:#fff3cd; border:1px solid #ccc; padding:0px 4px;"><b>LPF</b></span> Licença para acompanhamento de pessoa da família sem remuneração'
+                    '<br>'
+                    '</div>'
+                    '<div style="font-family:Calibri, sans-serif; font-size:9pt; margin-top:5px;">'
+                    '&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&ensp;&ensp;&ensp;<span style="background-color:#f8d7da; border:1px solid #ccc; padding:0px 4px;"><b>LAPOL</b></span> Licença para Atividade Política sem Remuneração'
                     '</div>'
                 )
                 
@@ -1195,7 +1202,53 @@ def inserir_documento_service(
             except Exception as e:
                 return {"status": "error", "message": f"Erro na geração da planilha: {str(e)}"}
 
+        # ==============================================================================
+        # LÓGICA ESPECÍFICA: DESPACHO p/ CORSET ou SUAP
+        # ==============================================================================
+        elif tipo_documento == 'despacho_suplic':
 
+            id_unidade_sei = "12479"
+            assunto = "Aposentadoria"
+
+            html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>" if texto_intro_processado else ""
+            serie_documento = "291"
+            corpo_texto = f"""
+                {html_intro}
+            """
+
+            rodape = f"""
+                <br>
+                <br>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p>
+                <br>
+                <br>
+                <br>
+                <p class='Texto_Centralizado'><i><strong>{nome_analista}</strong></i></p><p class='Texto_Centralizado'><i>Analista de Processos</i></p>
+                <br>
+                <br>
+                <p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>
+            """
+
+            assunto_urgente = f"""
+                <p class='Texto_Justificado'>Assunto: Aposentadoria.</p>
+                <br>
+                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E</b></span></p>
+            """
+
+            payload = {
+                "IdUnidade": str(id_unidade_sei),
+                "Documento": {
+                    "Interessados": [{"Nome": nome_servidor}],
+                    "IdProcedimento": str(numero_processo),
+                    "Tipo": "G", "IdSerie": serie_documento, "NivelAcesso": "0",
+                    "ConteudoSecoes": [
+                        {"Nome": "Endereçamento-assunto", "Conteudo": assunto_urgente},
+                        {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+                        {"Nome": "Data do Documento", "Conteudo": ''},
+                        {"Nome": "Nome e cargo/função do servidor", "Conteudo": rodape}
+                    ]
+                }
+            }
 
         # ==============================================================================
         # 4. ENVIO PARA API

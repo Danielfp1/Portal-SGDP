@@ -29,6 +29,8 @@ if TYPE_CHECKING:
     from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
     from app.models.sistema_de_aposentadoria.Analista import Analista
     from app.models.base.Formacao import Formacao
+    from app.models.base.UsuarioSei import UsuarioSei
+    from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
 
 # =================================================================================================================================================================
 # Model de Servidor
@@ -64,6 +66,8 @@ class Servidor(db.Model, UserMixin):
     pendencias_sfr:    Mapped[List["PendenciaSFR"]] = db.relationship("PendenciaSFR", back_populates='servidor')
     analistas:         Mapped[List["Analista"]] = db.relationship("Analista", back_populates='servidor')
     formacoes:         Mapped[List["Formacao"]] = db.relationship("Formacao", back_populates='servidor')
+    usuarios_sei:      Mapped[List["UsuarioSei"]] = db.relationship("UsuarioSei", back_populates='servidor')
+    processo_pge:      Mapped[List["ProcessosPGE"]] = db.relationship("ProcessosPGE", back_populates='servidor')
 
 # =================================================================================================================================================================
 # Métodos da classe

@@ -15,10 +15,10 @@ from selenium.common.exceptions import StaleElementReferenceException
 from selenium.common.exceptions import NoSuchElementException
 
 # Imports locais
-from app.utils.pandas_utils import exportar_para_excel
+from app.utils.pandas_utils import exportar_para_excel, tratar_vigencia_funcao
 from app.utils.selenium_utils import iniciar_chrome, click, click_on_invisible_element
 from app.utils.mdl_utils import realizar_login
-from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_FUNCOES
+from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_FUNCOES, PATH_FUNCOES_HISTORICO
 
 
 # ==================================================================================================================================================================
@@ -73,14 +73,6 @@ def _extrair_funcoes(driver: webdriver, funcoes: list) -> tuple:
             'data_inicio_da_vigencia': datetime.strptime(cells[4].text, "%d/%m/%Y").strftime("%Y-%m-%d"),
             'data_fim_da_vigencia': datetime.strptime(cells[5].text, "%d/%m/%Y").strftime("%Y-%m-%d") if cells[5].text != ' ' else None
         }
-
-        # Verifica se a função já existe na lista
-        f = next((f for f in funcoes if f['id'] == funcao['id']), None)
-
-        # Se a função já existe, sobrescreve completamente os dados
-        if f:
-            funcoes[funcoes.index(f)] = funcao
-            continue
 
         # Adiciona a função à lista
         funcoes.append(funcao)
@@ -164,8 +156,11 @@ def buscar_funcoes() -> dict:
             first_row = _extrair_funcoes(driver, funcoes)
             proxima_pagina = _navegar_para_proxima_pagina(driver, proxima_pagina, first_row)
 
-    # Exporta as funções para um arquivo Excel
-    exportar_para_excel(funcoes, PATH_FUNCOES)
+    # Exporta os dados brutos para um arquivo Excel para popular SGDP_FUNCOES_HISTORICO
+    exportar_para_excel(funcoes, PATH_FUNCOES_HISTORICO)
+
+    # Trata os dados para eliminar duplicidades e exporta para um arquivo Excel que para popular SGDP_FUNCOES
+    tratar_vigencia_funcao(PATH_FUNCOES_HISTORICO, PATH_FUNCOES)
 
     # Retorna uma resposta
     return {"message": "Funções extraídas com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

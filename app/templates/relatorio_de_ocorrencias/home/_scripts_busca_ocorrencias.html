@@ -36,10 +36,15 @@
                 tbody: document.getElementById('ocorrencias-ferias'),
                 master: document.getElementById('grupo-ferias'),
             },
-            outros: {
-                container: document.querySelector('[data-grupo="outros"]'),
-                tbody: document.getElementById('ocorrencias-outros'),
-                master: document.getElementById('grupo-outros'),
+            cargo_em_comissao: {
+                container: document.querySelector('[data-grupo="cargo_em_comissao"]'),
+                tbody: document.getElementById('ocorrencias-cargo-em-comissao'),
+                master: document.getElementById('grupo-cargo-em-comissao'),
+            },
+            cessao: {
+                container: document.querySelector('[data-grupo="cessao"]'),
+                tbody: document.getElementById('ocorrencias-cessao'),
+                master: document.getElementById('grupo-cessao'),
             },
             funcao_comissionada: {
                 container: document.querySelector('[data-grupo="funcao_comissionada"]'),
@@ -135,10 +140,35 @@
 
         function diasCorridosInclusivos(inicioIso, fimIso) {
             const a = parseDataIsoLocalOcorrencia(inicioIso);
-            const b = parseDataIsoLocalOcorrencia(fimIso);
-            if (!a || !b || b < a) return null;
+            if (!a) return { dias: null, ateHoje: false };
+
+            let b = parseDataIsoLocalOcorrencia(fimIso);
+            let ateHoje = false;
+            if (!b) {
+                const hoje = new Date();
+                b = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+                ateHoje = true;
+            }
+            if (b < a) return { dias: null, ateHoje: false };
+
             const ms = 86400000;
-            return Math.round((b.getTime() - a.getTime()) / ms) + 1;
+            const dias = Math.round((b.getTime() - a.getTime()) / ms) + 1;
+            return { dias, ateHoje };
+        }
+
+        function disposeTooltipsDiasAteHoje(container) {
+            if (!container || !window.bootstrap?.Tooltip) return;
+            container.querySelectorAll('.dias-ate-hoje-mark').forEach(function(el) {
+                const inst = window.bootstrap.Tooltip.getInstance(el);
+                if (inst) inst.dispose();
+            });
+        }
+
+        function initTooltipsDiasAteHoje(container) {
+            if (!container || !window.bootstrap?.Tooltip) return;
+            container.querySelectorAll('.dias-ate-hoje-mark').forEach(function(el) {
+                window.bootstrap.Tooltip.getOrCreateInstance(el);
+            });
         }
 
         function normalizarTipoGrupoCargo(str) {
@@ -308,8 +338,20 @@
             const dadosInvalidacao = formatarTexto(ocorrencia?.dados_da_invalidacao);
             const possuiInvalidacao = !!ocorrencia?.data_de_invalidacao;
 
-            const numDias = diasCorridosInclusivos(ocorrencia?.data_de_inicio, ocorrencia?.data_de_termino);
+            let numDias = null;
+            let ateHoje = false;
+            if (!possuiInvalidacao) {
+                const resultadoDias = diasCorridosInclusivos(
+                    ocorrencia?.data_de_inicio,
+                    ocorrencia?.data_de_termino
+                );
+                numDias = resultadoDias.dias;
+                ateHoje = resultadoDias.ateHoje;
+            }
             const textoDias = numDias === null ? '-' : String(numDias);
+            const celulaDias = ateHoje
+                ? `<span class="dias-ate-hoje-mark" data-bs-toggle="tooltip" title="Contagem até o dia de hoje">${textoDias}<sup>*</sup></span>`
+                : textoDias;
             const tipoGrupoCargo =
                 (window.relatorioOcorrenciasVinculo && window.relatorioOcorrenciasVinculo.tipo_grupo_cargo) ||
                 '';
@@ -331,7 +373,7 @@
             <td class="col-identificador ${classeTextoInvalido}">${identificador}</td>
             <td class="col-rubrica ${classeTextoInvalido}">${rubrica}</td>
             <td class="${classeTextoInvalido}">${tipo}</td>
-            <td class="col-dias ${classeTextoInvalido}">${textoDias}</td>
+            <td class="col-dias ${classeTextoInvalido}">${celulaDias}</td>
             <td class="col-data ${classeTextoInvalido}">${dataTransacao}</td>
             <td class="col-data ${classeTextoInvalido}">${dataInicio}</td>
             <td class="col-data ${classeTextoInvalido}">${dataTermino}</td>
@@ -348,6 +390,7 @@
         }
 
         function renderizarOcorrencias(lista) {
+            if (gruposContainer) disposeTooltipsDiasAteHoje(gruposContainer);
             limparGrupos();
 
             if (!Array.isArray(lista) || !lista.length) {
@@ -371,7 +414,8 @@
             lista.forEach(function(ocorrencia) {
                 if (!mostrarInvalidadas && ocorrencia?.data_de_invalidacao) return;
 
-                const grupoKey = ocorrencia?.tipo_de_ocorrencia_grupo;
+                const grupoKeyRaw = ocorrencia?.tipo_de_ocorrencia_grupo;
+                const grupoKey = (grupoKeyRaw === 'outro' || grupoKeyRaw === 'outros') ? 'cessao' : grupoKeyRaw;
                 const grupo = grupos[grupoKey];
                 if (!grupo || !grupo.container) return;
 
@@ -404,6 +448,8 @@
                 const possuiLinhaInss = !!gruposContainer.querySelector('tr.ocorrencia-inss-limite');
                 legendaInssEl.classList.toggle('d-none', !possuiLinhaInss);
             }
+
+            initTooltipsDiasAteHoje(gruposContainer);
 
             setEstadoMastersListaVazia(false);
             atualizarContadorSelecionadas();
@@ -466,9 +512,9 @@
 
                 const ocorrenciasSelecionadas = getOcorrenciasSelecionadas();
 
-                const cpf = (document.getElementById('input-cpf')?.value || '').trim();
+                const cpf = (window.relatorioOcorrenciasServidor?.cpf || '').trim();
                 if (!cpf) {
-                    alert('Informe um CPF válido.');
+                    alert('Selecione um servidor antes de gerar o relatório.');
                     return;
                 }
 

@@ -39,6 +39,7 @@
     var CURRENT_CORSET_INTRO_KEY = "";
     var CURRENT_CERTIDAO_INTRO_KEY = "";
     var CURRENT_DESPACHO_CORSET_INTRO_KEY = "";
+    var CURRENT_DESPACHO_SUPLIC_INTRO_KEY = "";
     var CURRENT_OFICIO_KEY = "";
     var CURRENT_GOIASPREV_INTRO_KEY = "";
     
@@ -98,6 +99,11 @@
         'despacho_ch_cre': {
             needs_servidor_data: true,
             container_id: 'form_despacho_ch_cre_container'
+        }
+        ,
+        'despacho_suplic': {
+            needs_servidor_data: true,
+            container_id: 'form_despacho_suplic_container'
         }
     };
 
@@ -865,44 +871,61 @@
     // LÓGICA: OFÍCIO RETIFICAÇÃO CASA CIVIL
     // ============================================================================
 
+    const STORAGE_KEY_SECRETARIO = 'secretario_casa_civil_default';
+
+    // Adicione esta lógica dentro do seu document.addEventListener('DOMContentLoaded', ...)
+    const inputSecretario = document.getElementById('nome_secretario_casa_civil');
+    if (inputSecretario) {
+        // Carrega o valor salvo ou usa o fallback "Bruno Belem"
+        inputSecretario.value = localStorage.getItem(STORAGE_KEY_SECRETARIO) || "Bruno Belem";
+    }
+
     /**
-     * Função principal: Carrega template e aplica substituições
+     * Salva o nome atual do input como o novo padrão no localStorage
+     */
+    function salvarSecretarioPadrao() {
+        const nome = document.getElementById('nome_secretario_casa_civil').value.trim();
+        if (!nome) {
+            alert("Por favor, digite um nome antes de salvar.");
+            return;
+        }
+        
+        localStorage.setItem(STORAGE_KEY_SECRETARIO, nome);
+        
+        // Utiliza a função de aviso do sistema se disponível, caso contrário usa alert
+        if (typeof modalAviso === 'function') {
+            modalAviso('success', 'Sucesso', 'Nome do secretário atualizado como padrão!');
+        } else {
+            alert("Nome do secretário salvo como padrão!");
+        }
+    }
+
+    /**
+     * Atualização da função carregarTextoRetificacaoCasaCivil para ler do storage
      */
     function carregarTextoRetificacaoCasaCivil() {
         const TEMPLATE_KEY = 'texto_retificacao_casa_civil';
-        
-        CURRENT_RETIFICACAO_CASA_CIVIL_KEY = TEMPLATE_KEY;
-
-        if (!GLOBAL_TEMPLATES || !GLOBAL_TEMPLATES[TEMPLATE_KEY]) {
-            console.warn(`Template '${TEMPLATE_KEY}' não encontrado.`);
-            setRichText('texto_retificacao_casa_civil', ""); 
-            return;
-        }
+        if (!GLOBAL_TEMPLATES || !GLOBAL_TEMPLATES[TEMPLATE_KEY]) return;
 
         let texto = GLOBAL_TEMPLATES[TEMPLATE_KEY];
+        const getVal = (id) => document.getElementById(id)?.value || "";
 
-        const getVal = (id) => { 
-            const el = document.getElementById(id); 
-            return el ? el.value : ""; 
-        };
-
-        // --- DADOS ---
         const nome = DADOS_CACHE.nome || "{NOME}";
         const cpf = DADOS_CACHE.cpf_servidor || "{CPF}";
         const evento1 = getVal('num_evento_retificacao_1') || "{EVENTO_1}";
         const evento2 = getVal('num_evento_retificacao_2') || "{EVENTO_2}";
         
-        // NOVO: Pega o secretário. Se estiver vazio, usa o padrão ou o placeholder
+        // Busca o valor do input; se vazio, busca o padrão salvo ou o fallback final
         let secretario = getVal('nome_secretario_casa_civil');
-        if (!secretario) secretario = "Bruno Belem";
+        if (!secretario) {
+            secretario = localStorage.getItem(STORAGE_KEY_SECRETARIO) || "Bruno Belem";
+        }
 
-        // --- SUBSTITUIÇÕES ---
-        texto = texto.replace(/{NOME_SECRETARIO}/g, secretario) // <--- NOVA LINHA
-                     .replace(/{NOME}/g, nome)
-                     .replace(/{CPF}/g, cpf)
-                     .replace(/{CPF_SERVIDOR}/g, cpf)
-                     .replace(/{EVENTO_1}/g, evento1)
-                     .replace(/{EVENTO_2}/g, evento2);
+        texto = texto.replace(/{NOME_SECRETARIO}/g, secretario)
+                    .replace(/{NOME}/g, nome)
+                    .replace(/{CPF}/g, cpf)
+                    .replace(/{EVENTO_1}/g, evento1)
+                    .replace(/{EVENTO_2}/g, evento2);
 
         setRichText('texto_retificacao_casa_civil', texto);
     }
@@ -937,6 +960,7 @@
             diligencia: document.getElementById('form_diligencia_container'),
             certidaoCorset: document.getElementById('form_certidao_corset_container'),
             despachoCorset: document.getElementById('form_despacho_corset_container'),
+            despachoSuplic: document.getElementById('form_despacho_suplic_container'),
             oficioCompulsoria: document.getElementById('form_oficio_compulsoria_container'),
             despachoGoiasprev: document.getElementById('form_despacho_goiasprev_container'),
             areaTabelaCargaHoraria: document.getElementById('form_tabela_carga_horaria_container'),
@@ -1111,6 +1135,11 @@
             case 'despacho_ch_cre':
                 if (typeof carregarTextoDespachoCHCre === 'function') {
                     carregarTextoDespachoCHCre();
+                }
+                break;
+            case 'despacho_suplic':
+                if (typeof atualizarDespachoSuplicIntro === 'function') {
+                    atualizarDespachoSuplicIntro();
                 }
                 break;
         }
@@ -1554,6 +1583,60 @@
         }
 
         setRichText('texto_despacho_corset_intro', textoBase);
+    }
+
+    // Atualiza o texto do Despacho SUPLIC
+    function atualizarDespachoSuplicIntro() {
+        const cpfInput = document.getElementById('cpf_interessado_doc');
+        const vinculoSelect = document.getElementById('vinculo_interessado');
+
+        // 1. Validação de CPF
+        if (!cpfInput || !cpfInput.value.trim()) {
+            if (cpfInput) {
+                cpfInput.classList.add('is-invalid', 'border-danger');
+                cpfInput.addEventListener('input', function() { this.classList.remove('is-invalid', 'border-danger'); }, {once: true});
+                cpfInput.focus();
+            }
+            return;
+        }
+
+        // 2. Validação de Vínculo
+        if (vinculoSelect && !vinculoSelect.value) {
+            vinculoSelect.classList.add('is-invalid', 'border-danger');
+            vinculoSelect.addEventListener('input', function() { this.classList.remove('is-invalid', 'border-danger'); }, {once: true});
+            vinculoSelect.focus();
+            return;
+        }
+
+        // Seleciona a chave do template (fixa para SUPLIC)
+        const templateKey = 'despacho_suplic';
+        CURRENT_DESPACHO_SUPLIC_INTRO_KEY = templateKey;
+
+        // Recupera texto base
+        let textoBase = GLOBAL_TEMPLATES[templateKey] || "";
+
+        // Substituições padrão
+        textoBase = textoBase.replace(/{NOME}/g, DADOS_CACHE.nome || "NOME")
+                             .replace(/{CPF_SERVIDOR}/g, DADOS_CACHE.cpf_servidor || "CPF")
+                             .replace(/{CARGO}/g, DADOS_CACHE.cargo || "CARGO")
+                             .replace(/{LOTACAO}/g, DADOS_CACHE.lotacao || "LOTAÇÃO")
+                             .replace(/{CRE}/g, DADOS_CACHE.cre || "CRE")
+                             .replace(/{NUMERO_PROCESSO}/g, document.getElementById('numero_processo_doc').value || "{PROCESSO}");
+
+        setRichText('texto_despacho_suplic_intro', textoBase);
+    }
+
+    // Abre o modal de edição para Despacho SUPLIC
+    function abrirModalEdicaoDespachoSuplic(tipo) {
+        if (!CURRENT_DESPACHO_SUPLIC_INTRO_KEY) {
+            // tenta carregar o texto automaticamente antes de abrir
+            atualizarDespachoSuplicIntro();
+            if (!CURRENT_DESPACHO_SUPLIC_INTRO_KEY) {
+                alert('Template não disponível para o Despacho SUPLIC selecionado.');
+                return;
+            }
+        }
+        prepararModal(CURRENT_DESPACHO_SUPLIC_INTRO_KEY, 'texto_despacho_suplic_intro', true);
     }
 
     // --- HELPER PARA APLICAR TEMPLATE ---
@@ -2712,7 +2795,7 @@
         }
     }   
 
-    // FUNÇÃO PARA SALVAR TEMPLATE PERSONALIZADO
+// FUNÇÃO PARA SALVAR TEMPLATE PERSONALIZADO
     async function salvarTemplatePersonalizado() {
         const key = document.getElementById('edit_template_key').value;
         const idRef = document.getElementById('edit_row_id').value;
@@ -2753,10 +2836,23 @@
                 }
                 else if (idRef === 'texto_retificacao_casa_civil') {
                     console.debug('Atualizando visual Retificação');
-                    // Recarrega o texto usando o novo template + os valores dos inputs atuais
                     carregarTextoRetificacaoCasaCivil(); 
                 }
-                // --------------------------------
+                // =========================================================
+                // ADICIONADO AQUI: BLOCO PARA O DESPACHO SUPLIC
+                // =========================================================
+                else if (idRef === 'texto_despacho_suplic_intro') {
+                    console.debug('Atualizando visual Despacho SUPLIC via JS (sem refresh)');
+                    
+                    // 1. Atualiza a caixa azul editável visualmente
+                    const displayDiv = document.getElementById('div_texto_despacho_suplic_intro');
+                    if (displayDiv) displayDiv.innerHTML = novoTexto;
+                    
+                    // 2. Atualiza o input invisível que vai no formulário pro backend
+                    const hiddenTextarea = document.getElementById('texto_despacho_suplic_intro');
+                    if (hiddenTextarea) hiddenTextarea.value = novoTexto;
+                }
+                // =========================================================
                 else if (idRef.startsWith('texto_situacao_')) {
                     const idUnico = idRef.replace('texto_situacao_', '');
                     const selectElement = document.getElementById(`select_situacao_${idUnico}`);
@@ -2800,6 +2896,126 @@
     function removerLinhaDeclaracao(id) {
         const box = document.getElementById(`box_${id}`);
         if (box) box.remove();
+    }
+
+    function adicionarLinhaCalculoIntegral() {
+        const tbody = document.getElementById('tbody_calculo_integral_dinamico');
+        if (!tbody) return;
+
+        const rowId = `calculo_integral_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+        const html = `
+            <tr id="${rowId}">
+                <td class="border-dark py-1">
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="text" name="calculo_integral_descricao[]" class="form-control form-control-sm flex-grow-1 fw-bold" placeholder="Descrição" style="font-weight: 700;" />
+                        <input type="text" name="calculo_integral_percentual[]" class="form-control form-control-sm" style="width: 70px;" placeholder="%" onblur="formatarPercentualInput(this); if(typeof calcularTudoFinanceiro === 'function') calcularTudoFinanceiro();" />
+                    </div>
+                </td>
+                <td class="border-dark py-1">
+                    <input type="text" name="calculo_integral_valor[]" class="form-control form-control-sm text-end" placeholder="R$ 0,00" onblur="formatarMoeda(this); if(typeof calcularTudoFinanceiro === 'function') calcularTudoFinanceiro();" />
+                </td>
+                <td class="border-dark text-center py-1">
+                    <button type="button" class="btn btn-sm btn-outline-danger border-0" onclick="removerLinhaCalculoIntegral('${rowId}'); if(typeof calcularTudoFinanceiro === 'function') calcularTudoFinanceiro();" title="Remover">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+
+        tbody.insertAdjacentHTML('beforeend', html);
+        if (typeof calcularTudoFinanceiro === 'function') calcularTudoFinanceiro();
+    }
+
+    function removerLinhaCalculoIntegral(id) {
+        const row = document.getElementById(id);
+        if (row) row.remove();
+    }
+
+    function parseBRL(valor) {
+        if (valor === null || valor === undefined) return 0;
+        if (typeof valor !== 'string' && typeof valor !== 'number') return 0;
+        const texto = String(valor).trim().replace(/R\$\s*/g, '').replace(/\./g, '').replace(/,/g, '.');
+        const numero = parseFloat(texto);
+        return isNaN(numero) ? 0 : numero;
+    }
+
+    function obterVencimentoAnualAtual() {
+        const primeiraLinha = document.querySelector('#tbody_calculo_integral tr:nth-child(1) td:nth-child(2)');
+        if (primeiraLinha && primeiraLinha.innerText.trim()) {
+            const texto = primeiraLinha.innerText.trim();
+            const valor = parseBRL(texto);
+            if (valor > 0) return valor;
+        }
+        const el = document.getElementById('fin_vencimento_anual');
+        if (!el) return 0;
+        return parseBRL(el.value);
+    }
+
+    function formatarMoedaInput(elemento, valor) {
+        if (!elemento) return;
+        const numero = Number(valor) || 0;
+        const valorFormatado = numero.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        elemento.value = `R$ ${valorFormatado}`;
+    }
+
+    function formatarPercentualInput(elemento) {
+        let valor = elemento.value.replace(/[^0-9,]/g, '');
+        if (valor === '') {
+            elemento.value = '';
+            return;
+        }
+        valor = valor.replace(/,/g, '.');
+        const numero = Math.round(parseFloat(valor));
+        if (!isNaN(numero)) {
+            elemento.value = numero + '%';
+
+            const linha = elemento.closest('tr');
+            if (linha) {
+                const valorInput = linha.querySelector('input[name="calculo_integral_valor[]"]');
+                const vencimentoAnual = obterVencimentoAnualAtual();
+                if (valorInput && vencimentoAnual > 0) {
+                    const valorCalculado = (vencimentoAnual * numero) / 100;
+                    formatarMoedaInput(valorInput, valorCalculado);
+                }
+            }
+        } else {
+            elemento.value = '';
+        }
+    }
+
+    function coletarRubricasCalculoIntegralDinamicas() {
+        const linhas = document.querySelectorAll('#tbody_calculo_integral_dinamico tr');
+        const resultado = [];
+        const vencimentoAnual = obterVencimentoAnualAtual();
+        linhas.forEach(tr => {
+            const descricaoInput = tr.querySelector('input[name="calculo_integral_descricao[]"]');
+            const percentualInput = tr.querySelector('input[name="calculo_integral_percentual[]"]');
+            const valorInput = tr.querySelector('input[name="calculo_integral_valor[]"]');
+
+            const nome = descricaoInput ? descricaoInput.value.trim() : '';
+            let percentual = 0;
+            if (percentualInput && percentualInput.value.trim()) {
+                const txt = percentualInput.value.replace(/[^0-9]/g, '');
+                percentual = parseInt(txt) || 0;
+            }
+
+            let valorAnual = 0;
+            if (valorInput && valorInput.value.trim()) {
+                valorAnual = parseBRL(valorInput.value);
+            }
+            if (valorAnual <= 0 && percentual > 0 && vencimentoAnual > 0) {
+                valorAnual = (vencimentoAnual * percentual) / 100;
+            }
+
+            if (nome || valorAnual > 0) {
+                resultado.push({
+                    nome: nome || 'Valor Adicional',
+                    percentual: percentual,
+                    valor_anual: valorAnual
+                });
+            }
+        });
+        return resultado;
     }
 
     // FUNÇÃO PARA RESETAR TODAS AS DECLARAÇÕES
@@ -2921,7 +3137,6 @@
                     // >>> 2. CHAMA A NOVA FUNÇÃO DE OCORRÊNCIAS <<<
                     carregarOcorrencias(vinculoId);
                     carregarMAINFRAME(vinculoId);
-
                 }
             } catch (error) { console.error(error); }
         });
@@ -3259,27 +3474,81 @@
         }
 
         // 3. Remunerados
-        if (dados.remunerados.length > 0) {
-            html += `
-                <div class="mb-3">
-                    <h6 class="fw-bold text-success" style="font-size: 0.85rem;"><i class="bi bi-check-circle-fill"></i> Afastamentos Remunerados</h6>
-                    <!-- Added 'small' and 'align-middle' classes -->
-                    <table class="table table-sm table-bordered table-hover bg-white mb-0 small align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th class="small py-1">Ocorrência</th>
-                                <th class="text-center small py-1" style="width: 90px;">Início</th>
-                                <th class="text-center small py-1" style="width: 90px;">Término</th>
-                                <th class="text-center small py-1" style="width: 90px;">Invalidação</th>
-                            </tr>
-                        </thead>
-                        <tbody>${gerarLinhas(dados.remunerados, false)}</tbody>
-                    </table>
+    // 2. AFASTAMENTOS REMUNERADOS (UNIFICADO)
+    if (dados.remunerados && dados.remunerados.length > 0) {
+        html += `
+            <div class="card shadow-sm mb-4 border-primary">
+                <div class="card-header bg-primary text-white fw-bold py-2">
+                    <i class="bi bi-check-circle-fill me-2"></i>Afastamentos Remunerados
                 </div>
-            `;
+                <div class="card-body p-0">`;
+
+        // INJETA O DASHBOARD DE QUINQUÊNIOS NO TOPO DO CARD
+        if (dados.quinquenios_dashboard) {
+            const q = dados.quinquenios_dashboard;
+            html += `
+                <div class="p-3 border-bottom bg-light">
+                    <div class="d-flex gap-2">
+                        <div class="border rounded p-2 text-center flex-fill bg-white shadow-sm">
+                            <div class="small text-muted fw-bold" style="font-size: 0.65rem;">TOTAL QQ</div>
+                            <div class="fw-bold text-dark">${q.total}</div>
+                        </div>
+                        <div class="border rounded p-2 text-center flex-fill shadow-sm" style="background-color: #d1e7dd; color: #0f5132;">
+                            <div class="small fw-bold" style="font-size: 0.65rem;">USUFRUÍDOS</div>
+                            <div class="fw-bold">${q.usufruidos}</div>
+                        </div>
+                        <div class="border rounded p-2 text-center flex-fill shadow-sm" style="background-color: #cff4fc; color: #055160;">
+                            <div class="small fw-bold" style="font-size: 0.65rem;">USUFRUINDO</div>
+                            <div class="fw-bold">${q.usufruindo}</div>
+                        </div>
+                        <div class="border rounded p-2 text-center flex-fill shadow-sm" style="background-color: #fff3cd; color: #664d03;">
+                            <div class="small fw-bold" style="font-size: 0.65rem;">A USUFRUIR</div>
+                            <div class="fw-bold">${q.a_usufruir}</div>
+                        </div>
+                        <div class="border rounded p-2 text-center flex-fill shadow-sm" style="background-color: #cfe2ff; color: #084298;">
+                            <div class="small fw-bold" style="font-size: 0.65rem;">RESTANTES</div>
+                            <div class="fw-bold">${q.restantes}</div>
+                        </div>
+                    </div>
+                </div>`;
         }
 
-        container.innerHTML = html;
+        html += `
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Tipo de Ocorrência</th>
+                            <th class="text-center">Início</th>
+                            <th class="text-center">Término</th>
+                            <th class="text-center">Dias</th>
+                            <th class="text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+
+        dados.remunerados.forEach(oc => {
+            let badgeHtml = '-';
+            if (oc.tipo === 'Licença-Prêmio') {
+                let badgeClass = 'bg-success';
+                if (oc.status_uso === 'Usufruindo') badgeClass = 'bg-info text-dark';
+                if (oc.status_uso === 'A Usufruir') badgeClass = 'bg-warning text-dark';
+                badgeHtml = `<span class="badge ${badgeClass}" style="font-size: 0.65rem;">${oc.status_uso}</span>`;
+            }
+
+            html += `
+                <tr class="${oc.is_invalidado ? 'table-danger opacity-50' : ''}">
+                    <td class="small fw-bold ps-3">${oc.tipo} ${oc.is_invalidado ? '<small>(Invalidado)</small>' : ''}</td>
+                    <td class="text-center small text-primary">${oc.inicio}</td>
+                    <td class="text-center small text-primary">${oc.termino}</td>
+                    <td class="text-center small">${oc.texto_dias}</td>
+                    <td class="text-center">${badgeHtml}</td>
+                </tr>`;
+        });
+
+        html += `</tbody></table></div></div>`;
+    }
+
+    container.innerHTML = html;
     }
 
     // VARIÁVEL DE CONTROLE DE CARGA
@@ -4631,7 +4900,7 @@
 
                 if (valor) {
                     let valorStr = String(valor).trim().toUpperCase();
-                    if (['LIP', 'LAC', 'LPF', '-'].includes(valorStr)) {
+                    if (['LIP', 'LAC', 'LPF', 'LAPOL', '-'].includes(valorStr)) {
                         valorFormatado = valorStr;
                     } else if (!isNaN(parseFloat(String(valor).replace(',', '.')))) {
                         let v = parseFloat(String(valor).replace(',', '.'));
@@ -4644,6 +4913,7 @@
                 if (valorFormatado === 'LIP') bgStyle = 'background-color: #cfe2ff;';
                 else if (valorFormatado === 'LAC') bgStyle = 'background-color: #d1e7dd;';
                 else if (valorFormatado === 'LPF') bgStyle = 'background-color: #fff3cd;';
+                else if (valorFormatado === 'LAPOL') bgStyle = 'background-color: #f8d7da;';
 
                 html += `<td class="text-center p-0 align-middle" contenteditable="true" 
                             style="${bgStyle}"
@@ -4925,6 +5195,11 @@
             celula.innerText = 'LPF';
             celula.classList.remove('bg-danger', 'text-white');
             return;
+        } else if (valorTexto === 'LAPOL') {
+            celula.style.backgroundColor = '#f8d7da';
+            celula.innerText = 'LAPOL';
+            celula.classList.remove('bg-danger', 'text-white');
+            return;            
         } else if (valorTexto === '-') {
             // Se for traço, limpa background
             celula.style.backgroundColor = '';
@@ -5099,7 +5374,12 @@
                 }
             }
 
-            // SE NÃO FOR PLANILHA NEM TABELA, O FORMULÁRIO SEGUE NORMALMENTE AQUI
+// Garante que a planilha esteja atualizada antes do envio
+                if (tipoReal === 'planilha_carga_horaria' && typeof calcularTudoFinanceiro === 'function') {
+                    calcularTudoFinanceiro();
+                }
+
+                // SE NÃO FOR PLANILHA NEM TABELA, O FORMULÁRIO SEGUE NORMALMENTE AQUI
             return true;
         });
     }
@@ -5781,9 +6061,13 @@
         // --- 2. CÁLCULOS BÁSICOS ---
         let horaAula = 0;
         if (base200h > 0) {
-            horaAula = base200h / 200;
-            // Keep Hora-Aula rounded to 4 decimal places
-            horaAula = Math.round((horaAula + Number.EPSILON) * 10000) / 10000;
+            // Cálculo bruto: 6076,57 / 200 = 30,38285
+            let horaAulaBruta = base200h / 200;
+            
+            // FIX: Truncamento para exatamente 4 casas decimais sem arredondar para cima
+            // 30,38285 * 10000 = 303828,5 -> Math.floor = 303828 -> / 10000 = 30,3828
+            // horaAula = Math.floor(horaAulaBruta * 10000) / 10000;
+            horaAula = horaAulaBruta
         }
         
         // RAW monthly value (e.g., 6464.038125) - USED FOR MATH
@@ -6042,6 +6326,21 @@
             }
         }
 
+        // D. LINHAS MANUAIS ADICIONADAS PELO USUÁRIO
+        const linhasManuais = coletarRubricasCalculoIntegralDinamicas();
+        for (const linha of linhasManuais) {
+            const valorAnual = parseFloat(linha.valor_anual) || 0;
+            if (valorAnual <= 0) continue;
+
+            totalGeralAnual += valorAnual;
+            listaRubricasParaPython.push({
+                nome: linha.nome,
+                valor_anual: valorAnual,
+                percentual: linha.percentual || 0,
+                qtd_qq: 0
+            });
+        }
+
         // C. TOTAIS FINAIS
         const mensalFinal = totalGeralAnual / 12;
 
@@ -6108,121 +6407,136 @@
 
     function inicializarTabelaEditavel(anos, dadosCargas) {
         let agrupamento = {};
+        
+        // 1. Variáveis de rastreio
+        let usouRegraI = false;
+        let usouRegraIII = false;
+
+        const tooltipI = "Conforme disposto no art. 121 da lei 13.909... valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h.";
+        const tooltipIII = "(iii) Conforme a lei 10.872, de 01 de julho de 1989, os valores das cargas horárias de 90h, 135h e 180h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.";
+
         anos.forEach(ano => {
+            const numAno = parseInt(ano);
             const meses = dadosCargas[ano];
+            
             meses.forEach(valor => {
                 if (valor && !isNaN(parseFloat(valor)) && valor !== '-') {
-                    let num = parseFloat(valor);
-                    let chave = num.toFixed(2);
-                    if (!agrupamento[chave]) agrupamento[chave] = 0;
-                    agrupamento[chave]++;
+                    const chOriginal = parseFloat(valor);
+                    let chParaCalculo = chOriginal;
+                    let tipoAjuste = "";
+
+                    // --- REGRA NOVA (iii): Até 1991 ---
+                    if (numAno <= 1991) {
+                        if ([90, 108, 135, 180].some(v => Math.abs(chOriginal - v) < 0.1)) {
+                            chParaCalculo = (Math.abs(chOriginal - 108) < 0.1) ? 100 : chOriginal * (200 / 180);
+                            tipoAjuste = "iii";
+                            usouRegraIII = true; // Rastreia uso da regra III
+                        }
+
+                        if ([130].some(v => Math.abs(chOriginal - v) < 0.1)) {
+                            chParaCalculo = (Math.abs(chOriginal - 108) < 0.1) ? 100 : 150;
+                            tipoAjuste = "iii";
+                            usouRegraIII = true
+                        }
+
+                        if ([105, 157.5, 210].some(v => Math.abs(chOriginal - v) < 0.1)) {
+                            chParaCalculo = chOriginal * (200 / 210);
+                            tipoAjuste = "i";
+                            usouRegraI = true; // Rastreia uso da regra I
+                        }
+
+                    } 
+                    // --- REGRA ANTIGA (i): Pós 1991 ---
+                    else {
+                        if ([105, 157.5, 210].some(v => Math.abs(chOriginal - v) < 0.1)) {
+                            chParaCalculo = chOriginal * (200 / 210);
+                            tipoAjuste = "i";
+                            usouRegraI = true; // Rastreia uso da regra I
+                        }
+                    }
+
+                    const chave = `${chOriginal.toFixed(2)}_${chParaCalculo.toFixed(2)}_${tipoAjuste}`;
+                    if (!agrupamento[chave]) {
+                        agrupamento[chave] = { original: chOriginal, calculada: chParaCalculo, tipoAjuste: tipoAjuste, meses: 0 };
+                    }
+                    agrupamento[chave].meses++;
                 }
             });
         });
 
+        // ... (Renderização do tbody permanece igual ao seu código) ...
         const tbody = document.getElementById('tbody_calculo_editavel');
         tbody.innerHTML = '';
-
         let totalMeses = 0;
         let totalHorasPonderadas = 0;
         let detalhes = [];
+        const chavesOrdenadas = Object.keys(agrupamento).sort((a, b) => agrupamento[b].original - agrupamento[a].original);
 
-        const chavesOrdenadas = Object.keys(agrupamento).sort((a, b) => parseFloat(b) - parseFloat(a));
-
-        // Tooltip para o (i)
-        const tooltipI = "Conforme disposto no art. 121 da lei 13.909... valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h.";
-
-        chavesOrdenadas.forEach(chStr => {
-            const chOriginal = parseFloat(chStr);
-            const qtdMeses = agrupamento[chStr];
-
-            // --- LÓGICA DE CONVERSÃO (200/210) ---
-            let chParaCalculo = chOriginal;
-            let foiAjustado = false;
-
-            if (Math.abs(chOriginal - 105) < 0.1 || 
-                Math.abs(chOriginal - 157.5) < 0.1 || 
-                Math.abs(chOriginal - 210) < 0.1) {
-                chParaCalculo = chOriginal * (200 / 210);
-                foiAjustado = true;
-            }
-
-            const subtotalLinha = chParaCalculo * qtdMeses;
-
-            totalMeses += qtdMeses;
+        chavesOrdenadas.forEach(key => {
+            const item = agrupamento[key];
+            const subtotalLinha = item.calculada * item.meses;
+            totalMeses += item.meses;
             totalHorasPonderadas += subtotalLinha;
 
             detalhes.push({
-                carga_horaria_original: chOriginal,
-                carga_horaria_calculada: chParaCalculo,
-                qtd_meses: qtdMeses,
-                total: subtotalLinha
+                carga_horaria_original: item.original,
+                carga_horaria_calculada: item.calculada,
+                qtd_meses: item.meses,
+                total: subtotalLinha,
+                tipo_ajuste: item.tipoAjuste
             });
 
-            // --- RENDERIZAÇÃO ---
             const tr = document.createElement('tr');
+            const chDisplay = item.original.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+            const totalDisplay = subtotalLinha.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             
-            const chDisplay = chOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-            const totalDisplay = subtotalLinha.toLocaleString('pt-BR', { 
-                minimumFractionDigits: 0, 
-                maximumFractionDigits: 2, 
-                useGrouping: true        
-            });
-            
-            let classeAjuste = "";
-            let indicadorI = "";
-
-            if (foiAjustado) {
-                classeAjuste = "text-primary fw-bold";
-                // AQUI: (i) azul com tooltip, sem ícone
-                indicadorI = `<sup class="text-primary fw-bold ms-1" style="cursor: help;" title="${tooltipI}">(i)</sup>`;
-            }
+            let classeAjuste = item.tipoAjuste ? "text-primary fw-bold" : "";
+            let indicadorAjuste = "";
+            if (item.tipoAjuste === "i") indicadorAjuste = `<sup class="text-primary fw-bold ms-1" style="cursor: help;" title="${tooltipI}">(i)</sup>`;
+            else if (item.tipoAjuste === "iii") indicadorAjuste = `<sup class="text-primary fw-bold ms-1" style="cursor: help;" title="${tooltipIII}">(iii)</sup>`;
 
             tr.innerHTML = `
-                <td class="text-start ps-3 text-muted small fst-italic align-middle">
-                    CARGA HORÁRIA X QUANTIDADE DE MESES:
-                </td>
-                <td class="text-center ${classeAjuste} align-middle">
-                    ${chDisplay} ${indicadorI}
-                </td>
-                <td class="text-center align-middle">
-                    ${qtdMeses}
-                </td>
-                <td class="text-end pe-3 fw-bold align-middle cell-total">
-                    ${totalDisplay}
-                </td>
+                <td class="text-start ps-3 text-muted small fst-italic align-middle">CARGA HORÁRIA X QUANTIDADE DE MESES:</td>
+                <td class="text-center ${classeAjuste} align-middle">${chDisplay} ${indicadorAjuste}</td>
+                <td class="text-center align-middle">${item.meses}</td>
+                <td class="text-end pe-3 fw-bold align-middle cell-total">${totalDisplay}</td>
             `;
             tbody.appendChild(tr);
         });
 
+        // --- 2. LÓGICA ADAPTÁVEL DO RODAPÉ ---
+        // Se usou a regra III, mostramos III e IV. 
+        // Se NÃO usou a regra III, mostramos I e II (comportamento antigo).
+        const elI = document.getElementById('nota_regra_i');
+        const elII = document.getElementById('nota_regra_ii');
+        const elIII = document.getElementById('nota_regra_iii');
+        const elIV = document.getElementById('nota_regra_iv');
+
+        if (usouRegraIII) {
+            if(elI) elI.style.display = 'block';
+            if(elII) elII.style.display = 'block';
+            if(elIII) elIII.style.display = 'block';
+            if(elIV) elIV.style.display = 'block';
+        } else {
+            if(elI) elI.style.display = 'block';
+            if(elII) elII.style.display = 'block';
+            if(elIII) elIII.style.display = 'none';
+            if(elIV) elIV.style.display = 'none';
+        }
+
+        // ... (restante da função: footer_total_horas, media_final, JSON, etc) ...
         const elTotalMeses = document.getElementById('footer_total_meses');
-        if (elTotalMeses) {
-            elTotalMeses.innerText = totalMeses;
-        }
+        if (elTotalMeses) elTotalMeses.innerText = totalMeses;
 
-        // --- ATUALIZAÇÃO DO RODAPÉ ---
-        let media = 0;
-        if (totalMeses > 0) {
-            media = totalHorasPonderadas / totalMeses;
-        }
-
-        document.getElementById('footer_total_horas').innerText = totalHorasPonderadas.toLocaleString('pt-BR', { 
-            minimumFractionDigits: 0, 
-            maximumFractionDigits: 2, 
-            useGrouping: true
-        });
-        
+        let media = totalMeses > 0 ? totalHorasPonderadas / totalMeses : 0;
         const mediaFormatada = media.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById('footer_total_horas').innerText = totalHorasPonderadas.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
         
-        // Tooltip para o (ii)
-        const tooltipII = "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380 em valores atuais.";
-
-        // AQUI: (ii) azul com tooltip, sem ícone
-        document.getElementById('footer_media_final').innerHTML = `
-            ${mediaFormatada} 
-            <sup class="text-primary fw-bold ms-1" style="cursor: help;" title="${tooltipII}">(ii)</sup>
-        `;
+        // Tooltip da média final também se adapta
+        const tooltipMedia = usouRegraIII ? "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... | O cálculo da média da carga horária tem como base a lei 10.872..." : "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909...";
+        const indicadorMedia = usouRegraIII ? "(ii) (iv)" : "(ii)";
         
+        document.getElementById('footer_media_final').innerHTML = `${mediaFormatada} <sup class="text-primary fw-bold ms-1" style="cursor: help;" title="${tooltipMedia}">${indicadorMedia}</sup>`;
         document.getElementById('media_carga_horaria').value = mediaFormatada;
 
         const dadosParaPython = {
@@ -6230,12 +6544,10 @@
             total_meses: totalMeses,
             total_horas: totalHorasPonderadas,
             media_final: media,
-            tabela_vencimento: (typeof cacheDadosFinanceiros !== 'undefined' && cacheDadosFinanceiros) ? (cacheDadosFinanceiros.tabela_vencimento || cacheDadosFinanceiros.tabela_vencimentos) : {},
-            referencia_salarial_usada: (typeof cacheDadosFinanceiros !== 'undefined' && cacheDadosFinanceiros) ? cacheDadosFinanceiros.referencia_salarial_usada : ""
+            tabela_vencimento: (typeof cacheDadosFinanceiros !== 'undefined') ? (cacheDadosFinanceiros.tabela_vencimento || {}) : {},
+            referencia_salarial_usada: (typeof cacheDadosFinanceiros !== 'undefined') ? cacheDadosFinanceiros.referencia_salarial_usada : ""
         };
-        
         document.getElementById('json_memoria_calculo_planilha').value = JSON.stringify(dadosParaPython);
-
         calcularTudoFinanceiro();
     }
 
@@ -6424,14 +6736,29 @@
         elemento.value = valor;
     }
 
+
+
+    function formatarMoeda(elemento) {
+        let valor = elemento.value.replace(/\D/g, ""); // Remove tudo que não é dígito
+        
+        if (valor === "") {
+            elemento.value = "R$ 0,00";
+            return;
+        }
+        
+        valor = (parseInt(valor) / 100).toFixed(2) + "";
+        valor = valor.replace(".", ",");
+        valor = valor.replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1.");
+        elemento.value = "R$ " + valor;
+    }
+
     /**
      * Converte string moeda "1.234,56" para float 1234.56
      */
     function parseMoeda(valorStr) {
         if (!valorStr) return 0;
-        // Remove pontos de milhar e troca vírgula decimal por ponto
-        let limpo = valorStr.replace(/\./g, "").replace(",", ".");
-        return parseFloat(limpo) || 0;
+        const texto = String(valorStr).trim().replace(/R\$\s*/g, '').replace(/\./g, '').replace(/,/g, '.');
+        return parseFloat(texto) || 0;
     }
 
     // ==============================================================================

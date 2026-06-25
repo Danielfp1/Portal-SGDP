@@ -199,7 +199,7 @@ def pre_analise(ano):
             continue
 
 
-def servidores_lap():
+def servidores_lap(ano):
     """
     Verifica quais são os servidores de LAP (licença Aprimoramento) e concede férias coletivas
     """
@@ -220,15 +220,17 @@ def servidores_lap():
     #         Ocorrencia.data_de_termino >= datetime(2025, 6, 30)   # termina depois ou em 01/07
     #     ).all()
     
-    vinculos = db.session.query(VinculosFeriasColetivas.vinculo_id)\
+    # vinculos = db.session.query(VinculosFeriasColetivas.vinculo_id).filter(VinculosFeriasColetivas.ano == ano)\
     
     ocorrencias = Ocorrencia.query\
-        .with_entities(Ocorrencia.tipo_de_ocorrencia, Ocorrencia.vinculo_id, Ocorrencia.data_de_inicio, Ocorrencia.data_de_termino)\
+        .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)\
+        .join(Servidor, Servidor.id == Vinculo.servidor_id)\
+        .with_entities(Ocorrencia.tipo_de_ocorrencia, Ocorrencia.vinculo_id, Ocorrencia.data_de_inicio, Ocorrencia.data_de_termino, Servidor.cpf, Vinculo.vinculo)\
         .filter(
             Ocorrencia.data_de_invalidacao.is_(None),
             Ocorrencia.tipo_de_ocorrencia.in_(licencas_aprimoramento),
             Ocorrencia.grupo_de_ocorrencia == "Afastamento",
-            Ocorrencia.data_de_termino >= datetime(2026, 6, 30)   # termina depois ou em 01/07
+            and_(Ocorrencia.data_de_termino >= datetime(2026, 6, 30),Ocorrencia.data_de_inicio <= datetime(2026, 7, 31))
         ).all()
 
     total = len(ocorrencias)
@@ -247,10 +249,10 @@ def servidores_lap():
     #     print("Próximo servidor")
 
     # Convertendo para DataFrame
-    df = pd.DataFrame(ocorrencias, columns=["Ocorrência", "vinculo_id", "Data Inicio", "Data fim"])
+    df = pd.DataFrame(ocorrencias, columns=["Ocorrência", "vinculo_id", "Data Inicio", "Data fim", "CPF", "Vinculo"])
 
     # Exportando para Excel
-    caminho_arquivo = r"C:\Users\06343161171\Desktop\ferias_coletivas_andamento.xlsx"
+    caminho_arquivo = r"C:\Users\06343161171\Desktop\ferias_coletivas_andamento_2026.xlsx"
     df.to_excel(caminho_arquivo, index=False)
 
     print("Finalizou")
@@ -320,4 +322,5 @@ if __name__ == "__main__":
         
         # pre_analise(2026)
         servidores_aposentados(2026)
+        # servidores_lap(2026)
 

@@ -334,7 +334,7 @@ def diferenciar_cargos_sgg(mudancas: list, cargos: list[dict], setores_lookup: d
 
     Args:
         setores_lookup (dict): Dicionário para lookup dos setores, onde a chave é o nome do setor e o valor é o id do setor. Exemplo: {"SETOR ADMINISTRATIVO": 1, "SETOR PEDAGÓGICO": 2, [...]}
-        mudancas (list): Lista de mudanças para diferenciar os cargos. Necessário possuir o "setor_a_ser_alocado", "cargo", "cbo", "id_setor", "funcao", "id_cargo" para cada mudança. Exemplo: [{"setor_a_ser_alocado": "SETOR ADMINISTRATIVO", "cargo": "AUXILIAR ADMINISTRATIVO", "cbo": "4110-05", "id_setor": 1, "funcao": "AUXILIAR ADMINISTRATIVO", "id_cargo": 1}, {...}, [...]]
+        mudancas (list): Lista de mudanças para diferenciar os cargos. Necessário possuir o "setor_a_ser_alocado", "cargo", "cbo", "id_setor", "funcao", "id_cargo" para cada mudança. Exemplo: [{"setor_a_ser_alocado": "SETOR ADMINISTRATIVO", "cargo": "AUXILIAR ADMINISTRATIVO", "cbo": "0000-00", "id_setor": 1, "funcao": "AUXILIAR ADMINISTRATIVO", "id_cargo": 1}, {...}, [...]]
         codigo_estabelecimento (int): Código da escola, do sistema do SGG, para buscar os cargos.
 
     Returns:
@@ -420,16 +420,7 @@ def buscar_cargos_setor_sgg(codigo_estabelecimento: int, setores: list) -> dict:
         # Verifica se houve erro
         if response["status"] != "success":
             raise Exception(response["message"])
-        # Lista dos setores com seus respectivos cargos
-        # cargos_setor = {
-        #   "SETOR ADMINISTRATIVO": [
-        #       {"id_cargo": 1, "cargo": "cargo1", "descricao": "descricao1"},
-        #       {cargo2},
-        #       {cargo3}
-        #   ],
-        #   "SETOR PEDAGÓGICO": [cargo1, cargo2, cargo3],
-        #   [...]
-        # }
+
         cargos = {
             cargo["cargo"]: cargo
             for cargo in response["data"]
@@ -468,7 +459,6 @@ def alocar_setores_service_sgg(codigo_estabelecimento: int, mudancas: list) -> d
         for setor, servidores in diferenciacoes.items():
             if servidores:
                 for servidor in servidores:
-                    # {'setor_a_ser_alocado': 'REG', 'codigo_rh': '563781', 'cpf': '035.275.011-18', 'cargo': 'C. TEMPORÁRIO - PROFESSOR NÍVEL SUPERIOR - DEC. 9.853 - SEDUC', 'funcoes': 'PROFESSOR DE 2ª FASE OU ENSINO MÉDIO', 'id_setor': '11369', 'setor': 'ESCOLA ESTADUAL NOSSA SENHORA DAS GRAÇAS', 'id_funcionario': '183283', 'id_cargo': '50412', 'funcao': '', 'cbo': '2312-10'}
                         # Se o cargo existir no setor pega a descrição das atividades daquele cargo, daquele setor
                         servidor["id_empresa"] = codigo_estabelecimento
                         servidor["id_cargo"] = cargos_setor[servidor["setor_a_ser_alocado"]][servidor["cargo"]]["id_cargo"]
@@ -498,10 +488,10 @@ def consultar_aposentadoria(servidores: list) -> list:
         Consulta se algum servidor da lista está aposentado no banco de dados.
 
     Args:
-        servidores (list): Lista de servidores para consultar a aposentadoria. Exemplo: [{"codigo_rh": "Vínculo", "cpf": "12345678900", "cargo": "Cargo1", "setor": "Setor1"}, {...}, [...]]
+        servidores (list): Lista de servidores para consultar a aposentadoria. Exemplo: [{"codigo_rh": "Vínculo", "cpf": "000.000.000-00", "cargo": "Cargo1", "setor": "Setor1"}, {...}, [...]]
 
     Returns:
-        list: Lista de servidores com a informação de aposentadoria no lugar da "Função". Exemplo: [{"codigo_rh": "Vínculo", "cpf": "12345678900", "funcao": "APOSENTADO", [...]}, {...}]
+        list: Lista de servidores com a informação de aposentadoria no lugar da "Função". Exemplo: [{"codigo_rh": "Vínculo", "cpf": "000.000.000-00", "funcao": "APOSENTADO", [...]}, {...}]
     """
     # Banco (API)
     response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_gestao_de_riscos/consultar_aposentadoria", json={"servidores": servidores}, timeout=300)

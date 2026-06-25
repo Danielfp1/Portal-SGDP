@@ -3,30 +3,51 @@ from markupsafe import Markup
 from wtforms import SubmitField, FormField, validators, IntegerField, DateField, StringField, SelectField, FloatField, BooleanField
 from wtforms.validators import ValidationError
 
+from ._campos_calcular_progressao_page import *
 
 class Servidor_section(FlaskForm):
     nome_servidor = StringField(
+        label="Nome do servidor:",
         validators=[
             validators.DataRequired()
         ]
     )
     cpf_servidor = StringField(
+        label="CPF do servidor:",
         validators=[
             validators.DataRequired()
-        ]
+        ],
+        render_kw={
+            "placeholder": "Digite o CPF do servidor",
+            "maxlength": 14
+        }
     )
     vinculo_servidor = SelectField(
-        choices=("vinculo_01", "vinculo_02", "vinculo_03"), # To-do: Colocar um get para buscar os vínculos e atrelar as choices
+        label="Vínculo:",
+        choices=["Nenhum vínculo encontrado"], # To-do: Colocar um get para buscar os vínculos e atrelar as choices
         validators=[                                            # ref: https://wtforms.readthedocs.io/en/2.3.x/fields/
             validators.DataRequired()
-        ]
+        ],
+        render_kw={
+            "placeholder": "Vínculo"
+        }
+    )
+    aposentadoria_especial = SelectField(
+        label="Aposentadoria especial?",
+        choices=["Não possui direito", "Possui direito"],
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "placeholder": "Selecione se o servidor possui direito a aposentadoria especial."
+        }
     )
 
 
 class Dados_servidor(FlaskForm):
     nivel_atual_servidor = SelectField(
         label="Nível Atual",
-        choices=("A", "B", "C", "D", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S"),
+        choices=NIVEIS,
         validators=[
             validators.DataRequired()
         ]
@@ -48,7 +69,7 @@ class Dados_servidor(FlaskForm):
     pontos_excedentes_servidor = IntegerField(
         label="Pontuação Excedente da Última Evolução",
         validators=[
-            validators.Optional()
+            validators.DataRequired()
         ]
     )
 
@@ -76,24 +97,7 @@ class Afastamentos(FlaskForm):
     )
     tipo_afastamento = SelectField(     # ref: https://www.jusbrasil.com.br/legislacao/3012441593/lei-23241-25-go
         label="Tipo do Afastamento",        # Art. 5º
-        choices=(                       # To-do: Ver como relacionar a tabela de afastamentos adicionados com o Form, criarum form de list
-            "Licença para tratamento de saúde (Superior a 180 dias no ciclo de evolução)",
-            "Afastamento por doença de notificação compulsória (Superior a 180 dias no ciclo de evolução)",
-            "Licença por doença em pessoa da família",
-            "Participação em competição esportiva",
-            "Período cedido para órgão ou entidade que não integra o Poder Executivo estadual",
-            "Período de cessão",
-            "Exercício de mandato eletivo federal, estadual, distrital ou municipal",
-            "Licença para o desempenho de mandato classista",
-            "Desempenho de mandato diretivo em empresa pública e em sociedade de economia mista",
-            "Afastamento para participação em programa de treinamento regularmente instituído ou de pós-gradução stricto sensu",
-            "Período em exercício em outros cargos efetivos, empregos públicos ou funções temporárias ocupados anteriormente ao provimento no cargo atual",
-            "Período em exercício em cargos comissionados não concomitantes com o cargo efetivo",
-            "Período anterior ao ato de enquadramento na carreira atual ou de aproveitamento em novo cargo",
-            "Período de inabilitação funcional no cumprimento de penalidade por transgressão disciplinar",
-            "Período de licença para tratar de interesses particulares",
-            "Período de falta injustificada"
-        ),
+        choices=AFASTAMENTOS,           # To-do: Ver como relacionar a tabela de afastamentos adicionados com o Form, criarum form de list
         validators=[
             validators.Optional()
         ]
@@ -120,13 +124,13 @@ class Desempenho_atribuicoes(FlaskForm):
         ]
     )
     pontuacao_semestral_desempenho = FloatField(
-        label="Pontuação Semestral",
+        label="Pontuação Diária",
         validators=[
             validators.DataRequired()
         ]
     )
     pontuacao_final_desempenho = FloatField(
-        label="Pontuação Final por Ciclo de Evolução",
+        label="Ciclo de Evolução",
         validators=[
             validators.DataRequired()
         ]
@@ -135,7 +139,7 @@ class Desempenho_atribuicoes(FlaskForm):
 
 class Aperfeicoamentos(FlaskForm):
     data_validacao_aperfeicoamento = DateField(
-        label="Data de Validação",
+        label="Data de Conclusão",
         format="%d-%m-%Y",
         validators=[
             validators.Optional()
@@ -149,7 +153,7 @@ class Aperfeicoamentos(FlaskForm):
     )
     tipo_atividade_aperfeicoamento = SelectField(
         label="Tipo da Atividade de Capacitação",
-        choices=("Educação", "Artes e humanidades", "Ciências sociais, jornalismo e informação", "Negócios, administração e direito", "Ciências naturais, matemática e estatística", "Computação e Tecnologias da Informação e Comunicação (TIC)", "Engenharia, produção e construção", "Agricultura, silvicultura, pesca e veterinária", "Saúde e bem-estar", "Serviços", "Outros Cursos"),
+        choices=APERFEICOAMENTOS,
         validators=[
             validators.Optional()
         ]
@@ -158,7 +162,7 @@ class Aperfeicoamentos(FlaskForm):
 
 class Titulacoes_academicas(FlaskForm):
     data_validacao_titulacoes = DateField(
-        label="Data de Validação",
+        label="Data de Conclusão",
         format="%d-%m-%Y",
         validators=[
             validators.Optional()
@@ -166,7 +170,7 @@ class Titulacoes_academicas(FlaskForm):
     )
     tipo_titulacoes = SelectField(
         label="Tipo de Titulação",
-        choices=("Gradução", "Especialização", "Mestrado", "Doutorado"),
+        choices=TITULACOES,
         validators=[
             validators.Optional()
         ]
@@ -176,9 +180,9 @@ class Titulacoes_academicas(FlaskForm):
 class Cargo_comissao(FlaskForm):
     simbolo_cargo_comissao = SelectField(
         label="Símbolo",
-        choices=(),
+        choices=sorted(CARGO_EM_COMISSAO),
         render_kw={
-            "aria-label": "Selecione o símbolo do cargo em comissão executado pelo servidor."
+            "aria-label": "Selecione o símbolo do cargo em comissão executado pelo servidor"
         },
         validators=[
             validators.Optional()
@@ -216,11 +220,20 @@ class Cargo_comissao(FlaskForm):
 
 
 class Fcs_grats(FlaskForm):
+    simbolo_fcs_grats = StringField(
+        label="Símbolo",
+        render_kw={
+            "aria-label": "Selecione o símboloda da FC ou GRAT recebida pelo servidor."
+        },
+        validators=[
+            validators.Optional()
+        ]
+    )
     valor_fcs_grats = SelectField(
         label="Valor",
-        choices=(),
+        choices=FCS_GRATS,
         render_kw={
-            "aria-label": "Selecione o valor da função comissionada ou gratificada executado pelo servidor."
+            "aria-label": "Selecione o valor da função comissionada ou gratificada recebida pelo servidor."
         },
         validators=[
             validators.Optional()
@@ -260,7 +273,7 @@ class Fcs_grats(FlaskForm):
 class Funcao_designada(FlaskForm):
     selecione_funcao_designada = SelectField(
         label="Selecione",
-        choices=(),
+        choices=FUNCAO_DESIGNADA,
         render_kw={
             "aria-label": "Selecione se houve exercício de funcao designada executado pelo servidor."
         },
@@ -299,10 +312,54 @@ class Funcao_designada(FlaskForm):
     )
 
 
-class Atuacao_agente(FlaskForm):
-    faixa_atuacao_agente = SelectField(
+# gestor ou fiscal de contratos ou convênios
+# agente de contratação
+class Atuacao_gestor(FlaskForm):
+    faixa_atuacao_gestor = SelectField(
         label="Faixa",
-        choices=(),
+        choices=AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS,
+        render_kw={
+            "aria-label": "Selecione a faixa de atuação como agente de contratação do servidor."
+        },
+        validators=[
+            validators.Optional()
+        ]
+    )
+    data_inicio_atuacao_gestor = DateField(
+        label="Data de Início",
+        format="%d-%m-%Y",
+        render_kw={
+            "aria-label": "Digite a data de início de atuação como agente de contratação executado pelo servidor."
+        },
+        validators=[
+            validators.Optional()
+        ]
+    )
+    data_fim_atuacao_gestor = DateField(
+        label="Data de Fim",
+        format="%d-%m-%Y",
+        render_kw={
+            "aria-label": "Digite a data de fim do exercício de atuação como agente de contratação executado pelo servidor. Deixe em branco em caso de ainda estar em exercício."
+        },
+        validators=[
+            validators.Optional()
+        ]
+    )
+    sem_data_fim_atuacao_gestor = BooleanField(
+        label="Sem Data Fim",
+        render_kw={
+            "aria-label": "Marque esta opção caso o exercício de atuação como agente de contratação ainda esteja em efeito."
+        },
+        validators=[
+            validators.Optional()
+        ]
+    )
+
+
+
+class Atuacao_agente(FlaskForm):
+    faixa_atuacao_agente = IntegerField(
+        label="Qt. Processos",
         render_kw={
             "aria-label": "Selecione a faixa de atuação como agente de contratação executado pelo servidor."
         },
@@ -344,7 +401,7 @@ class Atuacao_agente(FlaskForm):
 class Atuacao_conselho(FlaskForm):
     selecione_atuacao_conselho = SelectField(
         label="Selecione",
-        choices=(),
+        choices=CONSELHO_COMITE_CAMARA_COMISSAO_GRUPO,
         render_kw={
             "aria-label": "Selecione se houve exercício de atuação em conselho executado pelo servidor."
         },
@@ -386,7 +443,7 @@ class Atuacao_conselho(FlaskForm):
 class Atuacao_prioritaria(FlaskForm):
     selecione_atuacao_prioritaria = SelectField(
         label="Selecione",
-        choices=(),
+        choices=PRIORITARIA,
         render_kw={
             "aria-label": "Selecione se houve exercício de atuação prioritária executado pelo servidor."
         },
@@ -428,7 +485,7 @@ class Atuacao_prioritaria(FlaskForm):
 class Pub_artigos_issn(FlaskForm):
     faixa_pub_artigos_issn = SelectField(
         label="Faixa",
-        choices=(),
+        choices=ISSN,
         render_kw={
             "aria-label": "Selecione a faixa da publicação do artigo ou pesquisa científica com ISSN publicadas pelo servidor."
         },
@@ -460,7 +517,7 @@ class Pub_artigos_issn(FlaskForm):
 class Pub_livros(FlaskForm):
     faixa_pub_livros = SelectField(
         label="Faixa",
-        choices=(),
+        choices=ISBN,
         render_kw={
             "aria-label": "Selecione a faixa da publicação dos livros publicados pelo servidor."
         },
@@ -492,7 +549,7 @@ class Pub_livros(FlaskForm):
 class Pub_artigos_eventos(FlaskForm):
     faixa_pub_artigos_eventos = SelectField(
         label="Faixa",
-        choices=(),
+        choices=EVENTOS_CIENTIFICOS,
         render_kw={
             "aria-label": "Selecione a faixa da publicação de artigos ou pesquisas científicas aprovadas em eventos científicos publicados pelo servidor."
         },
@@ -524,7 +581,7 @@ class Pub_artigos_eventos(FlaskForm):
 class Registro_patente(FlaskForm):
     faixa_registro_patente = SelectField(
         label="Faixa",
-        choices=(),
+        choices=PATENTE_CULTIVAR,
         render_kw={
             "aria-label": "Selecione a faixa de registro de patente ou cultivar publicados pelo servidor."
         },
@@ -556,7 +613,7 @@ class Registro_patente(FlaskForm):
 class Estagio_pos_doutoral(FlaskForm):
     faixa_estagio_pos_doutoral = SelectField(
         label="Faixa",
-        choices=(),
+        choices=POS_DOUTORAL_NO_ORGAO,
         render_kw={
             "aria-label": "Selecione a faixa do estágio pós-doutoral desenvolvido pelo servidor."
         },
@@ -590,6 +647,7 @@ class Pontuacoes_mensais(FlaskForm):
     fcs_grats = FormField(Fcs_grats)
     funcao_designada = FormField(Funcao_designada)
     atuacao_agente = FormField(Atuacao_agente)
+    atuacao_gestor = FormField(Atuacao_gestor)
     atuacao_conselho = FormField(Atuacao_conselho)
     atuacao_prioritaria = FormField(Atuacao_prioritaria)
 

@@ -130,44 +130,61 @@ def extract_person_info(driver):
         return None
 
 def extract_vinculo_year_cargo(driver, vinculo):
-    """Extract vinculo number, year, and cargo from the selected option text"""
+    """Extract vinculo number, year, and cargo by matching the specific vinculo ID from the dropdown."""
     try:
+        # 1. Extrai o ID do vínculo que queremos (ex: 243756) do parâmetro 'vinculo'
+        target_id_match = re.search(r'\[(\d+)\]', vinculo)
+        if not target_id_match:
+            logging.error(f"Não foi possível extrair o ID do parâmetro vinculo: {vinculo}")
+            return None, None, None
+        
+        target_id = target_id_match.group(1)
+        target_bracket = f"[{target_id}]"
+
+        # 2. Localiza o dropdown
         second_dropdown_menu = WebDriverWait(driver, 30).until(
             EC.presence_of_element_located((By.XPATH, '/html/body/form/center[1]/table/tbody/tr[4]/td[2]/select'))
         )
         select_second = Select(second_dropdown_menu)
         options = select_second.options
         
-        # Check if there is actually a second option (len > 1) to avoid errors
-        if len(options) > 1:
-            # Index 1 is always the 2nd item in the list
-            select_second.select_by_index(1)
-            time.sleep(2)
-        else:
-            logging.warning("Dropdown does not have a second option to select.")
-            return None
+        # 3. Itera pelas opções para encontrar a que contém o ID correto
+        found = False
+        for option in options:
+            if target_bracket in option.text:
+                select_second.select_by_visible_text(option.text)
+                found = True
+                logging.info(f"Vínculo selecionado com sucesso: {option.text}")
+                break
+        
+        if not found:
+            logging.error(f"Vínculo com ID {target_bracket} não encontrado no dropdown do RHnet.")
+            return None, None, None
+
+        time.sleep(2)
+
+        # 4. Extração dos dados da opção selecionada
         selected_option_text = select_second.first_selected_option.text
+        
+        # Extrair número do vínculo
         vinculo_match = re.search(r'\[(\d+)\]', selected_option_text)
-        if vinculo_match:
-            vinculo_number = vinculo_match.group(1)
-        else:
-            logging.error("Vinculo number not found in the selected option text.")
-            vinculo_number = None
+        vinculo_number = vinculo_match.group(1) if vinculo_match else None
+        
+        # Extrair ano (da data de início)
         year_match = re.search(r'(\d{2}/\d{2}/(\d{4}))', selected_option_text)
-        if year_match:
-            year = int(year_match.group(2))
-        else:
-            logging.error("Year not found in the selected option text.")
-            year = None
-        cargo_match = re.search(r'\d{2}/\d{2}/\d{4} - (.*?(Administrativo|Professor|Analista)[\s\S]*?)\s*\[', selected_option_text)
-        if cargo_match:
-            cargo = cargo_match.group(1).strip()
-        else:
-            logging.error("Cargo not found in the selected option text.")
-            cargo = None
+        year = int(year_match.group(2)) if year_match else None
+        
+        # Extrair cargo
+        cargo_match = re.search(r'\d{2}/\d{2}/\d{4} - (.*?(Administrativo|Professor|Analista|C\.|Técnico)[\s\S]*?)\s*\[', selected_option_text)
+        cargo = cargo_match.group(1).strip() if cargo_match else None
+
+        if not all([vinculo_number, year, cargo]):
+            logging.error(f"Falha na extração parcial: Vínculo={vinculo_number}, Ano={year}, Cargo={cargo}")
+
         return vinculo_number, year, cargo
+
     except Exception as e:
-        logging.error(f"Error in automate_RHnet: {e}")
+        logging.error(f"Erro ao selecionar/extrair vínculo no RHnet: {e}")
         return None, None, None
 
 def save_document_pages(driver, download_dir):
@@ -175,6 +192,7 @@ def save_document_pages(driver, download_dir):
 
     for page_number in range(1, 4):
         try:
+            time.sleep(0.5)
             result = driver.execute_cdp_cmd('Page.printToPDF', {})
             pdf_data = base64.b64decode(result['data'])
             
@@ -182,7 +200,7 @@ def save_document_pages(driver, download_dir):
             file_path = os.path.join(download_dir, file_name)
             
             os.makedirs(download_dir, exist_ok=True)
-
+            time.sleep(0.5)
             if os.path.exists(file_path):
                 os.remove(file_path)
                 print(f"Arquivo antigo {file_name} removido.")
@@ -274,6 +292,8 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
         
         click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
         
+        time.sleep(1)
+
         if not navigate_to_consultar_ficha_financeira(driver):
             logging.error("Navigation to 'Consultar Ficha Financeira' failed.")
             return None, None, None, None, None

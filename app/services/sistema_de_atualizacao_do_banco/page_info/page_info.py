@@ -22,6 +22,7 @@ PATH_RUBRICAS_GRUPOS = rf"{RELATIVE_PATH}\rhnet_rubricas_grupos.xlsx"
 PATH_CARGOS = rf"{RELATIVE_PATH}\rhnet_cargos.xlsx"
 PATH_CARGOS_GRUPOS = rf"{RELATIVE_PATH}\rhnet_cargos_grupos.xlsx"
 PATH_FUNCOES = rf"{RELATIVE_PATH}\mdl_funcoes.xlsx"
+PATH_FUNCOES_HISTORICO = rf"{RELATIVE_PATH}\mdl_funcoes_historico.xlsx"
 PATH_ESCOLA_ESTRUTURA = rf"{RELATIVE_PATH}\goias_360_escolas.xlsx"
 PATH_REFERENCIAS = rf"{RELATIVE_PATH}\rhnet_referencias.xlsx"
 PATH_ANALITICO = rf"{RELATIVE_PATH}\analitico.xlsx"
@@ -47,6 +48,7 @@ PATH_CURSOS = rf"{RELATIVE_PATH}\rhnet_cursos.xlsx"
 PATH_PROCESSOS_SEI = rf"{RELATIVE_PATH}\sei_processos_abertos.xlsx"
 PATH_ESTRUTURAS_SALARIAIS = rf"{RELATIVE_PATH}\rhnet_estruturas_salariais.xlsx"
 PATH_SALARIO_MINIMO = rf"{RELATIVE_PATH}\rhnet_salario_minimo.xlsx"
+PATH_CARGOS_COMISSAO = rf"{RELATIVE_PATH}\rhnet_cargos_comissao.xlsx"
 
 
 WEBSCRAPING_INFO = [
@@ -61,6 +63,8 @@ WEBSCRAPING_INFO = [
     {"nome": "Rubricas", "descricao": "Extrai as rubricas visíveis no RHNet.", "id": "buscar_rubricas", "action": "buscar_rubricas", "path": PATH_RUBRICAS, "sistema": "Expresso", "atualizacao_automatica": True },
     {"nome": "Unidades", "descricao": "Extrai as unidades visíveis no RHNet.", "id": "buscar_unidades", "action": "buscar_unidades", "path": PATH_UNIDADES, "sistema": "Expresso", "atualizacao_automatica": True },
     {"nome": "Processos SEI", "descricao": "Busca os processos abertos no SEI.", "id": "buscar_processos_sei", "action": "buscar_processos_sei", "path": PATH_PROCESSOS_SEI, "sistema": "SEI", "atualizacao_automatica": True },
+    {"nome": "Ocorrências - Faltas", "descricao": "Busca os detalhes das ocorrências de faltas.", "id": "buscar_ocorrencias_faltas", "action": "atualizar_detalhes_faltas", "path": "", "sistema": "Expresso", "atualizacao_automatica": False},
+    {"nome": "Cargos Comissionados", "descricao": "Busca as ocorrências de cargos comissionados no RH Net", "id": "buscar_cargos_comissionados", "action": "buscar_cargos_comissionados", "path": PATH_CARGOS_COMISSAO, "sistema": "Expresso", "atualizacao_automatica": True }
 ]
 
 
@@ -91,6 +95,7 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Rubricas (servidores)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS.", "tabela": "SGDP_RUBRICAS_VINCULOS", "id": "atualizar_rubricas_vinculos", "action": "atualizar_rubricas_vinculos", "sistema": "Banco", "atualizacao_automatica": True },
     {"nome": "Rubricas (sem vínculos)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS com as rubricas dos estagiários.", "tabela": "SGDP_RUBRICAS_VINCULOS (sem vínculos)", "id": "atualizar_rubricas_sem_vinculo", "action": "atualizar_rubricas_sem_vinculo", "sistema": "Banco", "atualizacao_automatica": True },
     {"nome": "Processos SEI", "descricao": "Atualiza a tabela SGDP_PROCESSOS_SEI com os processos abertos do SEI.", "tabela": "SGDP_PROCESSOS_SEI", "id": "atualizar_processos_sei", "action": "atualizar_processos_sei", "sistema": "Banco", "atualizacao_automatica": True },
+    {"nome": "Cargos de Comissão", "descricao": "Atualiza a tabela SGDP_CARGOS_COMISSOES.", "tabela": "SGDP_CARGOS_COMISSOES", "id": "atualizar_cargos_comissionados", "action": "atualizar_cargos_comissionados", "sistema": "Banco", "atualizacao_automatica": True },
 ]
 
 

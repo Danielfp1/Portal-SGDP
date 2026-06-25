@@ -65,7 +65,7 @@ def is_authenticated():
     return True
 
 
-def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
+def acesso_requerido(sistema: str, descricao_nivel_minimo: str, verifica_pasta_z=True):
     """
     Decorator para verificar se o usuário possui acesso ao sistema.
 
@@ -82,10 +82,11 @@ def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
         @wraps(f)
         def decorated_function(*args, **kwargs):
 
-            # Verifica se o usuário possui acesso à pasta Z
-            if not os.path.exists(r"Z:\SUPGDP"):
-                flash("Verifique seu acesso à pasta Z.", "error")
-                return redirect(url_for('home_page.home'))
+            if verifica_pasta_z:
+                # Verifica se o usuário possui acesso à pasta Z
+                if not os.path.exists(r"Z:\SUPGDP"):
+                    flash("Verifique seu acesso à pasta Z.", "error")
+                    return redirect(url_for('home_page.home'))
 
             try:
                 

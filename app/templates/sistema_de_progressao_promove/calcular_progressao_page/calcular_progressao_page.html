@@ -1,0 +1,1764 @@
+{% extends 'base/template/template.html' %}
+{# Conteúdo da página #}
+{% block content %}
+    <style>
+        .custom-tooltip {
+            --bs-tooltip-bg: #edebe7;
+            --bs-tooltip-color: #00672D;
+        }
+        .nav-link {
+            color: black;
+        }
+        .nav-link.active {
+            color: white !important;
+        }
+        #myTab .nav-link.active {
+            background-color: #3b9c20 !important; /* Your active color */
+            color: white !important;            /* Active text color */
+            border-color: #3b9c20 !important;     /* Matches border to background */
+        }
+        #myTab {
+            border-bottom: 1px solid #3b9c20 !important;
+        }
+        #myTab .nav-link:not(.active):hover {
+            color: #3b9c20 !important;            /* Changes text color on hover (e.g., Bootstrap blue) */
+            border-color: #3b9c20;
+        }
+        .custom-tooltip .tooltip-inner {
+            padding: 12px 24px !important; 
+            max-width: 600px !important; 
+            width: 100% !important;
+            font-size: 16px; 
+            text-align: justify;
+        }
+        .custom-tooltip .tooltip-inner table {
+            margin-top: 10px !important;
+            width: 100%;
+            border-radius: 5px !important;
+        }
+        .custom-tooltip .tooltip-inner table,
+        .custom-tooltip .tooltip-inner table th,
+        .custom-tooltip .tooltip-inner table td {
+            border: 1px solid #00672D !important;
+        }
+        .custom-tooltip.show {
+            opacity: 1 !important;
+        }
+        .container {max-width: 95%;}
+        .side-custom-green-1 {
+            border-left: solid #3b9c20;
+            margin-top: 30px;
+            padding-left: 5px;
+        }
+        .side-custom-green-2 {
+            border-right: solid #3b9c20;
+            margin-top: 30px;
+            padding-left: 5px;
+        }
+        .bottom-custom-green-1 {
+            border-bottom: solid #3b9c20;
+        }
+        .table-custom-border {
+            border: 1px solid #dee2e6;
+        }
+        .table-custom-border-2 {
+            border: 1px solid #dee2e6;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 10px;
+            overflow: hidden; 
+        }
+    </style>
+
+    {# ======================================================== #}
+    {# Formulário #}
+
+    <form class="d-flex flex-row justify-content-center" style="margin-top: 20px; margin-bottom: 20px;" id="form-calcular-pontuacao" name="form-calcular-pontuacao" autocomplete="off">
+        {{ form_calcular_progressao.hidden_tag() }}
+
+
+        <div class="d-flex flex-row overflow-hidden" style="width: 1550px; height: 80vh;">
+            <div class="d-flex flex-column side-custom-green-2 overflow-hidden" style="width: 84%; margin-top: 0px;">
+                <div class="flex-row">
+                    {# <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist"> #}
+                    <ul class="nav nav-tabs" id="myTab" role="tablist">
+                        <li class="nav-item" role="presentation" style="margin-right: 5px;">
+                            <button class="nav-link active" id="pills-servidor-tab" data-bs-toggle="pill" data-bs-target="#pills-servidor" type="button" role="tab" aria-controls="pills-servidor" aria-selected="true"><b>Requisitos Obrigatórios</b></button>
+                        </li>
+                        <li class="nav-item" role="presentation" style="margin-right: 5px;">
+                            <button class="nav-link" id="pills-aceleradores-tab" data-bs-toggle="pill" data-bs-target="#pills-aceleradores" type="button" role="tab" aria-controls="pills-aceleradores" aria-selected="false"><b>Titulações Acadêmicas</b></button>
+                        </li>
+                        <li class="nav-item" role="presentation" style="margin-right: 5px;">
+                            <button class="nav-link" id="pills-assuncao_mensal-tab" data-bs-toggle="pill" data-bs-target="#pills-assuncao_mensal" type="button" role="tab" aria-controls="pills-assuncao_mensal" aria-selected="false"><b>Assunções de Responsabilidades - Pontuação Mensal</b></button>
+                        </li>
+                        <li class="nav-item" role="presentation" style="margin-right: 5px;">
+                            <button class="nav-link" id="pills-assuncao_unica-tab" data-bs-toggle="pill" data-bs-target="#pills-assuncao_unica" type="button" role="tab" aria-controls="pills-assuncao_unica" aria-selected="false"><b>Assunções de Responsabilidades - Pontuação Única</b></button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="tab-content" id="pills-tabContent" style="overflow-y: auto;">
+                    {# ================================================================================================= #}
+                    <div class="tab-pane fade show active" id="pills-servidor" role="tabpanel" aria-labelledby="pills-servidor-tab">
+                        {#=============== Requisitos Obrigatórios ===============#}
+                        <section class="d-flex flex-column" style="overflow-y: auto; margin-top: 20px; margin-left: 5px;">
+                            <div>
+                                {#=============== Dados do Servidor ===============#}
+                                <div class="side-custom-green-1" style="margin-top: 0;">
+                                    <h2 class="m-2" style="font-size: large; margin-top: 0px !important;"><b>Dados do Servidor</b></h2>
+                                    <div class="d-flex flex-row align-items-center m-1 mt-3">
+                                        <table style="width: 100%; margin-right: 20px;">
+                                            <colgroup>
+                                                <col style="width: 22%;">
+                                                <col style="width: 22%;">
+                                                <col style="width: 10%;">
+                                                <col style="width: 26%;">
+                                                <col style="width: 20%;">
+                                            </colgroup>
+                                            <tbody>
+                                                <tr>
+                                                    <td colspan="1">
+                                                        <p style="margin: 4px 15px 8px 41px;">
+                                                        {{
+                                                            form_calcular_progressao.servidor_section.nome_servidor.label()
+                                                        }}
+                                                        </p>
+                                                    </td>
+                                                    <td colspan="4">
+                                                        {{
+                                                            form_calcular_progressao.servidor_section.nome_servidor(
+                                                                class="form-control",
+                                                                style="font-size: medium; background-color: #dee2e6;",
+                                                                placeholder="Nome do servidor",
+                                                                aria_label="Digite o nome do servidor. Preenchido automaticamente ao buscar o servidor pelo CPF.",
+                                                                readonly="readonly"
+                                                            )
+                                                        }}
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <p style="margin: 4px 15px 4px 41px;">
+                                                            {{
+                                                                form_calcular_progressao.servidor_section.cpf_servidor.label()
+                                                            }}
+                                                        <span style="color: red;">*</span>
+                                                        </p>
+                                                    </td>
+                                                    <td>
+                                                        {{
+                                                            form_calcular_progressao.servidor_section.cpf_servidor(
+                                                                class="form-control",
+                                                                style="font-size: medium;",
+                                                                aria_label="Digite o CPF do servidor."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td>
+                                                        <p style="margin: 4px 15px 4px 10px; text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.servidor_section.vinculo_servidor.label()
+                                                            }}
+                                                        </p>
+                                                    </td>
+                                                    <td>
+                                                        {{
+                                                            form_calcular_progressao.servidor_section.vinculo_servidor(
+                                                                class="form-select m-1",
+                                                                style="font-size: medium;",
+                                                                placeholder="Selecione o vínculo em questão do servidor.",
+                                                                aria_label="Selecione o vínculo em questão do servidor."
+                                                            )
+                                                        }}
+                                                        <input id="vinculo-id-servidor" name="vinculo-id-servidor" hidden>
+                                                    </td>
+                                                    <td style="text-align: right;">
+                                                        <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 70%; height: 38px;" id="btn-buscar-servidor" name="btn-buscar-servidor">
+                                                            Buscar
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <div class="d-flex flex-row justify-content-center">
+                                                            {{
+                                                                form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.data_enquadramento_servidor.label(
+                                                                    class="m-1"
+                                                                )
+                                                            }}
+                                                        </div>
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.data_enquadramento_servidor(
+                                                                class="form-control",
+                                                                style="text-align: center;",
+                                                                placeholder="DD/MM/AAAA",
+                                                                aria_label="Digite a data do enquadramento."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td>
+                                                        <div class="d-flex flex-row justify-content-center">
+                                                            {{
+                                                                form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.data_inicio_pontos_servidor.label(
+                                                                    class="m-1"
+                                                                )
+                                                            }}
+                                                        </div>
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.data_inicio_pontos_servidor(
+                                                                class="form-control",
+                                                                style="text-align: center;",
+                                                                placeholder="DD/MM/AAAA",
+                                                                aria_label="Digite a data de início da contagem de pontos."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td>
+                                                        <div class="d-flex flex-row justify-content-center">
+                                                            {{
+                                                                form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.nivel_atual_servidor.label(
+                                                                    class="m-1"
+                                                                )
+                                                            }}
+                                                        </div>
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.nivel_atual_servidor(
+                                                                class="form-select",
+                                                                style="text-align: center;",
+                                                                aria_label="Selecione o nível atual que o servidor encontra-se."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td colspan="1">
+                                                        <div class="d-flex flex-row justify-content-center">
+                                                            {{
+                                                                form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.pontos_excedentes_servidor.label(
+                                                                    class="m-1"
+                                                                )
+                                                            }}
+                                                        </div>
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.pontos_excedentes_servidor(
+                                                                class="form-control",
+                                                                style="text-align: center; background-color: #dee2e6",
+                                                                aria_label="Pontuação excedente da última evolução do servidor. Preenchida automaticamente pelo sistema e não pode ser modificada.",
+                                                                readonly="readonly"
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td>
+                                                        <div class="d-flex flex-row justify-content-center">
+                                                            {{
+                                                                form_calcular_progressao.servidor_section.aposentadoria_especial.label(
+                                                                    class="m-1"
+                                                                )
+                                                            }}
+                                                        </div>
+                                                        {{
+                                                            form_calcular_progressao.servidor_section.aposentadoria_especial(
+                                                                class="form-select",
+                                                                style="text-align: center;"
+                                                            )
+                                                        }}
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                {#=============== Afastamentos ===============#}
+                                <div class="side-custom-green-1">
+                                    <h2 class="m-2" style="font-size: large;"><b>Afastamentos Não Considerados como Efetivo Exercício</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title='{{tooltip_efetivo_exercicio}}'><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h2>
+                                    <div class="d-flex flex-column" style="margin-right: 28px;">
+                                        <table style="width: 100%;" class="m-1 mt-3 table-custom-border-2" id="table-afastamentos" name="table-afastamentos">
+                                            <colgroup>
+                                                <col style="width: 190px;">
+                                                <col style="width: 190px;">
+                                                <col style="width: 93px;">
+                                                <col style="width: 247px;">
+                                                <col style="width: 100px;">
+                                                <col style="width: 100px;">
+                                            </colgroup>
+                                            <thead>
+                                                <tr class="table-custom-border">
+                                                    <td class="m-1 table-custom-border" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.data_inicio_afastamento.label()
+                                                        }}
+                                                    </td>
+                                                    <td class="m-1 table-custom-border" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.data_fim_afastamento.label()
+                                                        }}
+                                                    </td>
+                                                    <td class="m-1 table-custom-border" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.total_dias_afastamento.label()
+                                                        }}
+                                                    </td>
+                                                    <td class="m-1 table-custom-border" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.tipo_afastamento.label()
+                                                            }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                    </td>
+                                                    <td class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.situacao_afastamento.label()
+                                                        }}
+                                                    </td>
+                                                </tr>
+                                                <tr class="table-custom-border">
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.data_inicio_afastamento(
+                                                                class="form-control",
+                                                                style="text-align: center;",
+                                                                aria_label="Preencha a data de início do período de afastamento."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.data_fim_afastamento(
+                                                                class="form-control",
+                                                                style="text-align: center;",
+                                                                aria_label="Preencha a data de fim do período de afastamento. Para faltas não preencha esse campo."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.total_dias_afastamento(
+                                                                class="form-control",
+                                                                style="text-align: center;",
+                                                                placeholder="0",
+                                                                aria_label="Total de dias do afastamento. Preencha apenas para faltas; automático ao contrário."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.tipo_afastamento(
+                                                                class="form-select",
+                                                                aria_label="Selecione o tipo de afastamento."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-afastamentos" name="btn-incluir-afastamentos">Incluir</button>
+                                                    </td>
+                                                    <td class="table-custom-border" style="background-color: #dee2e6;">
+                                                    </td>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                {#=============== Desempenho ===============#}
+                                <div class="side-custom-green-1">
+                                    <h2 class="m-2" style="font-size: large;"><b>Desempenho no Exercício das Atribuições</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_desempenho}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h2>
+                                    <div class="d-flex flex-row m-1 align-items-center" style="margin-right: 28px;">
+                                        <div class="d-flex flex-column align-items-center" style="width: 33%;">
+                                            <div class="d-flex flex-row justify-content-center">
+                                                {{
+                                                    form_calcular_progressao.requisitos_obrigatorios_section.desempenho_atribuicoes.pontuacao_semestral_desempenho.label(
+                                                        class="m-1"
+                                                    )
+                                                }}
+                                            </div>
+                                            {{
+                                                form_calcular_progressao.requisitos_obrigatorios_section.desempenho_atribuicoes.pontuacao_semestral_desempenho(
+                                                    class="form-control",
+                                                    style="text-align: center; width: 280px; background-color: #dee2e6",
+                                                    placeholder="0.05",
+                                                    aria_label="Digite a pontuação diária do desempenho no exercício das atribuições do servidor.",
+                                                    readonly="readonly"
+                                                )
+                                            }}
+                                        </div>
+                                        <div class="d-flex flex-column align-items-center" style="width: 33%;">
+                                            <div class="d-flex flex-row justify-content-center">
+                                                {{
+                                                    form_calcular_progressao.requisitos_obrigatorios_section.desempenho_atribuicoes.pontuacao_mensal_desempenho.label(
+                                                        class="m-1"
+                                                    )
+                                                }}
+                                            </div>
+                                            {{
+                                                form_calcular_progressao.requisitos_obrigatorios_section.desempenho_atribuicoes.pontuacao_mensal_desempenho(
+                                                    class="form-control",
+                                                    style="text-align: center; width: 280px; background-color: #dee2e6",
+                                                    placeholder="1.5",
+                                                    aria_label="Digite a pontuação mensal do desempenho no exercício das atribuições do servidor.",
+                                                    readonly="readonly"
+                                                )
+                                            }}
+                                        </div>
+                                        <div class="d-flex flex-column align-items-center" style="width: 33%;">
+                                            <div class="d-flex flex-row justify-content-center">
+                                                {{
+                                                    form_calcular_progressao.requisitos_obrigatorios_section.desempenho_atribuicoes.pontuacao_final_desempenho.label(
+                                                        class="m-1"
+                                                    )
+                                                }}
+                                            </div>
+                                            {{
+                                                form_calcular_progressao.requisitos_obrigatorios_section.desempenho_atribuicoes.pontuacao_final_desempenho(
+                                                    class="form-control",
+                                                    style="text-align: center; width: 320px; background-color: #dee2e6",
+                                                    placeholder="9.0",
+                                                    aria_label="Digite a pontuação final, por ciclo de evolução, do desempenho no exercício das atribuições do servidor.",
+                                                    readonly="readonly"
+                                                )
+                                            }}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {#=============== Aperfeiçoamentos ===============#}
+                                <div class="side-custom-green-1" style="margin-right: 28px;">
+                                    <h2 class="m-2" style="font-size: large;"><b>Aperfeiçoamentos</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_aperfeicoamento}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h2>
+                                    <table style="width: 100%;" class="m-1 mt-3 table-custom-border-2" id="table-aperfeicoamentos">
+                                        <colgroup>
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 30%;">
+                                            <col style="width: 15%;">
+                                            <col style="width: 15%;">
+                                            <thead>
+                                                <tr class="table-custom-border">
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.requisitos_obrigatorios_section.aperfeicoamentos.data_validacao_aperfeicoamento.label()
+                                                            }}
+                                                        </p>
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.requisitos_obrigatorios_section.aperfeicoamentos.carga_horaria_aperfeicoamento.label()
+                                                            }}
+                                                        </p>
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.requisitos_obrigatorios_section.aperfeicoamentos.tipo_atividade_aperfeicoamento.label()
+                                                            }}    
+                                                        </p>
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">Situação</p>
+                                                    </td>
+                                                </tr>
+                                                <tr class="table-custom-border">
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.aperfeicoamentos.data_validacao_aperfeicoamento(
+                                                                class="form-control",
+                                                                style="text-align: center;",
+                                                                aria_label="Digite a data de validação da atividade de capacitação."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.aperfeicoamentos.carga_horaria_aperfeicoamento(
+                                                                class="form-control",
+                                                                style="text-align: center;",
+                                                                placeholder="0",
+                                                                aria_label="Digite a carga horária total da atividade de capacitação (em horas)."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.aperfeicoamentos.tipo_atividade_aperfeicoamento(
+                                                                class="form-select",
+                                                                aria_label="Selecione o tipo da Atividade de Capacitação realizada. Em ordem: 'Educação' ou 'Artes e humanidades' ou 'Ciências sociais, jornalismo e informação' ou 'Negócios, administração e direito' ou 'Ciências naturais, matemática e estatística' ou 'Computação e Tecnologias da Informação e Comunicação (TIC)' ou 'Engenharia, produção e construção' ou 'Agricultura, silvicultura, pesca e veterinária' ou 'Saúde e bem-estar' ou 'Serviços' ou 'Outros Cursos'",
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-aperfeicoamentos">Incluir</button>
+                                                    </td>
+                                                    <td class="table-custom-border" style="background-color: #dee2e6;">
+                                                    </td>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                            </tbody>
+                                        </colgroup>
+                                    </table>
+                                </div>
+
+                                {#=============== Auxílio Aprimoramento ===============#}
+                                <div class="side-custom-green-1" style="margin-right: 28px;" id="div-aperfeicoamentos-encontrados" hidden>
+                                    <h2 class="m-2" style="font-size: large;"><b>Aperfeiçoamentos — Auxílio Aprimoramento</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title='Cursos de aprimoramento inseridos, desde a data de início dos pontos, no sistema de "Auxílio Aprimoramento".'><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h2>
+                                    <table style="width: 100%;" class="m-1 mt-3 table-custom-border-2">
+                                        <colgroup>
+                                            <col style="width: 17%;">
+                                            <col style="width: 18%;">
+                                            <col style="width: 12%;">
+                                            <col style="width: 18%;">
+                                            <col style="width: 25%;">
+                                            <col style="width: 20%;">
+                                        </colgroup>
+                                        <thead>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Data de Inclusão</p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Área</p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Carga Horária<br>(Em horas)</p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Data de Conclusão</p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Tipo da Atividade de Capacitação</p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Incluir</p>
+                                                </td>
+                                            </tr>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;"></p>
+                                                </td>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="aperfeicoamentos-encontrados-body">
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                    {# ================================================================================================= #}
+                    <div class="tab-pane fade" id="pills-aceleradores" role="tabpanel" aria-labelledby="pills-aceleradores-tab">
+                        {#=============== Requisitos Aceleradores ===============#}
+                        <section class="d-flex flex-column" style="overflow-y: auto; margin-top: 20px; margin-left: 5px;">
+                            <div class="d-flex flex-column">
+                                {#=============== Titulações Acadêmicas ===============#}
+                                <div class="side-custom-green-1" style="margin-top: 0; margin-right: 20px;">
+                                    <h2 class="m-2" style="font-size: large;"><b>Titulações Acadêmicas</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_titulacao_academica}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h2>
+                                    <div class="d-flex flex-column">
+                                        <table class="m-1 mt-3 table-custom-border-2" id="table-titulacoes">
+                                            <colgroup>
+                                                <col style="width: 184px;">
+                                                <col style="width: 500px;">
+                                                <col style="width: 236px;">
+                                                <col style="width: 184px;">
+                                            </colgroup>
+                                            <thead>
+                                                <tr class="table-custom-border">
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.requisitos_aceleradores_section.titulacoes_academicas.data_validacao_titulacoes.label()
+                                                            }}
+                                                        </p>
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.requisitos_aceleradores_section.titulacoes_academicas.tipo_titulacoes.label()
+                                                            }}
+                                                        </p>
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">Situação</p>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_aceleradores_section.titulacoes_academicas.data_validacao_titulacoes(
+                                                                class="form-control",
+                                                                style="text-align: center;",
+                                                                aria_label="Insira a data de validação da titulação acadêmica."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_aceleradores_section.titulacoes_academicas.tipo_titulacoes(
+                                                                class="form-select",
+                                                                aria_label="Selecione o tipo de titulação acadêmica realizada pelo servidor."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-titulacoes">Incluir</button>
+                                                    </td>
+                                                    <td class="table-custom-border" style="background-color: #dee2e6;">
+                                                    </td>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                {#=============== Formações Encontradas ===============#}
+                                <div class="side-custom-green-1" style="margin-right: 28px;" id="div-titulacoes-encontradas" hidden>
+                                    <h3 class="m-2" style="font-size: large;"><b>Formações Encontradas</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_formacoes_encontradas}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                    <table style="width: 100%;" class=" m-1 mt-3 table-custom-border-2" id="table-titulacoes">
+                                        <colgroup>
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 30%;">
+                                            <col style="width: 10%;">
+                                        </colgroup>
+                                        <thead>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        Curso
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        Instituição
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        Data de Conclusão
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        Tipo de Titulação
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        Incluir
+                                                    </p>
+                                                </td>
+                                        </thead>
+                                        <tbody id="titulacoes-encontradas-body">
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                    {# ================================================================================================= #}
+                    <div class="tab-pane fade" id="pills-assuncao_mensal" role="tabpanel" aria-labelledby="pills-assuncao_mensal-tab">
+                        {#=============== Assunções de Responsabilidades - Pontuação Mensal ===============#}
+                        <section class="d-flex flex-column" style="overflow-y: auto; margin-top: 20px; margin-left: 5px;">
+                            <div class="side-custom-green-1" style="margin-top: 0px; margin-right: 28px;">
+                                {#=============== Exercício de Função Comissionada / Gratificada ===============#}
+                                <h3 class="m-2" style="font-size: large;"><b>Exercício de Função Comissionada / Gratificada</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_fcs_grats}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                <table class="m-1 mt-3 table-custom-border-2" style="width: 100%;" id="table-fcs-grats">
+                                    <colgroup>
+                                        <col style="width: 10%;">
+                                        <col style="width: 18%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 14%;">
+                                        <col style="width: 10%;">
+                                    </colgroup>
+                                    <thead>
+                                        <tr class="table-custom-border">
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.simbolo_fcs_grats.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.valor_fcs_grats.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_inicio_fcs_grats.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border" colspan="2">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_fim_fcs_grats.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">Situação</p>
+                                            </td>
+                                        </tr>
+                                        <tr class="table-custom-border">
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.simbolo_fcs_grats(
+                                                        class="form-control"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.valor_fcs_grats(
+                                                        class="form-select",
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_inicio_fcs_grats(
+                                                        class="form-control",
+                                                        style="text-align: center;"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_fim_fcs_grats(
+                                                        class="form-control",
+                                                        style="text-align: center;"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border text-center">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.sem_data_fim_fcs_grats(
+                                                        class="form-check-input",
+                                                    )
+                                                }}
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.sem_data_fim_fcs_grats.label()
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-fcs-grats">Incluir</button>
+                                            </td>
+                                            <td class="table-custom-border" style="background-color: #dee2e6;">
+                                            </td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="side-custom-green-1" style="margin-right: 28px;">
+                                {#=============== Exercício de Cargo em Comissão ===============#}
+                                <h3 style="font-size: large;"><b>Exercício de Cargo em Comissão</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title='{{tooltip_cargo_comissao}}'><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                <table class="m-1 mt-3 table-custom-border-2" style="width: 100%;" id="table-cargo-comissao">
+                                    <colgroup>
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                    </colgroup>
+                                    <thead>
+                                        <tr class="table-custom-border">
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.simbolo_cargo_comissao.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.data_inicio_comissao.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border" colspan="2">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.data_fim_comissao.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">Situação</p>
+                                            </td>
+                                        </tr>
+                                        <tr class="table-custom-border">
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.simbolo_cargo_comissao(
+                                                        class="form-select",
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.data_inicio_comissao(
+                                                        class="form-control",
+                                                        style="text-align: center;"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.data_fim_comissao(
+                                                        class="form-control",
+                                                        style="text-align: center;"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border text-center">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.sem_data_fim_comissao(
+                                                        class="form-check-input",
+                                                    )
+                                                }}
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.sem_data_fim_comissao.label()
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-cargo-comissao">Incluir</button>
+                                            </td>
+                                            <td class="table-custom-border" style="background-color: #dee2e6;">
+                                            </td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="side-custom-green-1" style="margin-right: 28px;">
+                                {#=============== Exercício de Função Designada ===============#}
+                                <h3 class="m-2" style="font-size: large;"><b>Exercício de Função Designada</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title='{{tooltip_funcao_designada}}'><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                <table class="m-1 mt-3 table-custom-border-2" style="width: 100%;" id="table-funcao-designada">
+                                    <colgroup>
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                    </colgroup>
+                                    <thead>
+                                        <tr class="table-custom-border">
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.selecione_funcao_designada.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.data_inicio_funcao_designada.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border" colspan="2">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.data_fim_funcao_designada.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">Situação</p>
+                                            </td>
+                                        </tr>
+                                        <tr class="table-custom-border">
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.selecione_funcao_designada(
+                                                        class="form-select",
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.data_inicio_funcao_designada(
+                                                        class="form-control",
+                                                        style="text-align: center;"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.data_fim_funcao_designada(
+                                                        class="form-control",
+                                                        style="text-align: center;"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border text-center">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.sem_data_fim_funcao_designada(
+                                                        class="form-check-input",
+                                                    )
+                                                }}
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.sem_data_fim_funcao_designada.label()
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-funcao-designada">Incluir</button>
+                                            </td>
+                                            <td class="table-custom-border" style="background-color: #dee2e6;">
+                                            </td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="side-custom-green-1" style="margin-right: 28px;">
+                                {#=============== Atuação como Agente de Contratação ===============#}
+                                <h3 class="m-2" style="font-size: large;"><b>Atuação como Agente de Contratação</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title='{{tooltip_atuacao_agente_contratacao}}'><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                <table class="m-1 mt-3 table-custom-border-2" style="width: 100%;" id="table-agente">
+                                    <colgroup>
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                    </colgroup>
+                                    <thead>
+                                        <tr class="table-custom-border">
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.faixa_atuacao_agente.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.data_inicio_atuacao_agente.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border" colspan="2">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.data_fim_atuacao_agente.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">Situação</p>
+                                            </td>
+                                        </tr>
+                                        <tr class="table-custom-border">
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.faixa_atuacao_agente(
+                                                        class="form-select",
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.data_inicio_atuacao_agente(
+                                                        class="form-control",
+                                                        style="text-align: center;"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.data_fim_atuacao_agente(
+                                                        class="form-control",
+                                                        style="text-align: center;"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border text-center">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.sem_data_fim_atuacao_agente(
+                                                        class="form-check-input",
+                                                    )
+                                                }}
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.sem_data_fim_atuacao_agente.label()
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-agente">Incluir</button>
+                                            </td>
+                                            <td class="table-custom-border" style="background-color: #dee2e6;">
+                                            </td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="side-custom-green-1" style="margin-right: 28px;">
+                                {#=============== Atuação como Gestor ou Fiscal de Contratos ou Convênios ===============#}
+                                <h3 class="m-2" style="font-size: large;"><b>Atuação como Gestor ou Fiscal de Contratos ou Convênios</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_atuacao_gestor_fiscal}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                <table class="m-1 mt-3 table-custom-border-2" style="width: 100%;" id="table-gestor">
+                                    <colgroup>
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                    </colgroup>
+                                    <thead>
+                                        <tr class="table-custom-border">
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.faixa_atuacao_gestor.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.data_inicio_atuacao_gestor.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border" colspan="2">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.data_fim_atuacao_gestor.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">Situação</p>
+                                            </td>
+                                        </tr>
+                                        <tr class="table-custom-border">
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.faixa_atuacao_gestor(
+                                                        class="form-select",
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.data_inicio_atuacao_gestor(
+                                                        class="form-control",
+                                                        style="text-align: center;"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.data_fim_atuacao_gestor(
+                                                        class="form-control",
+                                                        style="text-align: center;"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border text-center">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.sem_data_fim_atuacao_gestor(
+                                                        class="form-check-input",
+                                                    )
+                                                }}
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.sem_data_fim_atuacao_gestor.label()
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-gestor">Incluir</button>
+                                            </td>
+                                            <td class="table-custom-border" style="background-color: #dee2e6;">
+                                            </td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="side-custom-green-1" style="margin-right: 28px;">
+                                {#=============== Atuação em Conselho, Comitê, Câmara técnica, Comissão ou Grupo de Trabalho ===============#}
+                                <h3 class="m-2" style="font-size: large;"><b>Atuação em Conselho, Comitê, Câmara Técnica, Comissão ou Grupo de Trabalho</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_conselho_comite_camara_comissao_grupo}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                <table class="m-1 mt-3 table-custom-border-2" style="width: 100%;" id="table-conselho">
+                                    <colgroup>
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                    </colgroup>
+                                    <thead>
+                                        <tr class="table-custom-border">
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.selecione_atuacao_conselho.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.data_inicio_atuacao_conselho.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border" colspan="2">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.data_fim_atuacao_conselho.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">Situação</p>
+                                            </td>
+                                        </tr>
+                                        <tr class="table-custom-border">
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.selecione_atuacao_conselho(
+                                                        class="form-select",
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.data_inicio_atuacao_conselho(
+                                                        class="form-control",
+                                                        style="text-align: center;"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.data_fim_atuacao_conselho(
+                                                        class="form-control",
+                                                        style="text-align: center;"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border text-center">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.sem_data_fim_atuacao_conselho(
+                                                        class="form-check-input",
+                                                    )
+                                                }}
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.sem_data_fim_atuacao_conselho.label()
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-conselho">Incluir</button>
+                                            </td>
+                                            <td class="table-custom-border" style="background-color: #dee2e6;">
+                                            </td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="side-custom-green-1" style="margin-right: 28px;">
+                                {#=============== Exercício em Atuação Prioritária ===============#}
+                                <h3 class="m-2" style="font-size: large;"><b>Exercício em Atuação Prioritária</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_prioritaria}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                <table class="m-1 mt-3 table-custom-border-2" style="width: 100%;" id="table-prioritario">
+                                    <colgroup>
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                        <col style="width: 16%;">
+                                    </colgroup>
+                                    <thead>
+                                        <tr class="table-custom-border">
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.selecione_atuacao_prioritaria.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.data_inicio_atuacao_prioritaria.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border" colspan="2">
+                                                <p class="m-1" style="text-align: center;">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.data_fim_atuacao_prioritaria.label()
+                                                    }}
+                                                </p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <p class="m-1" style="text-align: center;">Situação</p>
+                                            </td>
+                                        </tr>
+                                        <tr class="table-custom-border">
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.selecione_atuacao_prioritaria(
+                                                        class="form-select",
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.data_inicio_atuacao_prioritaria(
+                                                        class="form-control",
+                                                        style="text-align: center;"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.data_fim_atuacao_prioritaria(
+                                                        class="form-control",
+                                                        style="text-align: center;"
+                                                    )
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border text-center">
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.sem_data_fim_atuacao_prioritaria(
+                                                        class="form-check-input",
+                                                    )
+                                                }}
+                                                {{
+                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.sem_data_fim_atuacao_prioritaria.label()
+                                                }}
+                                            </td>
+                                            <td class="table-custom-border">
+                                                <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-prioritario">Incluir</button>
+                                            </td>
+                                            <td class="table-custom-border" style="background-color: #dee2e6;">
+                                            </td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
+                    {# ================================================================================================= #}
+                    <div class="tab-pane fade" id="pills-assuncao_unica" role="tabpanel" aria-labelledby="pills-assuncao_unica-tab">
+                        {#=============== Assunções de Responsabilidades - Pontuação Única ===============#}
+                        <section style="overflow-y: auto; margin-top: 20px; margin-left: 5px;">
+                            {#=============== Pontuação Única ===============#}
+                            <section class="d-flex flex-column justify-content-center align-items-center" style="width: 100%;">
+                                <div class="side-custom-green-1" style="margin-top: 0; width: calc(100% - 28px); margin-right: 28px;">
+                                    {#=============== Publicação de Artigos ou Pesquisas Científicos com ISSN ===============#}
+                                    <h3 class="m-2" style="font-size: large;"><b>Publicação de Artigos ou Pesquisas Científicos com ISSN</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_issn}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                    <table style="width: 100%;" class="m-1 mt-3 table-custom-border-2" id="table-issn">
+                                        <colgroup>
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                        </colgroup>
+                                        <thead>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_issn.faixa_pub_artigos_issn.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_issn.quantidade_pub_artigos_issn.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_issn.data_validacao_pub_artigos_issn.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Situação</p>
+                                                </td>
+                                            </tr>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_issn.faixa_pub_artigos_issn(
+                                                            class="form-select",
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_issn.quantidade_pub_artigos_issn(
+                                                            class="form-control",
+                                                            style="text-align: center;"
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_issn.data_validacao_pub_artigos_issn(
+                                                            class="form-control",
+                                                            style="text-align: center;"
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-issn">Incluir</button>
+                                                </td>
+                                                <td class="table-custom-border" style="background-color: #dee2e6;">
+                                                </td>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="side-custom-green-1" style="margin-right: 28px; width: calc(100% - 28px);">
+                                    {#=============== Publicações de Livros com Corpo Editorial e ISBN ===============#}
+                                    <h3 class="m-2" style="font-size: large;"><b>Publicações de Livros com Corpo Editorial e ISBN</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title='{{tooltip_isbn}}'><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                    <table style="width: 100%;" class="m-1 mt-3 table-custom-border-2" id="table-isbn">
+                                        <colgroup>
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                        </colgroup>
+                                        <thead>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_livros.faixa_pub_livros.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_livros.quantidade_pub_livros.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_livros.data_validacao_pub_livros.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Situação</p>
+                                                </td>
+                                            </tr>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_livros.faixa_pub_livros(
+                                                            class="form-select",
+                                                        )
+                                                    }}
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_livros.quantidade_pub_livros(
+                                                            class="form-control",
+                                                            style="text-align"
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_livros.data_validacao_pub_livros(
+                                                            class="form-control",
+                                                            style="text-align: center;"
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-isbn">Incluir</button>
+                                                </td>
+                                                <td class="table-custom-border" style="background-color: #dee2e6;">
+                                                </td>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="side-custom-green-1" style="margin-right: 28px; width: calc(100% - 28px);">
+                                    {#=============== Publicações de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos ===============#}
+                                    <h3 class="m-2" style="font-size: large;"><b>Publicações de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title='{{tooltip_eventos_cientificos}}'><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                    <table style="width: 100%;" class="m-1 mt-3 table-custom-border-2" id="table-artigos_eventos">
+                                        <colgroup>
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                        </colgroup>
+                                        <thead>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_eventos.faixa_pub_artigos_eventos.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_eventos.quantidade_pub_artigos_eventos.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_eventos.data_validacao_pub_artigos_eventos.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Situação</p>
+                                                </td>
+                                            </tr>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_eventos.faixa_pub_artigos_eventos(
+                                                            class="form-select",
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_eventos.quantidade_pub_artigos_eventos(
+                                                            class="form-control",
+                                                            style="text-align: center;"
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_eventos.data_validacao_pub_artigos_eventos(
+                                                            class="form-control",
+                                                            style="text-align: center;"
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-artigos_eventos">Incluir</button>
+                                                </td>
+                                                <td class="table-custom-border" style="background-color: #dee2e6;">
+                                                </td>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="side-custom-green-1" style="margin-right: 28px; width: calc(100% - 28px);">
+                                    {#=============== Registro de Patente ou Cultivar ===============#}
+                                    <h3 class="m-2" style="font-size: large;"><b>Registro de Patente ou Cultivar</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title='{{tooltip_patente_cultivar}}'><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                    <table style="width: 100%;" class="m-1 mt-3 table-custom-border-2" id="table-patente">
+                                        <colgroup>
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                        </colgroup>
+                                        <thead>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.registro_patente.faixa_registro_patente.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.registro_patente.quantidade_registro_patente.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.registro_patente.data_validacao_registro_patente.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Situação</p>
+                                                </td>
+                                            </tr>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.registro_patente.faixa_registro_patente(
+                                                            class="form-select",
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.registro_patente.quantidade_registro_patente(
+                                                            class="form-control",
+                                                            style="text-align"
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.registro_patente.data_validacao_registro_patente(
+                                                            class="form-control",
+                                                            style="text-align: center;"
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-patente">Incluir</button>
+                                                </td>
+                                                <td class="table-custom-border" style="background-color: #dee2e6;">
+                                                </td>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="side-custom-green-1" style="margin-right: 28px; width: calc(100% - 28px);">
+                                    {#=============== Estágio Pós-doutoral Desenvolvido no Órgão ===============#}
+                                    <h3 class="m-2" style="font-size: large;"><b>Estágio Pós-doutoral Desenvolvido no Órgão</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title='{{tooltip_pos_doutoral_no_orgao}}'><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                    <table style="width: 100%;" class="m-1 mt-3 table-custom-border-2" id="table-doutoral">
+                                        <colgroup>
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                        </colgroup>
+                                        <thead>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.estagio_pos_doutoral.faixa_estagio_pos_doutoral.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.estagio_pos_doutoral.quantidade_estagio_pos_doutoral.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.estagio_pos_doutoral.data_validacao_estagio_pos_doutoral.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Situação</p>
+                                                </td>
+                                            </tr>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.estagio_pos_doutoral.faixa_estagio_pos_doutoral(
+                                                            class="form-select",
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.estagio_pos_doutoral.quantidade_estagio_pos_doutoral(
+                                                            class="form-control",
+                                                            style="text-align: center;"
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.estagio_pos_doutoral.data_validacao_estagio_pos_doutoral(
+                                                            class="form-control",
+                                                            style="text-align: center;"
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-doutoral">Incluir</button>
+                                                </td>
+                                                <td class="table-custom-border" style="background-color: #dee2e6;">
+                                                </td>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </section>
+                        </section>
+                    </div>
+                    {# ================================================================================================= #}
+                </div>
+            </div>
+            <div class="d-flex flex-column" style="width: 16%; margin-left: 5px;">
+                <div style="border-bottom: 1px solid #3b9c20;">
+                    <div class="text-center">
+                        <label class="align-content-center" style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px; height: 42px; border-bottom: 1px solid #3b9c20;"><b>Pontuação máxima na carreira</b></label>
+                        <label style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px;">Assunções de responsabilidades</label>
+                        <input class="text-center form-control" style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px;" placeholder="0 / 144" id="pontuacao-carreira-assuncoes">
+                        <label style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px;">Titulações acadêmicas</label>
+                        <input class="text-center form-control" style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px; margin-bottom: 10px;" placeholder="0 / 144" id="pontuacao-carreira-titulacoes">
+                    </div>
+                </div>
+                <div class="text-center" style="margin-top: 10px;">
+                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; height: 42px; margin-top: 1px; width: calc(100% - 10px);" id="btn-calcular-pontuacao" name="btn-calcular-pontuacao">Calcular Pontos</button>
+                    <label for="pontuacao-total" style="margin-left: 5px; margin-top: 5px; margin-bottom: 5px;">Pontos Totais:</label>
+                    <input aria-label="Resultado da pontuação calculada." placeholder="" class="form-control" style="text-align: center; height: 42px; margin-left: 5px; margin-right: 5px; width: calc(100% - 10px);" id="pontuacao-total" name="pontuacao-total" readonly="readonly">
+                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; margin-top: 5px; height: 42px; width: calc(100% - 10px);" id="btn-gerar-requisicao" name="btn-gerar-requisicao">Gerar Requisição</button>
+                    <button type="button" class="btn btn-primary btn-danger border-0" style="margin-right: 5px; margin-left: 5px; margin-top: 5px; margin-bottom: 5px; height: 42px; width: calc(100% - 10px);" id="btn-resetar-pontuacao" name="btn-resetar-pontuacao">Desbloquear</button>
+                </div>
+
+            </div>
+        </div>
+        
+
+
+
+        <section style="position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;" id="modal-confirmar-calculo-aposentadoria" name="modal-confirmar-calculo-aposentadoria" hidden>
+            <div style="width: 350px; height: 25vh; overflow-y: auto; border-top-left-radius: 13px; border-top-right-radius: 13px; border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; background-color: whitesmoke; border: 2px solid #3b9c20">
+                <div class="d-flex flex-column justify-content-center" style="height: 19vh; padding-left: 10%; padding-right: 10%;">
+                    <label>
+                        <input class="form-check-input" type="radio" name="aposentadoria_especial_check" value="sim"> Possui direito a aposentadoria especial
+                    </label>
+                    <label>
+                        <input class="form-check-input" type="radio" name="aposentadoria_especial_check" value="não"> Não possui direito a aposentadoria especial
+                    </label>
+                </div>
+                <div class="d-flex flex-row justify-content-center" style="height: 5vh;">
+                    <button type="button" class="btn btn-primary bg-custom-green-1" style="height: 45px;" id="btn-confirmar-calculo" name="btn-confirmar-calculo"><p class="m-1">Calcular</p></button>
+                </div>
+            </div>
+        </section>
+
+        <section style="position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;" id="modal-confirmar-requisicao" name="modal-confirmar-requisicao" hidden>
+            <div style="width: 350px; height: 25vh; overflow-y: auto; border-top-left-radius: 13px; border-top-right-radius: 13px; border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; background-color: whitesmoke; border: 2px solid #3b9c20">
+                <div class="d-flex flex-column justify-content-center bg-custom-green-1" style="height: 5vh;">
+                    <p class="m-3" style="font-size: large; text-align: center; color: white;" id="modal-warnings-titulo" name="modal-warnings-titulo">Confirmar requisição de progressão?</p>
+                </div>
+                <div class="d-flex flex-row justify-content-center" style="height: 14vh;">
+                    <p class="m-3" style="font-size: medium; text-align: justify;" id="modal-warnings-texto" name="modal-warnings-texto">Você tem certeza que deseja confirmar a requisição de progressão do servidor?</p>
+                </div>
+                <div class="d-flex flex-row justify-content-center" style="height: 5vh;">
+                    <button type="button" class="btn btn-primary bg-custom-green-1" style="margin-right: 35px; height: 45px;" id="btn-confirmar-requisicao" name="btn-confirmar-requisicao"><p class="m-1">Confirmar</p></button>
+                    <button type="button" class="btn btn-primary btn-danger" style="margin-left: 35px; height: 45px;" id="btn-cancelar-requisicao" name="btn-cancelar-requisicao"><p class="m-1">Cancelar</p></button>
+                </div>
+            </div>
+        </section>
+        <section style="position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;" id="modal-alert-requisicao" name="modal-alert-requisicao" hidden>
+            <div style="width: 350px; overflow-y: auto; border-top-left-radius: 13px; border-top-right-radius: 13px; border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; background-color: whitesmoke; border: 2px solid #3b9c20">
+                <div class="d-flex flex-row justify-content-center">
+                    <p class="m-3" style="font-size: medium; text-align: justify;" id="modal-alert-texto" name="modal-alert-texto"></p>
+                </div>
+                <div class="d-flex flex-row justify-content-center" style="height: 5vh;">
+                    <button type="button" class="btn btn-primary bg-custom-green-1" style="height: 45px;" id="btn-confirmar-alert" name="btn-confirmar-alert"><p class="m-1">Confirmar</p></button>
+                </div>
+            </div>
+        </section>
+    </form>
+
+    {# Botão de voltar #}
+    <a href="{{ url_for('sistema_de_progressao_promove.home_page') }}"
+    class="px-5 text-decoration-none text-custom-green-3 d-flex gap-2 align-content-center mt-auto mb-2" style="max-width: 100px;">
+        <img src="{{ url_for('static', filename='base/template/_voltar/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+        <span>Voltar</span>
+    </a>
+
+    {# script #}
+    {% include 'sistema_de_progressao_promove/calcular_progressao_page/_scripts.html' %}
+
+{% endblock %}

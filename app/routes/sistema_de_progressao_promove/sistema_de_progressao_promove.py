@@ -4,15 +4,47 @@
 
 # Imports padrões
 import os
+import logging
 from datetime import date,datetime
+
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for
+from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for, send_file
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
-from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
-
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
+from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
+from ...templates.sistema_de_progressao_promove.calcular_progressao_page._tooltips import *
+from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
+    Buscar_servidor,
+    Docs_aperfeicoamento_servidor,
+    Docs_titulacao_geral,
+    Docs_assuncoes_unicas,
+    Docs_assuncoes_mensais_agente_gestor,
+    Docs_assuncoes_mensais_fcs_grats_conselho_prioritaria,
+    Docs_dados_servidor_chefia
+)
+from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_progressao_page import (
+    calcular_progressao_service,
+    detalhar_servidor_service,
+    gerar_requisicao_progressao_service
+)
+from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
+    buscar_lista_solicitados_service,
+    buscar_progressoes_solicitadas,
+    editar_aperfeicoamentos_service,
+    editar_atuacoes_mensais_geral_service,
+    editar_titulos_service,
+    buscar_dados_aceleradores_service,
+    incluir_documentos_service,
+    editar_atuacoes_mensais_contratos_convenios_service
+)
+
+from app.models.sistema_de_progressao_promove.Progressao import Progressao
+from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
+from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
+
+
 ################################################################################################################################################################################################
 # Blueprint
 ################################################################################################################################################################################################
@@ -23,9 +55,9 @@ sistema_de_progressao_promove_blueprint= Blueprint('sistema_de_progressao_promov
 # Rotas
 ################################################################################################################################################################################################
 
-@sistema_de_progressao_promove_blueprint.route("/")
+@sistema_de_progressao_promove_blueprint.route("/", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
 def home_page():
     """
     #
@@ -40,54 +72,499 @@ def home_page():
                             hide_btn_voltar=True,
                            )
 
-@sistema_de_progressao_promove_blueprint.route("/calcular_progressao_page")
+
+################################################################################################################
+################################## CÁLCULO DE PROGRESSÕES PROMOVE ##############################################
+################################################################################################################
+
+@sistema_de_progressao_promove_blueprint.route("/calcular_progressao_page", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
-def calcular_progressao():
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def calcular_progressao_page():
     """
     #
     """
     form_calcular_progressao = Calcular_progressao_form()
 
-    dt_inicio_afastamento = "04/05/2026"
-    dt_fim_afastamento = "04/05/2026"
-    total_dias_afastamento = "18"
-    tipo_afastamento = "Faltas"
-    status_afastamento = True
-
-    dt_aperfeicoamento = "05/05/2026"
-    ch_aperfeicoamento = "120"
-    tipo_aperfeicoamento = "Computação e Tecnologias da Informação e Comunicação (TIC)"
-    status_aperfeicoamento = False
-
-    dt_titulacao = "05/05/2026"
-    tipo_titulacao = "Especialização"
-    status_titulacao = True
-
-    simbolo_cargo_comissao = "AEE"
-    dt_inicio_cargo_comissao = "05/05/2026"
-    dt_fim_cargo_comissao = "05/05/2026"
-    status_cargo_comissao = True
-
-
     # Renderiza a página
-    return render_template("sistema_de_progressao_promove/calcular_progressao_page.html",
-                           hide_btn_voltar=True,
-                           form_calcular_progressao=form_calcular_progressao,
-                           dt_inicio=dt_inicio_afastamento,
-                           dt_fim=dt_fim_afastamento,
-                           total_dias=total_dias_afastamento,
-                           tipo_afastamento=tipo_afastamento,
-                           status_afastamento=status_afastamento,
-                           dt_aperfeicoamento=dt_aperfeicoamento,
-                           ch_aperfeicoamento=ch_aperfeicoamento,
-                           tipo_aperfeicoamento=tipo_aperfeicoamento,
-                           status_aperfeicoamento=status_aperfeicoamento,
-                           dt_titulacao=dt_titulacao,
-                           tipo_titulacao=tipo_titulacao,
-                           status_titulacao=status_titulacao,
-                           simbolo_cargo_comissao=simbolo_cargo_comissao,
-                           dt_inicio_cargo_comissao=dt_inicio_cargo_comissao,
-                           dt_fim_cargo_comissao=dt_fim_cargo_comissao,
-                           status_cargo_comissao=status_cargo_comissao
+    return render_template("sistema_de_progressao_promove/calcular_progressao_page/calcular_progressao_page.html",
+                            hide_btn_voltar=True,
+                            form_calcular_progressao=form_calcular_progressao,
+                            tooltip_efetivo_exercicio=TOOLTIP_EFETIVO_EXERCICIO,
+                            tooltip_desempenho=TOOLTIP_DESEMPENHO,
+                            tooltip_aperfeicoamento=TOOLTIP_APERFEICOAMENTO,
+                            tooltip_titulacao_academica=TOOLTIP_TITULACAO_ACADEMICA,
+                            tooltip_formacoes_encontradas=TOOLTIP_FORMACOES_ENCONTRADAS,
+                            tooltip_fcs_grats=TOOLTIP_FCS_GRATS,
+                            tooltip_cargo_comissao=TOOLTIP_CARGO_COMISSAO,
+                            tooltip_funcao_designada=TOOLTIP_FUNCAO_DESIGNADA,
+                            tooltip_atuacao_agente_contratacao=TOOLTIP_ATUACAO_AGENTE_CONTRATACAO,
+                            tooltip_atuacao_gestor_fiscal=TOOLTIP_ATUACAO_GESTOR_FISCAL,
+                            tooltip_conselho_comite_camara_comissao_grupo=TOOLTIP_CONSELHO_COMITE_CAMARA_COMISSAO_GRUPO,
+                            tooltip_prioritaria=TOOLTIP_PRIORITARIA,
+                            tooltip_issn=TOOLTIP_ISSN,
+                            tooltip_isbn=TOOLTIP_ISBN,
+                            tooltip_eventos_cientificos=TOOLTIP_EVENTOS_CIENTIFICOS,
+                            tooltip_patente_cultivar=TOOLTIP_PATENTE_CULTIVAR,
+                            tooltip_pos_doutoral_no_orgao=TOOLTIP_POS_DOUTORAL_NO_ORGAO
                         )
+
+
+@sistema_de_progressao_promove_blueprint.route("/calcular_progressao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def calcular_progressao():
+    _request = request.get_json()
+    dados_form = _request["dados_form"]
+
+    if not dados_form:
+        return {"status": "error", "message": "Dados do formulário não enviados.", "data": "error"}, 400
+
+    response = calcular_progressao_service(dados_form)
+    if response["status"] == "success":
+        return response, 200
+    return response, 500
+
+
+@sistema_de_progressao_promove_blueprint.route("/buscar_detalhes_servidor", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def buscar_detalhes_servidor():
+    servidor_cpf = request.args.get("servidor_cpf")
+    dt_inicio_pontos = request.args.get("dt_inicio_pontos")
+    dt_enquadramento = request.args.get("dt_enquadramento")
+
+    if not servidor_cpf:
+        return {"status": "error", "message": "Dados do formulário não enviados.", "data": "error"}, 400
+
+    response = detalhar_servidor_service(servidor_cpf=servidor_cpf, dt_inicio_pontos=dt_inicio_pontos, dt_enquadramento=dt_enquadramento)
+    if response["status"] == "success":
+        return response, 200
+    return response, 500
+
+
+@sistema_de_progressao_promove_blueprint.route("/gerar_requisicao_progressao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def gerar_requisicao_progressao():
+    json = request.get_json()
+    dados_form = json.get("dados_form")
+
+    response = gerar_requisicao_progressao_service(dados_form)
+    if response["status"] == "success":
+        return response, 200
+    return response, 500
+
+
+################################################################################################################
+################################## CONTROLE DE PROGRESSÕES PROMOVE #############################################
+################################################################################################################
+
+@sistema_de_progressao_promove_blueprint.route("/controle_progressao_page", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def controle_progressao_page():
+    try:
+        # Busca os dados vindo da requisição
+        query = request.args.get("query", default="")
+        status = request.args.get("status", default="AGUARDANDO DOCUMENTAÇÃO")
+        page = request.args.get("page", default=1)
+
+        status_list = ["TODOS", "AGUARDANDO DOCUMENTAÇÃO", "AGUARDANDO ANÁLISE CHEFE", "AGUARDANDO ANÁLISE COMISSÃO", "CONCLUIDO"]
+
+        # Chama o serviço que busca as solicitações
+        data = buscar_progressoes_solicitadas(query, status, page)
+
+        if data['status'] == "error":
+            flash(data['message'], data['status'])
+            return redirect(url_for("sistema_de_progressao_promove.home_page"))
+
+        return render_template("sistema_de_progressao_promove/controle_progressao_page/controle_progressao_page.html",
+            hide_btn_voltar=True,
+            progressoes_solicitadas=data["solicitacoes"],
+            total_solicitacoes=data['total_solicitacoes'],
+            pages=data["paginas_total"],
+            page=int(page),
+            status_list=status_list,
+            status=status,
+            query=query
+        )
+    
+    except Exception as e:
+        
+        logging.error(f"Erro: {e}")
+        flash(f"Não foi possível carregar as solicitações - Error: {str(e)}", "error")
+        return redirect(url_for("sistema_de_progressao_promove.home_page"))
+    
+@sistema_de_progressao_promove_blueprint.route("/editar_aperfeicoamentos", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def editar_aperfeicoamentos():
+    try:
+        if request.method == "POST":
+
+            id_progressao = request.form.get("progressao_id")
+            ids_aceleradores = request.form.getlist("id[]")
+            tipos = request.form.getlist("tipo[]")
+            modalidades = request.form.getlist("modalidade[]")
+            carga_horarias = request.form.getlist("carga_horaria[]")
+            instituicoes = request.form.getlist("instituicao[]")
+            acoes_educacionais = request.form.getlist("acao_educacional[]")
+            datas_conclusao = request.form.getlist("data_conclusao[]")
+            anexos = request.files.getlist("anexo[]")
+            nome = request.form.get("editNome")
+            
+            response = editar_aperfeicoamentos_service(id_progressao, tipos, modalidades, carga_horarias, instituicoes, acoes_educacionais, datas_conclusao, anexos, nome, ids_aceleradores)
+
+            flash(response["message"], response['status'])
+
+            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+
+        
+        id_progressao = request.args.get("id_solicitacao")
+
+        # Busca os aperfeiçoamentos
+        aperfeicoamento = Acelerador.query.filter(Acelerador.progressao_id == id_progressao, Acelerador.tipo == "Aperfeiçoamento").first()
+
+        aperfeicoamentos = aperfeicoamento.dados_documento["aperfeicoamentos"]["aperfeicoamentos"]
+
+        json = {
+            "status": "success",
+            "message": "Cursos buscados com sucesso.",
+            "dados":{
+                "progressao_id": aperfeicoamento.progressao_id,
+                "nome":  aperfeicoamento.progressao.processo.vinculo.servidor.nome,
+                "cpf":  aperfeicoamento.progressao.processo.vinculo.servidor.cpf,
+                "vinculo": aperfeicoamento.progressao.processo.vinculo.vinculo,
+                "cargo": aperfeicoamento.progressao.processo.vinculo.cargo.descricao,
+                "lotacao": aperfeicoamento.progressao.processo.vinculo.unidade.nome_analitico,
+                "aperfeicoamentos": aperfeicoamentos
+            }
+        }
+
+        return json
+    except Exception as e:
+        
+        flash(f"Erro ao editar aperfeicoamento - {str(e)}", "error")
+
+        return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+    
+@sistema_de_progressao_promove_blueprint.route("/editar_titulos", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def editar_titulos():
+    try:
+        if request.method == "POST":
+
+            id_progressao = request.form.get("progressao_id_titulos")
+            ids_aceleradores = request.form.getlist("id[]")
+            tipos = request.form.getlist("tipo[]")
+            nomes_titulos = request.form.getlist("nome_titulo[]")
+            instituicoes = request.form.getlist("instituicao[]")
+            areas_conhecimento = request.form.getlist("area_conhecimento[]")
+            relacao_atribuicoes = request.form.getlist("relacao_atribuicoes[]")
+            carga_horarias = request.form.getlist("carga_horaria[]")
+            datas_conclusao = request.form.getlist("data_conclusao[]")
+            usados = request.form.getlist("usado[]")
+            anexos = request.files.getlist("anexo[]")
+            nome = request.form.get("editNomeTitulos")
+            
+            response = editar_titulos_service(id_progressao, tipos, nomes_titulos, carga_horarias, instituicoes, areas_conhecimento, relacao_atribuicoes, usados, datas_conclusao, anexos, nome, ids_aceleradores)
+
+            flash(response["message"], response['status'])
+
+            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+
+        
+        id_progressao = request.args.get("id_solicitacao")
+
+        # Busca os aperfeiçoamentos
+        titulo = Acelerador.query.filter(Acelerador.progressao_id == id_progressao, Acelerador.tipo == "Titulação Acadêmica").first()
+
+        titulos = titulo.dados_documento["titulacoes_academicas"]["titulacoes"]
+
+        json = {
+            "status": "success",
+            "message": "Cursos buscados com sucesso.",
+            "dados":{
+                "progressao_id": titulo.progressao_id,
+                "nome":  titulo.progressao.processo.vinculo.servidor.nome,
+                "cpf":  titulo.progressao.processo.vinculo.servidor.cpf,
+                "vinculo": titulo.progressao.processo.vinculo.vinculo,
+                "cargo": titulo.progressao.processo.vinculo.cargo.descricao,
+                "lotacao": titulo.progressao.processo.vinculo.unidade.nome_analitico,
+                "titulos": titulos
+            }
+        }
+
+        return json
+    except Exception as e:
+        
+        flash(f"Erro ao editar titulações - {str(e)}", "error")
+
+        return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+    
+
+@sistema_de_progressao_promove_blueprint.route("/visualizar_documento", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def visualizar_documento():
+    """
+    Rota utilizada para buscar o documento na pasta z para ser exibido na página
+    """
+
+    nome_servidor = request.args.get("nome_servidor")
+    nome_arquivo = request.args.get("nome_arquivo")
+    acelerador = request.args.get("acelerador")
+
+    caminho_arquivo = os.path.join (r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE", nome_servidor, acelerador, nome_arquivo)
+
+    return send_file(caminho_arquivo)
+
+
+@sistema_de_progressao_promove_blueprint.route("/incluir_documentos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def incluir_documentos():
+    """
+    Rota para incluir a documentação dos "Aperfeiçoamentos", incluindo os comprovantes, no processo do SEI.
+    """
+    json = request.get_json()
+    dados_requisicao = json.get("dados_requisicao", None)
+    if not dados_requisicao:
+        return {"status": "error", "message": "Dados da requisição não enviados.", "data": "error"}, 400
+    response = incluir_documentos_service(dados_requisicao=dados_requisicao)
+    return response
+
+@sistema_de_progressao_promove_blueprint.route("/editar_atuacoes_mensais_geral", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def editar_atuacoes_mensais_geral():
+    try:
+        if request.method == "POST":
+            
+            # Busca os dados vindos do front
+            id_progressao = request.form.get("progressao_id_mensais_geral")
+            nome = request.form.get("editNomeMensaisGeral")
+
+            # Dados de cargos comissionados - cc
+            simbolos_cc = request.form.getlist("simbolo_cargo_comissao[]")
+            portarias_cc = request.form.getlist("portaria_cargo_comissao[]")
+            datas_inicio_cc = request.form.getlist("data_inicio_cargo_comissao[]")
+            datas_fim_cc = request.form.getlist("data_fim_cargo_comissao[]")
+            anexos_cc = request.files.getlist("anexo_cargo_comissao[]")
+            cargos_comissao = [
+                {
+                    "simbolo": simbolo,
+                    "portaria": portaria,
+                    "data_inicio": inicio,
+                    "data_fim": fim,
+                    "anexo": anexo,
+                }
+                for simbolo, portaria, inicio, fim, anexo in zip(
+                    simbolos_cc,
+                    portarias_cc,
+                    datas_inicio_cc,
+                    datas_fim_cc,
+                    anexos_cc,
+                )
+            ]
+
+            # Dados de FCs e Gratificadas - fc_grat
+            tipos_fc_grat = request.form.getlist("tipo_fc_grat[]")
+            valores_fc_grat = request.form.getlist("valor_fc_grat[]")
+            portarias_fc_grat = request.form.getlist("portaria_fc_grat[]")
+            datas_inicio_fc_grat = request.form.getlist("data_inicio_fc_grat[]")
+            datas_fim_fc_grat = request.form.getlist("data_fim_fc_grat[]")
+            anexos_fc_grat = request.files.getlist("anexo_fc_grat[]")
+            fcs_grat = [
+                {
+                    "tipo": tipo,
+                    "valor": valor,
+                    "portaria": portaria,
+                    "data_inicio": inicio,
+                    "data_fim": fim,
+                    "anexo": anexo,
+                }
+                for tipo, valor, portaria, inicio, fim, anexo in zip(
+                    tipos_fc_grat,
+                    valores_fc_grat,
+                    portarias_fc_grat,
+                    datas_inicio_fc_grat,
+                    datas_fim_fc_grat,
+                    anexos_fc_grat
+                )
+            ]
+
+            # Dados de funções designadas - fd
+            valores_fd = request.form.getlist("valor_funcao_designada[]")
+            portarias_fd = request.form.getlist("portaria_funcao_designada[]")
+            datas_inicio_fd = request.form.getlist("data_inicio_funcao_designada[]")
+            datas_fim_fd = request.form.getlist("data_fim_funcao_designada[]")
+            anexos_fd = request.files.getlist("anexo_funcao_designada[]")
+            funcoes_designadas = [
+                {
+                    "valor": valor,
+                    "portaria": portaria,
+                    "data_inicio": inicio,
+                    "data_fim": fim,
+                    "anexo": anexo,
+                }
+                for valor, portaria, inicio, fim, anexo in zip(
+                    valores_fd,
+                    portarias_fd,
+                    datas_inicio_fd,
+                    datas_fim_fd,
+                    anexos_fd
+                )
+            ]
+
+            # Dados de conselhos e comitês - con
+            tipos_con = request.form.getlist("tipo_conselho_comite[]")
+            objetos_con = request.form.getlist("objeto_conselho_comite[]")
+            portarias_con = request.form.getlist("portaria_conselho_comite[]")
+            datas_inicio_con = request.form.getlist("data_inicio_conselho_comite[]")
+            datas_fim_con = request.form.getlist("data_fim_conselho_comite[]")
+            anexos_con = request.files.getlist("anexo_conselho_comite[]")
+            conselhos_comites = [
+                {
+                    "tipo": tipo,
+                    "objeto": objeto,
+                    "portaria": portaria,
+                    "data_inicio": inicio,
+                    "data_fim": fim,
+                    "anexo": anexo,
+                }
+                for tipo, objeto, portaria, inicio, fim, anexo in zip(
+                    tipos_con,
+                    objetos_con,
+                    portarias_con,
+                    datas_inicio_con,
+                    datas_fim_con,
+                    anexos_con
+                )
+            ]
+
+            # Dados de prioritarias - pri
+            descricoes_pri = request.form.getlist("descricao_prioritaria[]")
+            portarias_pri = request.form.getlist("portaria_prioritaria[]")
+            datas_inicio_pri = request.form.getlist("data_inicio_prioritaria[]")
+            datas_fim_pri = request.form.getlist("data_fim_prioritaria[]")
+            anexos_pri = request.files.getlist("anexo_prioritaria[]")
+            prioritarias = [
+                {
+                    "descricao": descricao,
+                    "portaria": portaria,
+                    "data_inicio": inicio,
+                    "data_fim": fim,
+                    "anexo": anexo,
+                }
+                for descricao, portaria, inicio, fim, anexo in zip(
+                    descricoes_pri,
+                    portarias_pri,
+                    datas_inicio_pri,
+                    datas_fim_pri,
+                    anexos_pri
+                )
+            ]
+
+            # Faz a requisição para API
+            response = editar_atuacoes_mensais_geral_service(id_progressao, nome, cargos_comissao, fcs_grat, funcoes_designadas, conselhos_comites, prioritarias)
+
+            flash(response["message"], response['status'])
+
+            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+        
+        id_progressao = request.args.get("id_solicitacao")
+        acelerador = request.args.get("acelerador")
+
+        response = buscar_dados_aceleradores_service(id_progressao, acelerador)
+
+        return response
+    except Exception as e:
+        
+        flash(f"Erro ao editar titulações - {str(e)}", "error")
+
+        return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+    
+@sistema_de_progressao_promove_blueprint.route("/editar_atuacoes_mensais_contratos_convenios", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def editar_atuacoes_mensais_contratos_convenios():
+    try:
+        if request.method == "POST":
+            
+            # Busca os dados vindos do front
+            id_progressao = request.form.get("progressao_id_mensais_contratos_convenios")
+            nome = request.form.get("editNomeMensaisContratosConvenios")
+
+            # Dados de agente de contratação
+            agente_contratacao = []
+            faixas_agente_contratacao = request.form.getlist("faixa_agente_contratacao[]")
+            for i in range(0, len(faixas_agente_contratacao)):
+
+                designados_agente_contratacao = request.form.get(f"designado_agente_contratacao_{i}", default=False)
+                processo_agente_contratacao = request.form.getlist(f"processo_agente_contratacao_{i}")
+                objeto_agente_contratacao = request.form.getlist(f"objeto_agente_contratacao_{i}")
+                portaria_agente_contratacao = request.form.getlist(f"portaria_agente_contratacao_{i}")
+                periodo_agente_contratacao = request.form.getlist(f"periodo_agente_contratacao_{i}")
+                anexo_agente_contratacao = request.form.getlist(f"anexo_agente_contratacao_{i}")
+
+                agente_contratacao.append({
+                    "designado": designados_agente_contratacao if not designados_agente_contratacao else True,
+                    "processos": [
+                        {
+                            "processo": processo,
+                            "objeto": objeto,
+                            "portaria": portaria,
+                            "periodo": periodo,
+                            "anexo": anexo
+                        }for processo, objeto, portaria, periodo, anexo in zip(processo_agente_contratacao, objeto_agente_contratacao, portaria_agente_contratacao, periodo_agente_contratacao, anexo_agente_contratacao)
+                    ]}
+                )
+
+            gestor_fiscal = []
+            faixas_gestor_fiscal = request.form.getlist("faixa_gestor_fiscal[]")
+            for i in range(0, len(faixas_gestor_fiscal)):
+
+                designados_gestor_fiscal = request.form.get(f"designado_gestor_fiscal_{i}", default=False)
+                nivel_qtd_gestor_fiscal = request.form.get(f"nivel_qtd_gestor_fiscal{i}", default=False)
+                processo_gestor_fiscal = request.form.getlist(f"processo_gestor_fiscal_{i}")
+                objeto_gestor_fiscal = request.form.getlist(f"objeto_gestor_fiscal_{i}")
+                portaria_gestor_fiscal = request.form.getlist(f"portaria_gestor_fiscal_{i}")
+                periodo_gestor_fiscal = request.form.getlist(f"periodo_gestor_fiscal_{i}")
+                anexo_gestor_fiscal = request.form.getlist(f"anexo_gestor_fiscal_{i}")
+
+                gestor_fiscal.append({
+                    "nivel_qtd": nivel_qtd_gestor_fiscal,
+                    "designado": designados_gestor_fiscal if not designados_gestor_fiscal else True,
+                    "processos": [
+                        {
+                            "processo": processo,
+                            "objeto": objeto,
+                            "portaria": portaria,
+                            "periodo": periodo,
+                            "anexo": anexo
+                        }for processo, objeto, portaria, periodo, anexo in zip(processo_gestor_fiscal, objeto_gestor_fiscal, portaria_gestor_fiscal, periodo_gestor_fiscal, anexo_gestor_fiscal)
+                    ]}
+                )
+
+            # Faz a requisição para API
+            response = editar_atuacoes_mensais_contratos_convenios_service(id_progressao, nome, agente_contratacao, gestor_fiscal)
+
+            flash(response["message"], response['status'])
+
+            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", ))
+        
+        id_progressao = request.args.get("id_solicitacao")
+        acelerador = request.args.get("acelerador")
+
+        response = buscar_dados_aceleradores_service(id_progressao, acelerador)
+
+        return response
+    except Exception as e:
+        
+        flash(f"Erro ao editar titulações - {str(e)}", "error")
+
+        return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+    

@@ -24,9 +24,25 @@ def executar_lote(processos, assinaturas):
             processo = proc.get('processo')
             cpf = proc.get('cpf')
             vinculo = proc.get('vinculo')
+
+            # EXTRAÇÃO DO ANO
+            ano_vinc = ""
+            if vinculo:
+                import re
+                match = re.search(r'/(\d{4})', vinculo)
+                ano_vinc = match.group(1) if match else ""
+                ano_vinculo = int(ano_vinc)
+
+            # Extração do Cargo
+            cargo_vinculo = ""
+            if vinculo:
+                import re
+                # Busca o que está entre o primeiro " - " e o " ["
+                match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
+                cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
             
             # Passamos o driver ativo. O 'gerar_docs' usará este e NÃO irá fechá-lo.
-            result = gerar_docs(processo, cpf, vinculo, assinaturas, driver=driver)
+            result = gerar_docs(processo, cpf, vinculo, assinaturas, driver=driver, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
             
             results.append({
                 'processo': processo,
