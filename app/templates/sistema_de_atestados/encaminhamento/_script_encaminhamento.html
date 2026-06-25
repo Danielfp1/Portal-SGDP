@@ -201,7 +201,7 @@
                         const li = document.createElement('li');
                         li.className = 'dropdown-item';
                         li.setAttribute('data-id', vinculo.vinculo_id);
-                        li.textContent = `${vinculo.vinculo_id} - ${vinculo.vinculo_servidor_nome}`;
+                        li.textContent = `${vinculo.vinculo_servidor_nome} - ${vinculo.unidade_nome}`;
 
                         configurarItemDropdown(li, dropdownVinculos);
 
@@ -239,7 +239,7 @@
                         const li = document.createElement('li');
                         li.className = 'dropdown-item';
                         li.setAttribute('data-id', vinculo.vinculo_id);
-                        li.textContent = `${vinculo.vinculo_id} - ${vinculo.vinculo_servidor_nome}`;
+                        li.textContent = `${vinculo.vinculo_servidor_nome} - ${vinculo.unidade_nome})`;
 
                         if (String(vinculo.vinculo_id) === String(chefiaIdInicial)) {
                             li.classList.add('active');
