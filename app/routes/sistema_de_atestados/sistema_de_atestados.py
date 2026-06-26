@@ -286,7 +286,17 @@ def solicitacao_page():
     try:
 
         hoje = date.today()
+
+        # Busca os vínculos do usuário para o select
+        data = buscar_vinculos_usuario()
         
+        if data['status'] == 'error':
+            logging.error(f'{data['message']} - {data['traceback']}')
+            flash(data['message'], data['status'])
+            return redirect(url_for('sistema_de_atestados.home_page', **request.args))
+        
+        vinculos_usuario = data.get('data')
+
         # Busca solicitações do usuário
         dados = buscar_solicitacao()
 
@@ -301,6 +311,7 @@ def solicitacao_page():
         return render_template(
             'sistema_de_atestados/solicitacao/consulta_solicitacao.html',
             hoje = hoje,
+            vinculos_usuario = vinculos_usuario,
             linhas_solicitacoes = linhas_solicitacoes,
             numero_pendencias = 2,
             voltar_href=url_for('sistema_de_atestados.home_page')
@@ -403,7 +414,7 @@ def criar_solicitacao_page():
             else:
                 entrega_fora_do_prazo = False
 
-            unidades_agrupadas = {}
+            solicitacoes_agrupadas = {}
 
             for vinculo_id in vinculos:
                 info_chefia = buscar_chefia_unidade(vinculo_id)
@@ -414,23 +425,22 @@ def criar_solicitacao_page():
                     return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
                 
                 chave_unidade = info_chefia.get('nome_unidade')
-                
-                if chave_unidade not in unidades_agrupadas:
-                    unidades_agrupadas[chave_unidade] = []
-                
-                unidades_agrupadas[chave_unidade].append(vinculo_id)
+                carga_horaria = info_chefia.get('carga_horaria_vinculo')
 
-            resultados_cadastro = []
+                chave_agrupamento = (chave_unidade, carga_horaria)
+                
+                if chave_agrupamento not in solicitacoes_agrupadas:
+                    solicitacoes_agrupadas[chave_agrupamento] = []
+                
+                solicitacoes_agrupadas[chave_agrupamento].append(vinculo_id)
 
-            for chave_unidade, vinculos_da_unidade in unidades_agrupadas.items():
-                status_cadastro = cadastrar_solicitacao(vinculos_da_unidade, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo)
+            for (unidade, carga_horaria), lista_vinculos in solicitacoes_agrupadas.items():
+                status_cadastro = cadastrar_solicitacao(lista_vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo)
 
                 if status_cadastro['status'] == 'error':
                     logging.error(f'{status_cadastro['message']} - {status_cadastro['traceback']}')
                     flash(status_cadastro['message'], status_cadastro['status'])
                     return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
-
-                resultados_cadastro.append(status_cadastro)
             
             return redirect(url_for(f'sistema_de_atestados.solicitacao_page', **request.args))
 

@@ -203,7 +203,7 @@ def buscar_chefia_unidade(vinculo):
     except Exception as e:
         logging.error(f'Erro ao buscar encarregado da unidade: {str(e)}\n{traceback.format_exc()}')
 
-def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo):
+def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo):
     """
     Cadastra uma ou mais solicitações novas
     """
@@ -219,6 +219,7 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
                 'data_inicio': data_inicio,
                 'quantidade_periodo': quantidade_periodo,
                 'tipo_periodo': tipo_periodo,
+                'carga_horaria': carga_horaria,
                 'justificativa': justificativa,
                 'caminho_atestado': caminho_atestado,
                 'caminho_parentesco': caminho_parentesco,
