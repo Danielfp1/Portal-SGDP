@@ -17,6 +17,7 @@ relatorio.xlsx
 instance/*
 !instance/.gitignore
 .webassets-cache
+old.env
 .env
 
 ### Flask.Python Stack ###
