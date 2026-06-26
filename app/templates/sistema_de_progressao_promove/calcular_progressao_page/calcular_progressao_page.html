@@ -75,8 +75,6 @@
 
     <form class="d-flex flex-row justify-content-center" style="margin-top: 20px; margin-bottom: 20px;" id="form-calcular-pontuacao" name="form-calcular-pontuacao" autocomplete="off">
         {{ form_calcular_progressao.hidden_tag() }}
-
-
         <div class="d-flex flex-row overflow-hidden" style="width: 1550px; height: 80vh;">
             <div class="d-flex flex-column side-custom-green-2 overflow-hidden" style="width: 84%; margin-top: 0px;">
                 <div class="flex-row">
@@ -265,7 +263,6 @@
                                         </table>
                                     </div>
                                 </div>
-
                                 {#=============== Afastamentos ===============#}
                                 <div class="side-custom-green-1">
                                     <h2 class="m-2" style="font-size: large;"><b>Afastamentos Não Considerados como Efetivo Exercício</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title='{{tooltip_efetivo_exercicio}}'><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h2>
@@ -359,7 +356,6 @@
                                         </table>
                                     </div>
                                 </div>
-
                                 {#=============== Desempenho ===============#}
                                 <div class="side-custom-green-1">
                                     <h2 class="m-2" style="font-size: large;"><b>Desempenho no Exercício das Atribuições</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_desempenho}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h2>
@@ -420,7 +416,6 @@
                                         </div>
                                     </div>
                                 </div>
-
                                 {#=============== Aperfeiçoamentos ===============#}
                                 <div class="side-custom-green-1" style="margin-right: 28px;">
                                     <h2 class="m-2" style="font-size: large;"><b>Aperfeiçoamentos</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_aperfeicoamento}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h2>
@@ -501,7 +496,6 @@
                                         </colgroup>
                                     </table>
                                 </div>
-
                                 {#=============== Auxílio Aprimoramento ===============#}
                                 <div class="side-custom-green-1" style="margin-right: 28px;" id="div-aperfeicoamentos-encontrados" hidden>
                                     <h2 class="m-2" style="font-size: large;"><b>Aperfeiçoamentos — Auxílio Aprimoramento</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title='Cursos de aprimoramento inseridos, desde a data de início dos pontos, no sistema de "Auxílio Aprimoramento".'><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h2>
@@ -1702,28 +1696,8 @@
                     <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; margin-top: 5px; height: 42px; width: calc(100% - 10px);" id="btn-gerar-requisicao" name="btn-gerar-requisicao">Gerar Requisição</button>
                     <button type="button" class="btn btn-primary btn-danger border-0" style="margin-right: 5px; margin-left: 5px; margin-top: 5px; margin-bottom: 5px; height: 42px; width: calc(100% - 10px);" id="btn-resetar-pontuacao" name="btn-resetar-pontuacao">Desbloquear</button>
                 </div>
-
             </div>
         </div>
-        
-
-
-
-        <section style="position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;" id="modal-confirmar-calculo-aposentadoria" name="modal-confirmar-calculo-aposentadoria" hidden>
-            <div style="width: 350px; height: 25vh; overflow-y: auto; border-top-left-radius: 13px; border-top-right-radius: 13px; border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; background-color: whitesmoke; border: 2px solid #3b9c20">
-                <div class="d-flex flex-column justify-content-center" style="height: 19vh; padding-left: 10%; padding-right: 10%;">
-                    <label>
-                        <input class="form-check-input" type="radio" name="aposentadoria_especial_check" value="sim"> Possui direito a aposentadoria especial
-                    </label>
-                    <label>
-                        <input class="form-check-input" type="radio" name="aposentadoria_especial_check" value="não"> Não possui direito a aposentadoria especial
-                    </label>
-                </div>
-                <div class="d-flex flex-row justify-content-center" style="height: 5vh;">
-                    <button type="button" class="btn btn-primary bg-custom-green-1" style="height: 45px;" id="btn-confirmar-calculo" name="btn-confirmar-calculo"><p class="m-1">Calcular</p></button>
-                </div>
-            </div>
-        </section>
 
         <section style="position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;" id="modal-confirmar-requisicao" name="modal-confirmar-requisicao" hidden>
             <div style="width: 350px; height: 25vh; overflow-y: auto; border-top-left-radius: 13px; border-top-right-radius: 13px; border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; background-color: whitesmoke; border: 2px solid #3b9c20">

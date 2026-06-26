@@ -284,14 +284,14 @@ def buscar_fcs_grats_service(cpf_servidor: str, dt_inicio_pontos: datetime, star
 
 def calcular_progressao_service(dados_form: dict, logs: bool = False) -> tuple:
     try:
-        pontuacao_total, req_nao_atingidos, _logs = calcular_progressao(dados_form)
+        pontuacao_total, req_nao_atingidos, _logs, soma_titulacoes_carreira, soma_assuncoes_carreira = calcular_progressao(dados_form)
 
     except Exception as e:
         logging.error(f"Erro calcular_progressao_service. Erro: {e}")
         return {"status": "error", "message": f"Erro no cálculo de pontuação; cálculo não realizado. Erro: {e}", "data": "error"}
     else:
         if not logs:
-            return {"status": "success", "message": "success", "data": (pontuacao_total, req_nao_atingidos)}
+            return {"status": "success", "message": "success", "data": (pontuacao_total, req_nao_atingidos, soma_titulacoes_carreira, soma_assuncoes_carreira, PONTUACAO_CARREIRA_LIMITE_TITULACOES, PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)}
         return _logs
 
 
