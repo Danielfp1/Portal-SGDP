@@ -7,6 +7,7 @@ import logging
 import traceback
 from datetime import date, datetime
 import unicodedata
+from holidays import Brazil
 
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session
@@ -382,11 +383,16 @@ def criar_solicitacao_page():
                         'cargo_descricao': vinculo['cargo_descricao']
                     }
                 )
+
+            feriados_list = Brazil(years=datetime.now().year, subdiv="GO")
+
+            feriados = [data.strftime('%Y-%m-%d') for data in feriados_list]
             
             return render_template(
                 'sistema_de_atestados/solicitacao/criar_solicitacao.html',
                 hoje = hoje,
                 vinculos_usuario = vinculos_usuario,
+                feriados = feriados,
                 voltar_href=url_for('sistema_de_atestados.solicitacao_page')
             )
         
