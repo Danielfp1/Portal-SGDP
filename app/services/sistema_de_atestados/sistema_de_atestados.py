@@ -223,6 +223,7 @@ def buscar_chefia_unidade(vinculo):
         logging.error(f'Erro ao buscar encarregado da unidade: {str(e)}\n{traceback.format_exc()}')
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 def verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo, categoria):
     """
     Verifica o limite de atestados associados ao vínculo.
@@ -234,6 +235,9 @@ def verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tip
             json={'solicitacaoId': solicitacaoId, 'vinculo': vinculo, 'data': data, 'duracaoPeriodo': duracaoPeriodo, 'tipoPeriodo': tipoPeriodo, 'categoria': categoria},
 =======
 def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo):
+=======
+def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo):
+>>>>>>> 93d0c1ff (feat(Sistema de Atestados): correção de busca de atestados com mais de um vínculo)
     """
     Cadastra uma ou mais solicitações novas
     """
@@ -249,6 +253,7 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
                 'data_inicio': data_inicio,
                 'quantidade_periodo': quantidade_periodo,
                 'tipo_periodo': tipo_periodo,
+                'carga_horaria': carga_horaria,
                 'justificativa': justificativa,
                 'caminho_atestado': caminho_atestado,
                 'caminho_parentesco': caminho_parentesco,

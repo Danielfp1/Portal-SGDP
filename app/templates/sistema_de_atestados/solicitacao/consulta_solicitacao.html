@@ -97,13 +97,38 @@
             </a>
         </div>
 
+<<<<<<< HEAD
         <div class="col-12 col-sm-6 col-md-3">
+=======
+        <div class="col-12 col-sm-6 col-md-2">
+>>>>>>> 93d0c1ff (feat(Sistema de Atestados): correção de busca de atestados com mais de um vínculo)
             <label class="form-label small fw-bold text-muted mb-1">Vínculo</label>
             <select class="form-select" name="vinculo">
                 <option value="" selected>Filtrar por vínculo</option>
                 {% for vinculo in vinculos_usuario %}
+<<<<<<< HEAD
                 <option value="{{ vinculo['vinculo_usuario'] }}">{{ vinculo['cargo_descricao'] }}</option>
                 {% endfor %}
+=======
+                    <option value="{{ vinculo['vinculo_id'] }}">{{ vinculo['vinculo_usuario'] }} - {{ vinculo['cargo_descricao'] }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-2">
+
+            <label class="form-label small fw-bold text-muted mb-1">Status</label>
+            <select class="form-select" name="status">
+                <option value="" selected>Filtrar por status</option>
+                <option value="Em análise da Coordenação">Em análise da Coordenação</option>
+                <option value="Em análise da Gerência">Em análise da Gerência</option>
+                <option value="Em análise da Superintendência">Em análise da Superintendência</option>
+                <option value="Em análise da folha">Em análise da folha</option>
+                <option value="Aprovado">Aprovado</option>
+                <option value="Lançado no RHNet">Lançado no RHNet</option>
+                <option value="Rejeitado">Rejeitado</option>
+                <option value="Devolvido para correção">Devolvido para correção</option>
+>>>>>>> 93d0c1ff (feat(Sistema de Atestados): correção de busca de atestados com mais de um vínculo)
             </select>
         </div>
 
@@ -143,6 +168,7 @@
             <table class="table table-hover table-zebra align-middle mb-0" id="tabela-atestados">
                 <thead class="table-light">
                     <tr>
+<<<<<<< HEAD
                         <th class="text-center text-secondary py-3 sortable" style="width: 12%; cursor: pointer;">
                             Data Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand"></i></span>
                         </th>
@@ -163,6 +189,14 @@
                         </th>
                         <th class="text-center text-secondary py-3" style="width: 10%;">Ações</th>
                         <th class="text-center text-secondary py-3" style="width: 8%;">Arquivos</th>
+=======
+                        <th class="text-center text-secondary py-3" style="width: 10%;">Data Início</th>
+                        <th class="text-center text-secondary py-3" style="width: 20%;">Vínculo(s)</th>
+                        <th class="text-center text-secondary py-3" style="width: 15%;">Tipo de Atestado</th>
+                        <th class="text-center text-secondary py-3" style="width: 10%;">Horas Abonadas</th>
+                        <th class="text-center text-secondary py-3" style="width: 10%;">Status</th>
+                        <th class="text-center text-secondary py-3" style="width: 10%;">Ações</th>
+>>>>>>> 93d0c1ff (feat(Sistema de Atestados): correção de busca de atestados com mais de um vínculo)
                     </tr>
                 </thead>
                 <tbody>
@@ -170,7 +204,23 @@
                     <tr>
                         <td class="text-center">{{ linha.data_cadastro }}</td>
                         <td class="text-center">{{ linha.data_inicio }}</td>
+<<<<<<< HEAD
                         <td class="text-center">{{ linha.vinculos | join(' / <br>') | safe }}</td>
+=======
+                        <td class="text-center">
+                            {{ linha.vinculos | join(' / <br>') | safe }}
+                        </td>
+                        <td class="text-center">
+                            {% if linha.categoria == 'comparecimento' %}
+                                Atestado de Comparecimento
+                            {% elif linha.categoria == 'medico' %}
+                                Atestado Médico
+                            {% elif linha.categoria == 'acompanhamento' %}
+                                Acompanhamento de Familiar
+                            {% endif %}
+                        </td>
+                        <td class="text-center">{{ linha.horas }}</td>
+>>>>>>> 93d0c1ff (feat(Sistema de Atestados): correção de busca de atestados com mais de um vínculo)
                         <td class="text-center">
                             {% if linha.categoria == 'comparecimento' %}Atestado de Comparecimento
                             {% elif linha.categoria == 'medico' %}Atestado Médico
@@ -204,17 +254,25 @@
                         </td>
                         <td class="text-center text-nowrap">
 <<<<<<< HEAD
+<<<<<<< HEAD
                             <button type="button" class="btn-visualizar btn btn-sm btn-success me-1 d-inline-flex align-items-center justify-content-center" title="Visualizar solicitação" solicitacao_id="{{ linha.id }}" status="{{ linha.status }}" categoria="{{ linha.categoria }}" parentesco="{{ linha.parentesco }}" data_inicio="{{ linha.data_inicio }}" data_cadastro="{{ linha.data_cadastro }}" tempo_de_atestado="{{ linha.tempo_de_atestado }}" tipo_periodo="{{ linha.tipo_periodo }}" nome_profissional="{{ linha.nome_profissional }}" registro_profissional="{{ linha.registro_profissional }}" especialidade="{{ linha.especialidade }}" data_consulta="{{ linha.data_consulta }}" unidade_analise="{{ linha.unidade_analise }}" vinculos_num="{{ linha.vinculos_num }}" vinculos="{{ linha.vinculos }}" situacao_vinculos="{{ linha.situacao_vinculos }}" cpf="{{ linha.cpf }}" style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20;">
                                 <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
 =======
                             <a class="btn btn-sm btn-outline-secondary me-1" title="Visualizar solicitação" style="background-color: #3b9c20; border-color: #3b9c20;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
                                 <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+=======
+                            <a class="btn btn-sm btn-outline-secondary me-1" title="Visualizar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #3b9c20;border-color: #3b9c20;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
+>>>>>>> 93d0c1ff (feat(Sistema de Atestados): correção de busca de atestados com mais de um vínculo)
                             </a>
 
-                            <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
-                            </a>
+                            {% if linha.status == "Solicitado" or linha.status == 'Devolvido' %}
+                                <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
+                                    <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
+                                </a>
+                            {% endif %}
 
+<<<<<<< HEAD
                             <button type="button" class="btn btn-sm btn-outline-danger" style="background-color: #dc3545;" title="Deletar solicitação" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}">
                                 <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
 >>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
@@ -241,6 +299,35 @@
                                 <i class="bi bi-people"></i>
                             </button>
                             {% endif %}
+=======
+                            <!-- <button type="button" class="btn btn-sm btn-outline-danger" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #dc3545;" title="Deletar solicitação" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" alt="Deletar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
+                            </button>
+
+                            <div class="modal fade" id="modalDeletar{{ linha['id'] }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title fw-bold text-danger">Confirmar Exclusão</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body text-start">
+                                            <p>Deseja mesmo deletar essa solicitação?</p>
+                                            <hr>
+                                            <p class="mb-1"><strong>Data Início:</strong> {{ linha.data_inicio }}</p>
+                                            <p class="mb-0"><strong>Horas abonadas:</strong> {{ linha.horas }}</p>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
+                                            <form action="{{ url_for('sistema_de_atestados.deletar_solicitacao_page') }}" method="POST" style="display: inline;">
+                                                <input type="hidden" name="solicitacao_id" value="{{ linha['id'] }}">
+                                                <button type="submit" class="btn btn-danger">Deletar</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div> -->
+>>>>>>> 93d0c1ff (feat(Sistema de Atestados): correção de busca de atestados com mais de um vínculo)
                         </td>
                     </tr>
                     {% endfor %}
