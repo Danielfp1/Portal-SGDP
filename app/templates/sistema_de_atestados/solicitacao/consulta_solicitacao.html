@@ -49,7 +49,17 @@
             </a>
         </div>
 
-        <div class="col-12 col-sm-6 col-md-3">
+        <div class="col-12 col-sm-6 col-md-2">
+            <label class="form-label small fw-bold text-muted mb-1">Vínculo</label>
+            <select class="form-select" name="vinculo">
+                <option value="" selected>Filtrar por vínculo</option>
+                {% for vinculo in vinculos_usuario %}
+                    <option value="{{ vinculo['vinculo_id'] }}">{{ vinculo['vinculo_usuario'] }} - {{ vinculo['cargo_descricao'] }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-2">
 
             <label class="form-label small fw-bold text-muted mb-1">Status</label>
             <select class="form-select" name="status">
@@ -81,16 +91,30 @@
             <table class="table table-hover table-zebra align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th class="text-center text-secondary py-3" style="width: 15%;">Data Início</th>
-                        <th class="text-center text-secondary py-3" style="width: 15%;">Horas Abonadas</th>
-                        <th class="text-center text-secondary py-3" style="width: 45%;">Status</th>
-                        <th class="text-center text-secondary py-3" style="width: 25%;">Ações</th>
+                        <th class="text-center text-secondary py-3" style="width: 10%;">Data Início</th>
+                        <th class="text-center text-secondary py-3" style="width: 20%;">Vínculo(s)</th>
+                        <th class="text-center text-secondary py-3" style="width: 15%;">Tipo de Atestado</th>
+                        <th class="text-center text-secondary py-3" style="width: 10%;">Horas Abonadas</th>
+                        <th class="text-center text-secondary py-3" style="width: 10%;">Status</th>
+                        <th class="text-center text-secondary py-3" style="width: 10%;">Ações</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for linha in linhas_solicitacoes %}
                     <tr>
                         <td class="text-center">{{ linha.data_inicio }}</td>
+                        <td class="text-center">
+                            {{ linha.vinculos | join(' / <br>') | safe }}
+                        </td>
+                        <td class="text-center">
+                            {% if linha.categoria == 'comparecimento' %}
+                                Atestado de Comparecimento
+                            {% elif linha.categoria == 'medico' %}
+                                Atestado Médico
+                            {% elif linha.categoria == 'acompanhamento' %}
+                                Acompanhamento de Familiar
+                            {% endif %}
+                        </td>
                         <td class="text-center">{{ linha.horas }}</td>
                         <td class="text-center">
                             <span class="badge bg-light text-dark border px-2 py-1.5 fs-7 fw-normal">
@@ -98,16 +122,18 @@
                             </span>
                         </td>
                         <td class="text-center text-nowrap">
-                            <a class="btn btn-sm btn-outline-secondary me-1" title="Visualizar solicitação" style="background-color: #3b9c20; border-color: #3b9c20;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                            <a class="btn btn-sm btn-outline-secondary me-1" title="Visualizar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #3b9c20;border-color: #3b9c20;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
                             </a>
 
-                            <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
-                            </a>
+                            {% if linha.status == "Solicitado" or linha.status == 'Devolvido' %}
+                                <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
+                                    <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
+                                </a>
+                            {% endif %}
 
-                            <button type="button" class="btn btn-sm btn-outline-danger" style="background-color: #dc3545;" title="Deletar solicitação" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                            <!-- <button type="button" class="btn btn-sm btn-outline-danger" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #dc3545;" title="Deletar solicitação" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" alt="Deletar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
                             </button>
 
                             <div class="modal fade" id="modalDeletar{{ linha['id'] }}" tabindex="-1" aria-hidden="true">
@@ -132,7 +158,7 @@
                                         </div>
                                     </div>
                                 </div>
-                            </div>
+                            </div> -->
                         </td>
                     </tr>
                     {% endfor %}
