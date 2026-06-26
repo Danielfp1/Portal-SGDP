@@ -239,9 +239,33 @@
             }
         });
 
+        const inputDataInicio = document.getElementById('data_de_inicio');
+        const listaFeriados = JSON.parse(inputDataInicio.getAttribute('data-feriados') || '[]');
+
+        function obterDiaUtilAnterior(dataInicio, diasUteis) {
+            let dataCorrente = new Date(dataInicio.getTime());
+            let diasContados = 0;
+
+            while (diasContados < diasUteis) {
+                dataCorrente.setDate(dataCorrente.getDate() - 1);
+
+                const diaDaSemana = dataCorrente.getDay();
+                const dataString = dataCorrente.toISOString().split('T')[0];
+
+                const fimDeSemana = (diaDaSemana === 0 || diaDaSemana === 6);
+                const feriado = listaFeriados.includes(dataString);
+
+                if (!fimDeSemana && !feriado) {
+                    diasContados++;
+                }
+            }
+            return dataCorrente;
+        }
+
         document.getElementById('data_de_inicio').addEventListener('change', function() {
             const dataEscolhidaStr = this.value;
             const justificativa = document.getElementById('justificativa')
+            const divJustificativa = document.getElementById('div_justificativa')
 
             if (!dataEscolhidaStr) return;
 
@@ -250,13 +274,26 @@
             const hoje = new Date();
             hoje.setHours(0, 0, 0, 0);
 
-            const dataLimite = new Date(hoje);
-            dataLimite.setDate(hoje.getDate() - 3);
+            const dataLimite = obterDiaUtilAnterior(hoje, 3);
 
             if (dataEscolhida < dataLimite) {
                 justificativa.required = true;
+                
+                const divJustificativaObrigatoriaExistente = document.getElementById('justificativa_obrigatoria')
+
+                if (!divJustificativaObrigatoriaExistente) {
+                    const divJustificativaObrigatoria = document.createElement('div');
+                    divJustificativaObrigatoria.className = 'mb-2 pb-2 border-bottom border-light';
+                    divJustificativaObrigatoria.id = "justificativa_obrigatoria"
+                    divJustificativaObrigatoria.style = "color: red;"
+                    divJustificativaObrigatoria.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> Atestado submetido fora do prazo de 3 dias úteis regulamentares. Por favor informe o motivo.`;
+                    divJustificativa.appendChild(divJustificativaObrigatoria);
+                }
+                
             } else {
                 justificativa.required = false;
+                const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria')
+                divJustificativa.removeChild(divJustificativaObrigatoria);
             }
         });
     });

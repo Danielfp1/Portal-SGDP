@@ -104,7 +104,7 @@
             <div class="row g-3 mb-4">
                 <div class="col-12 col-md-6">
                     <label for="data_de_inicio" class="form-label fw-bold text-secondary">Data de Início</label>
-                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control" value="{{ hoje }}" required/>
+                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control" value="{{ hoje }}" data-feriados='{{ feriados|tojson }}' required/>
                 </div>
 
                 <div class="col-12 col-md-6">
@@ -121,6 +121,7 @@
 
             <div class="mb-4">
                 <label for="justificativa" class="form-label fw-bold text-secondary">Justificativa / Observações</label>
+                <div id="div_justificativa"></div>
                 <textarea class="form-control" id="justificativa" name="justificativa" rows="3" placeholder="Digite aqui informações relevantes sobre a solicitação..."></textarea>
             </div>
 
