@@ -40,8 +40,10 @@ class HistoricoGeaads(db.Model):
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     numero_portaria:                Mapped[Optional[int]] = mapped_column(String(10)) # N° Portaria Cadastrado pelo usuário
     processo_api:                   Mapped[Optional[int]] = mapped_column(String(255)) # N° do processo gerado via API service
-    data_posse_sei:                 Mapped[Optional[date]] = mapped_column() # Data da Possei do SEI
+    data_posse_sei:                 Mapped[Optional[date]] = mapped_column() # Data da Posse do SEI
     data_efetivo_sei:               Mapped[Optional[date]] = mapped_column() # Data Efetivo Exercício do SEI
+    data_nomeacao_sei:              Mapped[Optional[date]] = mapped_column() # Data de Nomeação da Posse do SEI
+
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
