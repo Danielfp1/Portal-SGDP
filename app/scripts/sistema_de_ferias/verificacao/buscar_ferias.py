@@ -19,13 +19,8 @@ from sqlalchemy import text
 from selenium import webdriver
 from datetime import datetime
 
-# Imports de terceiros
-from sqlalchemy import text
-# pyodbc não é mais necessário diretamente aqui se o SQLAlchemy já cuida da conexão
-
 # Imports locais
 from app.config.config import create_context
-from app.models.base.Ocorrencia import Ocorrencia
 from app.utils.selenium_utils import iniciar_chrome
 from app.utils.expresso_utils import realizar_login_portal_antigo
 from app.utils.rhnet_utils import acessar_rhnet, buscar_dados_ferias
@@ -65,6 +60,7 @@ def buscar_registros_db():
     LEFT JOIN SGDP_FERIAS ON SGDP_FERIAS.VINCULO_ID = SGDP_VINCULOS.ID 
     WHERE SGDP_VINCULOS.VINCULO IS NOT NULL
     AND SGDP_FERIAS.ID IS NULL
+    AND (SGDP_VINCULOS.DATA_FIM > GETDATE() OR SGDP_VINCULOS.DATA_FIM IS NULL)
     """))
 
     rows = resultado.fetchall()

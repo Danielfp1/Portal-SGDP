@@ -49,6 +49,7 @@ from app.services.sistema_de_atualizacao_do_banco.verificacoes.processo_seletivo
 from app.services.sistema_de_atualizacao_do_banco.verificacoes.declaracoes import verificar_declaracoes                  # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.webscraping_demorado.buscar_ocorrencias import buscar_ocorrencias      # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.webscraping_demorado.buscar_dados_servidor_sfr import buscar_dados_sfr # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_de_atualizacao_do_banco.webscraping_demorado.buscar_ferias import buscar_ferias # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.verificacoes.modulacoes_sfr import verificar_modulacoes_sfr            # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_processos_sei import buscar_processos_sei           # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei import atualizar_processos_sei                   # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
