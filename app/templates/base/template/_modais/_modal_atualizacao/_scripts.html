@@ -59,16 +59,6 @@
             });
     }
 
-    /* Baixa o instalador do GitHub via menu da navbar */
-    function baixarPortalSgdp() {
-        fetch('/update/baixar', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-        });
-    }
-
     /* Exibe o modal de atualização */
     function exibirModalAtualizacao(alterar_mensagem = "O seu sistema está desatualizado. Por favor, atualize para a última versão.", static_backdrop = true) {
         // Altera o texto da mensagem do modal

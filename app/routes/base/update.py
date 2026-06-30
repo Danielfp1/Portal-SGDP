@@ -94,22 +94,3 @@ def update():
         logging.error(f"Erro ao iniciar o instalador do sistema: {traceback.format_exc()}")
         registrar_log("info", f"Erro ao iniciar o instalador do sistema: {traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao iniciar o instalador do sistema."}
-
-
-@update_page.route("/update/baixar")
-def baixar():
-    """Baixa o instalador do GitHub e abre o .exe (menu da navbar)."""
-    try:
-        logging.info("Baixando instalador do GitHub via menu da navbar...")
-        registrar_log("info", "Baixando instalador do GitHub via menu da navbar.")
-
-        caminho = download_exe()
-        abrir_instalador(caminho)
-
-        return {"status": "success", "message": "Instalador baixado e iniciado."}
-
-    except Exception:
-
-        logging.error(f"Erro ao baixar o instalador: {traceback.format_exc()}")
-        registrar_log("info", f"Erro ao baixar o instalador: {traceback.format_exc()}")
-        return {"status": "error", "message": "Erro ao baixar o instalador."}
