@@ -3,6 +3,9 @@
 #### REQ. OBRIGATÓRIOS #####
 ############################
 
+PONTUACAO_CARREIRA_LIMITE_TITULACOES = 144
+PONTUACAO_CARREIRA_LIMITE_ASSUNCOES = 144
+
 NIVEIS = {"A": 0, "B": 48, "C": 96,"D": 144, "E": 192, "F": 240, "G": 288, "H": 336, "I": 384, "J": 432, "K": 480, "L": 528, "M": 576, "N": 624, "O": 672, "P": 720, "Q": 768, "R": 816, "S": 864}
 
 DT_ENQUADRAMENTO = "2024-01-01"
@@ -81,6 +84,7 @@ TITULACOES = {
 
 # TABELA 1 - ASSUNÇÃO DE RESPONSABILIDADES - PONTUAÇÃO POR EXERCÍCIO EM CARGOS EM COMISSÃO
 CARGO_EM_COMISSAO = {
+    # Os cargos em comissão em específico requer que quaisquer alterações também sejam feitas em "app/templates/sistema_de_progressao_promove/calcular_progressao_page/tooltips.py" para refletir na página de cálculo.
     # ========== Pontuação Mensal: 0,5 ==========
     "DAI-2": 0.5,
     "DAI-3": 0.5,
@@ -146,6 +150,9 @@ FUNCAO_DESIGNADA = {
 }
 
 # TABELA 5 - ASSUNÇÃO DE RESPONSABILIDADES - PONTUAÇÃO POR ATUAÇÃO COMO AGENTE DE CONTRATAÇÃO, GESTOR OU FISCAL DE CONTRATOS OU CONVÊNIOS
+FAIXAS = {1: "V",2: "IV",3: "IV",4: "III",5: "III",6: "III",7: "II",8: "II",9: "II"}
+MAIOR_FAIXA = "10 ou mais" # Usado nas tooltips (representa o "V"); adicionar ao mapping acima quebra o cálculo
+
 AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS = {
     # ========== Pontuação Mensal: 0,333 ==========
     "V": 0.333,

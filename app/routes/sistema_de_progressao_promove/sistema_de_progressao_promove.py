@@ -14,6 +14,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
+from ...templates.sistema_de_progressao_promove.calcular_progressao_page._tooltips import *
 from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
     Buscar_servidor,
     Docs_aperfeicoamento_servidor,
@@ -35,7 +36,8 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     editar_atuacoes_mensais_geral_service,
     editar_titulos_service,
     buscar_dados_aceleradores_service,
-    incluir_documentos_service
+    incluir_documentos_service,
+    editar_atuacoes_mensais_contratos_convenios_service
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -86,8 +88,25 @@ def calcular_progressao_page():
 
     # Renderiza a página
     return render_template("sistema_de_progressao_promove/calcular_progressao_page/calcular_progressao_page.html",
-                           hide_btn_voltar=True,
-                           form_calcular_progressao=form_calcular_progressao,
+                            hide_btn_voltar=True,
+                            form_calcular_progressao=form_calcular_progressao,
+                            tooltip_efetivo_exercicio=TOOLTIP_EFETIVO_EXERCICIO,
+                            tooltip_desempenho=TOOLTIP_DESEMPENHO,
+                            tooltip_aperfeicoamento=TOOLTIP_APERFEICOAMENTO,
+                            tooltip_titulacao_academica=TOOLTIP_TITULACAO_ACADEMICA,
+                            tooltip_formacoes_encontradas=TOOLTIP_FORMACOES_ENCONTRADAS,
+                            tooltip_fcs_grats=TOOLTIP_FCS_GRATS,
+                            tooltip_cargo_comissao=TOOLTIP_CARGO_COMISSAO,
+                            tooltip_funcao_designada=TOOLTIP_FUNCAO_DESIGNADA,
+                            tooltip_atuacao_agente_contratacao=TOOLTIP_ATUACAO_AGENTE_CONTRATACAO,
+                            tooltip_atuacao_gestor_fiscal=TOOLTIP_ATUACAO_GESTOR_FISCAL,
+                            tooltip_conselho_comite_camara_comissao_grupo=TOOLTIP_CONSELHO_COMITE_CAMARA_COMISSAO_GRUPO,
+                            tooltip_prioritaria=TOOLTIP_PRIORITARIA,
+                            tooltip_issn=TOOLTIP_ISSN,
+                            tooltip_isbn=TOOLTIP_ISBN,
+                            tooltip_eventos_cientificos=TOOLTIP_EVENTOS_CIENTIFICOS,
+                            tooltip_patente_cultivar=TOOLTIP_PATENTE_CULTIVAR,
+                            tooltip_pos_doutoral_no_orgao=TOOLTIP_POS_DOUTORAL_NO_ORGAO
                         )
 
 
@@ -378,7 +397,7 @@ def editar_atuacoes_mensais_geral():
             ]
 
             # Dados de funções designadas - fd
-            valores_fd = request.form.getlist("simbolo_funcao_designada[]")
+            valores_fd = request.form.getlist("valor_funcao_designada[]")
             portarias_fd = request.form.getlist("portaria_funcao_designada[]")
             datas_inicio_fd = request.form.getlist("data_inicio_funcao_designada[]")
             datas_fim_fd = request.form.getlist("data_fim_funcao_designada[]")
@@ -402,7 +421,7 @@ def editar_atuacoes_mensais_geral():
 
             # Dados de conselhos e comitês - con
             tipos_con = request.form.getlist("tipo_conselho_comite[]")
-            objetos_con = request.form.getlist("simbolo_conselho_comite[]")
+            objetos_con = request.form.getlist("objeto_conselho_comite[]")
             portarias_con = request.form.getlist("portaria_conselho_comite[]")
             datas_inicio_con = request.form.getlist("data_inicio_conselho_comite[]")
             datas_fim_con = request.form.getlist("data_fim_conselho_comite[]")
@@ -467,3 +486,85 @@ def editar_atuacoes_mensais_geral():
         flash(f"Erro ao editar titulações - {str(e)}", "error")
 
         return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+    
+@sistema_de_progressao_promove_blueprint.route("/editar_atuacoes_mensais_contratos_convenios", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def editar_atuacoes_mensais_contratos_convenios():
+    try:
+        if request.method == "POST":
+            
+            # Busca os dados vindos do front
+            id_progressao = request.form.get("progressao_id_mensais_contratos_convenios")
+            nome = request.form.get("editNomeMensaisContratosConvenios")
+
+            # Dados de agente de contratação
+            agente_contratacao = []
+            faixas_agente_contratacao = request.form.getlist("faixa_agente_contratacao[]")
+            for i in range(0, len(faixas_agente_contratacao)):
+
+                designados_agente_contratacao = request.form.get(f"designado_agente_contratacao_{i}", default=False)
+                processo_agente_contratacao = request.form.getlist(f"processo_agente_contratacao_{i}")
+                objeto_agente_contratacao = request.form.getlist(f"objeto_agente_contratacao_{i}")
+                portaria_agente_contratacao = request.form.getlist(f"portaria_agente_contratacao_{i}")
+                periodo_agente_contratacao = request.form.getlist(f"periodo_agente_contratacao_{i}")
+                anexo_agente_contratacao = request.form.getlist(f"anexo_agente_contratacao_{i}")
+
+                agente_contratacao.append({
+                    "designado": designados_agente_contratacao if not designados_agente_contratacao else True,
+                    "processos": [
+                        {
+                            "processo": processo,
+                            "objeto": objeto,
+                            "portaria": portaria,
+                            "periodo": periodo,
+                            "anexo": anexo
+                        }for processo, objeto, portaria, periodo, anexo in zip(processo_agente_contratacao, objeto_agente_contratacao, portaria_agente_contratacao, periodo_agente_contratacao, anexo_agente_contratacao)
+                    ]}
+                )
+
+            gestor_fiscal = []
+            faixas_gestor_fiscal = request.form.getlist("faixa_gestor_fiscal[]")
+            for i in range(0, len(faixas_gestor_fiscal)):
+
+                designados_gestor_fiscal = request.form.get(f"designado_gestor_fiscal_{i}", default=False)
+                nivel_qtd_gestor_fiscal = request.form.get(f"nivel_qtd_gestor_fiscal{i}", default=False)
+                processo_gestor_fiscal = request.form.getlist(f"processo_gestor_fiscal_{i}")
+                objeto_gestor_fiscal = request.form.getlist(f"objeto_gestor_fiscal_{i}")
+                portaria_gestor_fiscal = request.form.getlist(f"portaria_gestor_fiscal_{i}")
+                periodo_gestor_fiscal = request.form.getlist(f"periodo_gestor_fiscal_{i}")
+                anexo_gestor_fiscal = request.form.getlist(f"anexo_gestor_fiscal_{i}")
+
+                gestor_fiscal.append({
+                    "nivel_qtd": nivel_qtd_gestor_fiscal,
+                    "designado": designados_gestor_fiscal if not designados_gestor_fiscal else True,
+                    "processos": [
+                        {
+                            "processo": processo,
+                            "objeto": objeto,
+                            "portaria": portaria,
+                            "periodo": periodo,
+                            "anexo": anexo
+                        }for processo, objeto, portaria, periodo, anexo in zip(processo_gestor_fiscal, objeto_gestor_fiscal, portaria_gestor_fiscal, periodo_gestor_fiscal, anexo_gestor_fiscal)
+                    ]}
+                )
+
+            # Faz a requisição para API
+            response = editar_atuacoes_mensais_contratos_convenios_service(id_progressao, nome, agente_contratacao, gestor_fiscal)
+
+            flash(response["message"], response['status'])
+
+            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", ))
+        
+        id_progressao = request.args.get("id_solicitacao")
+        acelerador = request.args.get("acelerador")
+
+        response = buscar_dados_aceleradores_service(id_progressao, acelerador)
+
+        return response
+    except Exception as e:
+        
+        flash(f"Erro ao editar titulações - {str(e)}", "error")
+
+        return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+    

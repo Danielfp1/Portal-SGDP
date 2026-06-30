@@ -1,6 +1,7 @@
+import os
 import logging
 import asyncio
-import os
+import calendar
 
 from datetime import datetime, date
 from dateutil.relativedelta import relativedelta
@@ -8,7 +9,7 @@ from flask import session
 
 from .calculo_progressao_promove import calcular_progressao, validar_datas
 from ....config.requests import requests_session
-from ._mapping_calculo_progressao import DT_ENQUADRAMENTO
+from .mapping_calculo_progressao import DT_ENQUADRAMENTO, PONTUACAO_CARREIRA_LIMITE_TITULACOES, PONTUACAO_CARREIRA_LIMITE_ASSUNCOES, DESEMPENHO_ATRIBUICOES
 
 
 
@@ -30,23 +31,33 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
             servidor = data[0]
 
         # Dt. Enquadramento, Dt. Início dos Pontos, Pontuação Excedente
-        response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"], ultima_concluida=True)
+        response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"], ultima_concluida=False)
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         data = response["data"]
         servidor["pontos_excedentes"] = max(0, data.get("pontos", 0) - 48) if data else 0
-        if not dt_inicio_pontos or (data and data.get("atualizado_em")):
+        if not dt_inicio_pontos or (not dt_inicio_pontos and data and data.get("atualizado_em")):
             dt_inicio_pontos = datetime.strptime(data.get("atualizado_em"), "%a, %d %b %Y %H:%M:%S %Z").strftime("%Y-%m-%d") if data else "2025-02-01"
         servidor["dt_inicio_pontos"] = dt_inicio_pontos
         servidor["dt_enquadramento"] = DT_ENQUADRAMENTO if not dt_enquadramento else dt_enquadramento
         if data and data.get("proximo_nivel"):
             servidor["nivel_atual"] = data.get("proximo_nivel")
 
+        # Pontuações realizadas em aceleradores
+        pontuacao_carreira_titulacoes, pontuacao_carreira_assuncoes = buscar_pontuacoes_titulacoes_assuncoes_service(int(servidor["vinculo_vinculo"]))
+        servidor["pontuacao_carreira_titulacoes"] = f"{str(pontuacao_carreira_titulacoes).replace(".", ",")} / {PONTUACAO_CARREIRA_LIMITE_TITULACOES}"
+        servidor["pontuacao_carreira_assuncoes"] = f"{str(pontuacao_carreira_assuncoes).replace(".", ",")} / {PONTUACAO_CARREIRA_LIMITE_ASSUNCOES}"
+
         # Afastamentos
         response = buscar_afastamentos_servidor_service(int(servidor["vinculo_id"]), dt_inicio_pontos)
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         servidor["afastamentos"] = response["data"]
+
+        # Desempenho
+        servidor["desempenho_diario"] = DESEMPENHO_ATRIBUICOES["diaria"]
+        servidor["desempenho_mensal"] = DESEMPENHO_ATRIBUICOES["mensal"]
+        servidor["desempenho_ciclo_evolucao"] = DESEMPENHO_ATRIBUICOES["ciclo"]
 
         # Aperfeiçoamentos
         response = buscar_aperfeicoamento_servidor_service(int(servidor["servidor_cpf"].replace(".", "").replace("-", "")), dt_inicio_pontos)
@@ -77,10 +88,30 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
         servidor["cargos_comissao"] = response
 
     except Exception as e:
-        logging.error(f"Erro detalhar_servidor. Erro: {e}")
+        logging.error(f"Erro Service: detalhar_servidor_service. Erro: {e}")
         return {"status": "error", "message": "Erro inesperado no detalhamento do servidor.", "data": "error"}
     else:
         return {"status": "success", "message": "success", "data": servidor}
+
+
+def read_pontuacao_aceleradores_carreira_service(vinculo: int) -> dict:
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/pontuacao_aceleradores_carreira",
+                                        params={
+                                            "vinculo": vinculo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+        if response["status"] == "error":
+            return {"status": "error", "message": response.get("message"), "data": response.get("data")}
+
+    except Exception as e:
+        logging.error(f"Erro Service: read_pontuacao_aceleradores_carreira_service. Erro: {e}")
+        return {"status": "error", "message": "Não foi possível consultar a pontuação total na carreira realizado pelo servidor em aceleradores.", "data": "error"}
+    else:
+        return response
 
 
 def buscar_servidor_service(servidor_cpf: str) -> dict:
@@ -224,20 +255,43 @@ def buscar_fcs_grats_service(cpf_servidor: str, dt_inicio_pontos: datetime, star
         raise
     else:
         if start:
-            return {"status": "success", "message": "success", "data": lista_fcs_grats}
+            data = list()
+            lista_fcs_grats = sorted(lista_fcs_grats, key=lambda i: (i["ano_referencia"], i["mes_referencia"]))
+            RANGE_MAPPING = [750.00, 1200.00, 1650.00, 2250.00, float("inf")]
+            for i, fcs_grats in enumerate(lista_fcs_grats):
+                if i == 0:
+                    data.append(fcs_grats)
+                else:
+                    # Checa se deve considerar como a mesma FC/GRAT
+                    # Se considerada altera a data de fim da FC/GRAT anterior já existente em data (lista de retorno)
+                        # Condições: possuem o mesmo ano_referencia, mes_referencia + 1
+                    if \
+                        ((fcs_grats.get("ano_referencia") == lista_fcs_grats[i-1].get("ano_referencia")) and ((fcs_grats.get("mes_referencia") - 1) == lista_fcs_grats[i-1].get("mes_referencia")) or ((fcs_grats.get("ano_referencia") - 1) == lista_fcs_grats[i-1].get("ano_referencia")) and ((fcs_grats.get("mes_referencia") - 1) == 0)) and ((fcs_grats.get("geral_nome") == lista_fcs_grats[i-1].get("geral_nome")) and (fcs_grats.get("tipada_descricao") == lista_fcs_grats[i-1].get("tipada_descricao"))) \
+                        and \
+                        ((lambda v: next((i for i, b in enumerate(RANGE_MAPPING) if v <= b), len(RANGE_MAPPING)))(fcs_grats.get("valor")) == (lambda v: next((i for i, b in enumerate(RANGE_MAPPING) if v <= b), len(RANGE_MAPPING)))(lista_fcs_grats[i-1].get("valor"))):
+                            data[len(data) - 1]["dt_mes_fim"] = fcs_grats.get("mes_referencia")
+                            data[len(data) - 1]["dt_ano_fim"] = fcs_grats.get("ano_referencia")
+                            data[len(data) - 1]["dt_dia_fim"] = calendar.monthrange(data[len(data) - 1].get("dt_ano_fim"), data[len(data) - 1].get("dt_mes_fim"))[1]
+                    else:
+                        # Se não for considerado a mesma FC/GRAT adiciona a lista
+                        fcs_grats["dt_mes_fim"] = fcs_grats.get("mes_referencia")
+                        fcs_grats["dt_dia_fim"] = calendar.monthrange(fcs_grats.get("ano_referencia"), fcs_grats.get("mes_referencia"))[1]
+                        data.append(fcs_grats)
+
+            return {"status": "success", "message": "success", "data": data}
         return response["data"]
 
 
 def calcular_progressao_service(dados_form: dict, logs: bool = False) -> tuple:
     try:
-        pontuacao_total, req_nao_atingidos, _logs = calcular_progressao(dados_form)
+        pontuacao_total, req_nao_atingidos, _logs, soma_titulacoes_carreira, soma_assuncoes_carreira = calcular_progressao(dados_form)
 
     except Exception as e:
-        logging.error(f"Erro no cálculo da pontuação. Erro: {e}")
-        return {"status": "error", "message": "Erro no cálculo de pontuação. Cálculo não realizado.", "data": "error"}
+        logging.error(f"Erro calcular_progressao_service. Erro: {e}")
+        return {"status": "error", "message": f"Erro no cálculo de pontuação; cálculo não realizado. Erro: {e}", "data": "error"}
     else:
         if not logs:
-            return {"status": "success", "message": "success", "data": (pontuacao_total, req_nao_atingidos)}
+            return {"status": "success", "message": "success", "data": (pontuacao_total, req_nao_atingidos, soma_titulacoes_carreira, soma_assuncoes_carreira, PONTUACAO_CARREIRA_LIMITE_TITULACOES, PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)}
         return _logs
 
 
@@ -319,3 +373,20 @@ def gerar_progressao_requisitada_db(dados_form: dict, dados_banco: dict, logs: d
         raise
     else:
         return response
+
+
+def buscar_pontuacoes_titulacoes_assuncoes_service(vinculo: int) -> tuple[int, int]:
+    try:
+        response = read_pontuacao_aceleradores_carreira_service(vinculo=vinculo)
+        if response["status"] == "error":
+            raise Exception("Erro na consulta da pontuação dos aceleradores realizados na carreira pelo servidor.")
+        data = response.get("data")
+
+        sum_aceleradores_titulacoes = sum([d["pontuacao"] for d in data if d["tipo_acelerador"] == "Titulação Acadêmica"])
+        sum_aceleradores_assuncoes = sum([d["pontuacao"] for d in data if d["tipo_acelerador"] == "Mensais - Contratos" or d["tipo_acelerador"] == "Mensais - Geral" or d["tipo_acelerador"] == "Atuações Únicas"])
+
+    except Exception as e:
+        logging.error("Erro Service: buscar_pontuacoes_realizadas_carreira. Erro: %s", e)
+        raise
+    else:
+        return sum_aceleradores_titulacoes, sum_aceleradores_assuncoes

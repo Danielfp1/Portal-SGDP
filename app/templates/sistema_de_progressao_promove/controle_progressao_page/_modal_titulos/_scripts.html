@@ -66,7 +66,11 @@
                 return`
                     <tr>
                         <td hidden>
-                            <input id="id_acelerador_${index}">${titulo.id}</input>
+                            <input
+                                id="id_acelerador_${index}"
+                                name="id[]"
+                                value="${titulo.id}"
+                            >
                         </td>
 
                         <td>

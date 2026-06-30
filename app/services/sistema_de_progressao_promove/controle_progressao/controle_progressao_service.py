@@ -1,4 +1,5 @@
 import os
+import re
 import base64
 import logging
 from pathlib import Path
@@ -33,7 +34,8 @@ def buscar_lista_solicitados_service(servidor_cpf: str = "", servidor_vinculo: s
         return {"status": "error", "message": "Erro na busca de detalhes do servidor. Detalhes não consultados.", "data": "error"}
     else:
         return response
-    
+
+
 def buscar_progressoes_solicitadas(query: str, status: str, page: int):
     """
     Busca as solicitações cadastradas na regional do usuário
@@ -48,6 +50,7 @@ def buscar_progressoes_solicitadas(query: str, status: str, page: int):
     except Exception as e:
         return {"message": f"Não foi possivel carregar as progressões. Problema no service - {str(e)}", "status": "error"}
     
+
 def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades: list, carga_horarias: list, instituicoes: list, acoes_educacionais: list, datas_conclusao: list, anexos: list, nome: str, ids_aceleradores: int):
     """
     Função utilizada para fazer a edição dos aperfeicoamentos cadastradas na simulação
@@ -170,9 +173,13 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
                     caminho_doc_completo = os.path.join(caminho_tipo_documento, doc)
                     if os.path.isfile(caminho_doc_completo):
                         with open(caminho_doc_completo, "rb") as file:
+                            file_name = os.path.splitext(doc)[0]
+                            file_subtipo = re.search(r'-([^-]+)-\d+$', file_name).group(1)
+                            file_id_acelerador = re.search(r'-(\d+)\s*$', file_name).group(1)
                             file_binary = file.read()
                             encoded_binary = base64.b64encode(file_binary).decode('utf-8')
-                            documentos.append((tipo_documento, (doc, encoded_binary), os.path.splitext(doc)[0][-1])) # Salva o arquivo em uma lista
+
+                            documentos.append((tipo_documento, (doc, file_id_acelerador, file_subtipo, encoded_binary))) # Salva o arquivo em uma lista
 
         if not documentos:
             raise ValueError("Documentos para a requisição inválidos ou inexistentes.")
@@ -201,6 +208,7 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
         else:
             return {"status": "success", "message": "Documentos incluídos com sucesso no processo SEI.", "data": response.get("data")}
 
+
 def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_comissao: list, fcs_grat: list, funcoes_designadas: list, conselhos_comites: list, prioritarias: list):
     """
     Função que copia o arquivo para o diretório desejado e faz a edição dos dados cadastrados
@@ -219,7 +227,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if cargo['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"CARGO_COMISSIONADO-{index}", cargo['anexo'])
+                arquivo = salvar_anexo(caminho, f"{cargo["simbolo"]}-cargos_em_comissao-{index}", cargo['anexo'])
 
             lista_cargos_comissao.append({
                 "simbolo": cargo["simbolo"],
@@ -234,7 +242,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if fc_grat['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"FUNCAO_COMISSIONADA_GRATIFICADA-{index}", fc_grat['anexo'])
+                arquivo = salvar_anexo(caminho, f"{fc_grat["portaria"]}-fcs_grats-{index}", fc_grat['anexo'])
 
             lista_fcs_grat.append({
                 "tipo": fc_grat["tipo"],
@@ -250,7 +258,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if funcao_designada['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"FUNCAO_DESIGNADA-{index}", funcao_designada['anexo'])
+                arquivo = salvar_anexo(caminho, f"{funcao_designada["portaria"]}-funcoes_designada-{index}", funcao_designada['anexo'])
 
             lista_funcoes_designadas.append({
                 "valor": funcao_designada["valor"],
@@ -265,7 +273,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if conselho_comite['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"CONSELHO_COMITE-{index}", conselho_comite['anexo'])
+                arquivo = salvar_anexo(caminho, f"{conselho_comite["portaria"]}-atuacoes-{index}", conselho_comite['anexo'])
 
             lista_conselho_comites.append({
                 "tipo": conselho_comite["tipo"],
@@ -281,7 +289,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if prioritaria['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"PRIORITARIA-{index}", prioritaria['anexo'])
+                arquivo = salvar_anexo(caminho, f"{prioritaria["portaria"]}-atuacoes-{index}", prioritaria['anexo'])
 
             lista_prioritarias.append({
                 "descricao": prioritaria["descricao"],
@@ -312,6 +320,61 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
     except Exception as e:    
         logging.error(f"Não foi possível alterar as atuações mensais - Erro: {str(e)}")
         return {"message": f"Não foi possível alterar as atuações mensais - Problema no service (PORTAL) - {str(e)}", "status": "error"}
+    
+def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome: str, agentes_contratacao: list, gestor_fiscal: list):
+    """
+    
+    """
+    # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
+    caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_CONTRATOS_CONVENIOS"
+    lista_agentes_contratacao = []
+    processos_agentes_contratacao = []
+    lista_gestor_fiscal = []
+
+    for atuacao in agentes_contratacao:
+        
+        for index, processo in enumerate(atuacao['processos']):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if processo['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"AGENTE_CONTRATACAO_{processo['processo']}-{index}", processo['anexo'])
+
+            processos_agentes_contratacao.append({
+                "processo": processo['processo'],
+                "objeto": ['objeto'],
+                "portaria": ['portaria'],
+                "periodo": ['periodo'],
+                "anexo": arquivo
+            })
+
+        lista_agentes_contratacao.append({
+            "designado": atuacao['designado'],
+            "processos": processos_agentes_contratacao
+        })
+    
+    for atuacao in gestor_fiscal:
+        
+        for index, processo in enumerate(atuacao['processos']):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if processo['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"AGENTE_CONTRATACAO_{processo['processo']}-{index}", processo['anexo'])
+
+            processos_agentes_contratacao.append({
+                "processo": processo['processo'],
+                "objeto": ['objeto'],
+                "portaria": ['portaria'],
+                "periodo": ['periodo'],
+                "anexo": arquivo
+            })
+
+        lista_agentes_contratacao.append({
+            "designado": atuacao['designado'],
+            "processos": processos_agentes_contratacao
+        })
+
 
 def buscar_dados_aceleradores_service(id_progressao: int, acelerador: str):
     """
@@ -321,6 +384,7 @@ def buscar_dados_aceleradores_service(id_progressao: int, acelerador: str):
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_aceleradores?id_progressao={id_progressao}&acelerador={acelerador}', headers={"Content-Type": "application/json"})
 
     return response.json()
+
 
 def salvar_anexo(caminho: str, prefix: str, fileObject):
     """

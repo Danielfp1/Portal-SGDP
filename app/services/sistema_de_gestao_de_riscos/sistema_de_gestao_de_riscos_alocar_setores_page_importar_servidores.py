@@ -6,6 +6,7 @@
 import os
 import time
 import logging
+from datetime import date
 
 # Imports de terceiros
 from selenium import webdriver
@@ -87,6 +88,8 @@ def importar_funcoes_servidores_service(servidores: list, setores: list) -> list
     if data["status"] != "success":
         raise Exception(data["message"])
     
+    # Consulta se algum servidor está aposentado
+    data["data"] = consultar_aposentadoria(data["data"])
     # Retorna 
     return data["data"]
 
@@ -228,3 +231,273 @@ def limpar_setores_service(setores: list, codigo_estabelecimento) -> bool:
                 raise Exception(json["message"])    
 
         return {"status": "success", "message": resultado}
+
+
+def importar_servidores_sgg(codigo_estabelecimento: int) -> dict:
+    """
+    Busca todos os servidores da empresa requisitada.
+
+    Args:
+        codigo_estabelecimento (int): Código da escola, do sistema do SGG, para buscar os servidores.
+
+    Returns:
+        dict: Resultado da operação com status e mensagem se erro; ou dados se sucesso.
+    """
+    codigo_estabelecimento = codigo_estabelecimento
+
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/buscar_servidores_empresa',
+                                json={
+                                    'id_empresa': codigo_estabelecimento,
+                                    'jsonify': True
+                                }, timeout=300)
+    response = response.json()
+
+    # Verifica se houve erro
+    if response["status"] != "success":
+        raise Exception(response["message"])
+    
+    # Retorna 
+    return response["data"]
+
+
+def importar_setores_sgg(codigo_estabelecimento: int) -> dict:
+    """
+    Busca todos os setores da empresa requisitada.
+
+    Args:
+        codigo_estabelecimento (int): Código da escola, do sistema do SGG, para buscar os servidores.
+
+    Returns:
+        dict: Resultado da operação com status e mensagem se erro; ou dados se sucesso.
+    """
+    codigo_estabelecimento = codigo_estabelecimento
+
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/buscar_setores_empresa',
+                                json={
+                                    'id_empresa': codigo_estabelecimento,
+                                    'jsonify': True
+                                }, timeout=300)
+    response = response.json()
+
+    # Verifica se houve erro
+    if response["status"] != "success":
+        raise Exception(response["message"])
+    
+    # Retorna 
+    return response["data"]
+
+
+
+def buscar_cargos_empresa_sgg(codigo_estabelecimento: int) -> list:
+    """
+        Busca todos os cargos da empresa requisitada.
+
+    Args:
+        codigo_estabelecimento (int): Código da escola, do sistema do SGG, para buscar os cargos.
+
+    Returns:
+        list: Lista de cargos da empresa requisitada. Exemplo: [{"id_cargo": 1, "cargo": "AUXILIAR ADMINISTRATIVO", "codigo_rh": "4110-05"}, {...}, [...]]
+    """
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/buscar_cargos_empresa',
+                                json={
+                                    "jsonify": True,
+                                    "id_empresa": codigo_estabelecimento
+                                }, timeout=300)
+    json = response.json()
+    # Verifica se houve erro
+    if json["status"] != "success":
+        raise Exception(json["message"])
+    cargos = json["data"]
+
+    return cargos
+
+
+def diferenciar_cargos(mudancas: list, codigo_estabelecimento: int):
+    # Chama a API para diferenciar os cargos, retornando a lista de cargos extra, com a descrição das atividades
+    _response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_gestao_de_riscos/diferenciar_cargos",
+                                json={
+                                    "mudancas": mudancas,
+                                    "codigo_estabelecimento": codigo_estabelecimento
+                                }, timeout=300)
+    json = _response.json()
+    # Verifica se houve erro
+    if json["status"] != "success":
+        raise Exception(json["message"])
+    diferenciacoes = json["data"]
+
+    return diferenciacoes
+
+
+def diferenciar_cargos_sgg(mudancas: list, cargos: list[dict], setores_lookup: dict, codigo_estabelecimento: int) -> dict:
+    """
+        Cria a diferenciação (novos cargos) no sistema do SGG para os cargos enviados; cargos com mesmo nome e função, mas setores diferentes. Caso o cargo já exista, apenas retorna a diferenciação existente (a descrição das atividades do cargo, baseado no setor em que é alocado).
+
+    Args:
+        setores_lookup (dict): Dicionário para lookup dos setores, onde a chave é o nome do setor e o valor é o id do setor. Exemplo: {"SETOR ADMINISTRATIVO": 1, "SETOR PEDAGÓGICO": 2, [...]}
+        mudancas (list): Lista de mudanças para diferenciar os cargos. Necessário possuir o "setor_a_ser_alocado", "cargo", "cbo", "id_setor", "funcao", "id_cargo" para cada mudança. Exemplo: [{"setor_a_ser_alocado": "SETOR ADMINISTRATIVO", "cargo": "AUXILIAR ADMINISTRATIVO", "cbo": "0000-00", "id_setor": 1, "funcao": "AUXILIAR ADMINISTRATIVO", "id_cargo": 1}, {...}, [...]]
+        codigo_estabelecimento (int): Código da escola, do sistema do SGG, para buscar os cargos.
+
+    Returns:
+        dict: Dicionário com as diferenciações existentes, onde a chave é o id do cargo e o valor é a descrição das atividades. Exemplo: {1: "Descrição das atividades do cargo 1", 2: "...", [...]}
+    """
+    # =======================================================================================================================================
+
+    # Chama a API para diferenciar os cargos
+    response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_gestao_de_riscos/diferenciar_cargos", json={"mudancas": mudancas, "codigo_estabelecimento": codigo_estabelecimento}, timeout=600)
+    json = response.json()
+    mudancas = json["data"]
+
+    setores = {k: [] for k in setores_lookup.keys()}
+    for mudanca in mudancas:
+        d = {
+            "id_empresa": codigo_estabelecimento,
+            "CBO": mudanca["cbo"],
+            "cargo": mudanca["cargo"],
+            "funcao": mudanca["funcao"],
+            "atividade": mudanca["subtitulo"],
+            "descricao_atividades": mudanca["descricao"],
+            "id_setor": setores_lookup[mudanca["setor_a_ser_alocado"]]
+        }
+
+        if d not in setores[mudanca["setor_a_ser_alocado"]]:
+            setores[mudanca["setor_a_ser_alocado"]].append(d)
+
+    # Adiciona os cargos extra no sistema, com a descrição das atividades
+    for setor, cargos in setores.items():
+        if cargos:
+            for cargo in cargos:
+                # Chamar a API para adicionar cada diferenciação("Funções" diferentes em um único "Setor") no seu setor apropriado. Funções refere-se ao "Cargo" no sistema SGG.
+                response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/diferenciar_cargo_ByCargo',
+                                            json={
+                                                "diferenciacao": cargo
+                                            }, timeout=300)
+                response = response.json()
+                if response["status"] != "success":
+                    raise Exception(response["message"]) 
+
+        # ========================================================================================================================================
+        # DESCOMENTAR PARA PRODUÇÃO
+        # ========================================================================================================================================
+        # Checa se deve adicionar no banco, ou se a diferenciação já estava inserida.
+                # Insere a diferenciação no banco
+                response = requests_session.post(os.getenv("API_BASE_URL") + "/api/crud/DiferenciacaoEstabelecimento", json={"cargo": cargo["cargo"], "setor": setor, "estabelecimento": codigo_estabelecimento, "cbo": cargo["CBO"]}, timeout=600)
+                json = response.json()
+                if json["status"] != "success":
+                    raise Exception(json["message"])
+        # ========================================================================================================================================
+    return True
+
+
+def buscar_cargos_setor_sgg(codigo_estabelecimento: int, setores: list) -> dict:
+    """
+    Busca os cargos de cada setor enviado, da empresa requisitada.
+
+    Args:
+        codigo_estabelecimento (int): Código da escola, do sistema do SGG, para buscar os cargos.
+        setores (list): Lista de setores para buscar os cargos.
+
+    Returns:
+        dict: Dicionário de setores com seus respectivos cargos. Exemplo:
+        {
+            "SETOR ADMINISTRATIVO": {
+                "cargo1": {"id_cargo": 1, "descricao_atividades": "descricao1"},
+                "cargo2": {"id_cargo": 2, "descricao_atividades": "descricao2"},
+                [...]
+            },
+            "SETOR PEDAGÓGICO": {
+                [...]
+        }
+    """
+    cargos_setor = dict()
+    for setor in setores:
+        response = requests_session.post(f'{os.getenv("api_base_url")}/api/sgg_api/buscar_cargos_setor',
+                                    json={
+                                        "jsonify": True,
+                                        "id_empresa": codigo_estabelecimento,
+                                        "id_setor": setor["id_setor"]
+                                    }, timeout=300)
+        response = response.json()
+        # Verifica se houve erro
+        if response["status"] != "success":
+            raise Exception(response["message"])
+
+        cargos = {
+            cargo["cargo"]: cargo
+            for cargo in response["data"]
+        }
+        cargos_setor[setor["setor"]] = cargos
+    return cargos_setor
+ 
+
+def alocar_setores_service_sgg(codigo_estabelecimento: int, mudancas: list) -> dict:
+    """
+    Aloca os setores dos servidores.
+
+    Args:
+        codigo_estabelecimento (int): Código da escola, do sistema do SGG, para buscar os servidores.
+        mudancas (list): Lista de servidores a alocar os setores.
+
+    Returns:
+        dict: Resultado da operação com status e mensagem se erro; ou dados se sucesso.
+    """
+    try:
+        dt_transferencia = date.today()
+        cargos = buscar_cargos_empresa_sgg(codigo_estabelecimento)
+        setores = importar_setores_sgg(codigo_estabelecimento) if codigo_estabelecimento else None
+        setores_lookup = {
+            setor["setor"]: setor["id_setor"]
+            for setor in setores
+        }
+        diferenciar_cargos_sgg(mudancas, cargos, setores_lookup, codigo_estabelecimento)
+
+        diferenciacoes = {setor["setor"]: [] for setor in setores}
+        for servidor in mudancas:
+            if servidor.get("setor_a_ser_alocado"):
+                diferenciacoes[servidor["setor_a_ser_alocado"]].append(servidor)
+        cargos_setor = buscar_cargos_setor_sgg(codigo_estabelecimento, setores) if codigo_estabelecimento else None
+
+        for setor, servidores in diferenciacoes.items():
+            if servidores:
+                for servidor in servidores:
+                        # Se o cargo existir no setor pega a descrição das atividades daquele cargo, daquele setor
+                        servidor["id_empresa"] = codigo_estabelecimento
+                        servidor["id_cargo"] = cargos_setor[servidor["setor_a_ser_alocado"]][servidor["cargo"]]["id_cargo"]
+                        servidor["id_setor"] = setores_lookup[servidor["setor_a_ser_alocado"]]
+                        servidor["descricao_atividades"] = cargos_setor[servidor["setor_a_ser_alocado"]][servidor["cargo"]]["descricao_atividades"]
+                        servidor["data_transferencia"] = str(dt_transferencia)
+
+                        response = requests_session.post(f'{os.getenv("api_base_url")}/api/sgg_api/realizar_transferencia_servidor',
+                                                    json={
+                                                        "jsonify": True,
+                                                        "servidor": servidor,
+                                                    }, timeout=300)
+                        response = response.json()
+                        # Verifica se houve erro
+                        if response["status"] != "success":
+                            raise Exception(response["message"])
+    except Exception as e:
+        logging.error(f"Erro ao alocar setores: {str(e)}")
+        raise
+    else:
+        return {"status": "success", "message": "Setores alocados com sucesso."}
+
+
+
+def consultar_aposentadoria(servidores: list) -> list:
+    """
+        Consulta se algum servidor da lista está aposentado no banco de dados.
+
+    Args:
+        servidores (list): Lista de servidores para consultar a aposentadoria. Exemplo: [{"codigo_rh": "Vínculo", "cpf": "000.000.000-00", "cargo": "Cargo1", "setor": "Setor1"}, {...}, [...]]
+
+    Returns:
+        list: Lista de servidores com a informação de aposentadoria no lugar da "Função". Exemplo: [{"codigo_rh": "Vínculo", "cpf": "000.000.000-00", "funcao": "APOSENTADO", [...]}, {...}]
+    """
+    # Banco (API)
+    response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_gestao_de_riscos/consultar_aposentadoria", json={"servidores": servidores}, timeout=300)
+    data = response.json()
+
+    # Verifica se houve erro
+    if data["status"] != "success":
+        raise Exception(data["message"])
+    return data["data"]
