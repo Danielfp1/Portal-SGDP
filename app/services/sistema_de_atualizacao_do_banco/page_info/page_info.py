@@ -4,8 +4,9 @@
 
 # Imports padrões
 import os
+import sys
 from datetime import datetime
-
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) 
 # Imports de terceiros
 
 # Imports locais
@@ -109,6 +110,7 @@ ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS = [
 WEBSCRAPING_DEMORADO = [
     {"nome": "Ocorrências", "descricao": "Busca as ocorrências dos servidores ativos no RHNet.", "id": "buscar_ocorrencias", "action": "buscar_ocorrencias", "tabela": "SGDP_OCORRENCIAS", "sistema": "Expresso", "atualizacao_automatica": True },
     {"nome": "Dados SFR", "descricao": "Busca os dados dos servidores ativos no SFR.", "id": "buscar_dados_sfr", "action": "buscar_dados_sfr", "tabela": "SGDP_SISTEMA_FREQUENCIA_DADOS_SERVIDOR", "sistema": "Expresso", "atualizacao_automatica": True },
+    {"nome": "Buscar Férias", "descricao": "Busca as férias e periodos aquisitivos dos servidores ativos no RHNet.", "id": "buscar_ferias", "action": "buscar_ferias", "tabela": "SGDP_SISTEMA_FERIAS", "sistema": "Expresso", "atualizacao_automatica": True }
 ]
 
 

@@ -541,6 +541,7 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
     try:
         # Tenta selecionar o vínculo que está ATIVO (Adicionado o 'and' que faltava no XPath)
         remove_implicit_wait_for(driver, click, driver, (By.XPATH, f'//tr[td[4][normalize-space(text())="{vinculo}"] and td[7][normalize-space(text())="Ativo"]]/td[1]/input'), 5, 0.25, True, True)
+        # remove_implicit_wait_for(driver, click, driver, (By.XPATH, f'//tr[td[4][normalize-space(text())="{vinculo}"]]/td[1]/input'), 5, 0.25, True, True)
         # remove_implicit_wait_for(driver, click, driver, (By.XPATH, f'//*[text()="{vinculo}"]/../td[1]/input'), 5, 0.25, True, True)
     except Exception:
         # Se NÃO achar o vínculo ativo, printa o aviso e PULA todo o restante do código da função
@@ -601,6 +602,13 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
 
         # Verifica se possui gozos
         if len(remove_implicit_wait_for(driver, tds_aquisitivo[0].find_elements, By.TAG_NAME, "div")) == 0:
+            aquisitivo["gozos"].append({
+                "periodo_gozo": None,
+                "data_de_inicio_gozo": None,
+                "data_de_termino_gozo": None,
+                "dias_de_gozo": None,
+                "status": None
+            })
             continue
 
         # Abre a tabela de gozo de ferias
