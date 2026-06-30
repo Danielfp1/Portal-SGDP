@@ -41,7 +41,7 @@
                     <label class="form-label d-block fw-bold text-secondary mb-2">Selecione o(s) Vínculo(s)</label>
                     {% for vinculo in vinculos_usuario %}
                         <div class="form-check">
-                            {% if vinculo.vinculo_id|string in dados_editar.vinculos %}
+                            {% if vinculo.vinculo_id|string in dados_editar.vinculos_id %}
                                 <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}" name="vinculo[]" value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}" checked>
                             {% else %}
                                 <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}" name="vinculo[]" value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}">
@@ -191,13 +191,13 @@
 
             <div class="d-flex justify-content-end gap-2 mt-4">
                 <a href="javascript:history.back()" class="btn btn-light border px-4">Cancelar</a>
-                <button type="submit" class="btn btn-primary px-5">Enviar Solicitação</button>
+                <button type="submit" class="btn btn-primary px-5">Editar Solicitação</button>
             </div>
 
         </form>
     </div>
 </div>
 
-{% include 'sistema_de_atestados/solicitacao/_script_editar_solicitacao.html' %}
+{% include 'sistema_de_atestados/solicitacao/_script_solicitacao.html' %}
 
 {% endblock %}
