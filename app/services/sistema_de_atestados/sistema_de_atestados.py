@@ -267,6 +267,7 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
     
     except Exception as e:
 <<<<<<< HEAD
+<<<<<<< HEAD
         logging.error(f'Erro ao buscar atestados do vínculo: {str(e)}\n{traceback.format_exc()}')
 
 def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, carga_horaria, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, atestado_file, parentesco_file, cpf, entrega_fora_do_prazo):
@@ -327,6 +328,9 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
         logging.error(
             f"Erro ao cadastrar nova solicitação: {str(e)}\n{traceback.format_exc()}"
         )
+=======
+        logging.error(f'Erro ao cadastrar nova solicitação: {str(e)}\n{traceback.format_exc()}')
+>>>>>>> 6357308d (feat(Sistema de Atestados): busca de justificativas da solicitação)
 
 def buscar_justificativas(solicitacao_id):
 
@@ -341,6 +345,7 @@ def buscar_justificativas(solicitacao_id):
         return response.json()
     
     except Exception as e:
+<<<<<<< HEAD
         logging.error(f'Erro ao buscar justificativas da solicitação: {str(e)}\n{traceback.format_exc()}')
 
 def editar_solicitacao(editor, solicitacao_id, vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, justificativa_id, atestado_file, parentesco_file, cpf):
@@ -509,3 +514,6 @@ def buscar_aguardando_lancamento(servidor_id):
 =======
         logging.error(f'Erro ao cadastrar nova solicitação: {str(e)}\n{traceback.format_exc()}')
 >>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
+=======
+        logging.error(f'Erro ao buscar justificativas da solicitação: {str(e)}\n{traceback.format_exc()}')
+>>>>>>> 6357308d (feat(Sistema de Atestados): busca de justificativas da solicitação)

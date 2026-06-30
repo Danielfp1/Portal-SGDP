@@ -9,6 +9,7 @@ from datetime import date, datetime
 import unicodedata
 from holidays import Brazil
 <<<<<<< HEAD
+<<<<<<< HEAD
 import locale
 import ast
 from pathlib import Path
@@ -16,6 +17,9 @@ from pathlib import Path
 BASE_PATH = Path("/mnt/heman/Prod")
 =======
 >>>>>>> be49cf90 (feat(Sistema de Atestados): Inclusão de feriados nacionais e estaduais no controle de prazo de solicitação de atestado)
+=======
+import locale
+>>>>>>> 6357308d (feat(Sistema de Atestados): busca de justificativas da solicitação)
 
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session, send_file
@@ -36,6 +40,7 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     buscar_chefia_unidade,
     buscar_vinculos_usuario,
 <<<<<<< HEAD
+<<<<<<< HEAD
     cadastrar_solicitacao,
     buscar_justificativas,
     verificar_limite_atestados,
@@ -49,6 +54,10 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
 =======
     cadastrar_solicitacao
 >>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
+=======
+    cadastrar_solicitacao,
+    buscar_justificativas
+>>>>>>> 6357308d (feat(Sistema de Atestados): busca de justificativas da solicitação)
 )
 
 ################################################################################################################################################################################################
@@ -816,6 +825,48 @@ def editar_solicitacao_page():
 
                 else:
                     dados_editar[chave] = valor[0] if valor else None
+
+            data_justificativa = buscar_justificativas(int(dados_editar['solicitacao_id']))
+
+            if data_justificativa['status'] == 'error':
+                logging.error(f'{data_justificativa['message']} - {data_justificativa['traceback']}')
+                flash(data_justificativa['message'], data_justificativa['status'])
+                return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+
+            justificativas = data_justificativa.get('data')
+
+            # Verifica se a última justificativa adicionada foi adicionada pelo próprio usuário
+            if justificativas and justificativas[0]['entidade'] == 'Servidor':
+                justificativa_editavel = True
+            else:
+                justificativa_editavel = False
+
+            # Locale do 'atualizado_em' das justificativas
+            DIAS_SEMANA = {
+                'Monday': 'Segunda-feira', 'Tuesday': 'Terça-feira', 'Wednesday': 'Quarta-feira',
+                'Thursday': 'Quinta-feira', 'Friday': 'Sexta-feira', 'Saturday': 'Sábado', 'Sunday': 'Domingo'
+            }
+
+            MESES = {
+                'January': 'Janeiro', 'February': 'Fevereiro', 'March': 'Março', 'April': 'Abril',
+                'May': 'Maio', 'June': 'Junho', 'July': 'Julho', 'August': 'Agosto',
+                'September': 'Setembro', 'October': 'Outubro', 'November': 'Novembro', 'December': 'Dezembro'
+            }
+            
+            for justificativa in justificativas:
+
+                justificativa['autor'] = justificativa['autor'].title()
+
+                if isinstance(justificativa['atualizado_em'], str):
+                    
+                    data_objeto = datetime.strptime(justificativa['atualizado_em'], '%a, %d %b %Y %H:%M:%S GMT')
+            
+                    dia_ing = data_objeto.strftime('%A')
+                    mes_ing = data_objeto.strftime('%B')
+                    dia_pt = DIAS_SEMANA.get(dia_ing, dia_ing)
+                    mes_pt = MESES.get(mes_ing, mes_ing)
+
+                    justificativa['atualizado_em'] = f"{dia_pt}, {data_objeto.strftime('%d')} de {mes_pt} de {data_objeto.strftime('%Y')}"
             
             data = buscar_vinculos_usuario()
 
@@ -824,47 +875,41 @@ def editar_solicitacao_page():
                 flash(data['message'], data['status'])
                 return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
         
-        vinculos_usuario = []
+            vinculos_usuario = []
 
-        vinculos = data.get('data') or []
+            vinculos = data.get('data')
 
-        for vinculo in vinculos:
+            for vinculo in vinculos:
 
-            situacao_vinculo_normalizado = unicodedata.normalize('NFD', vinculo.get('situacao_vinculo', '').lower()).encode('ascii', 'ignore').decode('utf-8')
+                situacao_vinculo_normalizado = unicodedata.normalize('NFD', vinculo.get('situacao_vinculo', '').lower()).encode('ascii', 'ignore').decode('utf-8')
 
-            if "temporario" in situacao_vinculo_normalizado:
-                tipo = 'temporario'
-            else:
-                tipo = 'efetivo/comissionado'
-            
-            vinculos_usuario.append(
-                {
-                    'vinculo_id': vinculo['vinculo_id'],
-                    'vinculo_usuario': vinculo['vinculo_usuario'],
-                    'tipo_vinculo': tipo,
-                    'cargo_descricao': vinculo['cargo_descricao']
-                }
+                if "temporario" in situacao_vinculo_normalizado:
+                    tipo = 'temporario'
+                else:
+                    tipo = 'efetivo/comissionado'
+
+                vinculos_usuario.append(
+                    {
+                        'vinculo_id': vinculo['vinculo_id'],
+                        'vinculo_usuario': vinculo['vinculo_usuario'],
+                        'tipo_vinculo': tipo,
+                        'cargo_descricao': vinculo['cargo_descricao']
+                    }
+                )
+
+            feriados_list = Brazil(years=datetime.now().year, subdiv="GO")
+            feriados = [data.strftime('%Y-%m-%d') for data in feriados_list]
+
+            return render_template(
+                'sistema_de_atestados/solicitacao/editar_solicitacao.html',
+                dados_editar=dados_editar,
+                justificativas=justificativas,
+                justificativa_editavel=justificativa_editavel,
+                hoje = hoje,
+                vinculos_usuario = vinculos_usuario,
+                feriados = feriados,
+                voltar_href=url_for('sistema_de_atestados.solicitacao_page')
             )
-
-        feriados_list = Brazil(years=datetime.now().year, subdiv="GO")
-        feriados = [data.strftime('%Y-%m-%d') for data in feriados_list]
-
-        # if 'vinculos' in dados_editar and isinstance(dados_editar['vinculos'], list):
-        #     if isinstance(dados_editar['vinculos'][0], list):
-        #         dados_editar['vinculos'] = [str(x) for x in dados_editar['vinculos'][0]]
-        #     else:
-        #         dados_editar['vinculos'] = [str(x) for x in dados_editar['vinculos']]
-        # else:
-        #     dados_editar['vinculos'] = []
-
-        return render_template(
-            'sistema_de_atestados/solicitacao/editar_solicitacao.html',
-            dados_editar=dados_editar,
-            hoje = hoje,
-            vinculos_usuario = vinculos_usuario,
-            feriados = feriados,
-            voltar_href=url_for('sistema_de_atestados.solicitacao_page')
-        )
         
     except Exception as e:
         flash('Erro na rota de edição de solicitacao.', 'error')
