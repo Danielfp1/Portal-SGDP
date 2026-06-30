@@ -5,13 +5,20 @@
     .form-section {
         background-color: #ffffff;
         border-radius: 8px;
+<<<<<<< HEAD
         box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.15);
     }
 
+=======
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.375);
+        padding: 2rem;
+    }
+>>>>>>> e3592fa2 (fix(Sistema de Atestados): Ajuste ajax e visual dos encaminhamentos)
     .disabled-radio {
         opacity: 0.5;
         cursor: not-allowed;
     }
+<<<<<<< HEAD
 
     .border-dashed {
         border-style: dashed !important;
@@ -23,12 +30,22 @@
         border-color: #dee2e6 !important;
     }
 
+=======
+    .border-dashed {
+        border-style: dashed !important;
+    }
+    #upload-box-atestado, #upload-box-parentesco {
+        transition: all 0.2s ease-in-out;
+        border-color: #dee2e6 !important;
+    }
+>>>>>>> e3592fa2 (fix(Sistema de Atestados): Ajuste ajax e visual dos encaminhamentos)
     /* Efeito individual ao passar o mouse */
     .position-relative:hover #upload-box-atestado,
     .position-relative:hover #upload-box-parentesco {
         background-color: #f1f3f5 !important;
         border-color: #0d6efd !important;
     }
+<<<<<<< HEAD
     
     /* Ajustes das Opções de Categoria em Mobile */
     .categoria-option {
@@ -87,10 +104,34 @@
 
                             {% endif %}
 
+=======
+</style>
+
+<div class="container my-5" style="max-width: 800px;">
+    <h2 class="text-center fw-bold mb-4 text-primary-emphasis">
+        EDITAR SOLICITAÇÃO DE ATESTADO
+    </h2>
+
+    <div class="form-section">
+        <form action="{{ url_for('sistema_de_atestados.editar_solicitacao_page') }}" method="POST" id="form-principal">
+            
+            <div class="row g-4 mb-4">
+
+                <div class="col-12 col-md-6">
+                    <label class="form-label d-block fw-bold text-secondary mb-2">Selecione o(s) Vínculo(s)</label>
+                    {% for vinculo in vinculos_usuario %}
+                        <div class="form-check">
+                            {% if vinculo.vinculo_id|string in dados_editar.vinculos %}
+                                <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}" name="vinculo[]" value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}" checked>
+                            {% else %}
+                                <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}" name="vinculo[]" value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}">
+                            {% endif %}
+>>>>>>> e3592fa2 (fix(Sistema de Atestados): Ajuste ajax e visual dos encaminhamentos)
                             <label class="form-check-label" for="vinculo_{{ loop.index }}">
                                 <strong>{{ vinculo['vinculo_usuario'] }}</strong> - {{ vinculo['cargo_descricao'] }}
                             </label>
                         </div>
+<<<<<<< HEAD
                         {% endfor %}
                     </div>
                     <div class="invalid-feedback d-block" id="erro-vinculo" style="display: none;">
@@ -150,11 +191,86 @@
 
                         <div class="form-check">
                             <input class="form-check-input" type="radio" id="filho" name="parentesco" value="filho" {% if dados_editar.parentesco == 'filho' %} checked {% endif %}>
+=======
+                    {% endfor %}
+
+                    <div class="invalid-feedback d-block" id="erro-vinculo" style="display: none !important;">
+                        Selecione pelo menos um vínculo.
+                    </div>
+
+                    <div class="form-text text-info mt-2" id="chefia_unidade">
+                        
+                    </div>
+                </div>
+                
+                <div class="col-12 col-md-6">
+                    <div class="mb-4">
+                        <label class="form-label d-block fw-bold text-secondary mb-2"> Selecione a Categoria do Atestado</label>
+                        
+                        <div class="form-check form-check-inline">
+                            {% if dados_editar.categoria == 'comparecimento' %}
+                                <input class="form-check-input" type="radio" id="comparecimento" name="categoria" value="comparecimento" required checked>
+                            {% else %}
+                                <input class="form-check-input" type="radio" id="comparecimento" name="categoria" value="comparecimento" required>
+                            {% endif %}
+                            <label class="form-check-label" for="comparecimento">Atestado de Comparecimento</label>
+                        </div>
+                        
+                        <div class="form-check form-check-inline">
+                            {% if dados_editar.categoria == 'medico' %}
+                                <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico" checked>
+                            {% else %}
+                                <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico">
+                            {% endif %}
+                            <label class="form-check-label" for="medico">Atestado Médico</label>
+                        </div>
+                        
+                        <div class="form-check form-check-inline">
+                            {% if dados_editar.categoria == 'acompanhamento' %}
+                                <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento" checked>
+                            {% else %}
+                                <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento">
+                            {% endif %}
+                            <label class="form-check-label" for="acompanhamento">Acompanhamento de Familiar</label>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-light rounded border radio-parentesco" style="display: none;">
+                        <label class="form-label d-block fw-bold text-secondary mb-2">Grau de Parentesco</label>
+                        
+                        <div class="form-check">
+                            {% if dados_editar.parentesco == 'pai' %}
+                                <input class="form-check-input" type="radio" id="pai" name="parentesco" value="pai" checked>
+                            {% else %}
+                                <input class="form-check-input" type="radio" id="pai" name="parentesco" value="pai">
+                            {% endif %}
+                            <label class="form-check-label" for="pai">
+                                Mãe/Pai
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            {% if dados_editar.parentesco == 'conjuge' %}
+                                <input class="form-check-input" type="radio" id="conjuge" name="parentesco" value="conjuge" checked>
+                            {% else %}
+                                <input class="form-check-input" type="radio" id="conjuge" name="parentesco" value="conjuge">
+                            {% endif %}
+                            <label class="form-check-label" for="conjuge">
+                                Cônjuge
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            {% if dados_editar.parentesco == 'filho' %}
+                                <input class="form-check-input" type="radio" id="filho" name="parentesco" value="filho" checked>
+                            {% else %}
+                                <input class="form-check-input" type="radio" id="filho" name="parentesco" value="filho">
+                            {% endif %}
+>>>>>>> e3592fa2 (fix(Sistema de Atestados): Ajuste ajax e visual dos encaminhamentos)
                             <label class="form-check-label" for="filho">Filho(a) menor de idade</label>
                         </div>
                     </div>
                 </div>
 
+<<<<<<< HEAD
             </div>
 
             <div id="div_quantidade_atestados"></div>
@@ -185,10 +301,32 @@
                             {% else %}
                             <option value="horas">Horas</option>
                             <option value="dias" selected>Dias</option>
+=======
+            </div> <hr class="my-4 text-muted">
+
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6">
+                    <label for="data_de_inicio" class="form-label fw-bold text-secondary">Data de Início</label>
+                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control" value="{{ dados_editar.data_inicio }}" data-feriados='{{ feriados|tojson }}' required/>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label for="quantidade_periodo" class="form-label fw-bold text-secondary">Duração do Afastamento</label>
+                    <div class="input-group">
+                        <input type="number" step="1" min="1" id="quantidade_periodo" name="quantidade_periodo" class="form-control" value="{{ dados_editar.horas }}" placeholder="Ex: 3" required>
+                        <select class="form-select bg-light" name="tipo_periodo" id="tipo_periodo" style="max-width: 120px;">
+                            {% if dados_editar.tipo_periodo == 'hora' %}
+                                <option value="horas" selected>Horas</option>
+                                <option value="dias">Dias</option>
+                            {% else %}
+                                <option value="horas">Horas</option>
+                                <option value="dias" selected>Dias</option>
+>>>>>>> e3592fa2 (fix(Sistema de Atestados): Ajuste ajax e visual dos encaminhamentos)
                             {% endif %}
                         </select>
                     </div>
                 </div>
+<<<<<<< HEAD
 
                 <div id="div_alerta" class="col-12"></div>
             </div>
@@ -380,5 +518,56 @@
 </div>
 
 {% include 'sistema_de_atestados/solicitacao/scripts/_script_editar_solicitacao.html' %}
+=======
+            </div>
+
+            <div class="mb-4">
+                <label for="justificativa" class="form-label fw-bold text-secondary">Justificativa / Observações</label>
+                <div id="div_justificativa"></div>
+                <textarea class="form-control" id="justificativa" name="justificativa" rows="3" placeholder="Digite aqui informações relevantes sobre a solicitação..."></textarea>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-12 col-md-6">
+                    <label class="form-label fw-bold text-secondary mb-2">Anexar Atestado</label>
+                    <div class="position-relative">
+                        <input type="file" id="arquivoAtestado" name="atestado_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;" required>
+                        <input type="hidden" name="caminho_atestado" value="pasta_z/teste" required>
+
+                        <div id="upload-box-atestado" class="p-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
+                            <i class="bi bi-cloud-arrow-up-fill text-primary fs-2 mb-2 d-block"></i>
+                            <span class="fw-semibold text-dark d-block" id="upload-text-atestado">Selecionar um arquivo</span>
+                            <span class="text-secondary small d-block mt-1">Formatos aceitos: PDF (Máx: 1MB)</span>
+                        </div>
+                    </div>
+                </div>
+            
+                <div class="col-12 col-md-6" id="container-anexo-parentesco" style="display: none;">
+                    <label class="form-label fw-bold text-secondary mb-2">Anexar Comprovante de Parentesco</label>
+                    <div class="position-relative">
+                        <input type="file" id="arquivoParentesco" name="parentesco_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;">
+                        <input type="hidden" name="caminho_parentesco" value="" required>
+
+                        <div id="upload-box-parentesco" class="p-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
+                            <i class="bi bi-cloud-arrow-up-fill text-primary fs-2 mb-2 d-block"></i>
+                            <span class="fw-semibold text-dark d-block" id="upload-text-parentesco">Selecionar um arquivo</span>
+                            <span class="text-secondary small d-block mt-1">Formatos aceitos: PDF (Máx: 1MB)</span>
+                        </div>
+                    </div>
+                </div>
+            
+            </div> <hr class="my-4 text-muted">
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <a href="javascript:history.back()" class="btn btn-light border px-4">Cancelar</a>
+                <button type="submit" class="btn btn-primary px-5">Enviar Solicitação</button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+{% include 'sistema_de_atestados/solicitacao/_script_editar_solicitacao.html' %}
+>>>>>>> e3592fa2 (fix(Sistema de Atestados): Ajuste ajax e visual dos encaminhamentos)
 
 {% endblock %}

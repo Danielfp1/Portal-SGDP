@@ -146,6 +146,19 @@ def ajax_encaminhamento():
         
     return jsonify(vinculos)
 
+@sistema_de_atestados_blueprint.route('/ajax_encaminhamento', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema='Sistema de Atestados', descricao_nivel_minimo='Desenvolvedor', verifica_pasta_z=False)
+def ajax_encaminhamento():
+    """
+    Rota para receber requisições assíncronas das páginas de criação e edição de encaminhamento.
+    """
+
+    query = request.args.get('query', default=None, type=str)
+    
+    vinculos = buscar_vinculos(query)
+    return jsonify(vinculos)
+
 @sistema_de_atestados_blueprint.route('/criar_encaminhamento', methods=['GET', 'POST'])
 @login_requerido()
 @acesso_requerido(sistema='Sistema de Atestados', descricao_nivel_minimo='Desenvolvedor', verifica_pasta_z=False)
@@ -158,7 +171,11 @@ def criar_encaminhamento_page():
     """
 
     try:
+<<<<<<< HEAD
         if request.method == "GET":
+=======
+        if request.method == 'GET':
+>>>>>>> e3592fa2 (fix(Sistema de Atestados): Ajuste ajax e visual dos encaminhamentos)
 
             data = buscar_unidades()
 

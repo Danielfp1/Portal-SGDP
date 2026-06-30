@@ -179,10 +179,15 @@
             }
         });
 
+<<<<<<< HEAD:app/templates/sistema_de_atestados/encaminhamento/scripts/_script_encaminhamento.html
         document.getElementById('btn-procurar-chefia-nome').addEventListener('click', function (e) {
             e.preventDefault();
 
             document.getElementById('input-buscar-chefia-cpf').value = '';
+=======
+        document.getElementById('btn-procurar-chefia').addEventListener('click', function(e) {
+            e.preventDefault(); 
+>>>>>>> e3592fa2 (fix(Sistema de Atestados): Ajuste ajax e visual dos encaminhamentos):app/templates/sistema_de_atestados/encaminhamento/_script_encaminhamento.html
 
             const query_nome = document.getElementById('input-buscar-chefia-nome').value;
             const lista = document.getElementById('lista-vinculos');
@@ -193,7 +198,11 @@
                 return;
             }
 
+<<<<<<< HEAD:app/templates/sistema_de_atestados/encaminhamento/scripts/_script_encaminhamento.html
             const url = "{{ url_for('sistema_de_atestados.ajax_encaminhamento') }}?query_nome=" + encodeURIComponent(query_nome);
+=======
+            const url = "{{ url_for('sistema_de_atestados.ajax_encaminhamento') }}?query=" + encodeURIComponent(query);
+>>>>>>> e3592fa2 (fix(Sistema de Atestados): Ajuste ajax e visual dos encaminhamentos):app/templates/sistema_de_atestados/encaminhamento/_script_encaminhamento.html
 
             fetch(url)
                 .then(response => {
@@ -311,7 +320,11 @@
             const lista = document.getElementById('lista-vinculos');
             const dropdownVinculos = lista.closest(".dropdown-box");
 
+<<<<<<< HEAD:app/templates/sistema_de_atestados/encaminhamento/scripts/_script_encaminhamento.html
             const url = "{{ url_for('sistema_de_atestados.ajax_encaminhamento') }}?query_nome=" + encodeURIComponent(chefiaNomeInicial);
+=======
+            const url = "{{ url_for('sistema_de_atestados.ajax_encaminhamento') }}?query=" + encodeURIComponent(chefiaNomeInicial);
+>>>>>>> e3592fa2 (fix(Sistema de Atestados): Ajuste ajax e visual dos encaminhamentos):app/templates/sistema_de_atestados/encaminhamento/_script_encaminhamento.html
 
             fetch(url)
                 .then(response => response.json())
