@@ -132,7 +132,7 @@
 
             const promessas = Array.from(vinculosSelecionados).map(checkbox => {
                 const vinculoId = checkbox.value;
-                const url = "{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}?vinculo=" + encodeURIComponent(vinculoId) + "&ajax=1";
+                const url = "{{ url_for('sistema_de_atestados.ajax_solicitacao') }}?vinculo=" + encodeURIComponent(vinculoId);
                 
                 return fetch(url)
                     .then(res => { if (!res.ok) throw new Error(); return res.json(); })
