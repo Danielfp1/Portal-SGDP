@@ -232,3 +232,18 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
     
     except Exception as e:
         logging.error(f'Erro ao cadastrar nova solicitação: {str(e)}\n{traceback.format_exc()}')
+
+def buscar_justificativas(solicitacao_id):
+
+    try:
+
+        response = requests_session.get(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_justificativas',
+            json={'solicitacao_id': solicitacao_id},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar justificativas da solicitação: {str(e)}\n{traceback.format_exc()}')
