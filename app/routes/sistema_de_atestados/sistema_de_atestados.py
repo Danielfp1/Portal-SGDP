@@ -104,6 +104,19 @@ def encaminhamento_page():
         logging.error(f'Erro ao buscar os dados de encaminhamentos: {str(e)}\n{traceback.format_exc()}')
         return redirect(url_for('sistema_de_atestados.home_page', **request.args))    
 
+@sistema_de_atestados_blueprint.route('/ajax_encaminhamento', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema='Sistema de Atestados', descricao_nivel_minimo='Desenvolvedor', verifica_pasta_z=False)
+def ajax_encaminhamento():
+    """
+    Rota para receber requisições assíncronas das páginas de criação e edição de encaminhamento.
+    """
+
+    query = request.args.get('query', default=None, type=str)
+    
+    vinculos = buscar_vinculos(query)
+    return jsonify(vinculos)
+
 @sistema_de_atestados_blueprint.route('/criar_encaminhamento', methods=['GET', 'POST'])
 @login_requerido()
 @acesso_requerido(sistema='Sistema de Atestados', descricao_nivel_minimo='Desenvolvedor', verifica_pasta_z=False)
@@ -117,14 +130,6 @@ def criar_encaminhamento_page():
 
     try:
         if request.method == 'GET':
-            query = request.args.get('query', default=None, type=str)
-            
-            # Detecta se a chamada é assíncrona vinda do JavaScript
-            ajax = request.args.get('ajax', default=False, type=bool)
-
-            if ajax:
-                vinculos = buscar_vinculos(query)
-                return jsonify(vinculos)
 
             data = buscar_unidades()
 
@@ -184,15 +189,6 @@ def editar_encaminhamento_page():
             vinculo_chefia_editado = request.args.get('vinculo_chefia_editado', default=None, type=int)
             vinculo_servidor_nome = request.args.get('vinculo_servidor_nome', default=None, type=str)
             unidade_superior_mdl = request.args.get('unidade_superior_editada', default=None, type=int)
-
-            query = request.args.get('query', default=None, type=str)
-
-            # Detecta se a chamada é assíncrona vinda do JavaScript
-            ajax = request.args.get('ajax', default=False, type=bool)
-
-            if ajax:
-                vinculos = buscar_vinculos(query)
-                return jsonify(vinculos)
             
             data = buscar_unidades()
 
