@@ -77,7 +77,7 @@ def configure_flask(app) -> None:
     app.upload_folder = r'app\uploads'
 
     # Versão da aplicação
-    app.config['Portal SGDP'] = '1.0.0'                                     
+    app.config['Portal SGDP'] = '1.0.1'                                     
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
     app.config['Sistema de Férias'] = '0.1.0'
     app.config['Sistema de Agendamentos'] = '1.0.0'
@@ -90,7 +90,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.7'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.6.3' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.6.4' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
