@@ -46,8 +46,6 @@
                     
                     return`
                         <tr>
-<<<<<<< HEAD
-=======
                             <td hidden>
                                 <input
                                     id="id_acelerador_${index}"
@@ -56,7 +54,6 @@
                                 >
                             </td>
                             
->>>>>>> desenvolvimento
                             <td>
                                 <input
                                 type="text"
@@ -156,8 +153,6 @@
                     return`
                         <tr>
                             <td>
-<<<<<<< HEAD
-=======
                                 <td hidden>
                                     <input
                                         id="id_acelerador_${index}"
@@ -166,7 +161,6 @@
                                     >
                                 </td>
 
->>>>>>> desenvolvimento
                                 <select
                                     class="form-select form-select-sm"
                                     name="tipo_fc_grat[]"
@@ -264,8 +258,6 @@
                     
                     return`
                         <tr>
-<<<<<<< HEAD
-=======
                             <td hidden>
                                 <input
                                     id="id_acelerador_${index}"
@@ -274,7 +266,6 @@
                                 >
                             </td>
 
->>>>>>> desenvolvimento
                             <td>
                                 <input
                                 type="text"
@@ -377,8 +368,6 @@
                     return`
                         <tr>
                             <td>
-<<<<<<< HEAD
-=======
                             <td hidden>
                                 <input
                                     id="id_acelerador_${index}"
@@ -387,7 +376,6 @@
                                 >
                             </td>
 
->>>>>>> desenvolvimento
                                 <select
                                     class="form-select form-select-sm"
                                     name="tipo_conselho_comite[]"
@@ -441,10 +429,6 @@
                                 name="data_fim_conselho_comite[]"
                                 id="data_fim_atuacao_mensal_conselho_comite_${index}"
                                 value="${atuacao.dt_fim || ""}"
-<<<<<<< HEAD
-                                required
-=======
->>>>>>> desenvolvimento
                                 >
                             </td>
 
@@ -483,12 +467,6 @@
                 tbodyPrioritarias.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
             } else {
 
-<<<<<<< HEAD
-                tbodyPrioritarias.innerHTML = data["dados"]["aceleradores"]["conselhos_comites"].map((atuacao, index) => {
-                    
-                    return`
-                        <tr>
-=======
                 tbodyPrioritarias.innerHTML = data["dados"]["aceleradores"]["prioritarias"].map((atuacao, index) => {
                     
                     return`
@@ -501,18 +479,13 @@
                                 >
                             </td>
 
->>>>>>> desenvolvimento
                             <td>
                                 <input
                                 type="text"
                                 class="form-control form-control-sm w-auto"
                                 name="descricao_prioritaria[]"
                                 id="descricao_atuacao_mensal_prioritaria_${index}"
-<<<<<<< HEAD
-                                value="${atuacao.objeto || ""}"
-=======
                                 value="${atuacao.descricao || ""}"
->>>>>>> desenvolvimento
                                 required
                                 >
                             </td>
@@ -546,10 +519,6 @@
                                 name="data_fim_prioritaria[]"
                                 id="data_fim_atuacao_mensal_prioritaria_${index}"
                                 value="${atuacao.dt_fim || ""}"
-<<<<<<< HEAD
-                                required
-=======
->>>>>>> desenvolvimento
                                 >
                             </td>
 

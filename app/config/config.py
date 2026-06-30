@@ -78,7 +78,7 @@ def configure_flask(app) -> None:
     app.upload_folder = r'app\uploads'
 
     # Versão da aplicação
-    app.config['Portal SGDP'] = '1.0.0'                                     
+    app.config['Portal SGDP'] = '1.0.1'                                     
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
     app.config['Sistema de Férias'] = '0.1.0'
     app.config['Sistema de Agendamentos'] = '1.0.0'
