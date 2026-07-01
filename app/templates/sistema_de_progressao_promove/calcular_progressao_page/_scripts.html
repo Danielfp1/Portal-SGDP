@@ -3,7 +3,16 @@
     //////// GLOBALS / ON-LOAD ////////
     ///////////////////////////////////////////////////////////////////////////////////////////////////////
     const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
-    const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+    const html_permitido_tooltip = bootstrap.Tooltip.Default.allowList;
+        html_permitido_tooltip.table = [];
+        html_permitido_tooltip.thead = [];
+        html_permitido_tooltip.tbody = [];
+        html_permitido_tooltip.tr = [];
+        html_permitido_tooltip.th = [];
+        html_permitido_tooltip.td = [];
+    const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl, {
+        allowList: html_permitido_tooltip
+    }));
 
     let pontuacao;
     let dados_form;
@@ -68,7 +77,7 @@
             dt_enquadramento: document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_enquadramento_servidor").value.trim(),
             dt_inicio_pontos: document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor").value.trim(),
             pontos_excedentes: document.getElementById("requisitos_obrigatorios_section-dados_servidor-pontos_excedentes_servidor").value.trim(),
-            aposentadoria_especial: document.querySelector('input[name="aposentadoria_especial_check"]:checked').value.trim(),
+            aposentadoria_especial: document.getElementById('servidor_section-aposentadoria_especial').value.trim(),
 
             // Afastamentos Não Considerados como Efetivo Exercício
             afastamentos: Array.from(
@@ -338,20 +347,44 @@
 
     // Limpar dados dos formulários
     function limpar_dados_form() {
+        const element_nome_servidor = document.getElementById("servidor_section-nome_servidor");
+        const element_vinculo_servidor = document.getElementById("servidor_section-vinculo_servidor");
+        const element_pontuacao_semestral = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_semestral_desempenho");
+        const element_pontuacao_mensal = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_mensal_desempenho");
+        const element_pontuacao_final = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_final_desempenho");
+        const element_pontos_excedentes = document.getElementById("requisitos_obrigatorios_section-dados_servidor-pontos_excedentes_servidor");
+        const element_nivel_atual = document.getElementById("requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor");
+        const element_pontuacao_carreira_assuncoes = document.getElementById("pontuacao-carreira-assuncoes");
+        const element_pontuacao_carreira_titulacoes = document.getElementById("pontuacao-carreira-titulacoes");
+
+        const elements_reset_color = [element_nome_servidor, element_vinculo_servidor, element_pontuacao_semestral, element_pontuacao_mensal, element_pontuacao_final, element_pontos_excedentes, element_nivel_atual, element_pontuacao_carreira_assuncoes, element_pontuacao_carreira_titulacoes]
+        elements_reset_color.forEach((element) => {
+            element.style.color = "initial";
+            element.style.backgroundColor = "initial";
+        })
+
         document.getElementById("form-calcular-pontuacao").reset();
         document.querySelectorAll(".adicionado-dinamicamente").forEach(linha => {
             linha.remove();
         })
+        document.getElementById("pontuacao-carreira-assuncoes").value = "";
+        document.getElementById("pontuacao-carreira-titulacoes").value = "";
         const element_formacoes_encontradas_servidor = document.getElementById("div-titulacoes-encontradas");
         if (element_formacoes_encontradas_servidor.hidden === false) {
             element_formacoes_encontradas_servidor.hidden = true;
         }
-        const element_vinculo_servidor = document.getElementById("servidor_section-vinculo_servidor");
         const select_vinculo = document.getElementById('servidor_section-vinculo_servidor');
         const option_vinculo = new Option("Nenhum vínculo encontrado", "Nenhum vínculo encontrado");
         select_vinculo.add(option_vinculo);
         select_vinculo.remove(0);
         select_vinculo.value = "Nenhum vínculo encontrado";
+
+        const elements_selectors = document.querySelectorAll('select');
+        elements_selectors.forEach((select) => {
+            if (select.id !== "servidor_section-vinculo_servidor" && select.id !== "requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor") {
+                select.value = NaN;
+            }
+        })
     }
 
     // Valida se sem_data_fim está marcada OU se possui data_fim
@@ -908,21 +941,14 @@
     // EventListener Calcular Pontuação
     const btn_calcular_pontuacao = document.getElementById("btn-calcular-pontuacao");
     btn_calcular_pontuacao.addEventListener("click", () => {
-        document.getElementById("modal-confirmar-calculo-aposentadoria").hidden = false;
-    })
-
-    // EventListener Calcular Pontuação Modal
-    const btn_calcular_pontuacao_modal = document.getElementById("btn-confirmar-calculo");
-    btn_calcular_pontuacao_modal.addEventListener("click", () => {
         try {
-            document.getElementById("modal-confirmar-calculo-aposentadoria").hidden = true;
             const element_data_enquadramento = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_enquadramento_servidor");
             const element_data_inicio_pontos = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor");
             const element_vinculo = document.getElementById("servidor_section-vinculo_servidor");
 
-            const aposentadoria_especial_check = document.querySelector('input[name="aposentadoria_especial_check"]:checked');
+            const aposentadoria_especial_check = document.getElementById("servidor_section-aposentadoria_especial");
             if (!aposentadoria_especial_check) {
-                show_custom_alert("Certifique-se de marcar se o servidor possui direito a aposentadoria especial ou não.");
+                show_custom_alert("Certifique-se de selecionar se o servidor possui direito a aposentadoria especial ou não.");
                 return;
             }
 
@@ -933,18 +959,23 @@
 
             bloquear_pagina_calculos();
             dados_form = buscar_dados_form();
-            dados_form.aposentadoria_especial = aposentadoria_especial_check.value.trim();
 
             chamar_rota("/sistema_de_progressao_promove/calcular_progressao", "POST", {dados_form})
                 .then(response => {
                     const btn_gerar_requisicao = document.getElementById("btn-gerar-requisicao");
 
                     if (response.status === "success") {
-                        pontuacao_data = response.data
-                        pontuacao = pontuacao_data[0];
-                        req_minimos = pontuacao_data[1];
+                        const pontuacao_data = response.data
+                        var pontuacao = pontuacao_data[0];
+                        var req_minimos = pontuacao_data[1];
+                        var pontuacao_carreira_limite_titulacoes = pontuacao_data[2];
+                        var pontuacao_carreira_limite_assuncoes = pontuacao_data[3];
+                        var limite_titulacoes = pontuacao_data[4];
+                        var limite_assuncoes = pontuacao_data[5];
 
                         document.getElementById("pontuacao-total").value = pontuacao;
+                        document.getElementById("pontuacao-carreira-titulacoes").value = `${String(pontuacao_carreira_limite_titulacoes).replace(".", ",")} / ${limite_titulacoes}`
+                        document.getElementById("pontuacao-carreira-assuncoes").value = `${String(pontuacao_carreira_limite_assuncoes).replace(".", ",")} / ${limite_assuncoes}`
 
                         if (req_minimos.length) {
                             var req_minimos_str = "<p style=\"font-size: medium; text-align: center\"><b>Requisitos não atingidos:</b></p>";
@@ -971,7 +1002,7 @@
         finally {
             destravarPagina();
         }
-    });
+    })
 
     // EventListener Resetar Calculo
     const btn_resetar_pontuacao = document.getElementById("btn-resetar-pontuacao");
@@ -1030,6 +1061,8 @@
                         const element_dt_inicio_pontos = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor");
                         const element_dt_enquadramento = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_enquadramento_servidor");
                         const element_nivel_atual = document.getElementById("requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor");
+                        const element_pontuacao_carreira_assuncoes = document.getElementById("pontuacao-carreira-assuncoes");
+                        const element_pontuacao_carreira_titulacoes = document.getElementById("pontuacao-carreira-titulacoes");
                         // Desempenho
                         const element_desempenho_mensal = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_mensal_desempenho");
                         const element_desempenho_semestral = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_semestral_desempenho");
@@ -1050,6 +1083,8 @@
 
                         // ##########################################################################################################################
                         element_nome_servidor.value = servidor_data.servidor_nome;
+                        element_nome_servidor.style.background = '#cce5ff'
+                        element_nome_servidor.style.color = 'blue'
                         element_dt_inicio_pontos.value = servidor_data.dt_inicio_pontos;
                         element_dt_enquadramento.value = servidor_data.dt_enquadramento;
                         element_cpf.value = servidor_cpf;
@@ -1059,16 +1094,34 @@
                         else {
                             element_nivel_atual.value = "A";
                         }
+                        element_nivel_atual.style.backgroundColor = '#cce5ff'
+                        element_nivel_atual.style.color = 'blue'
+
+                        // Pontuação carreira
+                        element_pontuacao_carreira_assuncoes.value = servidor_data.pontuacao_carreira_assuncoes;
+                        element_pontuacao_carreira_assuncoes.style.backgroundColor = '#cce5ff'
+                        element_pontuacao_carreira_assuncoes.style.color = 'blue'
+                        element_pontuacao_carreira_titulacoes.value = servidor_data.pontuacao_carreira_titulacoes;
+                        element_pontuacao_carreira_titulacoes.style.backgroundColor = '#cce5ff'
+                        element_pontuacao_carreira_titulacoes.style.color = 'blue'
 
                         // Vínculo
                         select_vinculo.add(option_vinculo);
                         select_vinculo.remove(0);
                         select_vinculo.value = `${servidor_data.vinculo_vinculo}`;
+                        select_vinculo.style.backgroundColor = '#cce5ff'
+                        select_vinculo.style.color = 'blue'
 
                         // Desempenho
-                        element_desempenho_semestral.value = 0.05;
-                        element_desempenho_mensal.value = 1.5;
-                        element_desempenho_ciclo.value = 9;
+                        element_desempenho_semestral.value = servidor_data.desempenho_diario;
+                        element_desempenho_mensal.value = servidor_data.desempenho_mensal;
+                        element_desempenho_ciclo.value = servidor_data.desempenho_ciclo_evolucao;
+                        element_desempenho_semestral.style.background = '#cce5ff'
+                        element_desempenho_mensal.style.background = '#cce5ff'
+                        element_desempenho_ciclo.style.background = '#cce5ff'
+                        element_desempenho_semestral.style.color = 'blue'
+                        element_desempenho_mensal.style.color = 'blue'
+                        element_desempenho_ciclo.style.color = 'blue'
 
                         // Afastamento
                         servidor_data.afastamentos.forEach(afastamento => {
@@ -1209,6 +1262,8 @@
                         else {
                             element_pontos_excedentes.value = 0.0;
                         }
+                        element_pontos_excedentes.style.background = '#cce5ff'
+                        element_pontos_excedentes.style.color = 'blue'
 
                         // Titulações
                         const element_titulacoes_encontradas = document.getElementById("div-titulacoes-encontradas");
@@ -1374,6 +1429,18 @@
                             btn_incluir_cargo_comissao.click();
                         })
 
+                        const allButtons = Array.from(document.querySelectorAll('button'));
+                        const targetButtons = allButtons.filter(button => button.textContent.trim() === 'Remover');
+                        targetButtons.forEach(button => {
+                            button.click();
+                        });
+
+                        const elements_selectors = document.querySelectorAll('select');
+                        elements_selectors.forEach((select) => {
+                            if (select.id !== "servidor_section-vinculo_servidor" && select.id !== "requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor") {
+                                select.value = NaN;
+                            }
+                        })
 
                         // ##########################################################################################################################
                     }
@@ -1384,6 +1451,7 @@
                 });
         }
         catch (error) {
+            limpar_dados_form()
             console.error("An error occurred:", error.message);
             show_custom_alert(`Erro: ${error.message}`)
         }
@@ -1433,7 +1501,7 @@
             show_custom_alert(`Erro: ${error.message}`)
         }
         finally {
-            detravarPagina();
+            destravarPagina();
         }
     })
 

@@ -609,6 +609,7 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
                 "dias_de_gozo": None,
                 "status": None
             })
+            aquisitivos.append(aquisitivo)
             continue
 
         # Abre a tabela de gozo de ferias

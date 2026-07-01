@@ -108,6 +108,14 @@ def iniciar_firefox(download_path: str = None, headless: bool = False, implicit_
         options.set_preference("browser.download.manager.showWhenStarting", False)
         options.set_preference("browser.helperApps.neverAsk.saveToDisk", "application/pdf")
 
+        options.set_preference(
+        "browser.helperApps.neverAsk.saveToDisk",
+        "application/pdf"
+        )
+
+        # Não abrir o PDF no navegador
+        options.set_preference("pdfjs.disabled", True)
+        
     # Inicia o WebDriver
     driver = webdriver.Firefox(options=options)
 
@@ -319,7 +327,7 @@ def click_on_invisible_element(driver: webdriver, locator: tuple, retries: int =
     
 
 
-def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True, check_value: bool = True) -> bool:
+def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True, check_value: bool = True, clear_field: bool = True) -> bool:
     """
     Insere texto em um campo de texto.
 
@@ -331,6 +339,7 @@ def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, de
         delay (int): Tempo de espera entre as tentativas.
         verbose (bool): Indica se mensagens de log devem ser exibidas.
         check_value (bool): Indica se o valor do campo deve ser verificado após a inserção do texto.
+        clear_field (bool): Indica se o campo deve ser limpo antes da tentativa de inserir o texto.
 
     Returns:
         bool: Indica se o texto foi inserido com sucesso.
@@ -348,7 +357,8 @@ def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, de
             element = driver.find_element(*locator)
 
             # Limpa o campo antes de inserir o texto
-            element.clear()
+            if clear_field:
+                element.clear()
 
             # Insere o texto no campo
             element.send_keys(keys)

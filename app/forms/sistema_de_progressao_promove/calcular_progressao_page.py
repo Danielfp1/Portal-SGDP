@@ -18,7 +18,7 @@ class Servidor_section(FlaskForm):
             validators.DataRequired()
         ],
         render_kw={
-            "placeholder": "Digite o CPF do servidor para a pesquisa",
+            "placeholder": "Digite o CPF do servidor",
             "maxlength": 14
         }
     )
@@ -30,6 +30,16 @@ class Servidor_section(FlaskForm):
         ],
         render_kw={
             "placeholder": "Vínculo"
+        }
+    )
+    aposentadoria_especial = SelectField(
+        label="Aposentadoria especial?",
+        choices=["Não possui direito", "Possui direito"],
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "placeholder": "Selecione se o servidor possui direito a aposentadoria especial."
         }
     )
 
@@ -170,9 +180,9 @@ class Titulacoes_academicas(FlaskForm):
 class Cargo_comissao(FlaskForm):
     simbolo_cargo_comissao = SelectField(
         label="Símbolo",
-        choices=CARGO_EM_COMISSAO,
+        choices=sorted(CARGO_EM_COMISSAO),
         render_kw={
-            "aria-label": "Selecione o símbolo do cargo em comissão executado pelo servidor."
+            "aria-label": "Selecione o símbolo do cargo em comissão executado pelo servidor"
         },
         validators=[
             validators.Optional()

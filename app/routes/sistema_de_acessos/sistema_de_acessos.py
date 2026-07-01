@@ -18,7 +18,8 @@ from app.services.sistema_de_acessos.sistema_de_acessos import (
     conceder_acesso_to_usuario, 
     remove_acesso_from_usuario, 
     get_usuarios_by_cpf_or_nome,
-    conceder_acesso_detalhado_to_usuario 
+    conceder_acesso_detalhado_to_usuario,
+    sistema_de_acessos_detalhado_service
 )
 from app.config.requests import requests_session
 
@@ -182,3 +183,37 @@ def home_page_criar_acesso_detalhado():
     flash(result["message"], result["status"])
 
     return redirect(url_for("sistema_de_acessos.home_page"))
+
+
+@sistema_de_acessos_blueprint.route("/sistema_de_acessos_detalhado", methods=["POST", "GET", "PUT"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Acessos", descricao_nivel_minimo="Usuário")
+def sistema_de_acessos_detalhado():
+    """
+    Rota para conceder acesso detalhado (cartão) a um usuário. Concede, também, acesso ao sistema caso não possua
+    """
+    # Busca os dados da requisição
+    request_data = request.get_json()
+    request_type = request.method
+    request_data = request_data.get("dados_requisicao")
+    cpf_servidor = request_data.get("cpf_servidor")
+    sistema_id = request_data.get("sistema_id") 
+    sistema_nome = request_data.get("sistema_nome")
+    cartao_nome = request_data.get("cartao_nome")
+    permissao = request_data.get("permissao") 
+
+    # Verifica se os dados foram informados
+    if not cpf_servidor or not sistema_id or not cartao_nome or not sistema_nome:
+        flash("Preencha todos os campos.", "error")
+        return {"redirect_url": url_for("sistema_de_acessos.home_page")}, 400
+    
+    # Formata o CPF
+    cpf_servidor = formatar_cpf(cpf_servidor)
+
+    # Concede o acesso detalhado
+    response = sistema_de_acessos_detalhado_service(cpf_servidor=cpf_servidor, sistema_id=sistema_id, sistema_nome=sistema_nome, cartao_nome=cartao_nome, permissao=permissao, request_type=request_type)
+
+    # Exibe resultado
+    flash(response["message"], response["status"])
+
+    return {"redirect_url": url_for("sistema_de_acessos.home_page")}, 200

@@ -3,12 +3,15 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import os
+import logging
 from datetime import datetime
 
 # Imports de terceiros
 from sqlalchemy import func, or_, text
 
 # Imports locais
+from ...config.requests import requests_session
 from app.config.db import db
 from app.models.base.Modulacao import Modulacao
 from app.models.base.Servidor import Servidor
@@ -234,3 +237,26 @@ def conceder_acesso_detalhado_to_usuario(cpf: str, sistema_id: str, cartao_nome:
     db.session.commit()
 
     return {"status": "success", "message": f"Acesso ao cartão '{cartao_nome}' concedido com sucesso."}
+
+
+def sistema_de_acessos_detalhado_service(cpf_servidor: str, sistema_id: str, sistema_nome: str, cartao_nome: str, permissao: str, request_type: str):
+    try:
+        if request_type == "POST":
+            response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_acessos_detalhado",
+                                            json={"cpf_servidor": cpf_servidor, "sistema_id": sistema_id, "sistema_nome": sistema_nome, "cartao_nome": cartao_nome, "permissao": permissao},
+                                            timeout=300)
+        elif request_type == "PUT":
+            response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_acessos_detalhado",
+                                            json={"cpf_servidor": cpf_servidor, "sistema_id": sistema_id, "sistema_nome": sistema_nome, "cartao_nome": cartao_nome, "permissao": permissao},
+                                            timeout=300)
+
+        response = response.json()
+
+        if response["status"] == "error":
+            raise Exception("Erro na requisição de liberar acesso detalhado para o servidor.")
+
+    except Exception as e:
+        logging.error(f"Erro Service: sistema_de_acessos_detalhado_service. Erro na requisição de liberar acesso detalhado para o servidor. Erro: {e}")
+        return {"status": "error", "message": "Erro na requisição de liberar acesso detalhado para o servidor.", "data": "error"}
+    else:
+        return response

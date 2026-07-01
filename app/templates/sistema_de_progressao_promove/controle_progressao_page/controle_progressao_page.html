@@ -34,9 +34,9 @@
                             <th><p class="m-1" style="text-align: center;">Vínculo</p></th>
                             <th><p class="m-1" style="text-align: center;">CPF</p></th>
                             <th><p class="m-1" style="text-align: center;">Nome</p></th>
-                            <th><p class="m-1" style="text-align: center;">Ações</p></th>
+                            <th><p class="m-1" style="text-align: center;">Aceleradores</p></th>
                             <th><p class="m-1" style="text-align: center;">Status</p></th>
-                            <th><p class="m-1" style="text-align: center;">Gerar</p></th>
+                            <th><p class="m-1" style="text-align: center;">Ações</p></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -72,6 +72,9 @@
                                         {% if "Mensais - Contratos" in progressao["aceleradores"] %}
                                             <button
                                                 class="btn btn-sm btn-outline-info"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalEditarAtuacoesMensaisContratosConvenios"
+                                                onclick="abrirModalAtuacoesMensaisContratosConvenios({{ progressao['id_solicitacao'] }})"
                                                 title="Atuações Mensais - Contratos ou Convênios">
                                                 <i class="bi bi-file-earmark-text-fill"></i>
                                             </button>
@@ -175,6 +178,7 @@
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_aperfeicoamentos/_modal_aperfeicoamentos.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_titulos/_modal_titulos.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_mensais_geral/_modal_atuacoes_mensais_geral.html' %}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_mensais_contratos_convenios/_modal_atuacoes_mensais_contratos_convenios.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_pdf_preview/_modal_pdf_preview.html' %}
 
 {% endblock %}

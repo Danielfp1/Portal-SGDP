@@ -320,6 +320,60 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
     except Exception as e:    
         logging.error(f"Não foi possível alterar as atuações mensais - Erro: {str(e)}")
         return {"message": f"Não foi possível alterar as atuações mensais - Problema no service (PORTAL) - {str(e)}", "status": "error"}
+    
+def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome: str, agentes_contratacao: list, gestor_fiscal: list):
+    """
+    
+    """
+    # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
+    caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_CONTRATOS_CONVENIOS"
+    lista_agentes_contratacao = []
+    processos_agentes_contratacao = []
+    lista_gestor_fiscal = []
+
+    for atuacao in agentes_contratacao:
+        
+        for index, processo in enumerate(atuacao['processos']):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if processo['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"AGENTE_CONTRATACAO_{processo['processo']}-{index}", processo['anexo'])
+
+            processos_agentes_contratacao.append({
+                "processo": processo['processo'],
+                "objeto": ['objeto'],
+                "portaria": ['portaria'],
+                "periodo": ['periodo'],
+                "anexo": arquivo
+            })
+
+        lista_agentes_contratacao.append({
+            "designado": atuacao['designado'],
+            "processos": processos_agentes_contratacao
+        })
+    
+    for atuacao in gestor_fiscal:
+        
+        for index, processo in enumerate(atuacao['processos']):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if processo['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"AGENTE_CONTRATACAO_{processo['processo']}-{index}", processo['anexo'])
+
+            processos_agentes_contratacao.append({
+                "processo": processo['processo'],
+                "objeto": ['objeto'],
+                "portaria": ['portaria'],
+                "periodo": ['periodo'],
+                "anexo": arquivo
+            })
+
+        lista_agentes_contratacao.append({
+            "designado": atuacao['designado'],
+            "processos": processos_agentes_contratacao
+        })
 
 
 def buscar_dados_aceleradores_service(id_progressao: int, acelerador: str):

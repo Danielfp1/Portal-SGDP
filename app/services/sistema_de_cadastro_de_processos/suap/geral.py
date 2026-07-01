@@ -31,9 +31,9 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
         "edital": "pending",
         "portaria_diario": "pending",
         "upload_ficha": "pending",
-        "apostila": "pending",
-        "despacho": "pending"
+        "apostila": "pending"
     }
+        # "despacho": "pending"
     
     # Reabrir o processo rapidão
     payload = {
@@ -140,17 +140,17 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
             save_failed_process(process_number)
             raise Exception("Falha na geração da Apostila.")
 
-        # 8. Criar DESPACHO FINAL
-        if automate_Despacho(
-            cpf, process_number, bloco_assinatura, nome_sgdp, 
-            cargo_sgdp, nome_gevan, cargo_gevan, bloco_interno, 
-            idUnidade, person_name, bloco_despacho
-        ):
-            steps["despacho"] = "success"
-        else:
-            steps["despacho"] = "failed"
-            save_failed_process(process_number)
-            raise Exception("Falha no Despacho final.")
+        # # 8. Criar DESPACHO FINAL
+        # if automate_Despacho(
+        #     cpf, process_number, bloco_assinatura, nome_sgdp, 
+        #     cargo_sgdp, nome_gevan, cargo_gevan, bloco_interno, 
+        #     idUnidade, person_name, bloco_despacho
+        # ):
+        #     steps["despacho"] = "success"
+        # else:
+        #     steps["despacho"] = "failed"
+        #     save_failed_process(process_number)
+        #     raise Exception("Falha no Despacho final.")
 
         # Enviar p/ bloco interno
         payload_bloco_interno = {

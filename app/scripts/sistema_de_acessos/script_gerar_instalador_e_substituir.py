@@ -27,6 +27,7 @@ from dotenv import load_dotenv
 from app.config.config import create_context
 from app.utils.encode_utils import decode
 import random
+from app.utils.github_utils import upload_exe
 
 # =================================================================================================================================================================
 # Script
@@ -71,7 +72,8 @@ if __name__ == "__main__":
         or not os.getenv('EMAIL_PSS')\
         or not os.getenv('EMAIL_PSS_KEY')\
         or not os.getenv('ACESSO_WORDPRESS_EDUCACAO')\
-        or not os.getenv('SENHA_WORDPRESS_EDUCACAO'):
+        or not os.getenv('SENHA_WORDPRESS_EDUCACAO')\
+        or not os.getenv('GITHUB_TOKEN'):
             logging.error("Verifique suas variáveis de ambiente.")
             sys.exit(1)
 
@@ -104,17 +106,13 @@ if __name__ == "__main__":
 
         logging.info("Substituindo os instaladores antigos...")
         random_number = random.randint(1000, 9999)
+
+        versao = f"{datetime.now().strftime('%d %m %Y')} {random_number}"
+        caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\Portal-SGDP-Setup {versao}.exe"
+
         while True:
             try:
-                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", rf"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\Portal-SGDP-Setup {datetime.now().strftime('%d %m %Y')} {random_number}.exe")
-                break
-            except PermissionError:
-                logging.info("Aguardando permissão para substituir o instalador...")
-                time.sleep(5)
-                
-        while True:
-            try:
-                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", rf"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\INSTALADOR\Portal-SGDP-Setup {datetime.now().strftime('%d %m %Y')} {random_number}.exe")
+                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", caminho)
                 break
             except PermissionError:
                 logging.info("Aguardando permissão para substituir o instalador...")
@@ -122,12 +120,28 @@ if __name__ == "__main__":
 
         while True:
             try:
-                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", rf"Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL\Portal-SGDP-Setup {datetime.now().strftime('%d %m %Y')} {random_number}.exe")
+                shutil.copy2(
+                    r"Output\Portal-SGDP-Setup.exe",
+                    rf"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\INSTALADOR\Portal-SGDP-Setup {versao}.exe",
+                )
                 break
             except PermissionError:
                 logging.info("Aguardando permissão para substituir o instalador...")
                 time.sleep(5)
 
+        while True:
+            try:
+                shutil.copy2(
+                    r"Output\Portal-SGDP-Setup.exe",
+                    rf"Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL\Portal-SGDP-Setup {versao}.exe",
+                )
+                break
+            except PermissionError:
+                logging.info("Aguardando permissão para substituir o instalador...")
+                time.sleep(5)
+
+        upload_exe(caminho, versao)
+        
         logging.info("Verificando última versão registrada na base de dados...")
         for sistema in app.config:
             if sistema == 'Portal SGDP' or sistema.startswith('Sistema de') or sistema.startswith('Sistema do'):

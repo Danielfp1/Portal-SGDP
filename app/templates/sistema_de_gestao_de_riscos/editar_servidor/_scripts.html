@@ -1,0 +1,48 @@
+<script>
+    document.getElementById("barra_procurar_btn").addEventListener("click", function (e) {
+        document.getElementById("servidor_editado").value = "True"
+    });
+
+    document.getElementById("lista_servidores_editar").addEventListener("click", function (e) {
+        const row = e.target.closest(".servidor_editar"); 
+        if (row) {
+            const data_linha = {
+                codigo_rh: row.cells[0]?.textContent.trim(),
+                cpf: row.cells[1]?.textContent.trim(),
+                id_empresa: row.cells[6]?.textContent.trim(),
+                escola: row.cells[5]?.textContent.trim(),
+                cargo: row.cells[2]?.textContent.trim(),
+                funcoes: row.cells[3]?.textContent.trim(),
+                setor: row.cells[4]?.textContent.trim()
+            };
+
+            const detalhes_servidor = document.getElementById("detalhes_servidor");
+            if (detalhes_servidor.hidden === true) {
+                detalhes_servidor.hidden = false;
+            }
+
+            console.log(data_linha)
+
+            document.getElementById("servidor_editado").value = "False"
+            document.getElementById("barra_procurar").value = data_linha["codigo_rh"]
+            document.getElementById("vinculo_details").textContent = data_linha["codigo_rh"]
+            document.getElementById("cpf_details").textContent = data_linha["cpf"]
+            document.getElementById("id_empresa_details").textContent = data_linha["id_empresa"]
+            document.getElementById("colegio_escola_details").textContent = data_linha["escola"]
+            document.getElementById("cargo_details").textContent = data_linha["cargo"]
+            document.getElementById("funcoes_details").textContent = data_linha["funcoes"]
+
+            // Especificamente setores precisam ser deletados
+            const sels = document.getElementById("setor_details");
+            sels.length = 0
+            const novo_setor = new Option(
+                data_linha["setor"],
+                data_linha["setor"],
+                true,
+                true
+            );
+            sels.appendChild(novo_setor);
+            sels.hidden = false;
+        }
+    });
+</script>

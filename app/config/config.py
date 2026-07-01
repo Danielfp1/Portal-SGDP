@@ -57,6 +57,7 @@ from app.routes.sistema_de_progressao_promove.sistema_de_progressao_promove impo
 from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
 from app.routes.sistema_de_documentos_sei.sistema_de_documentos_sei import sistema_de_documentos_sei_blueprint
 
+from app.routes.sistema_de_financas.sistema_de_financas import sistema_de_financas_blueprint
 # =================================================================================================================================================================
 # Funções auxiliares
 # =================================================================================================================================================================
@@ -73,6 +74,7 @@ def configure_flask(app) -> None:
     app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')                  # Chave secreta para sessões
     app.template_folder = r'app\templates'                              # Define o diretório de templates
     app.static_folder = r'app\templates'                                # Define o diretório de arquivos estáticos
+    app.upload_folder = r'app\uploads'
 
     # Versão da aplicação
     app.config['Portal SGDP'] = '1.0.0'                                     
@@ -88,7 +90,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.7'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.6.3' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.6.4' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
@@ -105,8 +107,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Progressão Promove'] = '0.0.1'
     app.config['Sistema de Atestados'] = '0.0.1'
     app.config['Sistema de Documentos SEI'] = '0.0.6'
-
-
+    app.config['Sistema de Finanças'] = '1.0.1'
 
 def configure_blueprints(app) -> None:
     """
@@ -144,6 +145,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_progressao_promove_blueprint, url_prefix='/sistema_de_progressao_promove')
     app.register_blueprint(sistema_de_atestados_blueprint, url_prefix='/sistema_de_atestados')
     app.register_blueprint(sistema_de_documentos_sei_blueprint, url_prefix='/sistema_de_documentos_sei')
+    app.register_blueprint(sistema_de_financas_blueprint, url_prefix='/sistema_de_financas')
 
 def configure_dotenv() -> dict:
     """

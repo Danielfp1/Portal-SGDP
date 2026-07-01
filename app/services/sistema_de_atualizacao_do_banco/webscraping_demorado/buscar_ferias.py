@@ -29,7 +29,7 @@ from app.utils.multiprocessing_utils import split_ordered_data
 # Variáveis globais
 # ==================================================================================================================================================================
 
-num_processos = 1
+num_processos = 5
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -59,9 +59,10 @@ def buscar_registros_db():
     LEFT JOIN SGDP_FERIAS ON SGDP_FERIAS.VINCULO_ID = SGDP_VINCULOS.ID 
     WHERE SGDP_VINCULOS.VINCULO IS NOT NULL
     AND SGDP_FERIAS.ID IS NULL
-    AND (SGDP_VINCULOS.DATA_FIM > GETDATE() OR SGDP_VINCULOS.DATA_FIM IS NULL)
-    AND (SGDP_FERIAS.ATUALIZADO_EM IS NULL OR SGDP_FERIAS.ATUALIZADO_EM < DATEADD(hour, -48, GETDATE()))
-    """))
+    AND (SGDP_VINCULOS.DATA_FIM > :data_atual OR SGDP_VINCULOS.DATA_FIM IS NULL)
+    AND (SGDP_FERIAS.ATUALIZADO_EM IS NULL OR SGDP_FERIAS.ATUALIZADO_EM < :dia_anterior)
+    """),{"data_atual": datetime.now().date(), "dia_anterior": datetime.now().date() - pd.Timedelta(days=2)}
+    )
     
     rows = resultado.fetchall()
 
@@ -143,6 +144,8 @@ def atualizar_db(result):
                     # Atualiza o registro existente
                     existe_gozo.inicio_aquisitivo = formatar_data(periodo.get("data_de_inicio"))
                     existe_gozo.fim_aquisitivo = formatar_data(periodo.get("data_de_termino"))
+                    existe_gozo.inicio_gozo = formatar_data(gozo.get("data_de_inicio_gozo"))
+                    existe_gozo.fim_gozo = formatar_data(gozo.get("data_de_termino_gozo"))  
                     existe_gozo.parcela = periodo.get("numero_de_parcelas")
                     existe_gozo.atualizado_em = datetime.now()
                     
