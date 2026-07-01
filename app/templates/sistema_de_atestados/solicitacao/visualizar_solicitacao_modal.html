@@ -1,8 +1,15 @@
+<<<<<<< HEAD
 <div class="modal fade" id="modalVisualizarSolicitacao" tabindex="-1" aria-labelledby="modalVisualizarSolicitacaoLabel"
     aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
 
+=======
+<div class="modal fade" id="modalVisualizarSolicitacao" tabindex="-1" aria-labelledby="modalVisualizarSolicitacaoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            
+>>>>>>> d081f5e0 (feat(Sistema de Atestados): modal de detalhes da solicitação)
             <div class="modal-header bg-light">
                 <h5 class="modal-title fw-bold text-primary-emphasis" id="modalVisualizarSolicitacaoLabel">
                     <i class="bi bi-file-earmark-text me-2"></i>DETALHES DA SOLICITAÇÃO DE ATESTADO
@@ -14,6 +21,7 @@
 
                 <div class="row g-3 mb-3">
 
+<<<<<<< HEAD
                     <!-- div reciclada para exibir status da solicitação ou nome do servidor autor da solicitação -->
                     <div class="col-12 col-md-6 order-1" id="div-reciclada">
                         <span class="d-block fw-bold text-secondary small text-uppercase mb-1" id="span-titulo">Situação
@@ -24,10 +32,21 @@
                         </div>
                     </div>
 
+=======
+                    <div class="col-12 col-md-6 order-1">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Vínculo(s)</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-person-badge text-primary me-2"></i>
+                            <span id="modal-vinculo"></span> 
+                        </div>
+                    </div>
+                
+>>>>>>> d081f5e0 (feat(Sistema de Atestados): modal de detalhes da solicitação)
                     <div class="col-12 col-md-6 order-2">
                         <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Categoria</span>
                         <div class="p-2 border rounded bg-light fw-semibold text-dark">
                             <i class="bi bi-tags text-primary me-2"></i>
+<<<<<<< HEAD
                             <span id="modal-categoria"></span>
                         </div>
                     </div>
@@ -42,6 +61,17 @@
                         <div class="p-2 border rounded bg-light fw-semibold text-dark">
                             <i class="bi bi-people text-primary me-2"></i>
                             <span id="modal-parentesco"></span>
+=======
+                            <span id="modal-categoria"></span> 
+                        </div>
+
+                        <div id="container-modal-parentesco">
+                            <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Parentesco</span>
+                            <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                                <i class="bi bi-people text-primary me-2"></i>
+                                <span id="modal-parentesco"></span> 
+                            </div>
+>>>>>>> d081f5e0 (feat(Sistema de Atestados): modal de detalhes da solicitação)
                         </div>
                     </div>
                 </div>
@@ -49,6 +79,7 @@
                 <hr class="my-4 text-muted">
 
                 <div class="row g-3 mb-4">
+<<<<<<< HEAD
 
                     <div class="col-12 col-md-6 order-1">
                         <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Data de Cadastro</span>
@@ -72,12 +103,28 @@
                             <i class="bi bi-hourglass-split text-primary me-2"></i>
                             <span id="modal-tempo-de-atestado"></span>
                             <span id="modal-tipo-periodo" class="text-muted fw-normal"></span>
+=======
+                    <div class="col-12 col-md-6">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Data de Início</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-calendar3 text-primary me-2"></i>
+                            <span id="modal-data-inicio"></span> 
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Duração do Afastamento</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-hourglass-split text-primary me-2"></i>
+                            <span id="modal-horas"></span> <span id="modal-tipo-periodo" class="text-muted fw-normal"></span>
+>>>>>>> d081f5e0 (feat(Sistema de Atestados): modal de detalhes da solicitação)
                         </div>
                     </div>
                 </div>
 
                 <hr class="my-4 text-muted">
 
+<<<<<<< HEAD
                 <div class="row g-3 mb-3">
                     <div class="col-12 col-md-6 order-1">
                         <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Nome do Profissional</span>
@@ -146,14 +193,37 @@
                                 class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
                                 <i class="bi bi-eye"></i> Ver
                             </a>
+=======
+                <div class="row g-4 mb-4">
+                    <div class="col-12 col-md-6">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-2">Arquivo do Atestado</span>
+                        
+                        <div id="container-arquivo-atestado" class="d-flex align-items-center p-3 border rounded bg-white shadow-sm">
+                            <i class="bi bi-file-earmark-pdf-fill text-danger fs-2 me-3"></i>
+                            <div class="overflow-hidden me-2">
+                                <span class="d-block text-truncate fw-semibold small text-dark">atestado_anexado.pdf</span>
+                                <small class="text-muted d-block">Documento de Comprovação</small>
+                            </div>
+                            <a href="#" id="modal-link-atestado" target="_blank" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
+                                <i class="bi bi-eye"></i> Ver
+                            </a>
+                        </div>
+                        
+                        <div id="container-sem-atestado" class="p-3 border border-dashed rounded text-center text-muted bg-light small d-none">
+                            <i class="bi bi-exclamation-triangle me-1"></i> Nenhum atestado anexado.
+>>>>>>> d081f5e0 (feat(Sistema de Atestados): modal de detalhes da solicitação)
                         </div>
                     </div>
                 </div>
 
                 <div class="row">
                     <div class="col-12">
+<<<<<<< HEAD
                         <span class="d-block fw-bold text-secondary small text-uppercase mb-2">Histórico de
                             Justificativas e Observações</span>
+=======
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-2">Histórico de Justificativas e Observações</span>
+>>>>>>> d081f5e0 (feat(Sistema de Atestados): modal de detalhes da solicitação)
                         <div id="modal-lista-justificativas" class="list-group">
                         </div>
                     </div>
@@ -166,6 +236,7 @@
 
         </div>
     </div>
+<<<<<<< HEAD
 </div>
 
 <div class="modal fade" id="modalArquivo" tabindex="-1">
@@ -478,3 +549,6 @@
 
     });
 </script>
+=======
+</div>
+>>>>>>> d081f5e0 (feat(Sistema de Atestados): modal de detalhes da solicitação)

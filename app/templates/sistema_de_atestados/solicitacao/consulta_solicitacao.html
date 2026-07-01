@@ -269,6 +269,7 @@
                         <td class="text-center text-nowrap">
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
                             <button type="button" class="btn-visualizar btn btn-sm btn-success me-1 d-inline-flex align-items-center justify-content-center" title="Visualizar solicitação" solicitacao_id="{{ linha.id }}" status="{{ linha.status }}" categoria="{{ linha.categoria }}" parentesco="{{ linha.parentesco }}" data_inicio="{{ linha.data_inicio }}" data_cadastro="{{ linha.data_cadastro }}" tempo_de_atestado="{{ linha.tempo_de_atestado }}" tipo_periodo="{{ linha.tipo_periodo }}" nome_profissional="{{ linha.nome_profissional }}" registro_profissional="{{ linha.registro_profissional }}" especialidade="{{ linha.especialidade }}" data_consulta="{{ linha.data_consulta }}" unidade_analise="{{ linha.unidade_analise }}" vinculos_num="{{ linha.vinculos_num }}" vinculos="{{ linha.vinculos }}" situacao_vinculos="{{ linha.situacao_vinculos }}" cpf="{{ linha.cpf }}" style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20;">
                                 <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
 =======
@@ -279,6 +280,23 @@
                                 <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
 >>>>>>> 93d0c1ff (feat(Sistema de Atestados): correção de busca de atestados com mais de um vínculo)
                             </a>
+=======
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-secondary me-1 btn-visualizar"
+                                    title="Visualizar solicitação"
+                                    solicitacao_id="{{ linha.id }}"
+                                    categoria="{{ linha.categoria }}"
+                                    parentesco="{{ linha.parentesco }}"
+                                    data_inicio="{{ linha.data_inicio }}"
+                                    horas="{{ linha.horas }}"
+                                    caminho_atestado="{{ linha.caminho_atestado }}"
+                                    caminho_parentesco="{{ linha.caminho_parentesco }}"
+                                    vinculos_num="{{ linha.vinculos_num }}"
+                                    vinculos="{{ linha.vinculos }}"
+                                    style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20; display: inline-flex; align-items: center; justify-content: center;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                            </button>
+>>>>>>> d081f5e0 (feat(Sistema de Atestados): modal de detalhes da solicitação)
 
                             {% if linha.status == "Solicitado" or linha.status == 'Devolvido' %}
                                 <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, horas=linha.horas, caminho_atestado=linha.caminho_atestado, caminho_parentesco=linha.caminho_parentesco, vinculos_id=linha.vinculos_id) }}" method="GET">
@@ -602,6 +620,7 @@
 
 </div>
 
+<<<<<<< HEAD
 <div class="modal fade" id="modalPdf" tabindex="-1">
     <div class="modal-dialog modal-xl">
         <div class="modal-content">
@@ -618,5 +637,10 @@
 
 {% include 'sistema_de_atestados/solicitacao/visualizar_solicitacao_modal.html' %}
 {% include 'sistema_de_atestados/solicitacao/scripts/_script_consulta_solicitacao.html' %}
+=======
+{% include 'sistema_de_atestados/solicitacao/visualizar_solicitacao_modal.html' %}
+
+{% include 'sistema_de_atestados/solicitacao/_script_consulta_solicitacao.html' %}
+>>>>>>> d081f5e0 (feat(Sistema de Atestados): modal de detalhes da solicitação)
 
 {% endblock %}
