@@ -22,6 +22,12 @@
                         {% endfor %}
                     </select>
 
+                    <label for="permissao-detalhada-select" class="form-label">Selecione a ação.</label>
+                    <select class="form-select mb-4" id="permissao-detalhada-select" name="permissao-detalhada-select" required>
+                        <option value="1" selected>Conceder permissão</option>
+                        <option value="0">Remover permissão</option>
+                    </select>
+
                     <label for="cartao_nome" class="form-label">Nome do Cartão/Dashboard.</label>
                     <input type="text" class="form-control mb-4" id="cartao_nome" name="cartao_nome" placeholder="Ex: painel_contratos" required>
                     <small class="text-muted d-block mt-1" style="margin-top: -20px; margin-bottom: 20px;">Digite o identificador exato do cartão que deseja liberar.</small>
@@ -30,7 +36,8 @@
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
-                    <button type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar Liberação</button>
+                    <button type="button" class="btn btn-primary border-0 login-button-hover" id="btn-atualizar-permissao-cards" onclick="atualizar_permissao_cards()">Atualizar permissão</button>
+                    <button type="button" class="btn btn-primary border-0 login-button-hover" id="btn-liberar-permissao-cards" onclick="liberar_permissao_cards()">Confirmar Liberação</button>
                 </div>
             </form>
         </div>
