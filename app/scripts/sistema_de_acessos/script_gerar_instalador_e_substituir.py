@@ -106,18 +106,10 @@ if __name__ == "__main__":
 
         logging.info("Substituindo os instaladores antigos...")
         random_number = random.randint(1000, 9999)
-        
-        versao = f'{datetime.now().strftime('%d %m %Y')} {random_number}'
+
+        versao = f"{datetime.now().strftime('%d %m %Y')} {random_number}"
         caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\Portal-SGDP-Setup {versao}.exe"
-        
-        while True:
-            try:
-                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", caminho)
-                break
-            except PermissionError:
-                logging.info("Aguardando permissão para substituir o instalador...")
-                time.sleep(5)
-                
+
         while True:
             try:
                 shutil.copy2(r"Output\Portal-SGDP-Setup.exe", caminho)
@@ -128,12 +120,26 @@ if __name__ == "__main__":
 
         while True:
             try:
-                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", caminho)
+                shutil.copy2(
+                    r"Output\Portal-SGDP-Setup.exe",
+                    rf"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\INSTALADOR\Portal-SGDP-Setup {versao}.exe",
+                )
                 break
             except PermissionError:
                 logging.info("Aguardando permissão para substituir o instalador...")
                 time.sleep(5)
-        
+
+        while True:
+            try:
+                shutil.copy2(
+                    r"Output\Portal-SGDP-Setup.exe",
+                    rf"Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL\Portal-SGDP-Setup {versao}.exe",
+                )
+                break
+            except PermissionError:
+                logging.info("Aguardando permissão para substituir o instalador...")
+                time.sleep(5)
+
         upload_exe(caminho, versao)
         
         logging.info("Verificando última versão registrada na base de dados...")
