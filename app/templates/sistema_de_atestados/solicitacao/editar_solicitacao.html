@@ -172,7 +172,7 @@
 
                 {% if justificativas|length > 1 or (not justificativa_editavel and justificativas|length > 0) %}
                     <div class="mt-3">
-                        <small class="text-muted d-block mb-2 fw-semibold">Histórico de Justificativas:</small>
+                        <small class="text-muted d-block mb-2 fw-semibold">Histórico de Justificativas e Observações:</small>
                         <div class="list-group">
                             {% for j in justificativas %}
                                 {% if not justificativa_editavel or not loop.first %}

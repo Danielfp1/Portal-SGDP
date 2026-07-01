@@ -582,6 +582,86 @@ def editar_solicitacao_page():
         flash('Erro na rota de edição de solicitacao.', 'error')
         logging.error(f'Erro ao editar solicitacao: {str(e)}\n{traceback.format_exc()}')
         return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+    
+@sistema_de_atestados_blueprint.route('/visualizar_solicitacao', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def visualizar_solicitacao_modal():
+    """
+    Rota para o modal de visualização de solicitação de atestado.
+
+    Returns:
+        render_template: Template HTML do modal de visualização de solicitação.
+    """
+
+    try:
+
+        dados = request.args.to_dict(flat=False)
+
+        if not dados.get('solicitacao_id'):
+            return jsonify({'status': 'error', 'message': 'ID da solicitação não fornecido.'}), 400
+
+        dados_visualizar = {}
+        for chave, valor in dados.items():
+
+            if chave == 'horas':
+
+                if 'dia' in valor[0] or 'dias' in valor[0]:
+                    dados_visualizar['tipo_periodo'] = 'dia'
+                elif 'hora' in valor[0] or 'horas' in valor[0]:
+                    dados_visualizar['tipo_periodo'] = 'hora'
+
+                dados_visualizar[chave] = str(valor).split("'")[1].split(" ")[0]
+
+            elif chave == 'data_inicio':
+                dados_visualizar[chave] = datetime.strptime(valor[0], "%d/%m/%Y").strftime("%Y-%m-%d")
+
+            else:
+                dados_visualizar[chave] = valor[0] if valor else None
+
+        data_justificativa = buscar_justificativas(int(dados_visualizar['solicitacao_id']))
+
+        if data_justificativa['status'] == 'error':
+            logging.error(f"{data_justificativa['message']} - {data_justificativa['traceback']}")
+            return jsonify({'status': 'error', 'message': data_justificativa['message']}), 500
+        
+        justificativas = data_justificativa.get('data', [])
+
+        # Locale do 'atualizado_em' das justificativas
+        DIAS_SEMANA = {
+            'Monday': 'Segunda-feira', 'Tuesday': 'Terça-feira', 'Wednesday': 'Quarta-feira',
+            'Thursday': 'Quinta-feira', 'Friday': 'Sexta-feira', 'Saturday': 'Sábado', 'Sunday': 'Domingo'
+        }
+
+        MESES = {
+            'January': 'Janeiro', 'February': 'Fevereiro', 'March': 'Março', 'April': 'Abril',
+            'May': 'Maio', 'June': 'Junho', 'July': 'Julho', 'August': 'Agosto',
+            'September': 'Setembro', 'October': 'Outubro', 'November': 'Novembro', 'December': 'Dezembro'
+        }
+            
+        for justificativa in justificativas:
+
+            justificativa['autor'] = justificativa['autor'].title()
+            if isinstance(justificativa['atualizado_em'], str):
+                    
+                data_objeto = datetime.strptime(justificativa['atualizado_em'], '%a, %d %b %Y %H:%M:%S GMT')
+            
+                dia_ing = data_objeto.strftime('%A')
+                mes_ing = data_objeto.strftime('%B')
+                dia_pt = DIAS_SEMANA.get(dia_ing, dia_ing)
+                mes_pt = MESES.get(mes_ing, mes_ing)
+
+                justificativa['atualizado_em'] = f"{dia_pt}, {data_objeto.strftime('%d')} de {mes_pt} de {data_objeto.strftime('%Y')}"
+
+        return jsonify({
+            'status': 'success',
+            'dados_visualizar': dados_visualizar,
+            'justificativas': justificativas
+        })
+        
+    except Exception as e:
+        logging.error(f'Erro ao processar modal de visualização: {str(e)}\n{traceback.format_exc()}')
+        return jsonify({'status': 'error', 'message': 'Erro interno ao carregar os dados.'}), 500
 
 @sistema_de_atestados_blueprint.route('/editar_solicitacao', methods=['POST'])
 @login_requerido()

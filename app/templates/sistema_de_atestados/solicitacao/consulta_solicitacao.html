@@ -122,9 +122,21 @@
                             </span>
                         </td>
                         <td class="text-center text-nowrap">
-                            <a class="btn btn-sm btn-outline-secondary me-1" title="Visualizar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #3b9c20;border-color: #3b9c20;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id) }}" method="GET">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
-                            </a>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-secondary me-1 btn-visualizar"
+                                    title="Visualizar solicitação"
+                                    solicitacao_id="{{ linha.id }}"
+                                    categoria="{{ linha.categoria }}"
+                                    parentesco="{{ linha.parentesco }}"
+                                    data_inicio="{{ linha.data_inicio }}"
+                                    horas="{{ linha.horas }}"
+                                    caminho_atestado="{{ linha.caminho_atestado }}"
+                                    caminho_parentesco="{{ linha.caminho_parentesco }}"
+                                    vinculos_num="{{ linha.vinculos_num }}"
+                                    vinculos="{{ linha.vinculos }}"
+                                    style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20; display: inline-flex; align-items: center; justify-content: center;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                            </button>
 
                             {% if linha.status == "Solicitado" or linha.status == 'Devolvido' %}
                                 <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, horas=linha.horas, caminho_atestado=linha.caminho_atestado, caminho_parentesco=linha.caminho_parentesco, vinculos_id=linha.vinculos_id) }}" method="GET">
@@ -167,6 +179,8 @@
         </div>
     </div>
 </div>
+
+{% include 'sistema_de_atestados/solicitacao/visualizar_solicitacao_modal.html' %}
 
 {% include 'sistema_de_atestados/solicitacao/_script_consulta_solicitacao.html' %}
 
