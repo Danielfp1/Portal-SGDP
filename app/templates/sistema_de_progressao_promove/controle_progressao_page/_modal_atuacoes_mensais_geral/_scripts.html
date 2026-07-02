@@ -25,6 +25,9 @@
             document.getElementById("editCargoMensaisGeral").value = data['dados']['cargo']
             document.getElementById("editLotacaoMensaisGeral").value = data['dados']['lotacao']
             document.getElementById("progressao_id_mensais_geral").value = data['dados']['progressao_id']
+            document.getElementById("status_mensais_geral").value = "{{ request.args.get('status', "") }}"
+            document.getElementById("query_mensais_geral").value = "{{ request.args.get('query', "") }}"
+            document.getElementById("page_mensais_geral").value = {{ request.args.get('page', 1) }}
             
             const tbodyCargosComissionados = document.querySelector("#tabelaAtuacoesMensaisGeraisCargosComissionados tbody")
             const tbodyFuncoesComissionadasGratificadas = document.querySelector("#tabelaAtuacoesMensaisGeraisFuncoesComissionadasGratificadas tbody")
