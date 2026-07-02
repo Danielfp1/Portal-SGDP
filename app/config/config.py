@@ -56,7 +56,6 @@ from app.routes.relatorio_de_ocorrencias.relatorio_de_ocorrencias import relator
 from app.routes.sistema_de_progressao_promove.sistema_de_progressao_promove import sistema_de_progressao_promove_blueprint
 from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
 from app.routes.sistema_de_documentos_sei.sistema_de_documentos_sei import sistema_de_documentos_sei_blueprint
-from app.routes.sistema_de_financas.sistema_de_financas import sistema_de_financas_blueprint
 
 from app.routes.sistema_de_financas.sistema_de_financas import sistema_de_financas_blueprint
 # =================================================================================================================================================================
@@ -78,7 +77,7 @@ def configure_flask(app) -> None:
     app.upload_folder = r'app\uploads'
 
     # Versão da aplicação
-    app.config['Portal SGDP'] = '1.0.1'                                     
+    app.config['Portal SGDP'] = '1.0.0'                                     
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
     app.config['Sistema de Férias'] = '0.1.0'
     app.config['Sistema de Agendamentos'] = '1.0.0'
@@ -427,6 +426,7 @@ def initialize_models():
     from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
     from app.models.sistema_de_progressao_promove.ProcessoPromove import ProcessoPromove
     from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
+    from app.models.sistema_de_acessos.SistemaDetalhado import SistemaCards
 
 def configure_db(app) -> None:
     """

@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
     from app.models.sistema_de_acessos.Aviso import Aviso
     from app.models.sistema_de_acessos.AcessoDetalhado import AcessoDetalhado
+    from app.models.sistema_de_acessos.SistemaDetalhado import SistemaCards
 
 # =================================================================================================================================================================
 # Model de NivelAcesso
@@ -51,6 +52,7 @@ class Sistema(db.Model):
     acesso_dashboard:   Mapped[List["AcessoDashboard"]] = db.relationship('AcessoDashboard', back_populates='sistema')
     avisos:             Mapped[List["Aviso"]] = db.relationship('Aviso', back_populates='sistema')
     acesso_detalhado:   Mapped[List["AcessoDetalhado"]] = db.relationship('AcessoDetalhado', back_populates='sistema')
+    sistema_cards:      Mapped[List["SistemaCards"]] = db.relationship("SistemaCards", back_populates="sistema")
 
 # =================================================================================================================================================================
 # Métodos da classe
