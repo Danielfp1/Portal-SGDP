@@ -44,11 +44,13 @@ class SistemaCards(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
+    sistema:                Mapped["Sistema"] = db.relationship("Sistema", back_populates="sistema_cards")
+    acessos_detalhados:     Mapped[List["AcessoDetalhado"]] = db.relationship("AcessoDetalhado", back_populates="sistema_card")
 
 # =================================================================================================================================================================
 # Métodos da classe
 # =================================================================================================================================================================
-    
+
     def to_dict(self) -> dict:
         """Método to_dict personalizado para a classe."""
         return {
