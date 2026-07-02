@@ -497,6 +497,9 @@ def editar_atuacoes_mensais_contratos_convenios():
             # Busca os dados vindos do front
             id_progressao = request.form.get("progressao_id_mensais_contratos_convenios")
             nome = request.form.get("editNomeMensaisContratosConvenios")
+            status = request.form.get("status_mensais_contratos_convenios")
+            page = request.form.get("page_mensais_contratos_convenios")
+            query = request.form.get("query_mensais_contratos_convenios")
 
             # Dados de agente de contratação
             agente_contratacao = []
@@ -508,7 +511,7 @@ def editar_atuacoes_mensais_contratos_convenios():
                 objeto_agente_contratacao = request.form.getlist(f"objeto_agente_contratacao_{i}")
                 portaria_agente_contratacao = request.form.getlist(f"portaria_agente_contratacao_{i}")
                 periodo_agente_contratacao = request.form.getlist(f"periodo_agente_contratacao_{i}")
-                anexo_agente_contratacao = request.form.getlist(f"anexo_agente_contratacao_{i}")
+                anexo_agente_contratacao = request.files.getlist(f"anexo_agente_contratacao_{i}")
 
                 agente_contratacao.append({
                     "designado": designados_agente_contratacao if not designados_agente_contratacao else True,
@@ -528,12 +531,13 @@ def editar_atuacoes_mensais_contratos_convenios():
             for i in range(0, len(faixas_gestor_fiscal)):
 
                 designados_gestor_fiscal = request.form.get(f"designado_gestor_fiscal_{i}", default=False)
-                nivel_qtd_gestor_fiscal = request.form.get(f"nivel_qtd_gestor_fiscal{i}", default=False)
+                nivel_qtd_gestor_fiscal = request.form.get(f"nivel_qtd_gestor_fiscal_{i}")
                 processo_gestor_fiscal = request.form.getlist(f"processo_gestor_fiscal_{i}")
                 objeto_gestor_fiscal = request.form.getlist(f"objeto_gestor_fiscal_{i}")
                 portaria_gestor_fiscal = request.form.getlist(f"portaria_gestor_fiscal_{i}")
+                nivel_complexidade_gestor_fiscal = request.form.getlist(f"nivel_complexidade_gestor_fiscal_{i}")
                 periodo_gestor_fiscal = request.form.getlist(f"periodo_gestor_fiscal_{i}")
-                anexo_gestor_fiscal = request.form.getlist(f"anexo_gestor_fiscal_{i}")
+                anexo_gestor_fiscal = request.files.getlist(f"anexo_gestor_fiscal_{i}")
 
                 gestor_fiscal.append({
                     "nivel_qtd": nivel_qtd_gestor_fiscal,
@@ -544,8 +548,9 @@ def editar_atuacoes_mensais_contratos_convenios():
                             "objeto": objeto,
                             "portaria": portaria,
                             "periodo": periodo,
+                            "nivel_complexidade": nivel_complexidade,
                             "anexo": anexo
-                        }for processo, objeto, portaria, periodo, anexo in zip(processo_gestor_fiscal, objeto_gestor_fiscal, portaria_gestor_fiscal, periodo_gestor_fiscal, anexo_gestor_fiscal)
+                        }for processo, objeto, portaria, nivel_complexidade, periodo, anexo in zip(processo_gestor_fiscal, objeto_gestor_fiscal, portaria_gestor_fiscal, nivel_complexidade_gestor_fiscal, periodo_gestor_fiscal, anexo_gestor_fiscal)
                     ]}
                 )
 
@@ -554,7 +559,7 @@ def editar_atuacoes_mensais_contratos_convenios():
 
             flash(response["message"], response['status'])
 
-            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", ))
+            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", status=status, query=query, page=page))
         
         id_progressao = request.args.get("id_solicitacao")
         acelerador = request.args.get("acelerador")

@@ -325,55 +325,79 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
     """
     
     """
-    # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
-    caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_CONTRATOS_CONVENIOS"
-    lista_agentes_contratacao = []
-    processos_agentes_contratacao = []
-    lista_gestor_fiscal = []
+    try:
+        # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
+        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_CONTRATOS_CONVENIOS"
+        lista_agentes_contratacao = []
+        processos_agentes_contratacao = []
+        lista_gestor_fiscal = []
+        processos_gestores_fiscais = []
 
-    for atuacao in agentes_contratacao:
-        
-        for index, processo in enumerate(atuacao['processos']):
-            arquivo = ""
+        for atuacao in agentes_contratacao:
+            
+            for index, processo in enumerate(atuacao['processos']):
+                arquivo = ""
 
-            # Verifica se está vindo algum arquivo para ser salvo
-            if processo['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"AGENTE_CONTRATACAO_{processo['processo']}-{index}", processo['anexo'])
+                # Verifica se está vindo algum arquivo para ser salvo
+                if processo['anexo'].filename:
+                    arquivo = salvar_anexo(caminho, f"AGENTE_CONTRATACAO_{processo['processo']}-{index}", processo['anexo'])
 
-            processos_agentes_contratacao.append({
-                "processo": processo['processo'],
-                "objeto": ['objeto'],
-                "portaria": ['portaria'],
-                "periodo": ['periodo'],
-                "anexo": arquivo
+                processos_agentes_contratacao.append({
+                    "processo": processo['processo'],
+                    "objeto": processo['objeto'],
+                    "portaria": processo['portaria'],
+                    "periodo": processo['periodo'],
+                    "anexo": arquivo
+                })
+
+            lista_agentes_contratacao.append({
+                "designado": atuacao['designado'],
+                "processos": processos_agentes_contratacao
             })
-
-        lista_agentes_contratacao.append({
-            "designado": atuacao['designado'],
-            "processos": processos_agentes_contratacao
-        })
-    
-    for atuacao in gestor_fiscal:
         
-        for index, processo in enumerate(atuacao['processos']):
-            arquivo = ""
+        for atuacao in gestor_fiscal:
+            
+            for index, processo in enumerate(atuacao['processos']):
+                arquivo = ""
 
-            # Verifica se está vindo algum arquivo para ser salvo
-            if processo['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"AGENTE_CONTRATACAO_{processo['processo']}-{index}", processo['anexo'])
+                # Verifica se está vindo algum arquivo para ser salvo
+                if processo['anexo'].filename:
+                    arquivo = salvar_anexo(caminho, f"GESTOR_FISCAL_{processo['processo']}-{index}", processo['anexo'])
 
-            processos_agentes_contratacao.append({
-                "processo": processo['processo'],
-                "objeto": ['objeto'],
-                "portaria": ['portaria'],
-                "periodo": ['periodo'],
-                "anexo": arquivo
+                processos_gestores_fiscais.append({
+                    "processo": processo['processo'],
+                    "objeto": processo['objeto'],
+                    "portaria": processo['portaria'],
+                    "nivel_complexidade": processo['nivel_complexidade'], 
+                    "periodo": processo['periodo'],
+                    "anexo": arquivo
+                })
+
+            lista_gestor_fiscal.append({
+                "designado": atuacao['designado'],
+                "nivel_qtd": atuacao["nivel_qtd"],
+                "processos": processos_gestores_fiscais
             })
+        
+        payload = {
+            "id_progressao": id_progressao,
+            "atuacoes_mensais_contratos_convenios": {
+                "agente_contratacao": lista_agentes_contratacao,
+                "gestor_fiscal": lista_gestor_fiscal
+            }
+        }  
 
-        lista_agentes_contratacao.append({
-            "designado": atuacao['designado'],
-            "processos": processos_agentes_contratacao
-        })
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_atuacoes_mensais_contratos_convenios', headers={"Content-Type": "application/json"}, json=payload)
+            
+        # Busca a resposta da API
+        data = response.json()
+
+        return data
+
+    except Exception as e:
+
+        logging.error(f"Não foi possível editar atuações mensais dos contratos e convênios. {str(e)}")
+        return {"message": f"Não foi possivel editar atuaçãoes mensais dos contratos e convênios. Erro no service (PORTAL): {str(e)}", "status": "error"}
 
 
 def buscar_dados_aceleradores_service(id_progressao: int, acelerador: str):

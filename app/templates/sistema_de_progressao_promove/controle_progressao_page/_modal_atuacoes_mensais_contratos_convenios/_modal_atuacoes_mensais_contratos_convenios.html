@@ -12,9 +12,9 @@
                             <label for="editNomeMensaisContratosConvenios" class="form-label fw-bold">Nome</label>
                             <input type="text" class="form-control" id="editNomeMensaisContratosConvenios" name="editNomeMensaisContratosConvenios" readonly>
                             <input type="text" class="form-control" id="progressao_id_mensais_contratos_convenios" name="progressao_id_mensais_contratos_convenios" hidden readonly>
-                            <input type="text" class="form-control" id="status_mensais_contratos_convenios" name="status_mensais_contratos_convenios" hidden readonly>
-                            <input type="text" class="form-control" id="query_mensais_contratos_convenios" name="query_mensais_contratos_convenios" hidden readonly>
-                            <input type="text" class="form-control" id="page_mensais_contratos_convenios" name="page_mensais_contratos_convenios" hidden readonly>
+                            <input type="text" class="form-control" id="status_mensais_contratos_convenios" name="status_mensais_contratos_convenios"  readonly>
+                            <input type="text" class="form-control" id="query_mensais_contratos_convenios" name="query_mensais_contratos_convenios"  readonly>
+                            <input type="text" class="form-control" id="page_mensais_contratos_convenios" name="page_mensais_contratos_convenios"  readonly>
                         </div>
                         <div class="col-lg-2">
                             <label for="editCpfMensaisContratosConvenios" class="form-label fw-bold">Cpf</label>
@@ -43,7 +43,16 @@
                                     <td class="fw-semibold text-center align-middle text-nowrap">Faixa</td>
                                     <td class="fw-semibold text-center align-middle">Data Inicio</td>
                                     <td class="fw-semibold text-center align-middle text-nowrap">Data Fim</td>
-                                    <td class="fw-semibold text-center align-middle">Designado com FCRG ou GRG da Redecon?</td>
+                                    <td class="fw-semibold text-center align-middle">
+                                        Designado com FCRG ou GRG da Redecon?
+                                        <i
+                                            class="bi bi-question-circle ms-1 text-primary"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            data-bs-html="true"
+                                            title="Não é permitida a acumulação de pontos entre Exercício de Função Comissionada ou Gratificada e Exercício de Agente de Contratação, de Gestor ou de Fiscal de Contratos ou Convênios, para os casos que envolverem designações de funções comissionadas ou gratificadas da Rede de Contratações. Não é permitida a atuação simultânea no mesmo tipo de assunção de responsabilidade, e será atribuída a maior pontuação, quando for o caso, exceto, a acumulação de até 2 (duas) atuações de Agente de Contratação, de Gestor ou de Fiscal de Contratos ou Convênios e até 2 (duas) atuações de Conselho, Comitê, Câmara Técnica, Comissão ou Grupo de Trabalho, sendo, nestes casos, atribuídas as maiores pontuações para cada tipo.">
+                                        </i>   
+                                    </td>
                                 </tr>
                             </thead>
                             <tbody></tbody>
@@ -59,8 +68,26 @@
                                     <td class="fw-semibold text-center align-middle">Faixa</td>
                                     <td class="fw-semibold text-center align-middle text-nowrap">Data Inicio</td>
                                     <td class="fw-semibold text-center align-middle text-nowrap">Data Fim</td>
-                                    <td class="fw-semibold text-center align-middle text-nowrap">Nível de Qtd.</td>
-                                    <td class="fw-semibold text-center align-middle">Designado com FCRG ou GRG da Redecon?</td>
+                                    <td class="fw-semibold text-center align-middle text-nowrap">
+                                        Nível de Qtd.
+                                        <i
+                                            class="bi bi-question-circle ms-1 text-primary"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            data-bs-html="true"
+                                            title="A quantidade será classificada em três níveis: I - baixa: até 9 processos; II - média: de 10 a 19 processos; e III - alta: 20 ou mais processos (conforme Instrução Normativa SEAD nº 7/2025, art. 3º, § 6º)">
+                                        </i>
+                                    </td>
+                                    <td class="fw-semibold text-center align-middle">
+                                        Designado com FCRG ou GRG da Redecon?
+                                        <i
+                                            class="bi bi-question-circle ms-1 text-primary"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            data-bs-html="true"
+                                            title="Não é permitida a acumulação de pontos entre Exercício de Função Comissionada ou Gratificada e Exercício de Agente de Contratação, de Gestor ou de Fiscal de Contratos ou Convênios, para os casos que envolverem designações de funções comissionadas ou gratificadas da Rede de Contratações. Não é permitida a atuação simultânea no mesmo tipo de assunção de responsabilidade, e será atribuída a maior pontuação, quando for o caso, exceto, a acumulação de até 2 (duas) atuações de Agente de Contratação, de Gestor ou de Fiscal de Contratos ou Convênios e até 2 (duas) atuações de Conselho, Comitê, Câmara Técnica, Comissão ou Grupo de Trabalho, sendo, nestes casos, atribuídas as maiores pontuações para cada tipo.">
+                                        </i>
+                                    </td>
                                 </tr>
                             </thead>
                             <tbody></tbody>

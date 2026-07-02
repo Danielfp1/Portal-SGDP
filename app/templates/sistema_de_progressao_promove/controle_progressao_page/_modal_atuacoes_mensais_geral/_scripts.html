@@ -153,14 +153,12 @@
                     return`
                         <tr>
                             <td>
-                                <td hidden>
-                                    <input
-                                        id="id_acelerador_${index}"
-                                        name="id[]"
-                                        value="${atuacao.id}"
-                                    >
-                                </td>
-
+                                <input
+                                    id="id_acelerador_${index}"
+                                    name="id[]"
+                                    value="${atuacao.id}"
+                                    hidden
+                                >
                                 <select
                                     class="form-select form-select-sm"
                                     name="tipo_fc_grat[]"
@@ -368,14 +366,12 @@
                     return`
                         <tr>
                             <td>
-                            <td hidden>
                                 <input
                                     id="id_acelerador_${index}"
                                     name="id[]"
                                     value="${atuacao.id}"
+                                    hidden
                                 >
-                            </td>
-
                                 <select
                                     class="form-select form-select-sm"
                                     name="tipo_conselho_comite[]"
@@ -471,15 +467,14 @@
                     
                     return`
                         <tr>
-                            <td hidden>
+                            <td>
                                 <input
                                     id="id_acelerador_${index}"
                                     name="id[]"
                                     value="${atuacao.id}"
+                                    hidden
                                 >
-                            </td>
-
-                            <td>
+                    
                                 <input
                                 type="text"
                                 class="form-control form-control-sm w-auto"
