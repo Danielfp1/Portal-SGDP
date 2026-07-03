@@ -239,15 +239,19 @@ def conceder_acesso_detalhado_to_usuario(cpf: str, sistema_id: str, cartao_nome:
     return {"status": "success", "message": f"Acesso ao cartão '{cartao_nome}' concedido com sucesso."}
 
 
-def sistema_de_acessos_detalhado_service(cpf_servidor: str, sistema_id: str, sistema_nome: str, cartao_nome: str, permissao: str, request_type: str):
+def sistema_de_acessos_detalhado_service(cpf_servidor: str, sistema_id: str, sistema_nome: str, cartao_id: str, permissao: str, request_type: str):
     try:
         if request_type == "POST":
             response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_acessos_detalhado",
-                                            json={"cpf_servidor": cpf_servidor, "sistema_id": sistema_id, "sistema_nome": sistema_nome, "cartao_nome": cartao_nome, "permissao": permissao},
+                                            json={"cpf_servidor": cpf_servidor, "sistema_id": sistema_id, "sistema_nome": sistema_nome, "cartao_id": cartao_id, "permissao": permissao},
                                             timeout=300)
         elif request_type == "PUT":
             response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_acessos_detalhado",
-                                            json={"cpf_servidor": cpf_servidor, "sistema_id": sistema_id, "sistema_nome": sistema_nome, "cartao_nome": cartao_nome, "permissao": permissao},
+                                            json={"cpf_servidor": cpf_servidor, "sistema_id": sistema_id, "sistema_nome": sistema_nome, "cartao_id": cartao_id, "permissao": permissao},
+                                            timeout=300)
+        elif request_type == "GET":
+            response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_cards",
+                                            params={"sistema_id": sistema_id},
                                             timeout=300)
 
         response = response.json()
