@@ -27,7 +27,7 @@ from dotenv import load_dotenv
 from app.config.config import create_context
 from app.utils.encode_utils import decode
 import random
-from app.utils.github_utils import upload_exe
+from app.utils.gitlab_utils import upload_exe
 
 # =================================================================================================================================================================
 # Script
@@ -73,7 +73,7 @@ if __name__ == "__main__":
         or not os.getenv('EMAIL_PSS_KEY')\
         or not os.getenv('ACESSO_WORDPRESS_EDUCACAO')\
         or not os.getenv('SENHA_WORDPRESS_EDUCACAO')\
-        or not os.getenv('GITHUB_TOKEN'):
+        or not os.getenv('GITLAB_TOKEN'):
             logging.error("Verifique suas variáveis de ambiente.")
             sys.exit(1)
 
@@ -141,7 +141,7 @@ if __name__ == "__main__":
                 time.sleep(5)
 
         upload_exe(caminho, versao)
-        
+
         logging.info("Verificando última versão registrada na base de dados...")
         for sistema in app.config:
             if sistema == 'Portal SGDP' or sistema.startswith('Sistema de') or sistema.startswith('Sistema do'):
