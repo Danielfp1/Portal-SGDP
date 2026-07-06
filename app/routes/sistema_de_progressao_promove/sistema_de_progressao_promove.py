@@ -326,7 +326,7 @@ def visualizar_documento():
         caminho_arquivo = os.path.join (r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE", nome_servidor, acelerador, nome_arquivo)
 
         if not os.path.exists(caminho_arquivo):
-            return render_template("app/templates/base/error/arquvio_nao_encontrado.html"), 404
+            return render_template('base/error/arquivo_nao_encontrado.html'), 404
         
         return send_file(caminho_arquivo)
     
