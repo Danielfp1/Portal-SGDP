@@ -318,14 +318,21 @@ def visualizar_documento():
     """
     Rota utilizada para buscar o documento na pasta z para ser exibido na página
     """
+    try:
+        nome_servidor = request.args.get("nome_servidor")
+        nome_arquivo = request.args.get("nome_arquivo")
+        acelerador = request.args.get("acelerador")
 
-    nome_servidor = request.args.get("nome_servidor")
-    nome_arquivo = request.args.get("nome_arquivo")
-    acelerador = request.args.get("acelerador")
+        caminho_arquivo = os.path.join (r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE", nome_servidor, acelerador, nome_arquivo)
 
-    caminho_arquivo = os.path.join (r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE", nome_servidor, acelerador, nome_arquivo)
-
-    return send_file(caminho_arquivo)
+        if not os.path.exists(caminho_arquivo):
+            return render_template('base/error/arquivo_nao_encontrado.html'), 404
+        
+        return send_file(caminho_arquivo)
+    
+    except Exception as e:    
+        logging.error(f"Não foi possível abrir o comprovante do servidor: {str(e)}")
+        return render_template('base/error/arquivo_nao_encontrado.html'), 500
 
 
 @sistema_de_progressao_promove_blueprint.route("/incluir_documentos", methods=["POST"])
