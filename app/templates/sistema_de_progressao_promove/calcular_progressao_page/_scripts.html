@@ -16,6 +16,8 @@
 
     let pontuacao;
     let dados_form;
+    let pontuacao_carreira_assuncoes;
+    let pontuacao_carreira_titulacoes;
 
     window.onload = function() {
         document.getElementById("pontuacao-total").value = "";
@@ -484,9 +486,13 @@
 
     // Formata as datas para o envio ao service
     function formatar_datas_value(value) {
-        var [d, m, y] = value.split("/");
-
-        return `${y}-${m}-${d}`;
+        if (value && value.trim().length > 0) {
+            var [d, m, y] = value.split("/");
+            return `${y}-${m}-${d}`;
+        }
+        else {
+            return ""
+        }
     }
 
     // Helper Incluir / Remover da linha (row)
@@ -1007,6 +1013,8 @@
     // EventListener Resetar Calculo
     const btn_resetar_pontuacao = document.getElementById("btn-resetar-pontuacao");
     btn_resetar_pontuacao.addEventListener("click", () => {
+        document.getElementById("pontuacao-carreira-assuncoes").value = pontuacao_carreira_assuncoes;
+        document.getElementById("pontuacao-carreira-titulacoes").value = pontuacao_carreira_titulacoes;
         document.getElementById("pontuacao-total").value = "";
         pontuacao = "";
 
@@ -1101,9 +1109,12 @@
                         element_pontuacao_carreira_assuncoes.value = servidor_data.pontuacao_carreira_assuncoes;
                         element_pontuacao_carreira_assuncoes.style.backgroundColor = '#cce5ff'
                         element_pontuacao_carreira_assuncoes.style.color = 'blue'
+                        pontuacao_carreira_assuncoes = servidor_data.pontuacao_carreira_assuncoes;
+
                         element_pontuacao_carreira_titulacoes.value = servidor_data.pontuacao_carreira_titulacoes;
                         element_pontuacao_carreira_titulacoes.style.backgroundColor = '#cce5ff'
                         element_pontuacao_carreira_titulacoes.style.color = 'blue'
+                        pontuacao_carreira_titulacoes = servidor_data.pontuacao_carreira_titulacoes;
 
                         // Vínculo
                         select_vinculo.add(option_vinculo);
