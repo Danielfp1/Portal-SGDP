@@ -103,7 +103,18 @@
                                         {% endif %}
                                     </td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["status"] }}</p></td>
-                                    <td><p class="m-1" style="text-align: center;"><button type="button" onclick="incluir_documentos()" class="btn-incluir-documentos">Gerar Solicitação</button></p></td>
+                                    <td>
+                                        <p class="m-1" style="text-align: center;">
+                                            <button 
+                                            type="button" 
+                                            onclick="abrirModalDadosServidor()" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalDadosServidor" 
+                                            class="btn btn-sm btn-outline-success">
+                                            Gerar Documentação
+                                        </button>
+                                        </p>
+                                    </td>
                                 </tr>
                             {% endfor %}
                         {% else %}
@@ -180,5 +191,6 @@
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_mensais_geral/_modal_atuacoes_mensais_geral.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_mensais_contratos_convenios/_modal_atuacoes_mensais_contratos_convenios.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_pdf_preview/_modal_pdf_preview.html' %}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_dados_servidor/_modal_dados_servidor.html' %}
 
 {% endblock %}

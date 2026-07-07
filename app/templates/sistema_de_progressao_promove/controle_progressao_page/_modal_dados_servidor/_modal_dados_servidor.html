@@ -1,0 +1,88 @@
+<div class="modal fade modal-xl" data-bs-backdrop="static" id="modalDadosServidor" tabindex="-1" aria-labelledby="modalDadosServidor" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen-xl-down modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-secondary text-white">
+                <h1 class="text-center fw-bold my-3">Gerar Documentos SEI</h1>
+            </div>
+            <div class="modal-body">
+                <form class="mt-2 mb-2 px-3" id="form_edit_aperfeicoamento" action="{{ url_for('sistema_de_progressao_promove.editar_aperfeicoamentos') }}" method="POST" enctype="multipart/form-data">
+                    <h4 class="form-label mt-2">Dados Servidor</h4>
+                    <div class="row g-2 mt-2">
+                        <div class="col-lg-5">
+                            <label for="editNome" class="form-label fw-bold">Nome Completo</label>
+                            <input type="text" class="form-control" id="editNome" name="editNomeServidor">
+                            <input type="text" class="form-control" id="progressao_id" name="progressao_id" hidden readonly>
+                            <input type="text" class="form-control" id="status_aperfeicoamentos" name="status_aperfeicoamentos" hidden readonly>
+                            <input type="text" class="form-control" id="query_aperfeicoamentos" name="query_aperfeicoamentos" hidden readonly>
+                            <input type="text" class="form-control" id="page_aperfeicoamentos" name="page_aperfeicoamentos" hidden readonly>
+                        </div>
+                        <div class="col-lg-2">
+                            <label for="editCpfServidor" class="form-label fw-bold">Cpf</label>
+                            <input type="text" class="form-control" id="editCpfServidor" name="editCpfServidor">
+                        </div>
+                        <div class="col-lg-2">
+                            <label for="editVinculoServidor" class="form-label fw-bold">Vinculo</label>
+                            <input type="text" class="form-control" id="editVinculoServidor" name="editVinculoServidor">
+                        </div>
+                        <div class="col-lg-5">
+                            <label for="editNivelServidor" class="form-label fw-bold">Classe/Nível atual</label>
+                            <input type="text" class="form-control" id="editNivelServidor" name="editNivelServidor">
+                        </div>
+                        <div class="col-lg-7">
+                            <label for="editOrgaoOrigem" class="form-label fw-bold">Órgão de Origem</label>
+                            <input type="text" class="form-control" id="editOrgaoOrigem" name="editOrgaoOrigem">
+                        </div>
+                        <div class="col-lg-7">
+                            <label for="editOrgaoLotacao" class="form-label fw-bold">Órgão de Lotação</label>
+                            <input type="text" class="form-control" id="editOrgaoLotacao" name="editOrgaoLotacao">
+                        </div>
+                        <div class="col-lg-7">
+                            <label for="editUnidadeLotacao" class="form-label fw-bold">Unidade de Lotação</label>
+                            <input type="text" class="form-control" id="editUnidadeLotacao" name="editUnidadeLotacao">
+                        </div>
+                        <div class="col-lg-7">
+                            <label for="editTelefoneServidor" class="form-label fw-bold">Telefone</label>
+                            <input type="text" class="form-control" id="editTelefoneServidor" name="editTelefoneServidor">
+                        </div>
+                        <div class="col-lg-7">
+                            <label for="editEmailServidor" class="form-label fw-bold">Email</label>
+                            <input type="text" class="form-control" id="editEmailServidor" name="editEmailServidor">
+                        </div>
+                    </div>
+
+                    <h4 class="form-label mt-2">Dados Chefia</h4>
+                    <div class="row g-2 mt-2">
+                        <div class="col-lg-5">
+                            <label for="editNomeChefia" class="form-label fw-bold">Nome Completo</label>
+                            <input type="text" class="form-control" id="editNomeChefia" name="editNomeChefia">
+                            <input type="text" class="form-control" id="progressao_id" name="progressao_id" hidden readonly>
+                            <input type="text" class="form-control" id="status_" name="status_aperfeicoamentos" hidden readonly>
+                            <input type="text" class="form-control" id="query_aperfeicoamentos" name="query_aperfeicoamentos" hidden readonly>
+                            <input type="text" class="form-control" id="page_aperfeicoamentos" name="page_aperfeicoamentos" hidden readonly>
+                        </div>
+                        <div class="col-lg-2">
+                            <label for="editCpfChefia" class="form-label fw-bold">Cpf</label>
+                            <input type="text" class="form-control" id="editCpfChefia">
+                        </div>
+                        <div class="col-lg-7">
+                            <label for="editTelefoneChefia" class="form-label fw-bold">Telefone</label>
+                            <input type="text" class="form-control" id="editTelefoneChefia" name="editTelefoneChefia">
+                        </div>
+                        <div class="col-lg-7">
+                            <label for="editEmailChefia" class="form-label fw-bold">Email</label>
+                            <input type="text" class="form-control" id="editEmailChefia" name="editEmailChefia">
+                        </div>
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary mt-3" data-bs-dismiss="modal">CANCELAR</button>
+                        <button type="submit" id="btnEditarProcessoModal" class="btn btn-success mt-3">GERAR DOCUMENTOS</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_aperfeicoamentos/_scripts.html' %}
