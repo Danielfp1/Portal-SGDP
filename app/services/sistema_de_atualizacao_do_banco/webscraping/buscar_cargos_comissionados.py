@@ -17,7 +17,6 @@ import logging
 import os
 import sys
 import time
-from contextlib import contextmanager
 from datetime import date, datetime
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "../../../.."))
@@ -93,84 +92,6 @@ COLUNAS_CARGOS_COMISSAO = [
 ]
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
-
-# Debug de lentidão: liga o timing por etapa do scrape. Colocar em True para diagnosticar.
-DEBUG_TIMING = False
-# Loga cada comando HTTP enviado ao chromedriver (bem verboso). Só ligar se o timing
-# por etapa não bastar para achar o gargalo.
-DEBUG_SELENIUM_HTTP = False
-# Salva URL + HTML da página quando o detalhe (investidura ou exoneração) vem sem
-# os campos esperados — indício de que o popup certo não abriu. Só para diagnóstico.
-DEBUG_DUMP_DETALHE_VAZIO = True
-DEBUG_DUMP_DIR = os.path.join(os.path.dirname(__file__), "debug_dumps")
-
-
-def configurar_logs_de_debug() -> None:
-    """Ativa logs verbosos do Selenium/urllib3 quando DEBUG_SELENIUM_HTTP está ligado."""
-    if not DEBUG_SELENIUM_HTTP:
-        return
-    for nome in ("selenium.webdriver.remote.remote_connection", "urllib3.connectionpool"):
-        logging.getLogger(nome).setLevel(logging.DEBUG)
-
-
-def salvar_diagnostico_detalhe(driver, categoria: str, identificador: str, motivo: str) -> None:
-    """
-    Grava URL atual + HTML da página num arquivo para inspecionar depois por que
-    o detalhe (investidura ou exoneração) não trouxe os campos esperados.
-    """
-    if not DEBUG_DUMP_DETALHE_VAZIO:
-        return
-
-    os.makedirs(DEBUG_DUMP_DIR, exist_ok=True)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    caminho = os.path.join(DEBUG_DUMP_DIR, f"{categoria}_{identificador}_{timestamp}.html")
-
-    try:
-        url_atual = driver.current_url
-    except Exception as e:
-        url_atual = f"(erro ao ler current_url: {e})"
-
-    try:
-        total_janelas = len(driver.window_handles)
-    except Exception:
-        total_janelas = "?"
-
-    try:
-        html = driver.page_source
-    except Exception as e:
-        html = f"(erro ao ler page_source: {e})"
-
-    cabecalho = (
-        f"<!--\n"
-        f"identificador={identificador}\n"
-        f"motivo={motivo}\n"
-        f"url={url_atual}\n"
-        f"janelas_abertas={total_janelas}\n"
-        f"-->\n"
-    )
-
-    with open(caminho, "w", encoding="utf-8") as arquivo:
-        arquivo.write(cabecalho + html)
-
-    logging.warning(
-        "%s %s: %s — diagnóstico salvo em %s (url=%s)",
-        categoria, identificador, motivo, caminho, url_atual,
-    )
-
-
-@contextmanager
-def cronometrar(etapa: str, identificador: str = ""):
-    """Loga quanto tempo cada etapa do scrape levou (ativo só com DEBUG_TIMING)."""
-    if not DEBUG_TIMING:
-        yield
-        return
-
-    t0 = time.perf_counter()
-    logging.info("[timing] >>> início %s %s", etapa, identificador)
-    try:
-        yield
-    finally:
-        logging.info("[timing] <<< %s %s levou %.2fs", etapa, identificador, time.perf_counter() - t0)
 
 
 # ---------------------------------------------------------------------------
@@ -443,8 +364,7 @@ def selecionar_vinculo_e_consultar(driver, cpf: str, vinculo: str) -> None:
 
 def filtrar_grid_por_identificador(driver, identificador: str) -> None:
     id_str = str(identificador).strip()
-    with cronometrar("send_keys filtroGridRh", id_str):
-        send_keys(driver, (By.NAME, "filtroGridRh"), id_str)
+    send_keys(driver, (By.NAME, "filtroGridRh"), id_str)
     xpath_radio = f"//input[@name='selRegistro' and @value='{id_str}']"
 
     def _esperar_radio():
@@ -452,8 +372,7 @@ def filtrar_grid_por_identificador(driver, identificador: str) -> None:
             EC.presence_of_element_located((By.XPATH, xpath_radio))
         )
 
-    with cronometrar("wait radio na grid", id_str):
-        remove_implicit_wait_for(driver, _esperar_radio)
+    remove_implicit_wait_for(driver, _esperar_radio)
 
 
 def limpar_filtro_grid(driver) -> None:
@@ -496,12 +415,7 @@ def clicar_detalhar(driver, identificador: str) -> None:
             EC.element_to_be_clickable(locator)
         )
 
-    try:
-        remove_implicit_wait_for(driver, _esperar_clicavel)
-    except Exception:
-        salvar_diagnostico_detalhe(driver, "investidura_ou_exoneracao", identificador, "botão Detalhar não ficou clicável")
-        raise
-
+    remove_implicit_wait_for(driver, _esperar_clicavel)
     click(driver, locator)
 
 
@@ -649,27 +563,20 @@ def extrair_dados_investidura(driver, identificador: str, janela_lista: str) -> 
     id_str = str(identificador).strip()
     resultado = {"status": "erro", "detalhes": None, "erro": None}
 
-    t0 = time.perf_counter()
     try:
-        with cronometrar("abrir_detalhe_na_grid investidura", id_str):
-            popup_abriu = abrir_detalhe_na_grid(driver, id_str)
+        popup_abriu = abrir_detalhe_na_grid(driver, id_str)
 
         if not popup_abriu:
             # Sem popup não há como ler os campos: provavelmente o clique não
             # atingiu o botão certo ou a seleção da linha não registrou a tempo.
             resultado["erro"] = "Popup de detalhe não abriu"
-            salvar_diagnostico_detalhe(driver, "investidura", id_str, "popup não abriu")
             return resultado
 
-        with cronometrar("switch_to_window(-1)", id_str):
-            switch_to_window(driver, -1)
-        with cronometrar("aceitar_alertas", id_str):
-            aceitar_alertas(driver)
-        with cronometrar("aguardar_formulario investidura", id_str):
-            aguardar_formulario(driver, CAMPOS_INVESTIDURA)
+        switch_to_window(driver, -1)
+        aceitar_alertas(driver)
+        aguardar_formulario(driver, CAMPOS_INVESTIDURA)
 
-        with cronometrar("ler_campos_do_formulario investidura", id_str):
-            campos = ler_campos_do_formulario(driver, CAMPOS_INVESTIDURA)
+        campos = ler_campos_do_formulario(driver, CAMPOS_INVESTIDURA)
         campos["data_inicio_detalhe"] = montar_data_de_campos(
             campos.get("dataExercicioDia", ""),
             campos.get("dataExercicioMes", ""),
@@ -682,24 +589,11 @@ def extrair_dados_investidura(driver, identificador: str, janela_lista: str) -> 
         )
         resultado["detalhes"] = campos
 
-        if not campos.get("txtSucessor"):
-            # Formulário respondeu mas sem o campo principal: provavelmente o
-            # popup aberto não é o detalhe esperado (timing, layout diferente etc).
-            salvar_diagnostico_detalhe(driver, "investidura", id_str, "sem txtSucessor")
-
         orgao = campos.get("orrhCodg", "")
         if orgao and orgao != ORGAO_SEDUC:
             resultado["status"] = "orgao_invalido"
-            logging.warning("Ident=%s órgão %s (esperado %s)", id_str, orgao, ORGAO_SEDUC)
         else:
             resultado["status"] = "ok"
-            logging.info(
-                "Ident=%s ok | cargo_id=%s | unidade_mdl=%s | %.2fs",
-                id_str,
-                campos.get("txtSucessor"),
-                campos.get("txtCodigoUnAdmExerc"),
-                time.perf_counter() - t0,
-            )
 
     except Exception as e:
         resultado["erro"] = str(e)
@@ -723,22 +617,16 @@ def extrair_dados_exoneracao(driver, identificador: str, janela_lista: str) -> d
     id_str = str(identificador).strip()
     resultado = {"status": "erro", "detalhes": None, "erro": None}
 
-    t0 = time.perf_counter()
     try:
-        with cronometrar("abrir_detalhe_na_grid exoneracao", id_str):
-            popup_abriu = abrir_detalhe_na_grid(driver, id_str)
+        popup_abriu = abrir_detalhe_na_grid(driver, id_str)
 
         if not popup_abriu:
             resultado["erro"] = "Popup de detalhe não abriu"
-            salvar_diagnostico_detalhe(driver, "exoneracao", id_str, "popup não abriu")
             return resultado
 
-        with cronometrar("switch_to_window(-1)", id_str):
-            switch_to_window(driver, -1)
-        with cronometrar("aceitar_alertas", id_str):
-            aceitar_alertas(driver)
-        with cronometrar("aguardar_formulario exoneracao", id_str):
-            aguardar_formulario(driver, CAMPOS_EXONERACAO)
+        switch_to_window(driver, -1)
+        aceitar_alertas(driver)
+        aguardar_formulario(driver, CAMPOS_EXONERACAO)
 
         campos = ler_campos_do_formulario(driver, CAMPOS_EXONERACAO)
         campos["vinculo_vaga_value"] = ler_valor_do_select(driver, "vinculo")
@@ -748,19 +636,7 @@ def extrair_dados_exoneracao(driver, identificador: str, janela_lista: str) -> d
             campos.get("dataInicioAno", ""),
         )
         resultado["detalhes"] = campos
-
-        if not campos.get("vinculo_vaga_value"):
-            # Sem o select de vínculo não dá pra derivar o cargo_id da exoneração.
-            salvar_diagnostico_detalhe(driver, "exoneracao", id_str, "sem vinculo_vaga_value")
-
         resultado["status"] = "ok"
-        logging.info(
-            "Ident=%s ok | data_fim=%s | vinculo_value=%s | %.2fs",
-            id_str,
-            campos.get("data_fim_detalhe"),
-            campos.get("vinculo_vaga_value"),
-            time.perf_counter() - t0,
-        )
 
     except Exception as e:
         resultado["erro"] = str(e)
@@ -804,26 +680,21 @@ def processar_ocorrencias_servidor(driver, grupo: dict) -> list[dict]:
     vinculo = grupo["vinculo"]
     resultados = []
 
-    with cronometrar("setup consulta RHNet", f"cpf={cpf} vinculo={vinculo}"):
-        preencher_cpf(driver, cpf)
-        click(driver, (By.NAME, "Consultar"))
+    preencher_cpf(driver, cpf)
+    click(driver, (By.NAME, "Consultar"))
 
-        alerta = detectar_e_aceitar_alerta(driver)
-        if alerta:
-            logging.warning("Servidor cpf=%s vinculo=%s ignorado: %s", cpf, vinculo, alerta)
-            return []
+    alerta = detectar_e_aceitar_alerta(driver)
+    if alerta:
+        logging.warning("Servidor cpf=%s vinculo=%s ignorado: %s", cpf, vinculo, alerta)
+        return []
 
-        selecionar_vinculo_e_consultar(driver, cpf, vinculo)
+    selecionar_vinculo_e_consultar(driver, cpf, vinculo)
 
     janela_lista = driver.current_window_handle
 
     for ocorrencia in grupo["ocorrencias"]:
         identificador = ocorrencia["identificador"]
         categoria = ocorrencia["categoria"]
-        logging.info(
-            "%s %s | transação=%s",
-            categoria.capitalize(), identificador, ocorrencia.get("data_da_transacao"),
-        )
 
         if categoria == "investidura":
             detalhe = extrair_dados_investidura(driver, identificador, janela_lista)
@@ -858,13 +729,12 @@ def scrape_lote(investiduras: list[dict], exoneracoes: list[dict]) -> list[dict]
     driver = iniciar_chrome()
 
     try:
-        with cronometrar("login Expresso + RHNet"):
-            realizar_login_with_credentials(
-                driver,
-                os.getenv("usuario_ExpressoGoiasPrev"),
-                os.getenv("senha_ExpressoGoiasPrev"),
-            )
-            acessar_rhnet(driver)
+        realizar_login_with_credentials(
+            driver,
+            os.getenv("usuario_ExpressoGoiasPrev"),
+            os.getenv("senha_ExpressoGoiasPrev"),
+        )
+        acessar_rhnet(driver)
 
         for i, grupo in enumerate(grupos, start=1):
             logging.info(
@@ -872,8 +742,7 @@ def scrape_lote(investiduras: list[dict], exoneracoes: list[dict]) -> list[dict]
                 i, len(grupos), grupo["cpf"], grupo["vinculo"], len(grupo["ocorrencias"]),
             )
             try:
-                with cronometrar(f"grupo {i}/{len(grupos)}", f"cpf={grupo['cpf']}"):
-                    resultados.extend(processar_ocorrencias_servidor(driver, grupo))
+                resultados.extend(processar_ocorrencias_servidor(driver, grupo))
             except UnexpectedAlertPresentException as e:
                 detectar_e_aceitar_alerta(driver)
                 logging.warning(
@@ -1042,10 +911,7 @@ def montar_df_de_scrape(resultados_scrape: list[dict]) -> pd.DataFrame:
 
 
 def montar_df_investiduras(df_abertos: pd.DataFrame, df_novas: pd.DataFrame) -> pd.DataFrame:
-    """
-    Combina investiduras do banco (períodos abertos) e do scrape (investiduras novas).
-    Marca a última investidura por vínculo — usada no pareamento com exonerações.
-    """
+    """Combina investiduras do banco (períodos abertos) e do scrape (investiduras novas)."""
     df = pd.concat([df_abertos, df_novas]).reset_index(drop=True)
 
     if df.empty:
@@ -1055,10 +921,6 @@ def montar_df_investiduras(df_abertos: pd.DataFrame, df_novas: pd.DataFrame) -> 
         ["vinculo_id", "cargo_id", "data_inicio", "ocorrencia_inicio_id_rhnet"],
         na_position="last",
     ).reset_index(drop=True)
-
-    df["is_ultima_inv_vinculo"] = False
-    idx_ultima = df.groupby("vinculo_id")["data_inicio"].idxmax()
-    df.loc[idx_ultima, "is_ultima_inv_vinculo"] = True
 
     logging.info(
         "Investiduras combinadas: %s | vínculos=%s",
@@ -1170,13 +1032,7 @@ def parear_investiduras_exoneracoes(
                 & (df_exo["vinculo_id"] == vinculo_id)
                 & (df_exo["cargo_id"] == cargo_id)
             ]
-            if df_inv.at[idx, "is_ultima_inv_vinculo"] and exo_restantes.empty:
-                logging.info(
-                    "Período aberto inv=%s cargo_id=%s (última investidura do vínculo, sem exoneração)",
-                    df_inv.at[idx, "ocorrencia_inicio_id_rhnet"],
-                    cargo_id,
-                )
-            elif not exo_restantes.empty:
+            if not exo_restantes.empty:
                 logging.warning(
                     "Investidura sem par mas há exoneração disponível: inv=%s cargo_id=%s exos=%s",
                     df_inv.at[idx, "ocorrencia_inicio_id_rhnet"],
@@ -1193,15 +1049,6 @@ def parear_investiduras_exoneracoes(
         df_inv.at[idx, "data_fim"] = melhor["data_fim"]
         df_inv.at[idx, "ocorrencia_fim_id_rhnet"] = melhor["ocorrencia_fim_id_rhnet"]
         df_exo.loc[melhor.name, "usada"] = True
-
-        logging.info(
-            "Pareado inv=%s exo=%s cargo_id=%s data_inicio=%s data_fim=%s",
-            df_inv.at[idx, "ocorrencia_inicio_id_rhnet"],
-            melhor["ocorrencia_fim_id_rhnet"],
-            cargo_id,
-            data_inicio,
-            melhor["data_fim"],
-        )
 
     df = df_inv.sort_values(
         ["vinculo_id", "data_inicio", "ocorrencia_inicio_id_rhnet"],
@@ -1296,8 +1143,6 @@ def buscar_cargos_comissionados() -> dict:
     from app.config.config import create_context
 
     app = create_context()
-
-    configurar_logs_de_debug()
 
     with app.app_context():
         usar_leitura_suja()
