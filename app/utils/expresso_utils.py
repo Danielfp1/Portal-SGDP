@@ -150,7 +150,7 @@ def realizar_login_with_credentials(driver: webdriver, username: str, senha: str
     click(driver, (By.XPATH, '//*[text()="Entrar"]'))
 
     # Verifica se o login foi realizado com sucesso
-    WebDriverWait(driver, 10).until(EC.any_of(
+    WebDriverWait(driver, 5).until(EC.any_of(
         EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
         EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
 

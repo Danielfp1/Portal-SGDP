@@ -6,33 +6,20 @@
 from datetime import datetime
 import pandas as pd
 import os
-from time import sleep
-from pathlib import Path
+
 # Imports de terceiros
 from flask import flash, redirect, request, url_for, render_template, session, jsonify
-from selenium.webdriver.common.by import By
 
 # Imports locais
- 
 from app.config.requests import requests_session
 from app.utils.selenium_utils import iniciar_chrome, iniciar_firefox ,click, send_keys, switch_to_frame, select_option, find
-from app.utils.exceptions import ErroAoGerarDareLiquido, ErroGerarDaresEconomia, ErroLiquidarEmpenho
+from app.utils.exceptions import ErroAoGerarDareLiquido, ErroGerarDaresEconomia
 from app.utils.expresso_utils import realizar_login_with_credentials
 from app.scripts.gerof.dare import criar_pasta_processo, gerar_dare_liquido, valor_dare_valido, preencher_contribuinte, gerar_dares_eco, unir_pdfs, volta_efetuar_guia
-from app.scripts.gerof.liquidar_folha import liquidar_empenhos_folha
-from app.scripts.gerof.liquidar import liquidar_empenhos
 
 ################################################################################################################################################################################################
 # Services
 ################################################################################################################################################################################################
-
-
-####################
-# Services DARES
-####################
-
-PASTA_CONTROLE_LIQUIDAR_FOLHA= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar Folha")
-PASTA_CONTROLE_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar")
 
 def buscar_registros(arquivo, query, status, competencia):
    try:
@@ -157,113 +144,5 @@ def gerar_dare_financeiro (data_vencimento_dares, data_vencimento_liquido, proce
 
         if driver_eco:
             driver_eco.quit()        
-
-##########################
-# Services Liquidar Folha
-##########################
-
-def liquidar_folha_service (empenhos):
-    
-    erros_liquidacao= []
-    driver_liquidar_folha= None
-
-    try:
+                
         
-        driver_liquidar_folha= iniciar_chrome()
-        driver_liquidar_folha.maximize_window()
-        realizar_login_with_credentials(driver_liquidar_folha, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
-        
-        driver_liquidar_folha.switch_to.default_content()
-        click(driver_liquidar_folha, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-        sleep(10)
-
-        click(driver_liquidar_folha, (By.XPATH, '//*[text()="Liq.Despesa"]'), delay=2)
-        click(driver_liquidar_folha, (By.XPATH, '//*[text()="Liquidar Despesa"]'))
-
-        driver_liquidar_folha.switch_to.default_content()
-        switch_to_frame(driver_liquidar_folha, (By.NAME, "principal"))
-
-        empenhos_pendentes=[
-            empenho for empenho in empenhos
-            if str(empenho.get("Situação", "")).strip().lower() != "ok"
-        ]
-
-        for empenho in empenhos_pendentes:
-            try:
-
-                liquidar_empenhos_folha(driver_liquidar_folha, empenho)
-
-            except ErroLiquidarEmpenho as erro:
-                erros_liquidacao.append({
-                    "Sequencial": empenho["Sequencial"],
-                    "Empenho": empenho["Empenho"],
-                    "Soma ARRED": empenho["Soma de SomaARRED"],
-                    "Tipo Documento": empenho["TipoDoc"],
-                    "Erro": str(erro)
-                })
-                continue
-        
-        # Se existir erros, ele adicina transforma o DF de erros em um Excel 
-        if erros_liquidacao:
-            df= pd.DataFrame(erros_liquidacao)
-            nome= f"Empenhos com erros {datetime.now():%Y-%m-%d %H-%M-%S}.xlsx"
-            df.to_excel(PASTA_CONTROLE_LIQUIDAR_FOLHA / nome, index=False)
-
-    finally:
-        if driver_liquidar_folha:
-            driver_liquidar_folha.quit()
-
-##########################
-# Services Liquidar
-##########################
-
-def liquidar_empenhos_service(empenhos):
-    
-    erros_liquidar= []
-    driver_liquidar= None
-
-    try:
-        driver_liquidar= iniciar_chrome()
-        driver_liquidar.maximize_window()
-        
-        realizar_login_with_credentials(driver_liquidar, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
-
-        driver_liquidar.switch_to.default_content()
-        click(driver_liquidar, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-        sleep(10)
-
-        click(driver_liquidar, (By.XPATH, '//*[text()="Liq.Despesa"]'), delay=2)
-        click(driver_liquidar, (By.XPATH, '//*[text()="Liquidar Despesa"]'))
-
-        driver_liquidar.switch_to.default_content()
-        switch_to_frame(driver_liquidar, (By.NAME, "principal"))
-
-        empenhos_liquidar=[
-            empenho for empenho in empenhos
-            if str(empenho.get("Situação", "")).strip().lower() != "ok"
-        ]
-
-        for empenho in empenhos_liquidar:
-            try:
-                # Chama a automação 
-                liquidar_empenhos(driver_liquidar, empenho)
-            
-            except ErroLiquidarEmpenho as erro:
-                erros_liquidar.append({
-                    "Exercicio": empenho["Exercício"],
-                    "Sequencial": empenho["Sequencial"],
-                    "Empenho": empenho["Empenho"],
-                    "Valor": empenho["Valor"],
-                    "Tipo Documento": empenho["TipoDOC"],
-                    "Erro": str(erro)
-                })
-                continue
-
-        if erros_liquidar:
-            df= pd.DataFrame(erros_liquidar)
-            nome= f"Empenhos com erros {datetime.now():%Y-%m-%d %H-%M-%S}.xlsx"
-            df.to_excel(PASTA_CONTROLE_LIQUIDAR / nome, index=False)
-    
-    finally:
-        if driver_liquidar:
-            driver_liquidar.quit()        

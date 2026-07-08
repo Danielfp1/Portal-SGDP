@@ -228,7 +228,6 @@ def preencher_contribuinte(driver, servidor):
         # Preencher Municipio
         cidade_original= " ".join(str(servidor["CIDADE"]).split())
         cidade= remover_acento(cidade_original).upper()
-        sleep(1)
         locator_municipio= (By.ID, "frmEmissao:apContribuinte:acpMunicipio_input")
         # Tratamento para Municipio de CABO FRIO
         if cidade== "CABO FRIO":
@@ -255,7 +254,7 @@ def preencher_contribuinte(driver, servidor):
             campo= driver.find_element(By.ID, "frmEmissao:apContribuinte:acpMunicipio_input")
             campo.clear()
             campo.send_keys(remover_acento(servidor["CIDADE"]))
-            sleep(1)
+            time.sleep(1)
             campo.send_keys(Keys.ENTER)
 
         click(driver, (By.ID, "frmEmissao:btnContinueBaixo"), delay=5)     
@@ -529,7 +528,7 @@ def gerar_dares_eco (driver, data_vencimento, tipo_dare, valor, servidor, pasta_
         send_keys(driver,(By.ID, "frmEmissao:acInfoDocumento:txtValorOriginal"), formatar_valor_dare(valor), check_value=False)
 
         if tipo_dare == "TOTAL_PREV":
-            send_keys(driver,(By.ID, "frmEmissao:acInfoDocumento:txtInformacoesComplementares"),servidor["HistóricoINSS"], check_value=False)
+            send_keys(driver,(By.ID, "frmEmissao:acInfoDocumento:txtInformacoesComplementares"),servidor["Histórico"], check_value=False)
 
         if tipo_dare == "TOTAL_13º":
             send_keys(driver,(By.ID, "frmEmissao:acInfoDocumento:txtInformacoesComplementares"),servidor["HistóricoIRRF"], check_value=False)

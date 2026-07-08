@@ -81,10 +81,4 @@ class ErroPreencherContribuinte(Exception):
 class ErroGerarDaresEconomia(Exception):
     """Usado para erro ao tentar gerar os dares no site da economia"""
     def __init__(self, mensagem="Erro ao gerar dare economia"):
-        super().__init__(mensagem) 
-
-
-class ErroLiquidarEmpenho(Exception):
-    """Usado para erro ao tentar liquidar algum empenho no SIOF"""
-    def __init__(self, mensagem="Erro ao liquidar empenho"):
-        super().__init__(mensagem)
+        super().__init__(mensagem)    
