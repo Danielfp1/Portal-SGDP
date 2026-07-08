@@ -22,8 +22,6 @@
             document.getElementById("editNomeMensaisGeral").value = data['dados']['nome']
             document.getElementById("editCpfMensaisGeral").value = data['dados']['cpf']
             document.getElementById("editVinculoMensaisGeral").value = data['dados']['vinculo']
-            document.getElementById("editCargoMensaisGeral").value = data['dados']['cargo']
-            document.getElementById("editLotacaoMensaisGeral").value = data['dados']['lotacao']
             document.getElementById("progressao_id_mensais_geral").value = data['dados']['progressao_id']
             document.getElementById("status_mensais_geral").value = "{{ request.args.get('status', "") }}"
             document.getElementById("query_mensais_geral").value = "{{ request.args.get('query', "") }}"
@@ -252,7 +250,7 @@
             }
 
             if (data["dados"]["aceleradores"]["funcao_designada"].length === 0 ){
-                tbodyFuncoesDesignadas.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+                tbodyFuncoesDesignadas.innerHTML = `<td colspan="5"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
             } else {
 
                 tbodyFuncoesDesignadas.innerHTML = data["dados"]["aceleradores"]['funcao_designada'].map((atuacao, index) => {
@@ -463,7 +461,7 @@
             }
 
             if (data["dados"]["aceleradores"]["prioritarias"].length === 0){
-                tbodyPrioritarias.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+                tbodyPrioritarias.innerHTML = `<td colspan="5"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
             } else {
 
                 tbodyPrioritarias.innerHTML = data["dados"]["aceleradores"]["prioritarias"].map((atuacao, index) => {

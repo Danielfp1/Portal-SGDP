@@ -22,8 +22,6 @@
             document.getElementById("editNomeMensaisContratosConvenios").value = data['dados']['nome']
             document.getElementById("editCpfMensaisContratosConvenios").value = data['dados']['cpf']
             document.getElementById("editVinculoMensaisContratosConvenios").value = data['dados']['vinculo']
-            document.getElementById("editCargoMensaisContratosConvenios").value = data['dados']['cargo']
-            document.getElementById("editLotacaoMensaisContratosConvenios").value = data['dados']['lotacao']
             document.getElementById("progressao_id_mensais_contratos_convenios").value = data['dados']['progressao_id']
             document.getElementById("status_mensais_contratos_convenios").value = "{{ request.args.get('status', "") }}"
             document.getElementById("query_mensais_contratos_convenios").value = "{{ request.args.get('query', "") }}"
