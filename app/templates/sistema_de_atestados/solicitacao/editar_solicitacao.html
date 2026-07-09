@@ -1,0 +1,235 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+<style>
+    .form-section {
+        background-color: #ffffff;
+        border-radius: 8px;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.375);
+        padding: 2rem;
+    }
+    .disabled-radio {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    .border-dashed {
+        border-style: dashed !important;
+    }
+    #upload-box-atestado, #upload-box-parentesco {
+        transition: all 0.2s ease-in-out;
+        border-color: #dee2e6 !important;
+    }
+    /* Efeito individual ao passar o mouse */
+    .position-relative:hover #upload-box-atestado,
+    .position-relative:hover #upload-box-parentesco {
+        background-color: #f1f3f5 !important;
+        border-color: #0d6efd !important;
+    }
+</style>
+
+<div class="container my-5" style="max-width: 800px;">
+    <h2 class="text-center fw-bold mb-4 text-primary-emphasis">
+        EDITAR SOLICITAÇÃO DE ATESTADO
+    </h2>
+
+    <div class="form-section">
+        <form action="{{ url_for('sistema_de_atestados.editar_solicitacao_page') }}" method="POST" id="form-principal">
+            
+            <div class="row g-4 mb-4">
+
+                <div class="col-12 col-md-6">
+                    <label class="form-label d-block fw-bold text-secondary mb-2">Selecione o(s) Vínculo(s)</label>
+                    {% for vinculo in vinculos_usuario %}
+                        <div class="form-check">
+                            {% if vinculo.vinculo_id|string in dados_editar.vinculos_id %}
+                                <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}" name="vinculo_visivel[]" value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}" disabled checked>
+                                <input type="hidden" name="vinculo[]" value="{{ vinculo['vinculo_id'] }}">
+
+                            {% else %}
+                                <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}" name="vinculo_visivel[]" value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}" disabled>
+                            
+                            {% endif %}
+
+                            <label class="form-check-label" for="vinculo_{{ loop.index }}">
+                                <strong>{{ vinculo['vinculo_usuario'] }}</strong> - {{ vinculo['cargo_descricao'] }}
+                            </label>
+                        </div>
+                    {% endfor %}
+
+                    <div class="invalid-feedback d-block" id="erro-vinculo" style="display: none !important;">
+                        Selecione pelo menos um vínculo.
+                    </div>
+
+                    <div class="form-text text-info mt-2" id="chefia_unidade">
+                        
+                    </div>
+                </div>
+                
+                <div class="col-12 col-md-6">
+                    <div class="mb-4">
+                        <label class="form-label d-block fw-bold text-secondary mb-2"> Selecione a Categoria do Atestado</label>
+                        
+                        <div class="form-check form-check-inline">
+                            {% if dados_editar.categoria == 'comparecimento' %}
+                                <input class="form-check-input" type="radio" id="comparecimento" name="categoria" value="comparecimento" required checked>
+                            {% else %}
+                                <input class="form-check-input" type="radio" id="comparecimento" name="categoria" value="comparecimento" required>
+                            {% endif %}
+                            <label class="form-check-label" for="comparecimento">Atestado de Comparecimento</label>
+                        </div>
+                        
+                        <div class="form-check form-check-inline">
+                            {% if dados_editar.categoria == 'medico' %}
+                                <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico" checked>
+                            {% else %}
+                                <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico">
+                            {% endif %}
+                            <label class="form-check-label" for="medico">Atestado Médico</label>
+                        </div>
+                        
+                        <div class="form-check form-check-inline">
+                            {% if dados_editar.categoria == 'acompanhamento' %}
+                                <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento" checked>
+                            {% else %}
+                                <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento">
+                            {% endif %}
+                            <label class="form-check-label" for="acompanhamento">Acompanhamento de Familiar</label>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-light rounded border radio-parentesco" style="display: none;">
+                        <label class="form-label d-block fw-bold text-secondary mb-2">Grau de Parentesco</label>
+                        
+                        <div class="form-check">
+                            {% if dados_editar.parentesco == 'pai' %}
+                                <input class="form-check-input" type="radio" id="pai" name="parentesco" value="pai" checked>
+                            {% else %}
+                                <input class="form-check-input" type="radio" id="pai" name="parentesco" value="pai">
+                            {% endif %}
+                            <label class="form-check-label" for="pai">
+                                Mãe/Pai
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            {% if dados_editar.parentesco == 'conjuge' %}
+                                <input class="form-check-input" type="radio" id="conjuge" name="parentesco" value="conjuge" checked>
+                            {% else %}
+                                <input class="form-check-input" type="radio" id="conjuge" name="parentesco" value="conjuge">
+                            {% endif %}
+                            <label class="form-check-label" for="conjuge">
+                                Cônjuge
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            {% if dados_editar.parentesco == 'filho' %}
+                                <input class="form-check-input" type="radio" id="filho" name="parentesco" value="filho" checked>
+                            {% else %}
+                                <input class="form-check-input" type="radio" id="filho" name="parentesco" value="filho">
+                            {% endif %}
+                            <label class="form-check-label" for="filho">Filho(a) menor de idade</label>
+                        </div>
+                    </div>
+                </div>
+
+            </div> <hr class="my-4 text-muted">
+
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6">
+                    <label for="data_de_inicio" class="form-label fw-bold text-secondary">Data de Início</label>
+                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control" value="{{ dados_editar.data_inicio }}" data-feriados='{{ feriados|tojson }}' required/>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label for="quantidade_periodo" class="form-label fw-bold text-secondary">Duração do Afastamento</label>
+                    <div class="input-group">
+                        <input type="number" step="1" min="1" id="quantidade_periodo" name="quantidade_periodo" class="form-control" value="{{ dados_editar.horas }}" placeholder="Ex: 3" required>
+                        <select class="form-select bg-light" name="tipo_periodo" id="tipo_periodo" style="max-width: 120px;">
+                            {% if dados_editar.tipo_periodo == 'hora' %}
+                                <option value="horas" selected>Horas</option>
+                                <option value="dias">Dias</option>
+                            {% else %}
+                                <option value="horas">Horas</option>
+                                <option value="dias" selected>Dias</option>
+                            {% endif %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label for="justificativa" class="form-label fw-bold text-secondary">Justificativa / Observações</label>
+                {% if justificativa_editavel == True %}
+                    <div id="div_justificativa"></div>
+                    <textarea class="form-control" id="justificativa" name="justificativa" rows="3" placeholder="Digite aqui informações adicionais sobre a solicitação..." required>{{ justificativas[0]['justificativa'] }}</textarea>
+                {% else %}
+                    <div id="div_justificativa">
+                        <div class="mb-2 pb-2 border-bottom border-light" style="color: #3b9c20;">
+                            <i class="bi bi-info-circle-fill" style="color: #3b9c20;"></i> Informe o motivo para a edição dessa solicitação
+                        </div>
+                    </div>
+                    <textarea class="form-control" id="justificativa" name="justificativa" rows="3" placeholder="Digite aqui informações adicionais sobre a solicitação..." required></textarea>
+                {% endif %}
+
+                {% if justificativas|length > 1 or (not justificativa_editavel and justificativas|length > 0) %}
+                    <div class="mt-3">
+                        <small class="text-muted d-block mb-2 fw-semibold">Histórico de Justificativas e Observações:</small>
+                        <div class="list-group">
+                            {% for j in justificativas %}
+                                {% if not justificativa_editavel or not loop.first %}
+                                    <div class="list-group-item list-group-item-light p-3 border rounded mb-2">
+                                        <div class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
+                                            <span><strong>Autor:</strong> {{ j['autor'] }}</span>
+                                            <span><i class="bi bi-clock-history"></i> {{ j['atualizado_em'] }}</span>
+                                        </div>
+                                        <p class="mb-0 text-dark small" style="white-space: pre-wrap;">{{ j['justificativa'] }}</p>
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-12 col-md-6">
+                    <label class="form-label fw-bold text-secondary mb-2">Anexar Atestado</label>
+                    <div class="position-relative">
+                        <input type="file" id="arquivoAtestado" name="atestado_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;" required>
+                        <input type="hidden" name="caminho_atestado" value="pasta_z/teste" required>
+
+                        <div id="upload-box-atestado" class="p-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
+                            <i class="bi bi-cloud-arrow-up-fill text-primary fs-2 mb-2 d-block"></i>
+                            <span class="fw-semibold text-dark d-block" id="upload-text-atestado">Selecionar um arquivo</span>
+                            <span class="text-secondary small d-block mt-1">Formatos aceitos: PDF (Máx: 1MB)</span>
+                        </div>
+                    </div>
+                </div>
+            
+                <div class="col-12 col-md-6" id="container-anexo-parentesco" style="display: none;">
+                    <label class="form-label fw-bold text-secondary mb-2">Anexar Comprovante de Parentesco</label>
+                    <div class="position-relative">
+                        <input type="file" id="arquivoParentesco" name="parentesco_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;">
+                        <input type="hidden" name="caminho_parentesco" value="" required>
+
+                        <div id="upload-box-parentesco" class="p-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
+                            <i class="bi bi-cloud-arrow-up-fill text-primary fs-2 mb-2 d-block"></i>
+                            <span class="fw-semibold text-dark d-block" id="upload-text-parentesco">Selecionar um arquivo</span>
+                            <span class="text-secondary small d-block mt-1">Formatos aceitos: PDF (Máx: 1MB)</span>
+                        </div>
+                    </div>
+                </div>
+            
+            </div> <hr class="my-4 text-muted">
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <a href="javascript:history.back()" class="btn btn-light border px-4">Cancelar</a>
+                <button type="submit" class="btn btn-primary px-5">Editar Solicitação</button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+{% include 'sistema_de_atestados/solicitacao/_script_solicitacao.html' %}
+
+{% endblock %}

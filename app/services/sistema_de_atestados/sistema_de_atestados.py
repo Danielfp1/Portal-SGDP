@@ -202,3 +202,48 @@ def buscar_chefia_unidade(vinculo):
     
     except Exception as e:
         logging.error(f'Erro ao buscar encarregado da unidade: {str(e)}\n{traceback.format_exc()}')
+
+def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo):
+    """
+    Cadastra uma ou mais solicitações novas
+    """
+
+    try:
+
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/cadastrar_solicitacao',
+            json={
+                'vinculos': vinculos,
+                'categoria_atestado': categoria_atestado,
+                'parentesco': parentesco,
+                'data_inicio': data_inicio,
+                'quantidade_periodo': quantidade_periodo,
+                'tipo_periodo': tipo_periodo,
+                'carga_horaria': carga_horaria,
+                'justificativa': justificativa,
+                'caminho_atestado': caminho_atestado,
+                'caminho_parentesco': caminho_parentesco,
+                'entrega_fora_do_prazo': entrega_fora_do_prazo
+            },
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao cadastrar nova solicitação: {str(e)}\n{traceback.format_exc()}')
+
+def buscar_justificativas(solicitacao_id):
+
+    try:
+
+        response = requests_session.get(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_justificativas',
+            json={'solicitacao_id': solicitacao_id},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar justificativas da solicitação: {str(e)}\n{traceback.format_exc()}')

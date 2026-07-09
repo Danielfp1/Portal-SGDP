@@ -130,7 +130,7 @@
 
 <div class="container d-flex justify-content-center">
     <div class="card shadow-lg p-4 my-5" style="width: 100%; max-width: 1500px;">
-        <h1 class="text-center fw-bold mb-4">Editar Encaminhamento Especial</h1>
+        <h1 class="text-center fw-bold mb-4">Editar Encaminhamento</h1>
 
         <form action="{{ url_for('sistema_de_atestados.editar_encaminhamento_page') }}" method="POST" class="row g-3" id="form-principal">
             
@@ -187,8 +187,9 @@
             </div>
         </form>
 
-        <form style="width: 38%" class="input-group my-0" id="form-vinculos">
-            <input type="text" class="form-control" id="input-buscar-chefia" value="{% if vinculo_servidor_nome and vinculo_servidor_nome != 'Sem chefe cadastrado' %}{{ vinculo_servidor_nome }}{% endif %}" placeholder="Procurar pelo nome do servidor chefia da unidade">
+        <i class="bi bi-info-circle-fill" style="color: #3b9c20; padding-left: 5px;"> Pesquise pelo nome do servidor.</i>
+        <form class="input-group" id="form-vinculos" style="margin-bottom: 15px;">
+            <input type="text" class="form-control" id="input-buscar-chefia" value="{% if vinculo_servidor_nome and vinculo_servidor_nome != 'Sem chefe cadastrado' %}{{ vinculo_servidor_nome }}{% endif %}" placeholder="Procurar pelo nome do servidor chefe da unidade">
             <button class="btn btn-primary bg-custom-green-1 border-0" type="button" id="btn-procurar-chefia">Procurar</button>
         </form>
 
