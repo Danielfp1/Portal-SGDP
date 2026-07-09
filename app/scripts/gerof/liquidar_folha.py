@@ -18,6 +18,10 @@ from app.utils.exceptions import ErroLiquidarEmpenho
 # # FUNÇÕES GERAIS
 # # =================================================================================================================================================================
 
+PASTA_CONTROLE= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar Folha")
+PASTA_CONTROLE.mkdir(parents=True, exist_ok=True)
+
+
 def formatar_moeda_br(valor):
     return f"{float(valor):,.2f}".replace(",","X").replace(".", ",").replace("X",".")
 
@@ -147,3 +151,6 @@ def liquidar_empenhos_folha(driver, empenho):
         print("Nenhum alerta encontrado")
 
     click(driver,(By.NAME, "botao8"))
+
+        
+#liquidar_empenhos()
