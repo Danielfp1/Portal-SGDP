@@ -5,7 +5,7 @@
     {# CSS ESTILIZAÇÃO #}
     <style>
         .tabela-scroll {
-            max-height: 400px;
+            max-height: 550px;
             overflow-y: auto;
             overflow-x: auto;
         }
@@ -26,6 +26,9 @@
         }
 
     </style>
+
+    <link rel="stylesheet"href="{{ url_for('static', filename='css/gerar_dare_ressarcimento.css') }}">
+
 
     {# Título da coordenação regional #}
     <h1 class="text-center fw-bold my-3">GERAR DARE RESSARCIMENTO</h1>
@@ -78,7 +81,7 @@
             </div>
 
             <div class="col-auto">
-                <button id="btn-clear" type="button" class="btn btn-danger">
+                <button id="btn-clear" type="button" class="btn btn-danger" onclick="limparFiltros()">
                     LIMPAR
                 </button>
             </div>
@@ -123,10 +126,10 @@
                                 <td class="text-truncate align-middle text-nowrap py-0" style="max-width: 400px;">{{ registro['SERVIDOR'] }}</td>
                                 <td clas="text-center align-middle text-nowrap py-2">{{  registro['MÊS'].strftime('%b/%y') }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ registro['CPF'] }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ "%.2f"|format(registro['TOTAL_LIQUIDO'])|replace(".", ",") }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ "%.2f"|format(registro['TOTAL_PREV'])|replace(".", ",") }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ "%.2f"|format(registro['TOTAL_13º'])|replace(".", ",") }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ "%.2f"|format(registro['Total_Outros'])|replace(".", ",") }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ "{:,.2f}".format(registro['TOTAL_LIQUIDO']).replace(",", "X").replace(".", ",").replace("X", ".") }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ "{:,.2f}".format(registro['TOTAL_PREV']).replace(",", "X").replace(".", ",").replace("X", ".") }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ "{:,.2f}".format(registro['TOTAL_13º']).replace(",", "X").replace(".", ",").replace("X", ".") }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ "{:,.2f}".format(registro['Total_Outros']).replace(",", "X").replace(".", ",").replace("X", ".") }}</td>
                             </tr>
                         {% endfor %}
                     {% endif %}
@@ -134,9 +137,16 @@
             </table>
         </div>
         
-        <div class="d-flex justify-content-end mt-3">
-            <button type="button" id="btn-gerar" class="btn btn-warning px-5" onclick="gerarDare()"> GERAR </button>
+        <div class="mt-2">
+            <span id="contador-processos" class="fw-bold text-secondary">
+                PROCESSOS: {{ registros|length }}
+            </span>
         </div>
+      
+        <div class="d-flex justify-content-end mt-3">
+            <button type="button" id="btn-gerar" class="btn btn-warning px-5" onclick="gerarDare()"> GERAR </button>        
+        </div>
+
 
         <input type="hidden" id="data_vencimento_dares_hidden" name="data_vencimento_dares">
         <input type="hidden" id="data_vencimento_liquido_hidden" name="data_vencimento_liquido">
@@ -149,7 +159,6 @@
     
     <!-- SCRIPTS E FUNÇÕES GERAIS PARA O HTML-->
     <script>
-
 
         document.getElementById("data-vencimento-dares").addEventListener("change", function(){
             document.getElementById("data-venc-dare").value= this.value;
@@ -172,23 +181,37 @@
 
         }
 
-
-
-
         // Função para limpar filtros da busca
-        function limparFiltros(event){
-           
+        function limparFiltros(){
+        
+            document.getElementById("filtro-busca").value= "";
+            document.getElementById("filtro-mes").value="";
+
+            window.location.href= "{{ url_for('sistema_de_financas.gerar_dare_ressarcimento_page') }}"
+
         }
 
-        // Liga as funções aos botões do HTML
-        
-        document.addEventListener("DOMContentLoaded", function(){
-            const btnClear= document.getElementById("btn-clear");
+        function aplicarMascaraData(idCampo) {
+            const campo = document.getElementById(idCampo);
 
+            campo.addEventListener("input", function () {
+                let valor = campo.value.replace(/\D/g, "");
 
-            if(btnClear){
-                btnClear.addEventListener("click", limparFiltros);
-            }
+                if (valor.length > 2) {
+                    valor = valor.slice(0, 2) + "/" + valor.slice(2);
+                }
+
+                if (valor.length > 5) {
+                    valor = valor.slice(0, 5) + "/" + valor.slice(5, 9);
+                }
+
+                campo.value = valor;
+            });
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            aplicarMascaraData("data-vencimento-liquido");
+            aplicarMascaraData("data-vencimento-dares");
         });
 
     </script>
