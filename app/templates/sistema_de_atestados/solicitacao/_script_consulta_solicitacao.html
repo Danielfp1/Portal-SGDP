@@ -1,5 +1,61 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        
+        // Script para os filtros
+        const linhasTabela = document.querySelectorAll('table tbody tr');
+
+        const selectVinculo = document.querySelector('select[name="vinculo"]');
+        const selectStatus = document.querySelector('select[name="status"]');
+        const inputInicio = document.getElementById('inicio');
+        const inputFim = document.getElementById('fim');
+
+        function filtrarTabela() {
+            const filtroVinculo = selectVinculo.value;
+            const filtroStatus = selectStatus.value.toLowerCase();
+
+            const dataInicio = inputInicio.value ? new Date(inputInicio.value + 'T00:00:00') : null;
+            const dataFim = inputFim.value ? new Date(inputFim.value+ 'T23:59:59') : null;
+            
+            linhasTabela.forEach(linha => {
+                const botoesVisualizar = linha.querySelector('.btn-visualizar');
+                if (!botoesVisualizar) return;
+
+                const txtVinculosIds = botoesVisualizar.getAttribute('vinculos_num') || '';
+                const txtStatus = linha.querySelector('td:nth-child(5)').innerText.trim().toLowerCase();
+                const txtData = linha.querySelector('td:nth-child(1)').innerText.trim();
+                const partesData = txtData.split('/');
+                const dataLinha = partesData.length === 3 ? new Date(partesData[2], partesData[1] - 1, partesData[0]) : null;
+
+                let atendeVinculo = true;
+                if (filtroVinculo) {
+                    atendeVinculo = txtVinculosIds.includes(filtroVinculo);
+                }
+
+                let atendeStatus = true;
+                if (filtroStatus) {
+                    atendeStatus = txtStatus.includes(filtroStatus);
+                }
+
+                let atendeData = true
+                if (dataLinha) {
+                    if (dataInicio && dataLinha < dataInicio) atendeData = false;
+                    if (dataFim && dataLinha > dataFim) atendeData = false;
+                }
+
+                if (atendeVinculo && atendeStatus && atendeData) {
+                    linha.style.display = '';
+                } else {
+                    linha.style.display = 'none';
+                }
+            });
+        }
+
+        selectVinculo.addEventListener('change', filtrarTabela);
+        selectStatus.addEventListener('change', filtrarTabela);
+        inputInicio.addEventListener('change', filtrarTabela);
+        inputFim.addEventListener('change', filtrarTabela);
+        
+        // Script para o modal de visualização
         const botoesVisualizar = document.querySelectorAll('.btn-visualizar');
         const urlBase = "{{ url_for('sistema_de_atestados.visualizar_solicitacao_modal') }}";
 
