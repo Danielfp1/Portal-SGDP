@@ -205,6 +205,9 @@ def liquidar_folha_service (empenhos):
         
         # Se existir erros, ele adicina transforma o DF de erros em um Excel 
         if erros_liquidacao:
+
+            PASTA_CONTROLE_LIQUIDAR_FOLHA.mkdir(parents=True, exist_ok=True)
+
             df= pd.DataFrame(erros_liquidacao)
             nome= f"Empenhos com erros {datetime.now():%Y-%m-%d %H-%M-%S}.xlsx"
             df.to_excel(PASTA_CONTROLE_LIQUIDAR_FOLHA / nome, index=False)
@@ -260,6 +263,9 @@ def liquidar_empenhos_service(empenhos):
                 continue
 
         if erros_liquidar:
+
+            PASTA_CONTROLE_LIQUIDAR.mkdir(parents=True, exist_ok=True)
+
             df= pd.DataFrame(erros_liquidar)
             nome= f"Empenhos com erros {datetime.now():%Y-%m-%d %H-%M-%S}.xlsx"
             df.to_excel(PASTA_CONTROLE_LIQUIDAR / nome, index=False)
