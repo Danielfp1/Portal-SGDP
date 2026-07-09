@@ -22,9 +22,10 @@
             document.getElementById("editNome").value = data['dados']['nome']
             document.getElementById("editCpf").value = data['dados']['cpf']
             document.getElementById("editVinculo").value = data['dados']['vinculo']
-            document.getElementById("editCargo").value = data['dados']['cargo']
-            document.getElementById("editLotacao").value = data['dados']['lotacao']
             document.getElementById("progressao_id").value = data['dados']['progressao_id']
+            document.getElementById("status_aperfeicoamentos").value = "{{ request.args.get('status', "") }}"
+            document.getElementById("query_aperfeicoamentos").value = "{{ request.args.get('query', "") }}"
+            document.getElementById("page_aperfeicoamentos").value = {{ request.args.get('page', 1) }}
             
             const tbody = document.querySelector("#tabelaAperfeicoamentos tbody")
             tbody.innerHTML=""

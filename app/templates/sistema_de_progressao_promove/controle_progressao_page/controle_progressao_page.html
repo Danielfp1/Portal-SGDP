@@ -6,6 +6,72 @@
         .btn-hidden {
             display: none !important;
         }
+
+        :root {
+            --cp-blue-dark: #1f3a5f;
+            --cp-blue: #2c5282;
+            --cp-blue-bg: #dbe7fb;
+            --cp-blue-border: #93b4ec;
+
+            --cp-amber: #b45309;
+            --cp-amber-bg: #fce4bd;
+            --cp-amber-border: #f0b866;
+
+            --cp-teal: #0f766e;
+            --cp-teal-bg: #cdf1ec;
+            --cp-teal-border: #7dd4c8;
+
+            --cp-green: #15803d;
+            --cp-green-bg: #d3f4e0;
+            --cp-green-border: #7fdba0;
+
+            --cp-plum: #9d174d;
+            --cp-plum-bg: #fbd7e8;
+            --cp-plum-border: #f299c1;
+
+            --cp-bg-soft: #f7f9fb;
+        }
+
+        .accel-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid transparent;
+            font-size: 1rem;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .accel-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.18);
+        }
+        .accel-aperfeicoamento {
+            background-color: var(--cp-blue-bg);
+            color: var(--cp-blue);
+            border-color: var(--cp-blue-border);
+        }
+        .accel-atuacoes-unicas {
+            background-color: var(--cp-amber-bg);
+            color: var(--cp-amber);
+            border-color: var(--cp-amber-border);
+        }
+        .accel-mensais-contratos {
+            background-color: var(--cp-teal-bg);
+            color: var(--cp-teal);
+            border-color: var(--cp-teal-border);
+        }
+        .accel-mensais-geral {
+            background-color: var(--cp-green-bg);
+            color: var(--cp-green);
+            border-color: var(--cp-green-border);
+        }
+        .accel-titulacao {
+            background-color: var(--cp-plum-bg);
+            color: var(--cp-plum);
+            border-color: var(--cp-plum-border);
+        }
     </style>
 
     <h1 class="text-center fw-bold my-3">CONSULTAR PROGRESSOES SOLICITADAS</h1>
@@ -52,7 +118,7 @@
 
                                         {% if "Aperfeiçoamento" in progressao["aceleradores"] %}
                                             <button
-                                                class="btn btn-sm btn-outline-primary"
+                                                class="btn btn-sm accel-btn accel-aperfeicoamento"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarAperfeicoamentos"
                                                 onclick="abrirModalAperfeicoamentos({{ progressao['id_solicitacao'] }})"
@@ -63,7 +129,7 @@
 
                                         {% if "Atuações Únicas" in progressao["aceleradores"] %}
                                             <button
-                                                class="btn btn-sm btn-outline-warning"
+                                                class="btn btn-sm accel-btn accel-atuacoes-unicas"
                                                 title="Atuações Únicas">
                                                 <i class="bi bi-person-check-fill"></i>
                                             </button>
@@ -71,7 +137,7 @@
 
                                         {% if "Mensais - Contratos" in progressao["aceleradores"] %}
                                             <button
-                                                class="btn btn-sm btn-outline-info"
+                                                class="btn btn-sm accel-btn accel-mensais-contratos"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarAtuacoesMensaisContratosConvenios"
                                                 onclick="abrirModalAtuacoesMensaisContratosConvenios({{ progressao['id_solicitacao'] }})"
@@ -82,7 +148,7 @@
 
                                         {% if "Mensais - Geral" in progressao["aceleradores"] %}
                                             <button
-                                                class="btn btn-sm btn-outline-success"
+                                                class="btn btn-sm accel-btn accel-mensais-geral"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarAtuacoesMensaisGeral"
                                                 onclick="abrirModalAtuacoesMensaisGerais({{ progressao['id_solicitacao'] }})"
@@ -93,7 +159,7 @@
 
                                         {% if "Titulação Acadêmica" in progressao["aceleradores"] %}
                                             <button
-                                                class="btn btn-sm btn-outline-danger"
+                                                class="btn btn-sm accel-btn accel-titulacao"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarTitulos"
                                                 onclick="abrirModalTitulos({{ progressao['id_solicitacao'] }})"
@@ -103,7 +169,18 @@
                                         {% endif %}
                                     </td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["status"] }}</p></td>
-                                    <td><p class="m-1" style="text-align: center;"><button type="button" onclick="incluir_documentos()" class="btn-incluir-documentos">Gerar Solicitação</button></p></td>
+                                    <td>
+                                        <p class="m-1" style="text-align: center;">
+                                            <button 
+                                            type="button" 
+                                            onclick="incluir_documentos()" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalDadosServidor" 
+                                            class="btn btn-sm btn-outline-success">
+                                            Gerar Documentação
+                                        </button>
+                                        </p>
+                                    </td>
                                 </tr>
                             {% endfor %}
                         {% else %}
@@ -133,28 +210,28 @@
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
 
     <ul class="list-unstyled small mb-3">
-        <li class="d-flex align-items-center mb-1">
-            <i class="bi bi-award-fill text-primary me-2"></i>
+        <li class="legenda-item mb-2">
+            <span class="legenda-dot accel-aperfeicoamento"><i class="bi bi-award-fill"></i></span>
             <span>Aperfeiçoamento - Servidor</span>
         </li>
 
-        <li class="d-flex align-items-center mb-1">
-            <i class="bi bi-calendar-check-fill text-success me-2"></i>
+        <li class="legenda-item mb-2">
+            <span class="legenda-dot accel-mensais-geral"><i class="bi bi-calendar-check-fill"></i></span>
             <span>Assunção de Responsabilidades - Atuações Mensais - Geral</span>
         </li>
 
-        <li class="d-flex align-items-center mb-1">
-            <i class="bi bi-person-check-fill text-warning me-2"></i>
+        <li class="legenda-item mb-2">
+            <span class="legenda-dot accel-atuacoes-unicas"><i class="bi bi-person-check-fill"></i></span>
             <span>Assunção de Responsabilidades - Atuações Únicas</span>
         </li>
 
-        <li class="d-flex align-items-center mb-1">
-            <i class="bi bi-file-earmark-text-fill text-info me-2"></i>
+        <li class="legenda-item mb-2">
+            <span class="legenda-dot accel-mensais-contratos"><i class="bi bi-file-earmark-text-fill"></i></span>
             <span>Assunção de Responsabilidades - Atuações Mensais - Contratos ou Convênios</span>
         </li>
 
-        <li class="d-flex align-items-center">
-            <i class="bi bi-mortarboard-fill text-danger me-2"></i>
+        <li class="legenda-item">
+            <span class="legenda-dot accel-titulacao"><i class="bi bi-mortarboard-fill"></i></span>
             <span>Titulação Acadêmica - Geral</span>
         </li>
     </ul>
@@ -180,5 +257,6 @@
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_mensais_geral/_modal_atuacoes_mensais_geral.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_mensais_contratos_convenios/_modal_atuacoes_mensais_contratos_convenios.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_pdf_preview/_modal_pdf_preview.html' %}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_dados_servidor/_modal_dados_servidor.html' %}
 
 {% endblock %}

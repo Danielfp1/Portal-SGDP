@@ -15,7 +15,7 @@ from flask import Blueprint, request, session
 from app.utils.log_utils import registrar_log
 
 # Imports locais
-from app.utils.github_utils import download_exe
+from app.utils.gitlab_utils import download_exe
 
 # =================================================================================================================================================================
 # Blueprint
@@ -81,7 +81,7 @@ def update():
             registrar_log("info", mensagem)
             return {"status": "error", "message": mensagem}
 
-        # Rede indisponível: baixa da release do GitHub e abre o instalador
+        # Rede indisponível: baixa do GitLab e abre o instalador
         logging.info(mensagem_download)
         registrar_log("info", mensagem_download)
 

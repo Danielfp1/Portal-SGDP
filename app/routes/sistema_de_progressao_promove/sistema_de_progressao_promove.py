@@ -213,12 +213,15 @@ def editar_aperfeicoamentos():
             datas_conclusao = request.form.getlist("data_conclusao[]")
             anexos = request.files.getlist("anexo[]")
             nome = request.form.get("editNome")
+            status = request.form.get("status_aperfeicoamentos")
+            query = request.form.get("query_aperfeicoamentos")
+            page = request.form.get("page_aperfeicoamentos")
             
             response = editar_aperfeicoamentos_service(id_progressao, tipos, modalidades, carga_horarias, instituicoes, acoes_educacionais, datas_conclusao, anexos, nome, ids_aceleradores)
 
             flash(response["message"], response['status'])
 
-            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", status=status if status else None, query=query if query else None, page=page))
 
         
         id_progressao = request.args.get("id_solicitacao")
@@ -268,12 +271,15 @@ def editar_titulos():
             usados = request.form.getlist("usado[]")
             anexos = request.files.getlist("anexo[]")
             nome = request.form.get("editNomeTitulos")
+            status = request.form.get("status_titulos")
+            query = request.form.get("query_titulos")
+            page = request.form.get("page_titulos")
             
             response = editar_titulos_service(id_progressao, tipos, nomes_titulos, carga_horarias, instituicoes, areas_conhecimento, relacao_atribuicoes, usados, datas_conclusao, anexos, nome, ids_aceleradores)
 
             flash(response["message"], response['status'])
 
-            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", status=status if status else None, query=query if query else None, page=page))
 
         
         id_progressao = request.args.get("id_solicitacao")
@@ -312,14 +318,21 @@ def visualizar_documento():
     """
     Rota utilizada para buscar o documento na pasta z para ser exibido na página
     """
+    try:
+        nome_servidor = request.args.get("nome_servidor")
+        nome_arquivo = request.args.get("nome_arquivo")
+        acelerador = request.args.get("acelerador")
 
-    nome_servidor = request.args.get("nome_servidor")
-    nome_arquivo = request.args.get("nome_arquivo")
-    acelerador = request.args.get("acelerador")
+        caminho_arquivo = os.path.join (r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE", nome_servidor, acelerador, nome_arquivo)
 
-    caminho_arquivo = os.path.join (r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE", nome_servidor, acelerador, nome_arquivo)
-
-    return send_file(caminho_arquivo)
+        if not os.path.exists(caminho_arquivo):
+            return render_template('base/error/arquivo_nao_encontrado.html'), 404
+        
+        return send_file(caminho_arquivo)
+    
+    except Exception as e:    
+        logging.error(f"Não foi possível abrir o comprovante do servidor: {str(e)}")
+        return render_template('base/error/arquivo_nao_encontrado.html'), 500
 
 
 @sistema_de_progressao_promove_blueprint.route("/incluir_documentos", methods=["POST"])
@@ -346,6 +359,9 @@ def editar_atuacoes_mensais_geral():
             # Busca os dados vindos do front
             id_progressao = request.form.get("progressao_id_mensais_geral")
             nome = request.form.get("editNomeMensaisGeral")
+            status = request.form.get("status_mensais_geral")
+            query = request.form.get("query_mensais_geral")
+            page = request.form.get("page_mensais_geral")
 
             # Dados de cargos comissionados - cc
             simbolos_cc = request.form.getlist("simbolo_cargo_comissao[]")
@@ -473,7 +489,7 @@ def editar_atuacoes_mensais_geral():
 
             flash(response["message"], response['status'])
 
-            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", status=status if status else None, query=query if query else None, page=page))
         
         id_progressao = request.args.get("id_solicitacao")
         acelerador = request.args.get("acelerador")
@@ -497,6 +513,9 @@ def editar_atuacoes_mensais_contratos_convenios():
             # Busca os dados vindos do front
             id_progressao = request.form.get("progressao_id_mensais_contratos_convenios")
             nome = request.form.get("editNomeMensaisContratosConvenios")
+            status = request.form.get("status_mensais_contratos_convenios")
+            page = request.form.get("page_mensais_contratos_convenios")
+            query = request.form.get("query_mensais_contratos_convenios")
 
             # Dados de agente de contratação
             agente_contratacao = []
@@ -508,7 +527,7 @@ def editar_atuacoes_mensais_contratos_convenios():
                 objeto_agente_contratacao = request.form.getlist(f"objeto_agente_contratacao_{i}")
                 portaria_agente_contratacao = request.form.getlist(f"portaria_agente_contratacao_{i}")
                 periodo_agente_contratacao = request.form.getlist(f"periodo_agente_contratacao_{i}")
-                anexo_agente_contratacao = request.form.getlist(f"anexo_agente_contratacao_{i}")
+                anexo_agente_contratacao = request.files.getlist(f"anexo_agente_contratacao_{i}")
 
                 agente_contratacao.append({
                     "designado": designados_agente_contratacao if not designados_agente_contratacao else True,
@@ -528,12 +547,13 @@ def editar_atuacoes_mensais_contratos_convenios():
             for i in range(0, len(faixas_gestor_fiscal)):
 
                 designados_gestor_fiscal = request.form.get(f"designado_gestor_fiscal_{i}", default=False)
-                nivel_qtd_gestor_fiscal = request.form.get(f"nivel_qtd_gestor_fiscal{i}", default=False)
+                nivel_qtd_gestor_fiscal = request.form.get(f"nivel_qtd_gestor_fiscal_{i}")
                 processo_gestor_fiscal = request.form.getlist(f"processo_gestor_fiscal_{i}")
                 objeto_gestor_fiscal = request.form.getlist(f"objeto_gestor_fiscal_{i}")
                 portaria_gestor_fiscal = request.form.getlist(f"portaria_gestor_fiscal_{i}")
+                nivel_complexidade_gestor_fiscal = request.form.getlist(f"nivel_complexidade_gestor_fiscal_{i}")
                 periodo_gestor_fiscal = request.form.getlist(f"periodo_gestor_fiscal_{i}")
-                anexo_gestor_fiscal = request.form.getlist(f"anexo_gestor_fiscal_{i}")
+                anexo_gestor_fiscal = request.files.getlist(f"anexo_gestor_fiscal_{i}")
 
                 gestor_fiscal.append({
                     "nivel_qtd": nivel_qtd_gestor_fiscal,
@@ -544,8 +564,9 @@ def editar_atuacoes_mensais_contratos_convenios():
                             "objeto": objeto,
                             "portaria": portaria,
                             "periodo": periodo,
+                            "nivel_complexidade": nivel_complexidade,
                             "anexo": anexo
-                        }for processo, objeto, portaria, periodo, anexo in zip(processo_gestor_fiscal, objeto_gestor_fiscal, portaria_gestor_fiscal, periodo_gestor_fiscal, anexo_gestor_fiscal)
+                        }for processo, objeto, portaria, nivel_complexidade, periodo, anexo in zip(processo_gestor_fiscal, objeto_gestor_fiscal, portaria_gestor_fiscal, nivel_complexidade_gestor_fiscal, periodo_gestor_fiscal, anexo_gestor_fiscal)
                     ]}
                 )
 
@@ -554,7 +575,7 @@ def editar_atuacoes_mensais_contratos_convenios():
 
             flash(response["message"], response['status'])
 
-            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", ))
+            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", status=status if status else None, query=query if query else None, page=page))
         
         id_progressao = request.args.get("id_solicitacao")
         acelerador = request.args.get("acelerador")

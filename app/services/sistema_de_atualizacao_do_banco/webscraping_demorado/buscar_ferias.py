@@ -19,13 +19,7 @@ from sqlalchemy import text
 from selenium import webdriver
 from datetime import datetime
 
-# Imports de terceiros
-from sqlalchemy import text
-# pyodbc não é mais necessário diretamente aqui se o SQLAlchemy já cuida da conexão
-
 # Imports locais
-from app.config.config import create_context
-from app.models.base.Ocorrencia import Ocorrencia
 from app.utils.selenium_utils import iniciar_chrome
 from app.utils.expresso_utils import realizar_login_portal_antigo
 from app.utils.rhnet_utils import acessar_rhnet, buscar_dados_ferias
@@ -65,8 +59,11 @@ def buscar_registros_db():
     LEFT JOIN SGDP_FERIAS ON SGDP_FERIAS.VINCULO_ID = SGDP_VINCULOS.ID 
     WHERE SGDP_VINCULOS.VINCULO IS NOT NULL
     AND SGDP_FERIAS.ID IS NULL
-    """))
-
+    AND (SGDP_VINCULOS.DATA_FIM > :data_atual OR SGDP_VINCULOS.DATA_FIM IS NULL)
+    AND (SGDP_FERIAS.ATUALIZADO_EM IS NULL OR SGDP_FERIAS.ATUALIZADO_EM < :dia_anterior)
+    """),{"data_atual": datetime.now().date(), "dia_anterior": datetime.now().date() - pd.Timedelta(days=2)}
+    )
+    
     rows = resultado.fetchall()
 
     list_data = [
@@ -147,6 +144,8 @@ def atualizar_db(result):
                     # Atualiza o registro existente
                     existe_gozo.inicio_aquisitivo = formatar_data(periodo.get("data_de_inicio"))
                     existe_gozo.fim_aquisitivo = formatar_data(periodo.get("data_de_termino"))
+                    existe_gozo.inicio_gozo = formatar_data(gozo.get("data_de_inicio_gozo"))
+                    existe_gozo.fim_gozo = formatar_data(gozo.get("data_de_termino_gozo"))  
                     existe_gozo.parcela = periodo.get("numero_de_parcelas")
                     existe_gozo.atualizado_em = datetime.now()
                     
@@ -174,6 +173,7 @@ def result_writer(result_queue):
     Processo dedicado a escrever no banco de dados dentro do contexto do App.
     """
     # Criamos o contexto do app diretamente dentro do processo filho
+    from app.config.config import create_context
     app = create_context()
     
     # Agora ativamos o contexto normalmente
@@ -195,23 +195,26 @@ def result_writer(result_queue):
         finally:
             # Remove a sessão ao finalizar o processo
             db.session.remove()
-
-
-if __name__ == "__main__":
+            
+def buscar_ferias():
+    """
+    Encapsula o fluxo de extração de dados e multiprocessamento, para possibilidade de import.
+    """
+    # Importação interna para evitar o Circular Import
+    from app.config.config import create_context
 
     # Cria o contexto do app principal apenas para buscar os registros iniciais
     app = create_context()
 
     with app.app_context():
         # Traz os registros do banco
-        # chunks = pd.read_excel(r"C:\Users\04252235154\Downloads\Servidores_Excluir.xlsx")
         chunks = buscar_registros_db()
     
         result_queue = Queue()
         writer_process = Process(target=result_writer, args=(result_queue,))
         writer_process.start()
         
-        # Inicia o restante dos processos que extraem os dados do RHNet
+        # Inicia o restante dos processos que extraem os dados
         processes = []
         for chunk in chunks:
             p = Process(target=buscar_periodos, args=(chunk, result_queue))
@@ -224,3 +227,8 @@ if __name__ == "__main__":
         # Envia sinal de finalização
         result_queue.put("DONE")
         writer_process.join()
+
+
+if __name__ == "__main__":
+   
+    buscar_ferias()
