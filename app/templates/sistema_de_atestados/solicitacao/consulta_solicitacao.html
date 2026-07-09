@@ -116,10 +116,14 @@
                 <option value="" selected>Filtrar por vínculo</option>
                 {% for vinculo in vinculos_usuario %}
 <<<<<<< HEAD
+<<<<<<< HEAD
                 <option value="{{ vinculo['vinculo_usuario'] }}">{{ vinculo['cargo_descricao'] }}</option>
                 {% endfor %}
 =======
                     <option value="{{ vinculo['vinculo_id'] }}">{{ vinculo['vinculo_usuario'] }} - {{ vinculo['cargo_descricao'] }}</option>
+=======
+                    <option value="{{ vinculo['vinculo_usuario'] }}">{{ vinculo['vinculo_usuario'] }} - {{ vinculo['cargo_descricao'] }}</option>
+>>>>>>> c9606fa2 (feat(Sistema de Atestados): implemementação dos filtros de consulta de solicitações)
                 {% endfor %}
             </select>
         </div>
@@ -130,13 +134,14 @@
             <select class="form-select" name="status">
                 <option value="" selected>Filtrar por status</option>
                 <option value="Solicitado">Solicitado</option>
-                <option value="Em análise da Coordenação">Em análise da Coordenação</option>
-                <option value="Em análise da Gerência">Em análise da Gerência</option>
-                <option value="Em análise da Superintendência">Em análise da Superintendência</option>
-                <option value="Em análise da folha">Em análise da folha</option>
+                <option value="analise nivel 1">Em análise da Coordenação</option>
+                <option value="analise nivel 2">Em análise da Gerência</option>
+                <option value="analise nivel 3">Em análise da Superintendência</option>
+                <option value="analise nivel 4">Em análise da folha</option>
                 <option value="Aprovado">Aprovado</option>
-                <option value="Lançado no RHNet">Lançado no RHNet</option>
+                <option value="RHNet">Lançado no RHNet</option>
                 <option value="Rejeitado">Rejeitado</option>
+<<<<<<< HEAD
                 <option value="Devolvido para correção">Devolvido para correção</option>
 >>>>>>> 93d0c1ff (feat(Sistema de Atestados): correção de busca de atestados com mais de um vínculo)
             </select>
@@ -152,6 +157,8 @@
                 <option value="Aguardando">Aguardando Lançamento em Folha</option>
                 <option value="RHNet">Lançado no RHNet</option>
                 <option value="Indeferido">Indeferido</option>
+=======
+>>>>>>> c9606fa2 (feat(Sistema de Atestados): implemementação dos filtros de consulta de solicitações)
                 <option value="Devolvido">Devolvido para correção</option>
             </select>
         </div>
