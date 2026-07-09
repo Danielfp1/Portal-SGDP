@@ -589,3 +589,51 @@ def editar_atuacoes_mensais_contratos_convenios():
 
         return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
     
+@sistema_de_progressao_promove_blueprint.route("/editar_atuacoes_unicas", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def editar_atuacoes_unicas():
+    
+    try:
+        if request.method == "POST":
+            
+            # Busca os dados vindos do front
+            id_progressao = request.form.get("progressao_id_atuacoes_unicas")
+            nome = request.form.get("editNomeAtuacoesUnicas")
+            status = request.form.get("status_atuacoes_unicas")
+            query = request.form.get("query_atuacoes_unicas")
+            page = request.form.get("page_atuacoes_unicas")
+
+            # Dados de cargos comissionados - cc
+            simbolos_cc = request.form.getlist("simbolo_cargo_comissao[]")
+            portarias_cc = request.form.getlist("portaria_cargo_comissao[]")
+            datas_inicio_cc = request.form.getlist("data_inicio_cargo_comissao[]")
+            datas_fim_cc = request.form.getlist("data_fim_cargo_comissao[]")
+            anexos_cc = request.files.getlist("anexo_cargo_comissao[]")
+            cargos_comissao = [
+                {
+                    "simbolo": simbolo,
+                    "portaria": portaria,
+                    "data_inicio": inicio,
+                    "data_fim": fim,
+                    "anexo": anexo,
+                }
+                for simbolo, portaria, inicio, fim, anexo in zip(
+                    simbolos_cc,
+                    portarias_cc,
+                    datas_inicio_cc,
+                    datas_fim_cc,
+                    anexos_cc,
+                )
+            ]
+        id_progressao = request.args.get("id_solicitacao")
+        acelerador = request.args.get("acelerador")
+
+        response = buscar_dados_aceleradores_service(id_progressao, acelerador)
+
+        return response
+    except Exception as e:
+        
+        flash(f"Erro ao editar titulações - {str(e)}", "error")
+        
+        return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
