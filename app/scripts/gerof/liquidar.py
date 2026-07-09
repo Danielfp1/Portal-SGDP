@@ -18,9 +18,6 @@ from app.utils.exceptions import ErroLiquidarEmpenho
 # # FUNÇÕES GERAIS
 # # =================================================================================================================================================================
 
-PASTA_CONTROLE= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar")
-PASTA_CONTROLE.mkdir(parents=True, exist_ok=True)
-
 
 def formatar_moeda_br(valor):
     return f"{float(valor):,.2f}".replace(",","X").replace(".", ",").replace("X",".")
@@ -151,10 +148,3 @@ def liquidar_empenhos(driver, empenho):
 
     sleep(2)
     click(driver,(By.NAME, "botao8"))
-    
-    # retorna o erro para adicionar na planilha de erros
-      
-    
-    
-        
-#liquidar_empenhos()
