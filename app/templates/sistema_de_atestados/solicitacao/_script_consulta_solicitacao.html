@@ -12,6 +12,7 @@
                 linkEditar = tdPai.querySelector('a[title="Editor solicitação"]');
 
                 const solicitacao_id = this.getAttribute('solicitacao_id');
+                const status = this.getAttribute('status');
                 const categoria = this.getAttribute('categoria');
                 const parentesco = this.getAttribute('parentesco');
                 const data_inicio = this.getAttribute('data_inicio');
@@ -21,7 +22,7 @@
                 const vinculos_num = this.getAttribute('vinculos_num');
                 const vinculos = this.getAttribute('vinculos');
                 
-                const queryString = `solicitacao_id=${solicitacao_id}&categoria=${categoria}&parentesco=${parentesco}&data_inicio=${data_inicio}&horas=${horas}&caminho_atestado=${caminho_atestado}&caminho_parentesco=${caminho_parentesco}&vinculos_num=${vinculos_num}&vinculos=${vinculos}`;
+                const queryString = `solicitacao_id=${solicitacao_id}&status=${status}&categoria=${categoria}&parentesco=${parentesco}&data_inicio=${data_inicio}&horas=${horas}&caminho_atestado=${caminho_atestado}&caminho_parentesco=${caminho_parentesco}&vinculos_num=${vinculos_num}&vinculos=${vinculos}`;
 
                 const url = `${urlBase}?${queryString}`;
                 this.style.opacity = '0.5';
@@ -59,7 +60,9 @@
                             linhas.push(`${id} - ${texto}`);
                         })
 
-                        document.getElementById('modal-vinculo').innerText = `\n${linhas.join('\n')}`;
+                        document.getElementById('modal-status').innerText = dados.status
+
+                        document.getElementById('modal-vinculo').innerText = linhas.join('\n');
 
                         if (dados.categoria === 'medico') document.getElementById('modal-categoria').innerText = 'Atestado Médico'
                         else if (dados.categoria === 'comparecimento') document.getElementById('modal-categoria').innerText = 'Atestado Médico'
