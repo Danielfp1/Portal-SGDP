@@ -54,7 +54,7 @@
             <select class="form-select" name="vinculo">
                 <option value="" selected>Filtrar por vínculo</option>
                 {% for vinculo in vinculos_usuario %}
-                    <option value="{{ vinculo['vinculo_id'] }}">{{ vinculo['vinculo_usuario'] }} - {{ vinculo['cargo_descricao'] }}</option>
+                    <option value="{{ vinculo['vinculo_usuario'] }}">{{ vinculo['vinculo_usuario'] }} - {{ vinculo['cargo_descricao'] }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -65,14 +65,14 @@
             <select class="form-select" name="status">
                 <option value="" selected>Filtrar por status</option>
                 <option value="Solicitado">Solicitado</option>
-                <option value="Em análise da Coordenação">Em análise da Coordenação</option>
-                <option value="Em análise da Gerência">Em análise da Gerência</option>
-                <option value="Em análise da Superintendência">Em análise da Superintendência</option>
-                <option value="Em análise da folha">Em análise da folha</option>
+                <option value="analise nivel 1">Em análise da Coordenação</option>
+                <option value="analise nivel 2">Em análise da Gerência</option>
+                <option value="analise nivel 3">Em análise da Superintendência</option>
+                <option value="analise nivel 4">Em análise da folha</option>
                 <option value="Aprovado">Aprovado</option>
-                <option value="Lançado no RHNet">Lançado no RHNet</option>
+                <option value="RHNet">Lançado no RHNet</option>
                 <option value="Rejeitado">Rejeitado</option>
-                <option value="Devolvido para correção">Devolvido para correção</option>
+                <option value="Devolvido">Devolvido para correção</option>
             </select>
         </div>
 
