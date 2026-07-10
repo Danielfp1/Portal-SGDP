@@ -138,6 +138,15 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
         # Enviar p/ bloco interno
         payload_bloco_interno = {
             "IdUnidade": idUnidade,
+            "IdBloco": bloco_interno,
+            "ProtocoloProcedimento": process_number
+        }
+
+        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_processo_bloco", json=payload_bloco_interno)
+
+        # Enviar p/ bloco interno (ORIGINAL)
+        payload_bloco_interno = {
+            "IdUnidade": idUnidade,
             "IdBloco": "1848069",
             "ProtocoloProcedimento": process_number
         }

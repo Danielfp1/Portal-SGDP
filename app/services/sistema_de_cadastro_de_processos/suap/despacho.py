@@ -117,14 +117,14 @@ def automate_Despacho(cpf_number, process_number,
 
             response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_assinatura)
 
-            # Enviar p/ bloco interno
-            payload_bloco_interno = {
-                "IdUnidade": idUnidade,
-                "IdBloco": bloco_interno,
-                "ProtocoloProcedimento": process_number
-            }
+            # # Enviar p/ bloco interno
+            # payload_bloco_interno = {
+            #     "IdUnidade": idUnidade,
+            #     "IdBloco": bloco_interno,
+            #     "ProtocoloProcedimento": process_number
+            # }
 
-            response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_processo_bloco", json=payload_bloco_interno)
+            # response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_processo_bloco", json=payload_bloco_interno)
 
             # Salvar no banco de dados
             response = requests_session.post(
