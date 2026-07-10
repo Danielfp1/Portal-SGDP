@@ -144,7 +144,7 @@ if __name__ == "__main__":
                 cpf = row['CPF']
                 cpf_sem_ponto = str(row['CPF']).zfill(11)
                 cpf_com_ponto = row['CPF FORMATADO']
-                # cadastro = row['STATUS CADASTRO']
+                cadastro = row['STATUS CADASTRO']
                 
                 logging.info(f"Iniciando o concursado {nome}")
 
@@ -153,27 +153,27 @@ if __name__ == "__main__":
                     df_resultado.loc[len(df_resultado), ['cpf','anexo']] = [row['CPF'], "A inserir"]
             
                 # Verifica se já foi feito o cadastro do dossie
-                # if not cadastro == 'lancei manualmente e coloquei dossie':
-                #     # Diretório onde os arquivos estão guardados
-                #     diretorio = Path(rf"Z:\SUPGDP\SISTEMA_SGDP\GRAD\ANEXOS\LISTA4_TURMA1")
+                if not cadastro == 'lancei manualmente e coloquei dossie':
+                    # Diretório onde os arquivos estão guardados
+                    diretorio = Path(rf"Z:\SUPGDP\SISTEMA_SGDP\GRAD\ANEXOS\LISTA4_TURMA1")
 
-                #     arquivo = procurar_arquivo(cpf_sem_ponto, diretorio)
+                    arquivo = procurar_arquivo(cpf_sem_ponto, diretorio)
 
-                #     if not arquivo: # Salva a resposta 
-                #         arquivo = procurar_arquivo(cpf_com_ponto, diretorio)
-                #         if not arquivo:
-                #             df_resultado.loc[df_resultado['cpf'] == row['CPF'], 'anexo'] = "O dossie não foi encontrado no diretório."
-                #             df_resultado.to_excel(arquivo_resultado, index=False)
-                #             continue
+                    if not arquivo: # Salva a resposta 
+                        arquivo = procurar_arquivo(cpf_com_ponto, diretorio)
+                        if not arquivo:
+                            df_resultado.loc[df_resultado['cpf'] == row['CPF'], 'anexo'] = "O dossie não foi encontrado no diretório."
+                            df_resultado.to_excel(arquivo_resultado, index=False)
+                            continue
 
-                #     # Verifica se o anexo está corrompido
-                #     if pdf_esta_corrompido(arquivo):
-                #         # Salva a resposta 
-                #         df_resultado.loc[df_resultado['cpf'] == row['CPF'], 'anexo'] = "O arquivo não está legivel."
-                #         df_resultado.to_excel(arquivo_resultado, index=False)
-                #         continue
+                    # Verifica se o anexo está corrompido
+                    if pdf_esta_corrompido(arquivo):
+                        # Salva a resposta 
+                        df_resultado.loc[df_resultado['cpf'] == row['CPF'], 'anexo'] = "O arquivo não está legivel."
+                        df_resultado.to_excel(arquivo_resultado, index=False)
+                        continue
 
-                #     arquivos.append(arquivo)
+                    arquivos.append(arquivo)
 
                 diretorio = Path(rf"Z:\SUPGDP\SISTEMA_SGDP\DOCUMENTOS_CONCURSO_2022\Lista 4\{row['TURMA']}")
                 

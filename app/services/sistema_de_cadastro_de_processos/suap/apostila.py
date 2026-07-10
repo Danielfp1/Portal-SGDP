@@ -220,7 +220,6 @@ def automate_Apostila(titulo_portaria, evento_portaria, process_number,
 
             servidor_id = session["servidor"]["id"]
 
-            # assinatura
             payload_bloco_sgdp = {
                 "IdUnidade": idUnidade,
                 "IdBloco": bloco_assinatura,
