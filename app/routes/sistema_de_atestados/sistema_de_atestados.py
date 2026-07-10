@@ -28,7 +28,8 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     buscar_chefia_unidade,
     buscar_vinculos_usuario,
     cadastrar_solicitacao,
-    buscar_justificativas
+    buscar_justificativas,
+    verifica_limite_atestados
 )
 
 ################################################################################################################################################################################################
@@ -321,12 +322,13 @@ def solicitacao_page():
         logging.error(f'Erro ao buscar os dados das solicitações de atestado: {str(e)}\n{traceback.format_exc()}')
         return redirect(url_for('sistema_de_atestados.home_page', **request.args))
     
-@sistema_de_atestados_blueprint.route('/ajax_solicitacao', methods=['GET'])
+@sistema_de_atestados_blueprint.route('/ajax_busca_chefe_unidade', methods=['GET'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
-def ajax_solicitacao():
+def ajax_busca_chefe_unidade():
     """
     Rota para receber requisições assíncronas das páginas de criação e edição de solicitação.
+    Retorna o chefe da unidade de cada vínculo passado na requisição.
     """
 
     vinculo = request.args.get('vinculo', default=None, type=str)
@@ -339,6 +341,27 @@ def ajax_solicitacao():
         return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
         
     return jsonify(chefia_unidade)
+
+@sistema_de_atestados_blueprint.route('/ajax_verifica_limite_atestados', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def ajax_verifica_limite_atestados():
+    """
+    Rota para receber requisições assíncronas das páginas de criação e edição de solicitação.
+    Retorna se o vínculo selecionado está dentro do limite de atestados.
+    """
+
+    vinculo = request.args.get('vinculo', default=None, type=str)
+    data = request.args.get('data', default=None, type=str)
+
+    resultado_verificacao = verifica_limite_atestados(vinculo, data)
+
+    if resultado_verificacao['status'] == 'error':
+        logging.error(f'{resultado_verificacao['message']} - {resultado_verificacao['traceback']}')
+        flash(resultado_verificacao['message'], resultado_verificacao['status'])
+        return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+    
+    return jsonify(resultado_verificacao)
 
 @sistema_de_atestados_blueprint.route('/criar_solicitacao', methods=['GET', 'POST'])
 @login_requerido()

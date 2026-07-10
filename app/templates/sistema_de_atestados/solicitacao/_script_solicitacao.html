@@ -132,7 +132,7 @@
 
             const promessas = Array.from(vinculosSelecionados).map(checkbox => {
                 const vinculoId = checkbox.value;
-                const url = "{{ url_for('sistema_de_atestados.ajax_solicitacao') }}?vinculo=" + encodeURIComponent(vinculoId);
+                const url = "{{ url_for('sistema_de_atestados.ajax_busca_chefe_unidade') }}?vinculo=" + encodeURIComponent(vinculoId);
                 
                 return fetch(url)
                     .then(res => { if (!res.ok) throw new Error(); return res.json(); })
@@ -188,11 +188,99 @@
                 });
             });
         }
+
+        function verificarQuantidadeAtestados() {
+            const vinculosSelecionados = document.querySelectorAll('.checkbox-vinculo:checked');
+            const categoriaSelecionada = document.querySelector('input[name="categoria"]:checked');
+            const dataInicio = document.getElementById('data_de_inicio').value
+            
+            const divAlerta = document.getElementById('div_alerta')
+
+            if (vinculosSelecionados.length === 0 || dataInicio === null) {
+                const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado');
+                divAlerta.removeChild(divAlertaLimiteAtestado);
+                
+                return;
+            }
+
+            const promessas = Array.from(vinculosSelecionados).map(checkbox => {
+                const vinculoId = checkbox.value;
+                const url = "{{ url_for('sistema_de_atestados.ajax_verifica_limite_atestados') }}?vinculo=" + encodeURIComponent(vinculoId) + "&data=" + encodeURIComponent(dataInicio);
+                
+                return fetch(url)
+                    .then(res => { if (!res.ok) throw new Error(); return res.json(); })
+                    .catch(() => ({ status: 'error', message: 'Erro ao conectar ao servidor' }));
+            });
+
+            Promise.all(promessas).then(resultados => {
+                let erroDetectado = false;
+
+                resultados.forEach(data => {
+                    if (data.status === 'error') {
+                        erroDetectado = true;
+                        return;
+                    }
+
+                    if (data.resultado == 'dentro do limite') {
+
+                        if (categoriaSelecionada.value == 'acompanhamento' && data.qtd_atestados_acompanhamento > 0) {
+                            
+                            const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado')
+
+                            if (divAlertaLimiteAtestado) {
+
+                                divAlertaLimiteAtestado.id = "alerta_limite_atestado"
+                                divAlertaLimiteAtestado.style = "color: red;"
+                                divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> Vínculo selecionado está em situação de contrato temporário e já submeteu um atestado de acompanhamento familiar no ano selecionado. Devido à extrapolação do limite de atestados, a solicitação de atestado será submetido a perícia médica.`;
+                                divAlerta.appendChild(divAlertaLimiteAtestado);
+
+                            } else {
+                                const divAlertaLimiteAtestado = document.createElement('div');
+                                
+                                divAlertaLimiteAtestado.id = "alerta_limite_atestado"
+                                divAlertaLimiteAtestado.style = "color: red;"
+                                divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> Vínculo selecionado está em situação de contrato temporário e já submeteu um atestado de acompanhamento familiar no ano selecionado. Devido à extrapolação do limite de atestados, a solicitação de atestado será submetido a perícia médica.`;
+                                divAlerta.appendChild(divAlertaLimiteAtestado);
+                            }
+
+                        } else {
+                            const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado');
+                            divAlerta.removeChild(divAlertaLimiteAtestado);
+                        }
+
+                    } else {
+
+                        const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado')
+
+                        if (divAlertaLimiteAtestado) {
+
+                            divAlertaLimiteAtestado.id = "alerta_limite_atestado"
+                            divAlertaLimiteAtestado.style = "color: red;"
+                            divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> ${data.resultado} Devido à extrapolação do limite de atestados, a solicitação de atestado será submetido a perícia médica.`;
+                            divAlerta.appendChild(divAlertaLimiteAtestado);
+
+                        } else {
+                            const divAlertaLimiteAtestado = document.createElement('div');
+                            
+                            divAlertaLimiteAtestado.id = "alerta_limite_atestado"
+                            divAlertaLimiteAtestado.style = "color: red;"
+                            divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> ${data.resultado} Devido à extrapolação do limite de atestados, a solicitação de atestado será submetido a perícia médica.`;
+                            divAlerta.appendChild(divAlertaLimiteAtestado);
+                        }
+                    }
+                });
+
+                if (erroDetectado) {
+                    return;
+                }
+            });
+        }
         
         // Chama a função ao selecionar uma categoria de atestado
         radiosCategoria.forEach(radio => {
             radio.addEventListener('change', () => {
                 gerenciarRegrasFormulario();
+                verificarQuantidadeAtestados();
             });
         });
 
@@ -200,6 +288,7 @@
             checkbox.addEventListener('change', () => {
                 gerenciarRegrasFormulario();
                 atualizarChefias();
+                verificarQuantidadeAtestados();
             });
         });
 
@@ -262,7 +351,7 @@
             return dataCorrente;
         }
 
-        document.getElementById('data_de_inicio').addEventListener('change', function() {
+        function verificarPrazo() {
             const dataEscolhidaStr = this.value;
             const justificativa = document.getElementById('justificativa')
             const divJustificativa = document.getElementById('div_justificativa')
@@ -279,7 +368,7 @@
             if (dataEscolhida < dataLimite) {
                 justificativa.required = true;
                 
-                const divJustificativaObrigatoriaExistente = document.getElementById('justificativa_obrigatoria')
+                const divJustificativaObrigatoriaExistente = document.getElementById('justificativa_obrigatoria');
 
                 if (!divJustificativaObrigatoriaExistente) {
                     const divJustificativaObrigatoria = document.createElement('div');
@@ -292,9 +381,19 @@
                 
             } else {
                 justificativa.required = false;
-                const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria')
+
+                const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
                 divJustificativa.removeChild(divJustificativaObrigatoria);
             }
-        });
+        }
+
+        document.getElementById('data_de_inicio').addEventListener('change', verificarPrazo)
+        document.getElementById('data_de_inicio').addEventListener('change', verificarQuantidadeAtestados)
+
+        // document.getElementById('data_de_inicio').addEventListener('change', (e) => {
+        //     verificarPrazo()
+        //     verificarQuantidadeAtestados()
+        // });
+        
     });
 </script>
