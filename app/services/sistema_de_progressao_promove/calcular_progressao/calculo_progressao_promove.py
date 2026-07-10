@@ -1,6 +1,6 @@
 import logging
 
-from datetime import datetime, date, timedelta
+from datetime import datetime, timedelta
 from dateutil.relativedelta import relativedelta
 from flask import session
 
@@ -87,8 +87,8 @@ def calcular_progressao(dados_form: dict):
         pontuacao_unica = calcular_pontuacao_fcs_grats(pontuacao=pontuacao_total, fcs_grats=dados_form["fcs_grats"], afastamentos=dados_form["afastamentos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["fc_grat"] = {"pontuacao_total": pontuacao_unica, "fcs_grats": dados_form["fcs_grats"]}
-        pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"fc_grat": pontuacao_excesso})
+        logs["fcs_grats"] = {"pontuacao_total": pontuacao_unica, "fcs_grats": dados_form["fcs_grats"]}
+        pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"fcs_grats": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #=================================== Exercício de Função Designada ============================================#
@@ -442,6 +442,7 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
                     # Busca as datas
                     dt_inicio_item = validar_datas(item["dt_inicio"])
                     dt_fim_item = validar_datas()
+                    agentes[index]["dt_fim"] = datetime.strftime(dt_fim_item, "%Y-%m-%d")
 
                     # Desconta os afastamentos registrados
                     dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_item, dt_fim_item=dt_fim_item, afastamentos=afastamentos, item=item)
@@ -648,11 +649,12 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
             raise ValueError(f"Mapping da ocorrência para a validação dos pontos não especificado ou inválido. Mapping: {mapping}")
 
         pontuacao_item = 0
-        for item in lista:
+        for index, item in enumerate(lista):
             if not item["dt_fim"] and item["sem_dt_fim"] == "Marcado Sem Data Fim":
                 # Busca as datas
                 dt_inicio_item = validar_datas(item["dt_inicio"])
                 dt_fim_item = validar_datas()
+                lista[index]["dt_fim"] = datetime.strftime(dt_fim_item, "%Y-%m-%d")
 
                 # Desconta os afastamentos registrados
                 dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_item, dt_fim_item=dt_fim_item, afastamentos=afastamentos, item=item)
