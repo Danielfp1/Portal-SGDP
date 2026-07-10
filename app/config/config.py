@@ -54,6 +54,7 @@ from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_cont
 from app.routes.sistema_de_consultas_de_pad.sistema_de_consultas_de_pad import sistema_de_consultas_de_pad_blueprint
 from app.routes.relatorio_de_ocorrencias.relatorio_de_ocorrencias import relatorio_de_ocorrencias_blueprint
 from app.routes.sistema_de_progressao_promove.sistema_de_progressao_promove import sistema_de_progressao_promove_blueprint
+from app.routes.sistema_de_licenca_premio.sistema_de_licenca_premio import sistema_de_licenca_premio_blueprint
 from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
 from app.routes.sistema_de_documentos_sei.sistema_de_documentos_sei import sistema_de_documentos_sei_blueprint
 
@@ -143,6 +144,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_consultas_de_pad_blueprint, url_prefix='/sistema_de_consultas_de_pad')
     app.register_blueprint(relatorio_de_ocorrencias_blueprint, url_prefix='/sistema_de_relatorios_de_ocorrencias')
     app.register_blueprint(sistema_de_progressao_promove_blueprint, url_prefix='/sistema_de_progressao_promove')
+    app.register_blueprint(sistema_de_licenca_premio_blueprint, url_prefix='/sistema_de_licenca_premio')
     app.register_blueprint(sistema_de_atestados_blueprint, url_prefix='/sistema_de_atestados')
     app.register_blueprint(sistema_de_documentos_sei_blueprint, url_prefix='/sistema_de_documentos_sei')
     app.register_blueprint(sistema_de_financas_blueprint, url_prefix='/sistema_de_financas')

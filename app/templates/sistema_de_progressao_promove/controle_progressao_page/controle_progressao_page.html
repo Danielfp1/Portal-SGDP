@@ -130,6 +130,9 @@
                                         {% if "Atuações Únicas" in progressao["aceleradores"] %}
                                             <button
                                                 class="btn btn-sm accel-btn accel-atuacoes-unicas"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalEditarAtuacoesUnicas"
+                                                onclick="abrirModalAtuacoesUnicas({{ progressao['id_solicitacao'] }})"
                                                 title="Atuações Únicas">
                                                 <i class="bi bi-person-check-fill"></i>
                                             </button>
@@ -256,6 +259,7 @@
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_titulos/_modal_titulos.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_mensais_geral/_modal_atuacoes_mensais_geral.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_mensais_contratos_convenios/_modal_atuacoes_mensais_contratos_convenios.html' %}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_unicas/_modal_atuacoes_unicas.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_pdf_preview/_modal_pdf_preview.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_dados_servidor/_modal_dados_servidor.html' %}
 

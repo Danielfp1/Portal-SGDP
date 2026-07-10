@@ -1,0 +1,399 @@
+<script>
+    window.addEventListener("load", () => {
+
+        const formPrincipal = document.getElementById('form-principal');
+        const checkboxesVinculo = document.querySelectorAll('.checkbox-vinculo');
+        const radiosCategoria = document.querySelectorAll('input[name="categoria"]');
+        const radioParentesco = document.querySelector('.radio-parentesco');
+        const chefiaUnidade = document.getElementById('chefia_unidade');
+        const erroVinculo = document.getElementById('erro-vinculo');
+
+        const inputPai = document.getElementById('pai');
+        const inputConjuge = document.getElementById('conjuge');
+        const inputFilho = document.getElementById('filho');
+        const inputsParentesco = [inputPai, inputConjuge, inputFilho];
+
+        formPrincipal.addEventListener('submit', function (event) {
+            // Verifica se pelo menos um vínculo está checado
+            const algumVinculoMarcado = Array.from(checkboxesVinculo).some(checkbox => checkbox.checked);
+
+            if (!algumVinculoMarcado) {
+                event.preventDefault();
+                event.stopPropagation();
+
+                if (erroVinculo) {
+                    erroVinculo.style.setProperty('display', 'block', 'important');
+                }
+
+                // Foca no primeiro checkbox para guiar o usuário
+                if (checkboxesVinculo.length > 0) {
+                    checkboxesVinculo[0].focus();
+                }
+                
+                // alert('Atenção: Você precisa selecionar pelo menos um vínculo antes de enviar!');
+                return false;
+            }
+        });
+
+        function gerenciarRegrasFormulario() {
+            const categoriaSelecionada = document.querySelector('input[name="categoria"]:checked');
+            const vinculosSelecionados = document.querySelectorAll('.checkbox-vinculo:checked');
+
+            const containerAnexoParentesco = document.getElementById('container-anexo-parentesco');
+            const inputArquivoParentesco = document.getElementById('arquivoParentesco');
+
+            // Se o usuário marcar um vínculo, esconde o aviso de erro de validação
+            if (vinculosSelecionados.length > 0 && erroVinculo) {
+                erroVinculo.style.setProperty('display', 'none', 'important');
+            }
+
+            // Exibe as opções de parentesco quando a categoria "Acompanhamento de Familiar é selecionada"
+            if (categoriaSelecionada && categoriaSelecionada.value === 'acompanhamento') {
+                radioParentesco.style.display = "block";
+                inputPai.required = true;
+
+                containerAnexoParentesco.style.display = "block";
+                inputArquivoParentesco.required = true;
+
+            } else {
+                radioParentesco.style.display = "none";
+                
+                containerAnexoParentesco.style.display = "none";
+                inputArquivoParentesco.required = false;
+                inputArquivoParentesco.value = "";
+
+                document.getElementById('upload-text-parentesco').textContent = "Selecionar um arquivo";
+                document.getElementById('upload-box-parentesco').style.borderColor = '#dee2e6';
+                document.getElementById('upload-box-parentesco').style.backgroundColor = '';
+
+                inputsParentesco.forEach(input => {
+                    input.checked = false;
+                    input.disabled = true;
+                    input.required = false;
+                });
+                
+                if (inputPai.parentElement) inputPai.parentElement.classList.remove('disabled-radio');
+                if (inputConjuge.parentElement) inputConjuge.parentElement.classList.remove('disabled-radio');
+                return;
+            }
+
+            // Define quais tipos de parentesco estão ativos de acordo com o tipo de vínculo
+            if (vinculosSelecionados.length > 0) {
+
+                const possuiVinculoNaoTemporario = Array.from(vinculosSelecionados).some(vinculo => {
+                    return vinculo.getAttribute('data-tipo') !== 'temporario';
+                });
+
+                // Verifica se todos os vínculos são temporários
+                if (!possuiVinculoNaoTemporario) {
+                        
+                    inputPai.disabled = true;
+                    inputPai.checked = false;
+                    inputPai.required = false;
+                    inputPai.parentElement.classList.add('disabled-radio');
+
+                    inputConjuge.disabled = true;
+                    inputConjuge.checked = false;
+                    inputConjuge.required = false;
+                    inputConjuge.parentElement.classList.add('disabled-radio');
+
+                    inputFilho.disabled = false;
+                    inputFilho.required = true; 
+                    inputFilho.parentElement.classList.remove('disabled-radio');
+
+                } else {
+                    inputsParentesco.forEach(input => {
+                        input.disabled = false;
+                        input.required = false;
+                        input.parentElement.classList.remove('disabled-radio');
+                    });
+
+                    // Aplica required em apenas 1 elemento.
+                    inputPai.required = true;
+                }
+            } else {
+                inputsParentesco.forEach(input => {
+                    input.disabled = true;
+                    input.checked = false;
+                    input.required = false;
+                    input.parentElement.classList.add('disabled-radio');
+                });
+            }
+        }
+
+        // Exibe a unidade e chefe do(s) vínculo(s) selecionado(s)
+        function atualizarChefias() {
+            const vinculosSelecionados = document.querySelectorAll('.checkbox-vinculo:checked');
+            
+            if (vinculosSelecionados.length === 0) {
+                chefiaUnidade.innerHTML = '';
+                return;
+            }
+
+            const promessas = Array.from(vinculosSelecionados).map(checkbox => {
+                const vinculoId = checkbox.value;
+                const url = "{{ url_for('sistema_de_atestados.ajax_busca_chefe_unidade') }}?vinculo=" + encodeURIComponent(vinculoId);
+                
+                return fetch(url)
+                    .then(res => { if (!res.ok) throw new Error(); return res.json(); })
+                    .catch(() => ({ status: 'error', message: 'Erro ao conectar ao servidor' }));
+            });
+
+            Promise.all(promessas).then(resultados => {
+                chefiaUnidade.innerHTML = '';
+                
+                const blocosUnicos = new Set();
+                let erroDetectado = false;
+
+                resultados.forEach(data => {
+                    if (data.status === 'error') {
+                        erroDetectado = true;
+                        return;
+                    }
+
+                    let textoBloco = '';
+                    if (!data.nome_chefia || data.nome_chefia.trim().length === 0) {
+                        textoBloco = `<i class="bi bi-info-circle-fill"></i> O atestado será encaminhado para a unidade superior (Vínculo de ${data.carga_horaria_vinculo}h).`;
+                    } else {
+                        textoBloco = `<i class="bi bi-info-circle-fill"></i> O atestado será encaminhado para <br><strong>${data.nome_chefia}</strong>,<br> chefe da unidade <br><strong>${data.nome_unidade}</strong><br> (Carga horária de ${data.carga_horaria_vinculo}h).`;
+                    }
+                    
+                    blocosUnicos.add(textoBloco);
+                });
+
+                if (erroDetectado) {
+                    chefiaUnidade.innerHTML = `<span class="text-danger"><i class="bi bi-exclamation-triangle-fill"></i> Erro ao carregar informações de chefia.</span>`;
+                    return;
+                }
+
+                // Alerta o usuário quando mais de uma solicitação for ser gerada
+                if (blocosUnicos.size > 1) {
+                    const alertaMultiplos = document.createElement('div');
+                    alertaMultiplos.className = 'alert alert-warning d-flex align-items-center mb-3 p-2 small';
+                    alertaMultiplos.style.borderRadius = '6px';
+                    alertaMultiplos.innerHTML = `
+                        <i class="bi bi-exclamation-diamond-fill me-2 fs-5 text-warning-emphasis"></i>
+                        <div>
+                            <strong>Atenção:</strong> Como foram selecionados vínculos com unidades ou cargas horárias diferentes, o sistema gerará <strong>uma solicitação separada para cada vínculo</strong> automaticamente ao enviar.
+                        </div>
+                    `;
+                    chefiaUnidade.appendChild(alertaMultiplos);
+                }
+
+                blocosUnicos.forEach(bloco => {
+                    const divItem = document.createElement('div');
+                    divItem.className = 'mb-2 pb-2 border-bottom border-light';
+                    divItem.innerHTML = bloco;
+                    chefiaUnidade.appendChild(divItem);
+                });
+            });
+        }
+
+        function verificarQuantidadeAtestados() {
+            const vinculosSelecionados = document.querySelectorAll('.checkbox-vinculo:checked');
+            const categoriaSelecionada = document.querySelector('input[name="categoria"]:checked');
+            const dataInicio = document.getElementById('data_de_inicio').value
+            
+            const divAlerta = document.getElementById('div_alerta')
+
+            if (vinculosSelecionados.length === 0 || dataInicio === null) {
+                const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado');
+                divAlerta.removeChild(divAlertaLimiteAtestado);
+                
+                return;
+            }
+
+            const promessas = Array.from(vinculosSelecionados).map(checkbox => {
+                const vinculoId = checkbox.value;
+                const url = "{{ url_for('sistema_de_atestados.ajax_verifica_limite_atestados') }}?vinculo=" + encodeURIComponent(vinculoId) + "&data=" + encodeURIComponent(dataInicio);
+                
+                return fetch(url)
+                    .then(res => { if (!res.ok) throw new Error(); return res.json(); })
+                    .catch(() => ({ status: 'error', message: 'Erro ao conectar ao servidor' }));
+            });
+
+            Promise.all(promessas).then(resultados => {
+                let erroDetectado = false;
+
+                resultados.forEach(data => {
+                    if (data.status === 'error') {
+                        erroDetectado = true;
+                        return;
+                    }
+
+                    if (data.resultado == 'dentro do limite') {
+
+                        if (categoriaSelecionada.value == 'acompanhamento' && data.qtd_atestados_acompanhamento > 0) {
+                            
+                            const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado')
+
+                            if (divAlertaLimiteAtestado) {
+
+                                divAlertaLimiteAtestado.id = "alerta_limite_atestado"
+                                divAlertaLimiteAtestado.style = "color: red;"
+                                divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> Vínculo selecionado está em situação de contrato temporário e já submeteu um atestado de acompanhamento familiar no ano selecionado. Devido à extrapolação do limite de atestados, a solicitação de atestado será submetido a perícia médica.`;
+                                divAlerta.appendChild(divAlertaLimiteAtestado);
+
+                            } else {
+                                const divAlertaLimiteAtestado = document.createElement('div');
+                                
+                                divAlertaLimiteAtestado.id = "alerta_limite_atestado"
+                                divAlertaLimiteAtestado.style = "color: red;"
+                                divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> Vínculo selecionado está em situação de contrato temporário e já submeteu um atestado de acompanhamento familiar no ano selecionado. Devido à extrapolação do limite de atestados, a solicitação de atestado será submetido a perícia médica.`;
+                                divAlerta.appendChild(divAlertaLimiteAtestado);
+                            }
+
+                        } else {
+                            const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado');
+                            divAlerta.removeChild(divAlertaLimiteAtestado);
+                        }
+
+                    } else {
+
+                        const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado')
+
+                        if (divAlertaLimiteAtestado) {
+
+                            divAlertaLimiteAtestado.id = "alerta_limite_atestado"
+                            divAlertaLimiteAtestado.style = "color: red;"
+                            divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> ${data.resultado} Devido à extrapolação do limite de atestados, a solicitação de atestado será submetido a perícia médica.`;
+                            divAlerta.appendChild(divAlertaLimiteAtestado);
+
+                        } else {
+                            const divAlertaLimiteAtestado = document.createElement('div');
+                            
+                            divAlertaLimiteAtestado.id = "alerta_limite_atestado"
+                            divAlertaLimiteAtestado.style = "color: red;"
+                            divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> ${data.resultado} Devido à extrapolação do limite de atestados, a solicitação de atestado será submetido a perícia médica.`;
+                            divAlerta.appendChild(divAlertaLimiteAtestado);
+                        }
+                    }
+                });
+
+                if (erroDetectado) {
+                    return;
+                }
+            });
+        }
+        
+        // Chama a função ao selecionar uma categoria de atestado
+        radiosCategoria.forEach(radio => {
+            radio.addEventListener('change', () => {
+                gerenciarRegrasFormulario();
+                verificarQuantidadeAtestados();
+            });
+        });
+
+        checkboxesVinculo.forEach(checkbox => {
+            checkbox.addEventListener('change', () => {
+                gerenciarRegrasFormulario();
+                atualizarChefias();
+                verificarQuantidadeAtestados();
+            });
+        });
+
+        gerenciarRegrasFormulario();
+
+        // Lógica para o arquivo de Atestado
+        const inputAtestado = document.getElementById('arquivoAtestado');
+        const textAtestado = document.getElementById('upload-text-atestado');
+        const boxAtestado = document.getElementById('upload-box-atestado');
+
+        inputAtestado.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                textAtestado.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 100%; vertical-align: middle;">${e.target.files[0].name}</span>`;
+                boxAtestado.style.borderColor = '#198754';
+                boxAtestado.style.backgroundColor = '#f8fff9';
+            } else {
+                textAtestado.textContent = "Selecionar um arquivo";
+                boxAtestado.style.borderColor = '#dee2e6';
+                boxAtestado.style.backgroundColor = '';
+            }
+        });
+
+        // Lógica para o arquivo de Parentesco
+        const inputParentesco = document.getElementById('arquivoParentesco');
+        const textParentesco = document.getElementById('upload-text-parentesco');
+        const boxParentesco = document.getElementById('upload-box-parentesco');
+
+        inputParentesco.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                textParentesco.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 100%; vertical-align: middle;">${e.target.files[0].name}</span>`;
+                boxParentesco.style.borderColor = '#198754';
+                boxParentesco.style.backgroundColor = '#f8fff9';
+            } else {
+                textParentesco.textContent = "Selecionar um arquivo";
+                boxParentesco.style.borderColor = '#dee2e6';
+                boxParentesco.style.backgroundColor = '';
+            }
+        });
+
+        const inputDataInicio = document.getElementById('data_de_inicio');
+        const listaFeriados = JSON.parse(inputDataInicio.getAttribute('data-feriados') || '[]');
+
+        function obterDiaUtilAnterior(dataInicio, diasUteis) {
+            let dataCorrente = new Date(dataInicio.getTime());
+            let diasContados = 0;
+
+            while (diasContados < diasUteis) {
+                dataCorrente.setDate(dataCorrente.getDate() - 1);
+
+                const diaDaSemana = dataCorrente.getDay();
+                const dataString = dataCorrente.toISOString().split('T')[0];
+
+                const fimDeSemana = (diaDaSemana === 0 || diaDaSemana === 6);
+                const feriado = listaFeriados.includes(dataString);
+
+                if (!fimDeSemana && !feriado) {
+                    diasContados++;
+                }
+            }
+            return dataCorrente;
+        }
+
+        function verificarPrazo() {
+            const dataEscolhidaStr = this.value;
+            const justificativa = document.getElementById('justificativa')
+            const divJustificativa = document.getElementById('div_justificativa')
+
+            if (!dataEscolhidaStr) return;
+
+            const dataEscolhida = new Date(dataEscolhidaStr + 'T00:00:00');
+
+            const hoje = new Date();
+            hoje.setHours(0, 0, 0, 0);
+
+            const dataLimite = obterDiaUtilAnterior(hoje, 3);
+
+            if (dataEscolhida < dataLimite) {
+                justificativa.required = true;
+                
+                const divJustificativaObrigatoriaExistente = document.getElementById('justificativa_obrigatoria');
+
+                if (!divJustificativaObrigatoriaExistente) {
+                    const divJustificativaObrigatoria = document.createElement('div');
+                    divJustificativaObrigatoria.className = 'mb-2 pb-2 border-bottom border-light';
+                    divJustificativaObrigatoria.id = "justificativa_obrigatoria"
+                    divJustificativaObrigatoria.style = "color: red;"
+                    divJustificativaObrigatoria.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> Atestado submetido fora do prazo de 3 dias úteis regulamentares. Por favor informe o motivo.`;
+                    divJustificativa.appendChild(divJustificativaObrigatoria);
+                }
+                
+            } else {
+                justificativa.required = false;
+
+                const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
+                divJustificativa.removeChild(divJustificativaObrigatoria);
+            }
+        }
+
+        document.getElementById('data_de_inicio').addEventListener('change', verificarPrazo)
+        document.getElementById('data_de_inicio').addEventListener('change', verificarQuantidadeAtestados)
+
+        // document.getElementById('data_de_inicio').addEventListener('change', (e) => {
+        //     verificarPrazo()
+        //     verificarQuantidadeAtestados()
+        // });
+        
+    });
+</script>
