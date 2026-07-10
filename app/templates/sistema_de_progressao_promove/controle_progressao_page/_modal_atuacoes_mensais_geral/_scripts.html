@@ -50,7 +50,7 @@
                             <td hidden>
                                 <input
                                     id="id_acelerador_${index}"
-                                    name="id[]"
+                                    name="id_cargo_comissao[]"
                                     value="${atuacao.id}"
                                 >
                             </td>
@@ -132,11 +132,11 @@
                 .join("")
             }
             
-            if (data["dados"]["aceleradores"]["fc_grat"].length === 0 ){
+            if (data["dados"]["aceleradores"]["fcs_grats"].length === 0 ){
                 tbodyFuncoesComissionadasGratificadas.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
             } else {
 
-                tbodyFuncoesComissionadasGratificadas.innerHTML = data["dados"]["aceleradores"]['fc_grat'].map((atuacao, index) => {
+                tbodyFuncoesComissionadasGratificadas.innerHTML = data["dados"]["aceleradores"]['fcs_grats'].map((atuacao, index) => {
                     const tiposFuncoes = [
                         "Funcão Comissionada",
                         "Função Gratificada"
@@ -156,7 +156,7 @@
                             <td>
                                 <input
                                     id="id_acelerador_${index}"
-                                    name="id[]"
+                                    name="id_fc_grat[]"
                                     value="${atuacao.id}"
                                     hidden
                                 >
@@ -260,7 +260,7 @@
                             <td hidden>
                                 <input
                                     id="id_acelerador_${index}"
-                                    name="id[]"
+                                    name="id_designada[]"
                                     value="${atuacao.id}"
                                 >
                             </td>
@@ -369,7 +369,7 @@
                             <td>
                                 <input
                                     id="id_acelerador_${index}"
-                                    name="id[]"
+                                    name="id_conselho_comite[]"
                                     value="${atuacao.id}"
                                     hidden
                                 >
@@ -471,7 +471,7 @@
                             <td>
                                 <input
                                     id="id_acelerador_${index}"
-                                    name="id[]"
+                                    name="id_prioritaria[]"
                                     value="${atuacao.id}"
                                     hidden
                                 >

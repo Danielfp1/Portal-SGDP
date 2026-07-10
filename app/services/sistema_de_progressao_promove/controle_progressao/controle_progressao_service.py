@@ -227,9 +227,10 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if cargo['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"{cargo["simbolo"]}-cargos_em_comissao-{index}", cargo['anexo'])
+                arquivo = salvar_anexo(caminho, f"{index}. {cargo["simbolo"]}-cargos_em_comissao-{cargo["id"]}", cargo['anexo'])
 
             lista_cargos_comissao.append({
+                "id": cargo["id"],
                 "simbolo": cargo["simbolo"],
                 "portaria": cargo["portaria"],
                 "data_inicio": cargo["data_inicio"],
@@ -242,9 +243,10 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if fc_grat['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"{fc_grat["portaria"]}-fcs_grats-{index}", fc_grat['anexo'])
+                arquivo = salvar_anexo(caminho, f"{index}. {fc_grat["portaria"]}-fcs_grats-{fc_grat["id"]}", fc_grat['anexo'])
 
             lista_fcs_grat.append({
+                "id": fc_grat["id"],
                 "tipo": fc_grat["tipo"],
                 "valor": fc_grat["valor"],
                 "portaria": fc_grat["portaria"],
@@ -258,9 +260,10 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if funcao_designada['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"{funcao_designada["portaria"]}-funcoes_designada-{index}", funcao_designada['anexo'])
+                arquivo = salvar_anexo(caminho, f"{index}. {funcao_designada["portaria"]}-funcoes_designada-{funcao_designada["id"]}", funcao_designada['anexo'])
 
             lista_funcoes_designadas.append({
+                "id": funcao_designada["id"],
                 "valor": funcao_designada["valor"],
                 "portaria": funcao_designada["portaria"],
                 "data_inicio": funcao_designada["data_inicio"],
@@ -273,9 +276,10 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if conselho_comite['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"{conselho_comite["portaria"]}-atuacoes-{index}", conselho_comite['anexo'])
+                arquivo = salvar_anexo(caminho, f"{index}. {conselho_comite["portaria"]}-atuacoes-{conselho_comite["id"]}", conselho_comite['anexo'])
 
             lista_conselho_comites.append({
+                "id": conselho_comite["id"],
                 "tipo": conselho_comite["tipo"],
                 "objeto": conselho_comite["objeto"],
                 "portaria": conselho_comite["portaria"],
@@ -289,9 +293,10 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if prioritaria['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"{prioritaria["portaria"]}-atuacoes-{index}", prioritaria['anexo'])
+                arquivo = salvar_anexo(caminho, f"{index}. {prioritaria["portaria"]}-atuacoes-{prioritaria["id"]}", prioritaria['anexo'])
 
             lista_prioritarias.append({
+                "id": prioritaria["id"],
                 "descricao": prioritaria["descricao"],
                 "portaria": prioritaria["portaria"],
                 "data_inicio": prioritaria["data_inicio"],

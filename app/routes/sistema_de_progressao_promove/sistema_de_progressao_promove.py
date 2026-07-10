@@ -196,6 +196,7 @@ def controle_progressao_page():
         flash(f"Não foi possível carregar as solicitações - Error: {str(e)}", "error")
         return redirect(url_for("sistema_de_progressao_promove.home_page"))
     
+
 @sistema_de_progressao_promove_blueprint.route("/editar_aperfeicoamentos", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
@@ -252,6 +253,7 @@ def editar_aperfeicoamentos():
 
         return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
     
+
 @sistema_de_progressao_promove_blueprint.route("/editar_titulos", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
@@ -349,6 +351,7 @@ def incluir_documentos():
     response = incluir_documentos_service(dados_requisicao=dados_requisicao)
     return response
 
+
 @sistema_de_progressao_promove_blueprint.route("/editar_atuacoes_mensais_geral", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
@@ -364,6 +367,7 @@ def editar_atuacoes_mensais_geral():
             page = request.form.get("page_mensais_geral")
 
             # Dados de cargos comissionados - cc
+            ids_cc = request.form.getlist("id_cargo_comissao[]")
             simbolos_cc = request.form.getlist("simbolo_cargo_comissao[]")
             portarias_cc = request.form.getlist("portaria_cargo_comissao[]")
             datas_inicio_cc = request.form.getlist("data_inicio_cargo_comissao[]")
@@ -371,13 +375,15 @@ def editar_atuacoes_mensais_geral():
             anexos_cc = request.files.getlist("anexo_cargo_comissao[]")
             cargos_comissao = [
                 {
+                    "id": id_cc,
                     "simbolo": simbolo,
                     "portaria": portaria,
                     "data_inicio": inicio,
                     "data_fim": fim,
                     "anexo": anexo,
                 }
-                for simbolo, portaria, inicio, fim, anexo in zip(
+                for id_cc, simbolo, portaria, inicio, fim, anexo in zip(
+                    ids_cc,
                     simbolos_cc,
                     portarias_cc,
                     datas_inicio_cc,
@@ -387,6 +393,7 @@ def editar_atuacoes_mensais_geral():
             ]
 
             # Dados de FCs e Gratificadas - fc_grat
+            ids_fc_grat = request.form.getlist("id_fc_grat[]")
             tipos_fc_grat = request.form.getlist("tipo_fc_grat[]")
             valores_fc_grat = request.form.getlist("valor_fc_grat[]")
             portarias_fc_grat = request.form.getlist("portaria_fc_grat[]")
@@ -395,6 +402,7 @@ def editar_atuacoes_mensais_geral():
             anexos_fc_grat = request.files.getlist("anexo_fc_grat[]")
             fcs_grat = [
                 {
+                    "id": id_fc_grat,
                     "tipo": tipo,
                     "valor": valor,
                     "portaria": portaria,
@@ -402,7 +410,8 @@ def editar_atuacoes_mensais_geral():
                     "data_fim": fim,
                     "anexo": anexo,
                 }
-                for tipo, valor, portaria, inicio, fim, anexo in zip(
+                for id_fc_grat, tipo, valor, portaria, inicio, fim, anexo in zip(
+                    ids_fc_grat,
                     tipos_fc_grat,
                     valores_fc_grat,
                     portarias_fc_grat,
@@ -413,6 +422,7 @@ def editar_atuacoes_mensais_geral():
             ]
 
             # Dados de funções designadas - fd
+            ids_fd = request.form.getlist("id_designada[]")
             valores_fd = request.form.getlist("valor_funcao_designada[]")
             portarias_fd = request.form.getlist("portaria_funcao_designada[]")
             datas_inicio_fd = request.form.getlist("data_inicio_funcao_designada[]")
@@ -420,13 +430,15 @@ def editar_atuacoes_mensais_geral():
             anexos_fd = request.files.getlist("anexo_funcao_designada[]")
             funcoes_designadas = [
                 {
+                    "id": id_fd,
                     "valor": valor,
                     "portaria": portaria,
                     "data_inicio": inicio,
                     "data_fim": fim,
                     "anexo": anexo,
                 }
-                for valor, portaria, inicio, fim, anexo in zip(
+                for id_fd, valor, portaria, inicio, fim, anexo in zip(
+                    ids_fd,
                     valores_fd,
                     portarias_fd,
                     datas_inicio_fd,
@@ -436,6 +448,7 @@ def editar_atuacoes_mensais_geral():
             ]
 
             # Dados de conselhos e comitês - con
+            ids_con = request.form.getlist("id_conselho_comite[]")
             tipos_con = request.form.getlist("tipo_conselho_comite[]")
             objetos_con = request.form.getlist("objeto_conselho_comite[]")
             portarias_con = request.form.getlist("portaria_conselho_comite[]")
@@ -444,6 +457,7 @@ def editar_atuacoes_mensais_geral():
             anexos_con = request.files.getlist("anexo_conselho_comite[]")
             conselhos_comites = [
                 {
+                    "id": id_con,
                     "tipo": tipo,
                     "objeto": objeto,
                     "portaria": portaria,
@@ -451,7 +465,8 @@ def editar_atuacoes_mensais_geral():
                     "data_fim": fim,
                     "anexo": anexo,
                 }
-                for tipo, objeto, portaria, inicio, fim, anexo in zip(
+                for id_con, tipo, objeto, portaria, inicio, fim, anexo in zip(
+                    ids_con,
                     tipos_con,
                     objetos_con,
                     portarias_con,
@@ -462,6 +477,7 @@ def editar_atuacoes_mensais_geral():
             ]
 
             # Dados de prioritarias - pri
+            ids_pri = request.form.getlist("id_prioritaria[]")
             descricoes_pri = request.form.getlist("descricao_prioritaria[]")
             portarias_pri = request.form.getlist("portaria_prioritaria[]")
             datas_inicio_pri = request.form.getlist("data_inicio_prioritaria[]")
@@ -469,13 +485,15 @@ def editar_atuacoes_mensais_geral():
             anexos_pri = request.files.getlist("anexo_prioritaria[]")
             prioritarias = [
                 {
+                    "id": id_pri,
                     "descricao": descricao,
                     "portaria": portaria,
                     "data_inicio": inicio,
                     "data_fim": fim,
                     "anexo": anexo,
                 }
-                for descricao, portaria, inicio, fim, anexo in zip(
+                for id_pri, descricao, portaria, inicio, fim, anexo in zip(
+                    ids_pri,
                     descricoes_pri,
                     portarias_pri,
                     datas_inicio_pri,
@@ -502,7 +520,8 @@ def editar_atuacoes_mensais_geral():
         flash(f"Erro ao editar titulações - {str(e)}", "error")
 
         return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
-    
+
+
 @sistema_de_progressao_promove_blueprint.route("/editar_atuacoes_mensais_contratos_convenios", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
