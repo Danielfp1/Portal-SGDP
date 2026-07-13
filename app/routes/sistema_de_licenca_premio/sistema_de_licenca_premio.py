@@ -52,7 +52,7 @@ def home_page():
 
 @sistema_de_licenca_premio_blueprint.route("/ficha_de_analise", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def ficha_de_analise_page():
     """Página dedicada à pré-visualização da ficha de análise (PDF mock)."""
     vinculo = (request.args.get("vinculo") or "").strip()
@@ -74,7 +74,7 @@ def calculo():
 
 @sistema_de_licenca_premio_blueprint.route("/atribuir_processo", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário 3")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def atribuir_processo():
     """Listagem de processos SEI para criação de despacho."""
     return render_template(
@@ -85,7 +85,7 @@ def atribuir_processo():
 
 @sistema_de_licenca_premio_blueprint.route("/atribuir_processo/listar", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário 3")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def atribuir_processo_listar():
     """Proxy que encaminha a listagem de processos SEI para a API SGDP."""
     payload = request.get_json(silent=True) or {}
@@ -102,7 +102,7 @@ def atribuir_processo_listar():
 
 @sistema_de_licenca_premio_blueprint.route("/processos_atribuidos_a_mim", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def processos_atribuidos_a_mim():
     """Listagem de processos SEI atribuídos ao usuário logado."""
     return render_template(
@@ -114,7 +114,7 @@ def processos_atribuidos_a_mim():
 
 @sistema_de_licenca_premio_blueprint.route("/processos_atribuidos_a_mim/listar", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def processos_atribuidos_a_mim_listar():
     """Proxy que encaminha a listagem de processos atribuídos ao usuário para a API SGDP."""
     try:
@@ -127,7 +127,7 @@ def processos_atribuidos_a_mim_listar():
 
 @sistema_de_licenca_premio_blueprint.route("/preview_pdf_local/arquivo", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def preview_pdf_local_arquivo():
     """Devolve o PDF de teste (mock) para uso com ``fetch`` na página de pré-visualização."""
     tamanho = (request.args.get("t") or "m").strip().lower()
@@ -230,7 +230,7 @@ def incluir_afastamento_lp_manual():
 
 @sistema_de_licenca_premio_blueprint.route("/emitir_ficha_de_analise", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def emitir_ficha_de_analise():
     """Gera o PDF da ficha de análise consultando os afastamentos via API."""
     payload = request.get_json(silent=True) or {}

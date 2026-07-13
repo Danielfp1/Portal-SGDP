@@ -3,7 +3,7 @@
 {% from 'base/home/_card/_card.html' import option %}
 {% from 'sistema_de_licenca_premio/home/_card/_card.html' import option_inativo %}
 
-{% set pode_atribuir = nivel_acesso_id in (4, 11) %}
+{% set pode_desenvolvedor = nivel_acesso_id == 11 %}
 
 {% block content %}
 
@@ -12,14 +12,22 @@
 <h2 class="text-center my-3 fs-4">Sistema de Licença de Prêmio</h2>
 
 <div class="p-5 d-flex flex-wrap gap-5">
-    {% if pode_atribuir %}
+    {% if pode_desenvolvedor %}
         {{ option('Atribuir Processo', url_for('sistema_de_licenca_premio.atribuir_processo')) }}
     {% else %}
         {{ option_inativo('Atribuir Processo') }}
     {% endif %}
-    {{ option('Ficha de análise', url_for('sistema_de_licenca_premio.ficha_de_analise_page')) }}
+    {% if pode_desenvolvedor %}
+        {{ option('Ficha de análise', url_for('sistema_de_licenca_premio.ficha_de_analise_page')) }}
+    {% else %}
+        {{ option_inativo('Ficha de análise') }}
+    {% endif %}
     {{ option('Cálculo', url_for('sistema_de_licenca_premio.calculo')) }}
-    {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
+    {% if pode_desenvolvedor %}
+        {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
+    {% else %}
+        {{ option_inativo('Processos Atribuídos a Mim') }}
+    {% endif %}
 </div>
 
 <script>
