@@ -252,9 +252,13 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
     except Exception as e:
         logging.error(f'Erro ao buscar atestados do vínculo: {str(e)}\n{traceback.format_exc()}')
 
+<<<<<<< HEAD
 >>>>>>> c16cb91b (feat(Sistema de Atestados): verificação de limites de atestados anuais e mensais por vínculo.)
 def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo):
 >>>>>>> 93d0c1ff (feat(Sistema de Atestados): correção de busca de atestados com mais de um vínculo)
+=======
+def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo, encaminhar_pericia):
+>>>>>>> 56580f19 (feat(Sistema de Atestados): Verificação de limites mensais e anuais)
     """
     Cadastra uma ou mais solicitações novas
     """
@@ -274,7 +278,8 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
                 'justificativa': justificativa,
                 'caminho_atestado': caminho_atestado,
                 'caminho_parentesco': caminho_parentesco,
-                'entrega_fora_do_prazo': entrega_fora_do_prazo
+                'entrega_fora_do_prazo': entrega_fora_do_prazo,
+                'encaminhar_pericia': encaminhar_pericia
             },
 >>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
             headers={'Content-Type': 'application/json'}
