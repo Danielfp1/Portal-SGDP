@@ -225,10 +225,14 @@ def buscar_chefia_unidade(vinculo):
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 def verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo, categoria):
 =======
 def verifica_limite_atestados(vinculo, data):
 >>>>>>> c16cb91b (feat(Sistema de Atestados): verificação de limites de atestados anuais e mensais por vínculo.)
+=======
+def verifica_limite_atestados(vinculo, data, duracaoPeriodo, tipoPeriodo):
+>>>>>>> 60d008a1 (feat(Sistema de Atestados): verificação de solicitações com mesma data e sobreposição de períodos.)
     """
     Verifica o limite de atestados associados ao vínculo.
     """
@@ -243,7 +247,7 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
 =======
 =======
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/verifica_limite_atestados',
-            json={'vinculo': vinculo, 'data': data},
+            json={'vinculo': vinculo, 'data': data, 'duracaoPeriodo': duracaoPeriodo, 'tipoPeriodo': tipoPeriodo},
             headers={'Content-Type': 'application/json'}
         )
 
@@ -253,12 +257,16 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
         logging.error(f'Erro ao buscar atestados do vínculo: {str(e)}\n{traceback.format_exc()}')
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 >>>>>>> c16cb91b (feat(Sistema de Atestados): verificação de limites de atestados anuais e mensais por vínculo.)
 def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo):
 >>>>>>> 93d0c1ff (feat(Sistema de Atestados): correção de busca de atestados com mais de um vínculo)
 =======
 def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo, encaminhar_pericia):
 >>>>>>> 56580f19 (feat(Sistema de Atestados): Verificação de limites mensais e anuais)
+=======
+def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo, encaminhar_pericia):
+>>>>>>> 60d008a1 (feat(Sistema de Atestados): verificação de solicitações com mesma data e sobreposição de períodos.)
     """
     Cadastra uma ou mais solicitações novas
     """
@@ -272,7 +280,7 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
                 'categoria_atestado': categoria_atestado,
                 'parentesco': parentesco,
                 'data_inicio': data_inicio,
-                'quantidade_periodo': quantidade_periodo,
+                'duracao_periodo': duracao_periodo,
                 'tipo_periodo': tipo_periodo,
                 'carga_horaria': carga_horaria,
                 'justificativa': justificativa,

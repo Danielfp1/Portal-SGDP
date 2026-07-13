@@ -204,11 +204,18 @@
                 </div>
 
                 <div class="col-12 col-md-6">
+<<<<<<< HEAD
                     <label for="duracao_periodo" class="form-label fw-bold text-secondary">Período de Afastamento</label>
                     <div class="input-group">
                         <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo"
                             class="form-control form-control-lg fs-6" placeholder="Ex: 3" required>
                         <select class="form-select bg-light fs-6" name="tipo_periodo" id="tipo_periodo" style="max-width: 110px;">
+=======
+                    <label for="duracao_periodo" class="form-label fw-bold text-secondary">Duração do Afastamento</label>
+                    <div class="input-group">
+                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo" class="form-control" placeholder="Ex: 3" required>
+                        <select class="form-select bg-light" name="tipo_periodo" id="tipo_periodo" style="max-width: 120px;">
+>>>>>>> 60d008a1 (feat(Sistema de Atestados): verificação de solicitações com mesma data e sobreposição de períodos.)
                             <option value="horas" selected>Horas</option>
                             <option value="dias">Dias</option>
                         </select>
@@ -336,7 +343,7 @@
 
             <div class="d-flex justify-content-end gap-2 mt-4">
                 <a href="javascript:history.back()" class="btn btn-light border px-4">Cancelar</a>
-                <button type="submit" class="btn btn-primary px-5">Enviar Solicitação</button>
+                <button type="submit" id="btn_enviar" class="btn btn-primary px-5">Enviar Solicitação</button>
             </div>
 >>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
 
