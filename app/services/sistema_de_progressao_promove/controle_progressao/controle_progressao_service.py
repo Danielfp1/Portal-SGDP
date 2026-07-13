@@ -110,14 +110,14 @@ def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list,
                 arquivo = salvar_anexo(caminho, f"{nomes_titulos[i]}-titulacoes-{ids_aceleradores[i]}", anexos[i])
 
             titulos.append({
-                "tipo": tipos[i],
+                "tipo_titulacao": tipos[i],
                 "nome_titulo": nomes_titulos[i],
                 "instituicao": instituicoes[i],
+                "area_conhecimento": areas_de_conhecimento[i],
+                "relacao_atribuicoes": relacoes_com_atribuicoes[i],
                 "carga_horaria": carga_horarias[i],
-                "area_de_conhecimento": areas_de_conhecimento[i],
-                "relacao_com_atribuicao": relacoes_com_atribuicoes[i],
+                "dt_conclusao": datas_conclusao[i],
                 "usado": usados[i],
-                "data_conclusao": datas_conclusao[i],
                 "anexo": arquivo
             })
 
