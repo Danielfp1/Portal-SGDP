@@ -112,9 +112,9 @@
                 </div>
 
                 <div class="col-12 col-md-6">
-                    <label for="quantidade_periodo" class="form-label fw-bold text-secondary">Duração do Afastamento</label>
+                    <label for="duracao_periodo" class="form-label fw-bold text-secondary">Duração do Afastamento</label>
                     <div class="input-group">
-                        <input type="number" step="1" min="1" id="quantidade_periodo" name="quantidade_periodo" class="form-control" placeholder="Ex: 3" required>
+                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo" class="form-control" placeholder="Ex: 3" required>
                         <select class="form-select bg-light" name="tipo_periodo" id="tipo_periodo" style="max-width: 120px;">
                             <option value="horas" selected>Horas</option>
                             <option value="dias">Dias</option>
@@ -162,7 +162,7 @@
 
             <div class="d-flex justify-content-end gap-2 mt-4">
                 <a href="javascript:history.back()" class="btn btn-light border px-4">Cancelar</a>
-                <button type="submit" class="btn btn-primary px-5">Enviar Solicitação</button>
+                <button type="submit" id="btn_enviar" class="btn btn-primary px-5">Enviar Solicitação</button>
             </div>
 
         </form>
