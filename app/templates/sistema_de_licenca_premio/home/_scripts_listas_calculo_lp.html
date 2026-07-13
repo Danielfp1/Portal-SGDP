@@ -1,0 +1,219 @@
+<script>
+(function () {
+    var boot = document.getElementById("lp-calculo-boot");
+    var select = document.getElementById("select-vinculo");
+    var btnDetalhes = document.getElementById("btn-detalhes");
+    var modalEl = document.getElementById("modal-detalhes-lp");
+
+    if (!boot || !select || !btnDetalhes || !modalEl) return;
+
+    var urlQuinquenios = boot.getAttribute("data-url-quinquenios") || "";
+    var urlLpUsufruidas = boot.getAttribute("data-url-lp-usufruidas") || "";
+    var urlAfastamentos = boot.getAttribute("data-url-afastamentos") || "";
+    var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+    function formatarDataBr(valor) {
+        if (!valor) return "-";
+        var s = String(valor).trim().slice(0, 10);
+        var partes = s.split("-");
+        if (partes.length !== 3) return s;
+        return partes[2] + "/" + partes[1] + "/" + partes[0];
+    }
+
+    function textoOuTraco(valor) {
+        if (valor === null || valor === undefined) return "-";
+        var t = String(valor).trim();
+        return t ? t : "-";
+    }
+
+    function vinculoIdAtual() {
+        var opt = select.options[select.selectedIndex];
+        if (!opt) return "";
+        return opt.getAttribute("data-vinculo-id") || "";
+    }
+
+    function setEstadoSecao(prefixo, estado, mensagemErro) {
+        var loading = document.getElementById(prefixo + "-loading");
+        var erro = document.getElementById(prefixo + "-erro");
+        var vazio = document.getElementById(prefixo + "-vazio");
+        var wrap = document.getElementById(prefixo + "-tabela-wrap");
+
+        if (loading) loading.classList.toggle("d-none", estado !== "loading");
+        if (erro) {
+            erro.classList.toggle("d-none", estado !== "erro");
+            erro.textContent = mensagemErro || "";
+        }
+        if (vazio) vazio.classList.toggle("d-none", estado !== "vazio");
+        if (wrap) wrap.classList.toggle("d-none", estado !== "tabela");
+    }
+
+    function limparListas() {
+        ["quinquenios", "afastamentos", "lp-usufruidas"].forEach(function (prefixo) {
+            var tbody = document.getElementById(prefixo + "-tbody");
+            if (tbody) tbody.innerHTML = "";
+            setEstadoSecao(prefixo, "vazio");
+        });
+        var legenda = document.getElementById("afastamentos-legenda");
+        if (legenda) {
+            legenda.classList.add("d-none");
+            legenda.classList.remove("d-flex");
+        }
+    }
+
+    function renderQuinquenios(lista) {
+        var tbody = document.getElementById("quinquenios-tbody");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+        if (!lista.length) {
+            setEstadoSecao("quinquenios", "vazio");
+            return;
+        }
+        lista.forEach(function (q) {
+            var tr = document.createElement("tr");
+            if (String(q.status_q || "").toUpperCase() === "INTERROMPIDO") {
+                tr.className = "table-danger";
+            }
+            tr.innerHTML =
+                "<td>" + textoOuTraco(q.ordem_quinquenio) + "</td>" +
+                "<td>" + formatarDataBr(q.inicio) + "</td>" +
+                "<td>" + formatarDataBr(q.fim) + "</td>" +
+                "<td>" + textoOuTraco(q.status_q) + "</td>" +
+                "<td>" + textoOuTraco(q.justificativa) + "</td>";
+            tbody.appendChild(tr);
+        });
+        setEstadoSecao("quinquenios", "tabela");
+    }
+
+    function renderLpUsufruidas(lista) {
+        var tbody = document.getElementById("lp-usufruidas-tbody");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+        if (!lista.length) {
+            setEstadoSecao("lp-usufruidas", "vazio");
+            return;
+        }
+        lista.forEach(function (item) {
+            var tr = document.createElement("tr");
+            tr.innerHTML =
+                "<td>" + formatarDataBr(item.data_de_inicio) + "</td>" +
+                "<td>" + formatarDataBr(item.data_de_termino) + "</td>";
+            tbody.appendChild(tr);
+        });
+        setEstadoSecao("lp-usufruidas", "tabela");
+    }
+
+    function estaSujeitoConfirmacao(valor) {
+        if (valor === true || valor === 1) return true;
+        if (typeof valor === "string") {
+            var normalizado = valor.trim().toLowerCase();
+            return normalizado === "true" || normalizado === "1";
+        }
+        return false;
+    }
+
+    function renderAfastamentos(lista) {
+        var tbody = document.getElementById("afastamentos-tbody");
+        var legenda = document.getElementById("afastamentos-legenda");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+        if (!lista.length) {
+            setEstadoSecao("afastamentos", "vazio");
+            if (legenda) {
+                legenda.classList.add("d-none");
+                legenda.classList.remove("d-flex");
+            }
+            return;
+        }
+        var temConfirmacao = false;
+        lista.forEach(function (a) {
+            var tr = document.createElement("tr");
+            var sujeitoConfirmacao = estaSujeitoConfirmacao(a.sujeito_confirmacao);
+            if (sujeitoConfirmacao) {
+                // table-warning pinta as <td>; fundo na <tr> sozinho não aparece no Bootstrap
+                tr.className = "table-warning";
+                temConfirmacao = true;
+            }
+            tr.innerHTML =
+                "<td>" + formatarDataBr(a.data_de_inicio) + "</td>" +
+                "<td>" + formatarDataBr(a.data_de_termino) + "</td>" +
+                "<td>" + textoOuTraco(a.tipo_de_ocorrencia) + "</td>";
+            tbody.appendChild(tr);
+        });
+        setEstadoSecao("afastamentos", "tabela");
+        if (legenda) {
+            if (temConfirmacao) {
+                legenda.classList.remove("d-none");
+                legenda.classList.add("d-flex");
+            } else {
+                legenda.classList.add("d-none");
+                legenda.classList.remove("d-flex");
+            }
+        }
+    }
+
+    function postJson(url, body) {
+        return fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        }).then(function (response) {
+            return response.json().then(function (data) {
+                return { ok: response.ok, data: data };
+            });
+        });
+    }
+
+    function carregarListas(vinculoId) {
+        setEstadoSecao("quinquenios", "loading");
+        setEstadoSecao("afastamentos", "loading");
+        setEstadoSecao("lp-usufruidas", "loading");
+
+        var payload = { vinculo_id: Number(vinculoId) };
+
+        postJson(urlQuinquenios, payload)
+            .then(function (res) {
+                if (!res.ok || res.data.status !== "success") {
+                    setEstadoSecao("quinquenios", "erro", res.data.message || "Erro ao carregar quinquênios");
+                    return;
+                }
+                renderQuinquenios(res.data.data || []);
+            })
+            .catch(function () {
+                setEstadoSecao("quinquenios", "erro", "Erro ao carregar quinquênios");
+            });
+
+        postJson(urlAfastamentos, payload)
+            .then(function (res) {
+                if (!res.ok || res.data.status !== "success") {
+                    setEstadoSecao("afastamentos", "erro", res.data.message || "Erro ao carregar afastamentos");
+                    return;
+                }
+                renderAfastamentos(res.data.data || []);
+            })
+            .catch(function () {
+                setEstadoSecao("afastamentos", "erro", "Erro ao carregar afastamentos");
+            });
+
+        postJson(urlLpUsufruidas, payload)
+            .then(function (res) {
+                if (!res.ok || res.data.status !== "success") {
+                    setEstadoSecao("lp-usufruidas", "erro", res.data.message || "Erro ao carregar licenças prêmio concedidas");
+                    return;
+                }
+                var lista = Array.isArray(res.data.data) ? res.data.data : [];
+                renderLpUsufruidas(lista);
+            })
+            .catch(function () {
+                setEstadoSecao("lp-usufruidas", "erro", "Erro ao carregar licenças prêmio concedidas");
+            });
+    }
+
+    select.addEventListener("change", limparListas);
+
+    btnDetalhes.addEventListener("click", function () {
+        limparListas();
+        modal.show();
+        carregarListas(vinculoIdAtual());
+    });
+})();
+</script>
