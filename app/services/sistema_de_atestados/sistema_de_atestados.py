@@ -203,7 +203,7 @@ def buscar_chefia_unidade(vinculo):
     except Exception as e:
         logging.error(f'Erro ao buscar encarregado da unidade: {str(e)}\n{traceback.format_exc()}')
 
-def verifica_limite_atestados(vinculo, data):
+def verifica_limite_atestados(vinculo, data, duracaoPeriodo, tipoPeriodo):
     """
     Verifica o limite de atestados associados ao vínculo.
     """
@@ -211,7 +211,7 @@ def verifica_limite_atestados(vinculo, data):
     try:
         response = requests_session.post(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/verifica_limite_atestados',
-            json={'vinculo': vinculo, 'data': data},
+            json={'vinculo': vinculo, 'data': data, 'duracaoPeriodo': duracaoPeriodo, 'tipoPeriodo': tipoPeriodo},
             headers={'Content-Type': 'application/json'}
         )
 
@@ -220,7 +220,7 @@ def verifica_limite_atestados(vinculo, data):
     except Exception as e:
         logging.error(f'Erro ao buscar atestados do vínculo: {str(e)}\n{traceback.format_exc()}')
 
-def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo, encaminhar_pericia):
+def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo, encaminhar_pericia):
     """
     Cadastra uma ou mais solicitações novas
     """
@@ -234,7 +234,7 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
                 'categoria_atestado': categoria_atestado,
                 'parentesco': parentesco,
                 'data_inicio': data_inicio,
-                'quantidade_periodo': quantidade_periodo,
+                'duracao_periodo': duracao_periodo,
                 'tipo_periodo': tipo_periodo,
                 'carga_horaria': carga_horaria,
                 'justificativa': justificativa,

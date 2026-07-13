@@ -353,8 +353,12 @@ def ajax_verifica_limite_atestados():
 
     vinculo = request.args.get('vinculo', default=None, type=str)
     data = request.args.get('data', default=None, type=str)
+    duracaoPeriodo = request.args.get('duracao_periodo', default='0', type=str)
+    if duracaoPeriodo == '':
+        duracaoPeriodo = '0'
+    tipoPeriodo = request.args.get('tipo_periodo', default=None, type=str)
 
-    resultado_verificacao = verifica_limite_atestados(vinculo, data)
+    resultado_verificacao = verifica_limite_atestados(vinculo, data, duracaoPeriodo, tipoPeriodo)
 
     if resultado_verificacao['status'] == 'error':
         logging.error(f'{resultado_verificacao['message']} - {resultado_verificacao['traceback']}')
@@ -426,7 +430,7 @@ def criar_solicitacao_page():
             categoria_atestado = request.form.get('categoria', default=None)
             parentesco = request.form.get('parentesco', default=None)
             data_inicio = request.form.get('data_inicio', default=None)
-            quantidade_periodo = request.form.get('quantidade_periodo', default=None)
+            duracao_periodo = request.form.get('duracao_periodo', default=None)
             tipo_periodo = request.form.get('tipo_periodo', default=None)
             
             justificativa = request.form.get('justificativa', default=None)
@@ -468,7 +472,7 @@ def criar_solicitacao_page():
                 solicitacoes_agrupadas[chave_agrupamento].append(vinculo_id)
 
             for (unidade, carga_horaria), lista_vinculos in solicitacoes_agrupadas.items():
-                status_cadastro = cadastrar_solicitacao(lista_vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo, encaminhar_pericia)
+                status_cadastro = cadastrar_solicitacao(lista_vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo, encaminhar_pericia)
 
                 if status_cadastro['status'] == 'error':
                     logging.error(f'{status_cadastro['message']} - {status_cadastro['traceback']}')
