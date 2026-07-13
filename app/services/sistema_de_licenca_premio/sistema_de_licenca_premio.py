@@ -111,6 +111,55 @@ def buscar_dados_do_servidor_service(vinculo_id: int | str) -> Dict[str, Any]:
     return resposta
 
 
+def _vinculo_id_int(vinculo_id: int | str) -> int:
+    if vinculo_id in (None, "", 0):
+        raise ValueError("vinculo_id não informado")
+    try:
+        return int(vinculo_id)
+    except (TypeError, ValueError) as error:
+        raise ValueError("vinculo_id deve ser numérico") from error
+
+
+def buscar_quinquenios_calculo_service(vinculo_id: int | str) -> Dict[str, Any]:
+    """Encaminha a busca de quinquênios para a API SGDP."""
+    vinculo_id_int = _vinculo_id_int(vinculo_id)
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_quinquenios",
+        json={"vinculo_id": vinculo_id_int},
+        timeout=60,
+    )
+    response.raise_for_status()
+    return response.json() or {}
+
+
+def buscar_lp_usufruidas_calculo_service(vinculo_id: int | str) -> Dict[str, Any]:
+    """Encaminha a busca de LP usufruídas para a API SGDP."""
+    vinculo_id_int = _vinculo_id_int(vinculo_id)
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_usufruidas",
+        json={"vinculos_id": [vinculo_id_int]},
+        timeout=60,
+    )
+    response.raise_for_status()
+    dados = response.json()
+    # A API pode devolver lista pura ou envelope com status
+    if isinstance(dados, list):
+        return {"status": "success", "data": dados}
+    return dados or {"status": "success", "data": []}
+
+
+def buscar_afastamentos_lp_calculo_service(vinculo_id: int | str) -> Dict[str, Any]:
+    """Encaminha a busca de afastamentos LP (novo) para a API SGDP, sem filtro de datas."""
+    vinculo_id_int = _vinculo_id_int(vinculo_id)
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_afastamentos_lp_novo",
+        json={"vinculo_id": vinculo_id_int},
+        timeout=60,
+    )
+    response.raise_for_status()
+    return response.json() or {}
+
+
 def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int | str) -> bytes:
     """
     Gera os bytes do PDF da ficha de análise consultando os afastamentos via API.

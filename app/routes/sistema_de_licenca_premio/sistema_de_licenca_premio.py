@@ -10,8 +10,11 @@ from flask import Blueprint, jsonify, render_template, request, send_file, sessi
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
+    buscar_afastamentos_lp_calculo_service,
     buscar_dados_do_servidor_service,
+    buscar_lp_usufruidas_calculo_service,
     buscar_processos_atribuidos_a_mim_service,
+    buscar_quinquenios_calculo_service,
     gerar_ficha_de_analise_pdf_bytes,
     gerar_preview_pdf_local_bytes,
     listar_processos_atribuicao_service,
@@ -148,6 +151,54 @@ def buscar_dados_do_servidor():
 
     try:
         return jsonify(buscar_dados_do_servidor_service(vinculo_id)), 200
+    except ValueError as error:
+        return jsonify({"status": "error", "message": str(error)}), 400
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/buscar_quinquenios", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def buscar_quinquenios():
+    """Proxy: quinquênios do vínculo para a página de cálculo."""
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = buscar_quinquenios_calculo_service(payload.get("vinculo_id"))
+        status_code = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), status_code
+    except ValueError as error:
+        return jsonify({"status": "error", "message": str(error)}), 400
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/buscar_lp_usufruidas", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def buscar_lp_usufruidas():
+    """Proxy: LP usufruídas do vínculo para a página de cálculo."""
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = buscar_lp_usufruidas_calculo_service(payload.get("vinculo_id"))
+        status_code = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), status_code
+    except ValueError as error:
+        return jsonify({"status": "error", "message": str(error)}), 400
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/buscar_afastamentos_lp_novo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def buscar_afastamentos_lp_novo():
+    """Proxy: afastamentos LP do vínculo para a página de cálculo."""
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = buscar_afastamentos_lp_calculo_service(payload.get("vinculo_id"))
+        status_code = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), status_code
     except ValueError as error:
         return jsonify({"status": "error", "message": str(error)}), 400
     except Exception as error:
