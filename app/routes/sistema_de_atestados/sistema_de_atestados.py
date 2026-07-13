@@ -438,6 +438,8 @@ def criar_solicitacao_page():
             if not caminho_parentesco:
                 caminho_parentesco = None
 
+            encaminhar_pericia = request.form.get('encaminhar_pericia', default=None)
+
             # Verifica se o atestado foi submetido dentro do prazo de 3 dias úteis
 
             if (hoje - datetime.strptime(data_inicio, "%Y-%m-%d").date()).days > 3:
@@ -466,7 +468,7 @@ def criar_solicitacao_page():
                 solicitacoes_agrupadas[chave_agrupamento].append(vinculo_id)
 
             for (unidade, carga_horaria), lista_vinculos in solicitacoes_agrupadas.items():
-                status_cadastro = cadastrar_solicitacao(lista_vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo)
+                status_cadastro = cadastrar_solicitacao(lista_vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo, encaminhar_pericia)
 
                 if status_cadastro['status'] == 'error':
                     logging.error(f'{status_cadastro['message']} - {status_cadastro['traceback']}')

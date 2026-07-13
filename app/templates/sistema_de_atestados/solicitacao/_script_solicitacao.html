@@ -196,9 +196,12 @@
             
             const divAlerta = document.getElementById('div_alerta')
 
-            if (vinculosSelecionados.length === 0 || dataInicio === null) {
+            if (vinculosSelecionados.length === 0 || dataInicio === '') {
                 const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado');
-                divAlerta.removeChild(divAlertaLimiteAtestado);
+                const inputHidden = document.getElementById('id_encaminhar_pericia');
+                
+                if (divAlertaLimiteAtestado) divAlerta.removeChild(divAlertaLimiteAtestado);
+                if (inputHidden) divAlerta.removeChild(inputHidden);
                 
                 return;
             }
@@ -222,30 +225,57 @@
                     }
 
                     if (data.resultado == 'dentro do limite') {
+                        
+                        if (categoriaSelecionada){
+                            if (categoriaSelecionada.value == 'acompanhamento' && data.qtd_atestados_acompanhamento > 0) {
+                                
+                                const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado')
 
-                        if (categoriaSelecionada.value == 'acompanhamento' && data.qtd_atestados_acompanhamento > 0) {
-                            
-                            const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado')
+                                if (divAlertaLimiteAtestado) {
 
-                            if (divAlertaLimiteAtestado) {
+                                    divAlertaLimiteAtestado.id = "alerta_limite_atestado";
+                                    divAlertaLimiteAtestado.style = "color: red;";
+                                    divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> <strong>Atenção:</strong> Identificado vínculo de contrato temporário com limite anual de afastamento para acompanhamento familiar já atingido. Nos termos da Lei nº 20.756/2020, o pedido será submetido à <strong>Perícia Médica Oficial</strong> para análise.`;
 
-                                divAlertaLimiteAtestado.id = "alerta_limite_atestado"
-                                divAlertaLimiteAtestado.style = "color: red;"
-                                divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> Vínculo selecionado está em situação de contrato temporário e já submeteu um atestado de acompanhamento familiar no ano selecionado. Devido à extrapolação do limite de atestados, a solicitação de atestado será submetido a perícia médica.`;
-                                divAlerta.appendChild(divAlertaLimiteAtestado);
+                                    const inputHidden = document.getElementById('id_encaminhar_pericia');
+                                    inputHidden.type = 'hidden';
+                                    inputHidden.id = "id_encaminhar_pericia";
+                                    inputHidden.name = "encaminhar_pericia";
+                                    inputHidden.value = "true";
+
+                                    divAlerta.appendChild(divAlertaLimiteAtestado);
+                                    divAlerta.appendChild(inputHidden);
+
+                                } else {
+                                    const divAlertaLimiteAtestado = document.createElement('div');
+
+                                    divAlertaLimiteAtestado.id = "alerta_limite_atestado"
+                                    divAlertaLimiteAtestado.style = "color: red;"
+                                    divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> <strong>Atenção:</strong> Identificado vínculo de contrato temporário com limite anual de afastamento para acompanhamento familiar já atingido. Nos termos da Lei nº 20.756/2020, o pedido será submetido à <strong>Perícia Médica Oficial</strong> para análise.`;
+
+                                    const inputHidden = document.createElement('input');
+                                    inputHidden.type = 'hidden';
+                                    inputHidden.id = "id_encaminhar_pericia";
+                                    inputHidden.name = "encaminhar_pericia";
+                                    inputHidden.value = "true";
+
+                                    divAlerta.appendChild(divAlertaLimiteAtestado);
+                                    divAlerta.appendChild(inputHidden);
+                                }
 
                             } else {
-                                const divAlertaLimiteAtestado = document.createElement('div');
-                                
-                                divAlertaLimiteAtestado.id = "alerta_limite_atestado"
-                                divAlertaLimiteAtestado.style = "color: red;"
-                                divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> Vínculo selecionado está em situação de contrato temporário e já submeteu um atestado de acompanhamento familiar no ano selecionado. Devido à extrapolação do limite de atestados, a solicitação de atestado será submetido a perícia médica.`;
-                                divAlerta.appendChild(divAlertaLimiteAtestado);
-                            }
+                                const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado');
+                                const inputHidden = document.getElementById('id_encaminhar_pericia');
 
-                        } else {
+                                if (divAlertaLimiteAtestado) divAlerta.removeChild(divAlertaLimiteAtestado);
+                                if (inputHidden) divAlerta.removeChild(inputHidden);
+                            }   
+                        }  else {
                             const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado');
-                            divAlerta.removeChild(divAlertaLimiteAtestado);
+                            const inputHidden = document.getElementById('id_encaminhar_pericia');
+                        
+                            if (divAlertaLimiteAtestado) divAlerta.removeChild(divAlertaLimiteAtestado);
+                            if (inputHidden) divAlerta.removeChild(inputHidden);
                         }
 
                     } else {
@@ -256,16 +286,31 @@
 
                             divAlertaLimiteAtestado.id = "alerta_limite_atestado"
                             divAlertaLimiteAtestado.style = "color: red;"
-                            divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> ${data.resultado} Devido à extrapolação do limite de atestados, a solicitação de atestado será submetido a perícia médica.`;
+                            divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> <strong>Atenção:</strong> ${data.resultado} <strong>Perícia Médica Oficial</strong>.`;
+                            
+                            const inputHidden = document.getElementById('id_encaminhar_pericia');
+                            inputHidden.type = 'hidden';
+                            inputHidden.id = "id_encaminhar_pericia";
+                            inputHidden.name = "encaminhar_pericia";
+                            inputHidden.value = "true";
+
                             divAlerta.appendChild(divAlertaLimiteAtestado);
+                            divAlerta.appendChild(inputHidden);
 
                         } else {
-                            const divAlertaLimiteAtestado = document.createElement('div');
-                            
+                            const divAlertaLimiteAtestado = document.createElement('div'); 
                             divAlertaLimiteAtestado.id = "alerta_limite_atestado"
                             divAlertaLimiteAtestado.style = "color: red;"
-                            divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> ${data.resultado} Devido à extrapolação do limite de atestados, a solicitação de atestado será submetido a perícia médica.`;
+                            divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> <strong>Atenção:</strong> ${data.resultado} <strong>Perícia Médica Oficial</strong>.`;
+                            
+                            const inputHidden = document.createElement('input');
+                            inputHidden.type = 'hidden';
+                            inputHidden.id = "id_encaminhar_pericia";
+                            inputHidden.name = "encaminhar_pericia";
+                            inputHidden.value = "true";
+
                             divAlerta.appendChild(divAlertaLimiteAtestado);
+                            divAlerta.appendChild(inputHidden);
                         }
                     }
                 });
@@ -383,7 +428,7 @@
                 justificativa.required = false;
 
                 const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
-                divJustificativa.removeChild(divJustificativaObrigatoria);
+                if (divJustificativaObrigatoria) divJustificativa.removeChild(divJustificativaObrigatoria);
             }
         }
 

@@ -220,7 +220,7 @@ def verifica_limite_atestados(vinculo, data):
     except Exception as e:
         logging.error(f'Erro ao buscar atestados do vínculo: {str(e)}\n{traceback.format_exc()}')
 
-def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo):
+def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, quantidade_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo, encaminhar_pericia):
     """
     Cadastra uma ou mais solicitações novas
     """
@@ -240,7 +240,8 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
                 'justificativa': justificativa,
                 'caminho_atestado': caminho_atestado,
                 'caminho_parentesco': caminho_parentesco,
-                'entrega_fora_do_prazo': entrega_fora_do_prazo
+                'entrega_fora_do_prazo': entrega_fora_do_prazo,
+                'encaminhar_pericia': encaminhar_pericia
             },
             headers={'Content-Type': 'application/json'}
         )
