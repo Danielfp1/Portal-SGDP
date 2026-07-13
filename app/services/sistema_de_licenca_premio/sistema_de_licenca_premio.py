@@ -141,8 +141,21 @@ def buscar_lp_usufruidas_calculo_service(vinculo_id: int | str) -> Dict[str, Any
         json={"vinculos_id": [vinculo_id_int]},
         timeout=60,
     )
-    response.raise_for_status()
-    dados = response.json()
+    try:
+        dados = response.json()
+    except ValueError:
+        dados = None
+
+    if response.status_code >= 400:
+        if isinstance(dados, dict):
+            dados.setdefault("status", "error")
+            dados.setdefault("message", "Erro ao buscar LP usufruídas.")
+            return dados
+        return {
+            "status": "error",
+            "message": f"Erro ao buscar LP usufruídas (HTTP {response.status_code}).",
+        }
+
     # A API pode devolver lista pura ou envelope com status
     if isinstance(dados, list):
         return {"status": "success", "data": dados}
@@ -160,6 +173,38 @@ def buscar_afastamentos_lp_calculo_service(vinculo_id: int | str) -> Dict[str, A
     response.raise_for_status()
     return response.json() or {}
 
+
+def incluir_afastamento_lp_manual_calculo_service(
+    vinculo_id: int | str,
+    data_de_inicio: str,
+    data_de_termino: str,
+) -> Dict[str, Any]:
+    """
+    Encaminha a inclusão manual de Licença-Prêmio para a API SGDP.
+
+    Returns:
+        Dict com status da API. Em erro de validação, inclui a chave
+        ``http_status`` com o código HTTP retornado pela API.
+    """
+    vinculo_id_int = _vinculo_id_int(vinculo_id)
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/incluir_afastamento_lp_manual",
+        json={
+            "vinculo_id": vinculo_id_int,
+            "data_de_inicio": data_de_inicio,
+            "data_de_termino": data_de_termino,
+        },
+        timeout=60,
+    )
+    dados = response.json() if response.content else {}
+    if response.status_code >= 400:
+        if not isinstance(dados, dict):
+            dados = {"status": "error", "message": "Falha ao incluir registro."}
+        dados.setdefault("status", "error")
+        dados.setdefault("message", "Falha ao incluir registro.")
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "success"}
 
 def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int | str) -> bytes:
     """

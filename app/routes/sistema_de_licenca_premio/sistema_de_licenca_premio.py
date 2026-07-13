@@ -21,6 +21,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_quinquenios_calculo_service,
     gerar_ficha_de_analise_pdf_bytes,
     gerar_preview_pdf_local_bytes,
+    incluir_afastamento_lp_manual_calculo_service,
     listar_processos_atribuicao_service,
     buscar_dados_ranking_service,
     verificar_servidor_gevan_service,
@@ -215,6 +216,28 @@ def buscar_afastamentos_lp_novo():
     try:
         resultado = buscar_afastamentos_lp_calculo_service(payload.get("vinculo_id"))
         status_code = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), status_code
+    except ValueError as error:
+        return jsonify({"status": "error", "message": str(error)}), 400
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/incluir_afastamento_lp_manual", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def incluir_afastamento_lp_manual():
+    """Proxy: inclusão manual de Licença-Prêmio em Afastamentos LP."""
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = incluir_afastamento_lp_manual_calculo_service(
+            payload.get("vinculo_id"),
+            payload.get("data_de_inicio"),
+            payload.get("data_de_termino"),
+        )
+        status_code = resultado.pop("http_status", None)
+        if status_code is None:
+            status_code = 200 if resultado.get("status") == "success" else 500
         return jsonify(resultado), status_code
     except ValueError as error:
         return jsonify({"status": "error", "message": str(error)}), 400

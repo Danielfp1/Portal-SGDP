@@ -4,13 +4,26 @@
     var select = document.getElementById("select-vinculo");
     var btnDetalhes = document.getElementById("btn-detalhes");
     var modalEl = document.getElementById("modal-detalhes-lp");
+    var modalInclusaoEl = document.getElementById("modal-inclusao-lp");
+    var btnAbrirInclusao = document.getElementById("btn-abrir-inclusao-lp");
+    var btnConfirmarInclusao = document.getElementById("btn-confirmar-inclusao-lp");
+    var inputDataInicio = document.getElementById("inclusao-lp-data-inicio");
+    var inputDataFim = document.getElementById("inclusao-lp-data-fim");
+    var inclusaoErro = document.getElementById("inclusao-lp-erro");
 
     if (!boot || !select || !btnDetalhes || !modalEl) return;
 
     var urlQuinquenios = boot.getAttribute("data-url-quinquenios") || "";
     var urlLpUsufruidas = boot.getAttribute("data-url-lp-usufruidas") || "";
     var urlAfastamentos = boot.getAttribute("data-url-afastamentos") || "";
+    var urlIncluirLp = boot.getAttribute("data-url-incluir-lp") || "";
     var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    var modalInclusao = modalInclusaoEl
+        ? bootstrap.Modal.getOrCreateInstance(modalInclusaoEl)
+        : null;
+
+    var MAX_DIAS_LP_MANUAL = 93;
+    var regexData = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 
     function formatarDataBr(valor) {
         if (!valor) return "-";
@@ -18,6 +31,37 @@
         var partes = s.split("-");
         if (partes.length !== 3) return s;
         return partes[2] + "/" + partes[1] + "/" + partes[0];
+    }
+
+    function formatarDataIso(data) {
+        var ano = data.getFullYear();
+        var mes = String(data.getMonth() + 1).padStart(2, "0");
+        var dia = String(data.getDate()).padStart(2, "0");
+        return ano + "-" + mes + "-" + dia;
+    }
+
+    function formatarDataComMascara(valor) {
+        var digitos = String(valor || "").replace(/\D/g, "").slice(0, 8);
+        if (digitos.length <= 2) return digitos;
+        if (digitos.length <= 4) return digitos.slice(0, 2) + "/" + digitos.slice(2);
+        return digitos.slice(0, 2) + "/" + digitos.slice(2, 4) + "/" + digitos.slice(4);
+    }
+
+    function parseDataBr(valor) {
+        var texto = String(valor || "").trim();
+        var match = texto.match(regexData);
+        if (!match) return null;
+        var dia = Number(match[1]);
+        var mes = Number(match[2]);
+        var ano = Number(match[3]);
+        var data = new Date(ano, mes - 1, dia);
+        var dataValida =
+            data.getFullYear() === ano &&
+            data.getMonth() === (mes - 1) &&
+            data.getDate() === dia;
+        if (!dataValida) return null;
+        data.setHours(0, 0, 0, 0);
+        return data;
     }
 
     function textoOuTraco(valor) {
@@ -53,11 +97,13 @@
             if (tbody) tbody.innerHTML = "";
             setEstadoSecao(prefixo, "vazio");
         });
-        var legenda = document.getElementById("afastamentos-legenda");
-        if (legenda) {
-            legenda.classList.add("d-none");
-            legenda.classList.remove("d-flex");
-        }
+        ["afastamentos-legenda", "lp-usufruidas-legenda"].forEach(function (id) {
+            var legenda = document.getElementById(id);
+            if (legenda) {
+                legenda.classList.add("d-none");
+                legenda.classList.remove("d-flex");
+            }
+        });
     }
 
     function renderQuinquenios(lista) {
@@ -86,20 +132,39 @@
 
     function renderLpUsufruidas(lista) {
         var tbody = document.getElementById("lp-usufruidas-tbody");
+        var legenda = document.getElementById("lp-usufruidas-legenda");
         if (!tbody) return;
         tbody.innerHTML = "";
         if (!lista.length) {
             setEstadoSecao("lp-usufruidas", "vazio");
+            if (legenda) {
+                legenda.classList.add("d-none");
+                legenda.classList.remove("d-flex");
+            }
             return;
         }
+        var temConfirmacao = false;
         lista.forEach(function (item) {
             var tr = document.createElement("tr");
+            if (estaSujeitoConfirmacao(item.sujeito_confirmacao)) {
+                tr.className = "table-warning";
+                temConfirmacao = true;
+            }
             tr.innerHTML =
                 "<td>" + formatarDataBr(item.data_de_inicio) + "</td>" +
                 "<td>" + formatarDataBr(item.data_de_termino) + "</td>";
             tbody.appendChild(tr);
         });
         setEstadoSecao("lp-usufruidas", "tabela");
+        if (legenda) {
+            if (temConfirmacao) {
+                legenda.classList.remove("d-none");
+                legenda.classList.add("d-flex");
+            } else {
+                legenda.classList.add("d-none");
+                legenda.classList.remove("d-flex");
+            }
+        }
     }
 
     function estaSujeitoConfirmacao(valor) {
@@ -129,7 +194,6 @@
             var tr = document.createElement("tr");
             var sujeitoConfirmacao = estaSujeitoConfirmacao(a.sujeito_confirmacao);
             if (sujeitoConfirmacao) {
-                // table-warning pinta as <td>; fundo na <tr> sozinho não aparece no Bootstrap
                 tr.className = "table-warning";
                 temConfirmacao = true;
             }
@@ -158,7 +222,7 @@
             body: JSON.stringify(body),
         }).then(function (response) {
             return response.json().then(function (data) {
-                return { ok: response.ok, data: data };
+                return { ok: response.ok, status: response.status, data: data };
             });
         });
     }
@@ -208,6 +272,74 @@
             });
     }
 
+    function limparFormularioInclusao() {
+        if (inputDataInicio) {
+            inputDataInicio.value = "";
+            inputDataInicio.classList.remove("is-invalid");
+        }
+        if (inputDataFim) {
+            inputDataFim.value = "";
+            inputDataFim.classList.remove("is-invalid");
+        }
+        if (inclusaoErro) {
+            inclusaoErro.textContent = "";
+            inclusaoErro.classList.add("d-none");
+        }
+    }
+
+    function mostrarErroInclusao(mensagem) {
+        if (!inclusaoErro) return;
+        inclusaoErro.textContent = mensagem || "Não foi possível incluir o registro.";
+        inclusaoErro.classList.remove("d-none");
+    }
+
+    function validarDatasInclusao() {
+        if (inputDataInicio) inputDataInicio.classList.remove("is-invalid");
+        if (inputDataFim) inputDataFim.classList.remove("is-invalid");
+
+        var inicioStr = inputDataInicio ? String(inputDataInicio.value || "").trim() : "";
+        var fimStr = inputDataFim ? String(inputDataFim.value || "").trim() : "";
+
+        if (!inicioStr || !fimStr) {
+            if (!inicioStr && inputDataInicio) inputDataInicio.classList.add("is-invalid");
+            if (!fimStr && inputDataFim) inputDataFim.classList.add("is-invalid");
+            return { ok: false, mensagem: "Informe Data início e Data fim." };
+        }
+
+        var dataInicio = parseDataBr(inicioStr);
+        var dataFim = parseDataBr(fimStr);
+
+        if (!dataInicio) {
+            if (inputDataInicio) inputDataInicio.classList.add("is-invalid");
+            return { ok: false, mensagem: "Data início inválida. Use o formato DD/MM/AAAA." };
+        }
+        if (!dataFim) {
+            if (inputDataFim) inputDataFim.classList.add("is-invalid");
+            return { ok: false, mensagem: "Data fim inválida. Use o formato DD/MM/AAAA." };
+        }
+        if (dataInicio > dataFim) {
+            if (inputDataInicio) inputDataInicio.classList.add("is-invalid");
+            if (inputDataFim) inputDataFim.classList.add("is-invalid");
+            return { ok: false, mensagem: "Data início deve ser menor ou igual à data fim." };
+        }
+
+        var diffDias = Math.round((dataFim - dataInicio) / (1000 * 60 * 60 * 24));
+        if (diffDias >= MAX_DIAS_LP_MANUAL) {
+            if (inputDataInicio) inputDataInicio.classList.add("is-invalid");
+            if (inputDataFim) inputDataFim.classList.add("is-invalid");
+            return {
+                ok: false,
+                mensagem: "O período não pode ter 93 dias ou mais (máximo permitido: menos de 3 meses).",
+            };
+        }
+
+        return {
+            ok: true,
+            dataInicioIso: formatarDataIso(dataInicio),
+            dataFimIso: formatarDataIso(dataFim),
+        };
+    }
+
     select.addEventListener("change", limparListas);
 
     btnDetalhes.addEventListener("click", function () {
@@ -215,5 +347,63 @@
         modal.show();
         carregarListas(vinculoIdAtual());
     });
+
+    if (btnAbrirInclusao && modalInclusao && inputDataInicio && inputDataFim && btnConfirmarInclusao) {
+        inputDataInicio.addEventListener("input", function () {
+            inputDataInicio.value = formatarDataComMascara(inputDataInicio.value);
+        });
+        inputDataFim.addEventListener("input", function () {
+            inputDataFim.value = formatarDataComMascara(inputDataFim.value);
+        });
+
+        btnAbrirInclusao.addEventListener("click", function () {
+            limparFormularioInclusao();
+            modalInclusao.show();
+        });
+
+        modalInclusaoEl.addEventListener("hidden.bs.modal", function () {
+            if (modalEl.classList.contains("show")) {
+                document.body.classList.add("modal-open");
+            }
+        });
+
+        btnConfirmarInclusao.addEventListener("click", function () {
+            if (inclusaoErro) inclusaoErro.classList.add("d-none");
+
+            var vinculoId = vinculoIdAtual();
+            if (!vinculoId) {
+                mostrarErroInclusao("Selecione um vínculo antes de incluir o registro.");
+                return;
+            }
+
+            var validacao = validarDatasInclusao();
+            if (!validacao.ok) {
+                mostrarErroInclusao(validacao.mensagem);
+                return;
+            }
+
+            btnConfirmarInclusao.disabled = true;
+            postJson(urlIncluirLp, {
+                vinculo_id: Number(vinculoId),
+                data_de_inicio: validacao.dataInicioIso,
+                data_de_termino: validacao.dataFimIso,
+            })
+                .then(function (res) {
+                    if (!res.ok || res.data.status !== "success") {
+                        mostrarErroInclusao(res.data.message || "Não foi possível incluir o registro.");
+                        return;
+                    }
+                    limparFormularioInclusao();
+                    modalInclusao.hide();
+                    carregarListas(vinculoId);
+                })
+                .catch(function () {
+                    mostrarErroInclusao("Erro ao incluir registro de Licença-Prêmio.");
+                })
+                .finally(function () {
+                    btnConfirmarInclusao.disabled = false;
+                });
+        });
+    }
 })();
 </script>
