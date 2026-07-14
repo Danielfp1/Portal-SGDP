@@ -12,6 +12,26 @@
     .table custom-td{
         vertical-align: middle;
     }
+
+    th.sortable {
+        user-select: none;
+        transition: background-color 0.2s ease;
+    }
+
+    th.sortable:hover {
+        background-color: #f1f3f5 !important;
+    }
+    
+    .sort-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        vertical-align: middle;
+        margin-left: 5px;
+        color: #bbb;
+    }
 </style>
 
 <div class="container my-4">
@@ -54,7 +74,7 @@
             <select class="form-select" name="vinculo">
                 <option value="" selected>Filtrar por vínculo</option>
                 {% for vinculo in vinculos_usuario %}
-                    <option value="{{ vinculo['vinculo_usuario'] }}">{{ vinculo['vinculo_usuario'] }} - {{ vinculo['cargo_descricao'] }}</option>
+                    <option value="{{ vinculo['vinculo_usuario'] }}">{{ vinculo['cargo_descricao'] }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -89,25 +109,27 @@
 
     <div class="card shadow-sm">
         <div class="table-responsive">
-            <table class="table table-hover table-zebra align-middle mb-0">
+            <table class="table table-hover table-zebra align-middle mb-0" id="tabela-atestados">
                 <thead class="table-light">
                     <tr>
-                        <th class="text-center text-secondary py-3" style="width: 10%;">Data Início</th>
-                        <th class="text-center text-secondary py-3" style="width: 20%;">Vínculo(s)</th>
-                        <th class="text-center text-secondary py-3" style="width: 15%;">Tipo de Atestado</th>
-                        <th class="text-center text-secondary py-3" style="width: 10%;">Horas Abonadas</th>
-                        <th class="text-center text-secondary py-3" style="width: 10%;">Status</th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Data de Criação<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Data do Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 20%; cursor: pointer;">Vínculo(s)<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">Tipo de Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Horas Abonadas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Status<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
                         <th class="text-center text-secondary py-3" style="width: 10%;">Ações</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for linha in linhas_solicitacoes %}
                     <tr>
-                        <td class="text-center">{{ linha.data_inicio }}</td>
-                        <td class="text-center">
+                        <td class="text-center" id="td_data_criacao_{{ loop.index }}">{{ linha.data_criacao }}</td>
+                        <td class="text-center" id="td_data_inicio_{{ loop.index }}">{{ linha.data_inicio }}</td>
+                        <td class="text-center" id="td_vinculos_{{ loop.index }}">
                             {{ linha.vinculos | join(' / <br>') | safe }}
                         </td>
-                        <td class="text-center">
+                        <td class="text-center" id="td_categoria_{{ loop.index }}">
                             {% if linha.categoria == 'comparecimento' %}
                                 Atestado de Comparecimento
                             {% elif linha.categoria == 'medico' %}
@@ -116,13 +138,13 @@
                                 Acompanhamento de Familiar
                             {% endif %}
                         </td>
-                        <td class="text-center">{{ linha.horas }}</td>
-                        <td class="text-center">
+                        <td class="text-center" id="td_horas_{{ loop.index }}">{{ linha.horas }}</td>
+                        <td class="text-center" id="td_status_{{ loop.index }}">
                             <span class="badge bg-light text-dark border px-2 py-1.5 fs-7 fw-normal">
                                 {{ linha.status }}
                             </span>
                         </td>
-                        <td class="text-center text-nowrap">
+                        <td class="text-center text-nowrap" id="td_acoes_{{ loop.index }}">
                             <button type="button"
                                     class="btn btn-sm btn-outline-secondary me-1 btn-visualizar"
                                     title="Visualizar solicitação"
@@ -140,7 +162,7 @@
                                 <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
                             </button>
 
-                            {% if linha.status == "Solicitado" or linha.status == 'Devolvido' %}
+                            {% if linha.status == "Solicitado" or linha.status == "Devolvido" %}
                                 <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, horas=linha.horas, caminho_atestado=linha.caminho_atestado, caminho_parentesco=linha.caminho_parentesco, vinculos_id=linha.vinculos_id) }}" method="GET">
                                     <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
                                 </a>
