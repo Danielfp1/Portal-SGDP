@@ -376,14 +376,21 @@ def buscar_justificativas(solicitacao_id):
     
     except Exception as e:
 <<<<<<< HEAD
+<<<<<<< HEAD
         logging.error(f'Erro ao buscar justificativas da solicitação: {str(e)}\n{traceback.format_exc()}')
 
 def editar_solicitacao(editor, solicitacao_id, vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, justificativa_id, atestado_file, parentesco_file, cpf):
+=======
+        logging.error(f'Erro ao buscar justificativas da solicitação: {str(e)}\n{traceback.format_exc()}')
+
+def editar_solicitacao(solicitacao_id, vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, justificativa, justificativa_id, caminho_atestado, caminho_parentesco):
+>>>>>>> 0b15d4f1 (feat(Sistema de Atestados): implementação de edição de solicitações.)
     """
     Editar uma solicitação de atestado.
     """
 
     try:
+<<<<<<< HEAD
         
         atestado_file_data = None
         if atestado_file and getattr(atestado_file, "filename", "") != "":
@@ -433,11 +440,19 @@ def editar_solicitacao(editor, solicitacao_id, vinculos, categoria_atestado, par
         api_url = f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_solicitacao"
             
         response = requests_session.post(api_url, json=payload)
+=======
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_solicitacao',
+            json={'solicitacao_id': solicitacao_id, 'vinculos': vinculos, 'categoria_atestado': categoria_atestado, 'parentesco': parentesco, 'data_inicio': data_inicio, 'duracao_periodo': duracao_periodo, 'tipo_periodo': tipo_periodo, 'justificativa': justificativa, 'justificativa_id': justificativa_id, 'caminho_atestado': caminho_atestado, 'caminho_parentesco': caminho_parentesco},
+            headers={'Content-Type': 'application/json'}
+        )
+>>>>>>> 0b15d4f1 (feat(Sistema de Atestados): implementação de edição de solicitações.)
 
         return response.json()
     
     except Exception as e:
         logging.error(f'Erro ao editar solicitação: {str(e)}\n{traceback.format_exc()}')
+<<<<<<< HEAD
         return {'status': 'error', 'message': 'Erro ao editar solicitação.'}
     
 def verificar_arquivos(cpf_servidor, solicitacao_id):
@@ -547,3 +562,6 @@ def buscar_aguardando_lancamento(servidor_id):
 =======
         logging.error(f'Erro ao buscar justificativas da solicitação: {str(e)}\n{traceback.format_exc()}')
 >>>>>>> 6357308d (feat(Sistema de Atestados): busca de justificativas da solicitação)
+=======
+        return {'status': 'error', 'message': 'Erro ao editar solicitação.'}
+>>>>>>> 0b15d4f1 (feat(Sistema de Atestados): implementação de edição de solicitações.)

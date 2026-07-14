@@ -162,6 +162,7 @@
                 <option value="analise nivel 2">Em análise da Gerência</option>
                 <option value="analise nivel 3">Em análise da Superintendência</option>
                 <option value="analise nivel 4">Em análise da folha</option>
+                <option value="Pericia">Enviado para Perícia Médica</option>
                 <option value="Aprovado">Aprovado</option>
                 <option value="RHNet">Lançado no RHNet</option>
                 <option value="Rejeitado">Rejeitado</option>
@@ -216,6 +217,7 @@
                     <tr>
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
                         <th class="text-center text-secondary py-3 sortable" style="width: 12%; cursor: pointer;">
                             Data Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand"></i></span>
                         </th>
@@ -244,6 +246,9 @@
                         <th class="text-center text-secondary py-3" style="width: 10%;">Status</th>
 =======
                         <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Data de Criação<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
+=======
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Data de Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
+>>>>>>> 0b15d4f1 (feat(Sistema de Atestados): implementação de edição de solicitações.)
                         <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Data do Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 20%; cursor: pointer;">Vínculo(s)<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">Tipo de Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
@@ -357,11 +362,17 @@
 >>>>>>> d081f5e0 (feat(Sistema de Atestados): modal de detalhes da solicitação)
 
                             {% if linha.status == "Solicitado" or linha.status == "Devolvido" %}
-                                <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, horas=linha.horas, caminho_atestado=linha.caminho_atestado, caminho_parentesco=linha.caminho_parentesco, vinculos_id=linha.vinculos_id) }}" method="GET">
+                                <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, horas=linha.horas, caminho_atestado=linha.caminho_atestado, caminho_parentesco=linha.caminho_parentesco, vinculos_id=linha.vinculos_id) }}" method="GET">
                                     <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
                                 </a>
                             {% endif %}
+                            
+                            {% if linha.status == "Solicitado"%}
+                                <button type="button" class="btn btn-sm btn-outline-danger" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #dc3545;" title="Deletar solicitação" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}">
+                                    <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" alt="Deletar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
+                                </button>
 
+<<<<<<< HEAD
 <<<<<<< HEAD
                             <button type="button" class="btn btn-sm btn-outline-danger" style="background-color: #dc3545;" title="Deletar solicitação" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}">
                                 <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
@@ -418,6 +429,32 @@
                                 </div>
                             </div> -->
 >>>>>>> 93d0c1ff (feat(Sistema de Atestados): correção de busca de atestados com mais de um vínculo)
+=======
+                                <div class="modal fade" id="modalDeletar{{ linha['id'] }}" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title fw-bold text-danger">Confirmar Exclusão</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body text-start">
+                                                <p>Deseja mesmo deletar essa solicitação?</p>
+                                                <hr>
+                                                <p class="mb-1"><strong>Data Início:</strong> {{ linha.data_inicio }}</p>
+                                                <p class="mb-0"><strong>Horas abonadas:</strong> {{ linha.horas }}</p>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
+                                                <form action="{{ url_for('sistema_de_atestados.deletar_solicitacao_page') }}" method="POST" style="display: inline;">
+                                                    <input type="hidden" name="solicitacao_id" value="{{ linha['id'] }}">
+                                                    <button type="submit" class="btn btn-danger">Deletar</button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endif %}
+>>>>>>> 0b15d4f1 (feat(Sistema de Atestados): implementação de edição de solicitações.)
                         </td>
                     </tr>
                     {% endfor %}
