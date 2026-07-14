@@ -16,13 +16,15 @@
             const dataInicio = inputInicio.value ? new Date(inputInicio.value + 'T00:00:00') : null;
             const dataFim = inputFim.value ? new Date(inputFim.value+ 'T23:59:59') : null;
             
+            index = 0
             linhasTabela.forEach(linha => {
+                index++;
                 const botoesVisualizar = linha.querySelector('.btn-visualizar');
                 if (!botoesVisualizar) return;
 
                 const txtVinculosIds = botoesVisualizar.getAttribute('vinculos_num') || '';
-                const txtStatus = linha.querySelector('td:nth-child(5)').innerText.trim().toLowerCase();
-                const txtData = linha.querySelector('td:nth-child(1)').innerText.trim();
+                const txtStatus = document.querySelector(`#td_status_${index}`).innerText.trim().toLowerCase();
+                const txtData = document.querySelector(`#td_data_inicio_${index}`).innerText.trim();
                 const partesData = txtData.split('/');
                 const dataLinha = partesData.length === 3 ? new Date(partesData[2], partesData[1] - 1, partesData[0]) : null;
 
@@ -195,6 +197,75 @@
                         console.error('Erro na requisição AJAX:', error);
                         alert('Não foi possível carregar os detalhes da solicitação.');
                     });
+            });
+        });
+
+        const headers = document.querySelectorAll('#tabela-atestados th.sortable');
+        
+        headers.forEach((header, index) => {
+            header.addEventListener('click', () => {
+                const table = header.closest('table');
+                const tbody = table.querySelector('tbody');
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+                
+                const isAscending = header.dataset.order === 'asc';
+                const direction = isAscending ? -1 : 1;
+                
+                // Reseta os ícones de todas as colunas
+                headers.forEach(h => {
+                    h.dataset.order = '';
+                    const icon = h.querySelector('.sort-icon');
+                    if (icon) icon.innerHTML = '<i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i>';
+                });
+                
+                // Define a nova direção para a coluna atual
+                header.dataset.order = isAscending ? 'desc' : 'asc';
+                const currentIcon = header.querySelector('.sort-icon');
+                if (currentIcon) {
+                    currentIcon.innerHTML = isAscending ? '<i class="bi bi-chevron-down" style="font-size: 0.8rem;"></i>' : '<i class="bi bi-chevron-up" style="font-size: 0.8rem;"></i>';
+                }
+                
+                rows.sort((rowA, rowB) => {
+                    const cellA = rowA.children[index].innerText.trim();
+                    const cellB = rowB.children[index].innerText.trim();
+                    
+                    // 1. Tratamento para datas
+                    const dateRegex = /^(\d{2})\/(\d{2})\/(\d{4})/;
+                    if (dateRegex.test(cellA) && dateRegex.test(cellB)) {
+                        const parseDate = (str) => {
+                            const parts = str.split(' ');
+                            const dateParts = parts[0].split('/');
+                            const timeParts = parts[1] ? parts[1].split(':') : [0, 0];
+                            return new Date(dateParts[2], dateParts[1] - 1, dateParts[0], timeParts[0], timeParts[1]);
+                        };
+                        return (parseDate(cellA) - parseDate(cellB)) * direction;
+                    }
+                    
+                    // 2. Tratamento para números e unidades (Horas Abonadas)
+                    const parseToHours = (str) => {
+                        const cleanStr = str.trim().toLowerCase();
+                        const num = parseFloat(cleanStr.replace(',', '.'));
+
+                        if (isNaN(num)) return null;
+
+                        if (cleanStr.includes('dia')) {
+                            return num * 24;
+                        }
+
+                        return num;
+                    };
+
+                    const numA = parseToHours(cellA);
+                    const numB = parseToHours(cellB);
+
+                    if (numA !== null && numB !== null) {
+                        return (numA - numB) * direction;
+                    }
+                    
+                    return cellA.localeCompare(cellB, 'pt-BR', { sensitivity: 'base' }) * direction;
+                });
+                
+                tbody.append(...rows);
             });
         });
     });
