@@ -29,7 +29,8 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     buscar_vinculos_usuario,
     cadastrar_solicitacao,
     buscar_justificativas,
-    verifica_limite_atestados
+    verifica_limite_atestados,
+    editar_solicitacao
 )
 
 ################################################################################################################################################################################################
@@ -505,6 +506,11 @@ def editar_solicitacao_page():
 
             dados = request.args.to_dict(flat=False)
 
+            if str(dados['status']).split("'")[1].split(" ")[0] != "Solicitado" and str(dados['status']).split("'")[1].split(" ")[0] != "Devolvido":
+                logging.error(f'A solicitação selecionada não pode ser editada.')
+                flash('A solicitação selecionada não pode ser editada.', 'error')
+                return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+
             dados_editar = {}
             for chave, valor in dados.items():
                 if chave == 'horas':
@@ -607,6 +613,34 @@ def editar_solicitacao_page():
                 voltar_href=url_for('sistema_de_atestados.solicitacao_page')
             )
         
+        if request.method == 'POST':
+            solicitacao_id = request.form.get('solicitacao_id')
+            vinculos = request.form.getlist('vinculo[]')
+            categoria_atestado = request.form.get('categoria')
+            parentesco = request.form.get('parentesco')
+            data_inicio = request.form.get('data_inicio')
+            duracao_periodo = request.form.get('duracao_periodo')
+            tipo_periodo = request.form.get('tipo_periodo')
+
+            justificativa = request.form.get('justificativa')
+            if not justificativa:
+                justificativa = None
+
+            justificativa_id = request.form.get('justificativa_editada_id')
+
+            caminho_atestado = request.form.get('caminho_atestado')
+            caminho_parentesco = request.form.get('caminho_parentesco')
+            if not caminho_parentesco:
+                caminho_parentesco = None
+            status_editar = editar_solicitacao(solicitacao_id, vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, justificativa, justificativa_id, caminho_atestado, caminho_parentesco)
+
+            if status_editar['status'] == 'error':
+                logging.error(f'{status_editar['message']} - {status_editar['traceback']}')
+                flash(status_editar['message'], status_editar['status'])
+                return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+            
+            return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+
     except Exception as e:
         flash('Erro na rota de edição de solicitacao.', 'error')
         logging.error(f'Erro ao editar solicitacao: {str(e)}\n{traceback.format_exc()}')

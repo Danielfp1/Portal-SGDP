@@ -268,14 +268,24 @@
                                     divAlertaLimiteAtestado.style = "color: orange;";
                                     divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> <strong>Atenção:</strong> Identificado vínculo de contrato temporário com limite anual de afastamento para acompanhamento familiar já atingido. Nos termos da Lei nº 20.756/2020, o pedido será submetido à <strong>Perícia Médica Oficial</strong> para análise.`;
 
-                                    const inputHidden = document.getElementById('id_encaminhar_pericia');
-                                    inputHidden.type = 'hidden';
-                                    inputHidden.id = "id_encaminhar_pericia";
-                                    inputHidden.name = "encaminhar_pericia";
-                                    inputHidden.value = "true";
-
                                     divAlerta.appendChild(divAlertaLimiteAtestado);
-                                    divAlerta.appendChild(inputHidden);
+
+                                    const inputHidden = document.getElementById('id_encaminhar_pericia');
+
+                                    if (inputHidden) {
+                                        inputHidden.value = "true";
+                                        
+                                        divAlerta.appendChild(inputHidden);
+
+                                    } else {
+                                        const inputHidden = document.createElement('input');
+                                        inputHidden.type = "hidden";
+                                        inputHidden.id = "id_encaminhar_pericia";
+                                        inputHidden.name = "encaminhar_pericia";
+                                        inputHidden.value = "true";
+
+                                        divAlerta.appendChild(inputHidden);
+                                    }
 
                                     document.getElementById('btn_enviar').disabled = false;
 
@@ -287,7 +297,7 @@
                                     divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> <strong>Atenção:</strong> Identificado vínculo de contrato temporário com limite anual de afastamento para acompanhamento familiar já atingido. Nos termos da Lei nº 20.756/2020, o pedido será submetido à <strong>Perícia Médica Oficial</strong> para análise.`;
 
                                     const inputHidden = document.createElement('input');
-                                    inputHidden.type = 'hidden';
+                                    inputHidden.type = "hidden";
                                     inputHidden.id = "id_encaminhar_pericia";
                                     inputHidden.name = "encaminhar_pericia";
                                     inputHidden.value = "true";
@@ -327,14 +337,24 @@
                             divAlertaLimiteAtestado.style = "color: orange;"
                             divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> <strong>Atenção:</strong> ${data.resultado} <strong>Perícia Médica Oficial</strong>.`;
                             
-                            const inputHidden = document.getElementById('id_encaminhar_pericia');
-                            inputHidden.type = 'hidden';
-                            inputHidden.id = "id_encaminhar_pericia";
-                            inputHidden.name = "encaminhar_pericia";
-                            inputHidden.value = "true";
-
                             divAlerta.appendChild(divAlertaLimiteAtestado);
-                            divAlerta.appendChild(inputHidden);
+
+                            const inputHidden = document.getElementById('id_encaminhar_pericia');
+                            
+                            if (inputHidden) {
+                                inputHidden.value = "true";
+
+                                divAlerta.appendChild(inputHidden);
+
+                            } else {
+                                const inputHidden = document.createElement('input');
+                                inputHidden.type = "hidden";
+                                inputHidden.id = "id_encaminhar_pericia";
+                                inputHidden.name = "encaminhar_pericia";
+                                inputHidden.value = "true";
+
+                                divAlerta.appendChild(inputHidden);
+                            }
 
                             document.getElementById('btn_enviar').disabled = false;
 
@@ -345,7 +365,7 @@
                             divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> <strong>Atenção:</strong> ${data.resultado} <strong>Perícia Médica Oficial</strong>.`;
                             
                             const inputHidden = document.createElement('input');
-                            inputHidden.type = 'hidden';
+                            inputHidden.type = "hidden";
                             inputHidden.id = "id_encaminhar_pericia";
                             inputHidden.name = "encaminhar_pericia";
                             inputHidden.value = "true";
