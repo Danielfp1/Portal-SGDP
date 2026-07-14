@@ -51,7 +51,8 @@
                 "Seminário",
                 "Simpósio",
                 "Treinamento",
-                "Viagem de estudo ou workshop"
+                "Viagem de estudo",
+                "Workshop"
             ]
 
             tbody.innerHTML = data["dados"]["aperfeicoamentos"].map((aperfeicoamento, index) => {
@@ -60,7 +61,7 @@
                 const optionsTipos = tipos.map(tipo => `
                     <option
                         value="${tipo}"
-                        ${aperfeicoamento.tipo === tipo ? "selected" : ""}
+                        ${aperfeicoamento.tipo_capacitacao === tipo ? "selected" : ""}
                     >
                         ${tipo}
                     </option>
@@ -144,7 +145,7 @@
                                 class="form-control form-control-sm w-5"
                                 name="data_conclusao[]"
                                 id="data_conclusao_${index}"
-                                value="${aperfeicoamento.data_conclusao || ""}"
+                                value="${aperfeicoamento.dt_conclusao || ""}"
                                 required
                             >
                         </td>
