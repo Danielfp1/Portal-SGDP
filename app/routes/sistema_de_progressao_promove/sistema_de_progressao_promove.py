@@ -448,13 +448,13 @@ def editar_atuacoes_mensais_geral():
             ]
 
             # Dados de conselhos e comitês - con
-            ids_con = request.form.getlist("id_conselho_comite[]")
-            tipos_con = request.form.getlist("tipo_conselho_comite[]")
-            objetos_con = request.form.getlist("objeto_conselho_comite[]")
-            portarias_con = request.form.getlist("portaria_conselho_comite[]")
-            datas_inicio_con = request.form.getlist("data_inicio_conselho_comite[]")
-            datas_fim_con = request.form.getlist("data_fim_conselho_comite[]")
-            anexos_con = request.files.getlist("anexo_conselho_comite[]")
+            ids_con = request.form.getlist("id_conselhos_comites[]")
+            tipos_con = request.form.getlist("tipo_conselhos_comites[]")
+            objetos_con = request.form.getlist("objeto_conselhos_comites[]")
+            portarias_con = request.form.getlist("portaria_conselhos_comites[]")
+            datas_inicio_con = request.form.getlist("data_inicio_conselhos_comites[]")
+            datas_fim_con = request.form.getlist("data_fim_conselhos_comites[]")
+            anexos_con = request.files.getlist("anexo_conselhos_comites[]")
             conselhos_comites = [
                 {
                     "id": id_con,
@@ -477,12 +477,12 @@ def editar_atuacoes_mensais_geral():
             ]
 
             # Dados de prioritarias - pri
-            ids_pri = request.form.getlist("id_prioritaria[]")
-            descricoes_pri = request.form.getlist("descricao_prioritaria[]")
-            portarias_pri = request.form.getlist("portaria_prioritaria[]")
-            datas_inicio_pri = request.form.getlist("data_inicio_prioritaria[]")
-            datas_fim_pri = request.form.getlist("data_fim_prioritaria[]")
-            anexos_pri = request.files.getlist("anexo_prioritaria[]")
+            ids_pri = request.form.getlist("id_prioritarias[]")
+            descricoes_pri = request.form.getlist("descricao_prioritarias[]")
+            portarias_pri = request.form.getlist("portaria_prioritarias[]")
+            datas_inicio_pri = request.form.getlist("data_inicio_prioritarias[]")
+            datas_fim_pri = request.form.getlist("data_fim_prioritarias[]")
+            anexos_pri = request.files.getlist("anexo_prioritarias[]")
             prioritarias = [
                 {
                     "id": id_pri,

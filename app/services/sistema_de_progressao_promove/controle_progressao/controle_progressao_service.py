@@ -110,14 +110,14 @@ def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list,
                 arquivo = salvar_anexo(caminho, f"{nomes_titulos[i]}-titulacoes-{ids_aceleradores[i]}", anexos[i])
 
             titulos.append({
-                "tipo": tipos[i],
+                "tipo_titulacao": tipos[i],
                 "nome_titulo": nomes_titulos[i],
                 "instituicao": instituicoes[i],
+                "area_conhecimento": areas_de_conhecimento[i],
+                "relacao_atribuicoes": relacoes_com_atribuicoes[i],
                 "carga_horaria": carga_horarias[i],
-                "area_de_conhecimento": areas_de_conhecimento[i],
-                "relacao_com_atribuicao": relacoes_com_atribuicoes[i],
+                "dt_conclusao": datas_conclusao[i],
                 "usado": usados[i],
-                "data_conclusao": datas_conclusao[i],
                 "anexo": arquivo
             })
 
@@ -233,8 +233,8 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
                 "id": cargo["id"],
                 "simbolo": cargo["simbolo"],
                 "portaria": cargo["portaria"],
-                "data_inicio": cargo["data_inicio"],
-                "data_fim": cargo["data_fim"],
+                "dt_inicio": cargo["data_inicio"],
+                "dt_fim": cargo["data_fim"],
                 "anexo": arquivo
             })
         
@@ -250,8 +250,8 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
                 "tipo": fc_grat["tipo"],
                 "valor": fc_grat["valor"],
                 "portaria": fc_grat["portaria"],
-                "data_inicio": fc_grat["data_inicio"],
-                "data_fim": fc_grat["data_fim"],
+                "dt_inicio": fc_grat["data_inicio"],
+                "dt_fim": fc_grat["data_fim"],
                 "anexo": arquivo
             })
 
@@ -266,8 +266,8 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
                 "id": funcao_designada["id"],
                 "valor": funcao_designada["valor"],
                 "portaria": funcao_designada["portaria"],
-                "data_inicio": funcao_designada["data_inicio"],
-                "data_fim": funcao_designada["data_fim"],
+                "dt_inicio": funcao_designada["data_inicio"],
+                "dt_fim": funcao_designada["data_fim"],
                 "anexo": arquivo
             })
 
@@ -283,8 +283,8 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
                 "tipo": conselho_comite["tipo"],
                 "objeto": conselho_comite["objeto"],
                 "portaria": conselho_comite["portaria"],
-                "data_inicio": conselho_comite["data_inicio"],
-                "data_fim": conselho_comite["data_fim"],
+                "dt_inicio": conselho_comite["data_inicio"],
+                "dt_fim": conselho_comite["data_fim"],
                 "anexo": arquivo
             })
 
@@ -299,17 +299,17 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
                 "id": prioritaria["id"],
                 "descricao": prioritaria["descricao"],
                 "portaria": prioritaria["portaria"],
-                "data_inicio": prioritaria["data_inicio"],
-                "data_fim": prioritaria["data_fim"],
+                "dt_inicio": prioritaria["data_inicio"],
+                "dt_fim": prioritaria["data_fim"],
                 "anexo": arquivo
             })
 
         payload = {
             "id_progressao": id_progressao,
             "atuacoes_mensais_geral": {
-                "cargos_comissao": lista_cargos_comissao,
-                "fcs_grat": lista_fcs_grat,
-                "funcoes_designadas": lista_funcoes_designadas,
+                "cargo_em_comissao": lista_cargos_comissao,
+                "fcs_grats": lista_fcs_grat,
+                "funcao_designada": lista_funcoes_designadas,
                 "conselhos_comites": lista_conselho_comites,
                 "prioritarias": lista_prioritarias
             }
