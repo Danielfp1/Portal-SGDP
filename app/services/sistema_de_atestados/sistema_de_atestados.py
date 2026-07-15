@@ -265,3 +265,21 @@ def buscar_justificativas(solicitacao_id):
     
     except Exception as e:
         logging.error(f'Erro ao buscar justificativas da solicitação: {str(e)}\n{traceback.format_exc()}')
+
+def editar_solicitacao(solicitacao_id, vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, justificativa, justificativa_id, caminho_atestado, caminho_parentesco):
+    """
+    Editar uma solicitação de atestado.
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_solicitacao',
+            json={'solicitacao_id': solicitacao_id, 'vinculos': vinculos, 'categoria_atestado': categoria_atestado, 'parentesco': parentesco, 'data_inicio': data_inicio, 'duracao_periodo': duracao_periodo, 'tipo_periodo': tipo_periodo, 'justificativa': justificativa, 'justificativa_id': justificativa_id, 'caminho_atestado': caminho_atestado, 'caminho_parentesco': caminho_parentesco},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao editar solicitação: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao editar solicitação.'}

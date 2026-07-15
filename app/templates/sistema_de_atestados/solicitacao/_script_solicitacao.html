@@ -192,18 +192,21 @@
         function verificarQuantidadeAtestados() {
             const vinculosSelecionados = document.querySelectorAll('.checkbox-vinculo:checked');
             const categoriaSelecionada = document.querySelector('input[name="categoria"]:checked');
-            const dataInicio = document.getElementById('data_de_inicio').value
-            const duracaoPeriodo = document.getElementById('duracao_periodo').value
-            const tipoPeriodo = document.getElementById('tipo_periodo').value
+            const dataInicio = document.getElementById('data_de_inicio').value;
+            const duracaoPeriodo = document.getElementById('duracao_periodo').value;
+            const tipoPeriodo = document.getElementById('tipo_periodo').value;
             
-            const divAlerta = document.getElementById('div_alerta')
+            const divAlerta = document.getElementById('div_alerta');
+            const divQuantidadeAtestados = document.getElementById('div_quantidade_atestados');
 
             if (vinculosSelecionados.length === 0 || dataInicio === '') {
                 const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado');
                 const inputHidden = document.getElementById('id_encaminhar_pericia');
+                const divQuantidades = document.getElementById('quantidade_atestados');
                 
                 if (divAlertaLimiteAtestado) divAlerta.removeChild(divAlertaLimiteAtestado);
                 if (inputHidden) divAlerta.removeChild(inputHidden);
+                if (divQuantidades) divQuantidadeAtestados.removeChild(divQuantidades)
 
                 document.getElementById('btn_enviar').disabled = false;
                 
@@ -228,8 +231,246 @@
                         return;
                     }
 
+                    const vinculo = data.vinculo;
+                    const quantidadeAtestadosAno = Math.trunc(data.qtd_atestados_ano);
+                    const quantidadeAtestadosMes = Math.trunc(data.qtd_atestados_mes);
+                    const quantidadeDiasAnos = Math.trunc(data.qtd_dias_ano);
+                    const quantidadeDiasMes = Math.trunc(data.qtd_dias_mes);
+                    const quantidadeAtestadosAcompanhamento = data.qtd_atestados_acompanhamento;
+
+                    if (quantidadeAtestadosAcompanhamento > 0) {
+                        const divQuantidades = document.getElementById('quantidade_atestados');
+
+                        if (divQuantidades) {
+                            divQuantidades.innerHTML = `
+                                <div class="card h-100 border border-light-subtle shadow-sm bg-body-tertiary">
+                                    <div class="card-body p-3">
+                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.9rem; letter-spacing: 0.5px;">
+                                            <i class="bi bi-person text-primary me-1"></i> C.Temporário - Apoio Administrativo - Nível Superior - SEDUC
+                                        </h6>
+                                        <div class="row g-2 justify-content-center">
+                                        
+                                            <div class="col-12 col-md-4">
+                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                    <div class="card-body p-3">
+                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                            <i class="bi bi-file-earmark-medical text-primary me-1"></i> Atestados submetidos
+                                                        </h6>
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <span class="text-secondary small">No ano:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosAno}</span>
+                                                            <span class="text-secondary small">No mês:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosMes}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        
+                                            <div class="col-12 col-md-4">
+                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                    <div class="card-body p-3">
+                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                            <i class="bi bi-calendar-check text-success me-1"></i> Dias Abonados
+                                                        </h6>
+                                                        <div class="d-flex justify-content-between align-items-center" style="margin: auto;">
+                                                            <span class="text-secondary small">No ano:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeDiasAnos}</span>
+                                                            <span class="text-secondary small">No mês:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeDiasMes}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        
+                                            <div class="col-12 col-md-4">
+                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                    <div class="card-body p-3">
+                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                            <i class="bi bi-people text-info me-1"></i> Acompanhamento
+                                                        </h6>
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <span class="text-secondary small">Acompanhamento familiar:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosAcompanhamento}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        
+                            divQuantidadeAtestados.appendChild(divQuantidades);
+                        } else {
+                            const divQuantidades = document.createElement('div');
+                            divQuantidades.id = "quantidade_atestados";
+                            divQuantidades.innerHTML = `
+                                <div class="card h-100 border border-light-subtle shadow-sm bg-body-tertiary">
+                                    <div class="card-body p-3">
+                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.9rem; letter-spacing: 0.5px;">
+                                            <i class="bi bi-person text-primary me-1"></i> C.Temporário - Apoio Administrativo - Nível Superior - SEDUC
+                                        </h6>
+                                        <div class="row g-2 justify-content-center">
+                                        
+                                            <div class="col-12 col-md-4">
+                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                    <div class="card-body p-3">
+                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                            <i class="bi bi-file-earmark-medical text-primary me-1"></i> Atestados submetidos
+                                                        </h6>
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <span class="text-secondary small">No ano:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosAno}</span>
+                                                            <span class="text-secondary small">No mês:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosMes}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        
+                                            <div class="col-12 col-md-4">
+                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                    <div class="card-body p-3">
+                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                            <i class="bi bi-calendar-check text-success me-1"></i> Dias Abonados
+                                                        </h6>
+                                                        <div class="d-flex justify-content-between align-items-center" style="margin: auto;">
+                                                            <span class="text-secondary small">No ano:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeDiasAnos}</span>
+                                                            <span class="text-secondary small">No mês:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeDiasMes}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        
+                                            <div class="col-12 col-md-4">
+                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                    <div class="card-body p-3">
+                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                            <i class="bi bi-people text-info me-1"></i> Acompanhamento
+                                                        </h6>
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <span class="text-secondary small">Acompanhamento familiar:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosAcompanhamento}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        
+                            divQuantidadeAtestados.appendChild(divQuantidades);
+                        }
+                    } else {
+                        const divQuantidades = document.getElementById('quantidade_atestados');
+
+                        if (divQuantidades) {
+                            divQuantidades.innerHTML = `
+                                <div class="card h-100 border border-light-subtle shadow-sm bg-body-tertiary">
+                                    <div class="card-body p-3">
+                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.9rem; letter-spacing: 0.5px;">
+                                            <i class="bi bi-person text-primary me-1"></i> C.Temporário - Apoio Administrativo - Nível Superior - SEDUC
+                                        </h6>
+                                        <div class="row g-2 justify-content-center">
+                                        
+                                            <div class="col-12 col-md-4">
+                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                    <div class="card-body p-3">
+                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                            <i class="bi bi-file-earmark-medical text-primary me-1"></i> Atestados submetidos
+                                                        </h6>
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <span class="text-secondary small">No ano:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosAno}</span>
+                                                            <span class="text-secondary small">No mês:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosMes}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        
+                                            <div class="col-12 col-md-4">
+                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                    <div class="card-body p-3">
+                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                            <i class="bi bi-calendar-check text-success me-1"></i> Dias Abonados
+                                                        </h6>
+                                                        <div class="d-flex justify-content-between align-items-center" style="margin: auto;">
+                                                            <span class="text-secondary small">No ano:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeDiasAnos}</span>
+                                                            <span class="text-secondary small">No mês:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeDiasMes}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+
+                        
+                            divQuantidadeAtestados.appendChild(divQuantidades);
+                        } else {
+                            const divQuantidades = document.createElement('div');
+                            divQuantidades.id = "quantidade_atestados";
+                            divQuantidades.innerHTML = `
+                                <div class="card h-100 border border-light-subtle shadow-sm bg-body-tertiary">
+                                    <div class="card-body p-3">
+                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.9rem; letter-spacing: 0.5px;">
+                                            <i class="bi bi-person text-primary me-1"></i> C.Temporário - Apoio Administrativo - Nível Superior - SEDUC
+                                        </h6>
+                                        <div class="row g-2 justify-content-center">
+                                        
+                                            <div class="col-12 col-md-4">
+                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                    <div class="card-body p-3">
+                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                            <i class="bi bi-file-earmark-medical text-primary me-1"></i> Atestados submetidos
+                                                        </h6>
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <span class="text-secondary small">No ano:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosAno}</span>
+                                                            <span class="text-secondary small">No mês:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosMes}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        
+                                            <div class="col-12 col-md-4">
+                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                    <div class="card-body p-3">
+                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                            <i class="bi bi-calendar-check text-success me-1"></i> Dias Abonados
+                                                        </h6>
+                                                        <div class="d-flex justify-content-between align-items-center" style="margin: auto;">
+                                                            <span class="text-secondary small">No ano:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeDiasAnos}</span>
+                                                            <span class="text-secondary small">No mês:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeDiasMes}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        
+                            divQuantidadeAtestados.appendChild(divQuantidades);
+                        }
+                    }
+
                     if (data.resultado == 'solicitacao_mesma_data') {
-                        const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado')
+                        const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado');
 
                         if (divAlertaLimiteAtestado) {
 
@@ -243,8 +484,8 @@
                         } else {
                             
                             const divAlertaLimiteAtestado = document.createElement('div');
-                            divAlertaLimiteAtestado.id = "alerta_limite_atestado"
-                            divAlertaLimiteAtestado.style = "color: red;"
+                            divAlertaLimiteAtestado.id = "alerta_limite_atestado";
+                            divAlertaLimiteAtestado.style = "color: red;";
                             divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: red;"></i> <strong>Atenção:</strong> Foi identificado uma sobreposição de períodos entre a data selecionada e uma solicitação atualmente em análise. Por favor, selecione uma data diferente ou aguarde a conclusão da solicitação já submetida.`;
                                                         
                             divAlerta.appendChild(divAlertaLimiteAtestado);
@@ -258,9 +499,9 @@
                     if (data.resultado == 'dentro do limite') {
                         
                         if (categoriaSelecionada){
-                            if (categoriaSelecionada.value == 'acompanhamento' && data.qtd_atestados_acompanhamento > 0) {
+                            if (categoriaSelecionada.value == 'acompanhamento' && quantidadeAtestadosAcompanhamento > 0) {
                                 
-                                const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado')
+                                const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado');
 
                                 if (divAlertaLimiteAtestado) {
 
@@ -268,26 +509,36 @@
                                     divAlertaLimiteAtestado.style = "color: orange;";
                                     divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> <strong>Atenção:</strong> Identificado vínculo de contrato temporário com limite anual de afastamento para acompanhamento familiar já atingido. Nos termos da Lei nº 20.756/2020, o pedido será submetido à <strong>Perícia Médica Oficial</strong> para análise.`;
 
-                                    const inputHidden = document.getElementById('id_encaminhar_pericia');
-                                    inputHidden.type = 'hidden';
-                                    inputHidden.id = "id_encaminhar_pericia";
-                                    inputHidden.name = "encaminhar_pericia";
-                                    inputHidden.value = "true";
-
                                     divAlerta.appendChild(divAlertaLimiteAtestado);
-                                    divAlerta.appendChild(inputHidden);
+
+                                    const inputHidden = document.getElementById('id_encaminhar_pericia');
+
+                                    if (inputHidden) {
+                                        inputHidden.value = "true";
+                                        
+                                        divAlerta.appendChild(inputHidden);
+
+                                    } else {
+                                        const inputHidden = document.createElement('input');
+                                        inputHidden.type = "hidden";
+                                        inputHidden.id = "id_encaminhar_pericia";
+                                        inputHidden.name = "encaminhar_pericia";
+                                        inputHidden.value = "true";
+
+                                        divAlerta.appendChild(inputHidden);
+                                    }
 
                                     document.getElementById('btn_enviar').disabled = false;
 
                                 } else {
                                     const divAlertaLimiteAtestado = document.createElement('div');
 
-                                    divAlertaLimiteAtestado.id = "alerta_limite_atestado"
-                                    divAlertaLimiteAtestado.style = "color: orange;"
+                                    divAlertaLimiteAtestado.id = "alerta_limite_atestado";
+                                    divAlertaLimiteAtestado.style = "color: orange;";
                                     divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> <strong>Atenção:</strong> Identificado vínculo de contrato temporário com limite anual de afastamento para acompanhamento familiar já atingido. Nos termos da Lei nº 20.756/2020, o pedido será submetido à <strong>Perícia Médica Oficial</strong> para análise.`;
 
                                     const inputHidden = document.createElement('input');
-                                    inputHidden.type = 'hidden';
+                                    inputHidden.type = "hidden";
                                     inputHidden.id = "id_encaminhar_pericia";
                                     inputHidden.name = "encaminhar_pericia";
                                     inputHidden.value = "true";
@@ -319,33 +570,43 @@
 
                     } else {
 
-                        const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado')
+                        const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado');
 
                         if (divAlertaLimiteAtestado) {
 
-                            divAlertaLimiteAtestado.id = "alerta_limite_atestado"
-                            divAlertaLimiteAtestado.style = "color: orange;"
+                            divAlertaLimiteAtestado.id = "alerta_limite_atestado";
+                            divAlertaLimiteAtestado.style = "color: orange;";
                             divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> <strong>Atenção:</strong> ${data.resultado} <strong>Perícia Médica Oficial</strong>.`;
                             
-                            const inputHidden = document.getElementById('id_encaminhar_pericia');
-                            inputHidden.type = 'hidden';
-                            inputHidden.id = "id_encaminhar_pericia";
-                            inputHidden.name = "encaminhar_pericia";
-                            inputHidden.value = "true";
-
                             divAlerta.appendChild(divAlertaLimiteAtestado);
-                            divAlerta.appendChild(inputHidden);
+
+                            const inputHidden = document.getElementById('id_encaminhar_pericia');
+                            
+                            if (inputHidden) {
+                                inputHidden.value = "true";
+
+                                divAlerta.appendChild(inputHidden);
+
+                            } else {
+                                const inputHidden = document.createElement('input');
+                                inputHidden.type = "hidden";
+                                inputHidden.id = "id_encaminhar_pericia";
+                                inputHidden.name = "encaminhar_pericia";
+                                inputHidden.value = "true";
+
+                                divAlerta.appendChild(inputHidden);
+                            }
 
                             document.getElementById('btn_enviar').disabled = false;
 
                         } else {
                             const divAlertaLimiteAtestado = document.createElement('div'); 
-                            divAlertaLimiteAtestado.id = "alerta_limite_atestado"
-                            divAlertaLimiteAtestado.style = "color: orange;"
+                            divAlertaLimiteAtestado.id = "alerta_limite_atestado";
+                            divAlertaLimiteAtestado.style = "color: orange;";
                             divAlertaLimiteAtestado.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> <strong>Atenção:</strong> ${data.resultado} <strong>Perícia Médica Oficial</strong>.`;
                             
                             const inputHidden = document.createElement('input');
-                            inputHidden.type = 'hidden';
+                            inputHidden.type = "hidden";
                             inputHidden.id = "id_encaminhar_pericia";
                             inputHidden.name = "encaminhar_pericia";
                             inputHidden.value = "true";
@@ -442,8 +703,8 @@
 
         function verificarPrazo() {
             const dataEscolhidaStr = this.value;
-            const justificativa = document.getElementById('justificativa')
-            const divJustificativa = document.getElementById('div_justificativa')
+            const justificativa = document.getElementById('justificativa');
+            const divJustificativa = document.getElementById('div_justificativa');
 
             if (!dataEscolhidaStr) return;
 
@@ -462,8 +723,8 @@
                 if (!divJustificativaObrigatoriaExistente) {
                     const divJustificativaObrigatoria = document.createElement('div');
                     divJustificativaObrigatoria.className = 'mb-2 pb-2 border-bottom border-light';
-                    divJustificativaObrigatoria.id = "justificativa_obrigatoria"
-                    divJustificativaObrigatoria.style = "color: orange;"
+                    divJustificativaObrigatoria.id = "justificativa_obrigatoria";
+                    divJustificativaObrigatoria.style = "color: orange;";
                     divJustificativaObrigatoria.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> Atestado submetido fora do prazo de 3 dias úteis regulamentares. Por favor informe o motivo.`;
                     divJustificativa.appendChild(divJustificativaObrigatoria);
                 }
@@ -477,12 +738,12 @@
         }
 
         // Chama funções ao selecionar uma data de início
-        document.getElementById('data_de_inicio').addEventListener('change', verificarPrazo)
-        document.getElementById('data_de_inicio').addEventListener('change', verificarQuantidadeAtestados)
+        document.getElementById('data_de_inicio').addEventListener('change', verificarPrazo);
+        document.getElementById('data_de_inicio').addEventListener('change', verificarQuantidadeAtestados);
 
         // Chama a função ao selecionar um período
-        document.getElementById('duracao_periodo').addEventListener('change', verificarQuantidadeAtestados)
-        document.getElementById('tipo_periodo').addEventListener('change', verificarQuantidadeAtestados)
+        document.getElementById('duracao_periodo').addEventListener('change', verificarQuantidadeAtestados);
+        document.getElementById('tipo_periodo').addEventListener('change', verificarQuantidadeAtestados);
         
     });
 </script>
