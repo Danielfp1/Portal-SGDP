@@ -69,12 +69,12 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
 
             aperfeicoamentos.append({
                 "id_acelerador": ids_aceleradores[i],
-                "tipo": tipos[i],
+                "tipo_capacitacao": tipos[i],
                 "modalidade": modalidades[i],
-                "carga_horaria": carga_horarias[i],
-                "instituicao": instituicoes[i],
                 "acao_educacional": acoes_educacionais[i],
-                "data_conclusao": datas_conclusao[i],
+                "instituicao": instituicoes[i],
+                "carga_horaria": carga_horarias[i],
+                "dt_conclusao": datas_conclusao[i],
                 "anexo": arquivo
             })
 
@@ -326,6 +326,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
         logging.error(f"Não foi possível alterar as atuações mensais - Erro: {str(e)}")
         return {"message": f"Não foi possível alterar as atuações mensais - Problema no service (PORTAL) - {str(e)}", "status": "error"}
     
+
 def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome: str, agentes_contratacao: list, gestor_fiscal: list):
     """
     

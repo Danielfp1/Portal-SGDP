@@ -48,7 +48,7 @@
                 const optionsTipos = tipos.map(tipo => `
                     <option
                         value="${tipo}"
-                        ${titulo.tipo === tipo ? "selected" : ""}
+                        ${titulo.tipo_titulacao === tipo ? "selected" : ""}
                     >
                         ${tipo}
                     </option>
@@ -148,7 +148,7 @@
                             class="form-control form-control-sm w-5"
                             name="data_conclusao[]"
                             id="data_conclusao_${index}"
-                            value="${titulo.data_conclusao || ""}"
+                            value="${titulo.dt_conclusao || ""}"
                             required
                             >
                         </td>
