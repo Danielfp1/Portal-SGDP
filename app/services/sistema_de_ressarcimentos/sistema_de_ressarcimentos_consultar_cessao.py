@@ -5,6 +5,7 @@
 # Imports padrões (stdlib)
 import logging
 import os
+from pydoc import html
 import re
 import traceback
 import unicodedata
@@ -12,6 +13,7 @@ import base64
 from datetime import datetime
 from pathlib import Path
 from datetime import datetime
+from urllib import response
 import matplotlib.pyplot as plt, io
 from playwright.sync_api import sync_playwright
 from collections import defaultdict
@@ -19,6 +21,8 @@ from collections import defaultdict
 
 # Imports de terceiros
 from flask import Blueprint, flash, redirect, render_template, jsonify, request, session, url_for, make_response, current_app
+import requests
+from webview import token
 # from weasyprint import HTML
 # from playwright.sync_api import sync_playwright
 
@@ -274,6 +278,7 @@ def cadastrar_cessao_service(data):
 # =================================================================================================================================================================
 
 def buscar_dados_ressarcimento_service(id):
+    
     """
     Busca dados de ressarcimento pelo ID.
 
@@ -317,6 +322,7 @@ def buscar_dados_ressarcimento_service(id):
 # =================================================================================================================================================================
 
 def buscar_dados_cessao_service(id):
+    
     """
     Busca dados detalhados da cessão.
 
@@ -360,6 +366,7 @@ def buscar_dados_cessao_service(id):
 # =================================================================================================================================================================
 
 def finalizar_cessao_service(id_cessao, data_retorno, processo_ato_retorno=None, numero_ato_retorno=None, ato_retorno=None):
+    
     """
     Finaliza uma cessão.
 
@@ -413,6 +420,7 @@ def finalizar_cessao_service(id_cessao, data_retorno, processo_ato_retorno=None,
 # =================================================================================================================================================================
 
 def nomes_disponiveis_service():
+    
     """
     Busca nomes e anos disponíveis para cálculo.
 
@@ -449,6 +457,28 @@ def nomes_disponiveis_service():
             "sucesso": False,
             "erro": str(e)
         }
+        
+def nomes_disponiveis_cpf_service(cpf, ano):
+    try:
+        api_url = f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/consultar_por_cpf'
+        
+        response = requests_session.get(api_url, params={"cpf": cpf, "ano": ano}, timeout=10)
+        
+        if response.status_code != 200:
+            return {
+                "sucesso": False,
+                "erro": "Falha ao consultar nomes por CPF",
+                "status_code": response.status_code
+            }
+        return{
+            "sucesso": True,
+            "dados": response.json()
+        }
+    except Exception as e:
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
 
 
 # =================================================================================================================================================================
@@ -475,23 +505,26 @@ def atualizar_cessao_service(data):
             json=data
         )
 
+        retorno = response.json()
+
         if not response.ok:
             return {
-                "sucesso": False,
-                "erro": "API externa falhou",
+                "status": "error",
+                "message": retorno.get("erro", "Erro ao atualizar."),
                 "status_code": response.status_code,
-                "resposta": response.text
+                "response": retorno
             }
 
         return {
-            "sucesso": True,
-            "dados": response.json()
+            "status": "success",
+            "data": retorno
         }
 
     except Exception as e:
         return {
-            "sucesso": False,
-            "erro": str(e)
+            "status": "error",
+            "message": str(e),
+            "status_code": 500
         }
 
 
@@ -500,6 +533,7 @@ def atualizar_cessao_service(data):
 # =================================================================================================================================================================
 
 def calcular_ressarcimento_servidor(data):
+    
     """
     Solicita cálculo de ressarcimento à API externa.
 
@@ -523,19 +557,28 @@ def calcular_ressarcimento_servidor(data):
             headers={"Content-Type": "application/json"},
             json=data
         )
-
+        
         if not response.ok:
             return {
-                "sucesso": False,
                 "erro": "Erro na API externa",
                 "status": response.status_code,
                 "resposta": response.text
             }
 
-        return {
-            "sucesso": True,
-            "dados": response.json()
-        }
+        return response.json()
+
+        # if not response.ok:
+        #     return {
+        #         "sucesso": False,
+        #         "erro": "Erro na API externa",
+        #         "status": response.status_code,
+        #         "resposta": response.text
+        #     }
+
+        # return {
+        #     "sucesso": True,
+        #     "dados": response.json()
+        # }
 
     except Exception as e:
         return {
@@ -549,6 +592,7 @@ def calcular_ressarcimento_servidor(data):
 # =================================================================================================================================================================
 
 def gerar_pdf_service(data):
+    
     """
     Gera PDF do relatório de cálculo de ressarcimento.
 
@@ -575,8 +619,69 @@ def gerar_pdf_service(data):
 
             erro (str)
     """
-
     try:
+        url = f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/calcular_ressarcimento_servidor'
+
+        response = requests_session.post(
+            url,
+            json=data,
+            timeout=30
+        )
+
+        print("STATUS API:", response.status_code)
+        print("TEXTO:", response.text[:500])
+
+        # =========================
+        # 1. valida status primeiro
+        # =========================
+        if response.status_code != 200:
+            try:
+                erro_json = response.json()
+            except:
+                erro_json = {"erro": response.text}
+
+            return {
+                "sucesso": False,
+                "erro": erro_json.get("erro", "Erro na API"),
+                "detalhe": erro_json
+            }
+
+        # =========================
+        # 2. tenta JSON
+        # =========================
+        try:
+            calculo = response.json()
+        except Exception:
+            return {
+                "sucesso": False,
+                "erro": "API não retornou JSON válido"
+            }
+
+        # =========================
+        # 3. erro vindo dentro do 200
+        # =========================
+        if isinstance(calculo, dict) and calculo.get("erro"):
+            return {
+                "sucesso": False,
+                "erro": calculo.get("erro"),
+                "detalhe": calculo.get("detalhe")
+            }
+
+        # =========================
+        # 4. dados seguros
+        # =========================
+        dados_limpos = calculo.get("dados") or []
+        total_geral = calculo.get("total_geral") or 0
+
+        if not isinstance(dados_limpos, list):
+            return {
+                "sucesso": False,
+                "erro": "Formato inválido: dados não é lista"
+            }
+
+        # =========================
+        # 5. servidor
+        # =========================
         servidor = {
             "nome": data.get("nome"),
             "cpf": data.get("cpf"),
@@ -590,49 +695,31 @@ def gerar_pdf_service(data):
             "diario_oficial": data.get("diario_oficial"),
         }
         
-        caminho_logo = Path(r"C:\Users\70382902157\Desktop\Portal-SGDP\app\static\logos\images.png")
+        print("=" * 80)
+        print("TIPO RECEBIDO:", data.get("tipo"))
+        print("PRIMEIRO ITEM:")
+        from pprint import pprint
+        pprint(dados_limpos[0] if dados_limpos else {})
+        print("=" * 80)
 
-        with open(caminho_logo,"rb") as img:
-            logo_base64 = base64.b64encode(img.read()).decode("utf-8")
+        # =========================
+        # 6. logo
+        # =========================
+        from flask import current_app
+        from pathlib import Path
+        import base64
 
-        response = requests_session.post(
-            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/calcular_ressarcimento_servidor',
-            headers={"Content-Type": "application/json"},
-            json={
-                "vinculo": data.get("vinculo"),
-                "data_inicio": data.get("data_inicio"),
-                "data_fim": data.get("data_fim"),
-                "ano_buscado": data.get("ano_buscado")
-            }
-        )
+        caminho_logo = Path(current_app.root_path) / "static/logos/images.png"
 
-        if not response.ok:
-            return {
-                "sucesso": False,
-                "erro": "Erro ao calcular no SGDP",
-                "status": response.status_code,
-                "resposta": response.text
-            }
+        logo_base64 = ""
+        if caminho_logo.exists():
+            with open(caminho_logo, "rb") as img:
+                logo_base64 = base64.b64encode(img.read()).decode("utf-8")
 
-        dados_raw = response.json()
-        dados_calculo = dados_raw.get("dados", []) if isinstance(dados_raw, dict) else dados_raw
-
-        dados_limpos = []
-
-        for item in dados_calculo:
-            descontos = item.get("descontos") or {}
-            proventos = item.get("proventos") or {}
-
-            dados_limpos.append({
-                "referencia": item.get("referencia") or {},
-                "proventos": proventos,
-                "descontos": descontos,
-                "total_mes": proventos.get("total_proventos", 0),
-                "id": item.get("id"),
-            })
-
-        total_geral = sum(i.get("total_mes", 0) for i in dados_limpos)
-
+        # =========================
+        # 7. HTML
+        # =========================
+        print("TIPO ENVIADO PARA O TEMPLATE:", data.get("tipo"))
         html = render_template(
             "sistema_de_ressarcimentos/calcular_ressarcimentos/pdf/relatorio_ressarcimento.html",
             tipo=data.get("tipo"),
@@ -641,12 +728,27 @@ def gerar_pdf_service(data):
             total_geral=total_geral,
             logo=logo_base64
         )
+        
+        print("TIPO:", data.get("tipo"))
+        print(html[:2000])
+
+        # =========================
+        # 8. PDF
+        # =========================
+        from playwright.sync_api import sync_playwright
 
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             page = browser.new_page()
-            page.set_content(html)
-            pdf = page.pdf(format="A4", landscape=True, print_background=True)
+
+            page.set_content(html, wait_until="networkidle")
+
+            pdf = page.pdf(
+                format="A4",
+                landscape=True,
+                print_background=True
+            )
+
             browser.close()
 
         return {
@@ -655,6 +757,7 @@ def gerar_pdf_service(data):
         }
 
     except Exception as e:
+        traceback.print_exc()
         return {
             "sucesso": False,
             "erro": str(e)
@@ -666,6 +769,7 @@ def gerar_pdf_service(data):
 # =================================================================================================================================================================
 
 def relatorio_cessoes_service():
+    
     """
     Monta estrutura do relatório agrupado de cessões.
 
@@ -739,18 +843,24 @@ def relatorio_cessoes_service():
             "erro": str(e)
         }
         
-def atualizar_dados_pagamento_service(dados):
+def atualizar_dados_ressarcimento_service(cpf, vinculo,dados):
+    
     """ Atualiza dados digitado pelo usuario
     status:
     Data pagamento:
     Observação:
     
     """
+    
     try:
         response =  requests_session.patch(
                     f'{os.getenv("API_BASE_URL").rstrip("/")}/api/sistema_de_ressarcimentos/atualizar_dados_ressarcimento',
                     headers={"Content-Type": "application/json"},
-                    json = dados
+                    json = {
+                        "cpf": cpf,
+                        "vinculo": vinculo,
+                        "dados": dados
+                    }
         )
         
         #Tratar erro http
@@ -772,29 +882,7 @@ def atualizar_dados_pagamento_service(dados):
             "erro": str(e)
         }
     
-    
-# Atualizar dados ressarcimento - olhar depois com mais cuidado depois de montar o relatorio
-# @sistema_de_ressarcimentos_blueprint.route("/atualizar_dados_ressarcimento", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-# def atualizar_dados_ressarcimento():
 
-#     data = request.get_json() 
-
-#     try:
-#         response = requests_session.post(
-#             f'{os.getenv("API_BASE_URL").rstrip("/")}/api/sistema_de_ressarcimentos/atualizar_dados_ressarcimento',
-#             headers={"Content-Type": "application/json"},
-#             json=data
-#         )
-
-#         return response.json(), response.status_code
-
-#     except Exception as e:
-#         return {
-#             "sucesso": False,
-#             "erro": str(e)
-#         }, 500
 
 def gerar_grafico_processos(dados_meses):
 
@@ -1134,3 +1222,24 @@ def servidores_disposicao_prazo_service(status=None, pesquisa=None, cessionario=
             "sucesso": False,
             "erro": str(e)
         }
+        
+        
+def buscar_servidores_ressarcidos_service(ano, situacao, pesquisa):
+    try:
+        
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_servidores_ressarcidos',
+                                        params={
+                                            "ano": ano,
+                                            "situacao": situacao,
+                                            "pesquisa": pesquisa
+                                        },
+                                        headers={"Content-Type": "application/json"},
+                                        timeout=30)
+        
+        response.raise_for_status()
+        
+        return response.json()
+    
+    except Exception as e:
+        
+        return {"sucesso": False, "mensagem":str(e)}
