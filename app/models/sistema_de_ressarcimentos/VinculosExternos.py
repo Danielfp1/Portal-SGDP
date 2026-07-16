@@ -29,7 +29,7 @@ class VinculosExternos(db.Model):
 
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
-    vinculo:                        Mapped[str] = mapped_column(String(10), unique=True)  # Vínculo do servidor externo.
+    vinculo:                        Mapped[str] = mapped_column(String(10), unique=True, nullable=True)  # Vínculo do servidor externo.
     cpf:                            Mapped[int] = mapped_column(String(14)) # CPF do servidor externo.
     nome:                           Mapped[str] = mapped_column(String(100)) # Nome do servidor externo.
     cargo:                          Mapped[str] = mapped_column(String(100)) # Cargo do vínculo.

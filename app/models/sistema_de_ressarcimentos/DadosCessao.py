@@ -33,8 +33,8 @@ class DadosCessao(db.Model):
     tipo_cessao:                    Mapped[str] = mapped_column(String(15)) # Tipo do processo (entrada ou saída (ressarcimeto ou requerimento)).
   
     # PERÍODO DA CESSÃO
-    data_inicio_cessao:             Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data de inicio da cessão
-    data_fim_cessao:                Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data fim da cessão
+    data_inicio_cessao:             Mapped[datetime] = mapped_column(default=datetime.now) # Data de inicio da cessão
+    data_fim_cessao:                Mapped[datetime] = mapped_column(nullable=True) # Data fim da cessão
     
     # ÓRGÃOS ENVOLVIDOS
     origem:                         Mapped[str] = mapped_column(String(255)) # Órgão de origem do servidor
@@ -71,6 +71,9 @@ class DadosCessao(db.Model):
     # CONTROLE SISTEMA
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    
+
+
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
