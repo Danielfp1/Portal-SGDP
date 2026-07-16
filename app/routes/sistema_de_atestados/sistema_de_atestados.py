@@ -5,8 +5,10 @@
 # Imports padrões
 import logging
 import traceback
-from datetime import date
+from datetime import date, datetime
 import unicodedata
+from holidays import Brazil
+import locale
 
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session
@@ -24,7 +26,11 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     deletar_encaminhamento,
     buscar_solicitacao,
     buscar_chefia_unidade,
-    buscar_vinculos_usuario
+    buscar_vinculos_usuario,
+    cadastrar_solicitacao,
+    buscar_justificativas,
+    verifica_limite_atestados,
+    editar_solicitacao
 )
 
 ################################################################################################################################################################################################
@@ -102,6 +108,19 @@ def encaminhamento_page():
         logging.error(f'Erro ao buscar os dados de encaminhamentos: {str(e)}\n{traceback.format_exc()}')
         return redirect(url_for('sistema_de_atestados.home_page', **request.args))    
 
+@sistema_de_atestados_blueprint.route('/ajax_encaminhamento', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema='Sistema de Atestados', descricao_nivel_minimo='Desenvolvedor', verifica_pasta_z=False)
+def ajax_encaminhamento():
+    """
+    Rota para receber requisições assíncronas das páginas de criação e edição de encaminhamento.
+    """
+
+    query = request.args.get('query', default=None, type=str)
+    
+    vinculos = buscar_vinculos(query)
+    return jsonify(vinculos)
+
 @sistema_de_atestados_blueprint.route('/criar_encaminhamento', methods=['GET', 'POST'])
 @login_requerido()
 @acesso_requerido(sistema='Sistema de Atestados', descricao_nivel_minimo='Desenvolvedor', verifica_pasta_z=False)
@@ -115,14 +134,6 @@ def criar_encaminhamento_page():
 
     try:
         if request.method == 'GET':
-            query = request.args.get('query', default=None, type=str)
-            
-            # Detecta se a chamada é assíncrona vinda do JavaScript
-            ajax = request.args.get('ajax', default=False, type=bool)
-
-            if ajax:
-                vinculos = buscar_vinculos(query)
-                return jsonify(vinculos)
 
             data = buscar_unidades()
 
@@ -182,15 +193,6 @@ def editar_encaminhamento_page():
             vinculo_chefia_editado = request.args.get('vinculo_chefia_editado', default=None, type=int)
             vinculo_servidor_nome = request.args.get('vinculo_servidor_nome', default=None, type=str)
             unidade_superior_mdl = request.args.get('unidade_superior_editada', default=None, type=int)
-
-            query = request.args.get('query', default=None, type=str)
-
-            # Detecta se a chamada é assíncrona vinda do JavaScript
-            ajax = request.args.get('ajax', default=False, type=bool)
-
-            if ajax:
-                vinculos = buscar_vinculos(query)
-                return jsonify(vinculos)
             
             data = buscar_unidades()
 
@@ -285,7 +287,17 @@ def solicitacao_page():
     try:
 
         hoje = date.today()
+
+        # Busca os vínculos do usuário para o select
+        data = buscar_vinculos_usuario()
         
+        if data['status'] == 'error':
+            logging.error(f'{data['message']} - {data['traceback']}')
+            flash(data['message'], data['status'])
+            return redirect(url_for('sistema_de_atestados.home_page', **request.args))
+        
+        vinculos_usuario = data.get('data')
+
         # Busca solicitações do usuário
         dados = buscar_solicitacao()
 
@@ -300,6 +312,7 @@ def solicitacao_page():
         return render_template(
             'sistema_de_atestados/solicitacao/consulta_solicitacao.html',
             hoje = hoje,
+            vinculos_usuario = vinculos_usuario,
             linhas_solicitacoes = linhas_solicitacoes,
             numero_pendencias = 2,
             voltar_href=url_for('sistema_de_atestados.home_page')
@@ -310,6 +323,51 @@ def solicitacao_page():
         logging.error(f'Erro ao buscar os dados das solicitações de atestado: {str(e)}\n{traceback.format_exc()}')
         return redirect(url_for('sistema_de_atestados.home_page', **request.args))
     
+@sistema_de_atestados_blueprint.route('/ajax_busca_chefe_unidade', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def ajax_busca_chefe_unidade():
+    """
+    Rota para receber requisições assíncronas das páginas de criação e edição de solicitação.
+    Retorna o chefe da unidade de cada vínculo passado na requisição.
+    """
+
+    vinculo = request.args.get('vinculo', default=None, type=str)
+
+    chefia_unidade = buscar_chefia_unidade(vinculo)
+
+    if chefia_unidade['status'] == 'error':
+        logging.error(f'{chefia_unidade['message']} - {chefia_unidade['traceback']}')
+        flash(chefia_unidade['message'], chefia_unidade['status'])
+        return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+        
+    return jsonify(chefia_unidade)
+
+@sistema_de_atestados_blueprint.route('/ajax_verifica_limite_atestados', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def ajax_verifica_limite_atestados():
+    """
+    Rota para receber requisições assíncronas das páginas de criação e edição de solicitação.
+    Retorna se o vínculo selecionado está dentro do limite de atestados.
+    """
+
+    vinculo = request.args.get('vinculo', default=None, type=str)
+    data = request.args.get('data', default=None, type=str)
+    duracaoPeriodo = request.args.get('duracao_periodo', default='0', type=str)
+    if duracaoPeriodo == '':
+        duracaoPeriodo = '0'
+    tipoPeriodo = request.args.get('tipo_periodo', default=None, type=str)
+
+    resultado_verificacao = verifica_limite_atestados(vinculo, data, duracaoPeriodo, tipoPeriodo)
+
+    if resultado_verificacao['status'] == 'error':
+        logging.error(f'{resultado_verificacao['message']} - {resultado_verificacao['traceback']}')
+        flash(resultado_verificacao['message'], resultado_verificacao['status'])
+        return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+    
+    return jsonify(resultado_verificacao)
+
 @sistema_de_atestados_blueprint.route('/criar_solicitacao', methods=['GET', 'POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
@@ -325,21 +383,6 @@ def criar_solicitacao_page():
         hoje = date.today()
 
         if request.method == 'GET':
-
-            vinculo = request.args.get('vinculo', default=None, type=str)
-
-            # Detecta se a achamada é assíncrona vinda do Javascript
-            ajax = request.args.get('ajax', default=False, type=bool)
-
-            if ajax:
-                chefia_unidade = buscar_chefia_unidade(vinculo)
-
-                if chefia_unidade['status'] == 'error':
-                    logging.error(f'{chefia_unidade['message']} - {chefia_unidade['traceback']}')
-                    flash(chefia_unidade['message'], chefia_unidade['status'])
-                    return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
-                
-                return jsonify(chefia_unidade)
             
             data = buscar_vinculos_usuario()
 
@@ -355,24 +398,90 @@ def criar_solicitacao_page():
 
             for vinculo in vinculos:
 
-                if "temporário" in vinculo.get('situacao_vinculo', '').lower():
+                situacao_vinculo_normalizado = unicodedata.normalize('NFD', vinculo.get('situacao_vinculo', '').lower()).encode('ascii', 'ignore').decode('utf-8')
+
+                if "temporario" in situacao_vinculo_normalizado:
                     tipo = 'temporario'
                 else:
                     tipo = 'efetivo/comissionado'
                 
                 vinculos_usuario.append(
                     {
+                        'vinculo_id': vinculo['vinculo_id'],
                         'vinculo_usuario': vinculo['vinculo_usuario'],
-                        'tipo_vinculo': tipo
+                        'tipo_vinculo': tipo,
+                        'cargo_descricao': vinculo['cargo_descricao']
                     }
                 )
+
+            feriados_list = Brazil(years=datetime.now().year, subdiv="GO")
+
+            feriados = [data.strftime('%Y-%m-%d') for data in feriados_list]
             
             return render_template(
                 'sistema_de_atestados/solicitacao/criar_solicitacao.html',
                 hoje = hoje,
                 vinculos_usuario = vinculos_usuario,
+                feriados = feriados,
                 voltar_href=url_for('sistema_de_atestados.solicitacao_page')
             )
+        
+        if request.method == 'POST':
+            vinculos = request.form.getlist('vinculo[]')
+            categoria_atestado = request.form.get('categoria', default=None)
+            parentesco = request.form.get('parentesco', default=None)
+            data_inicio = request.form.get('data_inicio', default=None)
+            duracao_periodo = request.form.get('duracao_periodo', default=None)
+            tipo_periodo = request.form.get('tipo_periodo', default=None)
+            
+            justificativa = request.form.get('justificativa', default=None)
+            if not justificativa:
+                justificativa = None
+
+            caminho_atestado = request.form.get('caminho_atestado', default=None)
+            caminho_parentesco = request.form.get('caminho_parentesco', default=None)
+            if not caminho_parentesco:
+                caminho_parentesco = None
+
+            encaminhar_pericia = request.form.get('encaminhar_pericia', default=None)
+
+            # Verifica se o atestado foi submetido dentro do prazo de 3 dias úteis
+
+            if (hoje - datetime.strptime(data_inicio, "%Y-%m-%d").date()).days > 3:
+                entrega_fora_do_prazo = True
+            else:
+                entrega_fora_do_prazo = False
+
+            solicitacoes_agrupadas = {}
+
+            for vinculo_id in vinculos:
+                info_chefia = buscar_chefia_unidade(vinculo_id)
+
+                if info_chefia['status'] == 'error':
+                    logging.error(f'{info_chefia['message']} - {info_chefia['traceback']}')
+                    flash(info_chefia['message'], info_chefia['status'])
+                    return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+                
+                chave_unidade = info_chefia.get('nome_unidade')
+                carga_horaria = info_chefia.get('carga_horaria_vinculo')
+
+                chave_agrupamento = (chave_unidade, carga_horaria)
+                
+                if chave_agrupamento not in solicitacoes_agrupadas:
+                    solicitacoes_agrupadas[chave_agrupamento] = []
+                
+                solicitacoes_agrupadas[chave_agrupamento].append(vinculo_id)
+
+            for (unidade, carga_horaria), lista_vinculos in solicitacoes_agrupadas.items():
+                status_cadastro = cadastrar_solicitacao(lista_vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo, encaminhar_pericia)
+
+                if status_cadastro['status'] == 'error':
+                    logging.error(f'{status_cadastro['message']} - {status_cadastro['traceback']}')
+                    flash(status_cadastro['message'], status_cadastro['status'])
+                    return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+            
+            return redirect(url_for(f'sistema_de_atestados.solicitacao_page', **request.args))
+
     except Exception as e:
         flash('Erro na rota de criação de solicitação.', 'error')
         logging.error(f'Erro ao criar solicitação: {str(e)}\n{traceback.format_exc()}')
@@ -382,7 +491,240 @@ def criar_solicitacao_page():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
 def editar_solicitacao_page():
-    return
+    """
+    Rota para a página de edição de solicitação de atestado.
+
+    Returns:
+        render_template: Template HTML da página de edição de solicitação.
+    """
+
+    try:
+
+        hoje = date.today()
+
+        if request.method == 'GET':
+
+            dados = request.args.to_dict(flat=False)
+
+            if str(dados['status']).split("'")[1].split(" ")[0] != "Solicitado" and str(dados['status']).split("'")[1].split(" ")[0] != "Devolvido":
+                logging.error(f'A solicitação selecionada não pode ser editada.')
+                flash('A solicitação selecionada não pode ser editada.', 'error')
+                return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+
+            dados_editar = {}
+            for chave, valor in dados.items():
+                if chave == 'horas':
+
+                    if 'dia' in valor[0] or 'dias' in valor[0]:
+                        dados_editar['tipo_periodo'] = 'dia'
+                    elif 'hora' in valor[0] or 'horas' in valor[0]:
+                        dados_editar['tipo_periodo'] = 'hora'
+
+                    dados_editar[chave] = str(valor).split("'")[1].split(" ")[0]
+
+                elif chave == 'data_inicio':
+                    dados_editar[chave] = datetime.strptime(valor[0], "%d/%m/%Y").strftime("%Y-%m-%d")
+
+                else:
+                    dados_editar[chave] = valor[0] if valor else None
+
+            data_justificativa = buscar_justificativas(int(dados_editar['solicitacao_id']))
+
+            if data_justificativa['status'] == 'error':
+                logging.error(f'{data_justificativa['message']} - {data_justificativa['traceback']}')
+                flash(data_justificativa['message'], data_justificativa['status'])
+                return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+
+            justificativas = data_justificativa.get('data')
+
+            # Verifica se a última justificativa adicionada foi adicionada pelo próprio usuário
+            if justificativas and justificativas[0]['entidade'] == 'Servidor':
+                justificativa_editavel = True
+            else:
+                justificativa_editavel = False
+
+            # Locale do 'atualizado_em' das justificativas
+            DIAS_SEMANA = {
+                'Monday': 'Segunda-feira', 'Tuesday': 'Terça-feira', 'Wednesday': 'Quarta-feira',
+                'Thursday': 'Quinta-feira', 'Friday': 'Sexta-feira', 'Saturday': 'Sábado', 'Sunday': 'Domingo'
+            }
+
+            MESES = {
+                'January': 'Janeiro', 'February': 'Fevereiro', 'March': 'Março', 'April': 'Abril',
+                'May': 'Maio', 'June': 'Junho', 'July': 'Julho', 'August': 'Agosto',
+                'September': 'Setembro', 'October': 'Outubro', 'November': 'Novembro', 'December': 'Dezembro'
+            }
+            
+            for justificativa in justificativas:
+
+                justificativa['autor'] = justificativa['autor'].title()
+
+                if isinstance(justificativa['atualizado_em'], str):
+                    
+                    data_objeto = datetime.strptime(justificativa['atualizado_em'], '%a, %d %b %Y %H:%M:%S GMT')
+            
+                    dia_ing = data_objeto.strftime('%A')
+                    mes_ing = data_objeto.strftime('%B')
+                    dia_pt = DIAS_SEMANA.get(dia_ing, dia_ing)
+                    mes_pt = MESES.get(mes_ing, mes_ing)
+
+                    justificativa['atualizado_em'] = f"{dia_pt}, {data_objeto.strftime('%d')} de {mes_pt} de {data_objeto.strftime('%Y')}"
+            
+            data = buscar_vinculos_usuario()
+
+            if data['status'] == 'error':
+                logging.error(f'{data['message']} - {data['traceback']}')
+                flash(data['message'], data['status'])
+                return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+        
+            vinculos_usuario = []
+
+            vinculos = data.get('data')
+
+            for vinculo in vinculos:
+
+                situacao_vinculo_normalizado = unicodedata.normalize('NFD', vinculo.get('situacao_vinculo', '').lower()).encode('ascii', 'ignore').decode('utf-8')
+
+                if "temporario" in situacao_vinculo_normalizado:
+                    tipo = 'temporario'
+                else:
+                    tipo = 'efetivo/comissionado'
+
+                vinculos_usuario.append(
+                    {
+                        'vinculo_id': vinculo['vinculo_id'],
+                        'vinculo_usuario': vinculo['vinculo_usuario'],
+                        'tipo_vinculo': tipo,
+                        'cargo_descricao': vinculo['cargo_descricao']
+                    }
+                )
+
+            feriados_list = Brazil(years=datetime.now().year, subdiv="GO")
+            feriados = [data.strftime('%Y-%m-%d') for data in feriados_list]
+
+            return render_template(
+                'sistema_de_atestados/solicitacao/editar_solicitacao.html',
+                dados_editar=dados_editar,
+                justificativas=justificativas,
+                justificativa_editavel=justificativa_editavel,
+                hoje = hoje,
+                vinculos_usuario = vinculos_usuario,
+                feriados = feriados,
+                voltar_href=url_for('sistema_de_atestados.solicitacao_page')
+            )
+        
+        if request.method == 'POST':
+            solicitacao_id = request.form.get('solicitacao_id')
+            vinculos = request.form.getlist('vinculo[]')
+            categoria_atestado = request.form.get('categoria')
+            parentesco = request.form.get('parentesco')
+            data_inicio = request.form.get('data_inicio')
+            duracao_periodo = request.form.get('duracao_periodo')
+            tipo_periodo = request.form.get('tipo_periodo')
+
+            justificativa = request.form.get('justificativa')
+            if not justificativa:
+                justificativa = None
+
+            justificativa_id = request.form.get('justificativa_editada_id')
+
+            caminho_atestado = request.form.get('caminho_atestado')
+            caminho_parentesco = request.form.get('caminho_parentesco')
+            if not caminho_parentesco:
+                caminho_parentesco = None
+            status_editar = editar_solicitacao(solicitacao_id, vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, justificativa, justificativa_id, caminho_atestado, caminho_parentesco)
+
+            if status_editar['status'] == 'error':
+                logging.error(f'{status_editar['message']} - {status_editar['traceback']}')
+                flash(status_editar['message'], status_editar['status'])
+                return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+            
+            return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+
+    except Exception as e:
+        flash('Erro na rota de edição de solicitacao.', 'error')
+        logging.error(f'Erro ao editar solicitacao: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.solicitacao_page', **request.args))
+    
+@sistema_de_atestados_blueprint.route('/visualizar_solicitacao', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def visualizar_solicitacao_modal():
+    """
+    Rota para o modal de visualização de solicitação de atestado.
+
+    Returns:
+        render_template: Template HTML do modal de visualização de solicitação.
+    """
+
+    try:
+
+        dados = request.args.to_dict(flat=False)
+
+        if not dados.get('solicitacao_id'):
+            return jsonify({'status': 'error', 'message': 'ID da solicitação não fornecido.'}), 400
+
+        dados_visualizar = {}
+        for chave, valor in dados.items():
+
+            if chave == 'horas':
+
+                if 'dia' in valor[0] or 'dias' in valor[0]:
+                    dados_visualizar['tipo_periodo'] = 'dia'
+                elif 'hora' in valor[0] or 'horas' in valor[0]:
+                    dados_visualizar['tipo_periodo'] = 'hora'
+
+                dados_visualizar[chave] = str(valor).split("'")[1].split(" ")[0]
+
+            elif chave == 'data_inicio':
+                dados_visualizar[chave] = datetime.strptime(valor[0], "%d/%m/%Y").strftime("%Y-%m-%d")
+
+            else:
+                dados_visualizar[chave] = valor[0] if valor else None
+
+        data_justificativa = buscar_justificativas(int(dados_visualizar['solicitacao_id']))
+
+        if data_justificativa['status'] == 'error':
+            logging.error(f"{data_justificativa['message']} - {data_justificativa['traceback']}")
+            return jsonify({'status': 'error', 'message': data_justificativa['message']}), 500
+        
+        justificativas = data_justificativa.get('data', [])
+
+        # Locale do 'atualizado_em' das justificativas
+        DIAS_SEMANA = {
+            'Monday': 'Segunda-feira', 'Tuesday': 'Terça-feira', 'Wednesday': 'Quarta-feira',
+            'Thursday': 'Quinta-feira', 'Friday': 'Sexta-feira', 'Saturday': 'Sábado', 'Sunday': 'Domingo'
+        }
+
+        MESES = {
+            'January': 'Janeiro', 'February': 'Fevereiro', 'March': 'Março', 'April': 'Abril',
+            'May': 'Maio', 'June': 'Junho', 'July': 'Julho', 'August': 'Agosto',
+            'September': 'Setembro', 'October': 'Outubro', 'November': 'Novembro', 'December': 'Dezembro'
+        }
+            
+        for justificativa in justificativas:
+
+            justificativa['autor'] = justificativa['autor'].title()
+            if isinstance(justificativa['atualizado_em'], str):
+                    
+                data_objeto = datetime.strptime(justificativa['atualizado_em'], '%a, %d %b %Y %H:%M:%S GMT')
+            
+                dia_ing = data_objeto.strftime('%A')
+                mes_ing = data_objeto.strftime('%B')
+                dia_pt = DIAS_SEMANA.get(dia_ing, dia_ing)
+                mes_pt = MESES.get(mes_ing, mes_ing)
+
+                justificativa['atualizado_em'] = f"{dia_pt}, {data_objeto.strftime('%d')} de {mes_pt} de {data_objeto.strftime('%Y')}"
+
+        return jsonify({
+            'status': 'success',
+            'dados_visualizar': dados_visualizar,
+            'justificativas': justificativas
+        })
+        
+    except Exception as e:
+        logging.error(f'Erro ao processar modal de visualização: {str(e)}\n{traceback.format_exc()}')
+        return jsonify({'status': 'error', 'message': 'Erro interno ao carregar os dados.'}), 500
 
 @sistema_de_atestados_blueprint.route('/editar_solicitacao', methods=['POST'])
 @login_requerido()

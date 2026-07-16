@@ -202,3 +202,84 @@ def buscar_chefia_unidade(vinculo):
     
     except Exception as e:
         logging.error(f'Erro ao buscar encarregado da unidade: {str(e)}\n{traceback.format_exc()}')
+
+def verifica_limite_atestados(vinculo, data, duracaoPeriodo, tipoPeriodo):
+    """
+    Verifica o limite de atestados associados ao vínculo.
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/verifica_limite_atestados',
+            json={'vinculo': vinculo, 'data': data, 'duracaoPeriodo': duracaoPeriodo, 'tipoPeriodo': tipoPeriodo},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar atestados do vínculo: {str(e)}\n{traceback.format_exc()}')
+
+def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo, encaminhar_pericia):
+    """
+    Cadastra uma ou mais solicitações novas
+    """
+
+    try:
+
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/cadastrar_solicitacao',
+            json={
+                'vinculos': vinculos,
+                'categoria_atestado': categoria_atestado,
+                'parentesco': parentesco,
+                'data_inicio': data_inicio,
+                'duracao_periodo': duracao_periodo,
+                'tipo_periodo': tipo_periodo,
+                'carga_horaria': carga_horaria,
+                'justificativa': justificativa,
+                'caminho_atestado': caminho_atestado,
+                'caminho_parentesco': caminho_parentesco,
+                'entrega_fora_do_prazo': entrega_fora_do_prazo,
+                'encaminhar_pericia': encaminhar_pericia
+            },
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao cadastrar nova solicitação: {str(e)}\n{traceback.format_exc()}')
+
+def buscar_justificativas(solicitacao_id):
+
+    try:
+
+        response = requests_session.get(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_justificativas',
+            json={'solicitacao_id': solicitacao_id},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar justificativas da solicitação: {str(e)}\n{traceback.format_exc()}')
+
+def editar_solicitacao(solicitacao_id, vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, justificativa, justificativa_id, caminho_atestado, caminho_parentesco):
+    """
+    Editar uma solicitação de atestado.
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_solicitacao',
+            json={'solicitacao_id': solicitacao_id, 'vinculos': vinculos, 'categoria_atestado': categoria_atestado, 'parentesco': parentesco, 'data_inicio': data_inicio, 'duracao_periodo': duracao_periodo, 'tipo_periodo': tipo_periodo, 'justificativa': justificativa, 'justificativa_id': justificativa_id, 'caminho_atestado': caminho_atestado, 'caminho_parentesco': caminho_parentesco},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao editar solicitação: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao editar solicitação.'}

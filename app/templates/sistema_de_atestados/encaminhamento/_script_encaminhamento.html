@@ -161,8 +161,6 @@
             }
         });
 
-
-        // Requisição AJAX para o Dropdown de Vínculos
         document.getElementById('btn-procurar-chefia').addEventListener('click', function(e) {
             e.preventDefault(); 
 
@@ -175,7 +173,7 @@
                 return;
             }
 
-            const url = "{{ url_for('sistema_de_atestados.criar_encaminhamento_page') }}?query=" + encodeURIComponent(query) + "&ajax=1";
+            const url = "{{ url_for('sistema_de_atestados.ajax_encaminhamento') }}?query=" + encodeURIComponent(query);
 
             fetch(url)
                 .then(response => {
@@ -201,7 +199,7 @@
                         const li = document.createElement('li');
                         li.className = 'dropdown-item';
                         li.setAttribute('data-id', vinculo.vinculo_id);
-                        li.textContent = `${vinculo.vinculo_id} - ${vinculo.vinculo_servidor_nome}`;
+                        li.textContent = `${vinculo.vinculo_servidor_nome} - ${vinculo.unidade_nome}`;
 
                         configurarItemDropdown(li, dropdownVinculos);
 
@@ -227,7 +225,7 @@
             const lista = document.getElementById('lista-vinculos');
             const dropdownVinculos = lista.closest(".dropdown-box");
 
-            const url = "{{ url_for('sistema_de_atestados.editar_encaminhamento_page') }}?query=" + encodeURIComponent(chefiaNomeInicial) + "&ajax=1";
+            const url = "{{ url_for('sistema_de_atestados.ajax_encaminhamento') }}?query=" + encodeURIComponent(chefiaNomeInicial);
 
             fetch(url)
                 .them(response => response.json())
@@ -239,7 +237,7 @@
                         const li = document.createElement('li');
                         li.className = 'dropdown-item';
                         li.setAttribute('data-id', vinculo.vinculo_id);
-                        li.textContent = `${vinculo.vinculo_id} - ${vinculo.vinculo_servidor_nome}`;
+                        li.textContent = `${vinculo.vinculo_servidor_nome} - ${vinculo.unidade_nome})`;
 
                         if (String(vinculo.vinculo_id) === String(chefiaIdInicial)) {
                             li.classList.add('active');

@@ -1,0 +1,107 @@
+<div class="modal fade" id="modalVisualizarSolicitacao" tabindex="-1" aria-labelledby="modalVisualizarSolicitacaoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold text-primary-emphasis" id="modalVisualizarSolicitacaoLabel">
+                    <i class="bi bi-file-earmark-text me-2"></i>DETALHES DA SOLICITAÇÃO DE ATESTADO
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4">
+
+                <div class="row g-3 mb-3">
+
+                    <div class="col-12 col-md-6 order-1">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Situação da Solicitação</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-clipboard-check text-primary me-2"></i>
+                            <span id="modal-status"></span> 
+                        </div>
+                    </div>
+                
+                    <div class="col-12 col-md-6 order-2">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Categoria</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-tags text-primary me-2"></i>
+                            <span id="modal-categoria"></span> 
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 order-3">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Vínculo(s)</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-person-badge text-primary me-2"></i>
+                            <span id="modal-vinculo"></span> 
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 order-4" id="container-modal-parentesco">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Parentesco</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-people text-primary me-2"></i>
+                            <span id="modal-parentesco"></span> 
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-4 text-muted">
+
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-md-6">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Data de Início</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-calendar3 text-primary me-2"></i>
+                            <span id="modal-data-inicio"></span> 
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Duração do Afastamento</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-hourglass-split text-primary me-2"></i>
+                            <span id="modal-horas"></span> <span id="modal-tipo-periodo" class="text-muted fw-normal"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-4 text-muted">
+
+                <div class="row g-4 mb-4">
+                    <div class="col-12 col-md-6">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-2">Arquivo do Atestado</span>
+                        
+                        <div id="container-arquivo-atestado" class="d-flex align-items-center p-3 border rounded bg-white shadow-sm">
+                            <i class="bi bi-file-earmark-pdf-fill text-danger fs-2 me-3"></i>
+                            <div class="overflow-hidden me-2">
+                                <span class="d-block text-truncate fw-semibold small text-dark">atestado_anexado.pdf</span>
+                                <small class="text-muted d-block">Documento de Comprovação</small>
+                            </div>
+                            <a href="#" id="modal-link-atestado" target="_blank" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
+                                <i class="bi bi-eye"></i> Ver
+                            </a>
+                        </div>
+                        
+                        <div id="container-sem-atestado" class="p-3 border border-dashed rounded text-center text-muted bg-light small d-none">
+                            <i class="bi bi-exclamation-triangle me-1"></i> Nenhum atestado anexado.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-12">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-2">Histórico de Justificativas e Observações</span>
+                        <div id="modal-lista-justificativas" class="list-group">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Fechar</button>
+            </div>
+
+        </div>
+    </div>
+</div>

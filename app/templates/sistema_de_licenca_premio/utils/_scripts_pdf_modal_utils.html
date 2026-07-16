@@ -1,0 +1,39 @@
+<script>
+    (function() {
+        let limparPdfPreviewModalLicencaPremio = null;
+
+        window.licencaPremioAbrirPdfNoModal = function(blob, nomeDoArquivo) {
+            const nome = (nomeDoArquivo && String(nomeDoArquivo).trim())
+                ? String(nomeDoArquivo).trim()
+                : 'documento.pdf';
+            const objectUrl = URL.createObjectURL(blob);
+            const modalPdfEl = document.getElementById('modal-pdf-preview-licenca-premio');
+            const iframe = document.getElementById('modal-pdf-preview-licenca-premio-iframe');
+            const dl = document.getElementById('modal-pdf-download-licenca-premio');
+            if (!modalPdfEl || !iframe || !dl || !window.bootstrap || !window.bootstrap.Modal) {
+                URL.revokeObjectURL(objectUrl);
+                alert('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
+                return;
+            }
+            if (limparPdfPreviewModalLicencaPremio) {
+                limparPdfPreviewModalLicencaPremio();
+            }
+            function onHidden() {
+                cleanup();
+            }
+            function cleanup() {
+                modalPdfEl.removeEventListener('hidden.bs.modal', onHidden);
+                iframe.removeAttribute('src');
+                dl.removeAttribute('href');
+                URL.revokeObjectURL(objectUrl);
+                limparPdfPreviewModalLicencaPremio = null;
+            }
+            limparPdfPreviewModalLicencaPremio = cleanup;
+            iframe.src = objectUrl;
+            dl.href = objectUrl;
+            dl.setAttribute('download', nome);
+            modalPdfEl.addEventListener('hidden.bs.modal', onHidden);
+            window.bootstrap.Modal.getOrCreateInstance(modalPdfEl).show();
+        };
+    })();
+</script>

@@ -43,7 +43,7 @@ class HistoricoGeaads(db.Model):
     data_posse_sei:                 Mapped[Optional[date]] = mapped_column() # Data da Posse do SEI
     data_efetivo_sei:               Mapped[Optional[date]] = mapped_column() # Data Efetivo Exercício do SEI
     data_nomeacao_sei:              Mapped[Optional[date]] = mapped_column() # Data de Nomeação da Posse do SEI
-
+    status:                         Mapped[Optional[str]] = mapped_column(String(255)) # Status do processo para fluxo do sistema.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
