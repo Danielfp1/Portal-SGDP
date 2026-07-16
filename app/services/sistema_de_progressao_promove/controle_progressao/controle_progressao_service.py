@@ -436,3 +436,12 @@ def salvar_anexo(caminho: str, prefix: str, fileObject):
     fileObject.save(rf"{caminho}\{arquivo}")
 
     return arquivo
+
+def buscar_dados_pessoais_service(id_progressao: int):
+    """
+    Service que busca os dados pessoais do servidor e da chefia para exibir no modal de edição
+    """
+    
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_pessoais?id_progressao={id_progressao}', headers={"Content-Type": "application/json"})
+    
+    return response.json()

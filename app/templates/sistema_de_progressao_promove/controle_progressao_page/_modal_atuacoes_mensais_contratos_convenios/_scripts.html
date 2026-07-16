@@ -186,14 +186,14 @@
             if (data["dados"]["aceleradores"]["gestor_fiscal"].length === 0 ){
                 tbodyGestorFiscal.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
             } else {
-                const niveisComplexidade = [
+                const niveisQuantidade = [
                     "I",
                     "II",
                     "III"
                 ]
 
                 tbodyGestorFiscal.innerHTML = data["dados"]["aceleradores"]["gestor_fiscal"].map((atuacao, index) => {
-                    const optionsNiveisQtd = niveisComplexidade.map(nivel_qtd => `
+                    const optionsNiveisQtd = niveisQuantidade.map(nivel_qtd => `
                         <option
                             value="${nivel_qtd}"
                             ${atuacao.nivel_qtd === nivel_qtd ? "selected" : ""}
@@ -288,7 +288,7 @@
                                             </thead>
                                             <tbody>
                                                 ${atuacao.processos_atuados.map((p) => {
-                                                    const optionsNiveisComplexidade = niveisComplexidade.map(nivel_complexidade => `
+                                                    const optionsNiveisComplexidade = niveisQuantidade.map(nivel_complexidade => `
                                                         <option
                                                             value="${nivel_complexidade}"
                                                             ${p.nivel_complexidade === nivel_complexidade ? "selected" : ""}
