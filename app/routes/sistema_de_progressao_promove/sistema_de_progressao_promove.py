@@ -30,6 +30,7 @@ from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_prog
     gerar_requisicao_progressao_service
 )
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
+    buscar_dados_pessoais_service,
     buscar_lista_solicitados_service,
     buscar_progressoes_solicitadas,
     editar_aperfeicoamentos_service,
@@ -342,7 +343,8 @@ def visualizar_documento():
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
 def incluir_documentos():
     """
-    Rota para incluir a documentação dos "Aperfeiçoamentos", incluindo os comprovantes, no processo do SEI.
+    Rota para incluir a documentação dos "Aceleradores", incluindo os comprovantes, no processo do SEI.
+    Tambem utilizada para salvar os dados digitados no modal
     """
     json = request.get_json()
     dados_requisicao = json.get("dados_requisicao", None)
@@ -607,6 +609,28 @@ def editar_atuacoes_mensais_contratos_convenios():
         flash(f"Erro ao editar titulações - {str(e)}", "error")
 
         return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+
+@sistema_de_progressao_promove_blueprint.route("/buscar_dados_pessoais", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def buscar_dados_pessoais():
+    """
+    Rota que faz a busca dos dados pessoais cadastrados pelo servidor
+    """
+
+    solicitacao_id = request.args.get("id_solicitacao")
+    status = request.args.get("status")
+    page = request.args.get("page")
+    query = request.args.get("query")
+
+    data = buscar_dados_pessoais_service(solicitacao_id)
+
+    if data['status'] == "error":
+        # Não funciona assim 
+        flash(data["message"], "error")
+        return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", status=status if status else None, query=query if query else None, page=page))
+    
+    return data
     
 @sistema_de_progressao_promove_blueprint.route("/editar_atuacoes_unicas", methods=["GET", "POST"])
 @login_requerido()

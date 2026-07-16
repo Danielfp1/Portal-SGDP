@@ -1,7 +1,6 @@
 {% extends 'base/template/template.html' %}
-{# Conteúdo da página #}
+
 {% block content %}
-    {# Especificamente para essa página, o container deve possuir largura máxima #}
     <style>
         .btn-hidden {
             display: none !important;
@@ -176,7 +175,7 @@
                                         <p class="m-1" style="text-align: center;">
                                             <button 
                                             type="button" 
-                                            onclick="incluir_documentos()" 
+                                            onclick="abrirModalDadosServidor({{ progressao['id_solicitacao'] }}, {{ progressao["processo"] }}, {{ progressao["aceleradores"] }})" 
                                             data-bs-toggle="modal" 
                                             data-bs-target="#modalDadosServidor" 
                                             class="btn btn-sm btn-outline-success">

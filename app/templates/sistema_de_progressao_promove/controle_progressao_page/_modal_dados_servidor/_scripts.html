@@ -1,7 +1,13 @@
 <script>
-    async function abrirModalAperfeicoamentos(id_solicitacao){
+    let listaAceleradores = [];
+    let dadosCompletos = false;
+
+    async function abrirModalDadosServidor(id_solicitacao, num_processo, lista_aceleradores){
+        
+        limpa_campos()
+
         // Faz a requisição para a API
-        const response = await fetch(`/sistema_de_progressao_promove/editar_aperfeicoamentos?id_solicitacao=${id_solicitacao}`,{
+        const response = await fetch(`/sistema_de_progressao_promove/buscar_dados_pessoais?id_solicitacao=${id_solicitacao}&status={{ request.args.get('status', "") }}&query={{ request.args.get('query', "") }}&page={{ request.args.get('page', 1) }}`,{
             method: "GET",
             headers: {
                 "Content-Type": "application/json"
@@ -19,173 +25,123 @@
         if(data['status'] == "success"){
             
             // Preenche os campos
-            document.getElementById("editNome").value = data['dados']['nome']
-            document.getElementById("editCpf").value = data['dados']['cpf']
-            document.getElementById("editVinculo").value = data['dados']['vinculo']
-            document.getElementById("editCargo").value = data['dados']['cargo']
-            document.getElementById("editLotacao").value = data['dados']['lotacao']
-            document.getElementById("progressao_id").value = data['dados']['progressao_id']
-            document.getElementById("status_aperfeicoamentos").value = "{{ request.args.get('status', "") }}"
-            document.getElementById("query_aperfeicoamentos").value = "{{ request.args.get('query', "") }}"
-            document.getElementById("page_aperfeicoamentos").value = {{ request.args.get('page', 1) }}
-            
-            const tbody = document.querySelector("#tabelaAperfeicoamentos tbody")
-            tbody.innerHTML=""
+            document.getElementById("editNomeServidor").value = data['dados_servidor']['nome_servidor'];
+            document.getElementById("editCpfServidor").value = data['dados_servidor']['cpf_servidor'];
+            document.getElementById("editVinculoServidor").value = data['dados_servidor']['vinculo_servidor'];
+            document.getElementById("editNivelServidor").value = data['dados_servidor']['nivel_atual'];
+            document.getElementById("editOrgaoOrigem").value = "SECRETARIA DE ESTADO DA EDUCAÇÃO DE GOIÁS"
+            document.getElementById("editOrgaoLotacao").value = data['dados_servidor']['orgao_lotacao'];
+            document.getElementById("editUnidadeLotacao").value = data['dados_servidor']['unidade_lotacao'];
+            document.getElementById("editTelefoneServidor").value = data['dados_servidor']['telefone'];
+            document.getElementById("editEmailServidor").value = data['dados_servidor']['e_mail'];
+            document.getElementById("editNomeChefia").value = data['dados_chefia']['nome_chefia'];
+            document.getElementById("editCpfChefia").value = data['dados_chefia']['cpf_chefia'];
+            document.getElementById("editTelefoneChefia").value = data['dados_chefia']['telefone_chefia'];
+            document.getElementById("editEmailChefia").value = data['dados_chefia']['email_chefia'];
+            document.getElementById("progressao_id_dados_pessoais").value = id_solicitacao;
+            document.getElementById("status_dados_pessoais").value = "{{ request.args.get('status', "") }}"
+            document.getElementById("query_dados_pessoais").value = "{{ request.args.get('query', "") }}"
+            document.getElementById("page_dados_pessoais").value = {{ request.args.get('page', 1) }}
+            listaAceleradores = lista_aceleradores;
+            dadosCompletos = data['dados_completos'];
 
-            const modalidades = [
-                "Presencial",
-                "Educação à distância - EAD",
-                "Híbrido"
-            ]
-
-            const tipos = [
-                "Alinhamento",
-                "Conferência",
-                "Congresso",
-                "Curso",
-                "Encontro",
-                "Exposição",
-                "Fórum",
-                "Mediação",
-                "Oficina",
-                "Palestra",
-                "Roda de Conversa",
-                "Seminário",
-                "Simpósio",
-                "Treinamento",
-                "Viagem de estudo ou workshop"
-            ]
-
-            tbody.innerHTML = data["dados"]["aperfeicoamentos"].map((aperfeicoamento, index) => {
-                
-                // Cria as options do alinhamento 
-                const optionsTipos = tipos.map(tipo => `
-                    <option
-                        value="${tipo}"
-                        ${aperfeicoamento.tipo === tipo ? "selected" : ""}
-                    >
-                        ${tipo}
-                    </option>
-                `).join("")
-
-                // Cria as options dos aperfeicoamentos
-                const optionsModalidade = modalidades.map(modalidade => `
-                    <option
-                        value="${modalidade}"
-                        ${aperfeicoamento.modalidade === modalidade ? "selected" : ""}
-                    >
-                        ${modalidade}
-                    </option>
-                `).join("")
-                
-                return`
-                    <tr>
-                        <td hidden>
-                            <input id="id_acelerador_${index}" name="id[]" value="${aperfeicoamento.id}">
-                        </td>
-
-                        <td>
-                            <select
-                                class="form-select form-select-sm"
-                                name="tipo[]"
-                                style="min-width: 150px;"
-                                id="tipo_${index}"
-                                required
-                            >
-                                ${optionsTipos}
-                            </select>
-                        </td>
-
-                        <td>
-                            <select
-                                class="form-select form-select-sm w-auto"
-                                name="modalidade[]"
-                                id="modalidade_${index}"
-                                required
-                            >
-                                ${optionsModalidade}
-                            </select>
-                        </td>
-
-                        <td>
-                            <input
-                                type="text"
-                                class="form-control form-control-sm w-auto"
-                                name="acao_educacional[]"
-                                id="acao_educacional${index}"
-                                value="${aperfeicoamento.acao_educacional || ""}"
-                                required
-                            >
-                        </td>
-
-                        <td>
-                            <input
-                                type="text"
-                                class="form-control form-control-sm w-auto"
-                                name="instituicao[]"
-                                id="instituicao_${index}"
-                                value="${aperfeicoamento.instituicao || ""}"
-                                required
-                            >
-                        </td>
-
-                        <td>
-                            <input
-                                type="text"
-                                class="form-control form-control-sm w-5"
-                                name="carga_horaria[]"
-                                id="carga_horaria_${index}"
-                                value="${aperfeicoamento.carga_horaria || ""}"
-                                required
-                            >
-                        </td>
-
-                        <td>
-                            <input
-                                type="date"
-                                class="form-control form-control-sm w-5"
-                                name="data_conclusao[]"
-                                id="data_conclusao_${index}"
-                                value="${aperfeicoamento.data_conclusao || ""}"
-                                required
-                            >
-                        </td>
-
-                        <td>
-                            <div class="input-group input-group-sm flex-nowrap">
-                                ${
-                                    aperfeicoamento.anexo
-                                        ? `
-                                            <button
-                                                type="button"
-                                                class="btn btn-outline-primary btn-sm"
-                                                onclick="abrirPreviewDocumento('APERFEICOAMENTOS', '${data['dados']['nome']}', '${aperfeicoamento.anexo}')"
-                                            >
-                                                Ver
-                                            </button>
-                                        `
-                                        : ""
-                                }
-                                <input
-                                    type="file"
-                                    class="form-control form-control-sm"
-                                    style="min-width: 250px;"
-                                    name="anexo[]"
-                                    accept=".pdf,.jpg,.jpeg,.png"
-                                >
-                            </div>
-                        </td>
-
-                    </tr>
-                `
-            })
-            .join("")
+            if (dadosCompletos){
+                document.getElementById('btnGerarDocumentos').disabled = false
+            }
         
         }else{
-            modalAviso("error", "Erro ao editar processo", data['message']);
+            modalAviso("error", "Erro no JS - ", data['message']);
             location.reload();
         }
     }
 
-    
+    function limpa_campos(){
+        document.getElementById("editNomeServidor").value = "";
+        document.getElementById("editCpfServidor").value = "";
+        document.getElementById("editVinculoServidor").value = "";
+        document.getElementById("editNivelServidor").value = "";
+        document.getElementById("editOrgaoOrigem").value = "";
+        document.getElementById("editOrgaoLotacao").value = "";
+        document.getElementById("editUnidadeLotacao").value = "";
+        document.getElementById("editTelefoneServidor").value = "";
+        document.getElementById("editEmailServidor").value = "";
+        document.getElementById("editNomeChefia").value = "";
+        document.getElementById("editCpfChefia").value = "";
+        document.getElementById("editTelefoneChefia").value = "";
+        document.getElementById("editEmailChefia").value = "";
+        document.getElementById("progressao_id_dados_pessoais").value = "";
+        document.getElementById("status_dados_pessoais").value = "AGUARDANDO DOCUMENTAÇÃO";
+        document.getElementById("query_dados_pessoais").value = "";
+        document.getElementById("page_dados_pessoais").value = 1;
+        document.getElementById("processo_dados_pessoais").value = "";
+        listaAceleradores = [];
+        dadosCompletos = false;
+        document.getElementById('btnGerarDocumentos').disabled = true;
+
+    }
+
+    function habilitarSalvar(){
+        const btnSalvar = document.getElementById('btnSalvarDados');
+        const btnGerarDocumentos = document.getElementById('btnGerarDocumentos');
+        btnSalvar.disabled = false;
+        btnGerarDocumentos.disabled = true;
+    }
+
+    document.querySelectorAll('.campo-obrigatorio').forEach(campo => {
+        campo.addEventListener('input', habilitarSalvar);
+    });
+
+    async function chamar_rota(url = "", method = "", data = {}) {
+        let response;
+
+        if (method === "POST") {
+            response = await fetch(url, {
+                method: method,
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(data),
+                }
+            );
+        }
+        else if (method === "GET") {
+            const params = new URLSearchParams(data).toString();
+            response = await fetch(`${url}?${params}`, {
+                method: 'GET',
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
+        }
+
+        const json = await response.json();
+        return json;
+    }
+
+    function incluir_documentos() {
+        try {
+            // Trava a página
+            travarPagina();
+            const tr = event.target.closest("tr");
+            const documentos = [];
+
+            for (const child of tr.children[4].children) {
+                documentos.push(child.title);
+            }
+            dados_requisicao = {
+                id_solicitacao: tr.children[0].textContent,
+                nro_processo: tr.children[1].textContent,
+                vinculo_servidor: tr.children[2].textContent,
+                cpf_servidor: tr.children[3].textContent,
+                nome_servidor: tr.children[4].textContent,
+                documentos: documentos
+            }
+
+            chamar_rota("/sistema_de_progressao_promove/incluir_documentos", "POST", {dados_requisicao})
+        }
+        finally {
+            destravarPagina();
+        }
+    }
+
 </script>
