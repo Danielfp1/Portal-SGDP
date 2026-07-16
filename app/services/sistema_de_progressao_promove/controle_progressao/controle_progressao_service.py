@@ -335,12 +335,11 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
         # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
         caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_CONTRATOS_CONVENIOS"
         lista_agentes_contratacao = []
-        processos_agentes_contratacao = []
         lista_gestor_fiscal = []
-        processos_gestores_fiscais = []
 
         for atuacao in agentes_contratacao:
-            
+            processos_agentes_contratacao = []
+
             for index, processo in enumerate(atuacao['processos']):
                 arquivo = ""
 
@@ -362,6 +361,7 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
             })
         
         for atuacao in gestor_fiscal:
+            processos_gestores_fiscais = []
             
             for index, processo in enumerate(atuacao['processos']):
                 arquivo = ""
