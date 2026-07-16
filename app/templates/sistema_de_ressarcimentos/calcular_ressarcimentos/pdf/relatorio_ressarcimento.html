@@ -11,7 +11,6 @@ body {
     color: #111;
 }
 
-/* HEADER */
 .header {
     display: flex;
     align-items: center;
@@ -38,7 +37,6 @@ body {
     color: #555;
 }
 
-/* TITULO */
 h1 {
     text-align: center;
     font-size: 15px;
@@ -47,7 +45,6 @@ h1 {
     font-weight: 700;
 }
 
-/* CARD */
 .card {
     border: 1px solid #ccc;
     padding: 10px;
@@ -56,7 +53,6 @@ h1 {
     background: #fafafa;
 }
 
-/* GRID INFO */
 .grid-info {
     display: grid;
     grid-template-columns: 3fr 3fr 1fr;
@@ -66,21 +62,16 @@ h1 {
 
 .grid-info div {
     padding: 2px 0;
-    color: #111;
 }
 
-/* LABELS */
 .grid-info b {
     color: #1b4f72;
-    font-weight: 700;
 }
 
-/* TABELAS */
 table {
     width: 100%;
     border-collapse: collapse;
     margin-top: 10px;
-    background: #fff;
 }
 
 th, td {
@@ -92,8 +83,6 @@ th, td {
 th {
     background: #f2f2f2;
     text-align: center;
-    color: #121313;
-    font-weight: 700;
 }
 
 td {
@@ -104,25 +93,17 @@ td:first-child, th:first-child {
     text-align: center;
 }
 
-/* AGRUPAMENTO */
 .tables-container {
     display: flex;
     gap: 10px;
 }
 
-/* DESTACAR VALORES IMPORTANTES */
-td b {
-    color: #0b3d5c;
-    font-weight: 800;
-}
-
-/* TOTAL GERAL */
 .total-geral {
     text-align: right;
     margin-top: 15px;
     font-size: 13px;
     font-weight: 800;
-    color: #444444;
+    color: #444;
 }
 </style>
 
@@ -136,7 +117,8 @@ td b {
 
 <!-- HEADER -->
 <div class="header">
-    <img src="data:image/png;base64,{{ logo }}" alt="SEDUC-GO">
+    <!-- <img src="data:image/png;base64,{{ logo }}" /> -->
+    <img class="logo" src="data:image/png;base64,{{ logo_principal }}">
 
     <div class="header-text">
         <h2>SECRETARIA DE ESTADO DA EDUCAÇÃO DE GOIÁS</h2>
@@ -146,7 +128,7 @@ td b {
 
 <h1>RELATÓRIO DE CÁLCULO - {{ tipo|upper }}</h1>
 
-<!-- CARD INFO -->
+<!-- INFO SERVIDOR -->
 <div class="card">
     <div class="grid-info">
 
@@ -156,10 +138,12 @@ td b {
 
         <div><b>Cargo:</b> {{ cargo }}</div>
         <div><b>Lotação:</b> {{ lotacao }}</div>
-        <div><b>Admissão:</b>{{ data_inicio[8:10] }}/{{ data_inicio[5:7] }}/{{ data_inicio[0:4] }}</div>
-        
-        <div><b>Origem:</b> {{ origem }}</div>
+        <div>
+            <b>Admissão:</b>
+            {{ data_inicio[8:10] }}/{{ data_inicio[5:7] }}/{{ data_inicio[0:4] }}
+        </div>
 
+        <div><b>Origem:</b> {{ origem }}</div>
         <div><b>Cessionário:</b> {{ cessionario }}</div>
 
         <div>
@@ -170,7 +154,7 @@ td b {
     </div>
 </div>
 
-<!-- PROVENTOS -->
+<!-- ================= PROVENTOS ================= -->
 {% if tipo == 'proventos' %}
 
 <div class="card">
@@ -196,7 +180,7 @@ td b {
             <td>{{ moeda(item.proventos.decimo_bruto) }}</td>
             <td>{{ moeda(item.proventos.patronal) }}</td>
             <td>{{ moeda(item.proventos.patronal_13) }}</td>
-            <td><b>{{ moeda(item.proventos.total_proventos) }}</b></td>
+            <td><b>{{ moeda(item.total_mes) }}</b></td>
         </tr>
         {% endfor %}
     </tbody>
@@ -213,7 +197,7 @@ td b {
     <thead>
         <tr><th colspan="5">PROVENTOS</th></tr>
         <tr>
-            <th>Mês/Ano Referencia.</th>
+            <th>Mês/Ano</th>
             <th>Líquido</th>
             <th>Férias</th>
             <th>13°</th>
@@ -228,7 +212,7 @@ td b {
             <td>{{ moeda(item.descontos.liquido) }}</td>
             <td>{{ moeda(item.descontos.ferias) }}</td>
             <td>{{ moeda(item.descontos.decimo_liquido) }}</td>
-            <td class="text-preto">{{ moeda(item.descontos.total_proventos_desc) }}</td>
+            <td>{{ moeda(item.descontos.total_proventos_desc) }}</td>
         </tr>
         {% endfor %}
     </tbody>
@@ -242,7 +226,7 @@ td b {
             <th>Civil Prev.</th>
             <th>Civil 13°</th>
             <th>Patronal</th>
-            <th>Patronal 13°</th>
+            <th>Pat. 13°</th>
             <th>Total</th>
         </tr>
     </thead>
@@ -254,7 +238,7 @@ td b {
             <td>{{ moeda(item.descontos.civil_prev_13) }}</td>
             <td>{{ moeda(item.descontos.patronal) }}</td>
             <td>{{ moeda(item.descontos.patronal_13) }}</td>
-            <td class="text-preto">{{ moeda(item.descontos.total_previdencia) }}</td>
+            <td>{{ moeda(item.descontos.total_previdencia) }}</td>
         </tr>
         {% endfor %}
     </tbody>
@@ -266,7 +250,7 @@ td b {
         <tr><th colspan="3">IRRF</th></tr>
         <tr>
             <th>IRRF</th>
-            <th>IRRF<br>13°</th>
+            <th>IRRF 13°</th>
             <th>Total</th>
         </tr>
     </thead>
@@ -276,13 +260,13 @@ td b {
         <tr>
             <td>{{ moeda(item.descontos.irrf) }}</td>
             <td>{{ moeda(item.descontos.irrf_13) }}</td>
-            <td class="text-preto">{{ moeda(item.descontos.total_irrf) }}</td>
+            <td>{{ moeda(item.descontos.total_irrf) }}</td>
         </tr>
         {% endfor %}
     </tbody>
 </table>
 
-<!-- DESCONTOS DIVERSOS -->
+<!-- DIVERSOS -->
 <table>
     <thead>
         <tr><th colspan="5">DESCONTOS DIVERSOS</th></tr>
@@ -291,7 +275,7 @@ td b {
             <th>Sintego</th>
             <th>Emp. Banc.</th>
             <th>Seguro</th>
-            <th class="text-preto">Total</th>
+            <th>Total</th>
         </tr>
     </thead>
 
@@ -302,7 +286,7 @@ td b {
             <td>{{ moeda(item.descontos.sintego) }}</td>
             <td>{{ moeda(item.descontos.emprestimo) }}</td>
             <td>{{ moeda(item.descontos.seguro) }}</td>
-            <td class="text-preto">{{ moeda(item.descontos.total_diversos) }}</td>
+            <td>{{ moeda(item.descontos.total_diversos) }}</td>
         </tr>
         {% endfor %}
     </tbody>
@@ -311,8 +295,7 @@ td b {
 <!-- TOTAL MÊS -->
 <table>
     <thead>
-        <tr><th colspan="1">TOTAL MÊS</th></tr>
-        <tr><th>Valor Total/<br>Mês</th></tr>
+        <tr><th>Total Mês</th></tr>
     </thead>
 
     <tbody>
