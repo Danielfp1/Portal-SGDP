@@ -1,0 +1,486 @@
+<script>
+
+let listaServidoresGlobal = [];
+
+let paginaAtual = 1;
+
+const registrosPorPagina = 15;
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    document.getElementById("btnPesquisar").addEventListener("click", pesquisar);
+    document.getElementById("btnLimpar").addEventListener("click", limparFiltros);
+
+    pesquisar();
+
+});
+
+
+async function pesquisar() {
+
+    try {
+
+        const ano = document.getElementById("selectAno").value;
+        const situacao = document.getElementById("selectSituacao").value;
+        const pesquisa = document.getElementById("txtPesquisar").value;
+
+
+        const resposta = await fetch(
+            `/sistema_de_ressarcimentos/buscar_servidores_ressarcidos?ano=${encodeURIComponent(ano)}&situacao=${encodeURIComponent(situacao)}&pesquisa=${encodeURIComponent(pesquisa)}`
+        );
+
+
+        if (!resposta.ok) {throw new Error("Erro ao buscar os servidores.");}
+
+
+        const retorno = await resposta.json();
+
+        console.log("RETORNO API:", retorno);
+
+        const dados = Array.isArray(retorno)
+            ? retorno
+            : retorno.dados ?? [];
+
+        paginaAtual = 1;
+
+        montarTabela(dados);
+
+
+    } catch (erro) {
+
+        console.error("Erro:", erro);
+
+        alert(erro.message);
+
+    }
+
+}
+
+
+
+function montarTabela(dados, primeiraCarga = true) {
+
+
+    const tbody = document.getElementById("tbodyServidores");
+
+    tbody.innerHTML = "";
+
+
+    let listaServidores;
+
+
+    if(primeiraCarga){
+
+        const servidores = {};
+
+
+        dados.forEach(item => {
+
+            const chave = item.cessao_id;
+
+            if(!servidores[chave]){
+
+                servidores[chave] = {
+
+                    cessao_id: item.cessao_id,
+                    nome: item.nome,
+                    cpf: item.cpf,
+                    vinculo: item.vinculo,
+                    ano: item.ano,
+                    meses:{}
+
+                };
+
+            }
+
+            servidores[chave].meses[item.mes] = item.status;
+
+        });
+
+
+        listaServidores = Object.values(servidores);
+
+
+        // aplica filtro somente na busca inicial
+        const situacao = document.getElementById("selectSituacao").value;
+
+
+        if(situacao){
+
+            listaServidores = listaServidores.filter(servidor => {
+
+                const completo = verificarCompleto(servidor);
+
+
+                if(situacao === "COMPLETO"){
+                    return completo;
+                }
+
+                if(situacao === "PENDENTE"){
+                    return !completo;
+                }
+
+                return true;
+
+            });
+
+        }
+
+        listaServidoresGlobal = listaServidores;
+
+    }
+
+
+    // ============================
+    // MONTA TABELA
+    // ============================
+
+
+    let totalCompletos = 0;
+    let totalPendentes = 0;
+
+    const inicio = (paginaAtual - 1) * registrosPorPagina;
+    const fim = inicio + registrosPorPagina;
+
+
+    const servidoresPagina = listaServidores.slice(
+        inicio,
+        fim
+    );
+
+    servidoresPagina.forEach(servidor => {
+
+        const completo = verificarCompleto(servidor);
+
+
+        if(completo){totalCompletos++;}
+
+        else{totalPendentes++;}
+
+        let linha = `
+
+        <tr>
+
+            <td>
+
+                <strong>${servidor.nome}</strong>
+
+                <br>
+
+                <small class="text-muted">
+                    ${servidor.cpf ?? ""}
+                </small>
+
+            </td>
+
+        `;
+
+
+
+        // ============================
+        // MESES
+        // ============================
+        for(let mes = 1; mes <= 12; mes++){
+
+
+        const status = servidor.meses[mes];
+
+
+        let classe = "bg-secondary-subtle text-secondary";
+
+        let icone = '<i class="bi bi-dash"></i>';
+
+        let titulo = "Sem registro";
+
+
+        if(status === "RESSARCIDO"){
+
+            classe = "bg-success text-white";
+
+            icone = '<i class="bi bi-check-lg"></i>';
+
+            titulo = "Ressarcimento realizado";
+
+
+        }
+
+
+        else if(status === "PENDENTE"){
+
+            classe = "bg-danger text-white";
+
+            icone = '<i class="bi bi-exclamation-lg"></i>';
+
+            titulo = "Pagamento pendente";
+
+
+        }
+
+
+
+        linha += `
+
+            <td class="text-center">
+
+
+                <span 
+                    class="badge rounded-pill ${classe}"
+                    data-bs-toggle="tooltip"
+                    title="${titulo}"
+                    style="
+                        width:20px;
+                        height:20px;
+                        display:inline-flex;
+                        align-items:center;
+                        justify-content:center;
+                        font-size:16px;
+                    "
+                >
+
+                    ${icone}
+
+                </span>
+
+
+            </td>
+
+        `;
+
+
+    }
+
+
+
+
+        linha += `
+
+            <td>
+
+                ${
+                    completo
+                    ?
+                    '<span class="badge bg-success">Completo</span>'
+                    :
+                    '<span class="badge bg-danger">Pendente</span>'
+                }
+
+            </td>
+
+
+            <td>
+
+                ${calcularCobertura(servidor)}
+
+            </td>
+
+
+            <td>
+
+                ${listarMesesPendentes(servidor)}
+
+            </td>
+
+
+        </tr>
+
+        `;
+
+
+
+        tbody.innerHTML += linha;
+
+
+    });
+
+
+
+    atualizarIndicadores(
+        listaServidores,
+        totalCompletos,
+        totalPendentes
+    );
+
+
+}
+
+
+
+
+function verificarCompleto(servidor){
+
+    const hoje = new Date();
+
+    const anoAtual = hoje.getFullYear();
+    const mesAtual = hoje.getMonth() + 1;
+
+    let totalMeses = 12;
+
+    if(servidor.ano == anoAtual){
+
+        totalMeses = mesAtual;
+
+    }
+
+
+    for(let mes = 1; mes <= totalMeses; mes++){
+
+
+        if(servidor.meses[mes] !== "RESSARCIDO"){
+
+            return false;
+
+        }
+
+    }
+
+
+    return true;
+
+}
+
+
+
+function calcularCobertura(servidor){
+
+    const hoje = new Date();
+    const anoAtual = hoje.getFullYear();
+    const mesAtual = hoje.getMonth() + 1;
+
+
+    let total = 0;
+
+    let totalMeses = 12;
+
+    if(servidor.ano == anoAtual){
+        totalMeses = mesAtual;
+    }
+
+
+    for(let mes = 1; mes <= totalMeses; mes++){
+
+
+        if(servidor.meses[mes]){
+
+            total++;
+
+        }
+
+    }
+
+
+    return `${total}/${totalMeses} meses`;
+
+}
+
+
+
+
+function listarMesesPendentes(servidor){
+
+    const meses = {
+
+        1:"Jan", 2:"Fev", 3:"Mar", 4:"Abr", 5:"Mai", 6:"Jun",
+        7:"Jul", 8:"Ago", 9:"Set", 10:"Out", 11:"Nov", 12:"Dez"
+
+    };
+
+    let pendentes = [];
+
+    for(let mes = 1; mes <= 12; mes++){
+
+
+        if(servidor.meses[mes] === "PENDENTE"){
+
+            pendentes.push(meses[mes]);
+
+        }
+
+    }
+
+
+    return pendentes.length ? pendentes.join(", ") : "-";
+
+
+}
+
+
+
+
+function atualizarIndicadores(lista, completos, pendentes){
+
+    document.getElementById("totalServidores").innerText = lista.length;
+    document.getElementById("totalservidorespagos").innerText = completos;
+    document.getElementById("totalservidorespendente").innerText = pendentes;
+
+
+    document.getElementById("badgeTotalRegistros").innerText =
+        `${lista.length} registros`;
+
+
+}
+
+
+
+
+function limparFiltros(){
+
+
+    document.getElementById("selectAno").value = "";
+    document.getElementById("selectSituacao").value = "";
+    document.getElementById("txtPesquisar").value = "";
+
+    pesquisar();
+
+}
+
+
+
+
+function exportarExcel(){
+
+    console.log("Exportar Excel");
+
+}
+
+
+function proximaPagina(){
+
+
+    const totalPaginas = Math.ceil(
+        listaServidoresGlobal.length / registrosPorPagina
+    );
+
+
+    if(paginaAtual < totalPaginas){
+
+        paginaAtual++;
+
+        renderizarPagina();
+
+    }
+
+}
+
+
+
+function paginaAnterior(){
+
+
+    if(paginaAtual > 1){
+
+        paginaAtual--;
+
+        renderizarPagina();
+
+    }
+
+}
+
+function renderizarPagina(){
+
+    montarTabela([], false);
+
+}
+
+
+</script>

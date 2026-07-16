@@ -1,0 +1,238 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<style>
+.container-relatorio {
+    width: 100%;
+    max-width: 100%;
+    padding: 20px 40px;
+}
+
+/* título principal */
+.titulo-relatorio {
+    text-align: center;
+    font-weight: bold;
+    font-size: 18px;
+    margin-bottom: 20px;
+}
+
+/* subtítulo azul */
+.subtitulo {
+    background-color: #00bcd4;
+    color: black;
+    font-weight: bold;
+    text-align: center;
+    padding: 8px;
+    margin: 20px 0 10px 0;
+    border: 1px solid #000;
+}
+
+/* título amarelo (retorno) */
+.subtitulo-retorno {
+    background-color: #ffc107;
+    color: black;
+    font-weight: bold;
+    text-align: center;
+    padding: 8px;
+    margin: 25px 0 10px 0;
+    border: 1px solid #000;
+}
+
+/* tabela estilo excel */
+.tabela-excel {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.tabela-excel th,
+.tabela-excel td {
+    border: 1px solid #000;
+    padding: 6px;
+}
+
+/* Os titulos n°, nome e etc */
+.tabela-excel th {
+    background-color: #ffffff;
+    text-align: center;
+}
+
+/* linhas verdes */
+.linha-dado {
+    background-color: #8bc34a;
+}
+
+/* coluna ato azul */
+/* .col-ato {
+    background-color: #90a4ae;
+} */
+
+/* cabeçalho por órgão */
+.orgao-header {
+    background-color: #cfd8dc;
+    font-weight: bold;
+}
+
+/* retorno em vermelho */
+.col-retorno {
+    color: red;
+    font-weight: bold;
+}
+</style>
+
+<main class="container-relatorio">
+    
+    <!-- CABEÇALHO DO RELATÓRIO -->
+    <header>
+
+        <!-- TÍTULO -->
+        <h1 class="titulo-relatorio">
+            SERVIDORES DA SEDUC À DISPOSIÇÃO DE OUTROS ÓRGÃOS DO PODER EXECUTIVO ESTADUAL SEM ÔNUS PARA ORIGEM
+        </h1>
+
+        <!-- SUBTÍTULO -->
+        <h2 class="subtitulo">
+            ATOS PRORROGADOS / INICIADOS POR PORTARIAS E/OU DECRETOS
+        </h2>
+
+    </header>
+    
+    <!-- PARTE 1 -->
+    <section>
+
+        <!-- ================= PARTE 1: CESSÕES ================= -->
+        {% for orgao, servidores in grupos.items() %}
+
+        <article>
+
+            <h3 class="orgao-header">
+                {{ orgao }}
+            </h3>
+
+            <table class="tabela-excel mb-4">
+
+                <!-- <tr class="orgao-header">
+                    <td colspan="6">{{ orgao }}</td>
+                </tr> -->
+                
+                <thead>
+
+                    <tr>
+                        <th>Nº</th>
+                        <th>NOME</th>
+                        <th>CPF</th>
+                        <th>CARGO</th>
+                        <th>ORGÃO</th>
+                        <th>ATO{ano}</th>
+                        <th>PERÍODO</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for s in servidores %}
+                    <tr class="linha-dado">
+                        <td style="background-color: white;">{{ loop.index }}</td>
+                        <td>{{ s.nome }}</td>
+                        <td>{{ s.cpf }}</td>
+                        <td>{{ s.cargo }}</td>
+                        <td>
+                            {{ s.tipo_ato }} nº {{ s.numero }} - SEAD, de 
+                        </td>
+                        <td>
+                            {{ s.data_inicio }} até {{ s.data_fim }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                
+                </tbody>
+
+            </table>
+        
+        </article>
+
+        {% endfor %}
+    
+    </section>
+
+        <!-- ================= PARTE 2: RETORNOS ================= -->
+
+    <section>
+
+        <header>
+
+            <div class="subtitulo">
+                RETORNOS POR MÊS
+            </div>
+
+        </header>
+
+        {% for mes, servidores in retornos.items() %}
+        <article>
+
+            <h3 class="subtitulo-retorno">
+                RETORNO {{ mes }}
+            </h3>
+
+            <table class="tabela-excel mb-4">
+
+                <thead>
+
+                    <tr>
+                        <th>Nº</th>
+                        <th>NOME</th>
+                        <th>CPF</th>
+                        <th>CARGO</th>
+                        <th>ÓRGÃO</th>
+                        <th>ATO</th>
+                        <th>RETORNO</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for s in servidores %}
+                    <tr class="linha-dado">
+                        <td style="background-color: white;">{{ loop.index }}</td>
+                        <td>{{ s.nome }}</td>
+                        <td>{{ s.cpf }}</td>
+                        <td>{{ s.cargo }}</td>
+                        <td>{{ s.orgao }}</td>
+                        <td>
+                            {{ s.tipo_ato }} nº {{ s.numero }}
+                        </td>
+                        <td class="col-retorno">
+                            {{ s.data_fim }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+
+        </article>
+
+        {% endfor %}
+
+    </section>
+    
+</main>
+    
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const btnVoltar = document.getElementById("btn-voltar");
+
+            if (btnVoltar) {
+                btnVoltar.href = "/sistema_de_ressarcimentos/";
+            }
+
+        });
+    </script>
+
+</div>
+
+{% endblock %}
