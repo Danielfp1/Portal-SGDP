@@ -5,11 +5,6 @@
 {% set options = [
 
     {
-        "label": "Relatório Cessões - Excel",
-        "url": url_for('sistema_de_ressarcimentos.relatorio_cessoes_excel_page', **request.args),
-    },
-
-    {
         "label": "Relatório de Ressarcimentos",
         "url": url_for('sistema_de_ressarcimentos.relatorio_ressarcimentos_page', **request.args),
     },
@@ -17,16 +12,6 @@
     {
         "label": "Relatório de Requisitantes",
         "url": url_for('sistema_de_ressarcimentos.relatorio_requisitados_page', **request.args),
-    },
-
-    {
-        "label": "Relatório de Disposições",
-        "url": url_for('sistema_de_ressarcimentos.calcular_ressarcimentos_page', **request.args),
-    },
-
-    {
-        "label": "Relatório Anual",
-        "url": url_for('sistema_de_ressarcimentos.relatorio_anual_page', **request.args),
     },
 
 
@@ -47,3 +32,4 @@
 </div>
 
 {% endblock %}
+

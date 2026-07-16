@@ -51,12 +51,6 @@
     gap: 20px;
 }
 
-/* @media (max-width: 768px) {
-    .grid-cards {
-        grid-template-columns: 1fr;
-    }
-} */
-
 .card-info {
     background: white;
     border-radius: 14px;
@@ -98,12 +92,7 @@
     margin-top: 10px;
     font-size: 13px;
     color: #374151;
-}
-
-.card-text-muted {
-    margin-top: 10px;
-    font-size: 13px;
-    color: #374151;
+    line-height: 1.5;
 }
 
 .footer-btn {
@@ -135,7 +124,7 @@
 
       <!-- HEADER -->
       <div class="modal-header modal-header-custom">
-        <h5 class="modal-title">Informativos</h5>
+        <h5 class="modal-title">INFORMATIVOS</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
 
@@ -144,9 +133,9 @@
 
         <div class="container-custom">
 
-          <!-- TÍTULO -->
+          <!-- HEADER INFO -->
           <div class="header-info">
-            <div class="label-small">SERVIDOR</div>
+            <div class="label-small">SERVIDOR :</div>
             <div id="modalNomeServidor" class="title-main"></div>
             <div id="modalReferencia" class="subtitle"></div>
           </div>
@@ -154,34 +143,90 @@
           <!-- GRID -->
           <div class="grid-cards">
 
+            <!-- RECEITA -->
             <div class="card-info card-green">
               <div class="card-label">REC. RECEITAS 4491</div>
               <div class="card-title-green">RESSARCIMENTO DE DESPESAS (LÍQUIDO)</div>
-              <div id="modalReceita" class="card-text"></div>
+
+              <div class="card-text">
+                <div><strong>NOME:</strong> <span id="recNome"></span></div>
+                <div><strong>CPF:</strong> <span id="recCpf"></span></div>
+                <div><strong>VÍNCULO:</strong> <span id="recVinculo"></span></div>
+                <div><strong>REFERÊNCIA:</strong> <span id="recReferencia"></span></div>
+                <div><strong>CESSIONÁRIO:</strong> <span id="recCessionario"></span></div>
+                <br>
+                <div><strong>LÍQUIDO:</strong> <span id="recLiquido"></span></div>
+                <div><strong>FÉRIAS:</strong> <span id="recFerias"></span></div>
+                <div><strong>13º SALÁRIO:</strong> <span id="recDecimo"></span></div>
+              </div>
             </div>
 
+            <!-- IPASGO -->
             <div class="card-info card-blue">
               <div class="card-label">IPASGO 1585</div>
               <div class="card-value-blue">RESSARCIMENTO DE IPASGO</div>
-              <div id="modalIpasgo" class="card-text"></div>
+
+              <div class="card-text">
+                <div><strong>NOME:</strong> <span id="ipaNome"></span></div>
+                <div><strong>CPF:</strong> <span id="ipaCpf"></span></div>
+                <div><strong>VÍNCULO:</strong> <span id="ipaVinculo"></span></div>
+                <div><strong>REFERÊNCIA:</strong> <span id="ipaReferencia"></span></div>
+                <div><strong>CESSIONÁRIO:</strong> <span id="ipaCessionario"></span></div>
+                <br>
+                <div><strong>IPASGO:</strong> <span id="ipaValor"></span></div>
+              </div>
             </div>
 
+            <!-- PREVIDÊNCIA -->
             <div class="card-info card-purple">
               <div class="card-label">PREVIDÊNCIA 4505</div>
               <div class="card-value-purple">RESSARCIMENTO DE PREVIDÊNCIA</div>
-              <div id= "modalPrevidencia" class="card-text"></div>
+
+              <div class="card-text">
+                <div><strong>NOME:</strong> <span id="prevNome"></span></div>
+                <div><strong>CPF:</strong> <span id="prevCpf"></span></div>
+                <div><strong>VÍNCULO:</strong> <span id="prevVinculo"></span></div>
+                <div><strong>REFERÊNCIA:</strong> <span id="prevReferencia"></span></div>
+                <div><strong>CESSIONÁRIO:</strong> <span id="prevCessionario"></span></div>
+                <br>
+                <div><strong>PREVIDÊNCIA:</strong> <span id="prevCivil"></span></div>
+                <div><strong>PREV 13:</strong> <span id="prevCivil13"></span></div>
+                <div><strong>PATRONAL:</strong> <span id="prevPatronal"></span></div>
+                <div><strong>PATRONAL 13:</strong> <span id="prevPatronal13"></span></div>
+              </div>
             </div>
 
+            <!-- IRRF -->
             <div class="card-info card-red">
               <div class="card-label">IRRF 1210</div>
               <div class="card-value-red">RESSARCIMENTO DE IRRF</div>
-              <div id="modalIrrf" class="card-text"></div>
+
+              <div class="card-text">
+                <div><strong>NOME:</strong> <span id="irrfNome"></span></div>
+                <div><strong>CPF:</strong> <span id="irrfCpf"></span></div>
+                <div><strong>VÍNCULO:</strong> <span id="irrfVinculo"></span></div>
+                <div><strong>REFERÊNCIA:</strong> <span id="irrfReferencia"></span></div>
+                <div><strong>CESSIONÁRIO:</strong> <span id="irrfCessionario"></span></div>
+                <br>
+                <div><strong>IRRF:</strong> <span id="irrfValor"></span></div>
+                <div><strong>IRRF 13:</strong> <span id="irrf13"></span></div>
+              </div>
             </div>
 
+            <!-- CONSIGNAÇÃO -->
             <div class="card-info card-orange">
               <div class="card-label">CONSIGNAÇÃO</div>
               <div class="card-value-orange">RESSARCIMENTO DE CONSIGNAÇÃO</div>
-              <div id="modalEmprestimo" class="card-text"></div>
+
+              <div class="card-text">
+                <div><strong>NOME:</strong> <span id="empNome"></span></div>
+                <div><strong>CPF:</strong> <span id="empCpf"></span></div>
+                <div><strong>VÍNCULO:</strong> <span id="empVinculo"></span></div>
+                <div><strong>REFERÊNCIA:</strong> <span id="empReferencia"></span></div>
+                <div><strong>CESSIONÁRIO:</strong> <span id="empCessionario"></span></div>
+                <br>
+                <div><strong>EMPRÉSTIMOS:</strong> <span id="empValor"></span></div>
+              </div>
             </div>
 
           </div>
