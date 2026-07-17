@@ -230,12 +230,17 @@
         }
 
         function verificarQuantidadeAtestados() {
+
+            let solicitacaoId = ''
+            if (document.getElementById('solicitacao_id')) {
+                solicitacaoId = document.getElementById('solicitacao_id').value;
+            }
             const vinculosSelecionados = document.querySelectorAll('.checkbox-vinculo:checked');
             const categoriaSelecionada = document.querySelector('input[name="categoria"]:checked');
             const dataInicio = document.getElementById('data_de_inicio').value;
             const duracaoPeriodo = document.getElementById('duracao_periodo').value;
             const tipoPeriodo = document.getElementById('tipo_periodo').value;
-
+            
             if (vinculosSelecionados.length === 0 || dataInicio === '') {
 
                 divQuantidadeAtestados.innerHTML = '';
@@ -246,7 +251,7 @@
 
             const promessas = Array.from(vinculosSelecionados).map(checkbox => {
                 const vinculoId = checkbox.value;
-                const url = "{{ url_for('sistema_de_atestados.ajax_verifica_limite_atestados') }}?vinculo=" + encodeURIComponent(vinculoId) + "&data=" + encodeURIComponent(dataInicio) + "&duracao_periodo=" + encodeURIComponent(duracaoPeriodo) + "&tipo_periodo=" + encodeURIComponent(tipoPeriodo);
+                const url = "{{ url_for('sistema_de_atestados.ajax_verifica_limite_atestados') }}?solicitacao_id=" + encodeURIComponent(solicitacaoId) + "&vinculo=" + encodeURIComponent(vinculoId) + "&data=" + encodeURIComponent(dataInicio) + "&duracao_periodo=" + encodeURIComponent(duracaoPeriodo) + "&tipo_periodo=" + encodeURIComponent(tipoPeriodo);
                 
                 return fetch(url)
                     .then(res => { if (!res.ok) throw new Error(); return res.json(); })
@@ -268,6 +273,7 @@
 
                     const vinculo = data.vinculo;
                     const cargoDescricao = data.cargo_descricao;
+                    const contratoTemporario = data.contrato_temporario;
                     const quantidadeAtestadosAno = Math.trunc(data.qtd_atestados_ano);
                     const quantidadeAtestadosMes = Math.trunc(data.qtd_atestados_mes);
                     const quantidadeDiasAnos = Math.trunc(data.qtd_dias_ano);
@@ -275,7 +281,7 @@
                     const quantidadeAtestadosAcompanhamento = data.qtd_atestados_acompanhamento;
 
                     let textoBloco = '';
-                    if (quantidadeAtestadosAcompanhamento > 0) {
+                    if (contratoTemporario) {
                         textoBloco = `
                             <div class="card h-100 border border-light-subtle shadow-sm bg-body-tertiary" style="margin-bottom: 1rem;">
                                 <div class="card-body p-3">
@@ -329,7 +335,6 @@
                                                 </div>
                                             </div>
                                         </div>
-                                    
                                     </div>
                                 </div>
                             </div>
@@ -337,45 +342,46 @@
 
                     } else {
                         textoBloco = `
-                            <div class="card h-100 border border-light-subtle shadow-sm bg-body-tertiary" style="margin-bottom: 1rem;">
-                                <div class="card-body p-3">
-                                    <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.9rem; letter-spacing: 0.5px;">
-                                        <i class="bi bi-person text-primary me-1"></i> ${cargoDescricao}
-                                    </h6>
-                                    <div class="row g-2 justify-content-center">
-                                    
-                                        <div class="col-12 col-md-4">
-                                            <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
-                                                <div class="card-body p-3">
-                                                    <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                                                        <i class="bi bi-file-earmark-medical text-primary me-1"></i> Atestados submetidos
-                                                    </h6>
-                                                    <div class="d-flex justify-content-between align-items-center">
-                                                        <span class="text-secondary small">No ano:</span>
-                                                        <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosAno}</span>
-                                                        <span class="text-secondary small">No mês:</span>
-                                                        <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosMes}</span>
+                            <div class="d-inline-block" style="margin-bottom: 1rem;">
+                                <div class="card h-100 border border-light-subtle shadow-sm bg-body-tertiary" >
+                                    <div class="card-body p-3">
+                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.9rem; letter-spacing: 0.5px;">
+                                            <i class="bi bi-person text-primary me-1"></i> ${cargoDescricao}
+                                        </h6>
+                                        <div class="d-inline-flex flex-wrap g-2 justify-content-start">
+                                        
+                                            <div style="width: 260px; margin: 4px;">
+                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                    <div class="card-body p-3">
+                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                            <i class="bi bi-file-earmark-medical text-primary me-1"></i> Atestados submetidos
+                                                        </h6>
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <span class="text-secondary small">No ano:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosAno}</span>
+                                                            <span class="text-secondary small">No mês:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosMes}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        
+                                            <div style="width: 260px; margin: 4px;">
+                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                    <div class="card-body p-3">
+                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                            <i class="bi bi-calendar-check text-success me-1"></i> Dias Abonados
+                                                        </h6>
+                                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                                            <span class="text-secondary small">No ano:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeDiasAnos}</span>
+                                                            <span class="text-secondary small">No mês:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeDiasMes}</span>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
-                                    
-                                        <div class="col-12 col-md-4">
-                                            <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
-                                                <div class="card-body p-3">
-                                                    <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                                                        <i class="bi bi-calendar-check text-success me-1"></i> Dias Abonados
-                                                    </h6>
-                                                    <div class="d-flex justify-content-between align-items-center" style="margin: auto;">
-                                                        <span class="text-secondary small">No ano:</span>
-                                                        <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeDiasAnos}</span>
-                                                        <span class="text-secondary small">No mês:</span>
-                                                        <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeDiasMes}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    
                                     </div>
                                 </div>
                             </div>
@@ -384,7 +390,7 @@
 
                     blocosUnicos.add(textoBloco);
 
-                    if (data.resultado == 'solicitacao_mesma_data') {
+                    if (data.mensagem_alerta == 'solicitacao_mesma_data') {
                         const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado');
 
                         if (divAlertaLimiteAtestado) {
@@ -445,7 +451,7 @@
 
                             document.getElementById('btn_enviar').disabled = true;
                         }
-                    } else if (data.resultado == 'dentro do limite') {
+                    } else if (data.mensagem_alerta == 'dentro do limite') {
                         
                         if (categoriaSelecionada){
                             if (categoriaSelecionada.value == 'acompanhamento' && quantidadeAtestadosAcompanhamento > 0) {
@@ -479,24 +485,7 @@
 
                                     divAlerta.appendChild(divAlertaLimiteAtestado);
 
-                                    const inputHidden = document.getElementById('id_encaminhar_pericia');
-
-                                    if (inputHidden) {
-                                        inputHidden.value = "true";
-                                        
-                                        divAlerta.appendChild(inputHidden);
-
-                                    } else {
-                                        const inputHidden = document.createElement('input');
-                                        inputHidden.type = "hidden";
-                                        inputHidden.id = "id_encaminhar_pericia";
-                                        inputHidden.name = "encaminhar_pericia";
-                                        inputHidden.value = "true";
-
-                                        divAlerta.appendChild(inputHidden);
-                                    }
-
-                                    document.getElementById('btn_enviar').disabled = false;
+                                    document.getElementById('btn_enviar').disabled = true;
 
                                 } else {
                                     const divAlertaLimiteAtestado = document.createElement('div');
@@ -523,34 +512,23 @@
                                             </div>
                                         </div>
                                     `;
-                                    
-                                    const inputHidden = document.createElement('input');
-                                    inputHidden.type = "hidden";
-                                    inputHidden.id = "id_encaminhar_pericia";
-                                    inputHidden.name = "encaminhar_pericia";
-                                    inputHidden.value = "true";
 
                                     divAlerta.appendChild(divAlertaLimiteAtestado);
-                                    divAlerta.appendChild(inputHidden);
 
-                                    document.getElementById('btn_enviar').disabled = false;
+                                    document.getElementById('btn_enviar').disabled = true;
                                 }
 
                             } else {
                                 const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado');
-                                const inputHidden = document.getElementById('id_encaminhar_pericia');
 
                                 if (divAlertaLimiteAtestado) divAlerta.removeChild(divAlertaLimiteAtestado);
-                                if (inputHidden) divAlerta.removeChild(inputHidden);
 
                                 document.getElementById('btn_enviar').disabled = false;
                             }   
                         }  else {
                             const divAlertaLimiteAtestado = document.getElementById('alerta_limite_atestado');
-                            const inputHidden = document.getElementById('id_encaminhar_pericia');
                         
                             if (divAlertaLimiteAtestado) divAlerta.removeChild(divAlertaLimiteAtestado);
-                            if (inputHidden) divAlerta.removeChild(inputHidden);
 
                             document.getElementById('btn_enviar').disabled = false;
                         }
@@ -573,7 +551,7 @@
                                         </span>
                                         
                                         <p class="mb-2 small text-dark leading-relaxed">
-                                            ${data.resultado}
+                                            ${data.mensagem_alerta}
                                         </p>
                                         
                                         <div class="bg-white bg-opacity-50 p-2 rounded border border-warning-subtle small text-dark">
@@ -586,29 +564,11 @@
 
                             divAlerta.appendChild(divAlertaLimiteAtestado);
 
-                            const inputHidden = document.getElementById('id_encaminhar_pericia');
-                            
-                            if (inputHidden) {
-                                inputHidden.value = "true";
-
-                                divAlerta.appendChild(inputHidden);
-
-                            } else {
-                                const inputHidden = document.createElement('input');
-                                inputHidden.type = "hidden";
-                                inputHidden.id = "id_encaminhar_pericia";
-                                inputHidden.name = "encaminhar_pericia";
-                                inputHidden.value = "true";
-
-                                divAlerta.appendChild(inputHidden);
-                            }
-
-                            document.getElementById('btn_enviar').disabled = false;
+                            document.getElementById('btn_enviar').disabled = true;
 
                         } else {
                             const divAlertaLimiteAtestado = document.createElement('div'); 
                             divAlertaLimiteAtestado.id = "alerta_limite_atestado";
-                            
                             divAlertaLimiteAtestado.className = "alert alert-warning border-0 border-start border-4 border-warning shadow-sm bg-warning-subtle text-warning-emphasis p-3 rounded-3";
                             divAlertaLimiteAtestado.innerHTML = `
                                 <div class="d-flex align-items-start">
@@ -620,7 +580,7 @@
                                         </span>
                                         
                                         <p class="mb-2 small text-dark leading-relaxed">
-                                            ${data.resultado}
+                                            ${data.mensagem_alerta}
                                         </p>
                                         
                                         <div class="bg-white bg-opacity-50 p-2 rounded border border-warning-subtle small text-dark">
@@ -630,17 +590,10 @@
                                     </div>
                                 </div>
                             `;
-                            
-                            const inputHidden = document.createElement('input');
-                            inputHidden.type = "hidden";
-                            inputHidden.id = "id_encaminhar_pericia";
-                            inputHidden.name = "encaminhar_pericia";
-                            inputHidden.value = "true";
 
                             divAlerta.appendChild(divAlertaLimiteAtestado);
-                            divAlerta.appendChild(inputHidden);
 
-                            document.getElementById('btn_enviar').disabled = false;
+                            document.getElementById('btn_enviar').disabled = true;
                         }
                     }
                 });
