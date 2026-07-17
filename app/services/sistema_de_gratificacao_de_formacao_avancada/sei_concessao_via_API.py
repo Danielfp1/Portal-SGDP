@@ -88,7 +88,7 @@ def gerar_concessao(data):
                 cargo = processo['vinculos'][0]['cargo']
                 
             # Define a unidade que está gerando o documento
-            idUnidade = '12482'
+            idUnidade = '23073'
             
             # Verifica se o processo está aberto
             response_consultar = requisicao_consultar_processo(idUnidade, processo['processo'], SinRetornarUnidadesProcedimentoAberto='S')
@@ -198,7 +198,8 @@ def gerar_concessao(data):
             
             # Inclui documento recém gerado no bloco
             # Gratificação de Formação Avançada - Concessão Bloco - 1450448
-            idBloco = '1450448'
+            # Gratificação de Formação Avançada - Concessão Bloco - 1894198 - agora é feito no CEAT/23073
+            idBloco = '1894198'
             
             response_incluir_bloco = requisicao_incluir_documento_bloco(idUnidade, idBloco, idDocumento)
             try:
