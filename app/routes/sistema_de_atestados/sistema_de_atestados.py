@@ -66,8 +66,13 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
 >>>>>>> c16cb91b (feat(Sistema de Atestados): verificação de limites de atestados anuais e mensais por vínculo.)
 =======
     verifica_limite_atestados,
+<<<<<<< HEAD
     editar_solicitacao
 >>>>>>> 0b15d4f1 (feat(Sistema de Atestados): implementação de edição de solicitações.)
+=======
+    editar_solicitacao,
+    deletar_solicitacao
+>>>>>>> 21e93cc3 (feat(Sistema de Atestados): Implementado opção para deletar solicitações que ainda não foram analisadas.)
 )
 
 ################################################################################################################################################################################################
@@ -1081,6 +1086,7 @@ def visualizar_solicitacao_modal():
         return jsonify({'status': 'error', 'message': 'Erro interno ao carregar os dados.'}), 500
 >>>>>>> d081f5e0 (feat(Sistema de Atestados): modal de detalhes da solicitação)
 
+<<<<<<< HEAD
     Returns:
         render_template: Template HTML da página de edição de solicitação.
     """
@@ -1335,6 +1341,9 @@ def visualizar_solicitacao_modal():
         )
 
 @sistema_de_atestados_blueprint.route("/visualizar_solicitacao", methods=["GET"])
+=======
+@sistema_de_atestados_blueprint.route('/deletar_solicitacao', methods=['POST'])
+>>>>>>> 21e93cc3 (feat(Sistema de Atestados): Implementado opção para deletar solicitações que ainda não foram analisadas.)
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
 def visualizar_solicitacao_modal():
@@ -1489,12 +1498,17 @@ def visualizar_solicitacao_modal():
 def deletar_solicitacao_page():
     """
     Rota para deletar solicitação não analisada.
+<<<<<<< HEAD
 
+=======
+    
+>>>>>>> 21e93cc3 (feat(Sistema de Atestados): Implementado opção para deletar solicitações que ainda não foram analisadas.)
     Returns:
         Deleta a solicitação e retorna para o render_template da tela de consulta de solicitações.
     """
 
     try:
+<<<<<<< HEAD
         solicitacao_id = request.form.get("solicitacao_id")
 
         deletar_solicitacao(session["servidor"]["cpf"], solicitacao_id)
@@ -2007,3 +2021,15 @@ def lancar_rhnet():
         logging.error(f"Erro ao lançar no RHNet: {str(e)}\n{traceback.format_exc()}")
 
         return redirect(url_for("sistema_de_atestados.aguardando_lancamento_folha_page", **request.args))
+=======
+        solicitacao_id = request.form.get('solicitacao_id')
+
+        deletar_solicitacao(solicitacao_id)
+
+        return redirect(url_for(f'sistema_de_atestados.solicitacao_page', **request.args))
+    
+    except Exception as e:
+        flash('Erro na rota de exclusão de solicitação.', 'error')
+        logging.error(f'Erro ao deletar solicitação: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
+>>>>>>> 21e93cc3 (feat(Sistema de Atestados): Implementado opção para deletar solicitações que ainda não foram analisadas.)

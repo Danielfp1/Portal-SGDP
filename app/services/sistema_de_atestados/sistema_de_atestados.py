@@ -508,6 +508,7 @@ def deletar_solicitacao(cpf, solicitacao_id):
         return response.json()
     
     except Exception as e:
+<<<<<<< HEAD
         logging.error(f'Erro ao deletar solicitação: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao deletar solicitação.'}
     
@@ -569,3 +570,25 @@ def buscar_aguardando_lancamento(servidor_id):
 =======
         return {'status': 'error', 'message': 'Erro ao editar solicitação.'}
 >>>>>>> 0b15d4f1 (feat(Sistema de Atestados): implementação de edição de solicitações.)
+=======
+        logging.error(f'Erro ao editar solicitação: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao editar solicitação.'}
+    
+def deletar_solicitacao(solicitacao_id):
+    """
+    Deleta uma solicitação de atestado.
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/deletar_solicitacao',
+            json={'solicitacao_id': solicitacao_id},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao deletar solicitação: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao deletar solicitação.'}
+>>>>>>> 21e93cc3 (feat(Sistema de Atestados): Implementado opção para deletar solicitações que ainda não foram analisadas.)
