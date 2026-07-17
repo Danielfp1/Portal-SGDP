@@ -549,6 +549,9 @@ def ajax_verifica_limite_atestados():
     Retorna se o vínculo selecionado está dentro do limite de atestados.
     """
 
+    solicitacaoId = request.args.get('solicitacao_id', default=None, type=str)
+    if solicitacaoId == '':
+        solicitacaoId = None
     vinculo = request.args.get('vinculo', default=None, type=str)
     data = request.args.get('data', default=None, type=str)
     duracaoPeriodo = request.args.get('duracao_periodo', default='0', type=str)
@@ -556,7 +559,7 @@ def ajax_verifica_limite_atestados():
         duracaoPeriodo = '0'
     tipoPeriodo = request.args.get('tipo_periodo', default=None, type=str)
 
-    resultado_verificacao = verifica_limite_atestados(vinculo, data, duracaoPeriodo, tipoPeriodo)
+    resultado_verificacao = verifica_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo)
 
     if resultado_verificacao['status'] == 'error':
         logging.error(f'{resultado_verificacao['message']} - {resultado_verificacao['traceback']}')

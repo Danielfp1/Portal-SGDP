@@ -226,6 +226,7 @@ def buscar_chefia_unidade(vinculo):
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 def verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo, categoria):
 =======
 def verifica_limite_atestados(vinculo, data):
@@ -233,6 +234,9 @@ def verifica_limite_atestados(vinculo, data):
 =======
 def verifica_limite_atestados(vinculo, data, duracaoPeriodo, tipoPeriodo):
 >>>>>>> 60d008a1 (feat(Sistema de Atestados): verificação de solicitações com mesma data e sobreposição de períodos.)
+=======
+def verifica_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo):
+>>>>>>> d6799b57 (feat(Sistema de Atestados): Implementação de edição de solicitações com regra de negócio de limites de atestados e dias.)
     """
     Verifica o limite de atestados associados ao vínculo.
     """
@@ -247,7 +251,7 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
 =======
 =======
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/verifica_limite_atestados',
-            json={'vinculo': vinculo, 'data': data, 'duracaoPeriodo': duracaoPeriodo, 'tipoPeriodo': tipoPeriodo},
+            json={'solicitacaoId': solicitacaoId, 'vinculo': vinculo, 'data': data, 'duracaoPeriodo': duracaoPeriodo, 'tipoPeriodo': tipoPeriodo},
             headers={'Content-Type': 'application/json'}
         )
 
