@@ -29,7 +29,8 @@ def gerar_relatorio_licencas():
             Ocorrencia.tipo_de_ocorrencia.like('%Maternidade%'),
             Ocorrencia.tipo_de_ocorrencia.like('Licença para Tratamento de Saúde%'),
             Ocorrencia.tipo_de_ocorrencia.like('Licença para Aprimoramento Profissional%'),
-            Ocorrencia.tipo_de_ocorrencia.like('Prorrogação de Licença para Tratamento de Saúde%')
+            Ocorrencia.tipo_de_ocorrencia.like('Prorrogação de Licença para Tratamento de Saúde%'),
+            Ocorrencia.tipo_de_ocorrencia.like('Licença à Gestante - Lei 13.909')
         ]
 
         hoje = date.today()
@@ -61,17 +62,18 @@ def gerar_relatorio_licencas():
         )
 
         # 3. Aplicação da Lógica Condicional de Datas/Dias
-        # CORREÇÃO: Aplicando text("day") também nos filtros
         query = query.filter(
             or_(
+                # Caso 1: Ativa em Julho/2026 com total >= 30 dias
                 and_(
+                    Ocorrencia.data_de_inicio <= date(2026, 7, 31),
                     Ocorrencia.data_de_termino >= date(2026, 7, 1),
-                    Ocorrencia.data_de_termino <= date(2026, 7, 31),
                     (func.datediff(text("day"), Ocorrencia.data_de_inicio, Ocorrencia.data_de_termino) + 1) >= 30
                 ),
+                # Caso 2: Ativa em Agosto/2026 com total >= 60 dias
                 and_(
+                    Ocorrencia.data_de_inicio <= date(2026, 8, 31),
                     Ocorrencia.data_de_termino >= date(2026, 8, 1),
-                    Ocorrencia.data_de_termino <= date(2026, 8, 31),
                     (func.datediff(text("day"), Ocorrencia.data_de_inicio, Ocorrencia.data_de_termino) + 1) >= 60
                 )
             )
