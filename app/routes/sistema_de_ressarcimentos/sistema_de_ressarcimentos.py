@@ -50,6 +50,8 @@ from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_c
     servidores_disposicao_prazo_service,
     nomes_disponiveis_cpf_service,
     buscar_servidores_ressarcidos_service,
+    planilha_ressarcimentos_service,
+    gerar_pdf_planilha_ressarcimentos_service,
 )
 
 
@@ -883,3 +885,25 @@ def buscar_servidores_ressarcidos_route():
         return jsonify(resultado), 200
     except Exception as e:
         return jsonify({"erro": str(e)}), 500
+
+@sistema_de_ressarcimentos_blueprint.route("/planilha_ressarcimentos_page", methods=['GET'])
+@login_requerido()
+def planilha_ressarcimentos_page():
+    
+    try:
+    
+        resultado = planilha_ressarcimentos_service(request.args)
+
+        if not resultado["sucesso"]:
+            return resultado["erro"], 500
+
+        response = make_response(resultado["pdf"])
+
+        response.headers["Content-Type"] = "application/pdf"
+        response.headers["Content-Disposition"] = ("inline; filename=Planilha_Ressarcimentos.pdf")
+
+        return response
+    
+    except Exception as e:
+        logging.exception("Erro ao gerar planilha de ressarcimentos")
+        return str(e), 500

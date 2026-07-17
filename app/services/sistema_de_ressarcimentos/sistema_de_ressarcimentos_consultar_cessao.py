@@ -1243,3 +1243,87 @@ def buscar_servidores_ressarcidos_service(ano, situacao, pesquisa):
     except Exception as e:
         
         return {"sucesso": False, "mensagem":str(e)}
+    
+    
+def planilha_ressarcimentos_service(filtros):
+
+    resposta = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/planilha_ressarcimentos_route_api',
+        params=filtros
+    )
+
+    if resposta.status_code != 200:
+        return {
+            "sucesso": False,
+            "erro": "Erro ao consultar API."
+        }
+
+    dados = resposta.json()
+
+    return gerar_pdf_planilha_ressarcimentos_service(dados)
+
+
+
+def gerar_pdf_planilha_ressarcimentos_service(dados):
+
+    try:
+
+        # =========================
+        # Logo
+        # =========================
+        caminho_logo = Path(current_app.root_path) / "static" / "logos" / "images.png"
+
+        logo_base64 = ""
+
+        if caminho_logo.exists():
+            logo_base64 = base64.b64encode(
+                caminho_logo.read_bytes()
+            ).decode("utf-8")
+
+        # =========================
+        # HTML
+        # =========================
+        html = render_template(
+            "sistema_de_ressarcimentos/relatorios/planilha_ressarcimentos/planilha_ressarcimentos.html",
+
+            servidores=dados.get("servidores", []),
+
+            total=dados.get("total", 0),
+
+            current_date=datetime.now().strftime("%d/%m/%Y"),
+            current_time=datetime.now().strftime("%H:%M:%S"),
+
+            logo_principal=logo_base64,
+        )
+
+        # =========================
+        # PDF
+        # =========================
+        with sync_playwright() as p:
+
+            browser = p.chromium.launch(headless=True)
+
+            page = browser.new_page()
+
+            page.set_content(html, wait_until="networkidle")
+
+            pdf = page.pdf(
+                format="A4",
+                landscape=True,
+                print_background=True
+            )
+
+            browser.close()
+
+        return {
+            "sucesso": True,
+            "pdf": pdf
+        }
+
+    except Exception as e:
+
+        logging.exception("Erro ao gerar PDF da planilha de ressarcimentos")
+
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
