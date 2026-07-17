@@ -30,7 +30,8 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     cadastrar_solicitacao,
     buscar_justificativas,
     verifica_limite_atestados,
-    editar_solicitacao
+    editar_solicitacao,
+    deletar_solicitacao
 )
 
 ################################################################################################################################################################################################
@@ -729,8 +730,25 @@ def visualizar_solicitacao_modal():
         logging.error(f'Erro ao processar modal de visualização: {str(e)}\n{traceback.format_exc()}')
         return jsonify({'status': 'error', 'message': 'Erro interno ao carregar os dados.'}), 500
 
-@sistema_de_atestados_blueprint.route('/editar_solicitacao', methods=['POST'])
+@sistema_de_atestados_blueprint.route('/deletar_solicitacao', methods=['POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
 def deletar_solicitacao_page():
-    return
+    """
+    Rota para deletar solicitação não analisada.
+    
+    Returns:
+        Deleta a solicitação e retorna para o render_template da tela de consulta de solicitações.
+    """
+
+    try:
+        solicitacao_id = request.form.get('solicitacao_id')
+
+        deletar_solicitacao(solicitacao_id)
+
+        return redirect(url_for(f'sistema_de_atestados.solicitacao_page', **request.args))
+    
+    except Exception as e:
+        flash('Erro na rota de exclusão de solicitação.', 'error')
+        logging.error(f'Erro ao deletar solicitação: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
