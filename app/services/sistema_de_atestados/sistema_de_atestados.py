@@ -283,3 +283,21 @@ def editar_solicitacao(solicitacao_id, vinculos, categoria_atestado, parentesco,
     except Exception as e:
         logging.error(f'Erro ao editar solicitação: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao editar solicitação.'}
+    
+def deletar_solicitacao(solicitacao_id):
+    """
+    Deleta uma solicitação de atestado.
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/deletar_solicitacao',
+            json={'solicitacao_id': solicitacao_id},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao deletar solicitação: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao deletar solicitação.'}
