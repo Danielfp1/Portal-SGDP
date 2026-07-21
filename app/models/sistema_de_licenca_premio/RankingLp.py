@@ -45,6 +45,8 @@ class RankingLP(db.Model):
     )
 
     verificado:          Mapped[Optional[int]] = mapped_column(String(1))
+    caminho_pdf:         Mapped[Optional[str]] = mapped_column(String(255))
+
 
     # ============================================================================================
     # Relacionamentos
