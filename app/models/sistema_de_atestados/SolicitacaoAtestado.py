@@ -44,8 +44,14 @@ class SolicitacaoAtestado(db.Model):
     data_inicio:                    Mapped[date] = mapped_column() # Data de início do atestado.
     tempo_de_atestado:              Mapped[int] = mapped_column() # Tempo de duração do atestado (em dias ou horas).
     tipo_periodo:                   Mapped[str] = mapped_column() # Define o tipo de período a que tempo_de_atestado se refere (dias ou horas).
+<<<<<<< HEAD
     status:                         Mapped[str] = mapped_column(String(20)) # Status do atestado (Solicitado, Análise, Análise Folha, Indeferido, Devolvido, Aguardando Lançamento, Lançado RHNet).
     unidade_analise_mdl:            Mapped[Optional[str]] = mapped_column(String(10), nullable=True) # MDL da unidade onde a solicitação se encontra para análise.
+=======
+    status:                         Mapped[str] = mapped_column(String(20)) # Status do atestado (Devolvido Indeferido, Devolvido Pendente Complemento, Análise Chefia, Análise Superintendência, Análise Folha, Aguardando Lançamento, Atestado Lançado RHNet).
+    caminho_atestado:               Mapped[str] = mapped_column(String(255)) # Caminho do arquivo do atestado.
+    caminho_parentesco:             Mapped[Optional[str]] = mapped_column(String(255), nullable=True) # Caminho do arquivo do parentesco.
+>>>>>>> cb1cb84b (feat(Sistema de Atestados): Alteração na tabela SGDP_SISTEMA_ATESTADOS_SOLICITACOES)
     entrega_fora_do_prazo:          Mapped[bool] = mapped_column(server_default=db.false()) # Flag para definir se o atestado foi cadastrado fora do prazo
     resposta_lancamento:            Mapped[Optional[str]] = mapped_column(String(255), nullable=True) # Coluna para controle da automação
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
