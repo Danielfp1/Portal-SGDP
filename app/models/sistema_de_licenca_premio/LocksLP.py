@@ -35,7 +35,7 @@ class LocksLP(db.Model):
     vinculo_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id')) # Id referente ao usuário provido da tabela SGDP_USUARIOS.
     usuario_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id"))
     usuario_nome:               Mapped[Optional[str]] = mapped_column(String(255))
-    data_expiracao:             Mapped[Optional[date]] = mapped_column()
+    data_expiracao:             Mapped[datetime] = mapped_column(db.DateTime)
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
