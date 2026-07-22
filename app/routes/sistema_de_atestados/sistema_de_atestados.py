@@ -44,6 +44,7 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     cadastrar_solicitacao,
     buscar_justificativas,
 <<<<<<< HEAD
+<<<<<<< HEAD
     verificar_limite_atestados,
     editar_solicitacao,
     deletar_solicitacao,
@@ -73,6 +74,12 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     editar_solicitacao,
     deletar_solicitacao
 >>>>>>> 21e93cc3 (feat(Sistema de Atestados): Implementado opção para deletar solicitações que ainda não foram analisadas.)
+=======
+    verificar_limite_atestados,
+    editar_solicitacao,
+    deletar_solicitacao,
+    buscar_solicitacao_analise
+>>>>>>> ff908efd (feat(Sistema de Atestados): Correções para novas colunas tempo_de_atestado e tipo_periodo na tabela SGDP_SISTEMA_DE_ATESTADOS_SOLICITACOES.)
 )
 
 ################################################################################################################################################################################################
@@ -463,6 +470,7 @@ def solicitacao_page():
     
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 @sistema_de_atestados_blueprint.route('/ajax_buscar_chefe_unidade', methods=['GET'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
@@ -523,9 +531,12 @@ def ajax_verificar_limite_atestados():
 =======
 @sistema_de_atestados_blueprint.route('/ajax_busca_chefe_unidade', methods=['GET'])
 >>>>>>> c16cb91b (feat(Sistema de Atestados): verificação de limites de atestados anuais e mensais por vínculo.)
+=======
+@sistema_de_atestados_blueprint.route('/ajax_buscar_chefe_unidade', methods=['GET'])
+>>>>>>> ff908efd (feat(Sistema de Atestados): Correções para novas colunas tempo_de_atestado e tipo_periodo na tabela SGDP_SISTEMA_DE_ATESTADOS_SOLICITACOES.)
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
-def ajax_busca_chefe_unidade():
+def ajax_buscar_chefe_unidade():
     """
     Rota para receber requisições assíncronas das páginas de criação e edição de solicitação.
     Retorna o chefe da unidade de cada vínculo passado na requisição.
@@ -543,12 +554,16 @@ def ajax_busca_chefe_unidade():
     return jsonify(chefia_unidade)
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 >>>>>>> 93a7726c (feat(Sistema de Atestados): ajuste ajax e implementação da tela de edição de solicitações)
 =======
 @sistema_de_atestados_blueprint.route('/ajax_verifica_limite_atestados', methods=['GET'])
+=======
+@sistema_de_atestados_blueprint.route('/ajax_verificar_limite_atestados', methods=['GET'])
+>>>>>>> ff908efd (feat(Sistema de Atestados): Correções para novas colunas tempo_de_atestado e tipo_periodo na tabela SGDP_SISTEMA_DE_ATESTADOS_SOLICITACOES.)
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
-def ajax_verifica_limite_atestados():
+def ajax_verificar_limite_atestados():
     """
     Rota para receber requisições assíncronas das páginas de criação e edição de solicitação.
     Retorna se o vínculo selecionado está dentro do limite de atestados.
@@ -564,7 +579,7 @@ def ajax_verifica_limite_atestados():
         duracaoPeriodo = '0'
     tipoPeriodo = request.args.get('tipo_periodo', default=None, type=str)
 
-    resultado_verificacao = verifica_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo)
+    resultado_verificacao = verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo)
 
     if resultado_verificacao['status'] == 'error':
         logging.error(f'{resultado_verificacao['message']} - {resultado_verificacao['traceback']}')
@@ -867,16 +882,7 @@ def editar_solicitacao_page():
 
             dados_editar = {}
             for chave, valor in dados.items():
-                if chave == 'horas':
-
-                    if 'dia' in valor[0] or 'dias' in valor[0]:
-                        dados_editar['tipo_periodo'] = 'dia'
-                    elif 'hora' in valor[0] or 'horas' in valor[0]:
-                        dados_editar['tipo_periodo'] = 'hora'
-
-                    dados_editar[chave] = str(valor).split("'")[1].split(" ")[0]
-
-                elif chave == 'data_inicio':
+                if chave == 'data_inicio':
                     dados_editar[chave] = datetime.strptime(valor[0], "%d/%m/%Y").strftime("%Y-%m-%d")
 
                 else:
@@ -1024,16 +1030,7 @@ def visualizar_solicitacao_modal():
         dados_visualizar = {}
         for chave, valor in dados.items():
 
-            if chave == 'horas':
-
-                if 'dia' in valor[0] or 'dias' in valor[0]:
-                    dados_visualizar['tipo_periodo'] = 'dia'
-                elif 'hora' in valor[0] or 'horas' in valor[0]:
-                    dados_visualizar['tipo_periodo'] = 'hora'
-
-                dados_visualizar[chave] = str(valor).split("'")[1].split(" ")[0]
-
-            elif chave == 'data_inicio':
+            if chave == 'data_inicio':
                 dados_visualizar[chave] = datetime.strptime(valor[0], "%d/%m/%Y").strftime("%Y-%m-%d")
 
             else:

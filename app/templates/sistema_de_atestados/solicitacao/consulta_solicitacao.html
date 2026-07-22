@@ -286,6 +286,7 @@
                             {% endif %}
                         </td>
 <<<<<<< HEAD
+<<<<<<< HEAD
                         <td class="text-center">{{ linha.horas }}</td>
 >>>>>>> 93d0c1ff (feat(Sistema de Atestados): correção de busca de atestados com mais de um vínculo)
                         <td class="text-center">
@@ -336,6 +337,9 @@
 =======
 =======
                         <td class="text-center" id="td_horas_{{ loop.index }}">{{ linha.horas }}</td>
+=======
+                        <td class="text-center" id="td_horas_{{ loop.index }}">{{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</td>
+>>>>>>> ff908efd (feat(Sistema de Atestados): Correções para novas colunas tempo_de_atestado e tipo_periodo na tabela SGDP_SISTEMA_DE_ATESTADOS_SOLICITACOES.)
                         <td class="text-center" id="td_status_{{ loop.index }}">
                             <span class="badge bg-light text-dark border px-2 py-1.5 fs-7 fw-normal">
                                 {{ linha.status }}
@@ -351,7 +355,8 @@
                                     categoria="{{ linha.categoria }}"
                                     parentesco="{{ linha.parentesco }}"
                                     data_inicio="{{ linha.data_inicio }}"
-                                    horas="{{ linha.horas }}"
+                                    tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                    tipo_periodo="{{ linha.tipo_periodo }}"
                                     caminho_atestado="{{ linha.caminho_atestado }}"
                                     caminho_parentesco="{{ linha.caminho_parentesco }}"
                                     vinculos_num="{{ linha.vinculos_num }}"
@@ -362,7 +367,7 @@
 >>>>>>> d081f5e0 (feat(Sistema de Atestados): modal de detalhes da solicitação)
 
                             {% if linha.status == "Solicitado" or linha.status == "Devolvido" %}
-                                <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, horas=linha.horas, caminho_atestado=linha.caminho_atestado, caminho_parentesco=linha.caminho_parentesco, vinculos_id=linha.vinculos_id) }}" method="GET">
+                                <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, tempo_de_atestado=linha.tempo_de_atestado, tipo_periodo=linha.tipo_periodo, caminho_atestado=linha.caminho_atestado, caminho_parentesco=linha.caminho_parentesco, vinculos_id=linha.vinculos_id) }}" method="GET">
                                     <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
                                 </a>
                             {% endif %}
@@ -441,7 +446,7 @@
                                                 <p>Deseja mesmo deletar essa solicitação?</p>
                                                 <hr>
                                                 <p class="mb-1"><strong>Data Início:</strong> {{ linha.data_inicio }}</p>
-                                                <p class="mb-0"><strong>Horas abonadas:</strong> {{ linha.horas }}</p>
+                                                <p class="mb-0"><strong>Horas abonadas:</strong> {{ linha.tempo_de_atestado }}{{ linha.tipo_periodo }}</p>
                                             </div>
                                             <div class="modal-footer">
                                                 <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
