@@ -38,7 +38,8 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     editar_titulos_service,
     buscar_dados_aceleradores_service,
     incluir_documentos_service,
-    editar_atuacoes_mensais_contratos_convenios_service
+    editar_atuacoes_mensais_contratos_convenios_service,
+    salvar_dados_pessoais_service
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -344,7 +345,6 @@ def visualizar_documento():
 def incluir_documentos():
     """
     Rota para incluir a documentação dos "Aceleradores", incluindo os comprovantes, no processo do SEI.
-    Tambem utilizada para salvar os dados digitados no modal
     """
     json = request.get_json()
     dados_requisicao = json.get("dados_requisicao", None)
@@ -353,6 +353,19 @@ def incluir_documentos():
     response = incluir_documentos_service(dados_requisicao=dados_requisicao)
     return response
 
+@sistema_de_progressao_promove_blueprint.route("/salvar_dados_pessoais_servidor", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def salvar_dados_pessoais_servidor():
+    """
+    Endpoint utilizado para salvar os dados pessoais que vão ser inseridos nos documentos do SEI
+    """
+    
+    dados = request.json.get("dados")
+
+    response = salvar_dados_pessoais_service(dados)
+
+    return response.json()
 
 @sistema_de_progressao_promove_blueprint.route("/editar_atuacoes_mensais_geral", methods=["GET", "POST"])
 @login_requerido()

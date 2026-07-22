@@ -35,9 +35,11 @@
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
+
+            <div id="containerFeedback" class="px-4 pt-3" style="background-color: #f7f9fb;"></div>
             
-            <div class="modal-body px-4 py-4" style="background-color: #f7f9fb;">
-                <form class="mt-1 mb-1" id="form_edit_aperfeicoamento" action="{{ url_for('sistema_de_progressao_promove.incluir_documentos') }}" method="POST" enctype="multipart/form-data">
+            <div class="modal-body px-4 py-1" style="background-color: #f7f9fb;">
+                <form class="mt-1 mb-1" id="form_edit_aperfeicoamento">
                     <input type="text" class="form-control" id="progressao_id_dados_pessoais" name="progressao_id_dados_pessoais" hidden readonly>
                     <input type="text" class="form-control" id="status_dados_pessoais" name="status_dados_pessoais" hidden readonly>
                     <input type="text" class="form-control" id="query_dados_pessoais" name="query_dados_pessoais" hidden readonly>
@@ -135,7 +137,7 @@
                                 <label for="editCpfChefia" class="form-label fw-semibold small text-uppercase text-muted">CPF</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light"><i class="bi bi-card-text"></i></span>
-                                    <input type="text" class="form-control campo-obrigatorio" id="editCpfChefia">
+                                    <input type="text" class="form-control campo-obrigatorio" id="editCpfChefia" name="editCpfChefia">
                                 </div>
                             </div>
                             <div class="col-lg-3">
@@ -162,7 +164,7 @@
                         <button type="button" id="btnSalvarDados" class="btn bg-azul-escuro px-4 text-white" onclick="salvarDados()" disabled>
                             <i class="bi bi bi-floppy me-1"></i> Salvar
                         </button>
-                        <button type="submit" id="btnGerarDocumentos" class="btn btn-success px-4 text-white" disabled>
+                        <button type="button" id="btnGerarDocumentos" class="btn btn-success px-4 text-white" onclick="incluirDocumentos()" disabled>
                             <i class="bi bi-file-earmark-arrow-down me-1"></i> Gerar Documentos
                         </button>
                     </div>

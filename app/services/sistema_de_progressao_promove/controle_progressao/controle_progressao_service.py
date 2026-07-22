@@ -445,3 +445,13 @@ def buscar_dados_pessoais_service(id_progressao: int):
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_pessoais?id_progressao={id_progressao}', headers={"Content-Type": "application/json"})
     
     return response.json()
+
+def salvar_dados_pessoais_service(dados: dict):
+    """
+    Service que salva os dados do servidor que foram inseridos no modal
+    """
+
+    # Faz a requisição para a api enviando os dados a serem salvos
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_dados_pessoais', headers={"Content-Type": "application/json"}, json={"dados": dados})
+
+    return response
