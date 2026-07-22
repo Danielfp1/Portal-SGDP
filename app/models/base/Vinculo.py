@@ -48,6 +48,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
     from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
     from app.models.base.CargoComissao import CargoComissao
+    from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -105,6 +106,7 @@ class Vinculo(db.Model):
     cargos_comissoes:                   Mapped[List["CargoComissao"]] = db.relationship("CargoComissao", back_populates="vinculo")
     ferias:                             Mapped[List["Ferias"]] = db.relationship("Ferias", back_populates="vinculo")
     vinculo_geaads:                     Mapped["HistoricoGeaads"] = db.relationship("HistoricoGeaads", back_populates="vinculo")
+    locks_lp:                           Mapped[List["LocksLP"]] = db.relationship("LocksLP", back_populates='vinculo')
     
 # =================================================================================================================================================================
 # Métodos da classe

@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_atestados.Justificativa import Justificativa
     from app.models.sistema_de_atestados.Auditoria import Auditoria
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
+    from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
 
 # =================================================================================================================================================================
 # Model de Usuario
@@ -70,6 +71,8 @@ class Usuario(db.Model, UserMixin):
     progressoes_promove:    Mapped[List["Progressao"]] = db.relationship('Progressao', back_populates="usuario")
     justificativas:         Mapped[List["Justificativa"]] = db.relationship('Justificativa', back_populates='usuario')
     auditorias:             Mapped[List["Auditoria"]] = db.relationship('Auditoria', back_populates='usuario')
+    locks_lp:               Mapped[List["LocksLP"]] = db.relationship('LocksLP', back_populates='usuario')
+
 # =================================================================================================================================================================
 # Métodos da classe
 # =================================================================================================================================================================
