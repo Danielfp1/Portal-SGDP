@@ -144,9 +144,9 @@
                 <div class="col-12 col-md-6">
                     <label for="duracao_periodo" class="form-label fw-bold text-secondary">Duração do Afastamento</label>
                     <div class="input-group">
-                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo" class="form-control" value="{{ dados_editar.horas }}" placeholder="Ex: 3" required>
+                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo" class="form-control" value="{{ dados_editar.tempo_de_atestado }}" placeholder="Ex: 3" required>
                         <select class="form-select bg-light" name="tipo_periodo" id="tipo_periodo" style="max-width: 120px;">
-                            {% if dados_editar.tipo_periodo == 'hora' %}
+                            {% if 'hora' in dados_editar.tipo_periodo %}
                             <option value="horas" selected>Horas</option>
                             <option value="dias">Dias</option>
                             {% else %}

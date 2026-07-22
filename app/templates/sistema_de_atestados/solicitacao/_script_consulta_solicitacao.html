@@ -74,13 +74,14 @@
                 const categoria = this.getAttribute('categoria');
                 const parentesco = this.getAttribute('parentesco');
                 const data_inicio = this.getAttribute('data_inicio');
-                const horas = this.getAttribute('horas');
+                const tempo_de_atestado = this.getAttribute('tempo_de_atestado');
+                const tipo_periodo = this.getAttribute('tipo_periodo');
                 const caminho_atestado = this.getAttribute('caminho_atestado');
                 const caminho_parentesco = this.getAttribute('caminho_parentesco');
                 const vinculos_num = this.getAttribute('vinculos_num');
                 const vinculos = this.getAttribute('vinculos');
                 
-                const queryString = `solicitacao_id=${solicitacao_id}&status=${status}&categoria=${categoria}&parentesco=${parentesco}&data_inicio=${data_inicio}&horas=${horas}&caminho_atestado=${caminho_atestado}&caminho_parentesco=${caminho_parentesco}&vinculos_num=${vinculos_num}&vinculos=${vinculos}`;
+                const queryString = `solicitacao_id=${solicitacao_id}&status=${status}&categoria=${categoria}&parentesco=${parentesco}&data_inicio=${data_inicio}&tempo_de_atestado=${tempo_de_atestado}&tipo_periodo=${tipo_periodo}&caminho_atestado=${caminho_atestado}&caminho_parentesco=${caminho_parentesco}&vinculos_num=${vinculos_num}&vinculos=${vinculos}`;
 
                 const url = `${urlBase}?${queryString}`;
                 this.style.opacity = '0.5';
@@ -139,8 +140,9 @@
                         }
 
                         document.getElementById('modal-data-inicio').innerText = dataFormatada;
-                        document.getElementById('modal-horas').innerText = dados.horas || '0';
-                        document.getElementById('modal-tipo-periodo').innerText = dados.tipo_periodo === 'hora' ? 'Horas' : 'Dias';
+                        document.getElementById('modal-tempo-de-atestado').innerText = dados.tempo_de_atestado || '0';
+                        
+                        document.getElementById('modal-tipo-periodo').innerText = dados.tipo_periodo.includes('hora') ? dados.tipo_periodo.includes('horas') ? 'Horas' : 'Hora' : dados.tipo_periodo.includes('dias') ? 'Dias' : 'Dia';
 
                         const containerArquivo = document.getElementById('container-arquivo-atestado');
                         const containerSemArquivo = document.getElementById('container-sem-atestado');
