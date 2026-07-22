@@ -203,14 +203,14 @@ def buscar_chefia_unidade(vinculo):
     except Exception as e:
         logging.error(f'Erro ao buscar encarregado da unidade: {str(e)}\n{traceback.format_exc()}')
 
-def verifica_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo):
+def verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo):
     """
     Verifica o limite de atestados associados ao vínculo.
     """
 
     try:
         response = requests_session.post(
-            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/verifica_limite_atestados',
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/verificar_limite_atestados',
             json={'solicitacaoId': solicitacaoId, 'vinculo': vinculo, 'data': data, 'duracaoPeriodo': duracaoPeriodo, 'tipoPeriodo': tipoPeriodo},
             headers={'Content-Type': 'application/json'}
         )
