@@ -705,16 +705,36 @@ def gerar_pdf_service(data):
         # =========================
         # 6. logo
         # =========================
-        from flask import current_app
+
         from pathlib import Path
         import base64
 
-        caminho_logo = Path(current_app.root_path) / "static/logos/images.png"
+        caminho_logo = (
+            Path(current_app.root_path)
+            / "app"
+            / "static"
+            / "logos"
+            / "images.png"
+        )
+
+        print("CAMINHO LOGO:", caminho_logo)
+
 
         logo_base64 = ""
+
+
         if caminho_logo.exists():
-            with open(caminho_logo, "rb") as img:
-                logo_base64 = base64.b64encode(img.read()).decode("utf-8")
+
+            logo_bytes = caminho_logo.read_bytes()
+
+            logo_base64 = base64.b64encode(
+                logo_bytes
+            ).decode("utf-8")
+
+            print("LOGO CARREGADA COM SUCESSO")
+
+        else:
+            print("LOGO NÃO ENCONTRADA")
 
         # =========================
         # 7. HTML
@@ -738,10 +758,18 @@ def gerar_pdf_service(data):
         from playwright.sync_api import sync_playwright
 
         with sync_playwright() as p:
+
             browser = p.chromium.launch(headless=True)
+
             page = browser.new_page()
 
-            page.set_content(html, wait_until="networkidle")
+            page.set_content(
+                html,
+                wait_until="domcontentloaded",
+                timeout=60000
+            )
+
+            page.wait_for_timeout(1000)
 
             pdf = page.pdf(
                 format="A4",
@@ -1270,60 +1298,139 @@ def gerar_pdf_planilha_ressarcimentos_service(dados):
         # =========================
         # Logo
         # =========================
-        caminho_logo = Path(current_app.root_path) / "static" / "logos" / "images.png"
+
+        caminho_logo = (
+            Path(current_app.root_path)
+            / "app"
+            / "static"
+            / "logos"
+            / "images.png"
+        )
+
+
+        print("CAMINHO LOGO:", caminho_logo)
+        print("LOGO EXISTE:", caminho_logo.exists())
+
 
         logo_base64 = ""
 
+
         if caminho_logo.exists():
+
             logo_base64 = base64.b64encode(
                 caminho_logo.read_bytes()
             ).decode("utf-8")
 
+
         # =========================
         # HTML
         # =========================
+
         html = render_template(
-            "sistema_de_ressarcimentos/relatorios/planilha_ressarcimentos/planilha_ressarcimentos.html",
 
-            servidores=dados.get("servidores", []),
+            "sistema_de_ressarcimentos/"
+            "relatorios/"
+            "planilha_ressarcimentos/"
+            "planilha_ressarcimentos.html",
 
-            total=dados.get("total", 0),
 
-            current_date=datetime.now().strftime("%d/%m/%Y"),
-            current_time=datetime.now().strftime("%H:%M:%S"),
+            servidores=dados.get(
+                "servidores",
+                []
+            ),
 
-            logo_principal=logo_base64,
+
+            totais=dados.get(
+                "totais",
+                {}
+            ),
+
+
+            ano=datetime.now().year,
+
+
+            data_geracao=datetime.now().strftime(
+                "%d/%m/%Y"
+            ),
+
+
+            current_date=datetime.now().strftime(
+                "%d/%m/%Y"
+            ),
+
+
+            current_time=datetime.now().strftime(
+                "%H:%M:%S"
+            ),
+
+
+            logo_principal=logo_base64
+
         )
+
 
         # =========================
         # PDF
         # =========================
+
         with sync_playwright() as p:
 
-            browser = p.chromium.launch(headless=True)
+
+            browser = p.chromium.launch(
+                headless=True
+            )
+
 
             page = browser.new_page()
 
-            page.set_content(html, wait_until="networkidle")
+
+            page.set_content(
+                html,
+                wait_until="domcontentloaded",
+                timeout=60000
+            )
+
+
+            page.wait_for_timeout(1000)
+
 
             pdf = page.pdf(
+
                 format="A4",
+
                 landscape=True,
-                print_background=True
+
+                print_background=True,
+
+                scale=1.10
+
             )
+
 
             browser.close()
 
+
         return {
+
             "sucesso": True,
+
             "pdf": pdf
+
         }
+
 
     except Exception as e:
 
-        logging.exception("Erro ao gerar PDF da planilha de ressarcimentos")
+
+        logging.exception(
+            "Erro ao gerar PDF da planilha de ressarcimentos"
+        )
+
 
         return {
+
             "sucesso": False,
+
             "erro": str(e)
+
         }
