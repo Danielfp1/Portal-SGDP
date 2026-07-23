@@ -316,7 +316,6 @@ def solicitacao_page():
             hoje = hoje,
             vinculos_usuario = vinculos_usuario,
             linhas_solicitacoes = linhas_solicitacoes,
-            numero_pendencias = 2,
             voltar_href=url_for('sistema_de_atestados.home_page')
         )
     
@@ -733,3 +732,39 @@ def deletar_solicitacao_page():
         flash('Erro na rota de exclusão de solicitação.', 'error')
         logging.error(f'Erro ao deletar solicitação: {str(e)}\n{traceback.format_exc()}')
         return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
+    
+@sistema_de_atestados_blueprint.route('/solicitacao_analise', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 2", verifica_pasta_z=False)
+def solicitacao_analise_page():
+    """
+    Rota para acessar a página de consulta de solicitações de atestados submetidas para análise.
+    
+    Returns:
+        render_template: Template HTML da página de solicitações para análise.
+    """
+
+    try:
+
+        hoje = date.today()
+
+        dados = buscar_solicitacao_analise()
+
+        if dados['status'] == 'error':
+            logging.error(f'{dados['message']} - {dados['traceback']}')
+            flash(dados['message'], dados['status'])
+            return redirect(url_for('sistema_de_atestados.home_page', **request.args))
+        
+        linhas_solicitacoes = dados.get('data')
+
+        return render_template(
+            'sistema_de_atestados/solicitacao/consulta_solicitacao_analise.html',
+            hoje = hoje,
+            linhas_solicitacoes = linhas_solicitacoes,
+            voltar_href=url_for('sistema_de_atestados.home_page')
+        )
+    
+    except Exception as e:
+        flash('Erro ao buscar solicitações para análise.', 'error')
+        logging.error(f'Erro ao buscar os dados das solicitações para análise: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.home_page', **request.args))
