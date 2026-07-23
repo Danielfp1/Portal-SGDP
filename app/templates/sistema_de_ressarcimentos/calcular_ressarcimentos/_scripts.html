@@ -114,41 +114,61 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 
-
     // ARMAZENAMENTO LOCAL (dados vindos da API)
     let nomesAnos = [];
 
 
-    // parte em que o usuario escolhe o ano para aparecer os nomes
+    // parte em que o usuário escolhe o ano para aparecer os nomes
     fetch("/sistema_de_ressarcimentos/nomes_disponiveis")
         .then(res => res.json())
         .then(data => {
+
             nomesAnos = data;
-            preencherSelectAno(); // mostra todos os anos disponíveis
+
+            preencherSelectAno();
+
+        })
+        .catch(error => {
+            console.error("Erro ao carregar anos:", error);
         });
 
 
     // preencher anos
     function preencherSelectAno() {
+
         const lista = document.getElementById("listaAnos");
 
         lista.innerHTML = "";
 
+
         const anosSet = new Set();
 
-        constAnos.forEach(item =>
-            Object.keys(item.anos).ForEach(ano => anoSet.add(ano))
-        );
 
-        Array.from(anosSet).sort().forEach(ano => {
-            const option = document.createElement("option");
-            option.value = ano;
-            lista.appendChild(option);
-        })
-        
-        nomesAnos.forEach(item =>
-            Object.keys(item.anos).forEach(ano => anoSet.add(ano))
-        )
+        nomesAnos.forEach(item => {
+
+            Object.keys(item.anos).forEach(ano => {
+
+                anosSet.add(ano);
+
+            });
+
+        });
+
+
+        Array.from(anosSet)
+            .sort()
+            .forEach(ano => {
+
+                const option = document.createElement("option");
+
+                option.value = ano;
+
+                option.textContent = ano;
+
+                lista.appendChild(option);
+
+            });
+
     }
     // function preencherSelectAno() {
     //     selectAno.innerHTML = '<option value="">Selecione o ano</option>';
