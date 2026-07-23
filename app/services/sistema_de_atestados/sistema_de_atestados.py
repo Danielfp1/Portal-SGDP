@@ -273,7 +273,7 @@ def editar_solicitacao(solicitacao_id, vinculos, categoria_atestado, parentesco,
     try:
         response = requests_session.post(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_solicitacao',
-            json={'solicitacao_id': solicitacao_id, 'vinculos': vinculos, 'categoria_atestado': categoria_atestado, 'parentesco': parentesco, 'data_inicio': data_inicio, 'duracao_periodo': duracao_periodo, 'tipo_periodo': tipo_periodo, 'justificativa': justificativa, 'justificativa_id': justificativa_id, 'caminho_atestado': caminho_atestado, 'caminho_parentesco': caminho_parentesco},
+            json={'editor': session["usuario"]["servidor_id"], 'solicitacao_id': solicitacao_id, 'vinculos': vinculos, 'categoria_atestado': categoria_atestado, 'parentesco': parentesco, 'data_inicio': data_inicio, 'duracao_periodo': duracao_periodo, 'tipo_periodo': tipo_periodo, 'justificativa': justificativa, 'justificativa_id': justificativa_id, 'caminho_atestado': caminho_atestado, 'caminho_parentesco': caminho_parentesco},
             headers={'Content-Type': 'application/json'}
         )
 
@@ -300,3 +300,21 @@ def deletar_solicitacao(solicitacao_id):
     except Exception as e:
         logging.error(f'Erro ao deletar solicitação: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao deletar solicitação.'}
+    
+def buscar_solicitacao_analise():
+    """
+    Busca as solicitações submetidas para análise.
+    """
+
+    try:
+        response = requests_session.get(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_solicitacao_analise',
+            json={'servidor_id': session["usuario"]["servidor_id"]},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar solicitações para análise: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao buscar solicitações para análise'}
