@@ -43,6 +43,7 @@
             document.getElementById("status_dados_pessoais").value = "{{ request.args.get('status', "") }}"
             document.getElementById("query_dados_pessoais").value = "{{ request.args.get('query', "") }}"
             document.getElementById("page_dados_pessoais").value = {{ request.args.get('page', 1) }}
+            document.getElementById("processo_dados_pessoais").value = num_processo
             listaAceleradores = lista_aceleradores;
             dadosCompletos = data['dados_completos'];
 
@@ -124,6 +125,7 @@
             travarPagina()
             await sleep(1000); // Tempo de espera (estava salvando rápido demais e o "travarPagina" estava parecendo como uma piscada na tela)
 
+            // Faz a requisição enviando os dados para serem salvos
             response = await fetch('{{ url_for("sistema_de_progressao_promove.salvar_dados_pessoais_servidor") }}', {
                 method: "POST",
                 headers: {
@@ -152,24 +154,26 @@
                     }
                 })
             });
-    
+            
+            // Pega a response da requisição
             const json = await response.json();
     
             // Verifica o resultado
             if (json.status === "success") {
-                mostrarFeedback("Dados foram salvos!");
+                
+                mostrarFeedback("Os dados foram salvos!");
+                document.getElementById('btnSalvarDados').disabled = true;
+
+                 // Verifica se os dados estão completos e habilita o botão de gerar documentos (caso necessário)
+                if(json.dados_completos){
+                    document.getElementById('btnGerarDocumentos').disabled = false;
+                }else{
+                    document.getElementById('btnGerarDocumentos').disabled = true;
+                }
+
             } else {
                 mostrarFeedback("Não foi possível salvar os dados.", false);
             }
-            
-            // Verifica se os dados estão completos
-            if(json.dados_completos){
-                document.getElementById('btnGerarDocumentos').disabled = false;
-            }else{
-                document.getElementById('btnGerarDocumentos').disabled = true;
-            }
-
-            document.getElementById('btnSalvarDados').disabled = true;
         }
         catch(e) {
             mostrarFeedback("Ocorreu um erro ao salvar.", false);
@@ -180,7 +184,7 @@
     }
 
     function mostrarFeedback(mensagem, sucesso = true) {
-
+        // Cria preehe o elemento
         feedback.innerHTML = `
             <div class="alert ${sucesso ? "alert-success" : "alert-danger"} fade show px-3 py-3 small"
                 role="alert">
@@ -188,7 +192,8 @@
                 <strong>${sucesso ? "Sucesso!" : "Erro!"}</strong> ${mensagem}
             </div>
         `;
-
+        
+        // Garante que o elemento desapareça dentro de 5 segundos
         setTimeout(() => {
             const alerta = feedback.querySelector(".alert");
             if (alerta) {
@@ -201,32 +206,59 @@
         }, 5000);
     }
 
-    function incluir_documentos() {
+    async function incluirDocumentos() {
         try {
             // Trava a página
             travarPagina();
-            const tr = event.target.closest("tr");
-            const documentos = [];
 
-            for (const child of tr.children[4].children) {
-                documentos.push(child.title);
-            }
-            dados_requisicao = {
-                id_solicitacao: tr.children[0].textContent,
-                nro_processo: tr.children[1].textContent,
-                vinculo_servidor: tr.children[2].textContent,
-                cpf_servidor: tr.children[3].textContent,
-                nome_servidor: tr.children[4].textContent,
-                documentos: documentos
-            }
+            response = await fetch('{{ url_for("sistema_de_progressao_promove.incluir_documentos") }}', {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    "dados_requisicao":{
+                        "id_solicitacao": document.getElementById('progressao_id_dados_pessoais').value,
+                        "nro_processo": document.getElementById('processo_dados_pessoais').value,
+                        "documentos": listaAceleradores,
+                        "servidor": {
+                            "nome_servidor": document.getElementById('editNomeServidor').value,
+                            "cpf_servidor": document.getElementById('editCpfServidor').value,
+                            "vinculo_servidor": document.getElementById('editVinculoServidor').value,
+                            "nivel_atual": document.getElementById('editNivelServidor').value,
+                            "orgao_origem": document.getElementById('editOrgaoOrigem').value,
+                            "orgao_lotacao": document.getElementById('editOrgaoLotacao').value,
+                            "unidade_lotacao": document.getElementById('editUnidadeLotacao').value,
+                            "e_mail": document.getElementById('editEmailServidor').value,
+                            "telefone": document.getElementById('editTelefoneServidor').value,
+                            "aposentadoria_especial": true
+                        },
+                        "chefia": {
+                            "nome_chefia": document.getElementById('editNomeChefia').value,
+                            "cpf_chefia": document.getElementById('editCpfChefia').value,
+                            "e_mail": document.getElementById('editEmailChefia').value,
+                            "telefone": document.getElementById('editTelefoneChefia').value
+                        }
+                    }
+                })
+            });
 
-            chamar_rota("/sistema_de_progressao_promove/incluir_documentos", "POST", {dados_requisicao})
+            // Pega a response da requisição
+            const json = await response.json();
+
+            // Verifica o resultado
+            if (json.status === "success") {
+                alert("Sucesso");
+            } else {
+                alert("Erro");
+            }
         }
         finally {
             destravarPagina();
         }
     }
 
+    // Função para aguardar de acordo com os segundos passados
     function sleep(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
     }

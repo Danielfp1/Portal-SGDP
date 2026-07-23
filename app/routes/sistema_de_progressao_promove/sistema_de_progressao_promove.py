@@ -348,8 +348,10 @@ def incluir_documentos():
     """
     json = request.get_json()
     dados_requisicao = json.get("dados_requisicao", None)
+
     if not dados_requisicao:
         return {"status": "error", "message": "Dados da requisição não enviados.", "data": "error"}, 400
+    
     response = incluir_documentos_service(dados_requisicao=dados_requisicao)
     return response
 

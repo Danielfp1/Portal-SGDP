@@ -141,9 +141,10 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
         # ========================================================================================================================================
         id_solicitacao = dados_requisicao.get("id_solicitacao")
         nro_processo = dados_requisicao.get("nro_processo")
-        vinculo_servidor = dados_requisicao.get("vinculo_servidor")
-        cpf_servidor = dados_requisicao.get("cpf_servidor")
-        nome_servidor = dados_requisicao.get("nome_servidor")
+        dados_servidor = dados_requisicao.get("servidor")
+        vinculo_servidor = dados_servidor.get("vinculo_servidor")
+        cpf_servidor = dados_servidor.get("cpf_servidor")
+        nome_servidor = dados_servidor.get("nome_servidor")
 
         if not nro_processo or not vinculo_servidor or not cpf_servidor or not nome_servidor:
             raise ValueError("Dados da requisição não enviados.")
@@ -174,7 +175,7 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
                     if os.path.isfile(caminho_doc_completo):
                         with open(caminho_doc_completo, "rb") as file:
                             file_name = os.path.splitext(doc)[0]
-                            file_subtipo = re.search(r'-([^-]+)-\d+$', file_name).group(1)
+                            file_subtipo = re.search(r'-([^-]+)-\d+$', file_name).group(1) if re.search(r'-([^-]+)-\d+$', file_name) else None
                             file_id_acelerador = re.search(r'-(\d+)\s*$', file_name).group(1)
                             file_binary = file.read()
                             encoded_binary = base64.b64encode(file_binary).decode('utf-8')
