@@ -155,7 +155,7 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
         # Enviar p/ bloco interno
         payload_bloco_interno = {
             "IdUnidade": idUnidade,
-            "IdBloco": "1848069",
+            "IdBloco": bloco_interno,
             "ProtocoloProcedimento": process_number
         }
 

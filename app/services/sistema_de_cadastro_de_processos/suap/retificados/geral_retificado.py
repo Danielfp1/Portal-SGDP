@@ -138,7 +138,7 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
         # Enviar p/ bloco interno
         payload_bloco_interno = {
             "IdUnidade": idUnidade,
-            "IdBloco": "1848069",
+            "IdBloco": bloco_interno,
             "ProtocoloProcedimento": process_number
         }
 
