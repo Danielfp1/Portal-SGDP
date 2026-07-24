@@ -173,14 +173,19 @@
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["status"] }}</p></td>
                                     <td>
                                         <p class="m-1" style="text-align: center;">
-                                            <button 
-                                            type="button" 
-                                            onclick="abrirModalDadosServidor({{ progressao['id_solicitacao'] }}, {{ progressao["processo"] }}, {{ progressao["aceleradores"] }})" 
-                                            data-bs-toggle="modal" 
-                                            data-bs-target="#modalDadosServidor" 
-                                            class="btn btn-sm btn-outline-success">
-                                            Gerar Documentação
-                                        </button>
+                                            <span
+                                                {% if not progressao["aceleradores_pronto"] %}
+                                                    title="Preencha os dados dos aceleradores para habilitar o botão."
+                                                {% endif %}
+                                            >
+                                                <button
+                                                    type="button"
+                                                    onclick="abrirModalDadosServidor(...)"
+                                                    class="btn btn-sm btn-outline-success"
+                                                    {% if not progressao["aceleradores_pronto"] %}disabled{% endif %}>
+                                                    Gerar Documentação
+                                                </button>
+                                            </span>
                                         </p>
                                     </td>
                                 </tr>
