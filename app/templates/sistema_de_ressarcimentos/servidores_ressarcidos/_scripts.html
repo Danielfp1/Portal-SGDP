@@ -87,6 +87,7 @@ function montarTabela(dados, primeiraCarga = true) {
                     cpf: item.cpf,
                     vinculo: item.vinculo,
                     ano: item.ano,
+                    ferias: [],
                     meses:{}
 
                 };
@@ -169,6 +170,29 @@ function montarTabela(dados, primeiraCarga = true) {
 
                 <small class="text-muted">
                     ${servidor.cpf ?? ""}
+                </small>
+
+                <br>
+
+                <small class="text-primary">
+
+                    ${
+                        servidor.ferias.length
+                        ?
+                        servidor.ferias.map(f => 
+                            `
+                            <i class="bi bi-calendar-event"></i>
+                            Parcela ${f.parcela}
+                            (${f.inicio_gozo} até ${f.fim_gozo})
+                            `
+                        ).join("<br>")
+                        :
+                        `
+                        <i class="bi bi-calendar-x"></i>
+                        Sem férias
+                        `
+                    }
+
                 </small>
 
             </td>

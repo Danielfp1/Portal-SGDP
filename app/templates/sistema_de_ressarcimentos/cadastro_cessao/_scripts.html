@@ -1,5 +1,16 @@
 <!-- SCRIPT DO NOVO LAYOUT -->
 
+<!-- <script src="{{ url_for('static', filename='js/cadastro_cessao/jquery-3.7.1.min.js') }}"></script>
+
+<script src="{{ url_for('static', filename='js/cadastro_cessao/jquery.dataTables.min.js') }}"></script>
+
+<script src="{{ url_for('static', filename='js/cadastro_cessao/dataTables.bootstrap5.min.js') }}"></script>
+
+<script src="{{ url_for('static', filename='js/cadastro_cessao/dataTables.responsive.min.js') }}"></script>
+
+<script src="{{ url_for('static', filename='js/cadastro_cessao/responsive.bootstrap5.min.js') }}"></script>
+
+<script src="{{ url_for('static', filename='js/cadastro_cessao/chart.umd.min.js') }}"></script> -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
@@ -21,7 +32,7 @@
         responsive:true,
         pageLength:10,
         language:{
-            url:'https://cdn.datatables.net/plug-ins/1.13.8/i18n/pt-BR.json'
+            url:"{{ url_for('static', filename='js/sistema_ressarcimento/datatables/pt-BR.json') }}"
         }
 
     });
@@ -425,50 +436,71 @@ document.addEventListener("DOMContentLoaded", function () {
         inputCargoOrigem.value = vinculo.cargo_origem || "";
         inputLotacaoOrigem.value = vinculo.lotacao_origem || "";
 
-        inputNumeroProcesso.value =
-            dadosCessao.processo_cessao || "";
+        inputNumeroProcesso.value = dadosCessao.processo_cessao || "";
 
-        inputCedente.value =
-            dadosCessao.origem || "";
+        inputCessionario.value = dadosCessao.cessionario || "";
+        inputCedente.value = dadosCessao.origem || "";
 
-        inputCargoCessao.value =
-            dadosCessao.cargo_cadastro || "";
+        inputCargoCessao.value = dadosCessao.cargo_cadastro || "";
+        inputLotacaoCessao.value = dadosCessao.lotacao_cadastro || "";
+        inputDataInicio.value = dadosCessao.data_inicio_cessao || "";
+        inputDataFim.value = dadosCessao.data_fim_cessao || "";
 
-        inputLotacaoCessao.value =
-            dadosCessao.lotacao_cadastro || "";
+        selectAto.value = dadosCessao.ato || "";
+        selectModalidadePagamento.value = dadosCessao.onus || "";
+        inputNumeroAto.value = dadosCessao.ato_numero || "";
+        inputDataAto.value = dadosCessao.ato_data || "";
 
-        inputDataInicio.value =
-            dadosCessao.data_inicio_cessao || "";
+        inputNumeroDiario.value = dadosCessao.numero_diario_oficial || "";
+        inputDataDiario.value = dadosCessao.data_diario_oficial || "";
+        inputNumCasaCivil.value = dadosCessao.numero_casa_civil || "";
+        inputDataCasaCivil.value = dadosCessao.data_casa_civil || "";
+        inputObservacao.value = dadosCessao.observacao_diario_oficial || "";
 
-        inputDataFim.value =
-            dadosCessao.data_fim_cessao || "";
+        bloquearCamposPreenchidos(); 
+    }
+    // BLOQUEAR CAMPOS PREENCHIDOS
+    // ===========================================================================
+    function bloquearCamposPreenchidos() {
 
-        selectAto.value =
-            dadosCessao.ato || "";
+        const campos = [
+            inputNome,
 
-        selectModalidadePagamento.value =
-            dadosCessao.onus || "";
+            inputCargoOrigem,
+            inputLotacaoOrigem,
 
-        inputNumeroAto.value =
-            dadosCessao.ato_numero || "";
+            inputNumeroProcesso,
+            inputCessionario,
+            inputCedente,
+            inputCargoCessao,
+            inputLotacaoCessao,
+            
+            inputDataInicio,
+            inputDataFim,
 
-        inputDataAto.value =
-            dadosCessao.ato_data || "";
+            selectAto,
+            selectModalidadePagamento,
 
-        inputNumeroDiario.value =
-            dadosCessao.numero_diario_oficial || "";
+            inputNumeroAto,
+            inputDataAto,
 
-        inputDataDiario.value =
-            dadosCessao.data_diario_oficial || "";
+            inputNumeroDiario,
+            inputDataDiario,
 
-        inputNumCasaCivil.value =
-            dadosCessao.numero_casa_civil || "";
+            inputNumCasaCivil,
+            inputDataCasaCivil,
 
-        inputDataCasaCivil.value =
-            dadosCessao.data_casa_civil || "";
+            inputObservacao
+        ];
 
-        inputObservacao.value =
-            dadosCessao.observacao_diario_oficial || "";
+        campos.forEach(campo => {
+
+            if (campo.value !== "") {
+                campo.disabled = true;
+            }
+
+        });
+
     }
 
 
@@ -781,4 +813,20 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 });
+
+// rota para salvar alguma alteração que seja feita em algum servidor
+document.getElementById("btnSalvarAlteracao")
+        .addEventListener("click", function(){
+
+            fetch("/sistema_de_ressarcimentos/salvar_alteracao_cessao", {
+                method: "POST",
+                headers:{
+                    "Content-Type":"application/json"
+                },
+                body:JSON.stringify({
+                    
+                })
+            })
+        })
+
 </script>
