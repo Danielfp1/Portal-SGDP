@@ -966,12 +966,38 @@ def inserir_documento_service(
 
                 style_obs = 'font-family: Calibri, sans-serif; font-size: 7pt;'
 
+                def usar_regra_iii(linhas):
+                    if not isinstance(linhas, list):
+                        return False
+
+                    for item in linhas:
+                        if not isinstance(item, dict):
+                            continue
+
+                        tipo_ajuste = str(item.get('tipo_ajuste', '')).strip().lower()
+                        if tipo_ajuste == 'iii':
+                            return True
+
+                        try:
+                            carga_original = float(item.get('carga_horaria_original', 0))
+                        except (TypeError, ValueError):
+                            continue
+
+                        if carga_original in {90, 108, 135, 180, 130}:
+                            return True
+
+                    return False
+
+                usou_regra_iii = usar_regra_iii(linhas_memoria)
+
                 # 6. OBSERVAÇÕES
                 html_obs = f"""
                 <div style="{style_obs}">
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;Observação:</strong> Planilha demonstrativa dos cálculos para fins de fixação dos proventos.</p>
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(i)</strong> Conforme disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, os valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(ii)</strong> O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, ou seja, os valores das cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380 em valores atuais.</p>
+                    {f'<p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(iii)</strong> Conforme a lei 10.872, de 01 de julho de 1989, os valores das cargas horárias de 90h, 135h e 180h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>' if usou_regra_iii else ''}
+                    {f'<p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(iv)</strong> O cálculo da média da carga horária tem como base a lei 10.872, de 01 de julho de 1989, ou seja, os valores das cargas horárias exercidas antes de 31 de dezembro de 1991, correspondem a 1,111111 em valores atuais.</p>' if usou_regra_iii else ''}
                 </div>
                 """
 

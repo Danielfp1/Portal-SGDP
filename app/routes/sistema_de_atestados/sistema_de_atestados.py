@@ -29,9 +29,10 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     buscar_vinculos_usuario,
     cadastrar_solicitacao,
     buscar_justificativas,
-    verifica_limite_atestados,
+    verificar_limite_atestados,
     editar_solicitacao,
-    deletar_solicitacao
+    deletar_solicitacao,
+    buscar_solicitacao_analise
 )
 
 ################################################################################################################################################################################################
@@ -315,7 +316,6 @@ def solicitacao_page():
             hoje = hoje,
             vinculos_usuario = vinculos_usuario,
             linhas_solicitacoes = linhas_solicitacoes,
-            numero_pendencias = 2,
             voltar_href=url_for('sistema_de_atestados.home_page')
         )
     
@@ -324,10 +324,10 @@ def solicitacao_page():
         logging.error(f'Erro ao buscar os dados das solicitações de atestado: {str(e)}\n{traceback.format_exc()}')
         return redirect(url_for('sistema_de_atestados.home_page', **request.args))
     
-@sistema_de_atestados_blueprint.route('/ajax_busca_chefe_unidade', methods=['GET'])
+@sistema_de_atestados_blueprint.route('/ajax_buscar_chefe_unidade', methods=['GET'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
-def ajax_busca_chefe_unidade():
+def ajax_buscar_chefe_unidade():
     """
     Rota para receber requisições assíncronas das páginas de criação e edição de solicitação.
     Retorna o chefe da unidade de cada vínculo passado na requisição.
@@ -344,10 +344,10 @@ def ajax_busca_chefe_unidade():
         
     return jsonify(chefia_unidade)
 
-@sistema_de_atestados_blueprint.route('/ajax_verifica_limite_atestados', methods=['GET'])
+@sistema_de_atestados_blueprint.route('/ajax_verificar_limite_atestados', methods=['GET'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
-def ajax_verifica_limite_atestados():
+def ajax_verificar_limite_atestados():
     """
     Rota para receber requisições assíncronas das páginas de criação e edição de solicitação.
     Retorna se o vínculo selecionado está dentro do limite de atestados.
@@ -363,7 +363,7 @@ def ajax_verifica_limite_atestados():
         duracaoPeriodo = '0'
     tipoPeriodo = request.args.get('tipo_periodo', default=None, type=str)
 
-    resultado_verificacao = verifica_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo)
+    resultado_verificacao = verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo)
 
     if resultado_verificacao['status'] == 'error':
         logging.error(f'{resultado_verificacao['message']} - {resultado_verificacao['traceback']}')
@@ -447,8 +447,6 @@ def criar_solicitacao_page():
             if not caminho_parentesco:
                 caminho_parentesco = None
 
-            encaminhar_pericia = request.form.get('encaminhar_pericia', default=None)
-
             # Verifica se o atestado foi submetido dentro do prazo de 3 dias úteis
 
             if (hoje - datetime.strptime(data_inicio, "%Y-%m-%d").date()).days > 3:
@@ -477,7 +475,7 @@ def criar_solicitacao_page():
                 solicitacoes_agrupadas[chave_agrupamento].append(vinculo_id)
 
             for (unidade, carga_horaria), lista_vinculos in solicitacoes_agrupadas.items():
-                status_cadastro = cadastrar_solicitacao(lista_vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo, encaminhar_pericia)
+                status_cadastro = cadastrar_solicitacao(lista_vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, carga_horaria, justificativa, caminho_atestado, caminho_parentesco, entrega_fora_do_prazo)
 
                 if status_cadastro['status'] == 'error':
                     logging.error(f'{status_cadastro['message']} - {status_cadastro['traceback']}')
@@ -517,16 +515,7 @@ def editar_solicitacao_page():
 
             dados_editar = {}
             for chave, valor in dados.items():
-                if chave == 'horas':
-
-                    if 'dia' in valor[0] or 'dias' in valor[0]:
-                        dados_editar['tipo_periodo'] = 'dia'
-                    elif 'hora' in valor[0] or 'horas' in valor[0]:
-                        dados_editar['tipo_periodo'] = 'hora'
-
-                    dados_editar[chave] = str(valor).split("'")[1].split(" ")[0]
-
-                elif chave == 'data_inicio':
+                if chave == 'data_inicio':
                     dados_editar[chave] = datetime.strptime(valor[0], "%d/%m/%Y").strftime("%Y-%m-%d")
 
                 else:
@@ -671,16 +660,7 @@ def visualizar_solicitacao_modal():
         dados_visualizar = {}
         for chave, valor in dados.items():
 
-            if chave == 'horas':
-
-                if 'dia' in valor[0] or 'dias' in valor[0]:
-                    dados_visualizar['tipo_periodo'] = 'dia'
-                elif 'hora' in valor[0] or 'horas' in valor[0]:
-                    dados_visualizar['tipo_periodo'] = 'hora'
-
-                dados_visualizar[chave] = str(valor).split("'")[1].split(" ")[0]
-
-            elif chave == 'data_inicio':
+            if chave == 'data_inicio':
                 dados_visualizar[chave] = datetime.strptime(valor[0], "%d/%m/%Y").strftime("%Y-%m-%d")
 
             else:
@@ -752,3 +732,39 @@ def deletar_solicitacao_page():
         flash('Erro na rota de exclusão de solicitação.', 'error')
         logging.error(f'Erro ao deletar solicitação: {str(e)}\n{traceback.format_exc()}')
         return redirect(url_for('sistema_de_atestados.encaminhamento_page', **request.args))
+    
+@sistema_de_atestados_blueprint.route('/solicitacao_analise', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 2", verifica_pasta_z=False)
+def solicitacao_analise_page():
+    """
+    Rota para acessar a página de consulta de solicitações de atestados submetidas para análise.
+    
+    Returns:
+        render_template: Template HTML da página de solicitações para análise.
+    """
+
+    try:
+
+        hoje = date.today()
+
+        dados = buscar_solicitacao_analise()
+
+        if dados['status'] == 'error':
+            logging.error(f'{dados['message']} - {dados['traceback']}')
+            flash(dados['message'], dados['status'])
+            return redirect(url_for('sistema_de_atestados.home_page', **request.args))
+        
+        linhas_solicitacoes = dados.get('data')
+
+        return render_template(
+            'sistema_de_atestados/solicitacao/consulta_solicitacao_analise.html',
+            hoje = hoje,
+            linhas_solicitacoes = linhas_solicitacoes,
+            voltar_href=url_for('sistema_de_atestados.home_page')
+        )
+    
+    except Exception as e:
+        flash('Erro ao buscar solicitações para análise.', 'error')
+        logging.error(f'Erro ao buscar os dados das solicitações para análise: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.home_page', **request.args))

@@ -135,7 +135,7 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
         #     save_failed_process(process_number)
         #     raise Exception("Falha no Despacho final.")
 
-        # Enviar p/ bloco interno
+        # Retirar do bloco interno de origem
         payload_bloco_interno = {
             "IdUnidade": idUnidade,
             "IdBloco": "1848069",
@@ -143,6 +143,15 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
         }
 
         requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_processo_bloco", json=payload_bloco_interno)
+
+        # Enviar p/ bloco interno de destino
+        payload_bloco_interno = {
+            "IdUnidade": idUnidade,
+            "IdBloco": bloco_interno,
+            "ProtocoloProcedimento": process_number
+        }
+
+        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_processo_bloco", json=payload_bloco_interno)
 
         payload_atribuir = {
             "IdUnidade": idUnidade,

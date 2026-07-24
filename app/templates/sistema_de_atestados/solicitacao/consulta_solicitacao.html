@@ -39,28 +39,6 @@
     <h2 class="text-center fw-bold my-4 text-primary-emphasis">
         MINHAS SOLICITAÇÕES DE ATESTADO
     </h2>
-    
-    <!-- <div class="d-flex align-items-center mb-4 p-3 bg-light rounded shadow-sm" style="max-width: max-content;">
-        <span class="fw-semibold me-3 text-secondary">Pendências:</span>
-        
-        {% if numero_pendencias > 0 %}
-            <button type="button" 
-                onclick="filtrarPorDevolvidos()" 
-                class="badge rounded-circle bg-danger d-inline-flex align-items-center justify-content-center fw-bold border-0 p-0" 
-                title="Clique para filtrar devoluções"
-                style="width: 32px; height: 32px; font-size: 0.95rem; cursor: pointer;">
-            {{ numero_pendencias }}
-        </button>
-        {% else %}
-            <button
-            type="button" 
-            class="badge rounded-circle bg-secondary d-inline-flex align-items-center justify-content-center fw-bold border-0 p-0 text-wrap" 
-            style="width: 32px; height: 32px; font-size: 0.95rem; opacity: 0.6; cursor: not-allowed;" 
-            disabled>
-                0
-            </button>
-        {% endif %}
-    </div> -->
 
     <div class="row g-3 align-items-end mb-4">
         <div class="col-12 col-md-2">
@@ -139,7 +117,7 @@
                                 Acompanhamento de Familiar
                             {% endif %}
                         </td>
-                        <td class="text-center" id="td_horas_{{ loop.index }}">{{ linha.horas }}</td>
+                        <td class="text-center" id="td_horas_{{ loop.index }}">{{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</td>
                         <td class="text-center" id="td_status_{{ loop.index }}">
                             <span class="badge bg-light text-dark border px-2 py-1.5 fs-7 fw-normal">
                                 {{ linha.status }}
@@ -154,7 +132,8 @@
                                     categoria="{{ linha.categoria }}"
                                     parentesco="{{ linha.parentesco }}"
                                     data_inicio="{{ linha.data_inicio }}"
-                                    horas="{{ linha.horas }}"
+                                    tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                    tipo_periodo="{{ linha.tipo_periodo }}"
                                     caminho_atestado="{{ linha.caminho_atestado }}"
                                     caminho_parentesco="{{ linha.caminho_parentesco }}"
                                     vinculos_num="{{ linha.vinculos_num }}"
@@ -164,7 +143,7 @@
                             </button>
 
                             {% if linha.status == "Solicitado" or linha.status == "Devolvido" %}
-                                <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, horas=linha.horas, caminho_atestado=linha.caminho_atestado, caminho_parentesco=linha.caminho_parentesco, vinculos_id=linha.vinculos_id) }}" method="GET">
+                                <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, tempo_de_atestado=linha.tempo_de_atestado, tipo_periodo=linha.tipo_periodo, caminho_atestado=linha.caminho_atestado, caminho_parentesco=linha.caminho_parentesco, vinculos_id=linha.vinculos_id) }}" method="GET">
                                     <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
                                 </a>
                             {% endif %}
@@ -185,7 +164,7 @@
                                                 <p>Deseja mesmo deletar essa solicitação?</p>
                                                 <hr>
                                                 <p class="mb-1"><strong>Data Início:</strong> {{ linha.data_inicio }}</p>
-                                                <p class="mb-0"><strong>Horas abonadas:</strong> {{ linha.horas }}</p>
+                                                <p class="mb-0"><strong>Horas abonadas:</strong> {{ linha.tempo_de_atestado }}{{ linha.tipo_periodo }}</p>
                                             </div>
                                             <div class="modal-footer">
                                                 <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>

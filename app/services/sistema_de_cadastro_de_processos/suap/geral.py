@@ -152,15 +152,25 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
         #     save_failed_process(process_number)
         #     raise Exception("Falha no Despacho final.")
 
-        # Enviar p/ bloco interno
-        payload_bloco_interno = {
+        # Retirar do bloco interno de origem
+        payload_bloco_interno_origem = {
             "IdUnidade": idUnidade,
             "IdBloco": "1848069",
             "ProtocoloProcedimento": process_number
         }
 
-        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_processo_bloco", json=payload_bloco_interno)
+        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_processo_bloco", json=payload_bloco_interno_origem)
 
+        # Enviar p/ bloco interno de destino
+        payload_bloco_interno = {
+            "IdUnidade": idUnidade,
+            "IdBloco": bloco_interno,
+            "ProtocoloProcedimento": process_number
+        }
+
+        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_processo_bloco", json=payload_bloco_interno)
+
+        # Atribuir p/ Hudson
         payload_atribuir = {
             "IdUnidade": idUnidade,
             "ProtocoloProcedimento": process_number,

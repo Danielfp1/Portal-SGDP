@@ -10,8 +10,8 @@
         const inputFim = document.getElementById('fim');
 
         function filtrarTabela() {
-            const filtroVinculo = selectVinculo.value;
-            const filtroStatus = selectStatus.value.toLowerCase();
+            const filtroVinculo = selectVinculo ? selectVinculo.value : '';
+            const filtroStatus = selectStatus ? selectStatus.value.toLowerCase() : '';
 
             const dataInicio = inputInicio.value ? new Date(inputInicio.value + 'T00:00:00') : null;
             const dataFim = inputFim.value ? new Date(inputFim.value+ 'T23:59:59') : null;
@@ -21,9 +21,9 @@
                 index++;
                 const botoesVisualizar = linha.querySelector('.btn-visualizar');
                 if (!botoesVisualizar) return;
-
+                
                 const txtVinculosIds = botoesVisualizar.getAttribute('vinculos_num') || '';
-                const txtStatus = document.querySelector(`#td_status_${index}`).innerText.trim().toLowerCase();
+                const txtStatus = document.querySelector(`#td_status_${index}`) ? document.querySelector(`#td_status_${index}`).innerText.trim().toLowerCase() : '';
                 const txtData = document.querySelector(`#td_data_inicio_${index}`).innerText.trim();
                 const partesData = txtData.split('/');
                 const dataLinha = partesData.length === 3 ? new Date(partesData[2], partesData[1] - 1, partesData[0]) : null;
@@ -52,10 +52,10 @@
             });
         }
 
-        selectVinculo.addEventListener('change', filtrarTabela);
-        selectStatus.addEventListener('change', filtrarTabela);
-        inputInicio.addEventListener('change', filtrarTabela);
-        inputFim.addEventListener('change', filtrarTabela);
+        if(selectVinculo) selectVinculo.addEventListener('change', filtrarTabela);
+        if(selectStatus) selectStatus.addEventListener('change', filtrarTabela);
+        if(inputInicio) inputInicio.addEventListener('change', filtrarTabela);
+        if(inputFim) inputFim.addEventListener('change', filtrarTabela);
         
         // Script para o modal de visualização
         const botoesVisualizar = document.querySelectorAll('.btn-visualizar');
@@ -66,21 +66,33 @@
             botao.addEventListener('click', function (e) {
                 e.preventDefault();
 
-                const tdPai = this.closest('td');
-                linkEditar = tdPai.querySelector('a[title="Editor solicitação"]');
-
                 const solicitacao_id = this.getAttribute('solicitacao_id');
                 const status = this.getAttribute('status');
                 const categoria = this.getAttribute('categoria');
                 const parentesco = this.getAttribute('parentesco');
                 const data_inicio = this.getAttribute('data_inicio');
-                const horas = this.getAttribute('horas');
+                const tempo_de_atestado = this.getAttribute('tempo_de_atestado');
+                const tipo_periodo = this.getAttribute('tipo_periodo');
                 const caminho_atestado = this.getAttribute('caminho_atestado');
                 const caminho_parentesco = this.getAttribute('caminho_parentesco');
+                const servidor_nome = this.getAttribute('servidor_nome');
                 const vinculos_num = this.getAttribute('vinculos_num');
                 const vinculos = this.getAttribute('vinculos');
                 
-                const queryString = `solicitacao_id=${solicitacao_id}&status=${status}&categoria=${categoria}&parentesco=${parentesco}&data_inicio=${data_inicio}&horas=${horas}&caminho_atestado=${caminho_atestado}&caminho_parentesco=${caminho_parentesco}&vinculos_num=${vinculos_num}&vinculos=${vinculos}`;
+                const queryString = new URLSearchParams({
+                    solicitacao_id,
+                    status,
+                    categoria,
+                    parentesco,
+                    data_inicio,
+                    tempo_de_atestado,
+                    tipo_periodo,
+                    caminho_atestado,
+                    caminho_parentesco,
+                    servidor_nome,
+                    vinculos_num,
+                    vinculos,
+                }).toString();
 
                 const url = `${urlBase}?${queryString}`;
                 this.style.opacity = '0.5';
@@ -118,20 +130,30 @@
                             linhas.push(`${id} - ${texto}`);
                         })
 
-                        document.getElementById('modal-status').innerText = dados.status
+                        // Div usada para exibir status da solicitação para o autor do atestado 
+                        // ou para exibir o nome do servidor para o responsável por analisar a solicitação
+                        const divReciclada = document.getElementById('div-reciclada')
+                        
+                        if (dados.servidor_nome != 'null') {
+                            divReciclada.querySelector('#span-titulo').innerText = 'SERVIDOR(A)';
+                            divReciclada.querySelector('i').className = 'bi bi-file-person text-primary me-2';
+                            divReciclada.querySelector('#modal-reciclado').innerText = dados.servidor_nome;
+                        } else {
+                            divReciclada.querySelector('#modal-reciclado').innerText = dados.status;
+                        }
 
                         document.getElementById('modal-vinculo').innerText = linhas.join('\n');
 
-                        if (dados.categoria === 'medico') document.getElementById('modal-categoria').innerText = 'Atestado Médico'
-                        else if (dados.categoria === 'comparecimento') document.getElementById('modal-categoria').innerText = 'Atestado Médico'
-                        else if (dados.categoria === 'acompanhamento') document.getElementById('modal-categoria').innerText = 'Acompanhamento de Familiar'
+                        if (dados.categoria === 'medico') document.getElementById('modal-categoria').innerText = 'Atestado Médico';
+                        else if (dados.categoria === 'comparecimento') document.getElementById('modal-categoria').innerText = 'Atestado de Comparecimento';
+                        else if (dados.categoria === 'acompanhamento') document.getElementById('modal-categoria').innerText = 'Acompanhamento de Familiar';
 
                         const containerParentesco = document.getElementById('container-modal-parentesco');
                         if (dados.categoria && dados.categoria.toLowerCase() === 'acompanhamento') {
 
-                            if (dados.parentesco === 'pai') document.getElementById('modal-parentesco').innerText = 'Mãe/Pai'
-                            else if (dados.parentesco === 'conjuge') document.getElementById('modal-parentesco').innerText = 'Cônjuge'
-                            else if (dados.parentesco === 'filho') document.getElementById('modal-parentesco').innerText = 'Filho(a) menor de idade'
+                            if (dados.parentesco === 'pai') document.getElementById('modal-parentesco').innerText = 'Mãe/Pai';
+                            else if (dados.parentesco === 'conjuge') document.getElementById('modal-parentesco').innerText = 'Cônjuge';
+                            else if (dados.parentesco === 'filho') document.getElementById('modal-parentesco').innerText = 'Filho(a) menor de idade';
 
                             containerParentesco.classList.remove('d-none'); // Exibe o campo se for acompanhamento
                         } else {
@@ -139,8 +161,9 @@
                         }
 
                         document.getElementById('modal-data-inicio').innerText = dataFormatada;
-                        document.getElementById('modal-horas').innerText = dados.horas || '0';
-                        document.getElementById('modal-tipo-periodo').innerText = dados.tipo_periodo === 'hora' ? 'Horas' : 'Dias';
+                        document.getElementById('modal-tempo-de-atestado').innerText = dados.tempo_de_atestado || '0';
+                        
+                        document.getElementById('modal-tipo-periodo').innerText = dados.tipo_periodo.includes('hora') ? dados.tipo_periodo.includes('horas') ? 'Horas' : 'Hora' : dados.tipo_periodo.includes('dias') ? 'Dias' : 'Dia';
 
                         const containerArquivo = document.getElementById('container-arquivo-atestado');
                         const containerSemArquivo = document.getElementById('container-sem-atestado');
