@@ -406,6 +406,125 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
         logging.error(f"Não foi possível editar atuações mensais dos contratos e convênios. {str(e)}")
         return {"message": f"Não foi possivel editar atuaçãoes mensais dos contratos e convênios. Erro no service (PORTAL): {str(e)}", "status": "error"}
 
+def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: list, dados_isbn: list, dados_evento: list, dados_pc: list, dados_estagio: list):
+    """
+    Função que copia o arquivo para o diretório desejado e faz a edição dos dados cadastrados
+    """
+    try:
+        # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
+        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_UNICAS"
+        lista_dados_issn = []
+        lista_dados_isbn = []
+        lista_dados_eventos = []
+        lista_dados_pc = []
+        lista_dados_estagio = []
+ 
+        for index, issn in enumerate(dados_issn):
+            arquivo = ""
+ 
+            # Verifica se está vindo algum arquivo para ser salvo
+            if issn['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"ISSN-{index}", issn['anexo'])
+ 
+            lista_dados_issn.append({
+                "tipo": issn["tipo"],
+                "titulo": issn["titulo"],
+                "periodico": issn["periodico"],
+                "numero": issn["numero"],
+                "relacao": issn["relacao"],
+                "dt_publicacao": issn["data_da_publicacao"],
+                "anexo": arquivo
+            })
+       
+        for index, isbn in enumerate(dados_isbn):
+            arquivo = ""
+ 
+            # Verifica se está vindo algum arquivo para ser salvo
+            if isbn['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"ISBN-{index}", isbn['anexo'])
+ 
+            lista_dados_isbn.append({
+                "tipo": isbn["tipo"],
+                "titulo": isbn["titulo"],
+                "editora": isbn["editora"],
+                "numero": isbn["numero"],
+                "relacao": isbn["relacao"],
+                "dt_publicacao": isbn["data_da_publicacao"],
+                "anexo": arquivo
+            })
+ 
+        for index, evento in enumerate(dados_evento):
+            arquivo = ""
+ 
+            # Verifica se está vindo algum arquivo para ser salvo
+            if evento['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"EVENTO-{index}", evento['anexo'])
+ 
+            lista_dados_eventos.append({
+                "abrangencia": evento["abrangencia"],
+                "titulo": evento["titulo"],
+                "nome": evento["nome"],
+                "relacao": evento["relacao"],
+                "dt_aprovacao": evento["dt_aprovacao"],
+                "anexo": arquivo
+            })
+ 
+        for index, patente_cultivar in enumerate(dados_pc):
+            arquivo = ""
+ 
+            # Verifica se está vindo algum arquivo para ser salvo
+            if patente_cultivar['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"PATENTE_CULTIVAR-{index}", patente_cultivar['anexo'])
+ 
+            lista_dados_pc.append({
+                "tipo": patente_cultivar["tipo"],
+                "descricao": patente_cultivar["descricao"],
+                "orgao_registrador": patente_cultivar["orgao_registrador"],
+                "registro": patente_cultivar["registro"],
+                "relacao": patente_cultivar["relacao"],
+                "dt_registro": patente_cultivar["dt_registro"],
+                "anexo": arquivo
+            })
+ 
+        for index, estagio in enumerate(dados_estagio):
+            arquivo = ""
+ 
+            # Verifica se está vindo algum arquivo para ser salvo
+            if estagio['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"ESTAGIO-{index}", estagio['anexo'])
+ 
+            lista_dados_estagio.append({
+                "titulo": estagio["titulo"],
+                "descricao": estagio["descricao"],
+                "edital": estagio["edital"],
+                "carga_horaria": estagio["carga_horaria"],
+                "data_inicio": estagio["dt_inicio"],
+                "data_fim": estagio["dt_termino"],
+                "duracao": estagio["duracao_meses"],
+                "anexo": arquivo
+            })
+ 
+        payload = {
+            "id_progressao": id_progressao,
+            "atuacoes_unicas": {
+                "dados_issn": lista_dados_issn,
+                "dados_isbn": lista_dados_isbn,
+                "dados_eventos": lista_dados_eventos,
+                "dados_pc": lista_dados_pc,
+                "dados_estagio": lista_dados_estagio
+            }
+        }
+       
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_atuacoes_unicas', headers={"Content-Type": "application/json"}, json=payload)
+       
+        # Busca a resposta da API
+        data = response.json()
+ 
+        return data
+   
+    except Exception as e:    
+        logging.error(f"Não foi possível alterar as atuações mensais - Erro: {str(e)}")
+        return {"message": f"Não foi possível alterar as atuações mensais - Problema no service (PORTAL) - {str(e)}", "status": "error"}
 
 def buscar_dados_aceleradores_service(id_progressao: int, acelerador: str):
     """
