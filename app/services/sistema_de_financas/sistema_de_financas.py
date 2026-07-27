@@ -172,10 +172,10 @@ def liquidar_folha_service (empenhos):
         driver_liquidar_folha= iniciar_chrome()
         driver_liquidar_folha.maximize_window()
         realizar_login_with_credentials(driver_liquidar_folha, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
-        
+
         driver_liquidar_folha.switch_to.default_content()
         click(driver_liquidar_folha, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-        sleep(10)
+        sleep(20)
 
         click(driver_liquidar_folha, (By.XPATH, '//*[text()="Liq.Despesa"]'), delay=2)
         click(driver_liquidar_folha, (By.XPATH, '//*[text()="Liquidar Despesa"]'))
