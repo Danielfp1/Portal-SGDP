@@ -103,9 +103,6 @@ def gerar_dare_ressarcimento_page():
 @acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
 def gerar_dare_ress_automacao():
 
-    print("ENTROU NA ROTA DA AUTOMAÇÃO")
-    print("FORM RECEBIDO:", request.form)
-
     ids_filtrados = request.form.getlist("buscar-ids")
     print("IDS FILTRADOS:", ids_filtrados)
 

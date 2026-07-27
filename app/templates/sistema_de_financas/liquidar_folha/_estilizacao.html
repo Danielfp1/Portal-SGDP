@@ -1,0 +1,304 @@
+<style>
+    
+    body{
+        background-color: #f4f7f6;
+    }
+
+    .pagina-liquidar {
+        max-width: 1500px;
+        margin: 0 auto;
+    }
+
+    /* CABEÇALHO */
+
+    .linha-importacao{
+        max-width: 1050px;
+    }
+
+    .btn-importar{
+        min-width: 180px;
+    }
+
+    input[type="file"].form-control::file-selector-button{
+        height: 44px;
+        margin-right: 14px;
+        padding: 0 16px;
+
+        border: 0;
+        border-right: 1px solid #d6dfdb;
+        background-color: #f5f7f6;
+        color: #26343c;
+
+        cursor: pointer;
+    }
+
+    input[type="file"].form-control::file-selector-button:hover{
+        background-color: #eaf2ef;
+    }
+
+    .cabecalho-pagina{
+        display: flex;
+        align-items: center;
+        gap: 18px;
+    }
+
+    .cabecalho-pagina h1{
+        margin: 0;
+        color: #18242f;
+        font-size: 30px;
+        font-weight: 700;
+    }
+    
+    .cabecalho-pagina p{
+        margin: 5px 0 0;
+        color: #6f7f86;
+        font-size: 15px;
+    }
+
+    /* CARDS E ICONES */
+
+    .icone-pagina{
+        width: 64px;
+        height: 64px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        background-color: #e4f2ee;
+        color: #087466;
+        font-size: 30px;
+    }
+
+    .card-financas{
+        overflow: hidden;
+        border: 1px solid #dde6e2;
+        border-radius: 14px;
+        background-color: #ffffff;
+        box-shadow: 0 5px 18px rgba(28, 63, 54, 0.07);
+    }
+
+    .card-financas .card-body{
+        padding: 24px;
+    }
+
+    /* TITULOS E NUMEROS */
+    .titulo-secao {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 22px;
+    }
+
+    .titulo-secao h2 {
+        margin: 0;
+        color: #087466;
+        font-size: 19px;
+        font-weight: 700;
+    }
+
+    .numero-secao {
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background-color: #087466;
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .form-label {
+        margin-bottom: 7px;
+        color: #34434b;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .form-control,
+    .form-select {
+        min-height: 46px;
+        border: 1px solid #d6dfdb;
+        border-radius: 8px;
+        background-color: #ffffff;
+        color: #26343c;
+        font-size: 14px;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #087466;
+        box-shadow: 0 0 0 3px rgba(8, 116, 102, 0.12);
+    }
+
+    /* BOTÕES */
+    
+    .btn{
+        min-height: 46px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .btn-verde{
+        border: 1px solid #087466;
+        background-color: #087466;
+        color: #ffffff;
+    }
+
+    .btn-verde:hover{
+        overflow: hidden;
+        border: 1px solid #dde5e1;
+        border-radius: 12px;
+        background-color: #ffffff;
+    }
+
+    .btn-liquidar{
+        min-width: 210px;
+        min-height: 46px;
+        border: 1px solid #f4b400;
+        border-radius: 8px;
+        background-color: #ffc107;
+        color: #1f2528;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .btn-liquidar:hover{
+        border-color: #dfa900;
+        background-color: #eeb300;
+        color: #1f2528;
+    }
+
+    /* TABELA */
+
+    .bloco-tabela {
+        overflow: hidden;
+        border: 1px solid #dde5e1;
+        border-radius: 12px;
+        background-color: #ffffff;
+    }
+
+    .topo-tabela {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        
+        min-height: 48px;
+        padding: 10px 15px;
+
+        border-bottom: 0;
+        background-color: #ffffff;
+    }
+
+    .tabela-scroll{
+        max-height: 430px;
+        overflow: auto;
+    }
+
+    .rodape-tabela{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 18px 20px;
+        border-top: 1px solid #e0e7e3;
+        background-color: #ffffff;
+        color: #087466;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .tabela-empenhos{
+        width: 100%;
+        min-width: 1100px;
+        margin: 0;
+    }
+
+    .tabela-empenhos thead th{
+        position: sticky;
+        top: 0;
+        z-index: 3;
+
+        padding: 14px 15px;
+        border-bottom: 1px solid #d2dfd8;
+        background-color: #eaf4ee;
+        color: #26372f;
+
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .tabela-empenhos tbody td{
+        padding: 14px 15px;
+        border-color: #e7ece9;
+        color: #34434b;
+        font-size: 13px;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+
+    .tabela-empenhos tbody tr:hover {
+        background-color: #f2f8f5;
+    }
+
+    /* REGISTROS */
+    .quantidade-registros{
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: #087466;
+        font-weight: 600;
+    }
+
+    .contador-registros{
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 12px;
+        border-radius: 20px;
+        background-color: #edf6f2;
+        color: #456257;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .tabela-empenhos th:nth-child(1),
+    .tabela-empenhos td:nth-child(1) {
+        width: 8%;
+    }
+
+    .tabela-empenhos th:nth-child(2),
+    .tabela-empenhos td:nth-child(2) {
+        width: 8%;
+    }
+
+    .tabela-empenhos th:nth-child(3),
+    .tabela-empenhos td:nth-child(3) {
+        width: 10%;
+    }
+
+    .tabela-empenhos th:nth-child(4),
+    .tabela-empenhos td:nth-child(4) {
+        width: 34%;
+    }
+
+    .tabela-empenhos th:nth-child(5),
+    .tabela-empenhos td:nth-child(5) {
+        width: 12%;
+    }
+
+    .tabela-empenhos th:nth-child(6),
+    .tabela-empenhos td:nth-child(6) {
+        width: 15%;
+    }
+
+    .tabela-empenhos th:nth-child(7),
+    .tabela-empenhos td:nth-child(7) {
+        width: 13%;
+    }
+
+</style>
