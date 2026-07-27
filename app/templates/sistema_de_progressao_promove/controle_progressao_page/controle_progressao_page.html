@@ -180,7 +180,9 @@
                                             >
                                                 <button
                                                     type="button"
-                                                    onclick="abrirModalDadosServidor(...)"
+                                                    onclick="abrirModalDadosServidor({{progressao["id_solicitacao"]}},{{progressao["processo"]}},{{progressao["aceleradores"]}})"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalDadosServidor"
                                                     class="btn btn-sm btn-outline-success"
                                                     {% if not progressao["aceleradores_pronto"] %}disabled{% endif %}>
                                                     Gerar Documentação

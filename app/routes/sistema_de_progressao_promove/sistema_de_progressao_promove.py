@@ -39,7 +39,8 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     buscar_dados_aceleradores_service,
     incluir_documentos_service,
     editar_atuacoes_mensais_contratos_convenios_service,
-    salvar_dados_pessoais_service
+    salvar_dados_pessoais_service,
+    editar_atuacoes_unicas_service
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -651,47 +652,177 @@ def buscar_dados_pessoais():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
 def editar_atuacoes_unicas():
-    
+   
     try:
         if request.method == "POST":
-            
+           
             # Busca os dados vindos do front
             id_progressao = request.form.get("progressao_id_atuacoes_unicas")
             nome = request.form.get("editNomeAtuacoesUnicas")
             status = request.form.get("status_atuacoes_unicas")
             query = request.form.get("query_atuacoes_unicas")
             page = request.form.get("page_atuacoes_unicas")
-
-            # Dados de cargos comissionados - cc
-            simbolos_cc = request.form.getlist("simbolo_cargo_comissao[]")
-            portarias_cc = request.form.getlist("portaria_cargo_comissao[]")
-            datas_inicio_cc = request.form.getlist("data_inicio_cargo_comissao[]")
-            datas_fim_cc = request.form.getlist("data_fim_cargo_comissao[]")
-            anexos_cc = request.files.getlist("anexo_cargo_comissao[]")
-            cargos_comissao = [
+ 
+            # Publicação de artigos, livros ou pesquisas científicos em periódicos - issn
+            tipo_ISSN = request.form.getlist("tipo_ISSN[]")
+            titulo_ISSN = request.form.getlist("titulo_ISSN[]")
+            periodico_ISSN = request.form.getlist("periodico_ISSN[]")
+            numero_ISSN = request.form.getlist("numero_ISSN[]")
+            relacao_ISSN = request.form.getlist("relacao_ISSN[]")
+            data_da_publicacao_ISSN = request.form.getlist("data_da_publicacao_ISSN[]")
+            anexo_ISSN = request.files.getlist("anexo_ISSN[]")
+            dados_issn = [
                 {
-                    "simbolo": simbolo,
-                    "portaria": portaria,
-                    "data_inicio": inicio,
-                    "data_fim": fim,
+                    "tipo": tipo,
+                    "titulo": titulo,
+                    "periodico": periodico,
+                    "numero": numero,
+                    "relacao": relacao,
+                    "data_da_publicacao": data_da_publicacao,
                     "anexo": anexo,
                 }
-                for simbolo, portaria, inicio, fim, anexo in zip(
-                    simbolos_cc,
-                    portarias_cc,
-                    datas_inicio_cc,
-                    datas_fim_cc,
-                    anexos_cc,
+                for tipo, titulo, periodico, numero, relacao, data_da_publicacao, anexo in zip(
+                    tipo_ISSN,
+                    titulo_ISSN,
+                    periodico_ISSN,
+                    numero_ISSN,
+                    relacao_ISSN,
+                    data_da_publicacao_ISSN,
+                    anexo_ISSN
                 )
             ]
+           
+            # Publicação de livros com corpo editorial e Número Padrão Internacional de Livro - isbn
+            tipo_ISBN = request.form.getlist("tipo_ISBN[]")
+            titulo_ISBN = request.form.getlist("titulo_ISBN[]")
+            editora_ISBN = request.form.getlist("editora_ISBN[]")
+            numero_ISBN = request.form.getlist("numero_ISBN[]")
+            relacao_ISBN = request.form.getlist("relacao_ISBN[]")
+            data_da_publicacao_ISBN = request.form.getlist("data_da_publicacao_ISBN[]")
+            anexo_ISBN = request.files.getlist("anexo_ISBN[]")
+            dados_isbn = [
+                {
+                    "tipo": tipo,
+                    "titulo": titulo,
+                    "editora": editora,
+                    "numero": numero,
+                    "relacao": relacao,
+                    "data_da_publicacao": data_da_publicacao,
+                    "anexo": anexo,
+                }
+                for tipo, titulo, editora, numero, relacao, data_da_publicacao, anexo in zip(
+                    tipo_ISBN,
+                    titulo_ISBN,
+                    editora_ISBN,
+                    numero_ISBN,
+                    relacao_ISBN,
+                    data_da_publicacao_ISBN,
+                    anexo_ISBN
+                )
+            ]
+           
+            # Dados de Artigos ou pesquisas científicos em eventos - evento
+            abrangencia_evento = request.form.getlist("abrangencia_evento[]")
+            titulo_evento = request.form.getlist("titulo_evento[]")
+            nome_evento = request.form.getlist("nome_evento[]")
+            relacao_evento = request.form.getlist("relacao_evento[]")
+            data_da_aprovacao_evento = request.form.getlist("data_da_aprovacao_evento[]")
+            anexo_evento = request.files.getlist("anexo_evento[]")
+            dados_evento = [
+                {
+                    "abrangencia": abrangencia,
+                    "titulo": titulo,
+                    "nome": nome_do_evento,
+                    "relacao": relacao,
+                    "dt_aprovacao": data_da_aprovacao,
+                    "anexo": anexo,
+                }
+                for abrangencia, titulo, nome_do_evento, relacao, data_da_aprovacao, anexo in zip(
+                    abrangencia_evento,
+                    titulo_evento,
+                    nome_evento,
+                    relacao_evento,
+                    data_da_aprovacao_evento,
+                    anexo_evento
+                )
+            ]
+           
+            # Registro de patente ou de cultivares - pc (patente/cultivar)
+            tipo_pc = request.form.getlist("tipo_pc[]")
+            descricao_pc = request.form.getlist("descricao_pc[]")
+            orgao_registrador_pc = request.form.getlist("orgao_registrador_pc[]")
+            numero_registro_pc = request.form.getlist("numero_registro_pc[]")
+            relacao_pc = request.form.getlist("relacao_pc[]")
+            data_registro_pc = request.form.getlist("data_registro_pc[]")
+            anexo_pc = request.files.getlist("anexo_pc[]")
+            dados_pc = [
+                {
+                    "tipo": tipo,
+                    "descricao": descricao,
+                    "orgao_registrador": orgao_registrador,
+                    "registro": registro,
+                    "relacao": relacao,
+                    "dt_registro": data_registro,
+                    "anexo": anexo,
+                }
+                for tipo, descricao, orgao_registrador, registro, relacao, data_registro, anexo in zip(
+                    tipo_pc,
+                    descricao_pc,
+                    orgao_registrador_pc,
+                    numero_registro_pc,
+                    relacao_pc,
+                    data_registro_pc,
+                    anexo_pc
+                )
+            ]
+           
+            # Desenvolvimento de estágio pós-doutoral no órgão - estagio
+            titulo_estagio = request.form.getlist("titulo_estagio[]")
+            descricao_estagio = request.form.getlist("descricao_estagio[]")
+            edital_estagio = request.form.getlist("edital_estagio[]")
+            carga_horaria_estagio = request.form.getlist("carga_horaria_estagio[]")
+            data_de_inicio = request.form.getlist("data_de_inicio[]")
+            data_de_termino = request.form.getlist("data_de_termino[]")
+            duracao_meses_estagio = request.form.getlist("duracao_meses_estagio[]")
+            anexo_estagio = request.files.getlist("anexo_estagio[]")
+            dados_estagio = [
+                {
+                    "titulo": titulo,
+                    "descricao": descricao,
+                    "edital": edital,
+                    "carga_horaria": carga_horaria,
+                    "dt_inicio": data_de_inicio,
+                    "dt_termino": data_de_termino,
+                    "duracao_meses": duracao_meses,
+                    "anexo": anexo
+                }
+                for titulo, descricao, edital, carga_horaria, data_de_inicio, data_de_termino, duracao_meses, anexo in zip(
+                    titulo_estagio,
+                    descricao_estagio,
+                    edital_estagio,
+                    carga_horaria_estagio,
+                    data_de_inicio,
+                    data_de_termino,
+                    duracao_meses_estagio,
+                    anexo_estagio
+                )
+            ]
+           
+            response = editar_atuacoes_unicas_service(id_progressao, nome, dados_issn, dados_isbn, dados_evento, dados_pc, dados_estagio)
+           
+            flash(response["message"], response['status'])
+ 
+            return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", status=status if status else None, query=query if query else None, page=page))
+   
+           
         id_progressao = request.args.get("id_solicitacao")
         acelerador = request.args.get("acelerador")
-
+ 
         response = buscar_dados_aceleradores_service(id_progressao, acelerador)
-
+ 
         return response
     except Exception as e:
-        
-        flash(f"Erro ao editar titulações - {str(e)}", "error")
-        
+       
+        flash(f"Erro ao editar atuações - {str(e)}", "error")
+       
         return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
