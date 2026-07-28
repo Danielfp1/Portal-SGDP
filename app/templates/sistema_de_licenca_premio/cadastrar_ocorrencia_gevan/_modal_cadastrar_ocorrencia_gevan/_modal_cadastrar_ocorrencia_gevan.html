@@ -1,0 +1,133 @@
+<div class="modal fade" id="modalGerarDeferimento" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white py-2">
+                <h5 class="modal-title fs-6 fw-bold"><i class="bi bi-pencil-square me-2"></i>Cadastro Manual de Ocorrências (GEVAN)</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <!-- 1. DADOS DO SERVIDOR (Readonly) -->
+                <div class="p-3 border rounded bg-light mb-4 shadow-sm">
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold mb-0">Vínculo Selecionado</label>
+                            <input type="text" class="form-control form-control-sm fw-bold text-primary bg-white" id="display_vinculo_texto" readonly>
+                            <input type="hidden" id="vinculo_interessado">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-7">
+                            <small class="text-muted d-block">Unidade Superior</small>
+                            <span id="display_cre_interessado" class="fw-bold text-dark">-</span>
+                        </div>
+                        <div class="col-md-5">
+                            <small class="text-muted d-block">Tempo de Cargo</small>
+                            <span id="display_servico_publico_interessado" class="fw-bold text-dark">-</span>
+                        </div>
+                        <div class="col-md-7">
+                            <small class="text-muted d-block">Lotação</small>
+                            <span id="display_lotacao_interessado" class="fw-bold text-dark text-break">-</span>
+                        </div>
+                        <div class="col-md-5">
+                            <small class="text-muted d-block">Idade</small>
+                            <span id="display_idade_interessado" class="fw-bold text-dark">-</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- 2. DASHBOARD DE QUINQUÊNIOS -->
+                <div id="container_dashboard_quinquenios" class="mb-4"></div>
+                
+                <div id="container_rhnet" class="mb-3"></div>
+                <div id="container_manuais_access" class="mb-3"></div>
+                <div id="container_manuais_gevan" class="mb-3"></div>
+
+                <!-- 3. ÁREA DE INCLUSÃO DINÂMICA -->
+                <div class="border-top pt-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold text-primary mb-0"><i class="bi bi-plus-circle me-2"></i>Novas Ocorrências para Inserir</h6>
+                        <button type="button" class="btn btn-sm btn-success" onclick="addOcorrenciaRow()">
+                            <i class="bi bi-plus-lg me-1"></i>Adicionar Linha
+                        </button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered align-middle" id="tabela_ocorrencias_manuais">
+                            <thead class="table-light">
+                                <tr class="small text-center">
+                                    <th style="min-width: 250px;">Tipo de Ocorrência / Órgão Destino</th>
+                                    <th style="width: 140px;">Início / Término</th>
+                                    <th style="width: 100px;">Cód. Diploma</th>
+                                    <th style="width: 100px;">Número</th>
+                                    <th style="width: 140px;">Data Diploma</th>
+                                    <th style="width: 140px;">Data Publicação</th>
+                                    <th style="width: 40px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody_ocorrencias_manuais">
+                                <!-- Linhas inseridas via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="row justify-content-center">
+                    <div class="col-md-4">
+                        <!-- Drag and Drop Area -->
+                        <div id="drop-zone" class="p-3 border border-primary rounded text-center bg-light" style="border: 3px dashed #0d6efd; cursor: pointer;">
+                            <i class="bi bi-file-earmark-pdf text-primary" style="font-size: 3rem;"></i>
+                            <h4 class="mt-3">Arraste & Solte seu PDF aqui</h4>
+                            <p class="text-muted">ou clique para navegar</p>
+                            <input type="file" id="file-input" accept=".pdf" class="d-none">
+                        </div>
+                        
+                        <!-- File Info -->
+                        <div id="file-info" class="mt-3 d-none">
+                            <div class="alert alert-success d-flex align-items-center" role="alert">
+                                <i class="bi bi-check-circle-fill me-2"></i>
+                                <div>
+                                    <strong>Arquivo Pronto:</strong> <span id="file-name"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="modal-footer flex-column bg-light border-top-0">
+                <!-- ÁREA DE DECISÃO GEFOP (Obrigatória) -->
+                <div class="d-flex align-items-center gap-3 mb-3 p-2 border rounded bg-white shadow-sm">
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="switchGefop" onchange="resetarConfirmacao()">
+                        <label class="form-check-label fw-bold text-primary small" for="switchGefop">
+                            <i class="bi bi-send-check-fill me-1"></i>Enviar Servidor para GEFOP?
+                        </label>
+                    </div>
+                    
+                    <div class="vr"></div>
+
+                    <div class="form-check mb-0">
+                        <input class="form-check-input border-primary" type="checkbox" id="checkConfirmarDecisao" onchange="validarCamposGerarDeferimento()">
+                        <label class="form-check-label small fw-bold text-dark" for="checkConfirmarDecisao">
+                            Confirmo a decisão (Enviar ou Não)
+                        </label>
+                    </div>
+                </div>
+
+                <!-- BOTÕES DE AÇÃO -->
+                <div class="d-flex justify-content-center gap-2 w-100">
+                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">
+                        <i class="bi bi-x-lg me-1"></i>Fechar
+                    </button>
+                    <button type="button" class="btn btn-primary px-4 shadow-sm" id="btnExecutarGerarDeferimento" disabled style="opacity: 0.6;">
+                        <i class="bi bi-cloud-upload-fill me-1"></i>Salvar Ocorrências
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

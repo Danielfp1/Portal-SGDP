@@ -106,6 +106,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Progressão Promove'] = '0.0.1'
     app.config['Sistema de Atestados'] = '0.0.1'
     app.config['Sistema de Documentos SEI'] = '0.0.2'
+    app.config['Sistema de Licença Prêmio'] = '0.0.2'
 
 
 
@@ -426,6 +427,7 @@ def initialize_models():
     from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
     from app.models.sistema_de_progressao_promove.ProcessoPromove import ProcessoPromove
     from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
+    from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
 
 def configure_db(app) -> None:
     """

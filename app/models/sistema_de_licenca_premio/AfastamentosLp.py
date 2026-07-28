@@ -38,5 +38,11 @@ class AfastamentosLp(db.Model):
     tipo_de_ocorrencia:         Mapped[Optional[str]] = mapped_column(String(255))
     sujeito_confirmacao:        Mapped[Optional[bool]] = mapped_column(Boolean)
     tipo_afastamento:           Mapped[datetime] = mapped_column(String(20)) 
+    caminho_pdf:                Mapped[Optional[str]] = mapped_column(String(255))
+    detalhes:                   Mapped[Optional[dict]] = mapped_column(db.JSON) # Dados da consulta interna da ocorrência.
+
+# =================================================================================================================================================================
+# Relacionamentos com as outras tabelas
+# =================================================================================================================================================================
 
     vinculo:                    Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='afastamentos_lp')
