@@ -1,0 +1,218 @@
+<script>
+// 1. FUNÇÃO PARA ABRIR O PDF EM NOVA ABA (Mantida)
+function abrirPdfGevan(idAfastamento) {
+    if (!idAfastamento) return;
+    const url = `/sistema_de_licenca_premio/ver_pdf_gevan/${idAfastamento}`;
+    window.open(url, '_blank');
+}
+
+// 2. CARGA DE DADOS
+async function carregarHistoricoAnalise(vinculoId) {
+    const containerDash = document.getElementById('analise_container_dash');
+    const containerRhnet = document.getElementById('analise_container_rhnet');
+    const containerAccess = document.getElementById('analise_container_manuais_access');
+    const containerGevan = document.getElementById('analise_container_manuais_gevan');
+
+    containerDash.innerHTML = '<div class="text-center py-3"><span class="spinner-border spinner-border-sm text-primary"></span> Carregando histórico...</div>';
+    containerRhnet.innerHTML = '';
+    containerAccess.innerHTML = '';
+    containerGevan.innerHTML = '';
+
+    try {
+        const response = await fetch("{{ url_for('sistema_de_licenca_premio.portal_get_ocorrencias_manuais_vinculo') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ vinculo_id: vinculoId })
+        });
+        
+        const data = await response.json();
+        if (data.status === 'success') {
+            renderizarTabelasAnalise(data.dados);
+        } else {
+            containerDash.innerHTML = `<div class="alert alert-danger small">${data.message}</div>`;
+        }
+    } catch (error) {
+        containerDash.innerHTML = '<div class="alert alert-warning small">Erro de conexão.</div>';
+    }
+}
+
+function renderizarTabelasAnalise(dados) {
+    const containerDash = document.getElementById('analise_container_dash');
+    const containerRhnet = document.getElementById('analise_container_rhnet');
+    const containerAccess = document.getElementById('analise_container_manuais_access');
+    const containerGevan = document.getElementById('analise_container_manuais_gevan');
+
+    // 1. Renderizar Dashboard (Mantido)
+    if (dados.quinquenios_dashboard) {
+        const q = dados.quinquenios_dashboard;
+        containerDash.innerHTML = `
+            <div class="d-flex gap-2 flex-wrap">
+                <div class="border rounded p-2 text-center flex-fill bg-white shadow-sm border-start border-4 border-dark">
+                    <div class="small text-muted fw-bold" style="font-size: 0.6rem;">TOTAL QQ</div>
+                    <div class="fw-bold text-dark fs-5">${q.total}</div>
+                </div>
+                <div class="border rounded p-2 text-center flex-fill shadow-sm border-start border-4 border-success" style="background-color: #d1e7dd; color: #0f5132;">
+                    <div class="small fw-bold" style="font-size: 0.6rem;">USUFRUÍDOS</div>
+                    <div class="fw-bold fs-5">${q.usufruidos}</div>
+                </div>
+                <div class="border rounded p-2 text-center flex-fill shadow-sm border-start border-4 border-info" style="background-color: #cff4fc; color: #055160;">
+                    <div class="small fw-bold" style="font-size: 0.6rem;">USUFRUINDO</div>
+                    <div class="fw-bold fs-5">${q.usufruindo}</div>
+                </div>
+                <div class="border rounded p-2 text-center flex-fill shadow-sm border-start border-4 border-warning" style="background-color: #fff3cd; color: #664d03;">
+                    <div class="small fw-bold" style="font-size: 0.6rem;">A USUFRUIR</div>
+                    <div class="fw-bold fs-5">${q.a_usufruir}</div>
+                </div>
+                <div class="border rounded p-2 text-center flex-fill shadow-sm border-start border-4 border-primary" style="background-color: #cfe2ff; color: #084298;">
+                    <div class="small fw-bold" style="font-size: 0.6rem;">RESTANTES</div>
+                    <div class="fw-bold fs-5">${q.restantes}</div>
+                </div>
+            </div>`;
+    }
+
+    // 2. Helper para criar tabelas com a LÓGICA DE CORES E COLUNAS CORRIGIDA
+    const criarTabela = (titulo, lista, corClasse, icone, permitirAcoes = false, isGevan = false) => {
+        if (!lista || lista.length === 0) return ''; 
+        
+        return `
+            <div class="card shadow-sm border-${corClasse} mt-3">
+                <div class="card-header bg-${corClasse} bg-opacity-10 text-${corClasse} fw-bold py-1 small border-${corClasse} d-flex justify-content-between align-items-center">
+                    <span><i class="bi ${icone} me-2"></i>${titulo}</span>
+                </div>
+                <table class="table table-sm table-hover mb-0 align-middle small">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Tipo</th>
+                            <th class="text-center">Início</th>
+                            <th class="text-center">Término</th>
+                            <th class="text-center">Dias</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center">Doc</th>
+                            ${permitirAcoes ? '<th class="text-center">Ações</th>' : ''}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${lista.map(oc => {
+                            const det = oc.detalhes || {};
+                            const isValidado = det.validado === 'sim';
+                            
+                            let classeLinha = "";
+                            let corBadge = "bg-secondary";
+                            let textoStatus = "Pendente";
+
+                            if (oc.is_invalidado) {
+                                classeLinha = "table-danger opacity-50";
+                                corBadge = "bg-danger";
+                                textoStatus = "Invalidado";
+                            } 
+                            // REGRA GEVAN: Verde e Status "Manual"
+                            else if (isGevan) {
+                                classeLinha = "table-success";
+                                corBadge = "bg-success";
+                                textoStatus = "Manual";
+                            }
+                            // REGRA VALIDADO: Azul e Status "Validado"
+                            else if (isValidado) {
+                                classeLinha = "table-primary";
+                                corBadge = "bg-primary";
+                                textoStatus = "Validado";
+                            }
+
+                            return `
+                                <tr class="${classeLinha}">
+                                    <td class="fw-bold ps-3">
+                                        ${oc.tipo}
+                                        ${det.observacao ? `<i class="bi bi-info-circle ms-1 text-muted" title="${det.observacao}"></i>` : ''}
+                                    </td>
+                                    <td class="text-center text-primary">${oc.inicio}</td>
+                                    <td class="text-center text-primary">${oc.termino}</td>
+                                    <td class="text-center">${oc.texto_dias}</td>
+                                    <td class="text-center"><span class="badge ${corBadge}">${textoStatus}</span></td>
+                                    
+                                    <!-- Coluna Doc (PDF) -->
+                                    <td class="text-center">
+                                        ${oc.caminho_pdf ? `
+                                            <button class="btn btn-sm btn-outline-danger border-0 py-0" onclick="abrirPdfGevan('${oc.id}')" title="Ver PDF">
+                                                <i class="bi bi-file-earmark-pdf-fill fs-5"></i>
+                                            </button>
+                                        ` : '<span class="text-muted">-</span>'}
+                                    </td>
+
+                                    <!-- Coluna Ações (Botão Validar) -->
+                                    ${permitirAcoes ? `
+                                        <td class="text-center">
+                                            ${(!isValidado && !oc.is_invalidado) ? `
+                                                <button class="btn btn-sm btn-success py-0 px-2" onclick="validarOcorrencia('${oc.id}')" title="Validar para Cadastro">
+                                                    <i class="bi bi-check-circle-fill me-1"></i>Validar
+                                                </button>
+                                            ` : '<span class="text-muted">-</span>'}
+                                        </td>
+                                    ` : ''}
+                                </tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>`;
+    };
+
+    // 3. Renderização das Tabelas
+    containerRhnet.innerHTML = criarTabela("Afastamentos RHnet (Oficiais)", dados.rhnet, "primary", "bi-database-check", false, false);
+
+    const manuaisAccess = (dados.manuais || []).filter(oc => !oc.caminho_pdf);
+    const manuaisGevan = (dados.manuais || []).filter(oc => oc.caminho_pdf);
+
+    // Tabela Access: Segue a cor azul se validada
+    containerAccess.innerHTML = criarTabela("Afastamentos Cadastrados Manualmente (Access)", manuaisAccess, "secondary", "bi-pencil-square", true, false);
+    
+    // Tabela GEVAN: Forçada para Verde e Status "Manual"
+    containerGevan.innerHTML = criarTabela("Afastamentos Cadastrados Manualmente (GEVAN)", manuaisGevan, "success", "bi-patch-check-fill", true, true);
+}
+
+window.validarOcorrencia = async function(idOcorrencia) {
+    const vinculoId = document.getElementById('vinculo_interessado').value;
+
+    try {
+        const response = await fetch("{{ url_for('sistema_de_licenca_premio.portal_validar_ocorrencia_vinculo') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: idOcorrencia })
+        });
+
+        const res = await response.json();
+        if (res.status === 'success') {
+            alert('Ocorrência validada com sucesso!');
+            if (vinculoId) {
+                carregarHistoricoAnalise(vinculoId);
+            }
+        } else {
+            alert('Erro ao validar ocorrência: ' + (res.message || 'Erro desconhecido'));
+        }
+    } catch (error) {
+        alert('Falha na comunicação: ' + error.message);
+    }
+};
+
+// 3. LISTENER PARA O CLIQUE NA LINHA (Mantido)
+document.addEventListener('DOMContentLoaded', function() {
+    const modalAnalise = new bootstrap.Modal(document.getElementById('modalAnalisarOcorrencia'));
+
+    document.addEventListener('click', function(e) {
+        const row = e.target.closest('.btn-abrir-analise');
+        if (!row) return;
+        if (e.target.closest('button')) return;
+
+        const d = row.dataset;
+        const parts = [d.nome, d.cpf, d.data_inicio, d.cargo].filter(p => p && p !== '-' && p !== 'undefined');
+        
+        document.getElementById('analise_vinculo_texto').value = `${parts.join(' - ')} [${d.vinculo}]`;
+        document.getElementById('analise_cre').textContent = d.cre || '-';
+        document.getElementById('analise_lotacao').textContent = d.lotacao || '-';
+        document.getElementById('analise_tempo').textContent = d.tempo || '-';
+        document.getElementById('analise_idade').textContent = (d.idade || '-') + ' anos';
+        document.getElementById('vinculo_interessado').value = d.vinculoId;
+
+        modalAnalise.show();
+        carregarHistoricoAnalise(d.vinculoId);
+    });
+});
+</script>

@@ -22,6 +22,7 @@ from app.models.sistema_de_cadastro_de_processos.LogDocumentosSEI import LogDocu
 
 if TYPE_CHECKING:
     from app.models.base.Servidor import Servidor
+    from app.models.sistema_de_progressao_promove.Progressao import Progressao
     from app.models.sistema_de_acessos.Acesso import Acesso
     from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
     from app.models.base.Log import Log
@@ -36,6 +37,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_atestados.Justificativa import Justificativa
     from app.models.sistema_de_atestados.Auditoria import Auditoria
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
+    from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
 
 # =================================================================================================================================================================
 # Model de Usuario
@@ -72,6 +74,8 @@ class Usuario(db.Model, UserMixin):
     progressoes_promove:    Mapped[List["Progressao"]] = db.relationship('Progressao', back_populates="usuario")
     justificativas:         Mapped[List["Justificativa"]] = db.relationship('Justificativa', back_populates='usuario')
     auditorias:             Mapped[List["Auditoria"]] = db.relationship('Auditoria', back_populates='usuario')
+    locks_lp:               Mapped[List["LocksLP"]] = db.relationship('LocksLP', back_populates='usuario')
+
 # =================================================================================================================================================================
 # Métodos da classe
 # =================================================================================================================================================================
@@ -79,3 +83,7 @@ class Usuario(db.Model, UserMixin):
     def to_dict(self) -> dict:
         """Converte a instância do model do SQL Alchemy em um dicionário serializável."""
         return {"id": self.id, "servidor_id": self.servidor_id, "atualizado_em": self.atualizado_em, "criado_em": self.criado_em}
+
+    def sistemas_acessos(self) -> list:
+        """Retorna uma lista de ids de sistemas que o usuário tem permissão para acessar."""
+        return list({ sistema.sistema_id for sistema in self.acessos })
