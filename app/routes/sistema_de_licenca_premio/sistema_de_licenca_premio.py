@@ -244,7 +244,6 @@ def incluir_afastamento_lp_manual():
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
 
-
 @sistema_de_licenca_premio_blueprint.route("/emitir_ficha_de_analise", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
