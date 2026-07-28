@@ -39,8 +39,9 @@ def buscar_empenhos(sequencial: str):
 
     # Inicia o driver do Chrome e realiza o login no SIOFI
     driver = iniciar_chrome()
-    realizar_login(driver)
     driver.maximize_window()
+    realizar_login(driver)
+    
     click(driver, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
     click(driver, (By.XPATH, '//*[text()="Ex.Orçamento"]'),delay=30)
     click(driver, (By.XPATH, '//*[text()="Consulta Elemento SubElemento"]'))
@@ -198,6 +199,7 @@ def migrar_empenhos(sequencial: str):
 
     # Inicia o driver do Chrome e realiza o login no Expresso
     driver = iniciar_chrome()
+    driver.maximize_window()
     realizar_login_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
     
     # Navega para a página de migrações do SIOFI

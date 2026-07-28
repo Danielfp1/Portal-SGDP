@@ -100,7 +100,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
     app.config['Sistema de Buscar Modulações PGE'] = '1.0.6'
     app.config['Sistema de Gestão de Riscos'] = '2'
-    app.config['Sistema de Empenhos'] = '1.0.1'
+    app.config['Sistema de Empenhos'] = '1.0.2'
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
@@ -108,7 +108,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Progressão Promove'] = '0.0.1'
     app.config['Sistema de Atestados'] = '0.0.1'
     app.config['Sistema de Documentos SEI'] = '0.0.6'
-    app.config['Sistema de Finanças'] = '1.0.1'
+    app.config['Sistema de Finanças'] = '1.0.2'
 
 def configure_blueprints(app) -> None:
     """
