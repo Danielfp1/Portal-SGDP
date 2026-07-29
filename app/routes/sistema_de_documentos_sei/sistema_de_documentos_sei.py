@@ -1,10 +1,9 @@
 # Imports padrões
 import logging
-import traceback
-from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for
-
-import os
+import traceback, io, os
+from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for, send_file
 from app.config.requests import requests_session
+from datetime import datetime
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -14,7 +13,9 @@ from app.services.sistema_de_documentos_sei.sgdp.buscar_ficha_financeira_sgdp im
 from app.services.sistema_de_documentos_sei.sgdp.buscar_modulacao_sgdp import buscar_modulacao_sgdp
 from app.utils.log_utils import registrar_log
 from app.services.sistema_de_documentos_sei.atualizar_processos_unidade import executar_atualizacao_sei_por_unidade_service
-# from app.services.sistema_de_documentos_sei.geaads.concurso_007 
+from app.services.sistema_de_documentos_sei.geaads.concurso_007 import listar_tbETL
+from app.services.sistema_de_documentos_sei.geaads.geral import gerar_procedimento_docs
+from app.services.sistema_de_documentos_sei.geaads.lote import executar_lote_geaads_service
 
 sistema_de_documentos_sei_blueprint = Blueprint('sistema_de_documentos_sei', __name__)
 
@@ -266,6 +267,7 @@ def home_page_criar_documento_sgdp():
         if tipo_doc == "ficha_financeira_anual":
             # Certifique-se de importar esta função no topo do arquivo
             resultado = buscar_ficha_rhnet_sgdp(dados)
+            
         elif tipo_doc == "anexo_modulacao":
             # Certifique-se de importar esta função no topo do arquivo
             resultado = buscar_modulacao_sgdp(dados)
@@ -306,54 +308,424 @@ def executar_atualizacao_sei():
 # ==============================================================================
 # Página GEAADS
 # ==============================================================================
-# @sistema_de_cadastro_de_processos_blueprint.route("/geaads_page", methods=["GET"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
-# def geaads_page():
+    # try:
+    #     hoje = datetime.now()
+        
+    #     # Parâmetros de filtro
+    #     query = request.args.get("query", default=None, type=str)
+    #     page = request.args.get("page", default=1, type=int)
+    #     page_size = 18
 
-#     api_base_url = os.getenv('API_BASE_URL')
+    #     # 1. Busca dados da API (banco principal)
+    #     response = requests_session.post(
+    #         f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_dados_geaads"
+    #     )
+        
+    #     if response.status_code != 200:
+    #         flash("Erro ao carregar dados do banco principal.", "error")
+    #         return render_template("sistema_de_documentos_sei/geaads/geaads.html", dados=[])
 
-#     usuario_logado = session["servidor"]["id"]
+    #     api_resultado = response.json()
+    #     if api_resultado.get("status") != "success":
+    #         flash(f"Erro: {api_resultado.get('message')}", "error")
+    #         return render_template("sistema_de_documentos_sei/geaads/geaads.html", dados=[])
+
+    #     vinculos = api_resultado.get("data", [])
+        
+    #     # 2. Busca dados da tbETL (Access) para matching
+    #     resultado_tbETL = listar_tbETL(page=1, page_size=99999)  # Carrega tudo para matching
+        
+    #     # Cria um dicionário {cpf: dados_tbETL} para matching rápido
+    #     tbETL_por_cpf = {}
+    #     if resultado_tbETL.get("status") == "success":
+    #         for item in resultado_tbETL.get("data", []):
+    #             cpf_limpo = item.get("CPF", "").replace(".", "").replace("-", "")
+    #             tbETL_por_cpf[cpf_limpo] = item
+
+    #     # 3. Faz o matching: para cada vínculo, adiciona dados da tbETL se existir
+    #     dados_combinados = []
+    #     for vinculo in vinculos:
+    #         cpf_vinculo = vinculo.get("cpf", "").replace(".", "").replace("-", "")
+    #         dados_tbETL = tbETL_por_cpf.get(cpf_vinculo, {})
+            
+    #         registro = {
+    #             **vinculo,  # Dados do banco principal
+    #             "tbETL_vinculo": dados_tbETL.get("Vínculo"),
+    #             "tbETL_data_inicio": dados_tbETL.get("Data Início"),
+    #             "tbETL_data_fim": dados_tbETL.get("Data Fim"),
+    #             "tbETL_efetivo_exercicio": dados_tbETL.get("Efetivo Exercício"),
+    #             "tbETL_referencia": dados_tbETL.get("Referência"),
+    #             "tbETL_processo": dados_tbETL.get("Processo"),
+    #             "tem_tbETL": bool(dados_tbETL)  # Flag se encontrou na tbETL
+    #         }
+    #         dados_combinados.append(registro)
+
+    #     # 4. Filtro textual
+    #     if query:
+    #         q = query.lower()
+    #         dados_combinados = [
+    #             d for d in dados_combinados
+    #             if q in d.get("cpf", "").lower()
+    #             or q in d.get("nome", "").lower()
+    #             or q in str(d.get("tbETL_vinculo", "") or "").lower()
+    #             or q in str(d.get("tbETL_processo", "") or "").lower()
+    #         ]
+
+    #     # 5. Paginação
+    #     total = len(dados_combinados)
+    #     paginas = max(1, (total + page_size - 1) // page_size)
+    #     offset = (page - 1) * page_size
+    #     dados_page = dados_combinados[offset:offset + page_size]
+
+    #     return render_template(
+    #         "sistema_de_documentos_sei/geaads/geaads.html",
+    #         title="GEAADS Concurso 007/2022",
+    #         dados=dados_page,
+    #         total=total,
+    #         paginas=paginas,
+    #         pagina_atual=page,
+    #         query=query,
+    #         meses=range(1, 13),
+    #         anos=list(range(2023, 2031))
+    #     )
+
+    # except Exception as e:
+    #     logging.error(f"Erro em geaads_page: {str(e)}")
+    #     flash(f"Erro interno: {str(e)}", "error")
+    #     return render_template("sistema_de_documentos_sei/geaads/geaads.html", dados=[])
+
+@sistema_de_documentos_sei_blueprint.route("/geaads_page", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Documentos SEI", descricao_nivel_minimo="Usuário")
+def geaads_page():
+    try:
+        query = request.args.get("query", default=None, type=str)
+        page = request.args.get("page", default=1, type=int)
+        hoje = datetime.now()
+        ref_mes = request.args.get("ref_mes", default=hoje.month, type=int)
+        ref_ano = request.args.get("ref_ano", default=hoje.year, type=int)
+        
+        # Captura o tipo de filtro: "todos", "marcados", "nao_marcados"
+        filtro = request.args.get("filtro", default="todos", type=str)
+
+        # 1. Dados da tbETL (sempre busca todos para poder filtrar)
+        resultado_todos = listar_tbETL(
+            query=query,
+            page=1,
+            page_size=999999,  # Busca TODOS os registros
+            ref_mes=ref_mes,
+            ref_ano=ref_ano
+        )
+
+        if resultado_todos['status'] == 'error':
+            flash(f"Erro: {resultado_todos['message']}", "error")
+            return render_template("sistema_de_documentos_sei/geaads/geaads.html", dados=[])
+
+        # 2. Busca checkmarks via API (todos os vínculos)
+        vinculos_todos = [
+            item.get("vinculo") 
+            for item in resultado_todos['data'] 
+            if item.get("vinculo")
+        ]
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_checkmark_probatorio",
+            json={"vinculos": vinculos_todos}
+        )
+
+        # Conjunto de CPFs checkmarked
+        cpfs_checkmarked = set()
+        if response.status_code == 200:
+            api_resultado = response.json()
+            if api_resultado.get("status") == "success":
+                for item in api_resultado.get("data", []):
+                    cpf_limpo = item.get("cpf", "").replace(".", "").replace("-", "")
+                    cpfs_checkmarked.add(cpf_limpo)
+
+        # 3. Marca cada registro como checkmarked e aplica o filtro
+        dados_filtrados = []
+        for item in resultado_todos['data']:
+            cpf_clean = item.get("cpf", "").replace(".", "").replace("-", "")
+            is_checked = cpf_clean in cpfs_checkmarked
+            item["checkmarked"] = is_checked
+            
+            # Aplica o filtro selecionado
+            if filtro == "todos":
+                dados_filtrados.append(item)
+            elif filtro == "marcados" and is_checked:
+                dados_filtrados.append(item)
+            elif filtro == "nao_marcados" and not is_checked:
+                dados_filtrados.append(item)
+
+        # Paginação sobre os dados filtrados
+        page_size = 15
+        total = len(dados_filtrados)
+        paginas = max(1, (total + page_size - 1) // page_size)
+        
+        # Garante que a página atual é válida
+        if page > paginas:
+            page = paginas
+        
+        offset = (page - 1) * page_size
+        dados_paginados = dados_filtrados[offset:offset + page_size]
+
+        return render_template(
+            "sistema_de_documentos_sei/geaads/geaads.html",
+            title="GEAADS — tbETL",
+            hide_btn_voltar=True,
+            dados=dados_paginados,
+            total=total,
+            paginas=paginas,
+            pagina_atual=page,
+            query=query,
+            ref_mes=ref_mes,
+            ref_ano=ref_ano,
+            filtro=filtro,
+            meses=range(1, 13),
+            anos=list(range(2023, 2031))
+        )
+
+    except Exception as e:
+        flash(f"Erro interno: {str(e)}", "error")
+        return render_template("sistema_de_documentos_sei/geaads/geaads.html", dados=[])
     
-#     # 1. LÓGICA DE REFERÊNCIA PADRÃO
-#     hoje = datetime.now()
-#     mes_padrao = hoje.month
-#     ano_padrao = hoje.year
+@sistema_de_documentos_sei_blueprint.route("/incluir_processo", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Documentos SEI", descricao_nivel_minimo="Usuário")
+def incluir_processo():
+    try:
+        query = request.args.get("query", default=None, type=str)
 
-#     # bloco_f = request.args.get("blocoInterno")
+        status_filtro = request.args.get("status_filtro", default=None, type=str)
 
-#     # Regra de virada de folha (ajuste o dia conforme sua regra de negócio, ex: 10 ou 19)
-#     if hoje.day > 10:
-#         if mes_padrao == 12:
-#             mes_padrao = 1
-#             ano_padrao += 1
-#         else:
-#             mes_padrao += 1
+        page = request.args.get("page", default=1, type=int)
+        page_size = 15
+        hoje = datetime.now()
+        ref_mes = request.args.get("ref_mes", default=hoje.month, type=int)
+        ref_ano = request.args.get("ref_ano", default=hoje.year, type=int)
+
+        # Busca dados completos dos checkmarked via API (com filtro de referência)
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_checkmark_completo",
+            json={"ref_mes": ref_mes, "ref_ano": ref_ano}
+        )
+
+        dados = []
+        if response.status_code == 200:
+            api_resultado = response.json()
+            if api_resultado.get("status") == "success":
+                dados = api_resultado.get("data", [])
+
+        # Filtro de Status
+        if status_filtro:
+            dados = [item for item in dados if item.get("status") == status_filtro]
+
+        # Filtro textual
+        if query:
+            query_lower = query.lower()
+            dados = [
+                item for item in dados
+                if query_lower in item.get("cpf", "").lower()
+                or query_lower in item.get("nome", "").lower()
+                or query_lower in str(item.get("vinculo_numero", ""))
+            ]
+
+        # Paginação
+        total = len(dados)
+        paginas = max(1, (total + page_size - 1) // page_size)
+        if page > paginas:
+            page = paginas
+        offset = (page - 1) * page_size
+        dados_paginados = dados[offset:offset + page_size]
+
+        return render_template(
+            "sistema_de_documentos_sei/geaads/incluir_processo/incluir_processo.html",
+            title="Incluir Processo SEI",
+            hide_btn_voltar=True,
+            dados=dados_paginados,
+            total=total,
+            paginas=paginas,
+            pagina_atual=page,
+            query=query,
+            status_filtro=status_filtro,
+            ref_mes=ref_mes,
+            ref_ano=ref_ano,
+            meses=range(1, 13),
+            anos=list(range(2023, 2031)),
+        )
+
+    except Exception as e:
+        flash(f"Erro interno: {str(e)}", "error")
+        return render_template(
+            "sistema_de_documentos_sei/geaads/incluir_processo/incluir_processo.html",
+            dados=[]
+        )
     
-#     # Busca os valores da página (filtros da URL)
-#     mes = request.args.get("mes", default=mes_padrao, type=int)
-#     ano = request.args.get("ano", default=ano_padrao, type=int)
-#     query = request.args.get("query", default=None, type=str)
-#     page = request.args.get("page", default=1, type=int)
-#     usuario = request.args.get("usuario", default=0, type=int)
-#     status = request.args.getlist("status")
-#     if not status:
-#         status = ["todos"]
+@sistema_de_documentos_sei_blueprint.route("/marcar_probatorio", methods=["POST"])
+@login_requerido()
+def marcar_probatorio():
+    """
+    Proxy: encaminha para a API marcar/desmarcar checkmark.
+    """
+    try:
+        data = request.get_json()
+        
+        # Se for desmarcar, envia verificado=0
+        if not data.get("checkmarked", True):
+            data["verificado"] = 0
+        else:
+            data["verificado"] = 1
+            
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/marcar_probatorio",
+            json=data
+        )
+        return jsonify(response.json()), response.status_code
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_documentos_sei_blueprint.route("/salvar_portaria", methods=["POST"])
+@login_requerido()
+def salvar_portaria():
+    """
+    Proxy: encaminha para a API salvar o número da portaria.
+    """
+    try:
+        data = request.get_json()
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/salvar_portaria",
+            json=data
+        )
+        return jsonify(response.json()), response.status_code
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_documentos_sei_blueprint.route("/gerar_procedimento_docs_geaads", methods=["POST"])
+@login_requerido()
+def gerar_procedimento_docs_geaads():
+    """
+    Gera o procedimento/documento para o vínculo informado.
+    """
+    try:
+        data = request.get_json()
 
-#     # Monta o payload para enviar para a API
-#     payload = {
-#         "mes": mes,
-#         "ano": ano,
-#         "query": query,
-#         "usuario": usuario,
-#         "status": status,
-#         "page": page,
-#         "page_size": 15,
-#         "usuario_logado": usuario_logado
-#     }
+        # Buscar mais informações do 
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_processo_geaads",
+            json=data
+        )
 
-#     # Retornamos todos os dados para a página HTML
-#     return render_template(
-#         "sistema_de_cadastro_de_processos/geaads/geaads.html",
-#         title="Módulo SUAP",
-#     )
+        if response.status_code != 200:
+            return jsonify({"status": "error", "message": "Erro ao buscar dados do vínculo"}), 400
+
+        api_resultado = response.json()
+        if api_resultado.get("status") != "success":
+            return jsonify(api_resultado), 400
+
+        dados_vinculo = api_resultado.get("data", {})
+
+        gerar_procedimento_docs(dados_vinculo)
+
+        return jsonify(response.json()), response.status_code
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@sistema_de_documentos_sei_blueprint.route("/gerar_lote_docs_geaads", methods=["POST"])
+@login_requerido()
+def gerar_lote_docs_geaads():
+    try:
+        data = request.get_json()
+        tipo_lote = data.get("tipo_lote")
+        ref_mes = data.get("ref_mes")
+        ref_ano = data.get("ref_ano")
+
+        assinatura_supervisora = None
+        cargo_supervisora = None
+        nome_gerente = None
+        cargo_gerente = None
+
+        # SE FOR EXPORTAÇÃO, TRATA E RETORNA O ARQUIVO IMEDIATAMENTE
+        if tipo_lote == "exportar_excel":
+            response_api = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/exportar_lote_excel",
+                json={"ref_mes": ref_mes, "ref_ano": ref_ano}
+            )
+
+            if response_api.status_code != 200:
+                # Se deu erro, a API mandou um JSON
+                msg = response_api.json().get("message", "Erro ao exportar lote")
+                return jsonify({"status": "error", "message": msg}), 400
+
+            # Se deu certo, a API mandou o binário do arquivo
+            return send_file(
+                io.BytesIO(response_api.content),
+                as_attachment=True,
+                download_name=f"Relatorio_GEAADS_{ref_mes}_{ref_ano}.xlsx",
+                mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            )
+
+        if tipo_lote == "exportado_excel":
+            dados_assinatura = data.get("assinaturas")
+            
+            if dados_assinatura:
+                assinatura_supervisora = dados_assinatura.get("assinatura_supervisora")
+                cargo_supervisora = dados_assinatura.get("cargo_supervisora")
+                nome_gerente = dados_assinatura.get("nome_gerente")
+                cargo_gerente = dados_assinatura.get("cargo_gerente")
+
+        # LÓGICA NORMAL DE AUTOMAÇÃO (LOTE)
+        lista_vinculos = data.get("vinculos", [])
+        if not lista_vinculos:
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_todos_vinculos_filtrados",
+                json={
+                    "ref_mes": ref_mes,
+                    "ref_ano": ref_ano,
+                    "status": tipo_lote
+                }
+            )
+            if response.status_code != 200:
+                return jsonify({"status": "error", "message": "Erro ao buscar lista"}), 400
+            lista_vinculos = response.json().get("data", [])
+
+        if not lista_vinculos:
+            return jsonify({"status": "error", "message": "Nenhum registro encontrado."}), 400
+
+        resultados = executar_lote_geaads_service(
+            lista_vinculos=lista_vinculos,
+            assinatura_supervisora=assinatura_supervisora,
+            cargo_supervisora=cargo_supervisora,
+            nome_gerente=nome_gerente,
+            cargo_gerente=cargo_gerente
+        )
+        return jsonify({"status": "success", "resultados": resultados, "total_processado": len(lista_vinculos)}), 200
+        
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_documentos_sei_blueprint.route("/salvar_data_efetivo", methods=["POST"])
+@login_requerido()
+def salvar_data_efetivo():
+    try:
+        data = request.get_json()
+        vinculo_id = data.get("vinculo_id")
+        data_efetivo = data.get("data_efetivo_sei")
+
+        if not vinculo_id or not data_efetivo:
+            return jsonify({"status": "error", "message": "Dados incompletos"}), 400
+
+        # Chama a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/atualizar_data_efetivo_geaads",
+            json=data
+        )
+        
+        # CORREÇÃO: Adicionado .status_code
+        if response.status_code != 200:
+            # Tenta pegar a mensagem de erro da API se existir
+            msg = response.json().get("message") if response.status_code == 400 else "Erro ao atualizar data"
+            return jsonify({"status": "error", "message": msg}), 500
+
+        return jsonify({"status": "success", "message": "Data atualizada"}), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
