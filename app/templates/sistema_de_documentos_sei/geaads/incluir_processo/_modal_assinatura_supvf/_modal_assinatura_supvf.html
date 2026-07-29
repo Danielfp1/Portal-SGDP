@@ -1,0 +1,45 @@
+<!-- Modal de Assinaturas para o Lote 3 -->
+<div class="modal fade" id="modalAssinaturas" tabindex="-1" aria-labelledby="modalAssinaturasLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-header-title fw-bold" id="modalAssinaturasLabel">
+                    <i class="bi bi-pen me-2"></i>Configurar Assinaturas
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formAssinaturas">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Nome da Supervisora</label>
+                        <input type="text" class="form-control form-control-sm" id="assinatura_supervisora" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Cargo da Supervisora</label>
+                        <input type="text" class="form-control form-control-sm" id="cargo_supervisora" required>
+                    </div>
+                    <hr>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Nome do Gerente</label>
+                        <input type="text" class="form-control form-control-sm" id="nome_gerente" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Cargo do Gerente</label>
+                        <input type="text" class="form-control form-control-sm" id="cargo_gerente" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer d-flex justify-content-between">
+                <button type="button" class="btn btn-sm btn-outline-success" id="btnSalvarPadrao">
+                    <i class="bi bi-save me-1"></i>Salvar como padrão
+                </button>
+                <div>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="btnConfirmarAssinaturas">
+                        <i class="bi bi-check-circle me-1"></i>Confirmar e Iniciar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

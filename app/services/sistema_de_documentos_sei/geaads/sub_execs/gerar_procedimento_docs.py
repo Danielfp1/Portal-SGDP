@@ -1,0 +1,675 @@
+from app.config.requests import requests_session
+import base64
+from datetime import datetime
+from flask import session
+import os
+import logging
+import re
+import unicodedata
+
+bloco_interno = ""
+bloco_assinatura = ""
+
+def gerar_procedimento(idUnidade, vinculo_id):
+    tipo_processo = "614" # Histórico Funcional
+    nivel_acesso_processo = "0" # 0 - Público, 1 - Restrito, 2 - Sigiloso
+    try:
+        # Criar o processo rapidão
+        payload_proc = {
+                    "IdUnidade": idUnidade,
+                    "Procedimento": {
+                        "IdTipoProcedimento": tipo_processo,
+                        "NumeroProtocolo": "",
+                        "Especificacao": "",
+                        "Assuntos": [],
+                        "IdTipoPrioridade": "",
+                        "Interessados": "",
+                        "Observacao": "",
+                        "NivelAcesso": nivel_acesso_processo,
+                        "IdHipoteseLegal": ""
+                    },
+                    "Documentos": [],
+                    "UnidadesEnvio": [idUnidade],
+                    "SinManterAbertoUnidade": "S",
+                    "SinEnviarEmailNotificacao": "N",
+                    "DataRetornoProgramado": "",
+                    "DiasRetornoProgramado": "",
+                    "SinDiasUteisRetornoProgramado": "N",
+                    "IdMarcador": "",
+                    "TextoMarcador": "",
+                    "DataControlePrazo": "",
+                    "DiasControlePrazo": "",
+                    "SinDiasUteisControlePrazo": "N"
+                }
+
+        resp = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/gerar_procedimento", json=payload_proc)
+
+        if resp.status_code == 200:
+            dados_consulta = resp.json()
+            if dados_consulta.get("status") == "success":
+                # Extrai o número da portaria do JSON de resposta
+                numero_processo = dados_consulta.get("data", {}).get("ProcedimentoFormatado")
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/registrar_novo_processo",
+            json={
+                "vinculo_id": vinculo_id,
+                "processo_api": numero_processo
+            }
+        )
+
+        return  numero_processo
+    
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+    
+def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_gerado,
+    nome_servidor=None, vinculo=None, cargo=None, cre=None, formacao_avancada=None, letra_servidor=None, cpf_servidor=None,
+    lotacao=None, municipio=None, data_efetivo_exercicio=None, data_nomeacao=None, frase_efetivo_exercicio=None, frase_nomeacao=None,
+    status=None, vinculo_id=None,
+    assinatura_supervisora=None, cargo_supervisora=None, nome_gerente=None, cargo_gerente=None
+    ):
+    try:
+
+        servidor_id = session["servidor"]["id"]
+
+        if status == "pendente":
+            # Monta a string em base 64 a partir do arquivo 
+            with open(diretorio_posse, "rb") as f:
+                file_content = f.read()
+            base64_string = base64.b64encode(file_content).decode("utf-8")
+
+            payload={
+                "IdUnidade": "16003",
+                "Documento": {
+                    "Tipo": "R",
+                    "IdProcedimento": processo_gerado,
+                    "IdSerie": "347",
+                    "NomeArvore": "",
+                    "Data": datetime.now().strftime("%d/%m/%Y"),
+                    "Descricao": "Documento inserido via API",
+                    "NivelAcesso": 0,
+                    "IdHipoteseLegal": "",
+                    "Remetente": {"Nome": "PSGDP"},
+                    "NomeArquivo": f"posse.pdf",
+                    "Conteudo": base64_string
+                }
+            }
+
+            response_posse = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", json=payload)
+
+            if response_posse.status_code == 200:
+                dados_consulta = response_posse.json()
+                if dados_consulta.get("status") == "success":
+                    # Extrai o número da portaria do JSON de resposta
+                    evento_posse = dados_consulta.get("data", {}).get("DocumentoFormatado")
+                    link_evento_posse = dados_consulta.get("data", {}).get("LinkAcesso")
+            else:
+                return {"status": "error", "message": f"Erro API SEI ({response_posse.status_code}): {response_posse.text}"}
+
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
+                json={
+                    "servidor_id": servidor_id,
+                    "process_number": processo_gerado, 
+                    "evento": evento_posse,
+                    "idUnidade": "16003",
+                    "documento_gerado": "Termo de Posse",
+                    "conteudo_documento": diretorio_posse,
+                    "status": "Estágio Probatório",
+                    "link_acesso": link_evento_posse,
+                    "bloco_interno": bloco_interno,
+                    "bloco_assinatura": bloco_assinatura
+                }
+            )
+
+            # Apaga o arquivo posse.pdf após enviar
+            os.remove(diretorio_posse)
+
+            ##############################################
+            # Gerar Efetivo Exercício
+            ##############################################
+            with open(diretorio_termo, "rb") as f:
+                file_content = f.read()
+            base64_string = base64.b64encode(file_content).decode("utf-8")
+
+            payload={
+                "IdUnidade": "16003",
+                "Documento": {
+                    "Tipo": "R",
+                    "IdProcedimento": processo_gerado,
+                    "IdSerie": "1044",
+                    "NomeArvore": "de Professor",
+                    "Data": datetime.now().strftime("%d/%m/%Y"),
+                    "Descricao": "Documento inserido via API",
+                    "NivelAcesso": 0,
+                    "IdHipoteseLegal": "",
+                    "Remetente": {"Nome": "PSGDP"},
+                    "NomeArquivo": f"termo_efetivo.pdf",
+                    "Conteudo": base64_string
+                }
+            }
+
+            response_termo = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", json=payload)
+
+            if response_termo.status_code == 200:
+                dados_consulta = response_termo.json()
+                if dados_consulta.get("status") == "success":
+                    # Extrai o número da portaria do JSON de resposta
+                    evento_termo = dados_consulta.get("data", {}).get("DocumentoFormatado")
+                    link_evento_termo = dados_consulta.get("data", {}).get("LinkAcesso")
+            else:
+                return {"status": "error", "message": f"Erro API SEI ({response_termo.status_code}): {response_termo.text}"}
+
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
+                json={
+                    "servidor_id": servidor_id,
+                    "process_number": processo_gerado, 
+                    "evento": evento_termo,
+                    "idUnidade": "16003",
+                    "documento_gerado": "Termo de Efetivo Exercício",
+                    "conteudo_documento": diretorio_termo,
+                    "status": "Estágio Probatório",
+                    "link_acesso": link_evento_termo,
+                    "bloco_interno": bloco_interno,
+                    "bloco_assinatura": bloco_assinatura
+                }
+            )
+
+            # Apaga o arquivo termo_efetivo.pdf após enviar
+            os.remove(diretorio_termo)
+
+            # Arquivos da pasta Z
+
+            # 
+            # 3. INCLUIR PARECER CONCLUSIVO E CONSOLIDAÇÃO FINAL
+            # 
+            if nome_servidor and cre:
+                # Inicializamos um contador para rastrear sucessos
+                documentos_sucesso = 0
+                tipos_documentos = ["Consolidação Final", "Parecer Conclusivo"]
+                
+                try:
+                    diretorio_pareceres = r"Z:\SUPGDP\GEADE\Estágio Probatório - 2023 a 2027\Pareceres conclusivos assinados - junho 26"
+                    pasta_cre = _encontrar_pasta_cre(diretorio_pareceres, cre)
+                    
+                    if pasta_cre:
+                        arquivos = os.listdir(pasta_cre)
+                        
+                        for tipo in tipos_documentos:
+                            arquivo_encontrado = None
+                            for arquivo in arquivos:
+                                if nome_servidor.upper() in arquivo.upper() and tipo in arquivo:
+                                    arquivo_encontrado = arquivo
+                                    break
+                            
+                            if arquivo_encontrado:
+                                caminho_arquivo = os.path.join(pasta_cre, arquivo_encontrado)
+                                with open(caminho_arquivo, "rb") as f:
+                                    file_content = f.read()
+                                base64_string = base64.b64encode(file_content).decode("utf-8")
+                                
+                                id_serie = "739" if tipo == "Consolidação Final" else "13785"
+                                nome_arvore = "Final" if tipo == "Consolidação Final" else ""
+                                
+                                payload = {
+                                    "IdUnidade": "16003",
+                                    "Documento": {
+                                        "Tipo": "R",
+                                        "IdProcedimento": processo_gerado,
+                                        "IdSerie": id_serie,
+                                        "NomeArvore": nome_arvore,
+                                        "Data": datetime.now().strftime("%d/%m/%Y"),
+                                        "Descricao": "Documento inserido via API",
+                                        "NivelAcesso": 0,
+                                        "IdHipoteseLegal": "",
+                                        "Remetente": {"Nome": "PSGDP"},
+                                        "NomeArquivo": arquivo_encontrado,
+                                        "Conteudo": base64_string
+                                    }
+                                }
+                                
+                                response_doc = requests_session.post(
+                                    f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
+                                    json=payload
+                                )
+                                
+                                if response_doc.status_code == 200:
+                                    dados_doc = response_doc.json()
+                                    if dados_doc.get("status") == "success":
+                                        # Incrementa o contador apenas em caso de sucesso real na API
+                                        documentos_sucesso += 1
+                                        
+                                        evento_doc = dados_doc.get("data", {}).get("DocumentoFormatado")
+                                        link_doc = dados_doc.get("data", {}).get("LinkAcesso")
+                                        
+                                        requests_session.post(
+                                            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
+                                            json={
+                                                "servidor_id": servidor_id,
+                                                "process_number": processo_gerado,
+                                                "evento": evento_doc,
+                                                "idUnidade": "16003",
+                                                "documento_gerado": f"Termo de {tipo}",
+                                                "conteudo_documento": caminho_arquivo,
+                                                "status": "Estágio Probatório",
+                                                "link_acesso": link_doc,
+                                                "bloco_interno": bloco_interno,
+                                                "bloco_assinatura": bloco_assinatura
+                                            }
+                                        )
+                                else:
+                                    logging.error(f"Erro ao enviar {tipo}: {response_doc.text}")
+                            else:
+                                logging.warning(f"{tipo} não encontrado para o servidor {nome_servidor}")
+                    
+                    # SÓ ATUALIZA O STATUS SE OS 2 DOCUMENTOS FORAM ENVIADOS COM SUCESSO
+                    if documentos_sucesso == len(tipos_documentos):
+                        requests_session.post(
+                            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/atualizar_status_processos",
+                            json={
+                                "vinculo_id": vinculo_id,
+                                "novo_status": "processo_geaads"
+                            }
+                        )
+                        logging.info(f"Status atualizado para processo_geaads: {nome_servidor}")
+                    else:
+                        logging.warning(f"Status NÃO atualizado. Apenas {documentos_sucesso}/{len(tipos_documentos)} documentos processados para {nome_servidor}")
+
+                except Exception as e:
+                    logging.error(f"Erro ao processar pareceres: {e}")
+
+        elif status == "exportado_excel":
+            ##############################################
+            # Informação Funcional 86751921
+            ##############################################
+
+            if cargo == "Professor - III":
+                cargo = "Professor Classe III"
+                cargo_referencia = "Professor Classe III, Nível A"
+            elif cargo == "Professor - IV":
+                cargo = "Professor Classe IV"
+                cargo_referencia = f"Professor Classe IV, Nível {letra_servidor}"
+
+            # =========================================================
+            # 3. TABELA DE DADOS DO SERVIDOR
+            # =========================================================
+            html_dados_servidor = f"""
+            <table class="infra-editor_table infra-doc-tabela" style="width: 100%; border-collapse: collapse; font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000000; border: 1px solid #bfbfbf;">
+                <tbody>
+                    <tr>
+                        <td colspan="1" style="background-color: #f2f2f2; font-weight: bold; padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">Processo:</td>
+                        <td colspan="11" style="padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">{processo_gerado}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="1" style="background-color: #f2f2f2; font-weight: bold; padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">Nome:</td>
+                        <td colspan="7" style="padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">{nome_servidor}</td>
+                        <td colspan="1" style="background-color: #f2f2f2; font-weight: bold; padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">CPF:</td>
+                        <td colspan="1" style="padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">{cpf_servidor}</td>
+                        <td colspan="1" style="background-color: #f2f2f2; font-weight: bold; padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">Vínculo:</td>
+                        <td colspan="1" style="padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">{vinculo}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="1" style="background-color: #f2f2f2; font-weight: bold; padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">Cargo:</td>
+                        <td colspan="7" style="padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">{cargo_referencia}</td>
+                        <td colspan="1" style="background-color: #f2f2f2; font-weight: bold; padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">Quadro:</td>
+                        <td colspan="1" style="padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">Permanente</td>
+                        <td colspan="1" style="background-color: #f2f2f2; font-weight: bold; padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">Data:</td>
+                        <td colspan="1" style="padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">{data_efetivo_exercicio}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="1" style="background-color: #f2f2f2; font-weight: bold; padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">CRE:</td>
+                        <td colspan="7" style="padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">{cre}</td>
+                        <td colspan="1" style="background-color: #f2f2f2; font-weight: bold; padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">Município:</td>
+                        <td colspan="1" style="padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">{municipio}</td>
+                        <td colspan="1" style="background-color: #f2f2f2; font-weight: bold; padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">Lotação:</td>
+                        <td colspan="1" style="padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Justificado">{lotacao}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <br>
+            """
+
+            # =========================================================
+            # 4. HISTÓRICO FUNCIONAL
+            # =========================================================
+            style_base = "padding: 6px 8px; border: 1px solid #bfbfbf;"
+            style_centro = f"{style_base} text-align: center;"
+            style_justificado = f"{style_base} text-align: justify;"
+
+            # Linha 1: Nomeação
+            linhas_historico = f"""
+            <tr>
+                <td style="{style_centro}" class="Tabela_Texto_Centralizado">{cargo}</td>
+                <td style="{style_justificado}" class="Tabela_Texto_Justificado">
+                    Nomeado para exercer, em caráter efetivo, o cargo de {cargo}, da Secretaria de Estado da Educação, {frase_nomeacao}
+                </td>
+                <td style="{style_centro}" class="Tabela_Texto_Centralizado">{data_nomeacao}</td>
+            </tr>
+            """
+
+            # Linha 2: Efetivo Exercício
+            linhas_historico += f"""
+            <tr>
+                <td style="{style_centro}" class="Tabela_Texto_Centralizado">{cargo}</td>
+                <td style="{style_justificado}" class="Tabela_Texto_Justificado">
+                    Entrou em efetivo exercício no cargo de {cargo}, Nível {letra_servidor}, conforme Termo de Efetivo Exercício nº 306/2023, {frase_efetivo_exercicio}
+                </td>
+                <td style="{style_centro}" class="Tabela_Texto_Centralizado">{data_efetivo_exercicio}</td>
+            </tr>
+            """
+
+            # Linha 3: Formação Avançada (Condicional)
+            if isinstance(formacao_avancada, dict) and formacao_avancada.get("possui"):
+                percentual = formacao_avancada.get("percentual")
+                data_ini_f = formacao_avancada.get("data_inicio") or "---"
+                linhas_historico += f"""
+                <tr>
+                    <td style="{style_centro}" class="Tabela_Texto_Centralizado">{cargo}</td>
+                    <td style="{style_justificado}" class="Tabela_Texto_Justificado">
+                        Concede Gratificação de Formação Avançada, à razão de {percentual}%, conforme Processo nº {processo_gerado}.
+                    </td>
+                    <td style="{style_centro}" class="Tabela_Texto_Centralizado">{data_ini_f}</td>
+                </tr>
+                """
+
+            # Montagem final da Tabela de Histórico padronizada
+            html_historico = f"""
+            <p class="Texto_Centralizado_Maiusculas">HISTÓRICO FUNCIONAL</p>
+            <table class="infra-editor_table infra-doc-tabela" style="width: 100%; border-collapse: collapse; font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000000; border: 1px solid #bfbfbf;">
+                <thead>
+                    <tr style="background-color: #f2f2f2;">
+                        <th style="width: 15%; padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Centralizado">CARGOS</th>
+                        <th style="width: 75%; padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Centralizado">ATOS</th>
+                        <th style="width: 10%; padding: 6px 8px; border: 1px solid #bfbfbf;" class="Tabela_Texto_Centralizado">A PARTIR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {linhas_historico}
+                </tbody>
+            </table>
+            """
+
+            # =========================================================
+            # 8. ASSINATURAS
+            # =========================================================
+            html_assinaturas = f"""
+                <p class="Texto_Centralizado"">
+                    <b>{nome_gerente}</b><br>
+                    {cargo_gerente}
+                </p>
+                <br>
+            """
+
+            # =========================================================
+            # COMBINA TUDO
+            # =========================================================
+            corpo_texto = html_dados_servidor + html_historico
+            corpo_texto = corpo_texto.replace('\n', '').strip()
+
+            # =========================================================
+            # Enviar Processo pra SUPVF
+            # =========================================================
+
+            payload_enviar = {
+                "IdUnidade": "16003",
+                "ProtocoloProcedimento": processo_gerado,
+                "UnidadesDestino": ["12482"], # Deve ser uma lista
+                "SinManterAbertoUnidade": "S",
+                "SinRemoverAnotacao": "N",
+                "SinEnviarEmailNotificacao": "N",
+                "DataRetornoProgramado": "",
+                "DiasRetornoProgramado": "",
+                "SinDiasUteisRetornoProgramado": "N",
+                "SinReabrir": "N"
+            }
+
+            response_info_func = requests_session.post(
+                f"https://sgdp.educacao.go.gov.br/api/sei_api/enviar_processo",
+                json=payload_enviar
+            )
+
+            # Payload
+            payload = {
+                "IdUnidade": "12482",
+                "Documento": {
+                    "IdProcedimento": processo_gerado,
+                    "Tipo": "G",
+                    "IdSerie": 868,
+                    "Descricao": "Informação Funcional",
+                    "NivelAcesso": "0",
+                    "ConteudoSecoes": [
+                        {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+                        {"Nome": "Data do documento", "Conteudo": ""},
+                        {"Nome": "Rodapé", "Conteudo": html_assinaturas}
+                    ]
+                }
+            }
+
+            response_info_func = requests_session.post(
+                f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
+                json=payload
+            )
+
+            if response_info_func.status_code == 200:
+                dados_consulta = response_info_func.json()
+                if dados_consulta.get("status") == "success":
+                    evento_termo = dados_consulta.get("data", {}).get("DocumentoFormatado")
+                    link_evento_termo = dados_consulta.get("data", {}).get("LinkAcesso")
+            else:
+                return {"status": "error", "message": f"Erro API SEI ({response_info_func.status_code}): {response_info_func.text}"}
+
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
+                json={
+                    "servidor_id": servidor_id,
+                    "process_number": processo_gerado,
+                    "evento": evento_termo,
+                    "idUnidade": "12482",
+                    "documento_gerado": "Informação Funcional",
+                    "conteudo_documento": diretorio_termo,
+                    "status": "Estágio Probatório",
+                    "link_acesso": link_evento_termo,
+                    "bloco_interno": bloco_interno,
+                    "bloco_assinatura": "1891641"
+                }
+            )
+
+            # Enviar p/ bloco de assinatura Despacho
+            payload_bloco_assinatura = {
+                "IdUnidade": "12482",
+                "IdBloco": "1891641",
+                "ProtocoloDocumento": evento_termo
+            }
+
+            response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_assinatura)
+
+
+            # Log no banco
+            requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/atualizar_status_processos",
+                json={
+                    "vinculo_id": vinculo_id,
+                    "novo_status": "doc_supvf"
+                }
+            )
+
+        return {
+            "status": "success",
+            "processo": processo_gerado,
+            "message": "Processo e documentos processados com sucesso."
+        }
+    
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+    
+def _remover_acentos(texto):
+    """Remove acentos e caracteres especiais de uma string."""
+    if not texto:
+        return ""
+    return "".join(c for c in unicodedata.normalize('NFD', texto)
+                   if unicodedata.category(c) != 'Mn').upper()
+
+def _encontrar_pasta_cre(diretorio_base, nome_cre):
+    try:
+        if not os.path.exists(diretorio_base):
+            logging.error(f"Diretório base não encontrado: {diretorio_base}")
+            return None
+
+        # 1. Mapeamento de Exceções (Abreviações do Banco -> Nome na Pasta)
+        # Adicione aqui novos casos conforme surgirem
+        excecoes = {
+            "SÃO M. ARAGUAIA": "SAO MIGUEL DO ARAGUAIA",
+            "SÃO L. M. BELOS": "SAO LUIS DE MONTES BELOS",
+            "M. BELOS": "MONTES BELOS",
+            "AP. DE GOIÂNIA": "APARECIDA DE GOIANIA",
+            "PIRACANJUBA": "PIRACANJUBA"
+        }
+
+        nome_original_upper = nome_cre.strip().upper()
+        
+        # Limpeza inicial do prefixo
+        nome_limpo = nome_original_upper.replace("CRE-", "").replace("CRE ", "").strip()
+
+        # Verifica se o nome limpo está nas exceções
+        if nome_limpo in excecoes:
+            nome_busca = _remover_acentos(excecoes[nome_limpo])
+        else:
+            nome_busca = _remover_acentos(nome_limpo)
+
+        logging.info(f"Buscando CRE: '{nome_cre}' -> Alvo: '{nome_busca}'")
+
+        pastas = [d for d in os.listdir(diretorio_base) if os.path.isdir(os.path.join(diretorio_base, d))]
+        
+        # 2. Tentativa 1: Match exato (após normalização)
+        for pasta in pastas:
+            pasta_norm = _remover_acentos(pasta).replace("CRE ", "").strip()
+            if nome_busca == pasta_norm:
+                logging.info(f"Match exato encontrado: {pasta}")
+                return os.path.join(diretorio_base, pasta)
+
+        # 3. Tentativa 2: Match de contenção (mais rigoroso)
+        # Verifica se o nome da busca está contido na pasta ou vice-versa
+        for pasta in pastas:
+            pasta_norm = _remover_acentos(pasta)
+            if nome_busca in pasta_norm or pasta_norm in nome_busca:
+                # Evita match genérico de "SÃO" pegando a pasta errada
+                if "SAO" in nome_busca and len(nome_busca.split()) < 2:
+                     continue # Pula se for apenas "SÃO" para evitar erro
+                
+                logging.info(f"Match por contenção encontrado: {pasta}")
+                return os.path.join(diretorio_base, pasta)
+
+        logging.warning(f"Nenhuma pasta encontrada para CRE: '{nome_cre}'")
+        return None
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar pasta CRE: {e}")
+        return None
+    
+def gerar_portaria_oficio(processo_gerado, nome_servidor=None, cpf_servidor=None, vinculo_id=None, numero_portaria=None):
+
+    # 1. Limpa o CPF deixando apenas dígitos
+    cpf_limpo = re.sub(r'\D', '', cpf_servidor) if cpf_servidor else ""
+
+    # 2. Aplica a máscara se o CPF tiver o tamanho correto (11 dígitos)
+    if len(cpf_limpo) == 11:
+        # Formato: ***.391.351-**
+        # cpf_limpo[3:6] -> 391
+        # cpf_limpo[6:9] -> 351
+        cpf_mascarado = f"***.{cpf_limpo[3:6]}.{cpf_limpo[6:9]}-**"
+    else:
+        # Caso o CPF seja inválido ou menor que 11 dígitos
+        cpf_mascarado = "---.---.------" if cpf_limpo else "----"
+
+    ementa_texto = f"""
+        <p class="Texto_Alinhado_Direita">Homologar o Parecer Conclusivo da Comissão de Avaliação Especial de Desempenho do(a) Professor(a).
+        <br>
+    """
+
+    preambulo_texto = f"""<p class="Texto_Justificado_Recuo_Primeira_Linha">A SECRETÁRIA DE ESTADO DA EDUCAÇÃO, no uso de suas atribuições legais, e nos termos do art. 33 da Lei nº 13.909, de 25 de setembro de 2001 e no art. 18 do Decreto Estadual nº 9.396, de 05 de fevereiro de 2019, que regulamenta a avalição especial de desempenho do professor em estágio probatório, do quadro do Magistério Público Estadual e ainda o que consta no Processo SEI nº {processo_gerado}, especialmente o Parecer Conclusivo da Comissão de Avaliação Especial de Desempenho, resolve:
+    <br>
+    <br>
+    """
+
+    corpo_texto = f"""
+        <p class="Texto_Justificado_Recuo_Primeira_Linha">Art. 1º <b>HOMOLOGAR,</b> nos termos do art. 18, incisos I e II, do Decreto Estadual nº 9.396, de 05 de fevereiro de 2019, o Parecer Conclusivo da Comissão de Avaliação Especial de Desempenho do(a) Professor(a) referente ao(à) servidor(a) {nome_servidor}, inscrito(a) no <b>CPF n° {cpf_mascarado}</b>, em razão da manifestação da Comissão de Avaliação Especial de Desempenho do Professor pela confirmação no cargo de Professor III, do Quadro Permanente do Magistério Público Estadual, por ter sido considerado(a) <b> apto(a):</b> durante a avaliação e no término do estágio probatório.
+        <br>
+        <p class="Texto_Justificado_Recuo_Primeira_Linha">Art. 2º <b>DETERMINAR</b> a publicação do ato de confirmação no cargo de Professor III, no endereço eletrônico da instituição, nos temos do art. 22, inciso VII, do Decreto Estadual nº 9.396, de 05 de fevereiro de 2019.
+        <br>
+        <p class="Texto_Justificado_Recuo_Primeira_Linha">Art. 3º Esta Portaria entra em vigor na data da assinatura.
+        <br><br>
+    """
+
+    # Fallback caso o modal falhe ou não seja usado
+    nome_titular = '<p class="Texto_Centralizado">HELENA DA COSTA BEZERRA<br>Secretária de Estado da Educação</p><br>'
+
+    texto_geral = f"""{ementa_texto}+{preambulo_texto}+{corpo_texto}+{nome_titular}"""
+
+    payload = {
+        "IdUnidade": "16003",
+        "Documento": {
+            "Numero": numero_portaria,
+            "Interessados": [{"Nome": nome_servidor}],
+            "IdProcedimento": str(processo_gerado),
+            "Tipo": "G", 
+            "IdSerie": "3",
+            "NivelAcesso": "0",
+            "ConteudoSecoes": [
+                {"Nome": "ementa", "Conteudo": ementa_texto},
+                {"Nome": "Preâmbulo", "Conteudo": preambulo_texto}, 
+                {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+                {"Nome": "Nome do titular", "Conteudo": nome_titular}
+            ]
+        }
+    }
+    
+    response_info_func = requests_session.post(
+        f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
+        json=payload
+    )
+
+    if response_info_func.status_code == 200:
+        dados_consulta = response_info_func.json()
+        if dados_consulta.get("status") == "success":
+            evento_portaria = dados_consulta.get("data", {}).get("DocumentoFormatado")
+            link_evento_portaria = dados_consulta.get("data", {}).get("LinkAcesso")
+    else:
+        return {"status": "error", "message": f"Erro API SEI ({response_info_func.status_code}): {response_info_func.text}"}
+
+    servidor_id = session["servidor"]["id"]
+
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
+        json={
+            "servidor_id": servidor_id,
+            "process_number": processo_gerado,
+            "evento": evento_portaria,
+            "idUnidade": "16003",
+            "documento_gerado": "Portaria",
+            "conteudo_documento": texto_geral,
+            "status": "Estágio Probatório",
+            "link_acesso": link_evento_portaria,
+            "bloco_interno": bloco_interno,
+            "bloco_assinatura": bloco_assinatura
+        }
+    )
+
+    # Enviar p/ bloco de assinatura Despacho
+    payload_bloco_assinatura = {
+        "IdUnidade": "16003",
+        "IdBloco": "375158",
+        "ProtocoloDocumento": evento_portaria
+    }
+
+    response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_assinatura)
+
+    # Log no banco
+    requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/atualizar_status_processos",
+        json={
+            "vinculo_id": vinculo_id,
+            "novo_status": "concluido"
+        }
+    )
