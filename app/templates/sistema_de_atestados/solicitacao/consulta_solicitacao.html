@@ -103,7 +103,7 @@
                 <tbody>
                     {% for linha in linhas_solicitacoes %}
                     <tr>
-                        <td class="text-center" id="td_data_criacao_{{ loop.index }}">{{ linha.data_criacao }}</td>
+                        <td class="text-center" id="td_data_cadastro_{{ loop.index }}">{{ linha.data_cadastro }}</td>
                         <td class="text-center" id="td_data_inicio_{{ loop.index }}">{{ linha.data_inicio }}</td>
                         <td class="text-center" id="td_vinculos_{{ loop.index }}">
                             {{ linha.vinculos | join(' / <br>') | safe }}

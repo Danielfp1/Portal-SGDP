@@ -71,6 +71,7 @@
                 const categoria = this.getAttribute('categoria');
                 const parentesco = this.getAttribute('parentesco');
                 const data_inicio = this.getAttribute('data_inicio');
+                const data_cadastro = this.getAttribute('data_cadastro');
                 const tempo_de_atestado = this.getAttribute('tempo_de_atestado');
                 const tipo_periodo = this.getAttribute('tipo_periodo');
                 const caminho_atestado = this.getAttribute('caminho_atestado');
@@ -85,6 +86,7 @@
                     categoria,
                     parentesco,
                     data_inicio,
+                    data_cadastro,
                     tempo_de_atestado,
                     tipo_periodo,
                     caminho_atestado,
@@ -110,25 +112,7 @@
                         const dados = res.dados_visualizar;
                         const justificativas = res.justificativas;
 
-                        let dataFormatada = 'Não informada';
-                        if (dados.data_inicio) {
-                            dataFormatada = dados.data_inicio.split('-').reverse().join('/');
-                        }
-
-                        let vinculosNum = dados.vinculos_num;
-
-                        vinculosNum = vinculosNum.replace(/[\[\]"']/g, '').split(", ");
-
-                        let vinculoTexto = dados.vinculos;
-
-                        vinculoTexto = vinculoTexto.replace(/[\[\]"']/g, '').split(", ");
-
-                        let linhas = [];
-
-                        vinculosNum.forEach((id, index) => {
-                            let texto = vinculoTexto[index] || '';
-                            linhas.push(`${id} - ${texto}`);
-                        })
+                        let vinculoTexto = dados.vinculos.replace(/[\[\]"']/g, '').split(", ");
 
                         // Div usada para exibir status da solicitação para o autor do atestado 
                         // ou para exibir o nome do servidor para o responsável por analisar a solicitação
@@ -142,10 +126,10 @@
                             divReciclada.querySelector('#modal-reciclado').innerText = dados.status;
                         }
 
-                        document.getElementById('modal-vinculo').innerText = linhas.join('\n');
+                        document.getElementById('modal-vinculo').innerText = vinculoTexto.join('\n');
 
-                        if (dados.categoria === 'medico') document.getElementById('modal-categoria').innerText = 'Atestado Médico';
-                        else if (dados.categoria === 'comparecimento') document.getElementById('modal-categoria').innerText = 'Atestado de Comparecimento';
+                        if (dados.categoria === 'comparecimento') document.getElementById('modal-categoria').innerText = 'Atestado de Comparecimento';
+                        else if (dados.categoria === 'medico') document.getElementById('modal-categoria').innerText = 'Atestado Médico';
                         else if (dados.categoria === 'acompanhamento') document.getElementById('modal-categoria').innerText = 'Acompanhamento de Familiar';
 
                         const containerParentesco = document.getElementById('container-modal-parentesco');
@@ -160,9 +144,9 @@
                             containerParentesco.classList.add('d-none'); // Oculta o campo se não for acompanhamento
                         }
 
-                        document.getElementById('modal-data-inicio').innerText = dataFormatada;
+                        document.getElementById('modal-data-inicio').innerText = dados.data_inicio;
+                        document.getElementById('modal-data-cadastro').innerText = dados.data_cadastro;
                         document.getElementById('modal-tempo-de-atestado').innerText = dados.tempo_de_atestado || '0';
-                        
                         document.getElementById('modal-tipo-periodo').innerText = dados.tipo_periodo.includes('hora') ? dados.tipo_periodo.includes('horas') ? 'Horas' : 'Hora' : dados.tipo_periodo.includes('dias') ? 'Dias' : 'Dia';
 
                         const containerArquivo = document.getElementById('container-arquivo-atestado');
