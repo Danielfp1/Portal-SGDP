@@ -734,6 +734,10 @@
         // Chama a função ao selecionar um período
         document.getElementById('duracao_periodo').addEventListener('change', verificarQuantidadeAtestados);
         document.getElementById('tipo_periodo').addEventListener('change', verificarQuantidadeAtestados);
+
+        // Executa as funções pela primeira vez quando a página carrega
+        atualizarChefias()
+        verificarQuantidadeAtestados()
         
     });
 </script>

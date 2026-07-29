@@ -70,7 +70,7 @@
                 <tbody>
                     {% for linha in linhas_solicitacoes %}
                     <tr>
-                        <td class="text-center" id="td_data_criacao_{{ loop.index }}">{{ linha.data_criacao }}</td>
+                        <td class="text-center" id="td_data_cadastro_{{ loop.index }}">{{ linha.data_cadastro }}</td>
                         <td class="text-center" id="td_data_inicio_{{ loop.index }}">{{ linha.data_inicio }}</td>
                         <td class="text-center" id="td_servidor_nome_{{ loop.index }}">{{ linha.servidor_nome }}</td>
                         <td class="text-center" id="td_vinculos_{{ loop.index }}">
@@ -95,6 +95,7 @@
                                     categoria="{{ linha.categoria }}"
                                     parentesco="{{ linha.parentesco }}"
                                     data_inicio="{{ linha.data_inicio }}"
+                                    data_cadastro="{{ linha.data_cadastro}}"
                                     tempo_de_atestado="{{ linha.tempo_de_atestado }}"
                                     tipo_periodo="{{ linha.tipo_periodo }}"
                                     caminho_atestado="{{ linha.caminho_atestado }}"
@@ -105,6 +106,33 @@
                                     style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20; display: inline-flex; align-items: center; justify-content: center;">
                                 <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
                             </button>
+
+                            <a  class="btn btn-sm btn-outline-secondary me-1"
+                                title="Editar solicitação"
+                                style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #0d6efd; border-color: #0d6efd;"
+                                href="{{
+                                    url_for('sistema_de_atestados.analisar_solicitacao_page',
+                                        solicitacao_id=linha.id,
+                                        status=linha.status,
+                                        categoria=linha.categoria,
+                                        parentesco=linha.parentesco,
+                                        data_cadastro=linha.data_cadastro,
+                                        data_inicio=linha.data_inicio,
+                                        entrega_fora_do_prazo=linha.entrega_fora_do_prazo,
+                                        tempo_de_atestado=linha.tempo_de_atestado,
+                                        tipo_periodo=linha.tipo_periodo,
+                                        caminho_atestado=linha.caminho_atestado,
+                                        caminho_parentesco=linha.caminho_parentesco,
+                                        servidor_nome=linha.servidor_nome,
+                                        vinculos_id=linha.vinculos_id,
+                                        vinculos_num=linha.vinculos_num,
+                                        situacao_vinculos=linha.situacao_vinculos,
+                                        cargo_descricao=linha.vinculos
+                                        )
+                                    }}"
+                                method="GET">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
+                            </a>
                         </td>
                     </tr>
                     {% endfor %}
