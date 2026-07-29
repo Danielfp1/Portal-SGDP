@@ -866,3 +866,13 @@ def analise_comissao_page():
         logging.error(f"Erro: {e}")
         flash(f"Não foi possível carregar as solicitações - Error: {str(e)}", "error")
         return redirect(url_for("sistema_de_progressao_promove.home_page"))
+
+@sistema_de_progressao_promove_blueprint.route("/analise_comissao", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def validar_titulos():
+    """
+    Endpoint que fica por conta de salvar o veredito da validação
+    """
+
+    return ""

@@ -46,14 +46,16 @@
                 
                 return`
                     <tr>
-                        <td style="width: 3.8%;">
-                            <button
-                            type="button"
-                            class="btn btn-sm btn-primary align-middle"
-                            data-bs-toggle="collapse"
-                            data-bs-target="#titulo-${titulo.id}">
-                                <i class="bi bi-chevron-down"></i>
-                            </button>
+                        <td class="align-middle">
+                            <div class="d-flex justify-content-center align-items-center h-100">
+                                <button
+                                type="button"
+                                class="btn btn-sm btn-primary align-middle"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#titulo-${titulo.id}">
+                                    <i class="bi bi-chevron-down"></i>
+                                </button>
+                            </div>
                         </td>
                         
                         <td class="fw-semibold text-center align-middle text-nowrap">
@@ -72,14 +74,20 @@
                             <a href="/minha-rota" target="_blank">${titulo.form_origem_chefia}</a>
                         </td>
 
-                        <td class="d-flex justify-content-center align-items-center" colspan="2">
-                            <div class="btn-group btn-group-sm toggle-manifestacao" role="group">
-                                <input type="radio" class="btn-check" name="validacao_titulo_csef_${titulo.id}" id="val_${titulo.id + 1}" value="validado" autocomplete="off">
-                                <label class="btn btn-outline-success" for="val_${titulo.id + 1}">Validado</label>
+                        <td class="align-middle">
+                            <div class="d-flex justify-content-center align-items-center h-100">
+                                <div class="btn-group btn-group-sm toggle-manifestacao" role="group">
+                                    <input type="radio" class="btn-check" name="validacao_titulo_csef_${titulo.id}" id="val_${titulo.id + 1}" value="validado" autocomplete="off">
+                                    <label class="btn btn-outline-success" for="val_${titulo.id + 1}">Validado</label>
 
-                                <input type="radio" class="btn-check" name="validacao_titulo_csef_${titulo.id}" id="inval_${titulo.id + 1}" value="invalidado" autocomplete="off">
-                                <label class="btn btn-outline-danger" for="inval_${titulo.id + 1}">Invalidado</label>
+                                    <input type="radio" class="btn-check" name="validacao_titulo_csef_${titulo.id}" id="inval_${titulo.id + 1}" value="invalidado" autocomplete="off">
+                                    <label class="btn btn-outline-danger" for="inval_${titulo.id + 1}">Invalidado</label>
+                                </div>
                             </div>
+                        </td>
+
+                        <td class="text-center align-middle text-nowrap">
+                            <textarea class="form-control">${titulo.justificativa_csef}</textarea>
                         </td>
                     </tr>
 

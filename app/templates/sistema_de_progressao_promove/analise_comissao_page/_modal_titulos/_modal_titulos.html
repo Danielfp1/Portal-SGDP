@@ -22,7 +22,7 @@
             </div>
 
             <div class="modal-body" style="background-color: #f7f9fb;">
-                <form class="mt-2 mb-2 px-3" id="form_edit_titulos" action="{{ url_for('sistema_de_progressao_promove.editar_titulos') }}" method="POST" enctype="multipart/form-data">
+                <form class="mt-2 mb-2 px-3" id="form_edit_titulos" action="{{ url_for('sistema_de_progressao_promove.validar_titulos') }}" method="POST" enctype="multipart/form-data">
                     
                     <input type="text" class="form-control" id="progressao_id_titulos" name="progressao_id_titulos" hidden readonly>
                     <input type="text" class="form-control" id="status_titulos" name="status_titulos" hidden readonly>
@@ -78,7 +78,8 @@
                                     <th class="fw-semibold text-center align-middle text-nowrap">Formulário do Servidor</th>
                                     <th class="fw-semibold text-center align-middle text-nowrap">Manifestação Chefia</th>
                                     <th class="fw-semibold text-center align-middle text-nowrap">Formulário da Chefia</th>
-                                    <th colspan="2" class="fw-semibold text-center align-middle text-nowrap">Manifestação CSEF</th>
+                                    <th class="fw-semibold text-center align-middle text-nowrap">Manifestação CSEF</th>
+                                    <th class="fw-semibold text-center align-middle text-nowrap">Justificativa CSEF</th>
                                 </tr>
                             </thead>
                             <tbody>
