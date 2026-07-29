@@ -173,7 +173,7 @@ def controle_progressao_page():
         status = request.args.get("status", default="AGUARDANDO DOCUMENTAÇÃO")
         page = request.args.get("page", default=1)
 
-        status_list = ["TODOS", "AGUARDANDO DOCUMENTAÇÃO", "AGUARDANDO ANÁLISE CHEFE", "AGUARDANDO ANÁLISE COMISSÃO", "CONCLUIDO"]
+        status_list = ["TODOS", "AGUARDANDO DOCUMENTAÇÃO", "AGUARDANDO ANÁLISE - CHEFIA", "AGUARDANDO ANÁLISE - CSEF", "CONCLUIDO"]
 
         # Chama o serviço que busca as solicitações
         data = buscar_progressoes_solicitadas(query, status, page)
@@ -841,3 +841,53 @@ def editar_atuacoes_unicas():
         flash(f"Erro ao editar atuações - {str(e)}", "error")
        
         return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+
+@sistema_de_progressao_promove_blueprint.route("/analise_comissao", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def analise_comissao_page():
+    """
+    Usado para carrgar a página de análise da comissão das progressões
+    """
+
+    try:
+        # Busca os dados vindo da requisição
+        query = request.args.get("query", default="")
+        status = request.args.get("status", default="AGUARDANDO ANÁLISE - CSEF")
+        page = request.args.get("page", default=1)
+
+        status_list = ["TODOS", "AGUARDANDO ANÁLISE - CSEF", "CONCLUIDO"]
+
+        # Chama o serviço que busca as solicitações
+        data = buscar_progressoes_solicitadas(query, status, page)
+
+        if data['status'] == "error":
+            flash(data['message'], data['status'])
+            return redirect(url_for("sistema_de_progressao_promove.home_page"))
+
+        return render_template("sistema_de_progressao_promove/analise_comissao_page/analise_comissao.html",
+            hide_btn_voltar=True,
+            progressoes_solicitadas=data["solicitacoes"],
+            total_solicitacoes=0,
+            pages=data["paginas_total"],
+            page=int(page),
+            status_list=status_list,
+            status=status,
+            query=query
+        )
+    
+    except Exception as e:
+        
+        logging.error(f"Erro: {e}")
+        flash(f"Não foi possível carregar as solicitações - Error: {str(e)}", "error")
+        return redirect(url_for("sistema_de_progressao_promove.home_page"))
+
+@sistema_de_progressao_promove_blueprint.route("/analise_comissao", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def validar_titulos():
+    """
+    Endpoint que fica por conta de salvar o veredito da validação
+    """
+
+    return ""
