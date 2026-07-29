@@ -65,7 +65,7 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
 
             # Verifica se está vindo algum arquivo para ser salvo
             if anexos[i].filename:
-                arquivo = salvar_anexo(caminho, f"{acoes_educacionais[i]}-aperfeicoamentos-{ids_aceleradores[i]}", anexos[i])
+                arquivo = salvar_anexo(caminho, f"Aperfeicoamento. {acoes_educacionais[i]}-aperfeicoamentos-{ids_aceleradores[i]}", anexos[i])
 
             aperfeicoamentos.append({
                 "id_acelerador": ids_aceleradores[i],
@@ -107,7 +107,7 @@ def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list,
 
             # Verifica se está vindo algum arquivo para ser salvo
             if anexos[i].filename:
-                arquivo = salvar_anexo(caminho, f"{nomes_titulos[i]}-titulacoes-{ids_aceleradores[i]}", anexos[i])
+                arquivo = salvar_anexo(caminho, f"Titulo. {nomes_titulos[i]}-titulacoes-{ids_aceleradores[i]}", anexos[i])
 
             titulos.append({
                 "tipo_titulacao": tipos[i],
@@ -228,7 +228,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if cargo['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"{index}. {cargo["simbolo"]}-cargos_em_comissao-{cargo["id"]}", cargo['anexo'])
+                arquivo = salvar_anexo(caminho, f"Cargo. {cargo["simbolo"]}-cargos_em_comissao-{cargo["id"]}", cargo['anexo'])
 
             lista_cargos_comissao.append({
                 "id": cargo["id"],
@@ -244,7 +244,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if fc_grat['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"{index}. {fc_grat["portaria"]}-fcs_grats-{fc_grat["id"]}", fc_grat['anexo'])
+                arquivo = salvar_anexo(caminho, f"FCs_GRATs. {fc_grat["portaria"]}-fcs_grats-{fc_grat["id"]}", fc_grat['anexo'])
 
             lista_fcs_grat.append({
                 "id": fc_grat["id"],
@@ -261,7 +261,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if funcao_designada['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"{index}. {funcao_designada["portaria"]}-funcoes_designada-{funcao_designada["id"]}", funcao_designada['anexo'])
+                arquivo = salvar_anexo(caminho, f"Designada. {funcao_designada["portaria"]}-funcoes_designada-{funcao_designada["id"]}", funcao_designada['anexo'])
 
             lista_funcoes_designadas.append({
                 "id": funcao_designada["id"],
@@ -277,7 +277,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if conselho_comite['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"{index}. {conselho_comite["portaria"]}-atuacoes-{conselho_comite["id"]}", conselho_comite['anexo'])
+                arquivo = salvar_anexo(caminho, f"Conselho. {conselho_comite["portaria"]}-atuacoes-{conselho_comite["id"]}", conselho_comite['anexo'])
 
             lista_conselho_comites.append({
                 "id": conselho_comite["id"],
@@ -294,7 +294,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if prioritaria['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"{index}. {prioritaria["portaria"]}-atuacoes-{prioritaria["id"]}", prioritaria['anexo'])
+                arquivo = salvar_anexo(caminho, f"Prioritaria. {prioritaria["portaria"]}-atuacoes-{prioritaria["id"]}", prioritaria['anexo'])
 
             lista_prioritarias.append({
                 "id": prioritaria["id"],
@@ -406,6 +406,7 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
         logging.error(f"Não foi possível editar atuações mensais dos contratos e convênios. {str(e)}")
         return {"message": f"Não foi possivel editar atuaçãoes mensais dos contratos e convênios. Erro no service (PORTAL): {str(e)}", "status": "error"}
 
+
 def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: list, dados_isbn: list, dados_evento: list, dados_pc: list, dados_estagio: list):
     """
     Função que copia o arquivo para o diretório desejado e faz a edição dos dados cadastrados
@@ -424,7 +425,7 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
  
             # Verifica se está vindo algum arquivo para ser salvo
             if issn['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"ISSN-{index}", issn['anexo'])
+                arquivo = salvar_anexo(caminho, f"ISSN. {issn["titulo"]}-publicacoes-{issn["id"]}", issn['anexo'])
  
             lista_dados_issn.append({
                 "tipo": issn["tipo"],
@@ -441,7 +442,7 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
  
             # Verifica se está vindo algum arquivo para ser salvo
             if isbn['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"ISBN-{index}", isbn['anexo'])
+                arquivo = salvar_anexo(caminho, f"ISBN. {isbn["titulo"]}-publicacoes-{isbn["id"]}", isbn['anexo'])
  
             lista_dados_isbn.append({
                 "tipo": isbn["tipo"],
@@ -458,7 +459,7 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
  
             # Verifica se está vindo algum arquivo para ser salvo
             if evento['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"EVENTO-{index}", evento['anexo'])
+                arquivo = salvar_anexo(caminho, f"Pub_evento. {evento["titulo"]}-publicacoes-{evento["id"]}", evento['anexo'])
  
             lista_dados_eventos.append({
                 "abrangencia": evento["abrangencia"],
@@ -474,7 +475,7 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
  
             # Verifica se está vindo algum arquivo para ser salvo
             if patente_cultivar['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"PATENTE_CULTIVAR-{index}", patente_cultivar['anexo'])
+                arquivo = salvar_anexo(caminho, f"Cultivar. {patente_cultivar["tipo"]}-publicacoes-{patente_cultivar["id"]}", patente_cultivar['anexo'])
  
             lista_dados_pc.append({
                 "tipo": patente_cultivar["tipo"],
@@ -491,15 +492,15 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
  
             # Verifica se está vindo algum arquivo para ser salvo
             if estagio['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"ESTAGIO-{index}", estagio['anexo'])
+                arquivo = salvar_anexo(caminho, f"Estagio. {estagio["titulo"]}-atuacoes-{estagio["id"]}", estagio['anexo'])
  
             lista_dados_estagio.append({
                 "titulo": estagio["titulo"],
                 "descricao": estagio["descricao"],
                 "edital": estagio["edital"],
                 "carga_horaria": estagio["carga_horaria"],
-                "data_inicio": estagio["dt_inicio"],
-                "data_fim": estagio["dt_termino"],
+                "dt_inicio": estagio["dt_inicio"],
+                "dt_fim": estagio["dt_termino"],
                 "duracao": estagio["duracao_meses"],
                 "anexo": arquivo
             })
@@ -507,11 +508,11 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
         payload = {
             "id_progressao": id_progressao,
             "atuacoes_unicas": {
-                "dados_issn": lista_dados_issn,
-                "dados_isbn": lista_dados_isbn,
-                "dados_eventos": lista_dados_eventos,
-                "dados_pc": lista_dados_pc,
-                "dados_estagio": lista_dados_estagio
+                "publicacoes_issn": lista_dados_issn,
+                "publicacoes_isbn": lista_dados_isbn,
+                "publicacoes_eventos": lista_dados_eventos,
+                "publicacoes_patente_cultivar": lista_dados_pc,
+                "estagio_pos_doutoral": lista_dados_estagio
             }
         }
        
@@ -525,6 +526,7 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
     except Exception as e:    
         logging.error(f"Não foi possível alterar as atuações mensais - Erro: {str(e)}")
         return {"message": f"Não foi possível alterar as atuações mensais - Problema no service (PORTAL) - {str(e)}", "status": "error"}
+
 
 def buscar_dados_aceleradores_service(id_progressao: int, acelerador: str):
     """
@@ -546,16 +548,20 @@ def salvar_anexo(caminho: str, prefix: str, fileObject):
 
     arquivo = f"{prefix}{Path(fileObject.filename).suffix}"
     
-    # Deleta arquivos com o mesmo nome
-    for doc in os.listdir(caminho):
-        if prefix == os.path.splitext(doc)[0]:
+    # Deleta arquivos com o mesmo id e tipo
+    arquivos_caminho = [os.path.splitext(doc)[0] for doc in os.listdir(caminho)]
+    doc_id = re.match(r"(.+?)\.", prefix).group()
+    doc_tipo = re.search(r"\d+$", prefix).group()
+    for doc in arquivos_caminho:
+        if re.match(r"(.+?)\.", doc).group() == doc_id and re.search(r"\d+$", doc).group() == doc_tipo:
             doc_caminho_completo = os.path.join(caminho, doc)
-            os.remove(doc_caminho_completo)
+            os.remove(doc_caminho_completo+".pdf")
 
     # Cria uma cópia na pasta do servidor
     fileObject.save(rf"{caminho}\{arquivo}")
 
     return arquivo
+
 
 def buscar_dados_pessoais_service(id_progressao: int):
     """
@@ -565,6 +571,7 @@ def buscar_dados_pessoais_service(id_progressao: int):
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_pessoais?id_progressao={id_progressao}', headers={"Content-Type": "application/json"})
     
     return response.json()
+
 
 def salvar_dados_pessoais_service(dados: dict):
     """

@@ -664,6 +664,7 @@ def editar_atuacoes_unicas():
             page = request.form.get("page_atuacoes_unicas")
  
             # Publicação de artigos, livros ou pesquisas científicos em periódicos - issn
+            ids_ISSN = request.form.getlist("id_issn[]")
             tipo_ISSN = request.form.getlist("tipo_ISSN[]")
             titulo_ISSN = request.form.getlist("titulo_ISSN[]")
             periodico_ISSN = request.form.getlist("periodico_ISSN[]")
@@ -673,6 +674,7 @@ def editar_atuacoes_unicas():
             anexo_ISSN = request.files.getlist("anexo_ISSN[]")
             dados_issn = [
                 {
+                    "id": id_issn,
                     "tipo": tipo,
                     "titulo": titulo,
                     "periodico": periodico,
@@ -681,7 +683,8 @@ def editar_atuacoes_unicas():
                     "data_da_publicacao": data_da_publicacao,
                     "anexo": anexo,
                 }
-                for tipo, titulo, periodico, numero, relacao, data_da_publicacao, anexo in zip(
+                for id_issn, tipo, titulo, periodico, numero, relacao, data_da_publicacao, anexo in zip(
+                    ids_ISSN,
                     tipo_ISSN,
                     titulo_ISSN,
                     periodico_ISSN,
@@ -693,6 +696,7 @@ def editar_atuacoes_unicas():
             ]
            
             # Publicação de livros com corpo editorial e Número Padrão Internacional de Livro - isbn
+            ids_ISBN = request.form.getlist("id_isbn[]")
             tipo_ISBN = request.form.getlist("tipo_ISBN[]")
             titulo_ISBN = request.form.getlist("titulo_ISBN[]")
             editora_ISBN = request.form.getlist("editora_ISBN[]")
@@ -702,6 +706,7 @@ def editar_atuacoes_unicas():
             anexo_ISBN = request.files.getlist("anexo_ISBN[]")
             dados_isbn = [
                 {
+                    "id": ids_isbn,
                     "tipo": tipo,
                     "titulo": titulo,
                     "editora": editora,
@@ -710,7 +715,8 @@ def editar_atuacoes_unicas():
                     "data_da_publicacao": data_da_publicacao,
                     "anexo": anexo,
                 }
-                for tipo, titulo, editora, numero, relacao, data_da_publicacao, anexo in zip(
+                for ids_isbn, tipo, titulo, editora, numero, relacao, data_da_publicacao, anexo in zip(
+                    ids_ISBN,
                     tipo_ISBN,
                     titulo_ISBN,
                     editora_ISBN,
@@ -722,6 +728,7 @@ def editar_atuacoes_unicas():
             ]
            
             # Dados de Artigos ou pesquisas científicos em eventos - evento
+            ids_evento = request.form.getlist("id_eventos[]")
             abrangencia_evento = request.form.getlist("abrangencia_evento[]")
             titulo_evento = request.form.getlist("titulo_evento[]")
             nome_evento = request.form.getlist("nome_evento[]")
@@ -730,6 +737,7 @@ def editar_atuacoes_unicas():
             anexo_evento = request.files.getlist("anexo_evento[]")
             dados_evento = [
                 {
+                    "id": id_evento,
                     "abrangencia": abrangencia,
                     "titulo": titulo,
                     "nome": nome_do_evento,
@@ -737,7 +745,8 @@ def editar_atuacoes_unicas():
                     "dt_aprovacao": data_da_aprovacao,
                     "anexo": anexo,
                 }
-                for abrangencia, titulo, nome_do_evento, relacao, data_da_aprovacao, anexo in zip(
+                for id_evento, abrangencia, titulo, nome_do_evento, relacao, data_da_aprovacao, anexo in zip(
+                    ids_evento,
                     abrangencia_evento,
                     titulo_evento,
                     nome_evento,
@@ -748,6 +757,7 @@ def editar_atuacoes_unicas():
             ]
            
             # Registro de patente ou de cultivares - pc (patente/cultivar)
+            ids_cultivar = request.form.getlist("id_cultivar[]")
             tipo_pc = request.form.getlist("tipo_pc[]")
             descricao_pc = request.form.getlist("descricao_pc[]")
             orgao_registrador_pc = request.form.getlist("orgao_registrador_pc[]")
@@ -757,6 +767,7 @@ def editar_atuacoes_unicas():
             anexo_pc = request.files.getlist("anexo_pc[]")
             dados_pc = [
                 {
+                    "id": id_cultivar,
                     "tipo": tipo,
                     "descricao": descricao,
                     "orgao_registrador": orgao_registrador,
@@ -765,7 +776,8 @@ def editar_atuacoes_unicas():
                     "dt_registro": data_registro,
                     "anexo": anexo,
                 }
-                for tipo, descricao, orgao_registrador, registro, relacao, data_registro, anexo in zip(
+                for id_cultivar, tipo, descricao, orgao_registrador, registro, relacao, data_registro, anexo in zip(
+                    ids_cultivar,
                     tipo_pc,
                     descricao_pc,
                     orgao_registrador_pc,
@@ -777,6 +789,7 @@ def editar_atuacoes_unicas():
             ]
            
             # Desenvolvimento de estágio pós-doutoral no órgão - estagio
+            ids_doutoral = request.form.getlist("id_doutoral[]")
             titulo_estagio = request.form.getlist("titulo_estagio[]")
             descricao_estagio = request.form.getlist("descricao_estagio[]")
             edital_estagio = request.form.getlist("edital_estagio[]")
@@ -787,6 +800,7 @@ def editar_atuacoes_unicas():
             anexo_estagio = request.files.getlist("anexo_estagio[]")
             dados_estagio = [
                 {
+                    "id": id_doutoral,
                     "titulo": titulo,
                     "descricao": descricao,
                     "edital": edital,
@@ -796,7 +810,8 @@ def editar_atuacoes_unicas():
                     "duracao_meses": duracao_meses,
                     "anexo": anexo
                 }
-                for titulo, descricao, edital, carga_horaria, data_de_inicio, data_de_termino, duracao_meses, anexo in zip(
+                for id_doutoral, titulo, descricao, edital, carga_horaria, data_de_inicio, data_de_termino, duracao_meses, anexo in zip(
+                    ids_doutoral,
                     titulo_estagio,
                     descricao_estagio,
                     edital_estagio,
