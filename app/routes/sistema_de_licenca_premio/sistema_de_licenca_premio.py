@@ -517,29 +517,29 @@ def portal_cadastrar_ocorrencia_lp_rhnet():
 
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
-    
+
 @sistema_de_licenca_premio_blueprint.route("/ver_pdf_gevan/<int:id_afastamento>")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Analista 2")
 def ver_pdf_gevan(id_afastamento):
     try:
-        # Chama o serviço que consulta a API
         response = buscar_pdf_service(id_afastamento)
-
         if response.status_code != 200:
-            return f"Erro ao buscar arquivo: {response.text}", response.status_code
+            return "Erro ao localizar metadados do arquivo", 404
+        
+        dados = response.json()
+        caminho_no_servidor = dados.get('caminho')
 
-        # Repassa o conteúdo do PDF com os headers corretos
-        return Response(
-            response.content,
+        if not caminho_no_servidor or not os.path.exists(caminho_no_servidor):
+            return "Arquivo físico não encontrado no diretório do Portal.", 404
+
+        return send_file(
+            caminho_no_servidor,
             mimetype='application/pdf',
-            headers={
-                "Content-Disposition": "inline; filename=comprovante_gevan.pdf"
-            }
+            as_attachment=False
         )
-
     except Exception as e:
-        return f"Erro interno no servidor: {str(e)}", 500
+        return f"Erro interno: {str(e)}", 500
 
 @sistema_de_licenca_premio_blueprint.route("/concluir_gefop")
 @login_requerido()

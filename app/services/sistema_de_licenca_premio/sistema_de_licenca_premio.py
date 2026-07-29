@@ -324,9 +324,9 @@ def get_ocorrencias_manuais_vinculo_service(data):
     )
 
 def buscar_pdf_service(id_afastamento):
+    # Busca apenas o JSON com o caminho na API
     return requests_session.get(
-        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_caminho_pdf/{id_afastamento}",
-        stream=True
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_caminho_pdf/{id_afastamento}"
     )
 
 def concluir_gefop_service(data):
