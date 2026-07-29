@@ -308,7 +308,17 @@
                 </div>
             </div>
 
+<<<<<<< HEAD
             <input type="hidden" name="vinculo_chefia_id_antigo" value="{{ vinculo_chefia_editado }}" required>
+=======
+        <input type="hidden" name="vinculo_chefia_id_antigo" value="{{ vinculo_chefia_editado }}" form="form-principal" required>
+    
+        <div class="col-12 text-center">
+            <a href="{{ url_for('sistema_de_atestados.encaminhamento_page') }}" method="GET" class="btn btn-light border mt-3 px-4">Cancelar</a>
+            <input type="hidden" name="encaminhamento_id" value="{{ encaminhamento_id }}" form="form-principal" required>
+            <button class="btn btn-primary mt-3 px-4" type="submit" form="form-principal">Salvar Encaminhamento</button>
+        </div>
+>>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
 
             <hr class="my-4 text-muted">
 
