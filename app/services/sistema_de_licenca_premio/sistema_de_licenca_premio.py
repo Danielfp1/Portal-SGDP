@@ -70,15 +70,66 @@ def listar_processos_atribuicao_service(
     return response.json() or {}
 
 
+def atribuir_processo_lp_portal_service(processo: str, analista_id: int | str) -> Dict[str, Any]:
+    """
+    Encaminha atribuição LP (SOAP SEI + ProcessoLP) para a API SGDP.
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/atribuir_processo",
+        json={
+            "processo": (processo or "").strip(),
+            "analista_id": analista_id,
+        },
+        timeout=120,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault("message", f"Falha ao atribuir processo (HTTP {response.status_code}).")
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "success"}
+
+
 def buscar_processos_atribuidos_a_mim_service() -> Dict[str, Any]:
     """
-    Encaminha a chamada para a API SGDP (BFF) e retorna os processos SEI
-    atribuídos ao usuário logado na unidade LP.
+    Encaminha a chamada para a API SGDP (BFF) e retorna os processos LP
+    atribuídos ao usuário logado (SGDP_SISTEMA_LP_PROCESSOS.analista_id).
     """
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/processos_atribuidos_a_mim",
         json={},
         timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao buscar processos atribuídos (HTTP {response.status_code}).",
+        )
+        return dados
+    return dados or {"status": "success", "total": 0, "rows": []}
+
+
+def sync_processos_sei_lp_service() -> Dict[str, Any]:
+    """
+    Encaminha sync read-only da unidade SUPLIC (LP) para a API SGDP.
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/sync_processos_sei",
+        json={},
+        timeout=300,
     )
     response.raise_for_status()
     return response.json() or {}

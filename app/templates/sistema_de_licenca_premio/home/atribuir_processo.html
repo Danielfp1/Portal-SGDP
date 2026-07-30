@@ -367,7 +367,7 @@
 
 {% block content %}
 
-<div id="lp-processo-boot" data-url-listar="{{ url_listar }}" hidden></div>
+<div id="lp-processo-boot" data-url-listar="{{ url_listar }}" data-url-sync="{{ url_sync }}" data-url-atribuir="{{ url_atribuir }}" hidden></div>
 
 <div class="lp-processo-outer">
     <div class="lp-processo-layout">
@@ -375,6 +375,14 @@
 
             <h2 class="text-center my-3">Atribuir Processo</h2>
 
+            <div class="d-flex justify-content-center mb-3">
+                <button type="button" class="btn btn-sm btn-outline-primary" id="lp-processo-btn-sync">
+                    <span class="lp-sync-label">Atualizar do SEI</span>
+                    <span class="spinner-border spinner-border-sm d-none ms-1" id="lp-processo-sync-spinner" role="status" aria-hidden="true"></span>
+                </button>
+            </div>
+
+            <div id="lp-processo-alerta-sync" class="alert alert-info py-2 px-3 small d-none" role="status"></div>
             <div id="lp-processo-alerta-erro" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
 
             <div class="lp-filtros-toolbar mb-3">
@@ -493,11 +501,20 @@
         var urlListar = boot ?
             (boot.getAttribute('data-url-listar') || '') :
             '';
+        var urlSync = boot ?
+            (boot.getAttribute('data-url-sync') || '') :
+            '';
+        var urlAtribuir = boot ?
+            (boot.getAttribute('data-url-atribuir') || '') :
+            '';
 
         var btnPrev = document.getElementById('lp-processo-btn-anterior');
         var btnNext = document.getElementById('lp-processo-btn-proximo');
 
         var alerta = document.getElementById('lp-processo-alerta-erro');
+        var alertaSync = document.getElementById('lp-processo-alerta-sync');
+        var btnSync = document.getElementById('lp-processo-btn-sync');
+        var syncSpinner = document.getElementById('lp-processo-sync-spinner');
         var resumo = document.getElementById('lp-processo-resumo');
         var nav = document.getElementById('lp-processo-nav');
 
@@ -624,10 +641,64 @@
                 var row = okBtn.closest('tr');
                 var sel = row ? row.querySelector('.lp-atribuir-select') : null;
                 var val = sel ? String(sel.value || '').trim() : '';
+                var enc = okBtn.dataset.numeroEnc || '';
+                var numero = '';
 
-                if (!val) {
+                try {
+                    numero = decodeURIComponent(enc);
+                } catch (e) {
+                    numero = enc;
+                }
+
+                if (!val || !numero) {
                     return;
                 }
+
+                if (!urlAtribuir) {
+                    setErro('URL de atribuição não configurada.');
+                    return;
+                }
+
+                okBtn.disabled = true;
+                if (sel) sel.disabled = true;
+                limparErro();
+
+                fetch(urlAtribuir, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        processo: numero,
+                        analista_id: parseInt(val, 10)
+                    })
+                })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data };
+                    });
+                })
+                .then(function(result) {
+                    if (result.ok && result.data && result.data.status === 'success') {
+                        if (alertaSync) {
+                            alertaSync.classList.remove('d-none');
+                            alertaSync.className = 'alert alert-success py-2 px-3 small';
+                            alertaSync.textContent = result.data.message || 'Processo atribuído com sucesso.';
+                        }
+                        recarregarDoServidor();
+                        return;
+                    }
+                    setErro(
+                        (result.data && result.data.message)
+                            ? result.data.message
+                            : 'Falha ao atribuir processo.'
+                    );
+                    okBtn.disabled = false;
+                    if (sel) sel.disabled = false;
+                })
+                .catch(function() {
+                    setErro('Falha ao atribuir processo.');
+                    okBtn.disabled = false;
+                    if (sel) sel.disabled = false;
+                });
                 return;
             }
         });
@@ -893,11 +964,11 @@
             tdAtrib.appendChild(wrap);
         }
 
-        function idSeiAtribuicao(u) {
-            if (!u || u.id_sei == null) {
+        function usuarioIdAtribuicao(u) {
+            if (!u || u.usuario_id == null || String(u.usuario_id).trim() === '') {
                 return '';
             }
-            return String(u.id_sei).trim();
+            return String(u.usuario_id).trim();
         }
 
         function nivelPermitidoParaAtribuicao(u) {
@@ -949,9 +1020,10 @@
                 var grupo = document.createElement('optgroup');
                 grupo.label = labelGrupo;
                 lista.forEach(function(u) {
-                    var idSei = idSeiAtribuicao(u);
-                    var opt = new Option(String(u.nome).trim(), idSei);
-                    if (!idSei) {
+                    var usuarioId = usuarioIdAtribuicao(u);
+                    var idSei = (u.id_sei != null) ? String(u.id_sei).trim() : '';
+                    var opt = new Option(String(u.nome).trim(), usuarioId);
+                    if (!usuarioId || !idSei) {
                         opt.disabled = true;
                     }
                     grupo.appendChild(opt);
@@ -1323,6 +1395,49 @@
 
                 aplicarSoDigitosNoCampoBusca();
                 recarregarDoServidor();
+            });
+        }
+
+        if (btnSync && urlSync) {
+            btnSync.addEventListener('click', function() {
+                if (syncSpinner) syncSpinner.classList.remove('d-none');
+                btnSync.disabled = true;
+                if (alertaSync) alertaSync.classList.add('d-none');
+
+                fetch(urlSync, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data };
+                    });
+                })
+                .then(function(result) {
+                    if (alertaSync) {
+                        alertaSync.classList.remove('d-none');
+                        if (result.ok && result.data && result.data.status === 'success') {
+                            alertaSync.className = 'alert alert-success py-2 px-3 small';
+                            alertaSync.textContent = result.data.message || 'Sync concluído.';
+                            recarregarDoServidor();
+                        } else {
+                            alertaSync.className = 'alert alert-danger py-2 px-3 small';
+                            alertaSync.textContent = (result.data && result.data.message) ? result.data.message : 'Falha no sync.';
+                        }
+                    }
+                })
+                .catch(function() {
+                    if (alertaSync) {
+                        alertaSync.classList.remove('d-none');
+                        alertaSync.className = 'alert alert-danger py-2 px-3 small';
+                        alertaSync.textContent = 'Falha ao sincronizar com o SEI.';
+                    }
+                })
+                .finally(function() {
+                    if (syncSpinner) syncSpinner.classList.add('d-none');
+                    btnSync.disabled = false;
+                });
             });
         }
 

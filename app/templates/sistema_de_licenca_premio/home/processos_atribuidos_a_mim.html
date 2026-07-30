@@ -150,7 +150,6 @@
 
 <div id="lp-meus-boot"
      data-url-listar="{{ url_listar }}"
-     data-url-ficha="{{ url_ficha_analise }}"
      hidden></div>
 
 <div class="lp-meus-outer">
@@ -170,13 +169,12 @@
                     <table class="table table-striped align-middle lh-base" id="lp-meus-tabela">
                         <thead class="table-light">
                             <tr>
-                                <th class="text-center" scope="col">Data Autuação</th>
-                                <th class="text-center" scope="col">Data Envio</th>
-                                <th class="text-center" scope="col">Assunto</th>
                                 <th class="text-center" scope="col">Processo</th>
+                                <th class="text-center" scope="col">Status</th>
+                                <th class="text-center" scope="col">Data início</th>
                                 <th class="text-center" scope="col">Interessados</th>
                                 <th class="text-center" scope="col">CPF</th>
-                                <th class="text-center" scope="col">Marcadores</th>
+                                <th class="text-center" scope="col">Assunto</th>
                                 <th class="text-center" scope="col">Observação</th>
                                 <th class="text-center" scope="col">Ação</th>
                             </tr>
@@ -184,7 +182,7 @@
                         <tbody id="lp-meus-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(9) %}
+                                {% for j in range(8) %}
                                 <td>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder col-10"></span>
@@ -198,26 +196,27 @@
                 </div>
             </div>
 
-        </div>
-
-        <footer class="lp-meus-footer-bar">
-            <div id="lp-meus-resumo" class="text-center text-muted small mb-2 d-none"></div>
-            <div id="lp-meus-nav" class="d-flex flex-wrap justify-content-center align-items-center gap-2 d-none">
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-meus-btn-anterior" disabled>
-                    Anterior
-                </button>
-                <span class="small text-muted" id="lp-meus-paginas"></span>
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-meus-btn-proximo" disabled>
-                    Próximo
-                </button>
+            <div class="lp-meus-footer-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <p class="small text-muted mb-0 d-none" id="lp-meus-resumo"></p>
+                <nav class="d-none" id="lp-meus-nav" aria-label="Paginação">
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-meus-btn-anterior" disabled>
+                            Anterior
+                        </button>
+                        <span class="small" id="lp-meus-paginas"></span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-meus-btn-proximo" disabled>
+                            Próximo
+                        </button>
+                    </div>
+                </nav>
             </div>
-        </footer>
+        </div>
     </div>
 </div>
 
-<div id="lp-toast-copiado-wrap" class="lp-toast-copiado-wrap" aria-live="polite">
+<div class="lp-toast-copiado-wrap" id="lp-toast-copiado-wrap">
     <div id="lp-toast-copiado" class="toast text-bg-success border-0 shadow" role="status" aria-atomic="true" data-bs-autohide="true" data-bs-delay="1200">
-        <div class="toast-body py-1 px-3">Número Copiado</div>
+        <div class="toast-body py-1 px-2">Copiado</div>
     </div>
 </div>
 
@@ -225,9 +224,8 @@
     <tr>
         <td class="text-center"></td>
         <td class="text-center"></td>
-        <td></td>
         <td class="text-center"></td>
-        <td></td>
+        <td class="small"></td>
         <td class="text-center"></td>
         <td class="small"></td>
         <td class="small"></td>
@@ -239,7 +237,6 @@
     (function() {
         var boot = document.getElementById('lp-meus-boot');
         var urlListar = boot ? (boot.getAttribute('data-url-listar') || '') : '';
-        var urlFichaBase = boot ? (boot.getAttribute('data-url-ficha') || '') : '';
 
         var tbody = document.getElementById('lp-meus-tbody');
         var alerta = document.getElementById('lp-meus-alerta-erro');
@@ -252,7 +249,7 @@
         var toastCopiadoWrapEl = document.getElementById('lp-toast-copiado-wrap');
 
         var PER_PAGE = 10;
-        var NUM_COLS = 9;
+        var NUM_COLS = 8;
 
         if (!urlListar || !tbody) return;
 
@@ -278,16 +275,6 @@
         function formatarData(val) {
             if (val == null || String(val).trim() === '') return '';
             return String(val).trim();
-        }
-
-        function montarUrlFicha(vinculoId, vinculoTexto) {
-            if (!urlFichaBase || !vinculoId) return '';
-            var params = new URLSearchParams();
-            params.set('vinculo_id', String(vinculoId));
-            if (vinculoTexto) {
-                params.set('vinculo', String(vinculoTexto));
-            }
-            return urlFichaBase + '?' + params.toString();
         }
 
         function posicionarToast(ev) {
@@ -387,10 +374,6 @@
                 var tr = tpl.content.cloneNode(true).querySelector('tr');
                 var tds = tr.querySelectorAll('td');
 
-                tds[0].textContent = formatarData(r.data_autuacao);
-                tds[1].textContent = formatarData(r.data_envio);
-                tds[2].textContent = r.assunto != null ? String(r.assunto) : '';
-
                 var procRaw = r.processo != null ? String(r.processo) : '';
                 if (procRaw) {
                     var btnProc = document.createElement('button');
@@ -403,30 +386,22 @@
                     ico.className = 'bi bi-copy';
                     ico.setAttribute('aria-hidden', 'true');
                     btnProc.appendChild(ico);
-                    tds[3].appendChild(btnProc);
+                    tds[0].appendChild(btnProc);
                 } else {
-                    tds[3].textContent = '—';
+                    tds[0].textContent = '—';
                 }
 
-                preencherInteressados(tds[4], r.interessados != null ? String(r.interessados).trim() : '');
-                tds[5].textContent = r.cpf != null ? String(r.cpf) : '';
-                tds[6].textContent = r.marcadores != null ? String(r.marcadores) : '';
-                tds[7].textContent = r.observacao != null ? String(r.observacao) : '';
+                tds[1].textContent = r.status != null ? String(r.status) : '';
+                tds[2].textContent = formatarData(r.data_inicio);
+                preencherInteressados(tds[3], r.interessados != null ? String(r.interessados).trim() : '');
+                tds[4].textContent = r.cpf != null ? String(r.cpf) : '';
+                tds[5].textContent = r.assunto != null ? String(r.assunto) : '';
+                tds[6].textContent = r.observacao != null ? String(r.observacao) : '';
 
-                var vinculoId = r.vinculo_id_registrado;
-                var urlFicha = montarUrlFicha(vinculoId, r.vinculo_texto_registrado);
-                if (urlFicha) {
-                    var link = document.createElement('a');
-                    link.className = 'btn btn-sm btn-primary';
-                    link.href = urlFicha;
-                    link.textContent = 'Analisar';
-                    tds[8].appendChild(link);
-                } else {
-                    var spanAcao = document.createElement('span');
-                    spanAcao.className = 'text-muted small';
-                    spanAcao.textContent = 'Sem vínculo';
-                    tds[8].appendChild(spanAcao);
-                }
+                var spanAcao = document.createElement('span');
+                spanAcao.className = 'text-muted small';
+                spanAcao.textContent = '—';
+                tds[7].appendChild(spanAcao);
 
                 tbody.appendChild(tr);
             });

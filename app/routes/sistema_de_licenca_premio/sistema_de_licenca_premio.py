@@ -18,11 +18,13 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_dados_do_servidor_service,
     buscar_lp_usufruidas_calculo_service,
     buscar_processos_atribuidos_a_mim_service,
+    sync_processos_sei_lp_service,
     buscar_quinquenios_calculo_service,
     gerar_ficha_de_analise_pdf_bytes,
     gerar_preview_pdf_local_bytes,
     incluir_afastamento_lp_manual_calculo_service,
     listar_processos_atribuicao_service,
+    atribuir_processo_lp_portal_service,
     buscar_dados_ranking_service,
     verificar_servidor_gevan_service,
     cadastrar_ocorrencia_manual_gevan_service,
@@ -97,6 +99,8 @@ def atribuir_processo():
     return render_template(
         "sistema_de_licenca_premio/home/atribuir_processo.html",
         url_listar=url_for("sistema_de_licenca_premio.atribuir_processo_listar"),
+        url_sync=url_for("sistema_de_licenca_premio.sync_processos_sei"),
+        url_atribuir=url_for("sistema_de_licenca_premio.atribuir_processo_atribuir"),
     )
 
 
@@ -117,15 +121,33 @@ def atribuir_processo_listar():
         return jsonify({"status": "error", "message": str(error)}), 500
 
 
+@sistema_de_licenca_premio_blueprint.route("/atribuir_processo/atribuir", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+def atribuir_processo_atribuir():
+    """Proxy: atribui processo no SEI e persiste em SGDP_SISTEMA_LP_PROCESSOS."""
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = atribuir_processo_lp_portal_service(
+            processo=payload.get("processo"),
+            analista_id=payload.get("analista_id"),
+        )
+        status_code = resultado.pop("http_status", None)
+        if status_code is None:
+            status_code = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), status_code
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+
 @sistema_de_licenca_premio_blueprint.route("/processos_atribuidos_a_mim", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def processos_atribuidos_a_mim():
-    """Listagem de processos SEI atribuídos ao usuário logado."""
+    """Listagem de processos LP atribuídos ao usuário logado."""
     return render_template(
         "sistema_de_licenca_premio/home/processos_atribuidos_a_mim.html",
         url_listar=url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim_listar"),
-        url_ficha_analise=url_for("sistema_de_licenca_premio.ficha_de_analise_page"),
     )
 
 
@@ -136,6 +158,19 @@ def processos_atribuidos_a_mim_listar():
     """Proxy que encaminha a listagem de processos atribuídos ao usuário para a API SGDP."""
     try:
         resultado = buscar_processos_atribuidos_a_mim_service()
+        status_code = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), status_code
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/sync_processos_sei", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def sync_processos_sei():
+    """Proxy que dispara sync read-only de processos SEI da unidade LP."""
+    try:
+        resultado = sync_processos_sei_lp_service()
         status_code = 200 if resultado.get("status") == "success" else 500
         return jsonify(resultado), status_code
     except Exception as error:
@@ -244,6 +279,7 @@ def incluir_afastamento_lp_manual():
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
 
+
 @sistema_de_licenca_premio_blueprint.route("/emitir_ficha_de_analise", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
@@ -286,6 +322,7 @@ def emitir_ficha_de_analise():
     )
     response.headers["Content-Disposition"] = 'inline; filename="ficha_de_analise.pdf"'
     return response
+
     
 # Página GEVAN
 @sistema_de_licenca_premio_blueprint.route("/cadastrar_ocorrencia_gevan", methods=["GET"])
