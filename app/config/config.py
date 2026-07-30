@@ -432,6 +432,7 @@ def initialize_models():
     from app.models.sistema_de_progressao_promove.ProcessoPromove import ProcessoPromove
     from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
     from app.models.sistema_de_acessos.SistemaDetalhado import SistemaCards
+    from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
 
 def configure_db(app) -> None:
     """
