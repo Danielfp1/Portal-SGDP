@@ -33,4 +33,29 @@
         }
     }
 
+    async function abrirDocumentoNoSEI(nroDocumento){
+        
+        fetch('/sistema_de_progressao_promove/get_link_documento', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ numero: nroDocumento })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === "success") {
+                window.open(
+                data.link,
+                '_blank', 
+                'toolbar=yes,scrollbars=yes,resizable=yes,top=100,left=100,width=800,height=600'
+            );
+            } else {
+                alert(data.message);
+            }
+        })
+        .catch(() => {
+            alert("Erro inesperado. Tente novamente.");
+        });
+    }
 </script>

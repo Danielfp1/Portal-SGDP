@@ -63,7 +63,7 @@
                         </td>
                         
                         <td class="text-center align-middle text-nowrap">
-                            <a href="/minha-rota" target="_blank">${titulo.form_origem_servidor}</a>
+                            <a href="#" onclick="abrirDocumentoNoSEI(${titulo.form_origem_servidor}); return false;">${titulo.form_origem_servidor}</a>
                         </td>
                         
                         <td class="fw-semibold text-center align-middle">
@@ -71,7 +71,7 @@
                         </td>
                         
                         <td class="text-center align-middle text-nowrap">
-                            <a href="/minha-rota" target="_blank">${titulo.form_origem_chefia}</a>
+                            <a href="#" onclick="abrirDocumentoNoSEI(${titulo.form_origem_chefia}); return false;">${titulo.form_origem_chefia}</a>
                         </td>
 
                         <td class="align-middle">
@@ -87,7 +87,7 @@
                         </td>
 
                         <td class="text-center align-middle text-nowrap">
-                            <textarea class="form-control justificativa-titulo" name="justificativa[]">${titulo.justificativa_csef}</textarea>
+                            <textarea class="form-control justificativa-titulo" name="justificativa[]" placeholder="Insira sua justificativa em caso de negativa.">${titulo.justificativa_csef}</textarea>
                         </td>
                     </tr>
 

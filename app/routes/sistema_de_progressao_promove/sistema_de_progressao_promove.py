@@ -6,6 +6,7 @@
 import os
 import logging
 from datetime import date,datetime
+import traceback
 
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for, send_file
@@ -13,6 +14,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
+from app.utils.sei_API_utils import requisicao_consultar_documento
 from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
 from ...templates.sistema_de_progressao_promove.calcular_progressao_page._tooltips import *
 from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
@@ -903,3 +905,31 @@ def validar_comissao():
         return response.json()
     except Exception as e:
         return {"status": "error", "message": f"Não foi possível validar titulos - Erro na rota (portal): {str(e)}"}, 500
+
+@sistema_de_progressao_promove_blueprint.route("/validar_comissao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def get_link_documento():
+    """
+    Retorna a URL de um documento para o cliente para que uma janela no SEI possa ser aberta
+    
+    """
+    # Busca os dados da requisição
+    dados = request.json 
+    documento = dados['numero']
+    
+    try:
+        # Pega o link do documento via API 
+        response_documento = requisicao_consultar_documento(15916, documento)
+        response_documento_data = response_documento.json()
+        link_documento = response_documento_data['data']['LinkAcesso']
+        
+        if link_documento:
+            return {"status": "success", "link": link_documento}
+        else:
+            return {"status": "error", "message": "Link do documento não encontrado."}
+      
+    except Exception as e:
+    
+        logging.error('Erro ao recuperar o link do documento: ' + str(e) + '\n' + traceback.format_exc())
+        return {"status": "error", "message": "Erro ao recuperar o link do documento."}
