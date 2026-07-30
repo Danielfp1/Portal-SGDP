@@ -40,6 +40,7 @@ def _obter_dados_banco():
             Vinculo.data_fim,
             Vinculo.cargo_id,
             Vinculo.ch_mensal,
+            Vinculo.nivel_salarial,
             Unidade.mdl)
         .outerjoin(Servidor, Servidor.id == Vinculo.servidor_id)
         .outerjoin(Unidade, Unidade.id == Vinculo.unidade_id)
@@ -90,7 +91,9 @@ def _calcular_diferencas(df_banco, df_folha):
     """Calcula as diferenças entre os DataFrames."""
 
     # Retorna as diferenças entre os DataFrames
-    diff = return_updates(df_banco, df_folha, "vinculo", ["cpf", "situacao_vinculo", "data_inicio", "data_fim", "cargo_id", "mdl", "ch_mensal"], ("_banco", "_folha"))
+    # diff = return_updates(df_banco, df_folha, "vinculo", ["cpf", "situacao_vinculo", "data_inicio", "data_fim", "cargo_id", "mdl", "ch_mensal"], ("_banco", "_folha"))
+    # Add coluna nivel_salarial
+    diff = return_updates(df_banco, df_folha, "vinculo", ["cpf", "situacao_vinculo", "data_inicio", "data_fim", "cargo_id", "mdl", "ch_mensal", "nivel_salarial"], ("_banco", "_folha"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, '-': None, np.nan: None, 'nan': None})
@@ -170,6 +173,7 @@ def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Vinculo:
                       data_fim=row.data_fim_folha, 
                       unidade_id=unidade.id if unidade else None,
                       ch_mensal=row.ch_mensal_folha,
+                      nivel_salarial=row.nivel_salarial_folha,
                       fora_da_folha_pagamento=False)
 
     # Adiciona o vínculo ao banco de dados
@@ -200,6 +204,7 @@ def _atualizar_registro(row: pd.Series) -> None:
     vinculo.data_fim = row.data_fim_folha
     vinculo.fora_da_folha_pagamento = False
     vinculo.ch_mensal = row.ch_mensal_folha
+    vinculo.nivel_salarial = row.nivel_salarial_folha
     if unidade:
         vinculo.unidade_id = unidade.id
 

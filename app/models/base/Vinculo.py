@@ -72,6 +72,7 @@ class Vinculo(db.Model):
     ch_mensal:                    Mapped[Optional[float]] = mapped_column() # Carga horária mensal do vínculo registrada na folha de pagamento.
     atualizado_em:                Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                    Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
+    nivel_salarial:               Mapped[Optional[str]] = mapped_column(String(10)) # Nível/Referência do CARGO EFETIVO.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
@@ -108,7 +109,7 @@ class Vinculo(db.Model):
     cargos_comissoes:                   Mapped[List["CargoComissao"]] = db.relationship("CargoComissao", back_populates="vinculo")
     ferias:                             Mapped[List["Ferias"]] = db.relationship("Ferias", back_populates="vinculo")
     vinculo_geaads:                     Mapped["HistoricoGeaads"] = db.relationship("HistoricoGeaads", back_populates="vinculo")
-    locks_lp:                           Mapped[List["LocksLP"]] = db.relationship("LocksLP", back_populates='vinculo')
+    locks_lp:                           Mapped[List["LocksLP"]] = db.relationship("LocksLP", back_populates='vinculo')                    
     
 # =================================================================================================================================================================
 # Métodos da classe
