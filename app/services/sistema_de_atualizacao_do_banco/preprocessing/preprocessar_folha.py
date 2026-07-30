@@ -171,7 +171,7 @@ def _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos, df_rubricas,
     pessoas_sem_vinculo['source'] = 'folha'
 
     # Separando dados de servidores com vínculo
-    vinculos = df_servidores[["vinculo", "cpf", "situacao_vinculo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario", "unidade", "municipio_unidade", "ch_mensal"]].copy()
+    vinculos = df_servidores[["vinculo", "cpf", "situacao_vinculo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario", "unidade", "municipio_unidade", "ch_mensal", "letra"]].copy()
     
     # Trata o nome das unidades
     vinculos["unidade"] = vinculos["unidade"].str.replace(r'\s+', ' ', regex=True)
@@ -236,6 +236,8 @@ def _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos, df_rubricas,
 
     # Remove as colunas de cargos efetivos, comissionados e contratos temporários
     vinculos = vinculos.drop(columns=["cargo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario"])
+
+    vinculos = vinculos.rename(columns={"letra": "nivel_salarial"})
 
     logging.info("Extraindo rubricas.")
 
