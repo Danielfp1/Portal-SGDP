@@ -1,0 +1,303 @@
+<script>
+let ocorrenciasManuaisCache = [];
+
+function abrirPdfGevan(idAfastamento) {
+    if (!idAfastamento) return;
+    
+    const iframe = document.getElementById('framePdfGevan');
+    const modalElement = document.getElementById('modalVisualizarPdf');
+    
+    const url = `/sistema_de_licenca_premio/ver_pdf_gevan/${idAfastamento}`;
+    iframe.src = url;
+    
+    const modalPdf = new bootstrap.Modal(modalElement);
+    
+    // Evento disparado quando o modal de PDF começa a abrir
+    modalElement.addEventListener('show.bs.modal', function () {
+        // Pequeno delay para garantir que o Bootstrap criou o backdrop
+        setTimeout(() => {
+            const backdrops = document.querySelectorAll('.modal-backdrop.show');
+            if (backdrops.length > 1) {
+                // Sobe o z-index do último fundo criado para 1060 
+                // (ficando acima do modal de cadastro que é 1055)
+                backdrops[backdrops.length - 1].style.zIndex = '1065';
+            }
+        }, 10);
+    }, { once: true });
+
+    modalPdf.show();
+    
+    modalElement.addEventListener('hidden.bs.modal', function () {
+        iframe.src = '';
+        // Remove qualquer resquício de estilo de z-index ao fechar
+        document.body.style.overflow = 'auto'; 
+    }, { once: true });
+}
+
+// Helper para calcular meses entre duas datas (DD/MM/YYYY)
+function calcularQtdMeses(inicioStr, fimStr) {
+    if (!inicioStr || !fimStr) return 0;
+    const [d1, m1, y1] = inicioStr.split('/').map(Number);
+    const [d2, m2, y2] = fimStr.split('/').map(Number);
+    
+    const data1 = new Date(y1, m1 - 1, d1);
+    const data2 = new Date(y2, m2 - 1, d2);
+    
+    const diffTime = Math.abs(data2 - data1);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+    
+    // Lógica padrão: 30 dias = 1 mês (arredondado)
+    return Math.max(1, Math.round(diffDays / 30));
+}
+
+async function carregarOcorrenciasParaCadastro(vinculoId) {
+    const tbody = document.getElementById('tbody_selecao_manuais');
+    const selectFiltro = document.getElementById('filtro_tipo_afastamento');
+    const masterCheck = document.getElementById('check_todos_manuais');
+    
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4"><span class="spinner-border spinner-border-sm text-primary"></span> Buscando dados...</td></tr>';
+    if (masterCheck) masterCheck.checked = false;
+
+    try {
+        const response = await fetch("{{ url_for('sistema_de_licenca_premio.portal_get_ocorrencias_validadas_vinculo') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ vinculo_id: vinculoId })
+        });
+        
+        const data = await response.json();
+        if (data.status === 'success') {
+            ocorrenciasManuaisCache = data.dados.manuais;
+            const siglas = [...new Set(ocorrenciasManuaisCache.map(o => o.tipo_afastamento))];
+            selectFiltro.innerHTML = '<option value="">Filtrar por Sigla...</option>' + 
+                siglas.map(s => `<option value="${s}">${s}</option>`).join('');
+            renderizarListaSelecao(ocorrenciasManuaisCache);
+        }
+    } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-danger text-center">Erro ao carregar dados.</td></tr>';
+    }
+}
+
+function renderizarListaSelecao(lista) {
+    const tbody = document.getElementById('tbody_selecao_manuais');
+    if (lista.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Nenhuma ocorrência pendente.</td></tr>';
+        return;
+    }
+
+    const fData = (d) => {
+        if(!d || d === 'None' || d === null) return '-';
+        if(d.includes('-')) {
+            const [y, m, day] = d.split('-');
+            return `${day}/${m}/${y}`;
+        }
+        return d;
+    };
+
+    let html = '';
+    lista.forEach(oc => {
+        const det = oc.detalhes || {};
+        const hasPdf = !!oc.caminho_pdf;
+        const qtdMeses = calcularQtdMeses(oc.inicio, oc.termino);
+        
+        html += `
+            <tr class="${hasPdf ? 'table-success' : ''} align-middle">
+                <td class="text-center">
+                    <input type="checkbox" class="form-check-input check-ocorrencia" 
+                           value="${oc.id}" onchange="toggleDetalhes('${oc.id}', this)">
+                </td>
+                <td>
+                    <div class="fw-bold">${oc.tipo}</div>
+                    <span class="badge ${hasPdf ? 'bg-success' : 'bg-secondary'}" style="font-size: 0.6rem;">${oc.tipo_afastamento}</span>
+                </td>
+                <td class="text-center text-primary fw-bold">${oc.inicio}</td>
+                <td class="text-center text-primary fw-bold">${oc.termino}</td>
+                <td class="text-center">
+                    ${hasPdf ? `
+                        <button class="btn btn-sm btn-outline-danger border-0 py-0" onclick="abrirPdfGevan('${oc.id}')" title="Ver PDF">
+                            <i class="bi bi-file-earmark-pdf-fill fs-5"></i>
+                        </button>
+                    ` : '<span class="text-muted">-</span>'}
+                </td>
+            </tr>
+            <tr id="detalhes_${oc.id}" class="d-none bg-light">
+                <td colspan="5" class="p-3">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body py-2 px-3">
+                            <div class="row g-3">
+                                <div class="col-md-2">
+                                    <small class="text-muted d-block">Cód. Diploma</small>
+                                    <span class="fw-bold text-dark">${det.diploma_legal || '-'}</span>
+                                </div>
+                                <div class="col-md-2">
+                                    <small class="text-muted d-block">Número</small>
+                                    <span class="fw-bold text-dark">${det.numero_diploma || '-'}</span>
+                                </div>
+                                <div class="col-md-2">
+                                    <small class="text-muted d-block">Data Diploma</small>
+                                    <span class="fw-bold text-dark">${fData(det.data_diploma)}</span>
+                                </div>
+                                <div class="col-md-2">
+                                    <small class="text-muted d-block">Data Publicação</small>
+                                    <span class="fw-bold text-dark">${fData(det.data_publicacao)}</span>
+                                </div>
+                                <div class="col-md-2">
+                                    <small class="text-muted d-block text-primary">Qtd. Meses</small>
+                                    <span class="badge bg-primary">${qtdMeses}</span>
+                                </div>
+                                <div class="col-md-2">
+                                    <small class="text-muted d-block">Órgão Destino</small>
+                                    <span class="fw-bold text-dark">${det.orgao_destino || '-'}</span>
+                                </div>
+                                <div class="col-12 border-top mt-2 pt-2">
+                                    <small class="text-muted d-block">Observação / Histórico</small>
+                                    <span class="text-dark small">${det.observacao || 'Sem observações registradas.'}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        `;
+    });
+
+    tbody.innerHTML = html;
+    atualizarEstadoBotaoSalvar();
+}
+
+// Função para mostrar/ocultar detalhes ao marcar o checkbox
+function toggleDetalhes(id, checkbox) {
+    const rowDetalhes = document.getElementById(`detalhes_${id}`);
+    if (checkbox.checked) {
+        rowDetalhes.classList.remove('d-none');
+    } else {
+        rowDetalhes.classList.add('d-none');
+    }
+    atualizarEstadoBotaoSalvar();
+}
+
+function toggleTodosManuais(masterCheck) {
+    document.querySelectorAll('.check-ocorrencia').forEach(check => {
+        check.checked = masterCheck.checked;
+        const id = check.value;
+        const rowDetalhes = document.getElementById(`detalhes_${id}`);
+        if (masterCheck.checked) {
+            rowDetalhes.classList.remove('d-none');
+        } else {
+            rowDetalhes.classList.add('d-none');
+        }
+    });
+    atualizarEstadoBotaoSalvar();
+}
+
+function atualizarEstadoBotaoSalvar() {
+    const selecionados = document.querySelectorAll('.check-ocorrencia:checked').length;
+    const btn = document.getElementById('btnSalvarLp');
+    if (!btn) return;
+    btn.disabled = selecionados === 0;
+    btn.innerHTML = selecionados > 0 
+        ? `<i class="bi bi-check-lg me-1"></i>Cadastrar ${selecionados} no RHnet`
+        : `<i class="bi bi-check-lg me-1"></i>Selecionar Ocorrências`;
+}
+
+function filtrarOcorrenciasManuais() {
+    const filtro = document.getElementById('filtro_tipo_afastamento').value;
+    const filtrados = filtro ? ocorrenciasManuaisCache.filter(o => o.tipo_afastamento === filtro) : ocorrenciasManuaisCache;
+    renderizarListaSelecao(filtrados);
+}
+
+document.getElementById('btnSalvarLp').addEventListener('click', async function() {
+    const btn = this;
+    const selecionadosIds = Array.from(document.querySelectorAll('.check-ocorrencia:checked')).map(cb => cb.value);
+    
+    const loteParaEnviar = ocorrenciasManuaisCache
+        .filter(oc => selecionadosIds.includes(String(oc.id)))
+        .map(oc => {
+            const det = oc.detalhes || {};
+            return {
+                id: oc.id,
+                sigla: oc.tipo_afastamento,
+                tipo_de_ocorrencia: oc.tipo,
+                data_inicio: oc.inicio,
+                data_termino: oc.termino,
+                qtd_meses: calcularQtdMeses(oc.inicio, oc.termino), // Cálculo enviado ao bot
+                diploma_legal: det.diploma_legal,
+                numero_diploma: det.numero_diploma,
+                data_diploma: det.data_diploma,
+                data_publicacao: det.data_publicacao,
+                orgao_destino: det.orgao_destino,
+                observacao: det.observacao || `Processado via GEFOP: Período ${oc.inicio} a ${oc.termino}.`
+            };
+        });
+
+    // ... (Resto da lógica de envio com getCredentials permanece igual)
+    try {
+        if (typeof travarPagina === 'function') travarPagina();
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Validando...';
+
+        const loginOk = await getCredentials('Expresso');
+        if (!loginOk) {
+            btn.disabled = false;
+            atualizarEstadoBotaoSalvar();
+            if (typeof destravarPagina === 'function') destravarPagina();
+            return;
+        }
+
+        const payload = {
+            vinculo_id: document.getElementById('vinculo_interessado').value,
+            cpf: document.getElementById('cpf_interessado').value,
+            vinculo: document.getElementById('vinculo_numero').value,
+            lote: loteParaEnviar
+        };
+
+        const response = await fetch("{{ url_for('sistema_de_licenca_premio.portal_cadastrar_ocorrencia_lp_rhnet') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        const res = await response.json();
+        if (res.status === 'success') {
+            alert(`Sucesso! ${loteParaEnviar.length} ocorrência(s) enviada(s).`);
+            window.location.reload();
+        } else {
+            alert("Erro: " + (res.message || "Erro desconhecido"));
+            btn.disabled = false;
+            atualizarEstadoBotaoSalvar();
+        }
+    } catch (e) {
+        alert("Falha na comunicação: " + e.message);
+        btn.disabled = false;
+        atualizarEstadoBotaoSalvar();
+    } finally {
+        if (typeof destravarPagina === 'function') destravarPagina();
+    }
+});
+
+document.addEventListener('click', function(e) {
+    const btn = e.target.closest('.btn-abrir-cadastro');
+    if (!btn) return;
+
+    const d = btn.dataset;
+    // Filtra partes para o texto do cabeçalho
+    const parts = [d.nome, d.cpf, d.data_inicio, d.cargo].filter(p => p && p !== '-' && p !== 'undefined');
+
+    // Inputs escondidos para o envio do Bot
+    document.getElementById('vinculo_interessado').value = d.vinculoId;
+    document.getElementById('cpf_interessado').value = d.cpf;
+    document.getElementById('vinculo_numero').value = d.vinculo;
+
+    // Preenchimento do cabeçalho usando os novos IDs 'cad_'
+    document.getElementById('cad_vinculo_texto').value = `${parts.join(' - ')} [${d.vinculo}]`;
+    document.getElementById('cad_cre').textContent = d.cre || '-';
+    document.getElementById('cad_lotacao').textContent = d.lotacao || '-';
+    document.getElementById('cad_tempo').textContent = d.tempo || '-';
+    document.getElementById('cad_idade').textContent = (d.idade || '-') + ' anos';
+
+    const modal = new bootstrap.Modal(document.getElementById('modalCadastrarLp'));
+    modal.show();
+    carregarOcorrenciasParaCadastro(d.vinculoId);
+});
+
+</script>

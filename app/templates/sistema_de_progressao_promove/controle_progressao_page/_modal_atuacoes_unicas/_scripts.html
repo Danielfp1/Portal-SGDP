@@ -66,13 +66,16 @@
  
                     return`
                         <tr>
-                            <td>
+                            <td hidden>
                                 <input
                                     id="id_acelerador_${index}"
-                                    name="id[]"
+                                    name="id_issn[]"
                                     value="${atuacao.id}"
                                     hidden
                                 >
+                            </td>
+                            <td>
+
                                 <select
                                     class="form-select form-select-sm"
                                     name="tipo_ISSN[]"
@@ -197,13 +200,15 @@
  
                     return`
                         <tr>
-                            <td>
+                            <td hidden>
                                 <input
                                     id="id_acelerador_${index}"
-                                    name="id[]"
+                                    name="id_isbn[]"
                                     value="${atuacao.id}"
                                     hidden
                                 >
+                            </td>
+                            <td>
                                 <select
                                     class="form-select form-select-sm"
                                     name="tipo_ISBN[]"
@@ -330,13 +335,15 @@
  
                     return`
                         <tr>
-                            <td>
+                            <td hidden>
                                 <input
                                     id="id_acelerador_${index}"
-                                    name="id[]"
+                                    name="id_eventos[]"
                                     value="${atuacao.id}"
                                     hidden
                                 >
+                            </td>
+                            <td>
                                 <select
                                     class="form-select form-select-sm"
                                     name="abrangencia_evento[]"
@@ -450,13 +457,15 @@
                    
                     return`
                         <tr>
-                            <td>
+                            <td hidden>
                                 <input
                                     id="id_acelerador_${index}"
-                                    name="id[]"
+                                    name="id_cultivar[]"
                                     value="${atuacao.id}"
                                     hidden
                                 >
+                            </td>
+                            <td>
                                 <select
                                     class="form-select form-select-sm"
                                     name="tipo_pc[]"
@@ -563,7 +572,14 @@
                    
                     return`
                         <tr>
-                           
+                            <td hidden>
+                                <input
+                                    id="id_acelerador_${index}"
+                                    name="id_doutoral[]"
+                                    value="${atuacao.id}"
+                                    hidden
+                                >
+                            </td>
                             <td>
                                 <input
                                 type="text"

@@ -8,9 +8,10 @@ import logging
 import os
 import time
 from typing import Any, Dict, List, Optional
+from urllib import response
 
-# Imports de terceiros
-from flask import session
+# Imports de tercejsonify, iros
+from flask import jsonify, session
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
@@ -189,6 +190,74 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
 
     return build_ficha_de_analise_pdf(dados)
 
+# Cadastrar LP Services
+def buscar_dados_ranking_service(termo_busca=None, apenas_verificados=None, sort_column=None, sort_order=None,cre_id=None):
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_dados_ranking",
+        json={"termo": termo_busca, "apenas_verificados": apenas_verificados, "sort_column": sort_column, "sort_order": sort_order, "cre_id": cre_id}
+    )
+    return response.json() or {}
+
+# def get_ocorrencias_vinculo_service(data):
+#     return requests_session.post(
+#         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/get_ocorrencias_vinculo",
+#         json=data
+#     )
+
+# Gerar Deferimento Services
+def verificar_servidor_gevan_service(data):
+    return requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/verificar_servidor_gevan",
+        json=data
+    )
+
+def cadastrar_ocorrencia_manual_gevan_service(data):
+    return requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/incluir_ocorrencia_gevan_manual",
+        json=data
+    )
+
+def enviar_servidor_gefop_service(data):
+    return requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/enviar_servidor_gefop",
+        json=data
+    )
+
+def get_ocorrencias_manuais_vinculo_service(data):
+    return requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/get_ocorrencias_manuais_vinculo",
+        json=data
+    )
+
+def buscar_pdf_service(id_afastamento):
+    # Busca apenas o JSON com o caminho na API
+    return requests_session.get(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_caminho_pdf/{id_afastamento}"
+    )
+
+def concluir_gefop_service(data):
+    return requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/concluir_gefop",
+        json=data
+    )
+
+def gerenciar_lock(data):
+    return requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/gerenciar_lock",
+        json=data
+    )
+
+def get_ocorrencias_validadas_vinculo_service(data):
+    return requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/get_ocorrencias_validadas_vinculo",
+        json=data
+    )
+
+def validar_ocorrencia_vinculo_service(data):
+    return requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/validar_ocorrencia_vinculo",
+        json=data
+    )
 
 ################################################################################################################################################################################################
 # Helpers

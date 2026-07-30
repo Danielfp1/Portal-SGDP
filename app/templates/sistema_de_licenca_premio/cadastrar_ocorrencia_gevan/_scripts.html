@@ -1,0 +1,34 @@
+<script>
+// MANTENHA APENAS A LÓGICA DO BOTÃO "VERIFICAR" DA TABELA
+document.querySelectorAll('.btn-verificar-gevan').forEach(btn => {
+    btn.addEventListener('click', async function(event) {
+        event.stopPropagation();
+        const vinculoId = this.dataset.vinculoId;
+        const nome = this.dataset.nome;
+
+        if (!confirm(`Deseja marcar o(a) servidor(a) ${nome} como concluído(a)?`)) return;
+
+        try {
+            if (typeof travarPagina === 'function') travarPagina();
+            
+            const response = await fetch("{{ url_for('sistema_de_licenca_premio.verificar_servidor_gevan') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vinculo_id: vinculoId, status: 1 })
+            });
+
+            const data = await response.json();
+            if (data.status === 'success') {
+                alert("Servidor verificado com sucesso!");
+                window.location.reload();
+            } else {
+                alert("Erro: " + data.message);
+            }
+        } catch (e) {
+            alert("Erro de comunicação.");
+        } finally {
+            if (typeof destravarPagina === 'function') destravarPagina();
+        }
+    });
+});
+</script>
