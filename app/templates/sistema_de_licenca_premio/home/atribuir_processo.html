@@ -1362,6 +1362,29 @@
 
         if (inputBuscaProcesso) {
 
+            inputBuscaProcesso.addEventListener('paste', function(ev) {
+
+                ev.preventDefault();
+
+                var clipboard = ev.clipboardData || window.clipboardData;
+                var colado = clipboard ? clipboard.getData('text') : '';
+                var digitosColados = String(colado).replace(/\D/g, '');
+
+                var start = inputBuscaProcesso.selectionStart || 0;
+                var end = inputBuscaProcesso.selectionEnd || 0;
+                var atual = inputBuscaProcesso.value || '';
+                var novo = soDigitosBusca(
+                    atual.substring(0, start) + digitosColados + atual.substring(end)
+                );
+
+                inputBuscaProcesso.value = novo;
+
+                var posCursor = Math.min(start + digitosColados.length, novo.length);
+                inputBuscaProcesso.setSelectionRange(posCursor, posCursor);
+
+                agendarRecarregarPorBusca();
+            });
+
             inputBuscaProcesso.addEventListener('input', function() {
 
                 aplicarSoDigitosNoCampoBusca();
