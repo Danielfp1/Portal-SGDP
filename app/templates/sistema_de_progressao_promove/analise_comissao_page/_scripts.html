@@ -1,0 +1,36 @@
+<script>
+    async function enviarParaBackendTitulos(payload, acelerador, modal_id) {
+        const progressaoId = document.getElementById('progressao_id_titulos').value;
+
+        try {
+            // Faz a requisição
+            const response = await fetch('/sistema_de_progressao_promove/validar_comissao', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    progressao_id: progressaoId,
+                    titulos: payload,
+                    acelerador: acelerador
+                })
+            });
+
+            // Verifica se deu certo
+            if (!response.ok) throw new Error('Falha ao salvar');
+
+            // Pega a resposta vindo da requisição
+            const data = await response.json();
+            
+            // Busca a instancia do modal para esconder
+            const modalElement = document.getElementById(modal_id);
+            const modal = bootstrap.Modal.getInstance(modalElement);
+            modal.hide();
+
+            modalAviso(data["status"], "Sucesso", data['message']);
+
+        } catch (err) {
+            alert('Erro ao salvar avaliação dos títulos.');
+            console.error(err);
+        }
+    }
+
+</script>

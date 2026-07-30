@@ -40,7 +40,8 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     incluir_documentos_service,
     editar_atuacoes_mensais_contratos_convenios_service,
     salvar_dados_pessoais_service,
-    editar_atuacoes_unicas_service
+    editar_atuacoes_unicas_service,
+    validar_comissao_service
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -842,7 +843,7 @@ def editar_atuacoes_unicas():
        
         return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
 
-@sistema_de_progressao_promove_blueprint.route("/analise_comissao", methods=["GET", "POST"])
+@sistema_de_progressao_promove_blueprint.route("/analise_comissao", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
 def analise_comissao_page():
@@ -882,12 +883,23 @@ def analise_comissao_page():
         flash(f"Não foi possível carregar as solicitações - Error: {str(e)}", "error")
         return redirect(url_for("sistema_de_progressao_promove.home_page"))
 
-@sistema_de_progressao_promove_blueprint.route("/analise_comissao", methods=["GET", "POST"])
+@sistema_de_progressao_promove_blueprint.route("/validar_comissao", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
-def validar_titulos():
+def validar_comissao():
     """
     Endpoint que fica por conta de salvar o veredito da validação
     """
+    try:
+        # Busca os dados vindo da requisição
+        data = request.get_json()
+        avaliacoes = data["titulos"]
+        progressao_id = data["progressao_id"]
+        acelerador = data["acelerador"]
 
-    return ""
+        # Envia para o banco
+        response = validar_comissao_service(progressao_id, avaliacoes, acelerador)
+
+        return response.json()
+    except Exception as e:
+        return {"status": "error", "message": f"Não foi possível validar titulos - Erro na rota (portal): {str(e)}"}, 500
