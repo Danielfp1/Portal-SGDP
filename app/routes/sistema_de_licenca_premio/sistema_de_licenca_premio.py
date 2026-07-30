@@ -282,27 +282,6 @@ def incluir_afastamento_lp_manual():
 
 @sistema_de_licenca_premio_blueprint.route("/emitir_ficha_de_analise", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
-def incluir_afastamento_lp_manual():
-    """Proxy: inclusão manual de Licença-Prêmio em Afastamentos LP."""
-    payload = request.get_json(silent=True) or {}
-    try:
-        resultado = incluir_afastamento_lp_manual_calculo_service(
-            payload.get("vinculo_id"),
-            payload.get("data_de_inicio"),
-            payload.get("data_de_termino"),
-        )
-        status_code = resultado.pop("http_status", None)
-        if status_code is None:
-            status_code = 200 if resultado.get("status") == "success" else 500
-        return jsonify(resultado), status_code
-    except ValueError as error:
-        return jsonify({"status": "error", "message": str(error)}), 400
-    except Exception as error:
-        return jsonify({"status": "error", "message": str(error)}), 500
-
-@sistema_de_licenca_premio_blueprint.route("/emitir_ficha_de_analise", methods=["POST"])
-@login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def emitir_ficha_de_analise():
     """Gera o PDF da ficha de análise consultando os afastamentos via API."""
