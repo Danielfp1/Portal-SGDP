@@ -122,6 +122,32 @@ def buscar_processos_atribuidos_a_mim_service() -> Dict[str, Any]:
     return dados or {"status": "success", "total": 0, "rows": []}
 
 
+def get_link_processo_lp_service(processo: str) -> Dict[str, Any]:
+    """
+    Encaminha a consulta do LinkAcesso do processo SEI para a API SGDP (BFF LP).
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/get_link_processo",
+        json={"processo": processo},
+        timeout=30,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao obter link do processo (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
 def sync_processos_sei_lp_service() -> Dict[str, Any]:
     """
     Encaminha sync read-only da unidade SUPLIC (LP) para a API SGDP.

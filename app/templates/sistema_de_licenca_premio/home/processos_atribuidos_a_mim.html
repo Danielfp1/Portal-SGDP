@@ -87,7 +87,7 @@
         height: 58px;
     }
 
-    .lp-processo-copiar {
+    .lp-processo-abrir-sei {
         display: inline-flex;
         align-items: center;
         gap: 0.25rem;
@@ -99,6 +99,11 @@
         text-align: center;
         line-height: 1.35;
         word-break: break-all;
+    }
+
+    .lp-processo-abrir-sei:disabled {
+        opacity: 0.65;
+        cursor: wait;
     }
 
     .lp-interessados-container {
@@ -128,6 +133,21 @@
         margin-top: 0.15rem;
     }
 
+    /* Toast de copiado
+    .lp-processo-copiar {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--bs-link-color, #0d6efd);
+        cursor: pointer;
+        text-align: center;
+        line-height: 1.35;
+        word-break: break-all;
+    }
+
     .lp-toast-copiado-wrap {
         position: fixed;
         z-index: 1090;
@@ -143,6 +163,7 @@
         min-width: 5rem;
         max-width: 12rem;
     }
+    */
 </style>
 {% endblock %}
 
@@ -150,6 +171,7 @@
 
 <div id="lp-meus-boot"
      data-url-listar="{{ url_listar }}"
+     data-url-link-processo="{{ url_link_processo }}"
      hidden></div>
 
 <div class="lp-meus-outer">
@@ -214,11 +236,13 @@
     </div>
 </div>
 
+<!-- Toast de copiado
 <div class="lp-toast-copiado-wrap" id="lp-toast-copiado-wrap">
     <div id="lp-toast-copiado" class="toast text-bg-success border-0 shadow" role="status" aria-atomic="true" data-bs-autohide="true" data-bs-delay="1200">
         <div class="toast-body py-1 px-2">Copiado</div>
     </div>
 </div>
+-->
 
 <template id="tpl-lp-meus-linha">
     <tr>
@@ -237,6 +261,7 @@
     (function() {
         var boot = document.getElementById('lp-meus-boot');
         var urlListar = boot ? (boot.getAttribute('data-url-listar') || '') : '';
+        var urlLinkProcesso = boot ? (boot.getAttribute('data-url-link-processo') || '') : '';
 
         var tbody = document.getElementById('lp-meus-tbody');
         var alerta = document.getElementById('lp-meus-alerta-erro');
@@ -245,8 +270,10 @@
         var spanPaginas = document.getElementById('lp-meus-paginas');
         var btnPrev = document.getElementById('lp-meus-btn-anterior');
         var btnNext = document.getElementById('lp-meus-btn-proximo');
-        var toastCopiadoEl = document.getElementById('lp-toast-copiado');
-        var toastCopiadoWrapEl = document.getElementById('lp-toast-copiado-wrap');
+
+        // Toast de copiado
+        // var toastCopiadoEl = document.getElementById('lp-toast-copiado');
+        // var toastCopiadoWrapEl = document.getElementById('lp-toast-copiado-wrap');
 
         var PER_PAGE = 10;
         var NUM_COLS = 8;
@@ -277,44 +304,97 @@
             return String(val).trim();
         }
 
-        function posicionarToast(ev) {
-            if (!toastCopiadoWrapEl) return;
-            var pad = 12;
-            var x = ev.clientX + pad;
-            var y = ev.clientY + pad;
-            toastCopiadoWrapEl.style.left = x + 'px';
-            toastCopiadoWrapEl.style.top = y + 'px';
-        }
+        // Toast de copiado
+        // function posicionarToast(ev) {
+        //     if (!toastCopiadoWrapEl) return;
+        //     var pad = 12;
+        //     var x = ev.clientX + pad;
+        //     var y = ev.clientY + pad;
+        //     toastCopiadoWrapEl.style.left = x + 'px';
+        //     toastCopiadoWrapEl.style.top = y + 'px';
+        // }
+        //
+        // function mostrarToastCopiado(ev) {
+        //     if (!toastCopiadoEl || typeof bootstrap === 'undefined' || !bootstrap.Toast) return;
+        //     posicionarToast(ev);
+        //     bootstrap.Toast.getOrCreateInstance(toastCopiadoEl, { delay: 1200 }).show();
+        // }
+        //
+        // function copiarTexto(texto, onDone) {
+        //     if (!texto) return;
+        //     if (navigator.clipboard && navigator.clipboard.writeText) {
+        //         navigator.clipboard.writeText(texto).then(onDone).catch(onDone);
+        //         return;
+        //     }
+        //     onDone();
+        // }
+        //
+        // tbody.addEventListener('click', function(ev) {
+        //     var btnCopiar = ev.target.closest('.lp-processo-copiar');
+        //     if (!btnCopiar || !tbody.contains(btnCopiar)) return;
+        //
+        //     var enc = btnCopiar.getAttribute('data-numero-enc') || '';
+        //     var numero = '';
+        //     try {
+        //         numero = decodeURIComponent(enc);
+        //     } catch (e) {
+        //         numero = enc;
+        //     }
+        //     copiarTexto(numero, function() {
+        //         mostrarToastCopiado(ev);
+        //     });
+        // });
 
-        function mostrarToastCopiado(ev) {
-            if (!toastCopiadoEl || typeof bootstrap === 'undefined' || !bootstrap.Toast) return;
-            posicionarToast(ev);
-            bootstrap.Toast.getOrCreateInstance(toastCopiadoEl, { delay: 1200 }).show();
-        }
+        function abrirProcessoNoSEI(nroProcesso, btn) {
+            if (!urlLinkProcesso || !nroProcesso) return;
+            if (btn) btn.disabled = true;
 
-        function copiarTexto(texto, onDone) {
-            if (!texto) return;
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(texto).then(onDone).catch(onDone);
-                return;
-            }
-            onDone();
+            var win = window.open('about:blank', '_blank');
+
+            fetch(urlLinkProcesso, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: nroProcesso })
+            })
+            .then(function(resp) {
+                return resp.json().then(function(data) {
+                    return { ok: resp.ok, data: data };
+                });
+            })
+            .then(function(result) {
+                var data = result.data || {};
+                if (data.status === 'success' && data.link) {
+                    if (win) {
+                        win.location = data.link;
+                    } else {
+                        window.open(data.link, '_blank');
+                    }
+                    return;
+                }
+                if (win) win.close();
+                window.location.reload();
+            })
+            .catch(function() {
+                if (win) win.close();
+                window.location.reload();
+            })
+            .finally(function() {
+                if (btn) btn.disabled = false;
+            });
         }
 
         tbody.addEventListener('click', function(ev) {
-            var btnCopiar = ev.target.closest('.lp-processo-copiar');
-            if (!btnCopiar || !tbody.contains(btnCopiar)) return;
+            var btnAbrir = ev.target.closest('.lp-processo-abrir-sei');
+            if (!btnAbrir || !tbody.contains(btnAbrir) || btnAbrir.disabled) return;
 
-            var enc = btnCopiar.getAttribute('data-numero-enc') || '';
+            var enc = btnAbrir.getAttribute('data-numero-enc') || '';
             var numero = '';
             try {
                 numero = decodeURIComponent(enc);
             } catch (e) {
                 numero = enc;
             }
-            copiarTexto(numero, function() {
-                mostrarToastCopiado(ev);
-            });
+            abrirProcessoNoSEI(numero, btnAbrir);
         });
 
         function renderSkeleton() {
@@ -378,12 +458,12 @@
                 if (procRaw) {
                     var btnProc = document.createElement('button');
                     btnProc.type = 'button';
-                    btnProc.className = 'lp-processo-copiar';
-                    btnProc.title = 'Copiar número do processo';
+                    btnProc.className = 'lp-processo-abrir-sei';
+                    btnProc.title = 'Abrir processo no SEI';
                     btnProc.dataset.numeroEnc = encodeURIComponent(procRaw);
                     btnProc.textContent = procRaw;
                     var ico = document.createElement('i');
-                    ico.className = 'bi bi-copy';
+                    ico.className = 'bi bi-box-arrow-up-right';
                     ico.setAttribute('aria-hidden', 'true');
                     btnProc.appendChild(ico);
                     tds[0].appendChild(btnProc);
