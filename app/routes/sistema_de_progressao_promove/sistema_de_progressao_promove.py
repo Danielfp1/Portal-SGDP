@@ -906,7 +906,7 @@ def validar_comissao():
     except Exception as e:
         return {"status": "error", "message": f"Não foi possível validar titulos - Erro na rota (portal): {str(e)}"}, 500
 
-@sistema_de_progressao_promove_blueprint.route("/validar_comissao", methods=["POST"])
+@sistema_de_progressao_promove_blueprint.route("/get_link_documento", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
 def get_link_documento():

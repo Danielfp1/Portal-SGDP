@@ -52,7 +52,7 @@
  
                     const optionsTiposFuncoes = tiposFuncoes.map(tipo => {
                         // Verifica se o texto do JSON contém a palavra-chave do array
-                        const isSelected = atuacao.faixa && atuacao.faixa.includes(tipo.toLowerCase()) ? "selected" : "";
+                        const isSelected = atuacao.faixa && atuacao.faixa.includes(tipo) ? "selected" : "";
  
                         return `
                             <option
