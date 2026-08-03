@@ -38,10 +38,10 @@ class SolicitacaoAtestado(db.Model):
     parentesco:                     Mapped[Optional[str]] = mapped_column(String(20), nullable=True) # Parentesco do beneficiário do atestado com o servidor, caso o atestado seja de acompanhamento familiar.
     codigo_ocorrencia:              Mapped[int] = mapped_column() # Código de ocorrência do atestado, referente ao tipo de atestado.
     data_inicio:                    Mapped[date] = mapped_column() # Data de início do atestado.
-    horas:                          Mapped[int] = mapped_column() # Quantidade de horas do atestado.
+    tempo_de_atestado:              Mapped[int] = mapped_column() # Tempo de duração do atestado (em dias ou horas).
+    tipo_periodo:                   Mapped[str] = mapped_column() # Define o tipo de período a que tempo_de_atestado se refere (dias ou horas).
     status:                         Mapped[str] = mapped_column(String(20)) # Status do atestado (Devolvido Indeferido, Devolvido Pendente Complemento, Análise Chefia, Análise Superintendência, Análise Folha, Aguardando Lançamento, Atestado Lançado RHNet).
-    caminho_atestado:               Mapped[str] = mapped_column(String(255)) # Caminho do arquivo do atestado.
-    caminho_parentesco:             Mapped[Optional[str]] = mapped_column(String(255), nullable=True) # Caminho do arquivo do parentesco.
+    unidade_analise_mdl:            Mapped[Optional[str]] = mapped_column(String(10), nullable=True) # MDL da unidade onde a solicitação se encontra para análise.
     entrega_fora_do_prazo:          Mapped[bool] = mapped_column(server_default=db.false()) # Flag para definir se o atestado foi cadastrado fora do prazo
     resposta_lancamento:            Mapped[Optional[str]] = mapped_column(String(255), nullable=True) # Coluna para controle da automação
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
