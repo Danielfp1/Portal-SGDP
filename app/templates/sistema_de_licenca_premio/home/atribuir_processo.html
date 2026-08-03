@@ -663,8 +663,6 @@
             if (!urlLinkProcesso || !nroProcesso) return;
             if (btn) btn.disabled = true;
 
-            var win = window.open('about:blank', '_blank');
-
             fetch(urlLinkProcesso, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -678,18 +676,12 @@
             .then(function(result) {
                 var data = result.data || {};
                 if (data.status === 'success' && data.link) {
-                    if (win) {
-                        win.location = data.link;
-                    } else {
-                        window.open(data.link, '_blank');
-                    }
+                    window.open(data.link, '_blank');
                     return;
                 }
-                if (win) win.close();
                 window.location.reload();
             })
             .catch(function() {
-                if (win) win.close();
                 window.location.reload();
             })
             .finally(function() {
