@@ -6,6 +6,25 @@
             display: none !important;
         }
 
+        .btn.bg-azul-escuro {
+            background-color: var(--cp-blue-dark);
+            border-color: var(--cp-blue-dark);
+            color: #fff;
+            transition: background-color .3s ease, border-color .3s ease;
+        }
+
+        .btn.bg-azul-escuro:hover:not(:disabled) {
+            background-color: #1f3a5f;
+            border-color: #1f3a5f;
+        }
+
+        .btn.bg-azul-escuro:disabled {
+            background-color: #1f3a5f;
+            border-color: #1f3a5f;
+            color: #fff;
+            opacity: 0.65;
+        }
+
         :root {
             --cp-blue-dark: #1f3a5f;
             --cp-blue: #2c5282;
