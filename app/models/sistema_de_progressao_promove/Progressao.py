@@ -38,6 +38,7 @@ class Progressao(db.Model):
     proximo_nivel:                  Mapped[str] = mapped_column(String(3)) # Coluna referente ao próximo nivel do vinculo
     status:                         Mapped[str] = mapped_column(String(50)) # Coluna de controle do fluxo do sistema
     pontos:                         Mapped[float] = mapped_column() # Coluna que guarda o total de pontuação do servidor
+    dados_pessoais:                 Mapped[Optional[dict]] = mapped_column(db.JSON) # Guarda os dados pessoais do servidor e do chefe que no documento gerado no SEI
     portaria:                       Mapped[Optional[int]] = mapped_column(nullable=True) # Guarda a portaria concessória da progressão
     usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id")) # Id referente ao usuário que fez o cadastro da solicitação de progressão
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
