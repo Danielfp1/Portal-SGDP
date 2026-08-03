@@ -382,6 +382,7 @@ def criar_solicitacao_page():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
 def editar_solicitacao_page():
+    
     return
 
 @sistema_de_atestados_blueprint.route('/editar_solicitacao', methods=['POST'])
