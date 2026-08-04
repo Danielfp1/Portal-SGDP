@@ -15,6 +15,7 @@ from flask import flash, redirect, session, url_for, current_app
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.encode_utils import encode_string
+from app.utils.formatacoes_utils import formatar_nome_sistema
 from app.config.socketio import socketio
 
 # =================================================================================================================================================================
@@ -192,3 +193,39 @@ def atualizar_sistema():
 
         # Busca o instalador de acordo com a modulação do usuário
         flash("O seu sistema está desatualizado. Por favor, atualize para a última versão.", "update")
+        
+def mostrar_sistemas_em_desenvolvimento() -> bool:
+    """
+    Verifica, de forma segura, se a flag de exibição de sistemas em
+    desenvolvimento está ativada via variável de ambiente.
+
+    Returns:
+        bool: True se sistemas em desenvolvimento devem ser exibidos.
+    """
+    valor = os.getenv("MOSTRAR_SISTEMAS_EM_DESENVOLVIMENTO", "false")
+    return valor.strip().lower() in ("1", "true", "yes")
+
+
+def get_sistemas_do_usuario() -> list[dict]:
+    """
+    Retorna a lista de sistemas desktop que o usuário logado tem acesso,
+    respeitando a flag de exibição de sistemas em desenvolvimento.
+
+    Returns:
+        list[dict]: Lista de dicionários com "nome" e "url" de cada sistema.
+    """
+    if 'jwt' not in session:
+        return []
+
+    acessos = session.get("acessos", [])
+    mostrar_dev = mostrar_sistemas_em_desenvolvimento()
+
+    return [
+        {
+            "nome": acesso["sistema"]["nome"],
+            "url": "/" + formatar_nome_sistema(acesso["sistema"]["nome"]),
+        }
+        for acesso in acessos
+        if acesso["sistema"]["desktop"]
+        and (not acesso["sistema"]["desenvolvimento"] or acesso["sistema"]["desenvolvimento"] == mostrar_dev)
+    ]

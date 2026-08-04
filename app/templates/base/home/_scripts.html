@@ -1,0 +1,58 @@
+<script>
+    function proxima_pagina_sistemas() {
+        const element_paginacao_atual = document.getElementById("paginacao-atual");
+        const element_paginacao_total = document.getElementById("paginacao-total");
+        const paginacao_atual = parseInt(element_paginacao_atual.textContent);
+        const paginacao_total = parseInt(element_paginacao_total.textContent);
+
+        const paginacao_next = paginacao_atual + 1
+        if (paginacao_next <= paginacao_total) {
+            const sistemas_pagina_atual = document.querySelectorAll(`.system-cards-page-${paginacao_atual}`);
+            sistemas_pagina_atual.forEach(sistema => {
+                sistema.setAttribute('hidden', "");
+            });
+            const sistemas_pagina_proxima = document.querySelectorAll(`.system-cards-page-${paginacao_next}`);
+            sistemas_pagina_proxima.forEach(sistema => {
+                sistema.removeAttribute('hidden');
+            });
+            element_paginacao_atual.textContent = paginacao_next;
+
+            if (paginacao_next >= paginacao_total) {
+                document.getElementById("proxima-pagina-sistemas").style.color = "lightslategray";
+                document.getElementById("anterior-pagina-sistemas").style.color = "";
+            }
+            else if (paginacao_next != paginacao_atual && paginacao_next < paginacao_total && paginacao_next > 1 ) {
+                document.getElementById("anterior-pagina-sistemas").style.color = "";
+            }
+        }
+    }
+
+    function anterior_pagina_sistemas() {
+        const element_paginacao_atual = document.getElementById("paginacao-atual");
+        const element_paginacao_total = document.getElementById("paginacao-total");
+        const paginacao_atual = element_paginacao_atual.textContent;
+        const paginacao_total = element_paginacao_total.textContent;
+
+        const paginacao_next = paginacao_atual - 1
+        if (paginacao_next >= 1) {
+            const sistemas_pagina_atual = document.querySelectorAll(`.system-cards-page-${paginacao_atual}`);
+            sistemas_pagina_atual.forEach(sistema => {
+                sistema.setAttribute('hidden', "");
+            });
+            const sistemas_pagina_proxima = document.querySelectorAll(`.system-cards-page-${paginacao_next}`);
+            sistemas_pagina_proxima.forEach(sistema => {
+                sistema.removeAttribute('hidden');
+            });
+            element_paginacao_atual.textContent = paginacao_next;
+
+            if (paginacao_next <= 1) {
+                document.getElementById("anterior-pagina-sistemas").style.color = "lightslategray";
+                document.getElementById("proxima-pagina-sistemas").style.color = "";
+            }
+            else if (paginacao_next != paginacao_atual && paginacao_next < paginacao_total && paginacao_next > 1) {
+                document.getElementById("proxima-pagina-sistemas").style.color = "";
+            }
+        }
+    }
+
+</script>

@@ -1,6 +1,8 @@
+@import url('_navbar.css');
+
 :root {
     --custom-green-1: #3b9c20;
-    --custom-green-grad: linear-gradient(90deg, #a2c800 0%, #006b5c 50%);
+    --custom-green-grad: linear-gradient(180deg, #a2c800 0%, #006b5c 30%);
     --custom-green-2: #024b08;
     --custom-green-3: #0b7675;
     --custom-green-4: #0b4944;

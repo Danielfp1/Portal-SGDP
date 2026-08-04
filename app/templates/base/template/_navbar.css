@@ -1,0 +1,185 @@
+/* ==========================================
+   CSS da Sidebar
+   ========================================== */
+
+/* ==========================================
+   MOBILE
+   ========================================== */
+.sidebar {
+  width: 100%;
+  z-index: 1000;
+  padding: 0 !important;
+}
+
+/* ==========================================
+   DESKTOP (Fixa por padrão / Ocultável por switch)
+   ========================================== */
+@media (min-width: 992px) {
+  
+  /* ==========================================
+     ESTADO 1: SIDEBAR FIXA (Padrão)
+     ========================================== */
+  #sidebar, .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 260px;
+    height: 100vh;
+    z-index: 1050;
+    
+    /* Configuração de transição suave */
+    transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+    transform: translateX(0); /* Mantém fixa na tela */
+    box-shadow: 2px 0 10px rgba(0,0,0,0.15);
+  }
+
+  .sidebar > .container-fluid {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Conteúdo principal respeita o espaço da barra fixa */
+  main {
+    flex-grow: 1;
+    margin-left: 260px !important; 
+    transition: margin-left 0.3s ease-in-out;
+  }
+
+  /* ==========================================
+     ESTADO 2: SIDEBAR OCULTA (Quando body tem .hover-mode)
+     ========================================== */
+  
+  /* Esconde a barra para a esquerda */
+  body.hover-mode #sidebar,
+  body.hover-mode .sidebar {
+    transform: translateX(-100%);
+    box-shadow: none;
+  }
+
+  /* Área sensível na borda esquerda da tela (10px invisíveis) */
+  body.hover-mode #sidebar::after,
+  body.hover-mode .sidebar::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: -10px; /* Avança 10px para dentro da tela visual */
+    width: 10px;  /* Área fina, apenas encostando o mouse aciona */
+    height: 100%;
+    background: transparent !important;
+  }
+
+  /* Exibe a sidebar ao passar o mouse na borda ou nela mesma */
+  body.hover-mode #sidebar:hover,
+  body.hover-mode .sidebar:hover {
+    transform: translateX(0);
+    box-shadow: 5px 0 15px rgba(0, 0, 0, 0.4);
+  }
+
+  /* Garante que o conteúdo principal ocupe 100% da largura da tela */
+  body.hover-mode main {
+    margin-left: 0 !important;
+  }
+}
+
+/* ==========================================
+   ÁREA ROLÁVEL (OCULTANDO A BARRA DE ROLAGEM)
+   ========================================== */
+.sidebar-scrollable {
+  flex: 1 1 auto;              /* Ocupa exatamente o espaço restante da altura */
+  min-height: 0;               /* Importante para ativar o scroll no Flexbox */
+  overflow-y: auto !important; /* Libera a rolagem vertical */
+  padding-bottom: 2rem;        /* Margem de segurança no final da lista */
+  
+  /* Oculta a barra visual de rolagem */
+  scrollbar-width: none;       /* Firefox */
+  -ms-overflow-style: none;    /* IE e Edge */
+}
+
+.sidebar-scrollable::-webkit-scrollbar {
+  display: none;               /* Chrome, Safari e Opera */
+  width: 0;
+  height: 0;
+}
+
+/* Topo / Logo */
+.brand-container {
+  flex-shrink: 0;              /* Impede que a logo encolha */
+}
+
+/* Container do botão de Usuário */
+.user-profile {
+  box-sizing: border-box;
+}
+
+.user-btn {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  padding: 8px 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+}
+
+/* Efeito ao passar o mouse por cima (Hover) */
+.user-btn:hover, 
+.user-btn:focus, 
+.user-btn[aria-expanded="true"] {
+  background-color: rgba(255, 255, 255, 0.2) !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
+}
+
+/* Estilo da Imagem do Avatar */
+.user-avatar {
+  border: 2px solid #ffffff;
+  transition: transform 0.2s ease;
+}
+
+.user-btn:hover .user-avatar {
+  transform: scale(1.05);
+}
+
+/* Setinha do Dropdown */
+.user-btn.dropdown-toggle::after {
+  margin-left: auto;
+  color: #ffffff;
+  transition: transform 0.3s ease;
+}
+
+.user-btn[aria-expanded="true"].dropdown-toggle::after {
+  transform: rotate(180deg);
+}
+
+/* Estilização dos Links de Sistemas */
+.sidebar-link {
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.sidebar-link:hover {
+  background-color: rgba(255, 255, 255, 0.15) !important;
+  transform: translateX(4px);
+}
+
+.sidebar-link.active {
+  background-color: rgba(255, 255, 255, 0.25) !important;
+  font-weight: bold;
+}
+
+/* Botões Voltar e Início */
+.custom-background-transparency {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.custom-background-portal {
+  background-color: #e7edf2 !important;
+}
+
+.sidenav-nav-items {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.sidenav-nav-items:hover {
+  transform: translateY(-3px) !important;
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15) !important;
+  background: rgba(255, 255, 255, 0.22) !important;
+}

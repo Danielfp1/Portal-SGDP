@@ -16,6 +16,7 @@ from multiprocessing import Process, Queue
 from queue import Empty
 import logging
 from sqlalchemy import text
+from flask import has_app_context
 from selenium import webdriver
 from datetime import datetime
 
@@ -23,7 +24,9 @@ from datetime import datetime
 from app.utils.selenium_utils import iniciar_chrome
 from app.utils.expresso_utils import realizar_login_portal_antigo
 from app.utils.rhnet_utils import acessar_rhnet, buscar_dados_ferias
-from app.utils.multiprocessing_utils import split_ordered_data
+from app.utils.multiprocessing_utils import split_ordered_data, kill_process_tree
+from app.utils.db_utils import set_ultima_atualizacao
+
 
 # ==================================================================================================================================================================
 # Variáveis globais
@@ -47,31 +50,57 @@ def buscar_registros_db():
     """
     Traz os registros do banco.
     """
+
     global num_processos
 
-    resultado = db.session.execute(text("""
-    SELECT
-        SGDP_VINCULOS.ID,
-        SGDP_VINCULOS.VINCULO,
-        SGDP_SERVIDORES.CPF
-    FROM SGDP_VINCULOS
-    JOIN SGDP_SERVIDORES ON SGDP_SERVIDORES.ID = SGDP_VINCULOS.SERVIDOR_ID
-    LEFT JOIN SGDP_FERIAS ON SGDP_FERIAS.VINCULO_ID = SGDP_VINCULOS.ID 
-    WHERE SGDP_VINCULOS.VINCULO IS NOT NULL
-    AND SGDP_FERIAS.ID IS NULL
-    AND (SGDP_VINCULOS.DATA_FIM > :data_atual OR SGDP_VINCULOS.DATA_FIM IS NULL)
-    AND (SGDP_FERIAS.ATUALIZADO_EM IS NULL OR SGDP_FERIAS.ATUALIZADO_EM < :dia_anterior)
-    """),{"data_atual": datetime.now().date(), "dia_anterior": datetime.now().date() - pd.Timedelta(days=2)}
-    )
-    
-    rows = resultado.fetchall()
+    def _buscar_registros_db():
 
-    list_data = [
-        {"vinculo_id": row[0], "vinculo": row[1], "cpf": row[2]}
-        for row in rows
-    ]
+        # Traz os dados do banco
+        rows = db.session.execute(text("""
+            SELECT
+                vinculo.ID,
+                vinculo.VINCULO,
+                servidor.CPF,
+                MAX(ferias.atualizado_em) AS atualizado_em
+            FROM 
+                SGDP_VINCULOS vinculo
+            JOIN 
+                SGDP_SERVIDORES servidor ON servidor.ID = vinculo.SERVIDOR_ID
+            LEFT JOIN 
+                SGDP_FERIAS ferias ON ferias.VINCULO_ID = vinculo.ID 
+            WHERE 
+                vinculo.VINCULO IS NOT NULL
+                AND (vinculo.DATA_FIM > :data_atual OR vinculo.DATA_FIM IS NULL)
+                AND (ferias.ATUALIZADO_EM IS NULL OR ferias.ATUALIZADO_EM < :dia_anterior)
+            GROUP BY
+                vinculo.ID, 
+                vinculo.VINCULO, 
+                servidor.CPF
+            ORDER BY 
+                atualizado_em ASC
+            """),
+            {"data_atual": datetime.now().date(), "dia_anterior": datetime.now().date() - pd.Timedelta(days=7)}
+            ).fetchall()
 
-    return split_ordered_data(list_data, num_processos)
+        # Transforma em uma estrutura de dados que pode ser enviada entre processos
+        list = []
+        for row in rows:
+            list.append({"vinculo_id": row[0], "vinculo": row[1], "cpf": row[2], "atualizado_em": row[3]})
+
+        # Retorna a lista de dados dividida
+        return split_ordered_data(list, num_processos)
+
+    # Verifica se a aplicação está rodando com contexto ou se está sendo executada diretamente
+    if not has_app_context():
+
+        from app.config.config import create_context
+        
+        app = create_context()
+        with app.app_context():
+            return _buscar_registros_db()
+
+    else:
+        return _buscar_registros_db()
 
 
 def iniciar_driver():
@@ -169,64 +198,74 @@ def atualizar_db(result):
         db.session.rollback()
 
 def result_writer(result_queue):
-    """
-    Processo dedicado a escrever no banco de dados dentro do contexto do App.
-    """
-    # Criamos o contexto do app diretamente dentro do processo filho
+    # Cria o contexto do app para acessar o banco de dados
     from app.config.config import create_context
     app = create_context()
     
-    # Agora ativamos o contexto normalmente
     with app.app_context():
-        try:
-            while True:
-                try:
-                    result = result_queue.get()
-                    
-                    if result == "DONE":
-                        return
-        
-                    # Atualiza os dados do banco usando SQLAlchemy
-                    atualizar_db(result)
-                    
-                except Empty:
-                    time.sleep(1)
-                    continue
-        finally:
-            # Remove a sessão ao finalizar o processo
-            db.session.remove()
+        # Continua buscando dados indefinidamente
+        while True:
+            try:
+                # Pega o último resultado da fila
+                result = result_queue.get(timeout=60)
+
+                # Atualiza os dados do banco
+                atualizar_db(result)
+                
+            except Empty:
+                # O timeout de 60 segundos estourou, o que significa que acabou o trabalho.
+                logging.info("Fila vazia (timeout). Encerrando o processo de escrita.")
+                return
+                
+            except Exception as e:
+                # A MÁGICA ACONTECE AQUI:
+                # Se o banco de dados der erro, cair a conexão, ou faltar um dado, 
+                # o erro será printado no terminal e o processo NÃO vai morrer.
+                logging.error(f"Erro crítico no result_writer ao gravar no banco: {e}")
+                
+                # O 'continue' faz com que ele ignore o erro desse registro específico 
+                # e volte para o início do 'while' para tentar pegar o próximo item da fila.
+                continue
             
 def buscar_ferias():
     """
     Encapsula o fluxo de extração de dados e multiprocessamento, para possibilidade de import.
     """
-    # Importação interna para evitar o Circular Import
-    from app.config.config import create_context
-
-    # Cria o contexto do app principal apenas para buscar os registros iniciais
-    app = create_context()
-
-    with app.app_context():
-        # Traz os registros do banco
-        chunks = buscar_registros_db()
+    # Traz os registros do banco
+    logging.info("Carregando dados de vínculos ativos para a busca de ferias.")
+    chunks = buscar_registros_db()
     
-        result_queue = Queue()
-        writer_process = Process(target=result_writer, args=(result_queue,))
-        writer_process.start()
+    logging.info("Iniciando processo de atualização.")
+    result_queue = Queue()
+    writer_process = Process(target=result_writer, args=(result_queue,))
+    writer_process.start()
+    
+    logging.info("Iniciando busca de ferias.")
+    not_finished = True
+    while not_finished:
         
-        # Inicia o restante dos processos que extraem os dados
+        # Inicia os processos para buscar os afastamentos
         processes = []
         for chunk in chunks:
             p = Process(target=buscar_periodos, args=(chunk, result_queue))
             processes.append(p)
             p.start()
 
+        # Aguarda os processos finalizarem ou o tempo limite
         for p in processes:
-            p.join()
-            
-        # Envia sinal de finalização
-        result_queue.put("DONE")
-        writer_process.join()
+            p.join(timeout=6 * 3600)  # 6 hours in seconds 
+    
+        # Limpa os recursos dos processos que não finalizaram
+        not_finished = False
+        for p in processes:
+            if p.is_alive():
+                not_finished = True
+                kill_process_tree(p.pid)
+        
+    logging.info("Atualização de ferias finalizada.")
+    writer_process.join()
+    set_ultima_atualizacao("SGDP_FERIAS")
+    return {"message": "Verificação concluída com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
 
 
 if __name__ == "__main__":
