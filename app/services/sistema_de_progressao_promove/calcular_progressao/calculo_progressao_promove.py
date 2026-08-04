@@ -292,8 +292,8 @@ def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUI
             n_semestre = n_semestre + 1
             pontuacao_desempenho = pontuacao_desempenho + pontuacao_semestre
 
-        if dados_desempenho[-1]["pontuacao"] < req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_minima"]:
-            minimo = minimo + f"Apenas \"{dados_desempenho[-1]["pontuacao"]} pontos\" realizados no semestre de pelo menos \"{req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_minima"]} pontos.\" "
+        if pontuacao_desempenho < req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_minima"]:
+            minimo = minimo + f"Apenas \"{pontuacao_desempenho} pontos\" realizados no semestre de pelo menos \"{req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_minima"]} pontos.\" "
         if minimo:
             return pontuacao_desempenho, dados_desempenho, minimo
 
@@ -701,15 +701,15 @@ def calcular_pontuacao_unica(mapping: dict = {}, lista: list = [], keyword: str 
 
         pontuacao_item = 0
 
-        dt_validacao_max = validar_datas()
+        # dt_validacao_max = validar_datas()
         for item in lista:
-            if not item.get("dt_validacao"):
-                logging.error("Não encontrada a data de validação. Item com erro: %s", item)
-                raise ValueError("Não encontrada a data de validação do item.")
+            # if not item.get("dt_validacao"):
+                # logging.error("Não encontrada a data de validação. Item com erro: %s", item)
+                # raise ValueError("Não encontrada a data de validação do item.")
 
-            if datetime.strptime(item["dt_validacao"], "%Y-%m-%d").date() > dt_validacao_max:
-                item["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
-                continue
+            # if datetime.strptime(item["dt_validacao"], "%Y-%m-%d").date() > dt_validacao_max:
+                # item["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
+                # continue
 
             _pontuacao = mapping[item[keyword]] * float(item["qt"])
             item["pontuacao"] = _pontuacao
