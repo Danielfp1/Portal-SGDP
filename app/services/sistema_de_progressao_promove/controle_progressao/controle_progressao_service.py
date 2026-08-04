@@ -369,9 +369,10 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
 
                 # Verifica se está vindo algum arquivo para ser salvo
                 if processo['anexo'].filename:
-                    arquivo = salvar_anexo(caminho, f"GESTOR_FISCAL_{processo['processo']}-{index}", processo['anexo'])
+                    arquivo = salvar_anexo(caminho, f"GESTOR_FISCAL_{atuacao['id']}. {processo['processo']}-atuacoes-{index}", processo['anexo'])
 
                 processos_gestores_fiscais.append({
+                    "id": index,
                     "processo": processo['processo'],
                     "objeto": processo['objeto'],
                     "portaria": processo['portaria'],

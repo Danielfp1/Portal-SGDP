@@ -596,6 +596,7 @@ def editar_atuacoes_mensais_contratos_convenios():
                 anexo_gestor_fiscal = request.files.getlist(f"anexo_gestor_fiscal_{i}")
 
                 gestor_fiscal.append({
+                    "id": i,
                     "nivel_qtd": nivel_qtd_gestor_fiscal,
                     "designado": designados_gestor_fiscal if not designados_gestor_fiscal else True,
                     "processos": [
