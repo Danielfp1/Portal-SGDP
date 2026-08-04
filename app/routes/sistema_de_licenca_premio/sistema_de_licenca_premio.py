@@ -19,6 +19,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_lp_usufruidas_calculo_service,
     buscar_processos_atribuidos_a_mim_service,
     get_link_processo_lp_service,
+    salvar_dados_despacho_lp_service,
     sync_processos_sei_lp_service,
     buscar_quinquenios_calculo_service,
     gerar_ficha_de_analise_pdf_bytes,
@@ -151,6 +152,7 @@ def processos_atribuidos_a_mim():
         "sistema_de_licenca_premio/home/processos_atribuidos_a_mim.html",
         url_listar=url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim_listar"),
         url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
+        url_salvar_despacho=url_for("sistema_de_licenca_premio.salvar_dados_despacho"),
     )
 
 
@@ -165,6 +167,29 @@ def processos_atribuidos_a_mim_listar():
         return jsonify(resultado), status_code
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/salvar_dados_despacho", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+def salvar_dados_despacho():
+    """Proxy BFF: grava dados do modal Gerar despacho + interessado. Flash + reload."""
+    dados = request.get_json(silent=True) or {}
+    try:
+        resultado = salvar_dados_despacho_lp_service(dados)
+        if resultado.get("status") == "success":
+            mensagem = resultado.get("message") or "Dados do despacho salvos com sucesso."
+            flash(mensagem, "success")
+            return jsonify({"status": "success", "message": mensagem, "reload": True})
+
+        mensagem = resultado.get("message") or "Erro ao salvar dados do despacho."
+        flash(mensagem, "error")
+        http_status = resultado.get("http_status") or 400
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+    except Exception:
+        mensagem = "Erro ao salvar dados do despacho."
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
 
 
 @sistema_de_licenca_premio_blueprint.route("/get_link_processo", methods=["POST"])

@@ -148,6 +148,32 @@ def get_link_processo_lp_service(processo: str) -> Dict[str, Any]:
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
+def salvar_dados_despacho_lp_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Encaminha a persistência dos dados do modal Gerar despacho para a API SGDP.
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/salvar_dados_despacho",
+        json=payload or {},
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao salvar dados do despacho (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
 def sync_processos_sei_lp_service() -> Dict[str, Any]:
     """
     Encaminha sync read-only da unidade SUPLIC (LP) para a API SGDP.
