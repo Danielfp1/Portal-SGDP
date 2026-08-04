@@ -6,6 +6,7 @@
 import os
 import logging
 from datetime import date,datetime
+import traceback
 
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for, send_file
@@ -13,6 +14,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
+from app.utils.sei_API_utils import requisicao_consultar_documento
 from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
 from ...templates.sistema_de_progressao_promove.calcular_progressao_page._tooltips import *
 from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
@@ -40,7 +42,8 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     incluir_documentos_service,
     editar_atuacoes_mensais_contratos_convenios_service,
     salvar_dados_pessoais_service,
-    editar_atuacoes_unicas_service
+    editar_atuacoes_unicas_service,
+    validar_comissao_service
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -593,6 +596,7 @@ def editar_atuacoes_mensais_contratos_convenios():
                 anexo_gestor_fiscal = request.files.getlist(f"anexo_gestor_fiscal_{i}")
 
                 gestor_fiscal.append({
+                    "id": i,
                     "nivel_qtd": nivel_qtd_gestor_fiscal,
                     "designado": designados_gestor_fiscal if not designados_gestor_fiscal else True,
                     "processos": [
@@ -842,7 +846,7 @@ def editar_atuacoes_unicas():
        
         return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
 
-@sistema_de_progressao_promove_blueprint.route("/analise_comissao", methods=["GET", "POST"])
+@sistema_de_progressao_promove_blueprint.route("/analise_comissao", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
 def analise_comissao_page():
@@ -882,12 +886,51 @@ def analise_comissao_page():
         flash(f"Não foi possível carregar as solicitações - Error: {str(e)}", "error")
         return redirect(url_for("sistema_de_progressao_promove.home_page"))
 
-@sistema_de_progressao_promove_blueprint.route("/analise_comissao", methods=["GET", "POST"])
+@sistema_de_progressao_promove_blueprint.route("/validar_comissao", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
-def validar_titulos():
+def validar_comissao():
     """
     Endpoint que fica por conta de salvar o veredito da validação
     """
+    try:
+        # Busca os dados vindo da requisição
+        data = request.get_json()
+        avaliacoes = data["titulos"]
+        progressao_id = data["progressao_id"]
+        acelerador = data["acelerador"]
 
-    return ""
+        # Envia para o banco
+        response = validar_comissao_service(progressao_id, avaliacoes, acelerador)
+
+        return response.json()
+    except Exception as e:
+        return {"status": "error", "message": f"Não foi possível validar titulos - Erro na rota (portal): {str(e)}"}, 500
+
+@sistema_de_progressao_promove_blueprint.route("/get_link_documento", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def get_link_documento():
+    """
+    Retorna a URL de um documento para o cliente para que uma janela no SEI possa ser aberta
+    
+    """
+    # Busca os dados da requisição
+    dados = request.json 
+    documento = dados['numero']
+    
+    try:
+        # Pega o link do documento via API 
+        response_documento = requisicao_consultar_documento(15916, documento)
+        response_documento_data = response_documento.json()
+        link_documento = response_documento_data['data']['LinkAcesso']
+        
+        if link_documento:
+            return {"status": "success", "link": link_documento}
+        else:
+            return {"status": "error", "message": "Link do documento não encontrado."}
+      
+    except Exception as e:
+    
+        logging.error('Erro ao recuperar o link do documento: ' + str(e) + '\n' + traceback.format_exc())
+        return {"status": "error", "message": "Erro ao recuperar o link do documento."}

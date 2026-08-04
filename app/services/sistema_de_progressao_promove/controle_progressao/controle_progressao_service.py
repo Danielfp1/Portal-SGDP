@@ -369,9 +369,10 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
 
                 # Verifica se está vindo algum arquivo para ser salvo
                 if processo['anexo'].filename:
-                    arquivo = salvar_anexo(caminho, f"GESTOR_FISCAL_{processo['processo']}-{index}", processo['anexo'])
+                    arquivo = salvar_anexo(caminho, f"GESTOR_FISCAL_{atuacao['id']}. {processo['processo']}-atuacoes-{index}", processo['anexo'])
 
                 processos_gestores_fiscais.append({
+                    "id": index,
                     "processo": processo['processo'],
                     "objeto": processo['objeto'],
                     "portaria": processo['portaria'],
@@ -580,5 +581,15 @@ def salvar_dados_pessoais_service(dados: dict):
 
     # Faz a requisição para a api enviando os dados a serem salvos
     response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_dados_pessoais', headers={"Content-Type": "application/json"}, json={"dados": dados})
+
+    return response
+
+def validar_comissao_service(progressao_id: int, avaliacoes: dict, acelerador: str):
+    """
+    Service que envia a análise feita pela comissão
+    """
+
+    # Faz a requisição para a api enviando os dados a serem salvos
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/validar_comissao', headers={"Content-Type": "application/json"}, json={"dados": {"progressao_id": progressao_id, "avaliacoes": avaliacoes, "acelerador": acelerador}})
 
     return response

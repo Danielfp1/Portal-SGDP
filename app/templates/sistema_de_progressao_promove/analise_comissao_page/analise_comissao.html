@@ -71,6 +71,25 @@
             color: var(--cp-plum);
             border-color: var(--cp-plum-border);
         }
+
+        .btn.bg-azul-escuro {
+            background-color: var(--cp-blue-dark);
+            border-color: var(--cp-blue-dark);
+            color: #fff;
+            transition: background-color .3s ease, border-color .3s ease;
+        }
+
+        .btn.bg-azul-escuro:hover:not(:disabled) {
+            background-color: #1f3a5f;
+            border-color: #1f3a5f;
+        }
+
+        .btn.bg-azul-escuro:disabled {
+            background-color: #1f3a5f;
+            border-color: #1f3a5f;
+            color: #fff;
+            opacity: 0.65;
+        }
     </style>
 
     <h1 class="text-center fw-bold my-3">ANÁLISE COMISSÃO</h1>
@@ -260,6 +279,9 @@
             <span>Voltar</span>
         </a>
     </div>
+
+    {# scripts #}
+    {% include 'sistema_de_progressao_promove/analise_comissao_page/_scripts.html' %}
 
     {# modais #}
     {% include 'sistema_de_progressao_promove/analise_comissao_page/_modal_titulos/_modal_titulos.html' %}
