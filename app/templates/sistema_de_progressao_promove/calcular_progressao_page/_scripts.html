@@ -378,7 +378,7 @@
 
         const elements_selectors = document.querySelectorAll('select');
         elements_selectors.forEach((select) => {
-            if (select.id !== "servidor_section-vinculo_servidor" && select.id !== "requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor") {
+            if (select.id !== "servidor_section-vinculo_servidor" && select.id !== "requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor" && select.id !== "servidor_section-aposentadoria_especial") {
                 select.value = NaN;
             }
         })
@@ -392,7 +392,7 @@
             return true;
         }
         else if (!element_data_fim.value && !element_sem_data_fim.checked) {
-            show_custom_alert("Certifique-se de que \"Sem Data Fim\" esteja marcado na ausência de \"Data de Fim\".");
+            show_custom_alert("Certifique-se de que \"Sem Data Fim\" esteja marcado na ausência de \"Data de Fim\".", "Erro");
             return false;
         }
         else {
@@ -413,18 +413,34 @@
         }
 
         if (!isNaN(data_fim.getTime()) && (data_fim < data_inicio)) {
-            show_custom_alert("Certifique-se de que a \"Data de Fim\" seja maior que a \"Data de Início\".");
+            show_custom_alert("Certifique-se de que a \"Data de Fim\" seja maior que a \"Data de Início\".", "Erro");
             return false;
         }
         return true;
     };
+
+    function adjustDateIfNeeded(dateObj) {
+        const now = new Date();
+        const inputMonth = dateObj.getMonth();
+        const inputYear = dateObj.getFullYear();
+        const currentMonth = now.getMonth();
+        const currentYear = now.getFullYear();
+  
+        // Check if month and year match the current month and year
+        if (inputMonth === currentMonth && inputYear === currentYear) {
+            // Passing 0 as the day to the Date constructor gives the last day of the previous month
+            return new Date(inputYear, inputMonth, 0);
+        }
+        // Return a copy of the original date if they don't match
+        return new Date(dateObj.getTime());
+        }
 
     // Valida se os campos não foram deixados vazios, brancos ou 0
     function validar_campos(campos) {
         for (var campo of campos) {
             if (!campo.value.trim() || campo.value.trim() === "Não houve" || campo.value.trim() <= "0") {
                 var label = document.querySelector(`label[for="${campo.id}"]`);
-                show_custom_alert(`<p style=\"font-size: medium; text-align: center\"><b>Dado(s) inserido(s) inválido(s):</b></p>Campo: ${label.textContent}`);
+                show_custom_alert(`<p style=\"font-size: medium; text-align: center\"><b>Dado(s) inserido(s) inválido(s):</b></p>Campo: ${label.textContent}`, "Erro");
                 return false;
             }
         };
@@ -441,7 +457,7 @@
 
         var validacao = validar_datas(campos[0], campos[1]);
         if (validacao === false || !campos[0].value.trim() || !campos[1].value.trim()){
-            show_custom_alert("Certifique-se de que o campo \"Data de Fim\" esteja preenchido corretamente.");
+            show_custom_alert("Certifique-se de que o campo \"Data de Fim\" esteja preenchido corretamente.", "Erro");
             return false;
         }
 
@@ -475,6 +491,7 @@
     function converter_datas_value(value) {
         var [y, m, d] = value.split("-");
         var result = new Date(y, m - 1, d);
+        result = adjustDateIfNeeded(result);
 
         return result;
     }
@@ -628,7 +645,7 @@
             var tipo_atividade = tr.cells[4].firstChild.value.trim();
 
             if (!dt_conclusao) {
-                show_custom_alert("Cerfifique-se de que o campo da \"Data de Conclusão\" do curso esteja preenchido de acordo.");
+                show_custom_alert("Cerfifique-se de que o campo da \"Data de Conclusão\" do curso esteja preenchido de acordo.", "Erro");
                 return;
             }
 
@@ -949,12 +966,12 @@
 
             const aposentadoria_especial_check = document.getElementById("servidor_section-aposentadoria_especial");
             if (!aposentadoria_especial_check) {
-                show_custom_alert("Certifique-se de selecionar se o servidor possui direito a aposentadoria especial ou não.");
+                show_custom_alert("Certifique-se de selecionar se o servidor possui direito a aposentadoria especial ou não.", "Erro");
                 return;
             }
 
             if (!element_data_inicio_pontos.checkValidity() || !element_data_enquadramento.checkValidity() || element_vinculo.value === "Nenhum vínculo encontrado" || !element_vinculo.value) {
-                show_custom_alert("Digite o CPF do servidor, depois, clique no botão de \"Buscar\" antes de tentar fazer uma simulação de pontos do servidor.");
+                show_custom_alert("Digite o CPF do servidor, depois, clique no botão de \"Buscar\" antes de tentar fazer uma simulação de pontos do servidor.", "Erro");
                 return;
             }
 
@@ -984,7 +1001,7 @@
                                 req_minimos_str += "<b>" + req.requisito + ":</b> " + req.minimo + "<br>"
                             })
                             btn_gerar_requisicao.hidden = true;
-                            show_custom_alert(req_minimos_str);
+                            show_custom_alert(req_minimos_str, "Erro");
                             return;
                         }
                         btn_gerar_requisicao.hidden = false;
@@ -992,13 +1009,13 @@
                     }
                     else {
                         btn_resetar_pontuacao.click()
-                        show_custom_alert(`Erro: ${response.message}`)
+                        show_custom_alert(`Erro: ${response.message}`, "Erro")
                     }
             });
         }
         catch (error) {
             console.error("An error occurred:", error.message);
-            show_custom_alert(`Erro: ${error.message}`)
+            show_custom_alert(`Erro: ${error.message}`, "Erro")
         }
         finally {
             destravarPagina();
@@ -1046,7 +1063,7 @@
             }
 
             if (!servidor_cpf) {
-                show_custom_alert("Preencha os campos obrigatórios para buscar os dados do servidor. Campos obrigatórios: \"CPF\".");
+                show_custom_alert("Preencha os campos obrigatórios para buscar os dados do servidor. Campos obrigatórios: \"CPF\".", "Erro");
                 return;
             }
 
@@ -1066,6 +1083,7 @@
                         const element_nivel_atual = document.getElementById("requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor");
                         const element_pontuacao_carreira_assuncoes = document.getElementById("pontuacao-carreira-assuncoes");
                         const element_pontuacao_carreira_titulacoes = document.getElementById("pontuacao-carreira-titulacoes");
+                        const element_aposentadoria_especial = document.getElementById("servidor_section-aposentadoria_especial");
                         // Desempenho
                         const element_desempenho_mensal = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_mensal_desempenho");
                         const element_desempenho_semestral = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_semestral_desempenho");
@@ -1089,6 +1107,7 @@
                         element_nome_servidor.style.background = '#cce5ff'
                         element_nome_servidor.style.color = 'blue'
                         element_dt_inicio_pontos.value = servidor_data.dt_inicio_pontos;
+                        element_dt_inicio_pontos.style.backgroundColor = '#f8d7da'
                         element_dt_enquadramento.value = servidor_data.dt_enquadramento;
                         element_cpf.value = servidor_cpf;
                         if (servidor_data.nivel_atual) {
@@ -1099,6 +1118,7 @@
                         }
                         element_nivel_atual.style.backgroundColor = '#cce5ff'
                         element_nivel_atual.style.color = 'blue'
+                        element_aposentadoria_especial.style.backgroundColor = '#f8d7da'
 
                         // Pontuação carreira
                         element_pontuacao_carreira_assuncoes.value = servidor_data.pontuacao_carreira_assuncoes;
@@ -1443,7 +1463,7 @@
 
                         const elements_selectors = document.querySelectorAll('select');
                         elements_selectors.forEach((select) => {
-                            if (select.id !== "servidor_section-vinculo_servidor" && select.id !== "requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor") {
+                            if (select.id !== "servidor_section-vinculo_servidor" && select.id !== "requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor" && select.id !== "servidor_section-aposentadoria_especial") {
                                 select.value = NaN;
                             }
                         })
@@ -1452,14 +1472,14 @@
                     }
                     else {
                         limpar_dados_form();
-                        show_custom_alert(`Erro: ${response.message}`)
+                        show_custom_alert(`Erro: ${response.message}`, "Erro")
                     }
                 });
         }
         catch (error) {
             limpar_dados_form()
             console.error("An error occurred:", error.message);
-            show_custom_alert(`Erro: ${error.message}`)
+            show_custom_alert(`Erro: ${error.message}`, "Erro")
         }
         finally {
             destravarPagina();
@@ -1472,7 +1492,7 @@
         const elements = document.querySelectorAll('input, textarea, select');
         for (const element of elements) {
             if (element.readOnly !== true || element.style.pointerEvents !== 'none' || element.style.touchAction !== 'none' || element.tabIndex !== -1){
-                show_custom_alert("Faça a simulação da pontuação antes de gerar a requisição.");
+                show_custom_alert("Faça a simulação da pontuação antes de gerar a requisição.", "Erro");
                 return;
             }
         }
@@ -1492,19 +1512,18 @@
                     document.getElementById("modal-confirmar-requisicao").hidden = true;
                     solicitacao_data = response.data;
                     if (response.status === "success") {
-
-                        show_custom_alert(`Solicitação criada com sucesso para o servidor(a) ${solicitacao_data.nome_servidor};<br><br>Nº do processo: <b>${solicitacao_data.processo_promove.processo}</b>;<br>Progressão: ${solicitacao_data.progressao_promove.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.progressao_promove.proximo_nivel}`);
+                        show_custom_alert(`Solicitação criada com sucesso para o servidor(a) ${solicitacao_data.nome_servidor};<br><br>Nº do processo: <b>${solicitacao_data.processo_promove.processo}</b>;<br>Progressão: ${solicitacao_data.progressao_promove.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.progressao_promove.proximo_nivel}`, "Sucesso");
                         // modal-alert-texto
                     }
                     else {
                         btn_resetar_pontuacao.click();
-                        show_custom_alert(`${response.message}.<br><br>Processo: <b>${solicitacao_data.processo}</b><br>Progressão: ${solicitacao_data.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.proximo_nivel}`);
+                        show_custom_alert(`${response.message}.<br><br>Processo: <b>${solicitacao_data.processo}</b><br>Progressão: ${solicitacao_data.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.proximo_nivel}`, "Erro");
                     }
                 })
         }
         catch (error) {
             console.error("An error occurred:", error.message);
-            show_custom_alert(`Erro: ${error.message}`)
+            show_custom_alert(`Erro: ${error.message}`, "Erro")
         }
         finally {
             destravarPagina();
@@ -1518,15 +1537,22 @@
     })
 
     // Modal de alert
-    function show_custom_alert(text = "Unexpected Error") {
-        document.getElementById("modal-alert-requisicao").hidden = false;
-        document.getElementById("modal-alert-texto").innerHTML = text;
+    function show_custom_alert(text = "Unexpected Error", erro = "Erro") {
+        flash_modal = new bootstrap.Modal(document.getElementById("flashModal"));
+        flash_modal_message = document.getElementById("flashModal-message");
+        flash_modal_error = document.getElementById("flashModal-message-error");
+        response_typing = document.getElementById("flashModal-info");
+
+        if (erro = "Erro") {
+            response_typing.classList.remove("bg-custom-green-1");
+            response_typing.classList.add("bg-danger");
+        }
+        else {
+            response_typing.classList.remove("bg-danger");
+            response_typing.classList.add("bg-custom-green-1");
+        }
+        flash_modal_message.innerHTML = text;
+        flash_modal_error.textContent = erro;
+        flash_modal.show();
     }
-
-    // Modal de alert fechar
-    const btn_confirmar_alert = document.getElementById("btn-confirmar-alert");
-    btn_confirmar_alert.addEventListener("click", () => {
-        document.getElementById("modal-alert-requisicao").hidden = true;
-    })
-
 </script>

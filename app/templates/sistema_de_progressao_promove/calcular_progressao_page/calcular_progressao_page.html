@@ -76,8 +76,30 @@
     </style>
 
     {# ======================================================== #}
-    {# Formulário #}
 
+    {# Modal de avisos #}
+    <div class="modal fade" id="flashModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content ps-2" id="flashModal-info">
+                <div class="rounded" style="background-color: white;">
+                    <div class="modal-header d-flex justify-content-center">
+                        <h3 id="flashModal-message-error"></h3>
+                    </div>
+                    <div class="d-flex flex-row">
+                        <div style="width: 10px !important;" id="flashModal-message-type"></div>
+                        <div class="modal-body" id="modalMessage">
+                            <p id="flashModal-message"></p>
+                            <div class="d-flex justify-content-center mt-3">
+                                <button type="button" class="btn bg-custom-green-1 mt-3 text-white" data-bs-dismiss="modal">CONFIRMAR</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Formulário #}
     <form class="d-flex flex-row justify-content-center" style="margin-top: 20px; margin-bottom: 20px;" id="form-calcular-pontuacao" name="form-calcular-pontuacao" autocomplete="off">
         {{ form_calcular_progressao.hidden_tag() }}
         <div class="d-flex flex-row overflow-hidden" style="width: 1550px; height: 80vh;">
@@ -1637,16 +1659,6 @@
                 <div class="d-flex flex-row justify-content-center" style="height: 5vh;">
                     <button type="button" class="btn btn-primary bg-custom-green-1" style="margin-right: 35px; height: 45px;" id="btn-confirmar-requisicao" name="btn-confirmar-requisicao"><p class="m-1">Confirmar</p></button>
                     <button type="button" class="btn btn-primary btn-danger" style="margin-left: 35px; height: 45px;" id="btn-cancelar-requisicao" name="btn-cancelar-requisicao"><p class="m-1">Cancelar</p></button>
-                </div>
-            </div>
-        </section>
-        <section style="position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;" id="modal-alert-requisicao" name="modal-alert-requisicao" hidden>
-            <div style="width: 350px; overflow-y: auto; border-top-left-radius: 13px; border-top-right-radius: 13px; border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; background-color: whitesmoke; border: 2px solid #3b9c20">
-                <div class="d-flex flex-row justify-content-center">
-                    <p class="m-3" style="font-size: medium; text-align: justify;" id="modal-alert-texto" name="modal-alert-texto"></p>
-                </div>
-                <div class="d-flex flex-row justify-content-center" style="height: 5vh;">
-                    <button type="button" class="btn btn-primary bg-custom-green-1" style="height: 45px;" id="btn-confirmar-alert" name="btn-confirmar-alert"><p class="m-1">Confirmar</p></button>
                 </div>
             </div>
         </section>
