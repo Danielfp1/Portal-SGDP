@@ -199,23 +199,35 @@ def configure_logging():
     if not os.path.exists('tmp'):
         os.makedirs('tmp')
 
+    logger = logging.getLogger()
+    logger.setLevel(logging.INFO)
+
+    ja_tem_file_handler = any(
+        isinstance(handler, logging.handlers.RotatingFileHandler)
+        for handler in logger.handlers
+    )
+
     # Verifica se o logger já está configurado
-    if not logging.getLogger().hasHandlers():
+    if not ja_tem_file_handler:
         
         # Configura o RotatingFileHandler para limitar o tamanho do log
         file_handler = logging.handlers.RotatingFileHandler('tmp/.log', encoding='utf-8')
         file_handler.setLevel(logging.INFO)
         file_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
-        
+        logger.addHandler(file_handler)
+
+    # Verifica se já existe um StreamHandler
+    ja_tem_console_handler = any(
+        isinstance(handler, logging.StreamHandler)
+        and not isinstance(handler, logging.handlers.RotatingFileHandler)
+        for handler in logger.handlers
+    )
+    
+    if not ja_tem_console_handler:
         # Configura o StreamHandler para log no console
         console_handler = logging.StreamHandler()
         console_handler.setLevel(logging.INFO)
         console_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
-
-        # Obtém o logger padrão do Python e adiciona os handlers
-        logger = logging.getLogger()
-        logger.setLevel(logging.INFO)
-        logger.addHandler(file_handler)
         logger.addHandler(console_handler)
 
 
