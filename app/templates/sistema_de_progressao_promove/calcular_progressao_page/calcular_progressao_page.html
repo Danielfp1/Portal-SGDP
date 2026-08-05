@@ -102,7 +102,7 @@
     {# Formulário #}
     <form class="d-flex flex-row justify-content-center" style="margin-top: 20px; margin-bottom: 20px;" id="form-calcular-pontuacao" name="form-calcular-pontuacao" autocomplete="off">
         {{ form_calcular_progressao.hidden_tag() }}
-        <div class="d-flex flex-row overflow-hidden" style="width: 1550px; height: 80vh;">
+        <div class="d-flex flex-row overflow-hidden justify-content-center" style="width: 1580px; height: 80vh;">
             <div class="d-flex flex-column side-custom-green-2 overflow-hidden" style="width: 84%; margin-top: 0px;">
                 <div class="flex-row">
                     {# <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist"> #}
@@ -111,13 +111,13 @@
                             <button class="nav-link active" id="pills-servidor-tab" data-bs-toggle="pill" data-bs-target="#pills-servidor" type="button" role="tab" aria-controls="pills-servidor" aria-selected="true"><b>Requisitos Obrigatórios</b></button>
                         </li>
                         <li class="nav-item" role="presentation" style="margin-right: 5px;">
-                            <button class="nav-link" id="pills-aceleradores-tab" data-bs-toggle="pill" data-bs-target="#pills-aceleradores" type="button" role="tab" aria-controls="pills-aceleradores" aria-selected="false"><b>Titulações Acadêmicas</b></button>
+                            <button class="nav-link" id="pills-aceleradores-tab" data-bs-toggle="pill" data-bs-target="#pills-aceleradores" type="button" role="tab" aria-controls="pills-aceleradores" aria-selected="false"><b>Titulações Acadêmicas<span style="color: red;" hidden id="titulacoes-pills-found"> *</span></b></button>
                         </li>
                         <li class="nav-item" role="presentation" style="margin-right: 5px;">
-                            <button class="nav-link" id="pills-assuncao_mensal-tab" data-bs-toggle="pill" data-bs-target="#pills-assuncao_mensal" type="button" role="tab" aria-controls="pills-assuncao_mensal" aria-selected="false"><b>Assunções de Responsabilidades - Pontuação Mensal</b></button>
+                            <button class="nav-link" id="pills-assuncao_mensal-tab" data-bs-toggle="pill" data-bs-target="#pills-assuncao_mensal" type="button" role="tab" aria-controls="pills-assuncao_mensal" aria-selected="false"><b>Assunções de Responsabilidades - Pontuação Mensal<span style="color: red;" hidden id="mensal-pills-found"> *</span></b></button>
                         </li>
                         <li class="nav-item" role="presentation" style="margin-right: 5px;">
-                            <button class="nav-link" id="pills-assuncao_unica-tab" data-bs-toggle="pill" data-bs-target="#pills-assuncao_unica" type="button" role="tab" aria-controls="pills-assuncao_unica" aria-selected="false"><b>Assunções de Responsabilidades - Pontuação Única</b></button>
+                            <button class="nav-link" id="pills-assuncao_unica-tab" data-bs-toggle="pill" data-bs-target="#pills-assuncao_unica" type="button" role="tab" aria-controls="pills-assuncao_unica" aria-selected="false"><b>Assunções de Responsabilidades - Pontuação Única<span style="color: red;" hidden id="unicas-pills-found"> *</span></b></button>
                         </li>
                     </ul>
                 </div>
@@ -1626,10 +1626,11 @@
                     {# ================================================================================================= #}
                 </div>
             </div>
-            <div class="d-flex flex-column" style="width: 16%; margin-left: 5px;">
+            <div class="d-flex flex-column" style="width: 12%; margin-left: 5px;">
                 <div style="border-bottom: 1px solid #3b9c20;">
                     <div class="text-center">
-                        <label class="align-content-center" style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px; height: 42px; border-bottom: 1px solid #3b9c20;"><b>Pontuação máxima na carreira</b></label>
+                        <label class="align-content-center" style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px; height: 42px; margin-bottom: 5px;"><b>Pontuação máxima na carreira</b></label>
+                        <p style="width: calc(100% - 10px); border-bottom: 1px solid #3b9c20; margin-bottom: 10px;"></p>
                         <label style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px;">Assunções de responsabilidades</label>
                         <input class="text-center form-control" style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px;" placeholder="0 / 144" id="pontuacao-carreira-assuncoes">
                         <label style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px;">Titulações acadêmicas</label>

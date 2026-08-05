@@ -419,21 +419,31 @@
         return true;
     };
 
-    function adjustDateIfNeeded(dateObj) {
+    // Ajusta as datas para o último dia do mês, se inseridas no mês atual ou maior
+    function ajustar_datas(dateObj) {
         const now = new Date();
-        const inputMonth = dateObj.getMonth();
-        const inputYear = dateObj.getFullYear();
-        const currentMonth = now.getMonth();
-        const currentYear = now.getFullYear();
+        const mes_inserido = dateObj.getMonth();
+        const ano_inserido = dateObj.getFullYear();
+        const mes_atual = now.getMonth();
+        const ano_atual = now.getFullYear();
   
-        // Check if month and year match the current month and year
-        if (inputMonth === currentMonth && inputYear === currentYear) {
+        if (mes_inserido >= mes_atual && ano_inserido >= ano_atual) {
             // Passing 0 as the day to the Date constructor gives the last day of the previous month
-            return new Date(inputYear, inputMonth, 0);
+            return new Date(ano_atual, mes_atual, 0);
         }
         // Return a copy of the original date if they don't match
         return new Date(dateObj.getTime());
-        }
+    }
+
+    // Checa se a variável possui dados
+    function is_vazio(value) {
+        if (value == null) return true;
+        if (typeof value === 'string' && value.trim() === '') return true;
+        if (Array.isArray(value) && value.length === 0) return true;
+        if (typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0) return true;
+
+        return false;
+    }
 
     // Valida se os campos não foram deixados vazios, brancos ou 0
     function validar_campos(campos) {
@@ -491,7 +501,7 @@
     function converter_datas_value(value) {
         var [y, m, d] = value.split("-");
         var result = new Date(y, m - 1, d);
-        result = adjustDateIfNeeded(result);
+        result = ajustar_datas(result);
 
         return result;
     }
@@ -1073,6 +1083,7 @@
                     if (response.status === "success") {
                         servidor_data = response.data;
                         limpar_dados_form();
+                        let dados_encontrados = new Set();
 
                         // Servidor
                         const element_nome_servidor = document.getElementById("servidor_section-nome_servidor");
@@ -1400,6 +1411,9 @@
                                 element_titulacoes_encontradas.hidden = true;
                             }
                         }
+                        if (!is_vazio(servidor_data.titulacoes_academicas)) {
+                            dados_encontrados.add("titulacoes-pills-found");
+                        }
 
                         // FCs e GRATs
                         const fcs_grats = servidor_data.FCs_GRATs;
@@ -1434,6 +1448,9 @@
 
                             document.getElementById("btn-incluir-fcs-grats").click();
                         })
+                        if (!is_vazio(fcs_grats)) {
+                            dados_encontrados.add("mensal-pills-found");
+                        }
 
                         // Cargos em comissão
                         const cargos_comissao = servidor_data.cargos_comissao;
@@ -1454,6 +1471,9 @@
                             }
                             btn_incluir_cargo_comissao.click();
                         })
+                        if (!is_vazio(cargos_comissao)) {
+                            dados_encontrados.add("mensal-pills-found");
+                        }
 
                         const allButtons = Array.from(document.querySelectorAll('button'));
                         const targetButtons = allButtons.filter(button => button.textContent.trim() === 'Remover');
@@ -1467,6 +1487,12 @@
                                 select.value = NaN;
                             }
                         })
+
+                        if (dados_encontrados.size > 0) {
+                            dados_encontrados.forEach(dado => {
+                                document.getElementById(dado).hidden = false;
+                            })
+                        }
 
                         // ##########################################################################################################################
                     }
