@@ -573,7 +573,7 @@
         });
         btn_remover.textContent = "Remover";
 
-        td.appendChild(btn_remover)
+        td.appendChild(btn_remover);
         tr.appendChild(td);
 
         // Adiciona "Situação" a linha
@@ -656,6 +656,10 @@
 
             if (!dt_conclusao) {
                 show_custom_alert("Cerfifique-se de que o campo da \"Data de Conclusão\" do curso esteja preenchido de acordo.", "Erro");
+                return;
+            }
+            if (!tipo_atividade) {
+                show_custom_alert("Certifique-se de que o campo de \"Tipo da Atividade de Capacitação\" esteja selecionado corretamente", "Erro");
                 return;
             }
 
