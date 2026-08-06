@@ -64,6 +64,8 @@
         document.querySelectorAll(".btn-incluir-linhas, .btn-remover-incluir, .btn-incluir-titulacoes-db, .btn-incluir-aperfeicoamentos-db").forEach(btn => {
             btn.hidden = true;
         })
+
+        document.getElementById("locked-page-icon").hidden = false;
     }
 
     // Buscar dados dos formulários
@@ -224,7 +226,8 @@
                     dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
                     dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
-                    situacao: celula[5]?.textContent.trim()
+                    situacao: celula[5]?.textContent.trim(),
+                    processos_atuados: []
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -1042,6 +1045,7 @@
         document.getElementById("pontuacao-carreira-assuncoes").value = pontuacao_carreira_assuncoes;
         document.getElementById("pontuacao-carreira-titulacoes").value = pontuacao_carreira_titulacoes;
         document.getElementById("pontuacao-total").value = "";
+        document.getElementById("btn-gerar-requisicao").hidden = true;
         pontuacao = "";
 
         document.querySelectorAll('input, textarea, select').forEach(element => {
@@ -1055,6 +1059,7 @@
         document.querySelectorAll(".btn-incluir-linhas, .btn-remover-incluir, .btn-incluir-titulacoes-db, .btn-incluir-aperfeicoamentos-db").forEach(btn => {
             btn.hidden = false;
         })
+        document.getElementById("locked-page-icon").hidden = true;
     })
 
     // EventListener Buscar Servidor
@@ -1527,7 +1532,8 @@
             }
         }
 
-        document.getElementById("modal-confirmar-requisicao").hidden = false;
+        flash_confirmacao = new bootstrap.Modal(document.getElementById("modal-confirmar-requisicao"));
+        flash_confirmacao.show();
     })
 
     // Gerar requisição Confirmar
@@ -1535,35 +1541,38 @@
     btn_confirmar_requisicao.addEventListener("click", () => {
         try {
             travarPagina();
+            const flash_confirmacao = bootstrap.Modal.getInstance(document.getElementById("modal-confirmar-requisicao"));
             dados_form = buscar_dados_form();
 
             chamar_rota("/sistema_de_progressao_promove/gerar_requisicao_progressao", "POST", {dados_form})
                 .then(response => {
-                    document.getElementById("modal-confirmar-requisicao").hidden = true;
+                    flash_confirmacao.hide();
                     solicitacao_data = response.data;
                     if (response.status === "success") {
-                        show_custom_alert(`Solicitação criada com sucesso para o servidor(a) ${solicitacao_data.nome_servidor};<br><br>Nº do processo: <b>${solicitacao_data.processo_promove.processo}</b>;<br>Progressão: ${solicitacao_data.progressao_promove.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.progressao_promove.proximo_nivel}`, "Sucesso");
-                        // modal-alert-texto
+                        if (typeof solicitacao_data.processo_promove.processo !== "undefined") {
+                            show_custom_alert(`Solicitação criada com sucesso para o servidor(a) ${solicitacao_data.nome_servidor};<br><br>Nº do processo: <b>${solicitacao_data.processo_promove.processo}</b>;<br>Progressão: ${solicitacao_data.progressao_promove.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.progressao_promove.proximo_nivel}`, "Sucesso");
+                            return;
+                        }
+                        else {
+                            show_custom_alert(`Erro na criação da solicitação para o servidor(a) ${solicitacao_data.nome_servidor}, solicitação não gerada, tente novamente.`, "Erro");
+                            return;
+                        }
                     }
                     else {
                         btn_resetar_pontuacao.click();
                         show_custom_alert(`${response.message}.<br><br>Processo: <b>${solicitacao_data.processo}</b><br>Progressão: ${solicitacao_data.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.proximo_nivel}`, "Erro");
+                        return;
                     }
                 })
         }
         catch (error) {
             console.error("An error occurred:", error.message);
-            show_custom_alert(`Erro: ${error.message}`, "Erro")
+            show_custom_alert(`Erro: ${error.message}`, "Erro");
+            return;
         }
         finally {
             destravarPagina();
         }
-    })
-
-    // Gerar requisição Cancelar
-    const btn_cancelar_requisicao = document.getElementById("btn-cancelar-requisicao");
-    btn_cancelar_requisicao.addEventListener("click", () => {
-        document.getElementById("modal-confirmar-requisicao").hidden = true;
     })
 
     // Modal de alert
@@ -1573,7 +1582,7 @@
         flash_modal_error = document.getElementById("flashModal-message-error");
         response_typing = document.getElementById("flashModal-info");
 
-        if (erro = "Erro") {
+        if (erro === "Erro") {
             response_typing.classList.remove("bg-custom-green-1");
             response_typing.classList.add("bg-danger");
         }
