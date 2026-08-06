@@ -1,7 +1,7 @@
 <script>
     async function abrirModalAperfeicoamentos(id_solicitacao){
         // Faz a requisição para a API
-        const response = await fetch(`/sistema_de_progressao_promove/editar_aperfeicoamentos?id_solicitacao=${id_solicitacao}`,{
+        const response = await fetch(`/sistema_de_progressao_promove/editar_aperfeicoamentos?id_solicitacao=${id_solicitacao}&acelerador=Aperfeiçoamento`,{
             method: "GET",
             headers: {
                 "Content-Type": "application/json"
@@ -55,7 +55,7 @@
                 "Workshop"
             ]
 
-            tbody.innerHTML = data["dados"]["aperfeicoamentos"].map((aperfeicoamento, index) => {
+            tbody.innerHTML = data["dados"]["aceleradores"].map((aperfeicoamento, index) => {
                 
                 // Cria as options do alinhamento 
                 const optionsTipos = tipos.map(tipo => `

@@ -82,6 +82,15 @@
         document.getElementById('btnSalvarDados').disabled = true;
     }
 
+    function limpa_camposChefia(){
+        document.getElementById("editNomeChefia").value = "";
+        document.getElementById("editCpfChefia").value = "";
+        document.getElementById("editTelefoneChefia").value = "";
+        document.getElementById("editEmailChefia").value = "";
+        document.getElementById('btnGerarDocumentos').disabled = true;
+        document.getElementById('btnSalvarDados').disabled = false;
+    }
+
     function habilitarSalvar(){
         const btnSalvar = document.getElementById('btnSalvarDados');
         const btnGerarDocumentos = document.getElementById('btnGerarDocumentos');
@@ -262,4 +271,72 @@
     function sleep(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
+
+    document.getElementById("editCpfChefia").addEventListener("input", function() {
+
+       // Pega o valor do campo CPF
+       var cpf = document.getElementById("editCpfChefia").value;
+   
+       // Remove todos os caracteres não numéricos
+       cpf = cpf.replace(/\D/g, '');
+   
+       // Limita o tamanho do CPF
+       if (cpf.length > 11) 
+       {
+           cpf = cpf.slice(0, 11);
+       }
+   
+       // Formata o CPF no formato 000.000.000-00
+       if (cpf.length > 3 && cpf.length <= 6) 
+       {
+           cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
+       } 
+       else if (cpf.length > 6 && cpf.length <= 9) 
+       {
+           cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+       } 
+       else if (cpf.length > 9) 
+       {
+           cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
+       }
+   
+       // Atualiza o campo CPF
+       document.getElementById("editCpfChefia").value = cpf;
+    });
+
+    document.getElementById("editCpfChefia").addEventListener("blur", async function() {
+        // Pega o valor do campo CPF
+        var cpf = document.getElementById("editCpfChefia").value;
+
+        // Verifica se o CPF é válido
+        if (cpf.length === 14) 
+        {
+            // Faz a requisição para buscar os dados do servidor
+            let response = await fetch(`/sistema_de_progressao_promove/buscar_dados_chefia?cpf=${cpf}`);
+            
+            // Verifica se a requisição foi bem sucedida
+            if(!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            // Pega os dados da resposta
+            const data = await response.json();
+
+            // Verifica o status da resposta
+            if(data['status'] === 'success') {
+                 // Preenche os campos de dados da chefia
+                document.getElementById("editNomeChefia").value = data['dados']['nome'];
+                document.getElementById("editTelefoneChefia").value = data['dados']['telefone'];
+                document.getElementById("editEmailChefia").value = data['dados']['email'];
+              
+            } else {
+                alert(data['message']);
+                limpaCamposChefia()
+            }
+        }else if(cpf.length === 0) {
+        }else {
+            alert("CPF inválido");
+            limpaCamposChefia()
+        }
+    });
 </script>

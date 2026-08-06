@@ -43,7 +43,8 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     editar_atuacoes_mensais_contratos_convenios_service,
     salvar_dados_pessoais_service,
     editar_atuacoes_unicas_service,
-    validar_comissao_service
+    validar_comissao_service,
+    buscar_dados_chefia_service
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -230,29 +231,14 @@ def editar_aperfeicoamentos():
 
             return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", status=status if status else None, query=query if query else None, page=page))
 
-        
-        id_progressao = request.args.get("id_solicitacao")
-
         # Busca os aperfeiçoamentos
-        aperfeicoamento = Acelerador.query.filter(Acelerador.progressao_id == id_progressao, Acelerador.tipo == "Aperfeiçoamento").first()
+        id_progressao = request.args.get("id_solicitacao")
+        acelerador = request.args.get("acelerador")
+        
+        response = buscar_dados_aceleradores_service(id_progressao, acelerador)
 
-        aperfeicoamentos = aperfeicoamento.dados_documento["aperfeicoamentos"]["aperfeicoamentos"]
+        return response
 
-        json = {
-            "status": "success",
-            "message": "Cursos buscados com sucesso.",
-            "dados":{
-                "progressao_id": aperfeicoamento.progressao_id,
-                "nome":  aperfeicoamento.progressao.processo.vinculo.servidor.nome,
-                "cpf":  aperfeicoamento.progressao.processo.vinculo.servidor.cpf,
-                "vinculo": aperfeicoamento.progressao.processo.vinculo.vinculo,
-                "cargo": aperfeicoamento.progressao.processo.vinculo.cargo.descricao,
-                "lotacao": aperfeicoamento.progressao.processo.vinculo.unidade.nome_analitico,
-                "aperfeicoamentos": aperfeicoamentos
-            }
-        }
-
-        return json
     except Exception as e:
         
         flash(f"Erro ao editar aperfeicoamento - {str(e)}", "error")
@@ -290,28 +276,14 @@ def editar_titulos():
             return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", status=status if status else None, query=query if query else None, page=page))
 
         
-        id_progressao = request.args.get("id_solicitacao")
-
         # Busca os aperfeiçoamentos
-        titulo = Acelerador.query.filter(Acelerador.progressao_id == id_progressao, Acelerador.tipo == "Titulação Acadêmica").first()
+        id_progressao = request.args.get("id_solicitacao")
+        acelerador = request.args.get("acelerador")
+        
+        response = buscar_dados_aceleradores_service(id_progressao, acelerador)
 
-        titulos = titulo.dados_documento["titulacoes_academicas"]["titulacoes"]
-
-        json = {
-            "status": "success",
-            "message": "Cursos buscados com sucesso.",
-            "dados":{
-                "progressao_id": titulo.progressao_id,
-                "nome":  titulo.progressao.processo.vinculo.servidor.nome,
-                "cpf":  titulo.progressao.processo.vinculo.servidor.cpf,
-                "vinculo": titulo.progressao.processo.vinculo.vinculo,
-                "cargo": titulo.progressao.processo.vinculo.cargo.descricao,
-                "lotacao": titulo.progressao.processo.vinculo.unidade.nome_analitico,
-                "titulos": titulos
-            }
-        }
-
-        return json
+        return response
+    
     except Exception as e:
         
         flash(f"Erro ao editar titulações - {str(e)}", "error")
@@ -948,3 +920,16 @@ def get_link_documento():
     
         logging.error('Erro ao recuperar o link do documento: ' + str(e) + '\n' + traceback.format_exc())
         return {"status": "error", "message": "Erro ao recuperar o link do documento."}
+
+@sistema_de_progressao_promove_blueprint.route("/buscar_dados_chefia", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def buscar_dados_chefia():
+    """
+    Endpoint que retorna os dados da chefia baseado no CPF informado
+    """
+    cpf = request.args.get("cpf")
+
+    dados = buscar_dados_chefia_service(cpf)
+
+    return dados
