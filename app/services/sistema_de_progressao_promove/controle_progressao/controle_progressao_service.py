@@ -146,8 +146,6 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
         cpf_servidor = dados_servidor.get("cpf_servidor")
         nome_servidor = dados_servidor.get("nome_servidor")
 
-        logging.info(id_solicitacao, nro_processo, dados_servidor, vinculo_servidor, cpf_servidor, nome_servidor)
-
         if not nro_processo or not vinculo_servidor or not cpf_servidor or not nome_servidor:
             raise ValueError("Dados da requisição não enviados.")
 
@@ -160,15 +158,11 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
         if len(nome_servidor) > 256:
             raise ValueError("Nome do servidor excede o limite definido.")
 
-        logging.info("passou validações")
-
         # ========================================================================================================================================
         # Busca os arquivos
         # ========================================================================================================================================
         caminho_documentos = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome_servidor}"
         documentos = []
-
-        logging.info(caminho_documentos)
 
         if os.path.exists(caminho_documentos) and os.path.isdir(caminho_documentos):
             # Loopa todos os diretórios do servidor
@@ -188,8 +182,6 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
 
                             documentos.append((tipo_documento, (doc, file_id_acelerador, file_subtipo, encoded_binary))) # Salva o arquivo em uma lista
 
-        logging.info(documentos)
-
         if not documentos:
             raise ValueError("Documentos para a requisição inválidos ou inexistentes.")
 
@@ -198,8 +190,6 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
         return {"status": "error", "message": "Dados da requisição não enviados ou inválidos.", "data": "error"}, 500
     else:
         try:
-            logging.info(os.getenv("API_BASE_URL"))
-
             payload = {
                 "id_solicitacao": id_solicitacao,
                 "nro_processo": nro_processo,
@@ -212,8 +202,6 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
                                             json=payload,
                                             timeout=600)
             response = response.json()
-
-            logging.info(response)
 
         except Exception as e:
             logging.error("Erro incluir_documentos_service. Erro: %s", e)
@@ -358,7 +346,7 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
 
                 # Verifica se está vindo algum arquivo para ser salvo
                 if processo['anexo'].filename:
-                    arquivo = salvar_anexo(caminho, f"{processo["portaria"]}-atuacoes-{index}", processo['anexo'])
+                    arquivo = salvar_anexo(caminho, f"Agente Contratação {atuacao["id"]}_{processo["id"]}. {processo["portaria"]}-atuacoes-{atuacao["id"]}", processo['anexo'])
 
                 processos_agentes_contratacao.append({
                     "processo": processo['processo'],
@@ -381,7 +369,7 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
 
                 # Verifica se está vindo algum arquivo para ser salvo
                 if processo['anexo'].filename:
-                    arquivo = salvar_anexo(caminho, f"GESTOR_FISCAL_{atuacao['id']}. {processo['processo']}-atuacoes-{index}", processo['anexo'])
+                    arquivo = salvar_anexo(caminho, f"Gestor Fiscal {atuacao['id']}_{processo["id"]}. {processo["portaria"]}-atuacoes-{atuacao["id"]}", processo['anexo'])
 
                 processos_gestores_fiscais.append({
                     "id": index,

@@ -40,7 +40,16 @@
                     
                     return`
                         <tr>
+                            <td hidden>
+                                <input
+                                    id="id_acelerador_${index}"
+                                    name="ids_agente_contratacao[]"
+                                    value="${atuacao.id}"
+                                    hidden
+                                >
+                            </td>
                             <td style="width: 3.8%;">
+
                                 <button
                                     type="button"
                                     class="btn btn-sm bg-azul-escuro align-middle"
@@ -103,7 +112,14 @@
                                             <tbody>
                                                 ${atuacao.processos_atuados.map((p) => `
                                                     <tr>
-                                                        <td class="text-center align-middle">${p.id}</td>
+                                                        <td class="text-center align-middle">
+                                                            <input
+                                                                name="ids_agente_contratacao_${index}"
+                                                                id="ids_agente_contratacao_atuacao_mensal_contratos_convenios_${p.id}"
+                                                                value="${p.id}"
+                                                                hidden
+                                                            >${p.id}
+                                                        </td>
                                                         <td>
                                                             <input
                                                             type="text"
@@ -196,6 +212,14 @@
 
                     return`
                         <tr id="gestor_fiscal_${index}">
+                            <td hidden>
+                                <input
+                                    id="id_acelerador_${index}"
+                                    name="ids_gestor_fiscal[]"
+                                    value="${atuacao.id}"
+                                    hidden
+                                >
+                            </td>
                             <td style="width: 3.8%;">
                                 <button
                                     type="button"
@@ -226,7 +250,6 @@
                                     name="nivel_qtd_gestor_fiscal_${index}"
                                     id="nivel_qtd_gestor_fiscal_atuacao_mensal_contratos_convenios_${index}"
                                     value="${atuacao.nivel_qtd || ""}"
-                                    required
                                     readonly
                                 >    
                             </td>
@@ -303,7 +326,6 @@
                                                             id="processo_gestor_fiscal_atuacao_mensal_contratos_convenios_${p.id}"
                                                             value="${p.processo || ""}"
                                                             maxlength="15"
-                                                            required
                                                             >
                                                         </td>
                                                         <td>
@@ -313,7 +335,6 @@
                                                             name="objeto_gestor_fiscal_${index}"
                                                             id="objeto_gestor_fiscal_atuacao_contratos_convenios_${p.id}"
                                                             value="${p.objeto || ""}"
-                                                            required
                                                             >
                                                         </td>
                                                         <td>
@@ -323,7 +344,6 @@
                                                             name="portaria_gestor_fiscal_${index}"
                                                             id="portaria_gestor_fiscal_atuacao_contratos_convenios_${p.id}"
                                                             value="${p.portaria || ""}"
-                                                            required
                                                             >
                                                         </td>
                                                         <td>
@@ -332,7 +352,6 @@
                                                             name="nivel_complexidade_gestor_fiscal_${index}"
                                                             style="min-width: 150px;"
                                                             id="nivel_complexidade_gestor_fiscal_atuacao_contratos_convenios_${p.id}"
-                                                            required
                                                             >
                                                                 <option value="">Selecione...</option>
                                                                 ${optionsNiveisComplexidade}
@@ -345,7 +364,6 @@
                                                             name="periodo_gestor_fiscal_${index}"
                                                             id="periodo_gestor_fiscal_atuacao_contratos_convenios_${p.id}"
                                                             value="${p.periodo || ""}"
-                                                            required
                                                             >
                                                         </td>
                                                         <td>
@@ -428,7 +446,14 @@
 
         const novaLinha = `
             <tr>
-                <td class="text-center align-middle">${novoId}</td>
+                <td class="text-center align-middle">
+                    <input
+                        name="ids_gestor_fiscal_${index}"
+                        id="ids_gestor_fiscal_atuacao_mensal_contratos_convenios_${novoId}"
+                        value="${novoId}"
+                        hidden
+                    >${novoId}
+                </td>
                 <td>
                     <input type="text" class="form-control form-control-sm w-auto"
                         name="processo_gestor_fiscal_${index}"

@@ -359,6 +359,7 @@ def incluir_documentos():
     response = incluir_documentos_service(dados_requisicao=dados_requisicao)
     return response
 
+
 @sistema_de_progressao_promove_blueprint.route("/salvar_dados_pessoais_servidor", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
@@ -372,6 +373,7 @@ def salvar_dados_pessoais_servidor():
     response = salvar_dados_pessoais_service(dados)
 
     return response.json()
+
 
 @sistema_de_progressao_promove_blueprint.route("/editar_atuacoes_mensais_geral", methods=["GET", "POST"])
 @login_requerido()
@@ -560,9 +562,11 @@ def editar_atuacoes_mensais_contratos_convenios():
             # Dados de agente de contratação
             agente_contratacao = []
             faixas_agente_contratacao = request.form.getlist("faixa_agente_contratacao[]")
+            ids_agente_contratacao = request.form.getlist("ids_agente_contratacao[]")
             for i in range(0, len(faixas_agente_contratacao)):
 
                 designados_agente_contratacao = request.form.get(f"designado_agente_contratacao_{i}", default=False)
+                ids_agente_contratacao_processos = request.form.getlist(f"ids_agente_contratacao_{i}")
                 processo_agente_contratacao = request.form.getlist(f"processo_agente_contratacao_{i}")
                 objeto_agente_contratacao = request.form.getlist(f"objeto_agente_contratacao_{i}")
                 portaria_agente_contratacao = request.form.getlist(f"portaria_agente_contratacao_{i}")
@@ -570,24 +574,28 @@ def editar_atuacoes_mensais_contratos_convenios():
                 anexo_agente_contratacao = request.files.getlist(f"anexo_agente_contratacao_{i}")
 
                 agente_contratacao.append({
-                    "designado": designados_agente_contratacao if not designados_agente_contratacao else True,
+                    "id": ids_agente_contratacao[i],
+                    "designado": "" if not designados_agente_contratacao else "checked",
                     "processos": [
                         {
+                            "id": id,
                             "processo": processo,
                             "objeto": objeto,
                             "portaria": portaria,
                             "periodo": periodo,
                             "anexo": anexo
-                        }for processo, objeto, portaria, periodo, anexo in zip(processo_agente_contratacao, objeto_agente_contratacao, portaria_agente_contratacao, periodo_agente_contratacao, anexo_agente_contratacao)
+                        }for id, processo, objeto, portaria, periodo, anexo in zip(ids_agente_contratacao_processos, processo_agente_contratacao, objeto_agente_contratacao, portaria_agente_contratacao, periodo_agente_contratacao, anexo_agente_contratacao)
                     ]}
                 )
 
             gestor_fiscal = []
             faixas_gestor_fiscal = request.form.getlist("faixa_gestor_fiscal[]")
+            ids_gestor_fiscal = request.form.getlist("ids_gestor_fiscal[]")
             for i in range(0, len(faixas_gestor_fiscal)):
 
                 designados_gestor_fiscal = request.form.get(f"designado_gestor_fiscal_{i}", default=False)
                 nivel_qtd_gestor_fiscal = request.form.get(f"nivel_qtd_gestor_fiscal_{i}")
+                ids_gestor_fiscal_processos = request.form.getlist(f"ids_gestor_fiscal_{i}")
                 processo_gestor_fiscal = request.form.getlist(f"processo_gestor_fiscal_{i}")
                 objeto_gestor_fiscal = request.form.getlist(f"objeto_gestor_fiscal_{i}")
                 portaria_gestor_fiscal = request.form.getlist(f"portaria_gestor_fiscal_{i}")
@@ -596,18 +604,19 @@ def editar_atuacoes_mensais_contratos_convenios():
                 anexo_gestor_fiscal = request.files.getlist(f"anexo_gestor_fiscal_{i}")
 
                 gestor_fiscal.append({
-                    "id": i,
+                    "id": ids_gestor_fiscal[i],
                     "nivel_qtd": nivel_qtd_gestor_fiscal,
-                    "designado": designados_gestor_fiscal if not designados_gestor_fiscal else True,
+                    "designado": "" if not designados_gestor_fiscal else "checked",
                     "processos": [
                         {
+                            "id": id,
                             "processo": processo,
                             "objeto": objeto,
                             "portaria": portaria,
                             "periodo": periodo,
                             "nivel_complexidade": nivel_complexidade,
                             "anexo": anexo
-                        }for processo, objeto, portaria, nivel_complexidade, periodo, anexo in zip(processo_gestor_fiscal, objeto_gestor_fiscal, portaria_gestor_fiscal, nivel_complexidade_gestor_fiscal, periodo_gestor_fiscal, anexo_gestor_fiscal)
+                        }for id, processo, objeto, portaria, nivel_complexidade, periodo, anexo in zip(ids_gestor_fiscal_processos, processo_gestor_fiscal, objeto_gestor_fiscal, portaria_gestor_fiscal, nivel_complexidade_gestor_fiscal, periodo_gestor_fiscal, anexo_gestor_fiscal)
                     ]}
                 )
 
@@ -629,6 +638,7 @@ def editar_atuacoes_mensais_contratos_convenios():
         flash(f"Erro ao editar titulações - {str(e)}", "error")
 
         return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
+
 
 @sistema_de_progressao_promove_blueprint.route("/buscar_dados_pessoais", methods=["GET", "POST"])
 @login_requerido()
@@ -652,6 +662,7 @@ def buscar_dados_pessoais():
     
     return data
     
+
 @sistema_de_progressao_promove_blueprint.route("/editar_atuacoes_unicas", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
@@ -679,7 +690,7 @@ def editar_atuacoes_unicas():
             dados_issn = [
                 {
                     "id": id_issn,
-                    "tipo": tipo,
+                    "faixa": tipo,
                     "titulo": titulo,
                     "periodico": periodico,
                     "numero": numero,
@@ -711,7 +722,7 @@ def editar_atuacoes_unicas():
             dados_isbn = [
                 {
                     "id": ids_isbn,
-                    "tipo": tipo,
+                    "faixa": tipo,
                     "titulo": titulo,
                     "editora": editora,
                     "numero": numero,
@@ -772,7 +783,7 @@ def editar_atuacoes_unicas():
             dados_pc = [
                 {
                     "id": id_cultivar,
-                    "tipo": tipo,
+                    "faixa": tipo,
                     "descricao": descricao,
                     "orgao_registrador": orgao_registrador,
                     "registro": registro,
@@ -846,6 +857,7 @@ def editar_atuacoes_unicas():
        
         return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page"))
 
+
 @sistema_de_progressao_promove_blueprint.route("/analise_comissao", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
@@ -886,6 +898,7 @@ def analise_comissao_page():
         flash(f"Não foi possível carregar as solicitações - Error: {str(e)}", "error")
         return redirect(url_for("sistema_de_progressao_promove.home_page"))
 
+
 @sistema_de_progressao_promove_blueprint.route("/validar_comissao", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
@@ -906,6 +919,7 @@ def validar_comissao():
         return response.json()
     except Exception as e:
         return {"status": "error", "message": f"Não foi possível validar titulos - Erro na rota (portal): {str(e)}"}, 500
+
 
 @sistema_de_progressao_promove_blueprint.route("/get_link_documento", methods=["POST"])
 @login_requerido()
