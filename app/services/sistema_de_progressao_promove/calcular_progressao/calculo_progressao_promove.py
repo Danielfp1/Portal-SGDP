@@ -76,7 +76,7 @@ def calcular_progressao(dados_form: dict):
         ################################################################################################################
 
         #=================================== Exercício de Cargo em Comissão ===========================================#
-        pontuacao_unica = calcular_pontuacao_cargo_comissao(pontuacao=pontuacao_total, cargos_comissao=dados_form["cargo_comissao"], afastamentos=dados_form["afastamentos"])
+        pontuacao_unica = calcular_pontuacao_cargo_comissao(pontuacao=pontuacao_total, cargos_comissao=dados_form["cargo_comissao"], afastamentos=dados_form["afastamentos"], dt_inicio_pontos=dados_form["dt_inicio_pontos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["cargo_em_comissao"] = {"pontuacao_total": pontuacao_unica, "cargos_em_comissao": dados_form["cargo_comissao"]}
@@ -84,7 +84,7 @@ def calcular_progressao(dados_form: dict):
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #============================ Exercício de Função Comissionada / Gratificada ==================================#
-        pontuacao_unica = calcular_pontuacao_fcs_grats(pontuacao=pontuacao_total, fcs_grats=dados_form["fcs_grats"], afastamentos=dados_form["afastamentos"])
+        pontuacao_unica = calcular_pontuacao_fcs_grats(pontuacao=pontuacao_total, fcs_grats=dados_form["fcs_grats"], afastamentos=dados_form["afastamentos"], dt_inicio_pontos=dados_form["dt_inicio_pontos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["fcs_grats"] = {"pontuacao_total": pontuacao_unica, "fcs_grats": dados_form["fcs_grats"]}
@@ -92,7 +92,7 @@ def calcular_progressao(dados_form: dict):
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #=================================== Exercício de Função Designada ============================================#
-        pontuacao_unica = calcular_pontuacao_funcao_designada(pontuacao=pontuacao_total, funcoes_designadas=dados_form["funcao_designada"], afastamentos=dados_form["afastamentos"])
+        pontuacao_unica = calcular_pontuacao_funcao_designada(pontuacao=pontuacao_total, funcoes_designadas=dados_form["funcao_designada"], afastamentos=dados_form["afastamentos"], dt_inicio_pontos=dados_form["dt_inicio_pontos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["funcao_designada"] = {"pontuacao_total": pontuacao_unica, "funcoes_designada": dados_form["funcao_designada"]}
@@ -100,7 +100,8 @@ def calcular_progressao(dados_form: dict):
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #================================ Atuação como Agente de Contratação ==========================================#
-        pontuacao_unica = calcular_pontuacao_agente(pontuacao=pontuacao_total, agentes=dados_form["agente"], afastamentos=dados_form["afastamentos"], agentes_contratos = True)
+        # to-do
+        pontuacao_unica = calcular_pontuacao_agente(pontuacao=pontuacao_total, agentes=dados_form["agente"], afastamentos=dados_form["afastamentos"], agentes_contratos = True, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["agente_contratacao"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["agente"]}
@@ -108,7 +109,8 @@ def calcular_progressao(dados_form: dict):
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #========================= Atuação como Gestor ou Fiscal de Contratos ou Convênios ============================#
-        pontuacao_unica = calcular_pontuacao_agente(pontuacao=pontuacao_total, agentes=dados_form["gestor"], afastamentos=dados_form["afastamentos"])
+        # to-do
+        pontuacao_unica = calcular_pontuacao_agente(pontuacao=pontuacao_total, agentes=dados_form["gestor"], afastamentos=dados_form["afastamentos"], dt_inicio_pontos=dados_form["dt_inicio_pontos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["gestor_fiscal"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["gestor"]}
@@ -116,7 +118,7 @@ def calcular_progressao(dados_form: dict):
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #=============== Atuação em Conselho, Comitê, Cãmara tècnica, Comissão ou Grupo de Trabalho ===================#
-        pontuacao_unica = calcular_pontuacao_conselho(pontuacao=pontuacao_total, conselhos=dados_form["conselho"], afastamentos=dados_form["afastamentos"])
+        pontuacao_unica = calcular_pontuacao_conselho(pontuacao=pontuacao_total, conselhos=dados_form["conselho"], afastamentos=dados_form["afastamentos"], dt_inicio_pontos=dados_form["dt_inicio_pontos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["conselhos_comites"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["conselho"]}
@@ -124,7 +126,7 @@ def calcular_progressao(dados_form: dict):
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #================================ Exercício em Atuação Prioritária ============================================#
-        pontuacao_unica = calcular_pontuacao_prioritaria(pontuacao=pontuacao_total, prioritarias=dados_form["prioritarias"], afastamentos=dados_form["afastamentos"])
+        pontuacao_unica = calcular_pontuacao_prioritaria(pontuacao=pontuacao_total, prioritarias=dados_form["prioritarias"], afastamentos=dados_form["afastamentos"], dt_inicio_pontos=dados_form["dt_inicio_pontos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["prioritarias"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["prioritarias"]}
@@ -381,13 +383,17 @@ def calcular_pontuacao_titulacoes(mapping: dict = TITULACOES, req_obrigatorios: 
 ################################################################################################################
 
 
-def calcular_pontuacao_cargo_comissao(mapping: dict = CARGO_EM_COMISSAO, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, cargos_comissao: list = [], afastamentos: list = []):
+def calcular_pontuacao_cargo_comissao(mapping: dict = CARGO_EM_COMISSAO, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, cargos_comissao: list = [], afastamentos: list = [], dt_inicio_pontos: str = ""):
     try:
+        if not dt_inicio_pontos:
+            logging.error(f"Erro Service: calcular_pontuacao_cargo_comissao. Erro: Não foi possível identificar a data de ínicio dos pontos do acelerador. Data de ínicio: {dt_inicio_pontos}")
+            raise ValueError("Não foi possível identificar a data de ínicio dos pontos do acelerador.")
+
         pontuacao_cargo_comissao = 0
 
         if cargos_comissao:
             cargos_comissao = [cargo for cargo in cargos_comissao if cargo["situacao"] == "Incluso"]
-            pontuacao_cargo_comissao = calcular_pontuacao_mensal(mapping=mapping, lista=cargos_comissao, keyword="simbolo", afastamentos=afastamentos)
+            pontuacao_cargo_comissao = calcular_pontuacao_mensal(mapping=mapping, lista=cargos_comissao, keyword="simbolo", afastamentos=afastamentos, dt_inicio_pontos=dt_inicio_pontos)
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_cargo_comissao\". Erro: ", e)
@@ -397,13 +403,17 @@ def calcular_pontuacao_cargo_comissao(mapping: dict = CARGO_EM_COMISSAO, req_obr
         return pontuacao_cargo_comissao
 
 
-def calcular_pontuacao_fcs_grats(mapping: dict = FCS_GRATS, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, fcs_grats = [], afastamentos: list = []):
+def calcular_pontuacao_fcs_grats(mapping: dict = FCS_GRATS, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, fcs_grats = [], afastamentos: list = [], dt_inicio_pontos: str = ""):
     try:
+        if not dt_inicio_pontos:
+            logging.error(f"Erro Service: calcular_pontuacao_cargo_comissao. Erro: Não foi possível identificar a data de ínicio dos pontos do acelerador. Data de ínicio: {dt_inicio_pontos}")
+            raise ValueError("Não foi possível identificar a data de ínicio dos pontos do acelerador.")
+
         pontuacao_fcs_grats = 0
 
         if fcs_grats:
             fcs_grats = [fc_grat for fc_grat in fcs_grats if fc_grat["situacao"] == "Incluso"]
-            pontuacao_fcs_grats = calcular_pontuacao_mensal(mapping=mapping, lista=fcs_grats, keyword="valor", afastamentos=afastamentos)
+            pontuacao_fcs_grats = calcular_pontuacao_mensal(mapping=mapping, lista=fcs_grats, keyword="valor", afastamentos=afastamentos, dt_inicio_pontos=dt_inicio_pontos)
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_fcs_grats\". Erro: ", e)
@@ -412,13 +422,17 @@ def calcular_pontuacao_fcs_grats(mapping: dict = FCS_GRATS, req_obrigatorios: di
         return pontuacao_fcs_grats
 
 
-def calcular_pontuacao_funcao_designada(mapping: dict = FUNCAO_DESIGNADA, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, funcoes_designadas = [], afastamentos: list = []):
+def calcular_pontuacao_funcao_designada(mapping: dict = FUNCAO_DESIGNADA, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, funcoes_designadas = [], afastamentos: list = [], dt_inicio_pontos: str = ""):
     try:
+        if not dt_inicio_pontos:
+            logging.error(f"Erro Service: calcular_pontuacao_cargo_comissao. Erro: Não foi possível identificar a data de ínicio dos pontos do acelerador. Data de ínicio: {dt_inicio_pontos}")
+            raise ValueError("Não foi possível identificar a data de ínicio dos pontos do acelerador.")
+
         pontuacao_funcao_designada = 0
 
         if funcoes_designadas:
             funcoes_designadas = [designada for designada in funcoes_designadas if designada["situacao"] == "Incluso"]
-            pontuacao_funcao_designada = calcular_pontuacao_mensal(mapping=mapping, lista=funcoes_designadas, keyword="selecione", afastamentos=afastamentos)
+            pontuacao_funcao_designada = calcular_pontuacao_mensal(mapping=mapping, lista=funcoes_designadas, keyword="selecione", afastamentos=afastamentos, dt_inicio_pontos=dt_inicio_pontos)
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_funcao_designada\". Erro: ", e)
@@ -427,20 +441,27 @@ def calcular_pontuacao_funcao_designada(mapping: dict = FUNCAO_DESIGNADA, req_ob
         return pontuacao_funcao_designada
 
 
-def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, agentes = [], afastamentos: list = [], agentes_contratos: bool = False):
+def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, agentes = [], afastamentos: list = [], agentes_contratos: bool = False, dt_inicio_pontos: str = ""):
     try:
-        pontuacao_agente = 0
+        if not dt_inicio_pontos:
+            logging.error(f"Erro Service: calcular_pontuacao_cargo_comissao. Erro: Não foi possível identificar a data de ínicio dos pontos do acelerador. Data de ínicio: {dt_inicio_pontos}")
+            raise ValueError("Não foi possível identificar a data de ínicio dos pontos do acelerador.")
 
+        pontuacao_agente = 0
+        dt_inicio_pontos = converter_dt_str_date(data=dt_inicio_pontos)
         if agentes:
             agentes = [agente for agente in agentes if agente["situacao"] == "Incluso"]
 
             for index, item in enumerate(agentes):
                 if agentes_contratos:
                     agentes[index]["qt_processos"] = int(agentes[index]["qt_processos"])
+                    if agentes[index]["qt_processos"] <= 0:
+                        continue
                     agentes[index]["faixa"] = FAIXAS[item["qt_processos"]] if item["qt_processos"] in FAIXAS.keys() else "I"
                 if not item["dt_fim"] and item["sem_dt_fim"] == "Marcado Sem Data Fim":
                     # Busca as datas
                     dt_inicio_item = validar_datas(item["dt_inicio"])
+                    dt_inicio_item = validar_dt_inicio(dt_inicio_pontos=dt_inicio_pontos, dt_inicio_item=dt_inicio_item)
                     dt_fim_item = validar_datas()
                     agentes[index]["dt_fim"] = datetime.strftime(dt_fim_item, "%Y-%m-%d")
 
@@ -459,6 +480,7 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
                 elif not item["sem_dt_fim"] and item["dt_fim"]:
                     # Busca as datas
                     dt_inicio_item = validar_datas(item["dt_inicio"])
+                    dt_inicio_item = validar_dt_inicio(dt_inicio_pontos=dt_inicio_pontos, dt_inicio_item=dt_inicio_item)
                     dt_fim_item = validar_datas(item["dt_fim"])
 
                     # Desconta os afastamentos registrados
@@ -481,13 +503,17 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
         return pontuacao_agente
 
 
-def calcular_pontuacao_conselho(mapping: dict = CONSELHO_COMITE_CAMARA_COMISSAO_GRUPO, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, conselhos = [], afastamentos: list = []):
+def calcular_pontuacao_conselho(mapping: dict = CONSELHO_COMITE_CAMARA_COMISSAO_GRUPO, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, conselhos = [], afastamentos: list = [], dt_inicio_pontos: str = ""):
     try:
+        if not dt_inicio_pontos:
+            logging.error(f"Erro Service: calcular_pontuacao_cargo_comissao. Erro: Não foi possível identificar a data de ínicio dos pontos do acelerador. Data de ínicio: {dt_inicio_pontos}")
+            raise ValueError("Não foi possível identificar a data de ínicio dos pontos do acelerador.")
+
         pontuacao_conselho = 0
 
         if conselhos:
             conselhos = [conselho for conselho in conselhos if conselho["situacao"] == "Incluso"]
-            pontuacao_conselho = calcular_pontuacao_mensal(mapping=mapping, lista=conselhos, keyword="selecione", afastamentos=afastamentos)
+            pontuacao_conselho = calcular_pontuacao_mensal(mapping=mapping, lista=conselhos, keyword="selecione", afastamentos=afastamentos, dt_inicio_pontos=dt_inicio_pontos)
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_conselho\". Erro: ", e)
@@ -496,13 +522,17 @@ def calcular_pontuacao_conselho(mapping: dict = CONSELHO_COMITE_CAMARA_COMISSAO_
         return pontuacao_conselho
 
 
-def calcular_pontuacao_prioritaria(mapping: dict = PRIORITARIA, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, prioritarias = [], afastamentos: list = []):
+def calcular_pontuacao_prioritaria(mapping: dict = PRIORITARIA, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, prioritarias = [], afastamentos: list = [], dt_inicio_pontos: str = ""):
     try:
+        if not dt_inicio_pontos:
+            logging.error(f"Erro Service: calcular_pontuacao_cargo_comissao. Erro: Não foi possível identificar a data de ínicio dos pontos do acelerador. Data de ínicio: {dt_inicio_pontos}")
+            raise ValueError("Não foi possível identificar a data de ínicio dos pontos do acelerador.")
+
         pontuacao_prioritaria = 0
 
         if prioritarias:
             prioritarias = [prioritaria for prioritaria in prioritarias if prioritaria["situacao"] == "Incluso"]
-            pontuacao_prioritaria = calcular_pontuacao_mensal(mapping=mapping, lista=prioritarias, keyword="selecione", afastamentos=afastamentos)
+            pontuacao_prioritaria = calcular_pontuacao_mensal(mapping=mapping, lista=prioritarias, keyword="selecione", afastamentos=afastamentos, dt_inicio_pontos=dt_inicio_pontos)
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_prioritaria\". Erro: ", e)
@@ -602,14 +632,7 @@ def validar_datas(data: str = None) -> datetime.date:
     if data is None:
         return dia_atual.replace(day=1) - relativedelta(days=1)
     else:
-        data = data.replace("/", "-")
-        try:
-            data = datetime.strptime(data, "%d-%m-%Y").date()
-
-        except Exception as e:
-            if isinstance(e, ValueError):
-                data = datetime.strptime(data, "%Y-%m-%d").date()
-            else: raise
+        data = converter_dt_str_date(data=data)
 
         if data > dia_atual:
             logging.error("Dado de \"Data Fim\" inserido inválido ou incorreto. Data inserida: \"%s\"; Data atual: \"%s\"", data, dia_atual)
@@ -618,6 +641,28 @@ def validar_datas(data: str = None) -> datetime.date:
         if data.year == dia_atual.year and data.month == dia_atual.month:
             return data.replace(day=1) - relativedelta(days=1)
     return data
+
+
+def converter_dt_str_date(data: str) -> datetime.date:
+    try:
+        data = data.replace("/", "-")
+        try:
+            data = datetime.strptime(data, "%d-%m-%Y").date()
+
+        except Exception as e:
+            if isinstance(e, ValueError):
+                data = datetime.strptime(data, "%Y-%m-%d").date()
+            else: raise
+        return data
+    except Exception as e:
+        logging.error(f"Erro Service: converter_dt_str_date. Erro na conversão de datas de string para datetime.date. Data inserida: {data}")
+        raise TypeError("Não foi possível determinar a data para a conversão.")
+
+
+def validar_dt_inicio(dt_inicio_pontos: datetime.date, dt_inicio_item: datetime.date):
+    if dt_inicio_item < dt_inicio_pontos:
+        return dt_inicio_pontos
+    return dt_inicio_item
 
 
 def validar_efetivo_exercicio(dt_inicio_item: datetime.date, dt_fim_item: datetime.date, afastamentos: list, item = None, inclusivo: bool = True):
@@ -641,18 +686,22 @@ def validar_efetivo_exercicio(dt_inicio_item: datetime.date, dt_fim_item: dateti
     return dias_descontados
 
 
-def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str = "", afastamentos: list = []) -> float:
+def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str = "", afastamentos: list = [], dt_inicio_pontos: str = "") -> float:
     try:
         if not keyword:
-            raise ValueError(f"Keyword da ocorrência para a validação dos pontos não especificado ou inválido. Keyword: {keyword}")
+            raise ValueError(f"Keyword da ocorrência para a validação dos pontos não especificado ou inválido. Keyword: {keyword}.")
         elif not mapping:
-            raise ValueError(f"Mapping da ocorrência para a validação dos pontos não especificado ou inválido. Mapping: {mapping}")
+            raise ValueError(f"Mapping da ocorrência para a validação dos pontos não especificado ou inválido. Mapping: {mapping}.")
+        elif not dt_inicio_pontos:
+            raise ValueError(f"Não foi possível identificar a data de ínicio dos pontos do acelerador para o cálculo da pontuação mensal. Data informada: {dt_inicio_pontos}.")
 
         pontuacao_item = 0
+        dt_inicio_pontos = converter_dt_str_date(data=dt_inicio_pontos)
         for index, item in enumerate(lista):
             if not item["dt_fim"] and item["sem_dt_fim"] == "Marcado Sem Data Fim":
                 # Busca as datas
                 dt_inicio_item = validar_datas(item["dt_inicio"])
+                dt_inicio_item = validar_dt_inicio(dt_inicio_pontos=dt_inicio_pontos, dt_inicio_item=dt_inicio_item)
                 dt_fim_item = validar_datas()
                 lista[index]["dt_fim"] = datetime.strftime(dt_fim_item, "%Y-%m-%d")
 
@@ -671,6 +720,7 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
             elif not item["sem_dt_fim"] and item["dt_fim"]:
                 # Busca as datas
                 dt_inicio_item = validar_datas(item["dt_inicio"])
+                dt_inicio_item = validar_dt_inicio(dt_inicio_pontos=dt_inicio_pontos, dt_inicio_item=dt_inicio_item)
                 dt_fim_item = validar_datas(item["dt_fim"])
 
                 # Desconta os afastamentos registrados
