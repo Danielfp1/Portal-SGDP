@@ -605,3 +605,13 @@ def validar_comissao_service(progressao_id: int, avaliacoes: dict, acelerador: s
     response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/validar_comissao', headers={"Content-Type": "application/json"}, json={"dados": {"progressao_id": progressao_id, "avaliacoes": avaliacoes, "acelerador": acelerador}})
 
     return response
+
+def buscar_dados_chefia_service(cpf: str):
+    """
+    Service que busca os dados da chefia através do CPF informado
+    """
+
+    # Faz a requisição para a api enviando os dados a serem salvos
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_chefia?cpf={cpf}', headers={"Content-Type": "application/json"})
+
+    return response.json()

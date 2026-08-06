@@ -43,7 +43,8 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     editar_atuacoes_mensais_contratos_convenios_service,
     salvar_dados_pessoais_service,
     editar_atuacoes_unicas_service,
-    validar_comissao_service
+    validar_comissao_service,
+    buscar_dados_chefia_service
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -905,3 +906,16 @@ def get_link_documento():
     
         logging.error('Erro ao recuperar o link do documento: ' + str(e) + '\n' + traceback.format_exc())
         return {"status": "error", "message": "Erro ao recuperar o link do documento."}
+
+@sistema_de_progressao_promove_blueprint.route("/buscar_dados_chefia", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def buscar_dados_chefia():
+    """
+    Endpoint que retorna os dados da chefia baseado no CPF informado
+    """
+    cpf = request.args.get("cpf")
+
+    dados = buscar_dados_chefia_service(cpf)
+
+    return dados
