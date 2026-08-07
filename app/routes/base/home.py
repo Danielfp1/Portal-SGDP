@@ -30,8 +30,8 @@ def home():
     Página inicial protegida que só pode ser acessada por usuários autenticados.
     """
 
-    # Lista de sistemas que o usuário tem acesso
-    sistemas = get_sistemas_do_usuario()
+    # Lista de sistemas que o usuário tem acesso (Para consulta, variavel inutilizada)
+    sistemas_usuario = get_sistemas_do_usuario()
 
     # Limpa as variáveis de sessão
     session["sistema_atual"] = "Portal SGDP"

@@ -3,14 +3,15 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from functools import wraps
+import importlib
+from functools import wraps, lru_cache
 import logging
 import os
 import traceback
 import subprocess
 
 # Imports de terceiros
-from flask import flash, redirect, session, url_for, current_app
+from flask import flash, redirect, request, session, url_for, current_app, url_for
 
 # Imports locais
 from app.config.requests import requests_session
@@ -229,3 +230,36 @@ def get_sistemas_do_usuario() -> list[dict]:
         if acesso["sistema"]["desktop"]
         and (not acesso["sistema"]["desenvolvimento"] or acesso["sistema"]["desenvolvimento"] == mostrar_dev)
     ]
+    
+def _get_menu_module(slug: str):
+    """Importa e cacheia o módulo menu.py do sistema, se existir."""
+    try:
+        return importlib.import_module(f"app.routes.{slug}.menu")
+    except ModuleNotFoundError:
+        return None
+
+
+def get_navbar_sistemas() -> list[dict]:
+    """Monta sistemas + opções de menu, já filtrados pelo acesso do usuário."""
+    
+    navbar = []
+    
+    for sistema in get_sistemas_do_usuario():
+        
+        slug = sistema["url"].lstrip("/")
+        modulo = _get_menu_module(slug)
+        
+        sistema_montado = dict(sistema)
+
+        if modulo and getattr(modulo, "MENU_PAGINAS", None):
+            paginas = []
+            for pagina in modulo.MENU_PAGINAS:
+                extra_args = request.args.to_dict() if pagina.get("manter_query_args") else {}
+                paginas.append({
+                    "nome": pagina["nome"],
+                    "url": url_for(pagina["endpoint"], **extra_args),
+                })
+            sistema_montado["paginas"] = paginas
+            
+        navbar.append(sistema_montado)
+    return navbar

@@ -19,6 +19,8 @@ import pyodbc # Hidden import
 from flask import Flask, session
 from flask_migrate import Migrate
 import webview
+from dataclasses import dataclass
+from typing import Optional
 
 # Imports locais
 from app.config.socketio import socketio
@@ -39,7 +41,7 @@ from app.routes.sistema_de_empenhos.sistema_de_empenhos import sistema_de_empenh
 from app.routes.base.update import update_page
 from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
-from app.utils.acessos_utils import get_sistemas_do_usuario
+from app.utils.acessos_utils import get_navbar_sistemas
 from app.routes.sistema_de_ressarcimentos.sistema_de_ressarcimentos import sistema_de_ressarcimentos_blueprint
 from app.config.db import db
 from app.routes.sistema_de_atualizacao_do_banco.sistema_de_atualizacao_do_banco import sistema_de_atualizacao_do_banco_blueprint
@@ -281,7 +283,7 @@ def configure_context_processors(app) -> None:
 
     @app.context_processor
     def inject_sistemas():
-        return dict(sistemas=get_sistemas_do_usuario())
+        return dict(sistemas=get_navbar_sistemas())
 
 def start_app(app):
     """

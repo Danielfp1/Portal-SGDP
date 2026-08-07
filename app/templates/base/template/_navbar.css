@@ -1,8 +1,4 @@
 /* ==========================================
-   CSS da Sidebar
-   ========================================== */
-
-/* ==========================================
    MOBILE
    ========================================== */
 .sidebar {
@@ -12,13 +8,13 @@
 }
 
 /* ==========================================
-   DESKTOP (Fixa por padrão / Ocultável por switch)
-   ========================================== */
+   DESKTOP 
+========================================== */
 @media (min-width: 992px) {
   
   /* ==========================================
-     ESTADO 1: SIDEBAR FIXA (Padrão)
-     ========================================== */
+     SIDEBAR FIXA
+  ========================================== */
   #sidebar, .sidebar {
     position: fixed;
     top: 0;
@@ -39,16 +35,17 @@
     flex-direction: column;
   }
 
-  /* Conteúdo principal respeita o espaço da barra fixa */
-  main {
+  /* Conteúdo principal respeita o espaço da barra fixa
+     (só quando a sidebar realmente existe no DOM, controlado por body.has-sidebar) */
+  body.has-sidebar main {
     flex-grow: 1;
     margin-left: 260px !important; 
     transition: margin-left 0.3s ease-in-out;
   }
 
   /* ==========================================
-     ESTADO 2: SIDEBAR OCULTA (Quando body tem .hover-mode)
-     ========================================== */
+     ESTADO 2: SIDEBAR OCULTA
+  ========================================== */
   
   /* Esconde a barra para a esquerda */
   body.hover-mode #sidebar,
@@ -63,13 +60,13 @@
     content: '';
     position: absolute;
     top: 0;
-    right: -10px; /* Avança 10px para dentro da tela visual */
-    width: 10px;  /* Área fina, apenas encostando o mouse aciona */
+    right: -10px;
+    width: 10px;  /* Área sensível */
     height: 100%;
     background: transparent !important;
   }
 
-  /* Exibe a sidebar ao passar o mouse na borda ou nela mesma */
+  /* Exibe a sidebar (não mexer)*/
   body.hover-mode #sidebar:hover,
   body.hover-mode .sidebar:hover {
     transform: translateX(0);
@@ -83,8 +80,8 @@
 }
 
 /* ==========================================
-   ÁREA ROLÁVEL (OCULTANDO A BARRA DE ROLAGEM)
-   ========================================== */
+   Oculta a barra de rolagem
+========================================== */
 .sidebar-scrollable {
   flex: 1 1 auto;              /* Ocupa exatamente o espaço restante da altura */
   min-height: 0;               /* Importante para ativar o scroll no Flexbox */
@@ -102,7 +99,9 @@
   height: 0;
 }
 
-/* Topo / Logo */
+/*===========================
+  Logotipo e Botões
+============================*/
 .brand-container {
   flex-shrink: 0;              /* Impede que a logo encolha */
 }
@@ -163,6 +162,22 @@
 .sidebar-link.active {
   background-color: rgba(255, 255, 255, 0.25) !important;
   font-weight: bold;
+}
+
+/* Ícone (seta) do submenu: rotaciona conforme o Bootstrap alterna aria-expanded no <a> pai */
+.submenu-chevron {
+  transition: transform 0.3s ease;
+}
+
+.sidebar-link[aria-expanded="true"] .submenu-chevron {
+  transform: rotate(180deg);
+}
+
+/* Estado ativo dos subitens dentro do submenu (faltava — só existia para .sidebar-link) */
+.sidebar-sublink.active {
+  background-color: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+  font-weight: 600;
 }
 
 /* Botões Voltar e Início */

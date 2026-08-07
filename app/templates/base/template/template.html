@@ -25,8 +25,21 @@
     {% block head %}{% endblock %}
 </head>
 
-<body class="min-vh-100 d-flex flex-column flex-lg-row">
+<body class="min-vh-100 d-flex flex-column flex-lg-row{% if session['jwt'] %} has-sidebar{% endif %}">
+    {% if session['jwt'] %}
     
+    {# Script para evitar o bug de transição da sidebar #}
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('sidebarOculta') === 'true') {
+                    document.body.classList.add('hover-mode');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    {% endif %}
+
         {% include 'base/template/_navbar/_navbar.html' %}
         
 
