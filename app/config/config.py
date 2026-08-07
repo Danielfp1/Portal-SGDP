@@ -88,10 +88,10 @@ def configure_flask(app) -> None:
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Frequência'] = '2'
-    app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.0'
+    app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.1'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.6.7' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.6.8' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
@@ -199,23 +199,35 @@ def configure_logging():
     if not os.path.exists('tmp'):
         os.makedirs('tmp')
 
+    logger = logging.getLogger()
+    logger.setLevel(logging.INFO)
+
+    ja_tem_file_handler = any(
+        isinstance(handler, logging.handlers.RotatingFileHandler)
+        for handler in logger.handlers
+    )
+
     # Verifica se o logger já está configurado
-    if not logging.getLogger().hasHandlers():
+    if not ja_tem_file_handler:
         
         # Configura o RotatingFileHandler para limitar o tamanho do log
         file_handler = logging.handlers.RotatingFileHandler('tmp/.log', encoding='utf-8')
         file_handler.setLevel(logging.INFO)
         file_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
-        
+        logger.addHandler(file_handler)
+
+    # Verifica se já existe um StreamHandler
+    ja_tem_console_handler = any(
+        isinstance(handler, logging.StreamHandler)
+        and not isinstance(handler, logging.handlers.RotatingFileHandler)
+        for handler in logger.handlers
+    )
+    
+    if not ja_tem_console_handler:
         # Configura o StreamHandler para log no console
         console_handler = logging.StreamHandler()
         console_handler.setLevel(logging.INFO)
         console_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
-
-        # Obtém o logger padrão do Python e adiciona os handlers
-        logger = logging.getLogger()
-        logger.setLevel(logging.INFO)
-        logger.addHandler(file_handler)
         logger.addHandler(console_handler)
 
 

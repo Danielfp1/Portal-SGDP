@@ -1,7 +1,7 @@
 <script>
     async function abrirModalTitulosValidacaoCsef(id_solicitacao){
         // Faz a requisição para a API
-        const response = await fetch(`/sistema_de_progressao_promove/editar_titulos?id_solicitacao=${id_solicitacao}`,{
+        const response = await fetch(`/sistema_de_progressao_promove/editar_titulos?id_solicitacao=${id_solicitacao}&acelerador=Titulação+Acadêmica`,{
             method: "GET",
             headers: {
                 "Content-Type": "application/json"
@@ -42,7 +42,7 @@
                 "Utilizado previamente"
             ]
 
-            tbody.innerHTML = data["dados"]["titulos"].map((titulo, index) => {
+            tbody.innerHTML = data["dados"]["aceleradores"].map((titulo, index) => {
                 
                 return`
                     <tr data-titulo-id="${titulo.id}">

@@ -346,7 +346,7 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
 
                 # Verifica se está vindo algum arquivo para ser salvo
                 if processo['anexo'].filename:
-                    arquivo = salvar_anexo(caminho, f"{processo["portaria"]}-atuacoes-{index}", processo['anexo'])
+                    arquivo = salvar_anexo(caminho, f"Agente Contratação {atuacao["id"]}_{processo["id"]}. {processo["portaria"]}-atuacoes-{atuacao["id"]}", processo['anexo'])
 
                 processos_agentes_contratacao.append({
                     "processo": processo['processo'],
@@ -369,9 +369,10 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
 
                 # Verifica se está vindo algum arquivo para ser salvo
                 if processo['anexo'].filename:
-                    arquivo = salvar_anexo(caminho, f"GESTOR_FISCAL_{processo['processo']}-{index}", processo['anexo'])
+                    arquivo = salvar_anexo(caminho, f"Gestor Fiscal {atuacao['id']}_{processo["id"]}. {processo["portaria"]}-atuacoes-{atuacao["id"]}", processo['anexo'])
 
                 processos_gestores_fiscais.append({
+                    "id": index,
                     "processo": processo['processo'],
                     "objeto": processo['objeto'],
                     "portaria": processo['portaria'],
@@ -592,3 +593,13 @@ def validar_comissao_service(progressao_id: int, avaliacoes: dict, acelerador: s
     response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/validar_comissao', headers={"Content-Type": "application/json"}, json={"dados": {"progressao_id": progressao_id, "avaliacoes": avaliacoes, "acelerador": acelerador}})
 
     return response
+
+def buscar_dados_chefia_service(cpf: str):
+    """
+    Service que busca os dados da chefia através do CPF informado
+    """
+
+    # Faz a requisição para a api enviando os dados a serem salvos
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_chefia?cpf={cpf}', headers={"Content-Type": "application/json"})
+
+    return response.json()
