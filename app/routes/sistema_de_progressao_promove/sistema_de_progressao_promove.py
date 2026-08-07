@@ -9,7 +9,7 @@ from datetime import date,datetime
 import traceback
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for, send_file
+from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for, send_file, session
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -39,12 +39,14 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     editar_atuacoes_mensais_geral_service,
     editar_titulos_service,
     buscar_dados_aceleradores_service,
+    encaminhar_email_chefia_service,
     incluir_documentos_service,
     editar_atuacoes_mensais_contratos_convenios_service,
     salvar_dados_pessoais_service,
     editar_atuacoes_unicas_service,
     validar_comissao_service,
-    buscar_dados_chefia_service
+    buscar_dados_chefia_service,
+    encaminhar_email_chefia_service
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -328,7 +330,10 @@ def incluir_documentos():
     if not dados_requisicao:
         return {"status": "error", "message": "Dados da requisição não enviados.", "data": "error"}, 400
     
-    response = incluir_documentos_service(dados_requisicao=dados_requisicao)
+    response = incluir_documentos_service(dados_requisicao)
+
+    # email = encaminhar_email_chefia_service(dados_requisicao)
+    
     return response
 
 

@@ -5,6 +5,8 @@ import logging
 from pathlib import Path
 from flask import session
 
+from flask import session
+
 from app.config.db import db
 from ....config.requests import requests_session
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -608,5 +610,36 @@ def buscar_dados_chefia_service(cpf: str):
 
     # Faz a requisição para a api enviando os dados a serem salvos
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_chefia?cpf={cpf}', headers={"Content-Type": "application/json"})
+
+    return response.json()
+
+def encaminhar_email_chefia_service(dados):
+    """
+    Monta a mensagem do corpo do email e faz a requisição para a API 
+    """
+
+    nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+
+    if nivel_acesso == 2:
+        unidade_id = 15916
+    else:
+        unidade_id = session['modulacao']['unidade']['mdl']
+
+    mensagem = f"""Boa tarde {dados["chefia"]["nome_chefia"]} de acordo com a solicitação do servidor {dados["servidor"]["nome_servidor"]} referente a progressão de nivél
+        realizada no processo: {dados['nro_processo']} é necessário que seja feita a sua avaliação dos dados cadastrados. Para isso é necessário que vc acesse o portal SGDP
+        através do link sgdp.dev.educacao.go.gov.br e pesquise pelo processo e realize a validação."
+    """
+    
+    json={
+        "id_unidade": unidade_id,
+        "protocolo_procedimento": dados["nro_processo"],
+        "remetente": "supgdp@seduc.go.gov.br",
+        "destinatario": dados["chefia"]["e_mail"], 
+        "assunto": "Nova análise te aguardando - PROMOVE",
+        "mensagem":mensagem,
+    }
+    
+    # Faz a requisição para a api enviando os dados a serem salvos
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/encaminhar_email_promove', headers={"Content-Type": "application/json"}, json=json)
 
     return response.json()
