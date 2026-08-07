@@ -3,6 +3,7 @@ import re
 import base64
 import logging
 from pathlib import Path
+from flask import session
 
 from app.config.db import db
 from ....config.requests import requests_session
@@ -185,6 +186,11 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
         if not documentos:
             raise ValueError("Documentos para a requisição inválidos ou inexistentes.")
 
+        acesso_sistema = None
+        for acesso in session["acessos"]:
+            if acesso["sistema_id"] == 49:
+                acesso_sistema = acesso["nivel_acesso_id"]
+
     except Exception as e:
         logging.error("Erro incluir_documentos_service. Erro: %s", e)
         return {"status": "error", "message": "Dados da requisição não enviados ou inválidos.", "data": "error"}, 500
@@ -196,7 +202,8 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
                 "vinculo_servidor": vinculo_servidor,
                 "cpf_servidor": cpf_servidor,
                 "nome_servidor": nome_servidor,
-                "documentos": documentos
+                "documentos": documentos,
+                "acesso_sistema": acesso_sistema
             }
             response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/incluir_documentos_progressao",
                                             json=payload,

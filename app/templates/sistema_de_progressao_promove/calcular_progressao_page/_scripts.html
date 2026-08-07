@@ -1560,7 +1560,7 @@
                     }
                     else {
                         btn_resetar_pontuacao.click();
-                        show_custom_alert(`${response.message}.<br><br>Processo: <b>${solicitacao_data.processo}</b><br>Progressão: ${solicitacao_data.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.proximo_nivel}`, "Erro");
+                        show_custom_alert(`${response.message}<br><br>Processo: <b>${solicitacao_data.processo}</b><br>Progressão: ${solicitacao_data.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.proximo_nivel}`, "Erro");
                         return;
                     }
                 })

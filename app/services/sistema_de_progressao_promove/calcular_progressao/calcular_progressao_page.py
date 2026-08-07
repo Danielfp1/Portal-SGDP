@@ -321,14 +321,18 @@ def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
             return {"status": "error", "message": f"Já existe uma progressão cadastrada para o servidor no nível atual", "data": response["data"]}
 
             # Se não existir cria uma nova requisição
-        response = gerar_progressao_requisitada_db(dados_form=dados_form, dados_banco=dados_banco, logs=_logs)
 
+        acesso_sistema = None
+        for acesso in session["acessos"]:
+            if acesso["sistema_id"] == 49:
+                acesso_sistema = int(acesso["nivel_acesso_id"])
+        response = gerar_progressao_requisitada_db(dados_form=dados_form, dados_banco=dados_banco, logs=_logs, acesso_sistema=acesso_sistema)
+
+        return response
 
     except Exception as e:
         logging.error(f"Erro na geração da requisição do servidor. Erro: {e}")
         return {"status": "error", "message": "Erro na geração da requisição do servidor. Requisição não gerada.", "data": "error"}
-    else:
-        return response
 
 
 def read_progressao_recente(vinculo: int, nivel_atual: str = "", proximo_nivel: str = "", ultima_concluida: bool = False) -> bool:
@@ -354,13 +358,14 @@ def read_progressao_recente(vinculo: int, nivel_atual: str = "", proximo_nivel: 
         return response
 
 
-def gerar_progressao_requisitada_db(dados_form: dict, dados_banco: dict, logs: dict):
+def gerar_progressao_requisitada_db(dados_form: dict, dados_banco: dict, logs: dict, acesso_sistema: int):
     try:
         response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/gerar_progressao_requisitada_db",
                                         json={
                                             "dados_form": dados_form,
                                             "dados_banco": dados_banco,
-                                            "logs": logs
+                                            "logs": logs,
+                                            "acesso_sistema": acesso_sistema
                                         },
                                         timeout=300
                                     )
