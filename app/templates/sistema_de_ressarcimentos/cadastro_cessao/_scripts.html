@@ -1,15 +1,10 @@
 <!-- SCRIPT DO NOVO LAYOUT -->
 
 <!-- <script src="{{ url_for('static', filename='js/cadastro_cessao/jquery-3.7.1.min.js') }}"></script>
-
 <script src="{{ url_for('static', filename='js/cadastro_cessao/jquery.dataTables.min.js') }}"></script>
-
 <script src="{{ url_for('static', filename='js/cadastro_cessao/dataTables.bootstrap5.min.js') }}"></script>
-
 <script src="{{ url_for('static', filename='js/cadastro_cessao/dataTables.responsive.min.js') }}"></script>
-
 <script src="{{ url_for('static', filename='js/cadastro_cessao/responsive.bootstrap5.min.js') }}"></script>
-
 <script src="{{ url_for('static', filename='js/cadastro_cessao/chart.umd.min.js') }}"></script> -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -53,38 +48,38 @@
     CHART
     ===================================================== */
 
-    const ctx =
-    document.getElementById('graficoProcessos');
+    // const ctx =
+    // document.getElementById('graficoProcessos');
 
-    new Chart(ctx,{
+    // new Chart(ctx,{
 
-        type:'line',
-        data:{
+    //     type:'line',
+    //     data:{
 
-            labels:['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+    //         labels:['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
 
-            datasets:[{
+    //         datasets:[{
 
-                label:'Processos',
-                data:[12, 19, 15, 23, 28, 32, 36, 42, 39, 45, 50, 55],
+    //             label:'Processos',
+    //             data:[12, 19, 15, 23, 28, 32, 36, 42, 39, 45, 50, 55],
 
-                borderWidth:3,
-                tension:.4
+    //             borderWidth:3,
+    //             tension:.4
 
-            }]
+    //         }]
 
-        },
+    //     },
 
-        options:{
+    //     options:{
 
-            responsive:true,
-            plugins:{
-                legend:{display:false}
-            }
+    //         responsive:true,
+    //         plugins:{
+    //             legend:{display:false}
+    //         }
 
-        }
+    //     }
 
-    });
+    // });
 
 
 
@@ -115,6 +110,7 @@
 // FIM DO SCRIPT DO NOVO LAYOUT 
 
 
+let dadosAutopreenchidos = false;
 
 // Função que recebe uma data no formato YYYY-MM-DD
 function formatarData(data) {
@@ -129,6 +125,80 @@ function formatarData(data) {
     return partes[2] + "/" + partes[1] + "/" + partes[0];
 }
 
+
+
+// ======================================
+// TEXTO TODO EM MAIÚSCULO
+// ======================================
+function textoMaiusculo(texto) {
+    return texto
+        .trimStart() // não remove espaços do final enquanto digita
+        .replace(/\s{2,}/g, " ")
+        .toUpperCase();
+}
+
+// ======================================
+// TEXTO INSTITUCIONAL
+// Ex.: Secretaria de Estado de Educação de Goiás
+// ======================================
+function textoInstitucional(texto) {
+
+    const minusculas = [
+        "de", "da", "do", "das", "dos",
+        "e", "em", "para", "por", "com"
+    ];
+
+    return texto
+        .trimStart()
+        .replace(/\s{2,}/g, " ")
+        .toLowerCase()
+        .split(" ")
+        .map((palavra, indice) => {
+
+            if (!palavra) return "";
+
+            if (indice > 0 && minusculas.includes(palavra)) {
+                return palavra;
+            }
+
+            return palavra.charAt(0).toUpperCase() + palavra.slice(1);
+
+        })
+        .join(" ");
+}
+
+// ======================================
+// TEXTO PARA CARGO
+// Ex.: Professor - IV
+// Ex.: Auxiliar Administrativo
+// Ex.: C.Temporário - Apoio Administrativo - Nível Médio - SEDUC
+// ======================================
+function textoCargo(texto) {
+
+    return texto
+        .split("-")
+        .map((parte, indice) => {
+
+            parte = parte.trimStart();
+
+            // Antes do primeiro hífen:
+            if (indice === 0) {
+                return parte.replace(/\S+/g, palavra =>
+                    palavra.charAt(0).toUpperCase() +
+                    palavra.slice(1).toLowerCase()
+                );
+            }
+
+            // Depois do hífen:
+            return parte.toUpperCase();
+
+        })
+        .join(" - ");
+
+}
+
+
+
 // ===========================================================================
 // FUNÇÃO QUE COLETA DADOS DO FORMULARIO E PREENCHE O MODAL
 // =========================================================================== 
@@ -142,20 +212,20 @@ function gerarDocumento() {
     //Verificar os vinculos depois 
     const selecioneVinculo = document.getElementById("selecioneVinculo") || "";
     const vinculo = document.getElementById("inputVinculo")?.value || '';
-    const vinculoOrigem = document.getElementById("inputvinculoOrigem")?.value || "";  
+    const vinculoOrigem = document.getElementById("inputvinculoCessao")?.value || "";  
     const tipoCessao = document.getElementById("selectTipoCessao")?.value || "";   
 
     // Modalidade de pagamento
     const modalidade = document.getElementById("selectModalidadePagamento")?.value || "";
-    const numeroProcesso = document.getElementById("inputNumeroProcesso")?.value || "";  //adicionado hoje 27/03/2026 
+    const numeroProcesso = document.getElementById("inputNumeroProcesso")?.value || "";  
     const cessionario = document.getElementById("inputCessionario")?.value || ""; 
     const cedente = document.getElementById("inputCedente")?.value || "";
-    const cargoCessao  = document.getElementById("inputCargoCessao")?.value || ""; //adicionado hoje 27/03
-    const lotacaoCessao = document.getElementById("inputLotacaoCessao")?.value || ""; //adicionado hoje
+    const cargoCessao  = document.getElementById("inputCargoCessao")?.value || ""; 
+    const lotacaoCessao = document.getElementById("inputLotacaoCessao")?.value || ""; 
 
     //Cargos e Lotação
-    const cargoOrigem = document.getElementById("inputCargoOrigem")?.value || "";  //Adicionado hoje 27/03
-    const lotacaoOrigem = document.getElementById("inputLotacaoOrigem")?.value || "";  //Adicionado hoje 27/03
+    const cargoOrigem = document.getElementById("inputCargoOrigem")?.value || "";  
+    const lotacaoOrigem = document.getElementById("inputLotacaoOrigem")?.value || ""; 
 
     //CARD Informações da Cessão
     const origem = document.getElementById("inputCedente")?.value || ""; 
@@ -179,8 +249,8 @@ function gerarDocumento() {
     
     const observacao = document.getElementById("inputObservacao")?.value || "";
 
-    //CARD Retorno
-    // const tipoAto = document.getElementById("selectTipoAtoRetorno")?.value || '';
+    // CARD Retorno
+    // const tipoAtoRetorno = document.getElementById("selectTipoAtoRetorno")?.value || '';
     // const numeroAtoRetorno = document.getElementById("inputNumeroAtoRetorno")?.value || '';
     // const dataAtoRetorno = formatarData(document.getElementById("inputDataAtoRetorno")?.value) || '';
     // const processoRetorno = document.getElementById("inputProcessoRetorno")?.value || '';
@@ -240,7 +310,6 @@ function abrirPreview() {
 
     // Garante que o foco só será aplicado depois que o modal estiver aberto
     modalEl.addEventListener('shown.bs.modal', function () {
-
         const btnFechar = modalEl.querySelector('.btn-close'); // Foca no botão de fechar por exemplo
         if(btnFechar) btnFechar.focus();}, { once: true }); // "once: true" garante que só acontece uma vez
     modal.show();}
@@ -261,8 +330,9 @@ document.addEventListener("DOMContentLoaded", function () {
     let dados_vinculo = [];
 
     const selectModalidadePagamento = document.getElementById("selectModalidadePagamento"); 
-    const inputvinculoOrigem = document.getElementById("inputvinculoOrigem"); 
+    const inputvinculoCessao = document.getElementById("inputvinculoCessao"); 
     const inputCedente = document.getElementById("inputCedente");
+    const inputCessionario = document.getElementById("inputCessionario")
     const inputCargoOrigem = document.getElementById("inputCargoOrigem"); 
     const inputLotacaoOrigem = document.getElementById("inputLotacaoOrigem"); 
     const inputNumeroProcesso = document.getElementById("inputNumeroProcesso");
@@ -279,7 +349,45 @@ document.addEventListener("DOMContentLoaded", function () {
     const inputDataCasaCivil = document.getElementById("inputDataCasaCivil");
     const inputObservacao = document.getElementById("inputObservacao");
 
+    // const selectTipoAtoRetorno = document.getElementById("selectTipoAtoRetorno");
+    // const numeroAtoRetorno = document.getElementById("inputNumeroAtoRetorno");
+    // const dataAtoRetorno = document.getElementById("inputDataAtoRetorno");
+    // const processoRetorno = document.getElementById("inputProcessoRetorno");
+
     const camposForm = Array.from(document.querySelectorAll("input, select, textarea")).filter(c => c.id !== "selectTipoCessao");
+
+
+    // ===========================================================================
+    // PADRONIZAÇÃO DOS CAMPOS
+    // ===========================================================================
+
+    // Nome
+    inputNome.addEventListener("input", function () {
+        this.value = textoMaiusculo(this.value);
+    });
+
+    // Lotações
+    [inputLotacaoOrigem, inputLotacaoCessao].forEach(campo => {
+        campo.addEventListener("input", function () {
+            this.value = textoMaiusculo(this.value);
+        });
+    });
+
+    // Cedente e Cessionário
+    [inputCedente, inputCessionario].forEach(campo => {
+        campo.addEventListener("input", function () {
+            this.value = textoInstitucional(this.value);
+        });
+    });
+
+    // Cargos
+    [inputCargoOrigem, inputCargoCessao].forEach(campo => {
+        campo.addEventListener("input", function () {
+            this.value = textoCargo(this.value);
+        });
+    });
+
+
 
 
     // ===========================================================================
@@ -304,14 +412,27 @@ document.addEventListener("DOMContentLoaded", function () {
     // ======================================
     // LIMPAR CAMPOS
     // ======================================
-    function limparCampos() {camposForm.forEach(campo => {
-            if (campo.id === "inputCpf" || campo.id === "selectTipoCessao") return;
+    function limparCampos() {
+        camposForm.forEach(campo => {
+            // Mantém apenas o tipo de cessão
+            if (campo.id === "selectTipoCessao") return;
 
-            if (campo.tagName === "INPUT" || campo.tagName === "TEXTAREA") campo.value = "";
-            if (campo.tagName === "SELECT") campo.selectedIndex = 0;});
+            // Limpa o valor
+            if (campo.tagName === "INPUT" || campo.tagName === "TEXTAREA") {
+                campo.value = "";
+            }
 
-        containerVinculos.innerHTML = "";
-        inputNome.value = "";
+            if (campo.tagName === "SELECT") {
+                campo.selectedIndex = 0;
+            }
+
+            // Desbloqueia o campo
+            campo.disabled = false;
+            campo.readOnly = false;
+
+            // Remove classes de bloqueio, se existirem
+            campo.classList.remove("readonly", "disabled");
+        });
     }
 
     // ======================================
@@ -383,7 +504,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         document.getElementById("inputDataFim").value = `${new Date().getFullYear()}-12-31`;}
 
-     // ======================================
+    // ======================================
     // FORMATAR CPF
     // ======================================
     function formatarCpf(cpf) {
@@ -398,14 +519,11 @@ document.addEventListener("DOMContentLoaded", function () {
             "$1.$2.$3-$4"
         );
     }
-    // ======================================
+
     // BLOQUEIA AO CARREGAR
-    // ======================================
     bloquearCampos();
 
-    // ======================================
     // MUDAR TIPO DE CESSÃO
-    // ======================================
     tipoCessaoSelect.addEventListener("change", function () {
 
         const tipo = this.value;
@@ -419,35 +537,95 @@ document.addEventListener("DOMContentLoaded", function () {
         desbloquearCampos(tipo);
 
     });
+
+    const camposNumericos = [
+    "inputNumeroProcesso",
+    "inputCpf",
+    "inputvinculoCessao",
+    "inputNumeroAto",
+    "inputNumeroDiario",
+    "inputNumCasaCivil"
+];
+
+camposNumericos.forEach(id => {
+    const input = document.getElementById(id);
+
+    if (!input) return;
+
+    let avisoExibido = false;
+
+    input.addEventListener("input", function () {
+        const valorOriginal = this.value;
+        const somenteNumeros = valorOriginal.replace(/\D/g, "");
+
+        if (valorOriginal !== somenteNumeros && !avisoExibido) {
+            avisoExibido = true;
+
+            Swal.fire({
+                icon: "warning",
+                title: "Atenção!",
+                text: "Digite apenas números.",
+                confirmButtonText: "OK"
+            });
+        }
+
+        this.value = somenteNumeros;
+    });
+
+    input.addEventListener("blur", () => {
+        avisoExibido = false;
+    });
+});
     
-    // ===========================================================================
     // FUNÇÃO PARA PREENCHER OS CAMPOS
-    // ===========================================================================
-    function preencherDadosVinculo(vinculo, dadosCessaoSugeridos = null) {
+    function preencherDadosVinculo(vinculo, dadosUltimaCessao = null) {
 
-        const dadosCessao =
-            vinculo.dados_cessao ||
-            dadosCessaoSugeridos ||
-            {};
+        const dadosCessao = vinculo.dados_cessao || dadosUltimaCessao || {};
 
-        inputVinculo.value = vinculo.vinculo || "";
-        inputvinculoOrigem.value = vinculo.vinculo || "";
+        // ===========================================================================
+        // PREENCHIMENTO DOS VINCULOS
+        // ===========================================================================
+        if (selectTipoCessao.value === "Saída") {
 
+           // Na saída os dois recebem o mesmo vínculo
+            inputVinculo.value = vinculo.vinculo || "";
+            inputvinculoCessao.value = vinculo.vinculo || "";
+        } else {
+
+            // Entrada
+            // Vínculo da cessão (interno, quando existir)
+            inputvinculoCessao.value = vinculo.vinculo || "";
+
+            // Vínculo do servidor externo
+            inputVinculo.value = vinculo.vinculo_externo || "";
+        }
         inputCargoOrigem.value = vinculo.cargo_origem || "";
         inputLotacaoOrigem.value = vinculo.lotacao_origem || "";
 
         inputNumeroProcesso.value = dadosCessao.processo_cessao || "";
 
-        inputCessionario.value = dadosCessao.cessionario || "";
-        inputCedente.value = dadosCessao.origem || "";
+        if (dadosCessao.cessionario) {
+            inputCessionario.value = dadosCessao.cessionario;
+        }
+        if (dadosCessao.origem) {
+            inputCedente.value = dadosCessao.origem;
+        }
 
         inputCargoCessao.value = dadosCessao.cargo_cadastro || "";
         inputLotacaoCessao.value = dadosCessao.lotacao_cadastro || "";
-        inputDataInicio.value = dadosCessao.data_inicio_cessao || "";
-        inputDataFim.value = dadosCessao.data_fim_cessao || "";
+
+        if (dadosCessao.data_inicio_cessao) {
+            inputDataInicio.value = dadosCessao.data_inicio_cessao;
+        }
+
+        if (dadosCessao.data_fim_cessao) {
+            inputDataFim.value = dadosCessao.data_fim_cessao;
+        }
 
         selectAto.value = dadosCessao.ato || "";
-        selectModalidadePagamento.value = dadosCessao.onus || "";
+        if (dadosCessao.onus) {
+            selectModalidadePagamento.value = dadosCessao.onus;
+        }
         inputNumeroAto.value = dadosCessao.ato_numero || "";
         inputDataAto.value = dadosCessao.ato_data || "";
 
@@ -457,10 +635,11 @@ document.addEventListener("DOMContentLoaded", function () {
         inputDataCasaCivil.value = dadosCessao.data_casa_civil || "";
         inputObservacao.value = dadosCessao.observacao_diario_oficial || "";
 
-        bloquearCamposPreenchidos(); 
+        bloquearCamposPreenchidos();
+        dadosAutopreenchidos = true; 
     }
+
     // BLOQUEAR CAMPOS PREENCHIDOS
-    // ===========================================================================
     function bloquearCamposPreenchidos() {
 
         const campos = [
@@ -493,35 +672,45 @@ document.addEventListener("DOMContentLoaded", function () {
             inputObservacao
         ];
 
-        campos.forEach(campo => {
+        // Campos preenchidos via IF na função preencherDadosVinculo
+        // não devem ser bloqueados
+        const excecoes = [
+            inputDataInicio,
+            inputDataFim,
+            selectModalidadePagamento
+        ];
 
-            if (campo.value !== "") {
-                campo.disabled = true;
-            }
+         campos.forEach(campo => {
 
-        });
+        if (!campo) return;
 
-    }
+        if (excecoes.includes(campo)) {
+            campo.disabled = false;
+            return;
+        }
 
-
-    // ===========================================================================
-    // ALTERAÇÃO DO SELECT DE VÍNCULO
-    // ===========================================================================
-    selectVinculo.addEventListener("change", function () {
-
-        const vinculoSelecionado = dados_vinculo.find(
-            v => String(v.id_vinculo) === this.value
-        );
-
-        if (!vinculoSelecionado) return;
-
-        preencherDadosVinculo(
-            vinculoSelecionado,
-            window.dadosCessaoSugeridos
-        );
+        const valor = campo.value?.trim();
+        campo.disabled = !!valor;
 
     });
 
+}
+
+    // ALTERAÇÃO DO SELECT DE VÍNCULO
+    selectVinculo.addEventListener("change", function () {
+
+        const vinculoSelecionado = dados_vinculo.find(v => String(v.id_vinculo) === this.value);
+
+        if (!vinculoSelecionado) return;
+        preencherDadosVinculo(vinculoSelecionado, window.dadosUltimaCessao);
+
+    });
+
+
+    // ===========================================================================
+    // CONTROLE DO ÚLTIMO CPF PESQUISADO
+    // ===========================================================================
+    let ultimoCpfPesquisado = "";
 
     // ===========================================================================
     // BUSCAR SERVIDOR PELO CPF
@@ -537,46 +726,46 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (!tipoCessao) return;
 
+        // Se o CPF não mudou, não pesquisa novamente
+        if (cpfLimpo === ultimoCpfPesquisado) return;
+
+        ultimoCpfPesquisado = cpfLimpo;
+
         try {
 
-            const res = await fetch(
-                `/sistema_de_ressarcimentos/buscar_dados_servidor/${cpfLimpo}?tipoCessao=${tipoCessao}`
-            );
-
+            const res = await fetch(`/sistema_de_ressarcimentos/buscar_dados_servidor/${cpfLimpo}?tipoCessao=${tipoCessao}`);
             const data = await res.json();
 
-            // ==========================================================
             // ERRO
-            // ==========================================================
             if (data.status === "error") {
+                alert(data.message);
+
+                limparFormularioAutopreenchido();
+
+                dados_vinculo = [];
+                window.dadosUltimaCessao = null;
+                ultimoCpfPesquisado = "";
 
                 alert(data.message);
                 return;
             }
 
-            // ==========================================================
             // SAÍDA - SERVIDOR NÃO ENCONTRADO
-            // ==========================================================
-            if (
-                tipoCessao === "Saída" &&
-                (
-                    data.status === "warning" ||
-                    !data.nome
-                )
-            ) {
+            if (tipoCessao === "Saída" && (data.status === "warning" || !data.nome)) {
+                // inputCpf.value = "";
+                // inputNome.value = "";
+                // inputVinculo.value = "";
 
-                alert(
-                    data.message ||
-                    "Servidor não encontrado."
-                );
+                // dados_vinculo = [];
 
-                inputCpf.value = "";
-                inputNome.value = "";
-
-                inputVinculo.value = "";
+                // return;
+                limparFormularioAutopreenchido();
 
                 dados_vinculo = [];
+                window.dadosUltimaCessao = null;
+                ultimoCpfPesquisado = "";
 
+                alert(data.message || "Servidor não encontrado.");
                 return;
             }
 
@@ -589,19 +778,21 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 if (!continuar) {
 
-                    inputCpf.value = "";
-                    inputNome.value = "";
+                    // inputCpf.value = "";
+                    // inputNome.value = "";
+                    limparFormularioAutopreenchido();
+
+                    dados_vinculo = [];
+                    window.dadosUltimaCessao = null;
+                    ultimoCpfPesquisado = "";
 
                     return;
                 }
             }
 
             inputNome.value = data.nome || "";
-
             dados_vinculo = data.vinculos || [];
-
-            window.dadosCessaoSugeridos =
-                data.dados_cessao_sugeridos || null;
+            window.dadosUltimaCessao = data.dados_ultima_cessao || null;
 
             // ==========================================================
             // NENHUM VÍNCULO
@@ -612,9 +803,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 selectVinculo.hidden = true;
 
                 inputVinculo.value = "";
-
-                // Entrada sem dados anteriores:
-                // permite continuar preenchendo manualmente.
+                inputvinculoCessao.value = "";
 
                 return;
             }
@@ -627,12 +816,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 inputVinculo.hidden = false;
                 selectVinculo.hidden = true;
 
-                inputVinculo.value =
-                    dados_vinculo[0].vinculo || "";
-
                 preencherDadosVinculo(
                     dados_vinculo[0],
-                    data.dados_cessao_sugeridos
+                    window.dadosUltimaCessao
                 );
 
                 return;
@@ -644,17 +830,15 @@ document.addEventListener("DOMContentLoaded", function () {
             inputVinculo.hidden = true;
             selectVinculo.hidden = false;
 
-            selectVinculo.innerHTML =
-                '<option value="">Selecione um Vínculo</option>';
+            selectVinculo.innerHTML = '<option value="">Selecione um Vínculo</option>';
+
+            console.log("VÍNCULOS RECEBIDOS:", dados_vinculo);
 
             dados_vinculo.forEach(v => {
 
                 const option = document.createElement("option");
-
                 option.value = v.id_vinculo;
-
-                option.textContent =
-                    `${v.vinculo} - ${v.cargo_origem}`;
+                option.textContent = `${v.vinculo} - ${v.cargo_origem}`;
 
                 selectVinculo.appendChild(option);
 
@@ -663,70 +847,125 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         catch (error) {
 
-            console.error(
-                "Erro na requisição:",
-                error
-            );
+            console.error("Erro na requisição:",error);
+            limparFormularioAutopreenchido();
 
-            alert(
-                "Erro ao buscar dados do servidor."
-            );
+            dados_vinculo = [];
+            window.dadosUltimaCessao = null;
+            ultimoCpfPesquisado = "";
+
+            alert("Erro ao buscar dados do servidor.");
         }
-        finally {
+        finally {buscandoCpf = false;}
 
-            buscandoCpf = false;
+    });
 
+    // EXCLUI TODOS OS DADOS SE O CPF FOR LIMPO
+    inputCpf.addEventListener("input", function () {
+
+        const cpfLimpo = this.value.replace(/\D/g, "");
+
+        if (cpfLimpo.length === 0 && dadosAutopreenchidos) {
+            limparFormularioAutopreenchido();
+
+            dados_vinculo = [];
+            window.dadosUltimaCessao = null;
+            ultimoCpfPesquisado = "";
+
+            return;
+        }
+
+        // Se começou a digitar um CPF diferente, permite nova pesquisa
+        if (ultimoCpfPesquisado && cpfLimpo !== ultimoCpfPesquisado) {
+            ultimoCpfPesquisado = "";
         }
 
     });
     
-
-    // Atualiza todos os campos de acordo com o vínculo selecionado.
-    selectVinculo.addEventListener("change", function () {
-
-        const vinculoSelecionado = this.value;
-
-        const vinculo = dados_vinculo.find(v => v.vinculo === vinculoSelecionado);
-
-        if (vinculo) {
-
-            inputCargoOrigem.value = vinculo.cargo_origem || "";
-            inputLotacaoOrigem.value = vinculo.lotacao_origem || "";
-            // inputCedente.value = vinculo.orgao_origem || "";
-
-            inputNumeroProcesso.value = vinculo.processo_cessao || "";
-            // inputvinculoOrigem.value = vinculo.origem || "";
-            inputCargoOrigem.value = vinculo.cedente || "";    //Adicionado hoje 30/03
-            inputLotacaoCessao.value = vinculo.cessionario || "";
-            inputDataInicio.value = vinculo.data_inicio_cessao || "";
-            inputDataFim.value = vinculo.data_fim_cessao || "";
-            selectAto.value = vinculo.ato || "";
-            inputNumeroAto.value = vinculo.ato_numero || "";
-            inputDataAto.value = vinculo.ato_data || "";
-            inputNumeroDiario.value = vinculo.numero_diario_oficial || "";
-            inputDataDiario.value = vinculo.data_diario_oficial || "";
-            inputNumCasaCivil.value = vinculo.numero_casa_civil || "";
-            inputDataCasaCivil.value = vinculo.data_casa_civil || "";
-            inputObservacao.value = vinculo.observacao_diario_oficial || "";
-
-        }
-
-    });
 });
 
 function pegarVinculoFinal() {
 
-    const selecioneVinculo = document.getElementById("selecioneVinculo");
+    const tipoCessao = document.getElementById("selectTipoCessao").value;
+    const selectVinculo = document.getElementById("selecioneVinculo");
     const inputVinculo = document.getElementById("inputVinculo");
-    const inputvinculoOrigem = document.getElementById("inputvinculoOrigem");
+    const inputvinculoCessao = document.getElementById("inputvinculoCessao");
 
-    if (!selecioneVinculo.hidden && selecioneVinculo.value) {return selecioneVinculo.value;}
-    if (!inputVinculo.hidden && inputVinculo.value) {return inputVinculo.value;}
-    if (inputvinculoOrigem.value) {return inputvinculoOrigem.value;}
-    return "";
+    // SAÍDA
+    if (tipoCessao === "Saída") {
+
+        if (!selectVinculo.hidden && selectVinculo.value) {
+            return selectVinculo.value;
+        }
+
+        return inputVinculo.value || "";
+    }
+
+    // ENTRADA
+    if (inputvinculoCessao.value) {
+        return inputvinculoCessao.value;
+    }
+
+    return inputVinculo.value || "";
 }
 
 
+// FUNÇÃO PARA LIMPAR O FORMULÁRIO QUANDO O CPF FOR LIMPO
+function limparFormularioAutopreenchido() {
+
+    const campos = [
+        inputNome,
+        inputVinculo,
+        inputvinculoCessao,
+        inputCargoOrigem,
+        inputLotacaoOrigem,
+        inputNumeroProcesso,
+        inputCessionario,
+        inputCedente,
+        inputCargoCessao,
+        inputLotacaoCessao,
+        inputDataInicio,
+        inputDataFim,
+        selectAto,
+        selectModalidadePagamento,
+        inputNumeroAto,
+        inputDataAto,
+        inputNumeroDiario,
+        inputDataDiario,
+        inputNumCasaCivil,
+        inputDataCasaCivil,
+        inputObservacao
+    ];
+
+    campos.forEach(campo => {
+        if (!campo) return;
+
+        if (campo.tagName === "SELECT") {
+            campo.selectedIndex = 0;
+        } else {
+            campo.value = "";
+        }
+
+        campo.disabled = false;
+    });
+
+    dados_vinculo = [];
+    window.dadosUltimaCessao = null;
+
+    inputVinculo.hidden = false;
+    selectVinculo.hidden = true;
+    selectVinculo.innerHTML = '<option value="">Selecione um Vínculo</option>';
+
+    dadosAutopreenchidos = false;
+}
+
+
+
+
+// ################################################################################################
+//CADASTRAR CESSAO
+// minha variavel form é do id do form da cessao
+const form = document.getElementById("formCessao");
 form.addEventListener("submit", async function(e) {
     e.preventDefault();
 
@@ -739,7 +978,8 @@ form.addEventListener("submit", async function(e) {
         cpf: document.getElementById("inputCpf").value,
         nome: document.getElementById("inputNome").value,
         vinculo: vinculoParaSalvar,
-        vinculoOrigem: document.getElementById("inputvinculoOrigem").value,
+        vinculoOrigem: document.getElementById("inputVinculo").value,
+        vinculoCadastrado: document.getElementById("inputvinculoCessao").value,
         cargoOrigem: document.getElementById("inputCargoOrigem").value,
         lotacaoOrigem: document.getElementById("inputLotacaoOrigem").value,
         modalidadePagamento: document.getElementById("selectModalidadePagamento").value,
@@ -776,57 +1016,148 @@ form.addEventListener("submit", async function(e) {
         console.log("Sucesso:", data);
         alert("Cadastro realizado com sucesso!");
 
-    } catch (error) {console.error("Erro:", error);
-        alert("Erro ao cadastrar.");
+        // ==========================================================
+        // LIMPA O FORMULÁRIO PARA UM NOVO CADASTRO
+        // ==========================================================
+        limparFormularioAutopreenchido();
+
+        form.reset();
+
+        dados_vinculo = [];
+        window.dadosUltimaCessao = null;
+        ultimoCpfPesquisado = "";
+
+        inputVinculo.hidden = false;
+        selectVinculo.hidden = true;
+        selectVinculo.innerHTML = '<option value="">Selecione um Vínculo</option>';
+
     }
+
+    catch (error) {console.error("Erro:", error);alert("Erro ao cadastrar.");}
 });
+// ==========================================
+// FUNÇÕES
+// ==========================================
 
-document.addEventListener("DOMContentLoaded", function () {
+// function habilitarEdicao() {
 
-    const btn = document.getElementById("btnRelatorio");
+//     const tipoCessao = document.getElementById("selectTipoCessao").value;
 
-    if (btn) {
-        btn.addEventListener("click", async function () {
+//     const inputCedente = document.getElementById("inputCedente");
+//     const inputCessionario = document.getElementById("inputCessionario");
 
-            const dados = {
-                nome: document.getElementById("inputNome").value,
-                cpf: document.getElementById("inputCpf").value,
-                cargo: document.getElementById("inputCargoOrigem").value,
-                orgao: document.getElementById("inputCedente").value,
-                data_inicio: document.getElementById("inputDataInicio").value,
-                data_fim: document.getElementById("inputDataFim").value,
-                tipo_ato: document.getElementById("selectAto").value,
-                numero: document.getElementById("inputNumeroAto").value
-            };
+//     // Libera os demais campos...
+//     const campos = [
+//         inputCargoOrigem,
+//         inputLotacaoOrigem,
+//         selectModalidadePagamento,
+//         inputNumeroProcesso,
+//         inputDataInicio,
+//         inputDataFim,
+//         selectAto,
+//         inputNumeroAto,
+//         inputObservacao,
+//         inputNumeroDiario,
+//         inputDataDiario,
+//         inputNumCasaCivil,
+//         inputDataCasaCivil
+//     ];
 
-            const response = await fetch("/sistema_de_ressarcimentos/preview_relatorio", {
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify(dados)
-            });
+//     campos.forEach(campo => {
+//         campo.disabled = false;
+//         campo.readOnly = false;
+//     });
 
-            const html = await response.text();
+//     // Regra do órgão
+//     if (tipoCessao === "Saída") {
 
-            // abre em nova aba
-            const novaJanela = window.open("", "_blank");
-            novaJanela.document.write(html);
-        });
-    }
-});
+//         inputCessionario.disabled = false;
+//         inputCessionario.readOnly = false;
 
-// rota para salvar alguma alteração que seja feita em algum servidor
-document.getElementById("btnSalvarAlteracao")
-        .addEventListener("click", function(){
+//         inputCedente.disabled = true;
 
-            fetch("/sistema_de_ressarcimentos/salvar_alteracao_cessao", {
-                method: "POST",
-                headers:{
-                    "Content-Type":"application/json"
-                },
-                body:JSON.stringify({
-                    
-                })
-            })
-        })
+//     } else {
+
+//         inputCedente.disabled = false;
+//         inputCedente.readOnly = false;
+
+//         inputCessionario.disabled = true;
+//     }
+// }
+
+
+// ==========================================
+// EVENTOS
+// ==========================================
+
+// document.addEventListener("DOMContentLoaded", function () {
+
+//     function obterDadosFormulario() {
+//         return {
+//             vinculo: document.getElementById("inputVinculo").value,
+            
+//             cargo: document.getElementById("inputCargoOrigem").value,
+//             lotacao: document.getElementById("inputLotacaoOrigem").value,
+//             modalidade: document.getElementById("selectModalidadePagamento").value,
+//             numero_processo: document.getElementById("inputNumeroProcesso").value,
+            
+//             tipo_cessao: tipoCessao,
+//             orgao: orgao,
+//             data_inicio: document.getElementById("inputDataInicio").value,
+//             data_fim: document.getElementById("inputDataFim").value,
+//             tipo_ato: document.getElementById("selectAto").value,
+//             numero: document.getElementById("inputNumeroAto").value,
+//             observacao: document.getElementById("inputObservacao").value,
+//             numero_diario: document.getElementById("inputNumeroDiario").value,
+//             data_diario: document.getElementById("inputDataDiario").value,
+//             numero_casa_civil: document.getElementById("inputNumCasaCivil").value,
+//             data_casa_civil: document.getElementById("inputDataCasaCivil").value
+//         };
+//     }
+
+//     // ==========================================
+//     // BOTÃO EDITAR
+//     // ==========================================
+
+//     document.getElementById("btnEditarCadastro").addEventListener("click", function () {
+//             habilitarEdicao();
+//             document.getElementById("btnSalvarAlteracao").disabled = false;
+
+//         });
+
+
+//     // ==========================================
+//     // BOTÃO SALVAR ALTERAÇÃO
+//     // ==========================================
+
+//     document.getElementById("btnSalvarAlteracao").addEventListener("click", async function () {
+
+//             const dados = obterDadosFormulario();
+
+//             try {
+
+//                 const response = await fetch("/sistema_de_ressarcimentos/salvar_alteracao_cessao", {
+//                     method: "POST",
+//                     headers: {"Content-Type": "application/json"},
+//                     body: JSON.stringify(dados)
+//                 });
+
+//                 const resultado = await response.json();
+
+//                 if (response.ok) {
+
+//                     bloquearCamposPreenchidos();
+//                     document.getElementById("btnSalvarAlteracao").disabled = true;
+//                     console.log("Alteração salva com sucesso!", resultado);
+
+//                 } 
+//                 else {console.error("Erro ao salvar:", resultado);}
+
+//             } catch (erro) {console.error("Erro na requisição:", erro);}
+
+//         });
+
+// });
+
 
 </script>

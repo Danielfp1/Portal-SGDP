@@ -51,7 +51,8 @@ from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_c
     nomes_disponiveis_cpf_service,
     buscar_servidores_ressarcidos_service,
     planilha_ressarcimentos_service,
-    gerar_pdf_planilha_ressarcimentos_service,
+    gerar_pdf_planilha_ressarcimentos_service
+    # salvar_alteracao_cessao_service,
 )
 
 
@@ -201,7 +202,37 @@ def cadastrar_cessao():
         return jsonify({
             "status": "error",
             "message": "Erro interno no servidor"
-        }), 500 
+        }), 500
+
+# @sistema_de_ressarcimentos_blueprint.route("/salvar_alteracao_cadastro", methods=['POST'])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")  
+# def salvar_alteracao_cessao():
+    
+#     try:
+    
+#         data = request.get_json()
+        
+#         resultado = salvar_alteracao_cessao_service(data)
+        
+#         if not resultado["sucesso"]: #nesse caso o service ou o back precisa retornar sucesso se ele retornar sucesso não vai dar erro
+            
+#             logging.error(
+#                 f"{resultado.get('message')} - "
+#                 f"{resultado.get('traceback')}"
+#             )
+            
+#             return jsonify({
+#                 "status": "error",
+#                 "message": resultado.get("message")}), 400
+            
+#         registrar_log("info", f"Alterou a cessão do vinculo: {data.get('vinculo')}")
+#         return jsonify(resultado["dados"]), 200
+
+#     except Exception as e:
+        
+#         logging.error('Erro ao salvar alteração da cessão: ' + str(e) + '\n' + traceback.format_exc())
+ 
 
 
 @sistema_de_ressarcimentos_blueprint.route("/buscar_dados_ressarcimento/<string:id>")
@@ -343,11 +374,10 @@ def consultar_cessoes_page():
         page=page
     )
 
-    cessoes = resultado["items"]
+    cessoes = resultado["items"] #  Está sendo renderizado embaixo no render template como processos
     total_pages = resultado["total_pages"]
 
-    return render_template(
-        "sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html",
+    return render_template("sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html",
         query_filters=query_filters,
         processos=cessoes,
         total_pages=total_pages,

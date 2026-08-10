@@ -3,6 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões (stdlib)
+from asyncio import exceptions
 import logging
 import os
 from pydoc import html
@@ -197,11 +198,11 @@ def cadastrar_cessao_service(data):
     """
 
     payload = {
-        "selecione_tipo_cessao": data.get("tipoCessao"),
+        "tipo_cessao_cadastrado": data.get("tipoCessao"),
         "cpf": data.get("cpf"),
         "nome": data.get("nome"),
-        "vinculo": data.get("vinculo"),
         "vinculo_origem": data.get("vinculoOrigem"),
+        "vinculo_cadastrado": data.get("vinculoCadastrado"),
 
         "cargo_origem": data.get("cargoOrigem"),
         "lotacao_origem": data.get("lotacaoOrigem"),
@@ -213,7 +214,7 @@ def cadastrar_cessao_service(data):
         "lotacao_cessao": data.get("lotacaoCessao"),
 
         "modalidade_pagamento": data.get("modalidadePagamento"),
-        "numero_processo": data.get("numeroProcesso"),
+        "numero_processo_cessao": data.get("numeroProcesso"),
 
         "data_inicio": data.get("dataInicio"),
         "data_fim": data.get("dataFim"),
@@ -233,7 +234,7 @@ def cadastrar_cessao_service(data):
 
     try:
         response = requests_session.post(
-            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/cadastrar_cessao',
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/cadastrar_cessao_route',
             headers={"Content-Type": "application/json"},
             json=payload,
             timeout=30
@@ -271,6 +272,28 @@ def cadastrar_cessao_service(data):
             "sucesso": False,
             "erro": str(e)
         }
+        
+
+# def salvar_alteracao_cessao_service(data):
+    
+#     try:
+        
+#         response = requests.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/salvar_alteracao_cessao', 
+#                                 #  headers={"Content-Type": "application/json"},
+#                                  json=data, timeout=30)
+        
+#         resultado = response.json()
+        
+#         if response.status_code != 200:
+#             return {
+#                 "sucesso": False,
+#                 "status_code": response.status_code,
+#                 "erro": resultado.get("message", "Erro ao salvar alterações.")
+#             }
+#     except exceptions as e:
+#         return {"sucesso":False, "message": str(e), "traceback": traceback.format_exc()}
+    
+#     return  
 
 
 # =================================================================================================================================================================
