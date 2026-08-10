@@ -19,6 +19,7 @@
         {{ option('Atribuir Processo', url_for('sistema_de_licenca_premio.atribuir_processo')) }}
         {{ option('Ficha de análise', url_for('sistema_de_licenca_premio.ficha_de_analise_page')) }}
         {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
+        {{ option('Cálculo', url_for('sistema_de_licenca_premio.calculo')) }}
     {% else %}
         {{ option_inativo('Atribuir Processo') }}
         {{ option_inativo('Ficha de análise') }}
@@ -26,20 +27,17 @@
     {% endif %}
 
     {# Opção comum a todos #}
-    {{ option('Cálculo', url_for('sistema_de_licenca_premio.calculo')) }}
 
     {# Lógica corrigida: Desenvolvedor OU Analista #}
     {% if pode_gevan or pode_desenvolvedor %}
         {{ option('Cadastrar Ocorrência GEVAN', url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gevan')) }}
     {% else %}
-        {{ option_inativo('Cadastrar Ocorrência GEVAN') }}
     {% endif %}
 
     {# Lógica corrigida: Desenvolvedor OU Analista 2 #}
     {% if pode_gefop or pode_desenvolvedor %}
         {{ option('Cadastrar Ocorrência GEFOP', url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gefop')) }}
     {% else %}
-        {{ option_inativo('Cadastrar Ocorrência GEFOP') }}
     {% endif %}
 </div>
 
