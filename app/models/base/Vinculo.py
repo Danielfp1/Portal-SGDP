@@ -50,7 +50,6 @@ if TYPE_CHECKING:
     from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
     from app.models.base.CargoComissao import CargoComissao
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
-    from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
 
 # =================================================================================================================================================================
 # Model de Vinculo
