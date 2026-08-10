@@ -98,3 +98,11 @@ Scripts
     }
   });
 </script>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const btnSidebarVoltar = document.getElementById('btn-voltar-pagina-navegador');
+    //Função para voltar a página anterior ao clicar no botão de voltar da sidebar  
+    btnSidebarVoltar.setAttribute('href', 'javascript:history.back()');
+  });
+</script>

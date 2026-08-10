@@ -77,6 +77,55 @@
   body.hover-mode main {
     margin-left: 0 !important;
   }
+
+  .sidebar-peek-arrow {
+    display: none; /* sobrescrito para 'flex' quando body.hover-mode */
+    position: fixed;
+    top: 47%;
+    left: 10px;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+
+    /* remove o fundo deixa somente o icone */
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+
+    z-index: 1040; /* abaixo da sidebar (1050), some quando ela desliza por cima */
+    cursor: pointer;
+    opacity: 0.75;
+    animation: sidebar-peek-float 2.4s ease-in-out infinite;
+    transition: opacity 0.25s ease;
+  }
+
+  /* Só aparece quando a sidebar está no modo oculto */
+  body.hover-mode .sidebar-peek-arrow {
+    display: flex;
+  }
+
+  .sidebar-peek-arrow:hover {
+    opacity: 1;
+    animation-play-state: paused;
+  }
+
+  .sidebar-peek-arrow i {
+    font-size: 1.6rem;
+    font-weight: bold;
+    color: var(--custom-green-1); /* verde do tema, sem fundo atrás */
+
+    -webkit-text-stroke: 2px var(--custom-green-1);
+    text-stroke: 1px var(--custom-green-1);
+
+    transition: transform 0.25s ease;
+  }
+
+  .sidebar-peek-arrow:hover i {
+    transform: translateX(-3px);
+  }
 }
 
 /* ==========================================

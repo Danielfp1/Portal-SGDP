@@ -252,14 +252,29 @@ def get_navbar_sistemas() -> list[dict]:
         sistema_montado = dict(sistema)
 
         if modulo and getattr(modulo, "MENU_PAGINAS", None):
+            
+            nivel_usuario = get_nivel_acesso_usuario(sistema["nome"])
+            
             paginas = []
             for pagina in modulo.MENU_PAGINAS:
+                
+                niveis_permitidos = pagina.get("nivel_acesso")
+
+                if niveis_permitidos is not None:
+                    if isinstance(niveis_permitidos, int):
+                        niveis_permitidos = (niveis_permitidos,)
+
+                    if nivel_usuario not in niveis_permitidos:
+                        continue
+                
                 extra_args = request.args.to_dict() if pagina.get("manter_query_args") else {}
                 paginas.append({
                     "nome": pagina["nome"],
                     "url": url_for(pagina["endpoint"], **extra_args),
                 })
-            sistema_montado["paginas"] = paginas
+            
+            if paginas:
+                sistema_montado["paginas"] = paginas
             
         navbar.append(sistema_montado)
     return navbar
