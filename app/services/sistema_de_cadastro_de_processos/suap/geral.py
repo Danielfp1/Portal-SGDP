@@ -155,15 +155,6 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
         # Retirar do bloco interno de origem
         payload_bloco_interno_origem = {
             "IdUnidade": idUnidade,
-            "IdBloco": bloco_interno,
-            "ProtocoloProcedimento": process_number
-        }
-
-        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_processo_bloco", json=payload_bloco_interno)
-
-        # Enviar p/ bloco interno (ORIGINAL)
-        payload_bloco_interno = {
-            "IdUnidade": idUnidade,
             "IdBloco": "1848069",
             "ProtocoloProcedimento": process_number
         }

@@ -19,6 +19,7 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.base.Vinculo import Vinculo
+    from app.models.sistema_de_acessos.Usuario import Usuario
 
 # =================================================================================================================================================================
 # Model de Modulacao
@@ -40,9 +41,14 @@ class AfastamentosLp(db.Model):
     tipo_afastamento:           Mapped[datetime] = mapped_column(String(20)) 
     caminho_pdf:                Mapped[Optional[str]] = mapped_column(String(255))
     detalhes:                   Mapped[Optional[dict]] = mapped_column(db.JSON) # Dados da consulta interna da ocorrência.
+    usuario_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id"))
+    atualizado_em:              Mapped[Optional[datetime]] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[Optional[datetime]] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
+
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
     vinculo:                    Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='afastamentos_lp')
+    usuario:                    Mapped['Usuario'] = db.relationship("Usuario", back_populates='')
