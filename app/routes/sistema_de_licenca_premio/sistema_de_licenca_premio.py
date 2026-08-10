@@ -222,6 +222,7 @@ def cadastrar_ocorrencia_gevan():
     # 1. Captura parâmetros da URL
     query = request.args.get("query", default=None, type=str)
     cre_id = request.args.get("cre_id", default=None, type=str)
+    cargo = request.args.get("cargo", default=None, type=str)
     page = request.args.get("page", default=1, type=int)
     page_size = 10 # Definido conforme sua solicitação
     sort = request.args.get("sort", default="posicao_rank", type=str)
@@ -231,6 +232,11 @@ def cadastrar_ocorrencia_gevan():
     resultado = buscar_dados_ranking_service(termo_busca=query, apenas_verificados=False, sort_column=sort, sort_order=order, cre_id=cre_id)
     dados_completos = resultado.get("data", []) if resultado.get("status") == "success" else []
     lista_cres = resultado.get("cres", [])
+    lista_cargos = sorted({str(row.get("cargo", "")).strip() for row in (resultado.get("data", []) or []) if row.get("cargo")})
+
+    if cargo:
+        cargo_lower = cargo.strip().lower()
+        dados_completos = [row for row in dados_completos if str(row.get("cargo", "")).strip().lower() == cargo_lower]
 
     # 3. Lógica de Paginação Manual (Slicing)
     total = len(dados_completos)
@@ -253,7 +259,9 @@ def cadastrar_ocorrencia_gevan():
         pagina_atual=page,
         query=query, 
         cres=lista_cres,
+        cargos=lista_cargos,
         selected_cre=cre_id,
+        selected_cargo=cargo,
         apenas_verificados=False,
         sort_column=sort,
         sort_order=order
@@ -304,6 +312,7 @@ def cadastrar_ocorrencia_manual_gevan():
         ocorrencias_json = request.form.get("ocorrencias")
         enviar_gefop = request.form.get("enviar_gefop") == "true"
         arquivo = request.files.get("arquivo_pdf")
+        usuario_id = session.get("usuario", {}).get("id")
 
         if not vinculo_id or not ocorrencias_json:
             return jsonify({"status": "error", "message": "Dados incompletos"}), 400
@@ -327,7 +336,8 @@ def cadastrar_ocorrencia_manual_gevan():
             "vinculo_id": vinculo_id,
             "ocorrencias": ocorrencias,
             "enviar_gefop": enviar_gefop,
-            "caminho_pdf": caminho_final_no_z # Enviamos o caminho para a API salvar no banco
+            "caminho_pdf": caminho_final_no_z, # Enviamos o caminho para a API salvar no banco
+            "usuario_id": usuario_id
         }
         
         response = cadastrar_ocorrencia_manual_gevan_service(payload)

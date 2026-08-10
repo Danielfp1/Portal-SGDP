@@ -1,7 +1,6 @@
 <script>
 
 function resetarConfirmacao() {
-    document.getElementById('checkConfirmarDecisao').checked = false;
     validarCamposGerarDeferimento();
 }
 // 13.909 Prof
@@ -143,11 +142,9 @@ function handleFiles(files) {
 function validarCamposGerarDeferimento() {
     const btn = document.getElementById('btnExecutarGerarDeferimento');
     const rows = document.querySelectorAll('.ocorrencia-row');
-    const confirmacao = document.getElementById('checkConfirmarDecisao').checked;
 
     let todasLinhasPreenchidas = true;
     rows.forEach(row => {
-        // Busca todos os campos que possuem o atributo 'required' (inclusive o órgão destino se estiver visível)
         const inputs = row.querySelectorAll('input[required], select[required]');
         inputs.forEach(input => {
             if (!input.value || input.value.trim() === '') {
@@ -156,11 +153,11 @@ function validarCamposGerarDeferimento() {
         });
     });
 
-    // Regra: Se houver linhas, precisa de PDF + Preenchimento + Confirmação. 
-    // Se não houver linhas, apenas a Confirmação (para enviar ao GEFOP vazio).
-    let podeSalvar = rows.length > 0 
-        ? (confirmacao && todasLinhasPreenchidas && arquivoSelecionado)
-        : confirmacao;
+    // Regra: Se houver linhas, precisa de PDF + preenchimento.
+    // Se não houver linhas, o botão pode ficar habilitado apenas para permitir envio vazio.
+    let podeSalvar = rows.length > 0
+        ? (todasLinhasPreenchidas && arquivoSelecionado)
+        : true;
 
     btn.disabled = !podeSalvar;
     btn.style.opacity = podeSalvar ? "1" : "0.6";
@@ -432,8 +429,8 @@ document.addEventListener('DOMContentLoaded', function() {
 document.getElementById('btnExecutarGerarDeferimento').addEventListener('click', async function() {
     const btn = this;
     const vinculoId = document.getElementById('vinculo_interessado').value;
-    const enviarGefopToggle = document.getElementById('switchGefop').checked;
     const rows = document.querySelectorAll('.ocorrencia-row');
+    const enviarGefopToggle = document.getElementById('switchGefop') ? document.getElementById('switchGefop').checked : false;
     
     try {
         if (typeof travarPagina === 'function') travarPagina();
