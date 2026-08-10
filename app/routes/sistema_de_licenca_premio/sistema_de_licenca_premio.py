@@ -13,6 +13,10 @@ from werkzeug.utils import secure_filename
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
+from app.services.sistema_de_licenca_premio.despacho_suplic import (
+    MontagemDespachoSuplicError,
+    montar_conteudo_secoes_despacho_suplic,
+)
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_afastamentos_lp_calculo_service,
     buscar_dados_do_servidor_service,
@@ -173,21 +177,42 @@ def processos_atribuidos_a_mim_listar():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def salvar_dados_despacho():
-    """Proxy BFF: grava dados do modal Gerar despacho + interessado. Flash + reload."""
+    """Proxy BFF: monta HTML, grava dados do modal e inclui despacho no SEI. Flash + reload."""
     dados = request.get_json(silent=True) or {}
+    vinculo_id = dados.get("vinculo_id")
+    if vinculo_id in (None, "", 0):
+        mensagem = "Vínculo não informado."
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+
+    try:
+        nome_analista = (session.get("servidor") or {}).get("nome")
+        dados["conteudo_secoes"] = montar_conteudo_secoes_despacho_suplic(
+            vinculo_id,
+            nome_analista=nome_analista,
+        )
+    except MontagemDespachoSuplicError as error:
+        mensagem = str(error)
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+    except (ValueError, RuntimeError) as error:
+        mensagem = str(error) or "Erro ao buscar dados do servidor para montar o despacho."
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+
     try:
         resultado = salvar_dados_despacho_lp_service(dados)
         if resultado.get("status") == "success":
-            mensagem = resultado.get("message") or "Dados do despacho salvos com sucesso."
+            mensagem = resultado.get("message") or "Despacho gerado e incluído no SEI com sucesso."
             flash(mensagem, "success")
             return jsonify({"status": "success", "message": mensagem, "reload": True})
 
-        mensagem = resultado.get("message") or "Erro ao salvar dados do despacho."
+        mensagem = resultado.get("message") or "Erro ao gerar o despacho."
         flash(mensagem, "error")
         http_status = resultado.get("http_status") or 400
         return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
     except Exception:
-        mensagem = "Erro ao salvar dados do despacho."
+        mensagem = "Erro ao gerar o despacho."
         flash(mensagem, "error")
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
 
