@@ -1,20 +1,62 @@
 <script>
+    function restaurarBotaoAtualizar(btn, texto) {
+        btn.innerHTML = texto;
+        btn.style.width = '';
+    }
+
     /* Abre o instalador do sistema */
     function atualizarSistema() {
 
         // Altera o texto do botão para um spinner sem mudar a largura
         var btn = document.getElementById('btnAtualizar');
+        var textoOriginal = btn.innerHTML;
         var btnWidth = btn.offsetWidth;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
         btn.style.width = btnWidth + 'px';
 
-        // Envia uma requisição GET para a rota /update
-        fetch('/update', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-        })
+        var modalBody = document.getElementById('modalAtualizacao').getElementsByClassName('modal-body')[0];
+
+        // Chamada: verifica se Z:\ está acessível 
+        // Se não estiver, exibe a mensagem de download
+        fetch('/update?verificar=1', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+            })
+            .then(function(response) {
+                return response.json();
+            })
+            .then(function(info) {
+                if (!info.pasta_acessivel && info.message) {
+                    modalBody.innerHTML = info.message;
+                }
+
+                // Chamada: abre instalador da rede ou baixa do repositório online
+                return fetch('/update', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+            })
+            .then(function(response) {
+                return response.json();
+            })
+            .then(function(data) {
+                // Exibe mensagem de sucesso ou erro e restaura o botão
+                if (data.status === 'error') {
+                    modalBody.innerHTML = data.message;
+                    restaurarBotaoAtualizar(btn, textoOriginal);
+                    return;
+                }
+                modalBody.innerHTML = data.message;
+                restaurarBotaoAtualizar(btn, textoOriginal);
+            })
+            .catch(function() {
+                modalBody.innerHTML = 'Erro ao comunicar com o servidor.';
+                restaurarBotaoAtualizar(btn, textoOriginal);
+            });
     }
 
     /* Exibe o modal de atualização */

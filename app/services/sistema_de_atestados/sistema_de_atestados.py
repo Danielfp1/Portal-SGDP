@@ -19,7 +19,11 @@ from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
 # Services
 ################################################################################################################################################################################################
 
-def buscar_encaminhamento(query: str):
+################################################################################################################################################################################################
+# Services de Encaminhamento
+################################################################################################################################################################################################
+
+def buscar_encaminhamento():
     """
     Busca os registros de unidades com encaminhamentos.
     """
@@ -27,9 +31,8 @@ def buscar_encaminhamento(query: str):
     try:
         
         # Gera json para requisição a API
-        response = requests_session.post(
+        response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_encaminhamento",
-            json = {'query': query},
             headers={'Content-type': 'application/json'}
         )
 
@@ -41,7 +44,7 @@ def buscar_encaminhamento(query: str):
         logging.error(f'Erro ao buscar encaminhamentos: {str(e)}\n{traceback.format_exc()}')
         return{
             "status": "error",
-            "message": "Error ao buscar encaminhamentos"
+            "message": "Erro ao buscar encaminhamentos"
         }
     
 def buscar_unidades():
@@ -97,7 +100,7 @@ def cadastrar_encaminhamento(nivel_analise, unidade_lotacao_mdl, unidade_superio
         logging.error(f'Erro ao cadastrar encaminhamento: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao cadastrar encaminhamento.'}
     
-def editar_encaminhamento(encaminhamento_id, nivel_analise, unidade_lotacao_mdl, vinculo_chefia_id, unidade_superior_mdl):
+def editar_encaminhamento(encaminhamento_id, nivel_analise, unidade_lotacao_mdl, vinculo_chefia_id, vinculo_chefia_id_antigo, unidade_superior_mdl):
     """
     Edita um encaminhamento.
     """
@@ -105,7 +108,7 @@ def editar_encaminhamento(encaminhamento_id, nivel_analise, unidade_lotacao_mdl,
     try:
         response = requests_session.post(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_encaminhamento',
-            json={'encaminhamento_id': encaminhamento_id, 'nivel_analise': nivel_analise, 'unidade_lotacao_mdl': unidade_lotacao_mdl, 'vinculo_chefia_id': vinculo_chefia_id, 'unidade_superior_mdl': unidade_superior_mdl},
+            json={'encaminhamento_id': encaminhamento_id, 'nivel_analise': nivel_analise, 'unidade_lotacao_mdl': unidade_lotacao_mdl, 'vinculo_chefia_id': vinculo_chefia_id, 'vinculo_chefia_id_antigo': vinculo_chefia_id_antigo, 'unidade_superior_mdl': unidade_superior_mdl},
             headers={'Content-Type': 'application/json'}
         )
 
@@ -132,3 +135,70 @@ def deletar_encaminhamento(encaminhamento_id):
     except Exception as e:
         logging.error(f'Erro ao deletar encaminhamento: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao deletar encaminhamento.'}
+    
+################################################################################################################################################################################################
+# Services de Solicitações
+################################################################################################################################################################################################
+
+def buscar_solicitacao():
+    """
+    Busca os registros de solicitações de atestado do usuário.
+    """
+
+    try:
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_solicitacao",
+            json={'servidor_id': session["usuario"]["servidor_id"]},
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar solicitações de atestado do usuário: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro ao buscar solicitações de atestado"
+        }
+
+def buscar_vinculos_usuario():
+    """
+    Busca os vinculos do usuário.
+    """
+
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_vinculos_usuario",
+            json={'servidor_id': session["usuario"]["servidor_id"]},
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar vínculos do usuário: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro ao buscar vínculos do usuário"
+        }
+
+def buscar_chefia_unidade(vinculo):
+    """
+    Busca encarregado da unidade com base no vínculo escolhido.
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_chefia_unidade',
+            json={'vinculo': vinculo},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar encarregado da unidade: {str(e)}\n{traceback.format_exc()}')

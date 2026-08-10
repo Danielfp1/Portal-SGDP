@@ -1,0 +1,133 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+    {% include 'sistema_de_financas/liquidar/_estilizacao.html' %}
+    <div class="container-fluid px-4 py-4 pagina-liquidar">
+        
+        <!-- CABEÇALHO -->
+        <div class="cabecalho-pagina mb-4">
+            <div class="icone-pagina">
+                <i class="bi bi-receipt-cutoff"></i>
+            </div>
+            <div>
+                <h1>Liquidar Empenhos</h1>
+                <p>Importe a planilha e processe os empenhos pendentes</p>
+            </div>
+        </div>
+
+        <!-- CARD 1 -->
+        <div class="card card-financas mb-4">
+            <div class="card-body">
+                
+                <div class="titulo-secao">
+                    <span class="numero-secao">1</span>
+                    <h2>Importação da planilha</h2>
+                </div>
+
+                <form method="POST" enctype="multipart/form-data" action="{{ url_for('sistema_de_financas.liquidar_page') }}">
+                    <div class="row g-3 align-items-end linha-importacao">
+                        <div class="col-lg-8">
+                            <label for="caminho_planilha_liquidar" class="form-label">Planilha</label>
+                            <input type="file" class="form-control" id="caminho_planilha_liquidar" name="caminho_planilha_liquidar">
+                        </div>
+
+                        <div class="col-lg-2">
+                            <button type="submit" class="btn btn-verde btn-importar w-100">
+                                <i class="bi bi-upload me-2"></i>
+                                Importar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div> 
+
+        <!-- CARD 2 -->
+        <div class="card card-financas">
+            <div class="card-body">
+                
+                <div class="titulo-secao">
+                    <span class="numero-secao">2</span>
+                    <h2>Empenhos</h2>
+                </div>
+
+                <form id="form-gerar" method="POST" action="{{ url_for('sistema_de_financas.liquidar_automacao') }}">
+                    <div class="bloco-tabela">
+                        
+                        <div class="topo-tabela">
+                            <span class="contador-registros">
+                                {{ empenhos|length }}
+
+                                {% if empenhos|length == 1 %}
+                                    registro encontrado
+                                {% else %}
+                                    registros encontrados
+                                {% endif %}        
+                            </span>
+                        </div>
+
+                        <div class="table-responsive tabela-scroll">
+                            <table class="table tabela-empenhos mb-0">
+                                <thead>
+                                    <tr>
+                                        <th class="text-center">Exercício</th>
+                                        <th class="text-center">Sequencial</th>
+                                        <th class="text-center">Empenho</th>
+                                        <th class="text-center">Valor</th>
+                                        <th class="text-center">Tipo Doc</th>
+                                        <th class="text-center">Doc Liquidação</th>
+                                        <th class="text-center">Tributos</th>
+                                        <th>Histórico</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {% for registro in empenhos %}
+                                    <tr>
+                                        <td class="text-center">{{ registro['Exercício'] }}</td>
+                                        <td class="text-center">{{ registro['Sequencial'] }}</td>
+                                        <td class="text-center">{{ registro['Empenho'] }}</td>
+                                        <td class="text-center">{{  "{:,.2f}".format(registro['Valor']).replace(",", "X").replace(".", ",").replace("X", ".")  }}</td>
+                                        <td class="text-center">{{ registro['TipoDOC'] }}</td>
+                                        <td class="text-center">{{ registro['DocLiquidação'] }}</td>
+                                        <td class="text-center">{{ registro['Tributos'] }}</td>
+                                        <td class="coluna-historico" title="{{ registro['Histórico'] }}">{{ registro['Histórico'] }}</td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td class="text-center text-muted py-4" colspan="8">Nenhum empenho encontrado</td>                               
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="rodape-tabela">
+                           
+                            <div class="quantidade-registros">                            
+                                <i class="bi bi-check-circle"></i>
+                                <span>Empenhos: {{ empenhos|length }}</span>
+                            </div>
+
+                            <button type="button" class="btn btn-liquidar" onclick="liquidarEmpenhos()" {% if not empenhos %}disabled{% endif %}>
+                                <i class="bi bi-check2-circle me-2"></i>
+                                Liquidar Empenhos
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function liquidarEmpenhos(){
+            if(!await getCredentials("Expresso")){
+                return;
+            }
+            document.getElementById("form-gerar").submit();
+        }
+    </script>
+
+
+{% endblock %} 

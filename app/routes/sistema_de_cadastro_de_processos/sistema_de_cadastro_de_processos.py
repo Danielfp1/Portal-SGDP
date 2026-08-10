@@ -2658,16 +2658,109 @@ def executar_automacao_apostilamentos_retificados_lote_suap():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
+# @sistema_de_cadastro_de_processos_blueprint.route("/concluir_processo_lote", methods=["POST"])
+# @login_requerido()
+# def concluir_processo_lote():
+#     try:
+#         data = request.get_json()
+#         id_unidade = "06631"
+#         id_bloco_apostila = data.get("id_bloco_apostila") # Contém Apostila e Despacho
+#         # id_bloco_despacho_origem = data.get("id_bloco_despacho") # Contém apenas Despacho
+        
+#         # 1. Consultar o bloco de apostilas (Fonte principal de dados)
+#         resp_bloco = requests_session.post(
+#             f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_bloco",
+#             json={"IdUnidade": id_unidade, "IdBloco": id_bloco_apostila, "SinRetornarProtocolos": "S"}
+#         )
+        
+#         if not resp_bloco.ok:
+#             return jsonify({"status": "error", "message": "Erro ao consultar bloco de apostilas."}), 400
+
+#         todos_documentos = resp_bloco.json().get("data", {}).get("Protocolos", [])
+#         if not todos_documentos:
+#             return jsonify({"status": "warning", "message": "Bloco vazio."}), 200
+
+#         sucessos = 0
+#         falhas = 0
+
+#         # Função auxiliar para remoção rápida
+#         def remover(id_bloco, id_doc):
+#             requests_session.post(
+#                 f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_documento_bloco",
+#                 json={"IdUnidade": id_unidade, "IdBloco": id_bloco, "ProtocoloDocumento": id_doc}
+#             )
+
+#         # 2. Mapeamos os documentos para facilitar a busca da Apostila correspondente
+#         # Criamos um dicionário onde a chave é o número do processo (ProcedimentoFormatado)
+#         mapa_processos = {}
+
+#         for doc in todos_documentos:
+#             id_doc = doc.get("ProtocoloFormatado")
+#             identificacao = doc.get("Identificacao", "").upper()
+            
+#             # Consultamos o documento para saber a qual processo ele pertence
+#             resp_doc = requests_session.post(
+#                 f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_documento",
+#                 json={"IdUnidade": id_unidade, "ProtocoloDocumento": id_doc}
+#             )
+            
+#             if resp_doc.ok:
+#                 num_processo = resp_doc.json().get("data", {}).get("ProcedimentoFormatado")
+#                 if num_processo:
+#                     if num_processo not in mapa_processos:
+#                         # mapa_processos[num_processo] = {"despacho": None, "apostila": None}
+#                         mapa_processos[num_processo] = {"apostila": None}
+                    
+#                     # if "DESPACHO" in identificacao:
+#                     #     mapa_processos[num_processo]["despacho"] = id_doc
+#                     if "APOSTILA" in identificacao:
+#                         mapa_processos[num_processo]["apostila"] = id_doc
+
+#         # 3. Agora processamos por PROCESSO (evita duplicidade e ganha velocidade)
+#         for num_processo, docs in mapa_processos.items():
+#             # Só prosseguimos se tivermos ao menos o despacho para identificar a ação
+#             if not docs["despacho"]:
+#                 continue
+
+#             # Concluir o processo pai
+#             resp_concluir = requests_session.post(
+#                 f"https://sgdp.educacao.go.gov.br/api/sei_api/concluir_processo",
+#                 json={"IdUnidade": id_unidade, "ProtocoloProcedimento": num_processo}
+#             )
+
+#             if resp_concluir.ok:
+#                 # REMOÇÃO EM LOTE
+#                 # 1. Remove Despacho do bloco de origem
+#                 # remover(id_bloco_despacho_origem, docs["despacho"])
+                
+#                 # 2. Remove Despacho do bloco de apostilas
+#                 # remover(id_bloco_apostila, docs["despacho"])
+                
+#                 # 3. Remove Apostila do bloco de apostilas (se existir)
+#                 if docs["apostila"]:
+#                     remover(id_bloco_apostila, docs["apostila"])
+                
+#                 sucessos += 1
+#             else:
+#                 falhas += 1
+
+#         return jsonify({
+#             "status": "success",
+#             "message": f"Otimização concluída. Processos finalizados: {sucessos}, Falhas: {falhas}."
+#         }), 200
+
+#     except Exception as e:
+#         return jsonify({"status": "error", "message": f"Erro interno: {str(e)}"}), 500
+
 @sistema_de_cadastro_de_processos_blueprint.route("/concluir_processo_lote", methods=["POST"])
 @login_requerido()
 def concluir_processo_lote():
     try:
         data = request.get_json()
         id_unidade = "06631"
-        id_bloco_apostila = data.get("id_bloco_apostila") # Contém Apostila e Despacho
-        id_bloco_despacho_origem = data.get("id_bloco_despacho") # Contém apenas Despacho
+        id_bloco_apostila = data.get("id_bloco_apostila") 
         
-        # 1. Consultar o bloco de apostilas (Fonte principal de dados)
+        # 1. Consultar o bloco de apostilas
         resp_bloco = requests_session.post(
             f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_bloco",
             json={"IdUnidade": id_unidade, "IdBloco": id_bloco_apostila, "SinRetornarProtocolos": "S"}
@@ -2683,69 +2776,52 @@ def concluir_processo_lote():
         sucessos = 0
         falhas = 0
 
-        # Função auxiliar para remoção rápida
-        def remover(id_bloco, id_doc):
-            requests_session.post(
-                f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_documento_bloco",
-                json={"IdUnidade": id_unidade, "IdBloco": id_bloco, "ProtocoloDocumento": id_doc}
-            )
-
-        # 2. Mapeamos os documentos para facilitar a busca da Apostila correspondente
-        # Criamos um dicionário onde a chave é o número do processo (ProcedimentoFormatado)
+        # 2. Mapeamos os documentos para identificar os processos pai
+        # mapa_processos = { "num_processo": "id_apostila" }
         mapa_processos = {}
 
         for doc in todos_documentos:
             id_doc = doc.get("ProtocoloFormatado")
             identificacao = doc.get("Identificacao", "").upper()
             
-            # Consultamos o documento para saber a qual processo ele pertence
-            resp_doc = requests_session.post(
-                f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_documento",
-                json={"IdUnidade": id_unidade, "ProtocoloDocumento": id_doc}
-            )
-            
-            if resp_doc.ok:
-                num_processo = resp_doc.json().get("data", {}).get("ProcedimentoFormatado")
-                if num_processo:
-                    if num_processo not in mapa_processos:
-                        mapa_processos[num_processo] = {"despacho": None, "apostila": None}
-                    
-                    if "DESPACHO" in identificacao:
-                        mapa_processos[num_processo]["despacho"] = id_doc
-                    elif "APOSTILA" in identificacao:
-                        mapa_processos[num_processo]["apostila"] = id_doc
+            # Filtramos apenas o que for de fato Apostila (segurança extra)
+            if "APOSTILA" in identificacao:
+                # Consultamos o documento para saber a qual processo ele pertence
+                resp_doc = requests_session.post(
+                    f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_documento",
+                    json={"IdUnidade": id_unidade, "ProtocoloDocumento": id_doc}
+                )
+                
+                if resp_doc.ok:
+                    num_processo = resp_doc.json().get("data", {}).get("ProcedimentoFormatado")
+                    if num_processo:
+                        mapa_processos[num_processo] = id_doc
 
-        # 3. Agora processamos por PROCESSO (evita duplicidade e ganha velocidade)
-        for num_processo, docs in mapa_processos.items():
-            # Só prosseguimos se tivermos ao menos o despacho para identificar a ação
-            if not docs["despacho"]:
-                continue
-
-            # Concluir o processo pai
+        # 3. Processamos a conclusão por PROCESSO
+        for num_processo, id_apostila in mapa_processos.items():
+            # Concluir o processo pai no SEI
             resp_concluir = requests_session.post(
                 f"https://sgdp.educacao.go.gov.br/api/sei_api/concluir_processo",
                 json={"IdUnidade": id_unidade, "ProtocoloProcedimento": num_processo}
             )
 
             if resp_concluir.ok:
-                # REMOÇÃO EM LOTE
-                # 1. Remove Despacho do bloco de origem
-                remover(id_bloco_despacho_origem, docs["despacho"])
-                
-                # 2. Remove Despacho do bloco de apostilas
-                remover(id_bloco_apostila, docs["despacho"])
-                
-                # 3. Remove Apostila do bloco de apostilas (se existir)
-                if docs["apostila"]:
-                    remover(id_bloco_apostila, docs["apostila"])
-                
+                # Retira a apostila do bloco após concluir o processo
+                requests_session.post(
+                    f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_documento_bloco",
+                    json={
+                        "IdUnidade": id_unidade, 
+                        "IdBloco": id_bloco_apostila, 
+                        "ProtocoloDocumento": id_apostila
+                    }
+                )
                 sucessos += 1
             else:
                 falhas += 1
 
         return jsonify({
             "status": "success",
-            "message": f"Otimização concluída. Processos finalizados: {sucessos}, Falhas: {falhas}."
+            "message": f"Processamento concluído. Processos finalizados: {sucessos}, Falhas: {falhas}."
         }), 200
 
     except Exception as e:

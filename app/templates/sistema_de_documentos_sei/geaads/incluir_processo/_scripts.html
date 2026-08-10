@@ -1,0 +1,404 @@
+<script>
+const botoesLoteIds = ['btnGerarLote1', 'btnGerarLote2', 'btnGerarLote3', 'btnGerarLote4'];
+document.addEventListener('DOMContentLoaded', function () {
+    aplicarMascaras();
+    vincularEventos();
+});
+
+function aplicarMascaras() {
+    const efetivoInputs = document.querySelectorAll('.efetivo-input');
+    efetivoInputs.forEach(function (input) {
+        input.addEventListener('input', function (event) {
+            let valor = event.target.value.replace(/\D/g, '');
+            if (valor.length > 8) {
+                valor = valor.substring(0, 8);
+            }
+            if (valor.length > 4) {
+                valor = valor.replace(/(\d{2})(\d{2})(\d{0,4})/, '$1/$2/$3');
+            } else if (valor.length > 2) {
+                valor = valor.replace(/(\d{2})(\d{0,2})/, '$1/$2');
+            } else if (valor.length > 0) {
+                valor = valor.replace(/(\d{0,2})/, '$1');
+            }
+            event.target.value = valor;
+        });
+
+        input.addEventListener('blur', function (event) {
+            const valor = event.target.value.trim();
+            if (valor && !/^(\d{2})\/(\d{2})\/(\d{4})$/.test(valor)) {
+                event.target.classList.add('is-invalid');
+            } else {
+                event.target.classList.remove('is-invalid');
+            }
+        });
+    });
+
+    const portariaInputs = document.querySelectorAll('.portaria-input');
+    portariaInputs.forEach(function (input) {
+        input.addEventListener('input', function (event) {
+            event.target.value = event.target.value.replace(/\D/g, '');
+        });
+        input.addEventListener('keypress', function (event) {
+            if (!/\d/.test(event.key)) {
+                event.preventDefault();
+            }
+        });
+        input.addEventListener('paste', function (event) {
+            event.preventDefault();
+            const texto = (event.clipboardData || window.clipboardData).getData('text');
+            event.target.value = texto.replace(/\D/g, '');
+        });
+    });
+}
+
+function vincularEventos() {
+    botoesLoteIds.forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) {
+            if (id === 'btnGerarLote3') {
+                btn.addEventListener('click', () => {
+                    const modalEl = document.getElementById('modalAssinaturas');
+                    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    
+                    // CARREGAR PADRÕES: Busca no localStorage antes de mostrar
+                    const salvos = JSON.parse(localStorage.getItem('assinaturas_geaads_padrao'));
+                    if (salvos) {
+                        document.getElementById('assinatura_supervisora').value = salvos.assinatura_supervisora || '';
+                        document.getElementById('cargo_supervisora').value = salvos.cargo_supervisora || '';
+                        document.getElementById('nome_gerente').value = salvos.nome_gerente || '';
+                        document.getElementById('cargo_gerente').value = salvos.cargo_gerente || '';
+                    }
+                    
+                    modal.show();
+                });
+            } else {
+                btn.addEventListener('click', dispararLote);
+            }
+        }
+    });
+
+    // BOTÃO SALVAR PADRÃO: Grava os inputs no localStorage
+    const btnSalvarPadrao = document.getElementById('btnSalvarPadrao');
+    if (btnSalvarPadrao) {
+        btnSalvarPadrao.addEventListener('click', function() {
+            const dados = {
+                assinatura_supervisora: document.getElementById('assinatura_supervisora').value,
+                cargo_supervisora: document.getElementById('cargo_supervisora').value,
+                nome_gerente: document.getElementById('nome_gerente').value,
+                cargo_gerente: document.getElementById('cargo_gerente').value
+            };
+            localStorage.setItem('assinaturas_geaads_padrao', JSON.stringify(dados));
+            exibirMensagem("Assinaturas salvas como padrão!", "success");
+        });
+    }
+
+    const btnConfirmar = document.getElementById('btnConfirmarAssinaturas');
+    if (btnConfirmar) {
+        btnConfirmar.addEventListener('click', function() {
+            const modalEl = document.getElementById('modalAssinaturas');
+            const modalBus = bootstrap.Modal.getInstance(modalEl);
+            if (modalBus) modalBus.hide();
+            
+            dispararLote({ currentTarget: document.getElementById('btnGerarLote3') });
+        });
+    }
+
+    // Outros vínculos
+    document.querySelectorAll('.confirmar-portaria-btn').forEach(btn => btn.addEventListener('click', salvarPortaria));
+    document.querySelectorAll('.editar-efetivo-btn').forEach(btn => btn.addEventListener('click', editarDataEfetivo));
+    document.querySelectorAll('.gerar-procedimento-btn').forEach(btn => btn.addEventListener('click', gerarProcedimentoIndividual));
+}
+
+async function dispararLote(event) {
+    const botaoAtivo = event.currentTarget;
+    
+    const mapaLote = {
+        'btnGerarLote1': 'pendente',
+        'btnGerarLote2': 'exportar_excel',
+        'btnGerarLote3': 'exportado_excel',
+        'btnGerarLote4': 'doc_supvf'
+    };
+    
+    const tipo_lote = mapaLote[botaoAtivo.id];
+    const ref_mes = document.querySelector('select[name="ref_mes"]').value;
+    const ref_ano = document.querySelector('select[name="ref_ano"]').value;
+
+    // Coleta dados das assinaturas se for o botão 3
+    let assinaturas = null;
+    if (botaoAtivo.id === 'btnGerarLote3') {
+        assinaturas = {
+            assinatura_supervisora: document.getElementById('assinatura_supervisora').value,
+            cargo_supervisora: document.getElementById('cargo_supervisora').value,
+            nome_gerente: document.getElementById('nome_gerente').value,
+            cargo_gerente: document.getElementById('cargo_gerente').value
+        };
+    }
+
+    let credentials = null;
+    if (tipo_lote !== 'exportar_excel') {
+        credentials = await getCredentials('SEI');
+        if (!credentials) return;
+    }
+
+    if (!confirm(`Deseja iniciar o processamento em lote para "${tipo_lote}"?`)) return;
+
+    alternarEstadoBotoesLote(true, botaoAtivo);
+
+    try {
+        const response = await fetch("{{ url_for('sistema_de_documentos_sei.gerar_lote_docs_geaads') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                ref_mes: ref_mes, 
+                ref_ano: ref_ano,
+                tipo_lote: tipo_lote,
+                vinculos: [],
+                credentials: credentials,
+                assinaturas: assinaturas // CORREÇÃO: Enviando os dados coletados do modal
+            })
+        });
+        
+        if (!response.ok) {
+            const erro = await response.json();
+            throw new Error(erro.message || 'Erro no servidor');
+        }
+
+        if (tipo_lote === 'exportar_excel') {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = `Relatorio_GEAADS_${ref_mes}_${ref_ano}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            exibirMensagem("Relatório exportado com sucesso!", "success");
+            setTimeout(() => location.reload(), 2000);
+            return;
+        }
+
+        const result = await response.json();
+        exibirMensagem(`Lote finalizado! Total processado: ${result.total_processado}`, 'success');
+        setTimeout(() => location.reload(), 2000);
+
+    } catch (error) {
+        console.error('Erro no lote:', error);
+        exibirMensagem("Erro ao disparar lote: " + error.message, 'danger');
+    } finally {
+        alternarEstadoBotoesLote(false);
+    }
+}
+
+function alternarEstadoBotoesLote(desabilitar, botaoAtivo = null) {
+    const spinner = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+
+    botoesLoteIds.forEach(id => {
+        const botao = document.getElementById(id);
+        if (!botao) return;
+
+        if (desabilitar) {
+            botao.disabled = true;
+            if (botao === botaoAtivo) {
+                // Salva o ícone original antes de colocar o spinner
+                if (!botao.hasAttribute('data-textoOriginal')) {
+                    botao.setAttribute('data-textoOriginal', botao.innerHTML);
+                }
+                botao.innerHTML = spinner;
+            }
+        } else {
+            // Restaura o ícone original (bi-1-square, bi-2-square, etc.)
+            const textoOriginal = botao.getAttribute('data-textoOriginal');
+            if (textoOriginal !== null) {
+                botao.innerHTML = textoOriginal;
+                botao.removeAttribute('data-textoOriginal');
+            }
+            botao.disabled = false;
+        }
+    });
+}
+
+async function salvarPortaria(event) {
+    const botao = event.currentTarget;
+    const linha = botao.closest('tr');
+    if (!linha) {
+        exibirMensagem('Não foi possível localizar o registro da portaria.', 'danger');
+        return;
+    }
+
+    const portariaInput = linha.querySelector('.portaria-input');
+    const vinculoId = portariaInput ? (portariaInput.getAttribute('data-vinculo-id') || portariaInput.dataset.vinculoId) : null;
+    const numeroPortaria = portariaInput ? portariaInput.value.trim() : '';
+
+    if (!vinculoId) {
+        exibirMensagem('Vínculo não identificado para salvar a portaria.', 'danger');
+        return;
+    }
+
+    if (!numeroPortaria) {
+        exibirMensagem('Informe o número da portaria.', 'warning');
+        return;
+    }
+
+    const url = "{{ url_for('sistema_de_documentos_sei.salvar_portaria') }}";
+
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+                vinculo_id: vinculoId,
+                numero_portaria: numeroPortaria
+            })
+        });
+
+        if (!response.ok) {
+            const erro = await response.json().catch(function () {
+                return { mensagem: 'Erro ao salvar portaria.' };
+            });
+            throw new Error(erro.mensagem || 'Erro ao salvar portaria.');
+        }
+
+        const dados = await response.json();
+        exibirMensagem(dados.mensagem || 'Portaria salva com sucesso.', 'success');
+    } catch (error) {
+        console.error('Erro em salvarPortaria:', error);
+        exibirMensagem(error.message || 'Falha ao salvar portaria.', 'danger');
+    }
+}
+
+async function editarDataEfetivo(event) {
+    const botao = event.currentTarget;
+    const linha = botao.closest('tr');
+    if (!linha) {
+        exibirMensagem('Não foi possível localizar o registro do efetivo.', 'danger');
+        return;
+    }
+
+    const efetivoInput = linha.querySelector('.efetivo-input');
+    const vinculoId = efetivoInput ? (efetivoInput.getAttribute('data-vinculo-id') || efetivoInput.dataset.vinculoId) : null;
+    const dataEfetivo = efetivoInput ? efetivoInput.value.trim() : '';
+
+    if (!vinculoId) {
+        exibirMensagem('Vínculo não identificado para editar a data efetivo.', 'danger');
+        return;
+    }
+
+    if (!dataEfetivo || !/^(\d{2})\/(\d{2})\/(\d{4})$/.test(dataEfetivo)) {
+        exibirMensagem('Informe uma data válida no formato DD/MM/AAAA.', 'warning');
+        return;
+    }
+
+    const url = "{{ url_for('sistema_de_documentos_sei.salvar_data_efetivo') }}";
+
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+                vinculo_id: vinculoId,
+                data_efetivo: dataEfetivo
+            })
+        });
+
+        if (!response.ok) {
+            const erro = await response.json().catch(function () {
+                return { mensagem: 'Erro ao editar data efetivo.' };
+            });
+            throw new Error(erro.mensagem || 'Erro ao editar data efetivo.');
+        }
+
+        const dados = await response.json();
+        exibirMensagem(dados.mensagem || 'Data efetivo atualizada com sucesso.', 'success');
+    } catch (error) {
+        console.error('Erro em editarDataEfetivo:', error);
+        exibirMensagem(error.message || 'Falha ao editar data efetivo.', 'danger');
+    }
+}
+
+async function gerarProcedimentoIndividual(event) {
+    const botao = event.currentTarget;
+    const linha = botao.closest('tr');
+    if (!linha) {
+        exibirMensagem('Não foi possível localizar o registro do procedimento.', 'danger');
+        return;
+    }
+
+    const vinculoId = botao.getAttribute('data-vinculo-id') || botao.dataset.vinculoId;
+    if (!vinculoId) {
+        exibirMensagem('Vínculo não identificado para gerar o procedimento.', 'danger');
+        return;
+    }
+
+    const url = "{{ url_for('sistema_de_documentos_sei.gerar_procedimento_docs_geaads') }}";
+    const textoOriginal = botao.innerHTML;
+    botao.disabled = true;
+    botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Gerando...';
+
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ vinculo_id: vinculoId })
+        });
+
+        if (!response.ok) {
+            const erro = await response.json().catch(function () {
+                return { mensagem: 'Erro ao gerar procedimento individual.' };
+            });
+            throw new Error(erro.mensagem || 'Erro ao gerar procedimento individual.');
+        }
+
+        const dados = await response.json();
+        exibirMensagem(dados.mensagem || 'Procedimento gerado com sucesso.', 'success');
+
+        if (dados.redirecionar) {
+            window.location.href = dados.redirecionar;
+        }
+    } catch (error) {
+        console.error('Erro em gerarProcedimentoIndividual:', error);
+        exibirMensagem(error.message || 'Falha ao gerar procedimento individual.', 'danger');
+    } finally {
+        botao.disabled = false;
+        botao.innerHTML = textoOriginal;
+    }
+}
+
+function exibirMensagem(mensagem, tipo) {
+    const tipoClasse = tipo || 'info';
+    let container = document.getElementById('mensagem-container');
+
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'mensagem-container';
+        container.className = 'position-fixed top-0 end-0 p-3';
+        container.style.zIndex = '1050';
+        document.body.appendChild(container);
+    }
+
+    const alerta = document.createElement('div');
+    alerta.className = 'alert alert-' + tipoClasse + ' alert-dismissible fade show';
+    alerta.setAttribute('role', 'alert');
+    alerta.innerHTML =
+        mensagem +
+        '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>';
+
+    container.appendChild(alerta);
+
+    setTimeout(function () {
+        if (alerta.classList.contains('show')) {
+            const bsAlert = bootstrap.Alert.getOrCreateInstance(alerta);
+            bsAlert.close();
+        }
+    }, 5000);
+}
+</script>

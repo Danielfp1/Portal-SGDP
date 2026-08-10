@@ -87,7 +87,7 @@
         height: 58px;
     }
 
-    .lp-processo-copiar {
+    .lp-processo-abrir-sei {
         display: inline-flex;
         align-items: center;
         gap: 0.25rem;
@@ -99,6 +99,11 @@
         text-align: center;
         line-height: 1.35;
         word-break: break-all;
+    }
+
+    .lp-processo-abrir-sei:disabled {
+        opacity: 0.65;
+        cursor: wait;
     }
 
     .lp-interessados-container {
@@ -128,6 +133,21 @@
         margin-top: 0.15rem;
     }
 
+    /* Toast de copiado
+    .lp-processo-copiar {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--bs-link-color, #0d6efd);
+        cursor: pointer;
+        text-align: center;
+        line-height: 1.35;
+        word-break: break-all;
+    }
+
     .lp-toast-copiado-wrap {
         position: fixed;
         z-index: 1090;
@@ -143,6 +163,7 @@
         min-width: 5rem;
         max-width: 12rem;
     }
+    */
 </style>
 {% endblock %}
 
@@ -150,7 +171,8 @@
 
 <div id="lp-meus-boot"
      data-url-listar="{{ url_listar }}"
-     data-url-ficha="{{ url_ficha_analise }}"
+     data-url-link-processo="{{ url_link_processo }}"
+     data-url-salvar-despacho="{{ url_salvar_despacho }}"
      hidden></div>
 
 <div class="lp-meus-outer">
@@ -170,13 +192,12 @@
                     <table class="table table-striped align-middle lh-base" id="lp-meus-tabela">
                         <thead class="table-light">
                             <tr>
-                                <th class="text-center" scope="col">Data Autuação</th>
-                                <th class="text-center" scope="col">Data Envio</th>
-                                <th class="text-center" scope="col">Assunto</th>
                                 <th class="text-center" scope="col">Processo</th>
+                                <th class="text-center" scope="col">Status</th>
+                                <th class="text-center" scope="col">Data início</th>
                                 <th class="text-center" scope="col">Interessados</th>
                                 <th class="text-center" scope="col">CPF</th>
-                                <th class="text-center" scope="col">Marcadores</th>
+                                <th class="text-center" scope="col">Assunto</th>
                                 <th class="text-center" scope="col">Observação</th>
                                 <th class="text-center" scope="col">Ação</th>
                             </tr>
@@ -184,7 +205,7 @@
                         <tbody id="lp-meus-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(9) %}
+                                {% for j in range(8) %}
                                 <td>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder col-10"></span>
@@ -198,36 +219,38 @@
                 </div>
             </div>
 
-        </div>
-
-        <footer class="lp-meus-footer-bar">
-            <div id="lp-meus-resumo" class="text-center text-muted small mb-2 d-none"></div>
-            <div id="lp-meus-nav" class="d-flex flex-wrap justify-content-center align-items-center gap-2 d-none">
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-meus-btn-anterior" disabled>
-                    Anterior
-                </button>
-                <span class="small text-muted" id="lp-meus-paginas"></span>
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-meus-btn-proximo" disabled>
-                    Próximo
-                </button>
+            <div class="lp-meus-footer-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <p class="small text-muted mb-0 d-none" id="lp-meus-resumo"></p>
+                <nav class="d-none" id="lp-meus-nav" aria-label="Paginação">
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-meus-btn-anterior" disabled>
+                            Anterior
+                        </button>
+                        <span class="small" id="lp-meus-paginas"></span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-meus-btn-proximo" disabled>
+                            Próximo
+                        </button>
+                    </div>
+                </nav>
             </div>
-        </footer>
+        </div>
     </div>
 </div>
 
-<div id="lp-toast-copiado-wrap" class="lp-toast-copiado-wrap" aria-live="polite">
+<!-- Toast de copiado
+<div class="lp-toast-copiado-wrap" id="lp-toast-copiado-wrap">
     <div id="lp-toast-copiado" class="toast text-bg-success border-0 shadow" role="status" aria-atomic="true" data-bs-autohide="true" data-bs-delay="1200">
-        <div class="toast-body py-1 px-3">Número Copiado</div>
+        <div class="toast-body py-1 px-2">Copiado</div>
     </div>
 </div>
+-->
 
 <template id="tpl-lp-meus-linha">
     <tr>
         <td class="text-center"></td>
         <td class="text-center"></td>
-        <td></td>
         <td class="text-center"></td>
-        <td></td>
+        <td class="small"></td>
         <td class="text-center"></td>
         <td class="small"></td>
         <td class="small"></td>
@@ -235,11 +258,85 @@
     </tr>
 </template>
 
+<div class="modal fade" id="modal-gerar-despacho" tabindex="-1" aria-labelledby="modal-gerar-despacho-label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fs-6" id="modal-gerar-despacho-label">Gerar despacho</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="modal-despacho-alerta" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
+
+                <form id="form-busca-cpf" class="input-group mb-2">
+                    <input id="input-termo" type="text" class="form-control form-control-sm" placeholder="CPF ou nome do servidor" aria-label="Pesquisar">
+                    <button class="btn btn-sm btn-primary bg-custom-green-1 border-0" type="submit">
+                        Procurar
+                    </button>
+                </form>
+
+                <h6 id="nome-servidor" class="my-2 text-center"></h6>
+
+                <div id="bloco-vinculo" class="mb-3" style="display: none;">
+                    <label for="select-vinculo" class="form-label mb-1">Vínculo</label>
+                    <select id="select-vinculo" class="form-select form-select-sm">
+                        <option value="">Digite o CPF ou nome e clique em Procurar</option>
+                    </select>
+
+                    <div id="bloco-detalhes-servidor" class="card mt-3 d-none">
+                        <div class="card-body py-2">
+                            <h6 id="detalhes" class="my-2 text-center">Detalhes do Servidor(a)</h6>
+                            <div class="large py-1">
+                                <div><strong>CPF:</strong> <span id="detalhe-servidor-cpf">-</span></div>
+                                <div><strong>Idade:</strong> <span id="detalhe-servidor-idade">-</span></div>
+                                <div><strong>Sexo:</strong> <span id="detalhe-servidor-sexo">-</span></div>
+                                <div><strong>Cargo:</strong> <span id="detalhe-vinculo-cargo">-</span></div>
+                                <div><strong>Função:</strong> <span id="detalhe-funcao">-</span></div>
+                                <div><strong>Lotação:</strong> <span id="detalhe-vinculo-lotacao">-</span></div>
+                                <div><strong>CRE:</strong> <span id="detalhe-vinculo-cre">-</span></div>
+                                <div><strong>Data de início do vínculo:</strong> <span id="detalhe-vinculo-data-inicio">-</span></div>
+                                <div><strong>Tempo de serviço:</strong> <span id="detalhe-vinculo-tempo-servico">-</span></div>
+                                <div><strong>Data de início da função:</strong> <span id="detalhe-funcao-data-inicio">-</span></div>
+                                <div><strong>Tempo na função:</strong> <span id="detalhe-funcao-tempo">-</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <input id="data_inicio" type="hidden" aria-hidden="true">
+                <input id="data_fim" type="hidden" aria-hidden="true">
+                <button id="btn-limpar" type="button" class="d-none" aria-hidden="true"></button>
+                <button id="btn-relatorio" type="button" class="d-none" aria-hidden="true"></button>
+
+                <div class="mb-3">
+                    <label for="modal-despacho-meses" class="form-label mb-1">Quantidade de meses pedido</label>
+                    <input id="modal-despacho-meses" type="number" class="form-control form-control-sm" min="1" step="1">
+                </div>
+                <div class="mb-3">
+                    <label for="modal-despacho-evento-requerimento" class="form-label mb-1">Evento do documento de requerimento</label>
+                    <input id="modal-despacho-evento-requerimento" type="text" class="form-control form-control-sm">
+                </div>
+                <div class="mb-1">
+                    <label for="modal-despacho-evento-cre" class="form-label mb-1">Evento da CRE</label>
+                    <input id="modal-despacho-evento-cre" type="text" class="form-control form-control-sm">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button id="btn-modal-gerar-despacho" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0">
+                    Gerar despacho
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     (function() {
         var boot = document.getElementById('lp-meus-boot');
         var urlListar = boot ? (boot.getAttribute('data-url-listar') || '') : '';
-        var urlFichaBase = boot ? (boot.getAttribute('data-url-ficha') || '') : '';
+        var urlLinkProcesso = boot ? (boot.getAttribute('data-url-link-processo') || '') : '';
+        var urlSalvarDespacho = boot ? (boot.getAttribute('data-url-salvar-despacho') || '') : '';
 
         var tbody = document.getElementById('lp-meus-tbody');
         var alerta = document.getElementById('lp-meus-alerta-erro');
@@ -248,11 +345,15 @@
         var spanPaginas = document.getElementById('lp-meus-paginas');
         var btnPrev = document.getElementById('lp-meus-btn-anterior');
         var btnNext = document.getElementById('lp-meus-btn-proximo');
-        var toastCopiadoEl = document.getElementById('lp-toast-copiado');
-        var toastCopiadoWrapEl = document.getElementById('lp-toast-copiado-wrap');
+        var btnModalGerarDespacho = document.getElementById('btn-modal-gerar-despacho');
+        var alertaModalDespacho = document.getElementById('modal-despacho-alerta');
+
+        // Toast de copiado
+        // var toastCopiadoEl = document.getElementById('lp-toast-copiado');
+        // var toastCopiadoWrapEl = document.getElementById('lp-toast-copiado-wrap');
 
         var PER_PAGE = 10;
-        var NUM_COLS = 9;
+        var NUM_COLS = 8;
 
         if (!urlListar || !tbody) return;
 
@@ -280,54 +381,98 @@
             return String(val).trim();
         }
 
-        function montarUrlFicha(vinculoId, vinculoTexto) {
-            if (!urlFichaBase || !vinculoId) return '';
-            var params = new URLSearchParams();
-            params.set('vinculo_id', String(vinculoId));
-            if (vinculoTexto) {
-                params.set('vinculo', String(vinculoTexto));
-            }
-            return urlFichaBase + '?' + params.toString();
-        }
+        // Toast de copiado
+        // function posicionarToast(ev) {
+        //     if (!toastCopiadoWrapEl) return;
+        //     var pad = 12;
+        //     var x = ev.clientX + pad;
+        //     var y = ev.clientY + pad;
+        //     toastCopiadoWrapEl.style.left = x + 'px';
+        //     toastCopiadoWrapEl.style.top = y + 'px';
+        // }
+        //
+        // function mostrarToastCopiado(ev) {
+        //     if (!toastCopiadoEl || typeof bootstrap === 'undefined' || !bootstrap.Toast) return;
+        //     posicionarToast(ev);
+        //     bootstrap.Toast.getOrCreateInstance(toastCopiadoEl, { delay: 1200 }).show();
+        // }
+        //
+        // function copiarTexto(texto, onDone) {
+        //     if (!texto) return;
+        //     if (navigator.clipboard && navigator.clipboard.writeText) {
+        //         navigator.clipboard.writeText(texto).then(onDone).catch(onDone);
+        //         return;
+        //     }
+        //     onDone();
+        // }
+        //
+        // tbody.addEventListener('click', function(ev) {
+        //     var btnCopiar = ev.target.closest('.lp-processo-copiar');
+        //     if (!btnCopiar || !tbody.contains(btnCopiar)) return;
+        //
+        //     var enc = btnCopiar.getAttribute('data-numero-enc') || '';
+        //     var numero = '';
+        //     try {
+        //         numero = decodeURIComponent(enc);
+        //     } catch (e) {
+        //         numero = enc;
+        //     }
+        //     copiarTexto(numero, function() {
+        //         mostrarToastCopiado(ev);
+        //     });
+        // });
 
-        function posicionarToast(ev) {
-            if (!toastCopiadoWrapEl) return;
-            var pad = 12;
-            var x = ev.clientX + pad;
-            var y = ev.clientY + pad;
-            toastCopiadoWrapEl.style.left = x + 'px';
-            toastCopiadoWrapEl.style.top = y + 'px';
-        }
+        function abrirProcessoNoSEI(nroProcesso, btn) {
+            if (!urlLinkProcesso || !nroProcesso) return;
+            if (btn) btn.disabled = true;
 
-        function mostrarToastCopiado(ev) {
-            if (!toastCopiadoEl || typeof bootstrap === 'undefined' || !bootstrap.Toast) return;
-            posicionarToast(ev);
-            bootstrap.Toast.getOrCreateInstance(toastCopiadoEl, { delay: 1200 }).show();
-        }
-
-        function copiarTexto(texto, onDone) {
-            if (!texto) return;
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(texto).then(onDone).catch(onDone);
-                return;
-            }
-            onDone();
+            fetch(urlLinkProcesso, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: nroProcesso })
+            })
+            .then(function(resp) {
+                return resp.json().then(function(data) {
+                    return { ok: resp.ok, data: data };
+                });
+            })
+            .then(function(result) {
+                var data = result.data || {};
+                if (data.status === 'success' && data.link) {
+                    window.open(data.link, '_blank');
+                    return;
+                }
+                window.location.reload();
+            })
+            .catch(function() {
+                window.location.reload();
+            })
+            .finally(function() {
+                if (btn) btn.disabled = false;
+            });
         }
 
         tbody.addEventListener('click', function(ev) {
-            var btnCopiar = ev.target.closest('.lp-processo-copiar');
-            if (!btnCopiar || !tbody.contains(btnCopiar)) return;
+            var btnDespacho = ev.target.closest('.lp-btn-gerar-despacho');
+            if (btnDespacho && tbody.contains(btnDespacho)) {
+                abrirModalGerarDespacho(
+                    btnDespacho.dataset.processo || '',
+                    btnDespacho.dataset.cpf || ''
+                );
+                return;
+            }
 
-            var enc = btnCopiar.getAttribute('data-numero-enc') || '';
+            var btnAbrir = ev.target.closest('.lp-processo-abrir-sei');
+            if (!btnAbrir || !tbody.contains(btnAbrir) || btnAbrir.disabled) return;
+
+            var enc = btnAbrir.getAttribute('data-numero-enc') || '';
             var numero = '';
             try {
                 numero = decodeURIComponent(enc);
             } catch (e) {
                 numero = enc;
             }
-            copiarTexto(numero, function() {
-                mostrarToastCopiado(ev);
-            });
+            abrirProcessoNoSEI(numero, btnAbrir);
         });
 
         function renderSkeleton() {
@@ -377,6 +522,160 @@
             td.appendChild(container);
         }
 
+        function formatarCpfMascara(valor) {
+            var digitos = String(valor || '').replace(/\D/g, '').slice(0, 11);
+            if (digitos.length <= 3) return digitos;
+            if (digitos.length <= 6) return digitos.slice(0, 3) + '.' + digitos.slice(3);
+            if (digitos.length <= 9) {
+                return digitos.slice(0, 3) + '.' + digitos.slice(3, 6) + '.' + digitos.slice(6);
+            }
+            return digitos.slice(0, 3) + '.' + digitos.slice(3, 6) + '.'
+                + digitos.slice(6, 9) + '-' + digitos.slice(9);
+        }
+
+        function montarAcoes(td, r) {
+            var statusId = Number(r.status_id);
+            if (statusId === 1) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-sm btn-primary bg-custom-green-1 border-0 lp-btn-gerar-despacho';
+                btn.textContent = 'Gerar despacho';
+                btn.dataset.processo = r.processo != null ? String(r.processo) : '';
+                btn.dataset.cpf = r.cpf != null ? String(r.cpf) : '';
+                td.appendChild(btn);
+                return;
+            }
+
+            var spanAcao = document.createElement('span');
+            spanAcao.className = 'text-muted small';
+            spanAcao.textContent = '—';
+            td.appendChild(spanAcao);
+        }
+
+        function abrirModalGerarDespacho(processo, cpf) {
+            var modalEl = document.getElementById('modal-gerar-despacho');
+            if (!modalEl || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
+
+            modalEl.dataset.processo = processo || '';
+
+            if (alertaModalDespacho) {
+                alertaModalDespacho.textContent = '';
+                alertaModalDespacho.classList.add('d-none');
+            }
+
+            var inputMeses = document.getElementById('modal-despacho-meses');
+            var inputEventoReq = document.getElementById('modal-despacho-evento-requerimento');
+            var inputEventoCre = document.getElementById('modal-despacho-evento-cre');
+            if (inputMeses) inputMeses.value = '';
+            if (inputEventoReq) inputEventoReq.value = '';
+            if (inputEventoCre) inputEventoCre.value = '';
+
+            var btnLimpar = document.getElementById('btn-limpar');
+            if (btnLimpar) btnLimpar.click();
+
+            var inputTermo = document.getElementById('input-termo');
+            var formBusca = document.getElementById('form-busca-cpf');
+            var cpfFormatado = formatarCpfMascara(cpf);
+            var digitosCpf = String(cpf || '').replace(/\D/g, '');
+
+            if (inputTermo && digitosCpf.length === 11) {
+                inputTermo.value = cpfFormatado;
+                inputTermo.dispatchEvent(new Event('input', { bubbles: true }));
+                if (formBusca) {
+                    formBusca.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+                }
+            }
+
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
+        function setAlertaModalDespacho(msg) {
+            if (!alertaModalDespacho) return;
+            if (!msg) {
+                alertaModalDespacho.textContent = '';
+                alertaModalDespacho.classList.add('d-none');
+                return;
+            }
+            alertaModalDespacho.textContent = msg;
+            alertaModalDespacho.classList.remove('d-none');
+        }
+
+        function salvarDadosDespacho() {
+            if (!urlSalvarDespacho) {
+                setAlertaModalDespacho('URL de salvamento não configurada.');
+                return;
+            }
+
+            var modalEl = document.getElementById('modal-gerar-despacho');
+            var processo = modalEl ? (modalEl.dataset.processo || '') : '';
+            var selectVinculo = document.getElementById('select-vinculo');
+            var opt = selectVinculo ? selectVinculo.options[selectVinculo.selectedIndex] : null;
+            var vinculoId = opt ? (opt.getAttribute('data-vinculo-id') || '') : '';
+            var inputMeses = document.getElementById('modal-despacho-meses');
+            var inputEventoReq = document.getElementById('modal-despacho-evento-requerimento');
+            var inputEventoCre = document.getElementById('modal-despacho-evento-cre');
+            var meses = inputMeses ? String(inputMeses.value || '').trim() : '';
+            var eventoReq = inputEventoReq ? String(inputEventoReq.value || '').trim() : '';
+            var eventoCre = inputEventoCre ? String(inputEventoCre.value || '').trim() : '';
+
+            if (!processo) {
+                setAlertaModalDespacho('Processo não informado.');
+                return;
+            }
+            if (!vinculoId) {
+                setAlertaModalDespacho('Selecione um vínculo.');
+                return;
+            }
+            if (!meses || Number(meses) <= 0) {
+                setAlertaModalDespacho('Informe a quantidade de meses pedido.');
+                return;
+            }
+            if (!eventoReq) {
+                setAlertaModalDespacho('Informe o evento do documento de requerimento.');
+                return;
+            }
+            if (!eventoCre) {
+                setAlertaModalDespacho('Informe o evento da CRE.');
+                return;
+            }
+
+            setAlertaModalDespacho('');
+            if (btnModalGerarDespacho) btnModalGerarDespacho.disabled = true;
+
+            fetch(urlSalvarDespacho, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    processo: processo,
+                    vinculo_id: Number(vinculoId),
+                    qtd_meses_solicitado: Number(meses),
+                    evento_requerimento: eventoReq,
+                    evento_cre: eventoCre
+                })
+            })
+            .then(function(resp) {
+                return resp.json().then(function(data) {
+                    return { ok: resp.ok, data: data || {} };
+                });
+            })
+            .then(function(result) {
+                var data = result.data || {};
+                if (data.reload) {
+                    window.location.reload();
+                    return;
+                }
+                setAlertaModalDespacho(
+                    data.message || 'Não foi possível salvar os dados do despacho.'
+                );
+            })
+            .catch(function() {
+                setAlertaModalDespacho('Falha ao salvar dados do despacho.');
+            })
+            .finally(function() {
+                if (btnModalGerarDespacho) btnModalGerarDespacho.disabled = false;
+            });
+        }
+
         function preencherLinhas(rows) {
             tbody.replaceChildren();
             var tpl = document.getElementById('tpl-lp-meus-linha');
@@ -387,46 +686,31 @@
                 var tr = tpl.content.cloneNode(true).querySelector('tr');
                 var tds = tr.querySelectorAll('td');
 
-                tds[0].textContent = formatarData(r.data_autuacao);
-                tds[1].textContent = formatarData(r.data_envio);
-                tds[2].textContent = r.assunto != null ? String(r.assunto) : '';
-
                 var procRaw = r.processo != null ? String(r.processo) : '';
                 if (procRaw) {
                     var btnProc = document.createElement('button');
                     btnProc.type = 'button';
-                    btnProc.className = 'lp-processo-copiar';
-                    btnProc.title = 'Copiar número do processo';
+                    btnProc.className = 'lp-processo-abrir-sei';
+                    btnProc.title = 'Abrir processo no SEI';
                     btnProc.dataset.numeroEnc = encodeURIComponent(procRaw);
                     btnProc.textContent = procRaw;
                     var ico = document.createElement('i');
-                    ico.className = 'bi bi-copy';
+                    ico.className = 'bi bi-box-arrow-up-right';
                     ico.setAttribute('aria-hidden', 'true');
                     btnProc.appendChild(ico);
-                    tds[3].appendChild(btnProc);
+                    tds[0].appendChild(btnProc);
                 } else {
-                    tds[3].textContent = '—';
+                    tds[0].textContent = '—';
                 }
 
-                preencherInteressados(tds[4], r.interessados != null ? String(r.interessados).trim() : '');
-                tds[5].textContent = r.cpf != null ? String(r.cpf) : '';
-                tds[6].textContent = r.marcadores != null ? String(r.marcadores) : '';
-                tds[7].textContent = r.observacao != null ? String(r.observacao) : '';
+                tds[1].textContent = r.status != null ? String(r.status) : '';
+                tds[2].textContent = formatarData(r.data_inicio);
+                preencherInteressados(tds[3], r.interessados != null ? String(r.interessados).trim() : '');
+                tds[4].textContent = r.cpf != null ? String(r.cpf) : '';
+                tds[5].textContent = r.assunto != null ? String(r.assunto) : '';
+                tds[6].textContent = r.observacao != null ? String(r.observacao) : '';
 
-                var vinculoId = r.vinculo_id_registrado;
-                var urlFicha = montarUrlFicha(vinculoId, r.vinculo_texto_registrado);
-                if (urlFicha) {
-                    var link = document.createElement('a');
-                    link.className = 'btn btn-sm btn-primary';
-                    link.href = urlFicha;
-                    link.textContent = 'Analisar';
-                    tds[8].appendChild(link);
-                } else {
-                    var spanAcao = document.createElement('span');
-                    spanAcao.className = 'text-muted small';
-                    spanAcao.textContent = 'Sem vínculo';
-                    tds[8].appendChild(spanAcao);
-                }
+                montarAcoes(tds[7], r);
 
                 tbody.appendChild(tr);
             });
@@ -524,8 +808,18 @@
             });
         }
 
+        if (btnModalGerarDespacho) {
+            btnModalGerarDespacho.addEventListener('click', function() {
+                salvarDadosDespacho();
+            });
+        }
+
         recarregar();
     })();
 </script>
+
+{% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}
+{% include 'utils/_scripts_datas.html' %}
+{% include 'utils/_scripts_busca_vinculos.html' %}
 
 {% endblock %}

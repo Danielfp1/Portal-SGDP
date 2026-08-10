@@ -13,6 +13,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 # Imports locais
 from app.config.db import db
 from app.models.base.Modulacao import Modulacao
+from app.models.sistema_de_documentos_sei.HistoricoGeaads import HistoricoGeaads
 
 # =================================================================================================================================================================
 # Type para o mapping de colunas
@@ -40,6 +41,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_licenca_premio.Quinquenios import Quinquenios
     from app.models.sistema_de_licenca_premio.RegistrosCalculoLp import RegistrosCalculoLp
     from app.models.sistema_de_licenca_premio.RankingLp import RankingLP
+    from app.models.sistema_de_licenca_premio.ProcessoLP import ProcessoLP
     from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia
     from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
     from app.models.sistema_de_cadastro_de_processos.RegistroInteressados import RegistroInteressados
@@ -47,6 +49,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
     from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
     from app.models.base.CargoComissao import CargoComissao
+    from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
 
 # =================================================================================================================================================================
@@ -70,6 +73,7 @@ class Vinculo(db.Model):
     ch_mensal:                    Mapped[Optional[float]] = mapped_column() # Carga horária mensal do vínculo registrada na folha de pagamento.
     atualizado_em:                Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                    Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
+    nivel_salarial:               Mapped[Optional[str]] = mapped_column(String(10)) # Nível/Referência do CARGO EFETIVO.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
@@ -96,6 +100,7 @@ class Vinculo(db.Model):
     quinquenios_lp:                     Mapped[List["Quinquenios"]] = db.relationship("Quinquenios", back_populates="vinculo")
     registros_lp:                       Mapped[List["RegistrosCalculoLp"]] = db.relationship("RegistrosCalculoLp", back_populates="vinculo_id_calculo")
     ranking_lp:                         Mapped["RankingLP"] = db.relationship("RankingLP", back_populates="vinculo")
+    processos_lp:                       Mapped[List["ProcessoLP"]] = db.relationship("ProcessoLP", back_populates="vinculo")
     cargas_horarias_referencias:        Mapped[List["CargaHorariaReferencia"]] = db.relationship("CargaHorariaReferencia", back_populates='vinculo')
     processo_goiasprev:                 Mapped["ProcessosGoiasprev"] = db.relationship("ProcessosGoiasprev", back_populates='vinculo', uselist=False)
     sei_interessados:                   Mapped["RegistroInteressados"] = db.relationship("RegistroInteressados", back_populates='vinculo', foreign_keys='RegistroInteressados.vinculo_id')
@@ -104,7 +109,8 @@ class Vinculo(db.Model):
     encaminhamento:                     Mapped["Encaminhamento"] = db.relationship("Encaminhamento", back_populates="vinculo_chefia")
     cargos_comissoes:                   Mapped[List["CargoComissao"]] = db.relationship("CargoComissao", back_populates="vinculo")
     ferias:                             Mapped[List["Ferias"]] = db.relationship("Ferias", back_populates="vinculo")
-    locks_lp:                           Mapped[List["LocksLP"]] = db.relationship("LocksLP", back_populates='vinculo')
+    vinculo_geaads:                     Mapped["HistoricoGeaads"] = db.relationship("HistoricoGeaads", back_populates="vinculo")
+    locks_lp:                           Mapped[List["LocksLP"]] = db.relationship("LocksLP", back_populates='vinculo')                    
     
 # =================================================================================================================================================================
 # Métodos da classe
