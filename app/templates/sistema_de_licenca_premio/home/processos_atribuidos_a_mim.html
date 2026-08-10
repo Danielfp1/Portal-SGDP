@@ -173,6 +173,7 @@
      data-url-listar="{{ url_listar }}"
      data-url-link-processo="{{ url_link_processo }}"
      data-url-salvar-despacho="{{ url_salvar_despacho }}"
+     data-url-verificar-encaminhar="{{ url_verificar_encaminhar }}"
      hidden></div>
 
 <div class="lp-meus-outer">
@@ -337,6 +338,7 @@
         var urlListar = boot ? (boot.getAttribute('data-url-listar') || '') : '';
         var urlLinkProcesso = boot ? (boot.getAttribute('data-url-link-processo') || '') : '';
         var urlSalvarDespacho = boot ? (boot.getAttribute('data-url-salvar-despacho') || '') : '';
+        var urlVerificarEncaminhar = boot ? (boot.getAttribute('data-url-verificar-encaminhar') || '') : '';
 
         var tbody = document.getElementById('lp-meus-tbody');
         var alerta = document.getElementById('lp-meus-alerta-erro');
@@ -462,6 +464,15 @@
                 return;
             }
 
+            var btnEncaminhar = ev.target.closest('.lp-btn-encaminhar');
+            if (btnEncaminhar && tbody.contains(btnEncaminhar)) {
+                verificarEncaminharProcesso(
+                    btnEncaminhar.dataset.processo || '',
+                    btnEncaminhar
+                );
+                return;
+            }
+
             var btnAbrir = ev.target.closest('.lp-processo-abrir-sei');
             if (!btnAbrir || !tbody.contains(btnAbrir) || btnAbrir.disabled) return;
 
@@ -536,12 +547,23 @@
         function montarAcoes(td, r) {
             var statusId = Number(r.status_id);
             if (statusId === 1) {
+                var eventoDespacho = r.evento_despacho_suplic != null
+                    ? String(r.evento_despacho_suplic).trim()
+                    : '';
                 var btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'btn btn-sm btn-primary bg-custom-green-1 border-0 lp-btn-gerar-despacho';
-                btn.textContent = 'Gerar despacho';
+                btn.className = 'btn btn-sm btn-primary bg-custom-green-1 border-0';
                 btn.dataset.processo = r.processo != null ? String(r.processo) : '';
-                btn.dataset.cpf = r.cpf != null ? String(r.cpf) : '';
+
+                if (eventoDespacho) {
+                    btn.className += ' lp-btn-encaminhar';
+                    btn.textContent = 'Encaminhar';
+                } else {
+                    btn.className += ' lp-btn-gerar-despacho';
+                    btn.textContent = 'Gerar despacho';
+                    btn.dataset.cpf = r.cpf != null ? String(r.cpf) : '';
+                }
+
                 td.appendChild(btn);
                 return;
             }
@@ -550,6 +572,35 @@
             spanAcao.className = 'text-muted small';
             spanAcao.textContent = '—';
             td.appendChild(spanAcao);
+        }
+
+        function verificarEncaminharProcesso(processo, btn) {
+            if (!urlVerificarEncaminhar || !processo) return;
+            if (btn) btn.disabled = true;
+
+            fetch(urlVerificarEncaminhar, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: processo })
+            })
+            .then(function(resp) {
+                return resp.json().then(function(data) {
+                    return { ok: resp.ok, data: data || {} };
+                });
+            })
+            .then(function(result) {
+                if (result.data.reload) {
+                    window.location.reload();
+                    return;
+                }
+                setErro(result.data.message || 'Não foi possível verificar o encaminhamento.');
+            })
+            .catch(function() {
+                window.location.reload();
+            })
+            .finally(function() {
+                if (btn) btn.disabled = false;
+            });
         }
 
         function abrirModalGerarDespacho(processo, cpf) {

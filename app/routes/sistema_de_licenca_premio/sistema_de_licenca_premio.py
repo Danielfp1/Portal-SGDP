@@ -6,6 +6,7 @@
 from io import BytesIO
 
 from flask import Blueprint, flash, jsonify, render_template, request, send_file, session, url_for, Response
+from markupsafe import Markup
 
 import os
 import json
@@ -23,6 +24,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_lp_usufruidas_calculo_service,
     buscar_processos_atribuidos_a_mim_service,
     get_link_processo_lp_service,
+    verificar_encaminhar_processo_lp_service,
     salvar_dados_despacho_lp_service,
     sync_processos_sei_lp_service,
     buscar_quinquenios_calculo_service,
@@ -53,6 +55,18 @@ sistema_de_licenca_premio_blueprint = Blueprint("sistema_de_licenca_premio", __n
 ################################################################################################################################################################################################
 # Rotas
 ################################################################################################################################################################################################
+
+
+def _mensagem_flash_com_link(texto: str, link: str | None) -> Markup | str:
+    """Monta mensagem flash com link clicável para documento no SEI."""
+    link_limpo = (link or "").strip()
+    if not link_limpo:
+        return texto
+    return Markup(
+        f'{texto} <a href="{link_limpo}" target="_blank" rel="noopener noreferrer">'
+        f"Abrir documento no SEI</a>."
+    )
+
 
 @sistema_de_licenca_premio_blueprint.route("/", methods=["GET"])
 @login_requerido()
@@ -157,6 +171,7 @@ def processos_atribuidos_a_mim():
         url_listar=url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim_listar"),
         url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
         url_salvar_despacho=url_for("sistema_de_licenca_premio.salvar_dados_despacho"),
+        url_verificar_encaminhar=url_for("sistema_de_licenca_premio.verificar_encaminhar_processo"),
     )
 
 
@@ -203,9 +218,12 @@ def salvar_dados_despacho():
     try:
         resultado = salvar_dados_despacho_lp_service(dados)
         if resultado.get("status") == "success":
-            mensagem = resultado.get("message") or "Despacho gerado e incluído no SEI com sucesso."
-            flash(mensagem, "success")
-            return jsonify({"status": "success", "message": mensagem, "reload": True})
+            mensagem_base = resultado.get("message") or "Despacho gerado e incluído no SEI com sucesso."
+            flash(
+                _mensagem_flash_com_link(mensagem_base, resultado.get("link_documento")),
+                "success",
+            )
+            return jsonify({"status": "success", "message": mensagem_base, "reload": True})
 
         mensagem = resultado.get("message") or "Erro ao gerar o despacho."
         flash(mensagem, "error")
@@ -213,6 +231,44 @@ def salvar_dados_despacho():
         return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
     except Exception:
         mensagem = "Erro ao gerar o despacho."
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/verificar_encaminhar_processo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+def verificar_encaminhar_processo():
+    """Proxy BFF: verifica assinatura do despacho SUPLIC antes do encaminhamento. Flash + reload."""
+    dados = request.get_json(silent=True) or {}
+    processo = (dados.get("processo") or "").strip()
+    if not processo:
+        mensagem = "Número do processo não informado."
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+
+    try:
+        resultado = verificar_encaminhar_processo_lp_service(processo)
+        if resultado.get("status") != "success":
+            mensagem = resultado.get("message") or "Erro ao verificar encaminhamento."
+            flash(mensagem, "error")
+            http_status = resultado.get("http_status") or 400
+            return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+
+        link = resultado.get("link") or ""
+        if resultado.get("assinado"):
+            mensagem = (
+                "Despacho SUPLIC assinado. O encaminhamento do processo no SEI "
+                "será implementado em entrega futura."
+            )
+            flash(mensagem, "info")
+            return jsonify({"status": "success", "message": mensagem, "reload": True})
+
+        mensagem_base = "O despacho SUPLIC ainda não está assinado."
+        flash(_mensagem_flash_com_link(mensagem_base, link), "warning")
+        return jsonify({"status": "success", "message": mensagem_base, "reload": True})
+    except Exception:
+        mensagem = "Erro ao verificar encaminhamento do processo."
         flash(mensagem, "error")
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
 
