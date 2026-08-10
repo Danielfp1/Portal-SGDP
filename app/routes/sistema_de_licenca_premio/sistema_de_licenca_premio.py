@@ -482,12 +482,11 @@ def cadastrar_ocorrencia_gevan():
         total=total,
         paginas=paginas,
         pagina_atual=page,
-        query=query, 
+        query=query,
         cres=lista_cres,
         cargos=lista_cargos,
         selected_cre=cre_id,
         selected_cargo=cargo,
-        apenas_verificados=False,
         sort_column=sort,
         sort_order=order
     )

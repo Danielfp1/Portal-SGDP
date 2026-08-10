@@ -7,31 +7,38 @@ function resetarConfirmacao() {
 // 10.460 adm
 
 // 2. Função para jogar os dados na tabela de edição
-function preencherParaEdicao(oc) {
-    // Adiciona uma nova linha passando os dados da ocorrência existente
-    addOcorrenciaRow(oc);
-    
-    // Feedback visual para o usuário
-    const toast = document.createElement('div');
-    toast.className = "alert alert-info position-fixed bottom-0 end-0 m-3 shadow-sm";
-    toast.style.zIndex = "9999";
-    toast.innerHTML = `<i class="bi bi-info-circle me-2"></i>Ocorrência de ${oc.inicio} adicionada para edição.`;
-    document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 3000);
+function preencherParaEdicao(base64Data) {
+    try {
+        const oc = JSON.parse(decodeURIComponent(escape(atob(base64Data))));
+        
+        // Adiciona a linha de edição
+        addOcorrenciaRow(oc);
+        
+        // Feedback visual (Toast)
+        const toast = document.createElement('div');
+        toast.className = "alert alert-info position-fixed bottom-0 end-0 m-3 shadow-sm";
+        toast.style.zIndex = "9999";
+        toast.innerHTML = `<i class="bi bi-pencil-square me-2"></i> Editando ocorrência de ${oc.inicio}`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    } catch (e) {
+        console.error("Erro ao decodificar dados para edição:", e);
+    }
 }
 
 function addOcorrenciaRow(dadosPrevios = null) {
     const tbody = document.getElementById('tbody_ocorrencias_manuais');
     const rowId = Date.now();
     
-    // Se for edição, tentamos converter a data para o formato YYYY-MM-DD do input date
     const formatarParaInput = (dataBr) => {
         if(!dataBr) return '';
         const [d, m, y] = dataBr.split('/');
         return `${y}-${m}-${d}`;
     };
-    
-    //<option value="Licença para Tratamento de Saúde RGPS (INSS)" ${dadosPrevios?.tipo.includes('Licença para Tratamento de Saúde RGPS (INSS)') ? 'selected' : ''}>57 - Licença para Tratamento de Saúde RGPS (INSS)</option>
+
+    // Extrai dados dos detalhes caso existam (para preencher Diploma, Nº, etc)
+    const d = dadosPrevios?.detalhes || {};
+
     const html = `
         <tr id="row_data_${rowId}" class="ocorrencia-row" data-id-existente="${dadosPrevios ? dadosPrevios.id : ''}">
             <td>
@@ -47,16 +54,17 @@ function addOcorrenciaRow(dadosPrevios = null) {
                     <option value="Disposição de Servidor sem Ônus para Origem Órgãos e Entidades do Poder Executivo" ${dadosPrevios?.tipo.includes('Disposição de Servidor sem Ônus para Origem Órgãos e Entidades do Poder Executivo') ? 'selected' : ''}>1114 - Disposição de Servidor sem Ônus para Origem Órgãos e Entidades do Poder Executivo</option>
                     <option value="Averbação de Tempo de Serviço Público para Concessão de Gratificação Adicional por Tempo de Serviço" ${dadosPrevios?.tipo.includes('Averbação de Tempo de Serviço Público para Concessão de Gratificação Adicional por Tempo de Serviço') ? 'selected' : ''}>355 - Averbação de Tempo de Serviço Público para Concessão de Gratificação Adicional por Tempo de Serviço</option>
                 </select>
-                <input type="text" class="form-control form-control-sm input-orgao-destino d-none" placeholder="Cód. Órgão Destino" id="orgao_${rowId}">
+                <input type="text" class="form-control form-control-sm input-orgao-destino ${d.orgao_destino ? '' : 'd-none'}" 
+                       placeholder="Cód. Órgão Destino" id="orgao_${rowId}" value="${d.orgao_destino || ''}">
             </td>
             <td>
                 <input type="date" class="form-control form-control-sm input-inicio mb-1" required value="${dadosPrevios ? formatarParaInput(dadosPrevios.inicio) : ''}">
                 <input type="date" class="form-control form-control-sm input-fim" required value="${dadosPrevios ? formatarParaInput(dadosPrevios.termino) : ''}">
             </td>
-            <td><input type="text" class="form-control form-control-sm input-diploma text-center" placeholder="Cód" required></td>
-            <td><input type="text" class="form-control form-control-sm input-numero text-center" placeholder="Nº" required></td>
-            <td><input type="date" class="form-control form-control-sm input-data-diploma" required></td>
-            <td><input type="date" class="form-control form-control-sm input-data-publicacao" required></td>
+            <td><input type="text" class="form-control form-control-sm input-diploma text-center" placeholder="Cód" required value="${d.diploma_legal || ''}"></td>
+            <td><input type="text" class="form-control form-control-sm input-numero text-center" placeholder="Nº" required value="${d.numero_diploma || ''}"></td>
+            <td><input type="date" class="form-control form-control-sm input-data-diploma" required value="${d.data_diploma ? formatarParaInput(d.data_diploma) : ''}"></td>
+            <td><input type="date" class="form-control form-control-sm input-data-publicacao" required value="${d.data_publicacao ? formatarParaInput(d.data_publicacao) : ''}"></td>
             <td class="text-center">
                 <button type="button" class="btn btn-sm btn-outline-danger border-0" onclick="removeOcorrenciaRow(${rowId})">
                     <i class="bi bi-trash"></i>
@@ -67,13 +75,21 @@ function addOcorrenciaRow(dadosPrevios = null) {
             <td colspan="6" class="py-1">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-white text-muted small">Histórico/Observação</span>
-                    <input type="text" class="form-control input-observacao" placeholder="Ex: Cadastro referente ao processo SEI...">
+                    <input type="text" class="form-control input-observacao" placeholder="Ex: Cadastro referente ao processo SEI..." value="${d.observacao || ''}">
                 </div>
             </td>
             <td class="bg-light"></td>
         </tr>`;
     
     tbody.insertAdjacentHTML('beforeend', html);
+
+    // Adiciona listeners para validação em tempo real
+    const novaLinha = document.getElementById(`row_data_${rowId}`);
+    novaLinha.querySelectorAll('input, select').forEach(input => {
+        input.addEventListener('input', validarCamposGerarDeferimento);
+        input.addEventListener('change', validarCamposGerarDeferimento);
+    });
+
     validarCamposGerarDeferimento();
 }
 
@@ -142,25 +158,29 @@ function handleFiles(files) {
 function validarCamposGerarDeferimento() {
     const btn = document.getElementById('btnExecutarGerarDeferimento');
     const rows = document.querySelectorAll('.ocorrencia-row');
-
     let todasLinhasPreenchidas = true;
+
     rows.forEach(row => {
-        const inputs = row.querySelectorAll('input[required], select[required]');
-        inputs.forEach(input => {
-            if (!input.value || input.value.trim() === '') {
-                todasLinhasPreenchidas = false;
+        // Seleciona apenas os campos que possuem o atributo 'required'
+        const inputsObrigatorios = row.querySelectorAll('input[required], select[required]');
+        
+        inputsObrigatorios.forEach(input => {
+            // Se o campo estiver visível e vazio, invalida
+            if (!input.classList.contains('d-none')) {
+                if (!input.value || input.value.trim() === '') {
+                    todasLinhasPreenchidas = false;
+                }
             }
         });
     });
 
-    // Regra: Se houver linhas, precisa de PDF + preenchimento.
-    // Se não houver linhas, o botão pode ficar habilitado apenas para permitir envio vazio.
-    let podeSalvar = rows.length > 0
-        ? (todasLinhasPreenchidas && arquivoSelecionado)
-        : true;
+    // Regra de Habilitação:
+    // Deve haver pelo menos uma linha E todas devem estar preenchidas E o PDF deve estar selecionado
+    const podeSalvar = rows.length > 0 && todasLinhasPreenchidas && arquivoSelecionado !== null;
 
     btn.disabled = !podeSalvar;
     btn.style.opacity = podeSalvar ? "1" : "0.6";
+    btn.style.cursor = podeSalvar ? "pointer" : "not-allowed";
 }
 
 // 1. FUNÇÃO PARA ABRIR PDF (Caso queira visualizar o que já foi assinado)
@@ -259,7 +279,7 @@ function renderizarTabelasOcorrencias(dados) {
             </div>`;
     }
 
-    // 3.2 Helper de Tabela (Atualizado com coluna de Ação)
+    // 3.2 Helper de Tabela
     const criarTabela = (titulo, lista, corClasse, icone, permitirPdf = false, permitirAcao = false) => {
         if (!lista || lista.length === 0) return '';
         
@@ -282,13 +302,17 @@ function renderizarTabelasOcorrencias(dados) {
                     </thead>
                     <tbody>
                         ${lista.map(oc => {
-                            const clLinha = oc.is_invalidado ? "table-danger opacity-50" : (oc.caminho_pdf ? "table-success" : "");
+                            // --- CORREÇÃO: DEFINIÇÃO DO OBJETO SEGURO ---
+                            const ocSeguro = btoa(unescape(encodeURIComponent(JSON.stringify(oc))));
+                            
+                            const clLinha = oc.is_invalidado ? "linha-invalidada d-none-invalidada table-danger opacity-50" : (oc.caminho_pdf ? "table-success" : "");
                             const statusTxt = oc.is_invalidado ? "Invalidado" : (oc.is_manual ? "Manual" : oc.status_uso);
                             const badgeCl = oc.is_invalidado ? "bg-danger" : (oc.caminho_pdf ? "bg-success" : "bg-secondary");
+                            const iconeInvalidado = oc.is_invalidado ? '<i class="bi bi-x-circle-fill text-danger me-1"></i>' : '';
 
                             return `
                                 <tr class="${clLinha}">
-                                    <td class="fw-bold ps-3">${oc.tipo}</td>
+                                    <td class="fw-bold ps-3">${iconeInvalidado}${oc.tipo}</td>
                                     <td class="text-center text-primary">${oc.inicio}</td>
                                     <td class="text-center text-primary">${oc.termino}</td>
                                     <td class="text-center">${oc.texto_dias}</td>
@@ -309,14 +333,13 @@ function renderizarTabelasOcorrencias(dados) {
                                     
                                     ${permitirAcao ? `
                                         <td class="text-center">
-                                            ${!oc.caminho_pdf ? `
-                                                <button class="btn btn-sm btn-primary py-0" onclick='preencherParaEdicao(${JSON.stringify(oc)})' title="Vincular Documento/Editar">
+                                            ${(!oc.caminho_pdf && !oc.is_invalidado) ? `
+                                                <button class="btn btn-sm btn-primary py-0" onclick="preencherParaEdicao('${ocSeguro}')" title="Vincular Documento/Editar">
                                                     <i class="bi bi-plus-lg"></i>
                                                 </button>
                                             ` : '<span class="text-muted">-</span>'}
                                         </td>
                                     ` : ''}
-
                                 </tr>`;
                         }).join('')}
                     </tbody>
@@ -324,16 +347,14 @@ function renderizarTabelasOcorrencias(dados) {
             </div>`;
     };
 
-    // 3.3 Split e Renderização (Configuração das colunas por tabela)
+    // 3.3 Renderização das Seções
     cRhnet.innerHTML = criarTabela("Afastamentos RHnet (Oficiais)", dados.rhnet, "primary", "bi-database-check", false, false);
     
+    // Filtramos os manuais que NÃO possuem PDF (Access) e os que POSSUEM (GEVAN)
     const manuaisAccess = (dados.manuais || []).filter(oc => !oc.caminho_pdf);
     const manuaisGevan = (dados.manuais || []).filter(oc => oc.caminho_pdf);
 
-    // Access: Permite PDF (mostrará -) e Permite Ação (mostrará +)
     cAccess.innerHTML = criarTabela("Afastamentos Cadastrados Manualmente (Access)", manuaisAccess, "secondary", "bi-pencil-square", true, true);
-    
-    // GEVAN: Permite PDF (mostrará ícone) e NÃO permite Ação (já está assinado)
     cGevan.innerHTML = criarTabela("Afastamentos Cadastrados Manualmente (GEVAN)", manuaisGevan, "success", "bi-patch-check-fill", true, false);
 }
 
@@ -369,6 +390,8 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!row) return;
         if (event.target.closest('.btn-verificar-gevan')) return;
 
+        resetarModalGevan();
+
         const d = row.dataset;
         const vinculoId = d.vinculoId;
 
@@ -402,16 +425,37 @@ document.addEventListener('DOMContentLoaded', function() {
             ].filter(p => p && p !== '-' && p !== 'undefined' && p.trim() !== '');
 
             const infoTexto = parts.join(' - ');
+            // 1. Preenchimento do Cabeçalho Principal
             const displayVinculo = document.getElementById('display_vinculo_texto');
             if (displayVinculo) {
-                displayVinculo.value = `${infoTexto} [${d.vinculo || '-'}]`;
+                displayVinculo.value = `${d.nome} [${d.vinculo || '-'}]`;
             }
 
+            // 2. Preenchimento dos Detalhes (Grid)
             document.getElementById('vinculo_interessado').value = vinculoId;
-            document.getElementById('display_cre_interessado').textContent = d.cre || '-';
-            document.getElementById('display_servico_publico_interessado').textContent = d.tempo || '-';
-            document.getElementById('display_lotacao_interessado').textContent = d.lotacao || '-';
-            document.getElementById('display_idade_interessado').textContent = (d.idade || '-') + ' anos';
+            document.getElementById('display_cpf_interessado').textContent = d.cpf || '-';
+            document.getElementById('display_sexo_interessado').textContent = d.sexo || '-';
+
+            // CORREÇÃO: d.data_inicio (conforme data-data_inicio no HTML)
+            document.getElementById('display_posse_interessado').textContent = d.data_inicio || '-'; 
+
+            // Formatação de Idade (Usa a string pronta da API)
+            document.getElementById('display_idade_interessado').textContent = d.idadeFormatada || '-';
+
+            // Cargo e Função combinados
+            document.getElementById('display_cargo_funcao_interessado').innerHTML = 
+                `${d.cargo || '-'}<br><small class="text-primary fw-bold">FUNÇÃO: ${d.funcao || 'NÃO CONSTA'}</small>`;
+
+            // Lotação e CRE combinados
+            document.getElementById('display_lotacao_cre_interessado').innerHTML = 
+                `${d.lotacao || '-'}<br><small class="text-muted">CRE: ${d.cre || '-'}</small>`;
+
+            // Tempos e Datas de Função
+            // CORREÇÃO: d.tempo (conforme data-tempo no HTML)
+            document.getElementById('display_servico_publico_interessado').textContent = d.tempo || '-'; 
+
+            document.getElementById('display_inicio_funcao_interessado').textContent = d.inicioFuncao || '-';
+            document.getElementById('display_tempo_funcao_interessado').textContent = d.tempoFuncao || '-';
 
             modalBS.show();
             carregarOcorrencias(vinculoId);
@@ -430,7 +474,6 @@ document.getElementById('btnExecutarGerarDeferimento').addEventListener('click',
     const btn = this;
     const vinculoId = document.getElementById('vinculo_interessado').value;
     const rows = document.querySelectorAll('.ocorrencia-row');
-    const enviarGefopToggle = document.getElementById('switchGefop') ? document.getElementById('switchGefop').checked : false;
     
     try {
         if (typeof travarPagina === 'function') travarPagina();
@@ -463,7 +506,6 @@ document.getElementById('btnExecutarGerarDeferimento').addEventListener('click',
             formData.append('vinculo_id', vinculoId);
             formData.append('ocorrencias', JSON.stringify(ocorrencias));
             formData.append('arquivo_pdf', arquivoSelecionado);
-            formData.append('enviar_gefop', enviarGefopToggle);
 
             const response = await fetch("{{ url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_manual_gevan') }}", {
                 method: 'POST',
@@ -472,22 +514,6 @@ document.getElementById('btnExecutarGerarDeferimento').addEventListener('click',
 
             const res = await response.json();
             if (res.status !== 'success') throw new Error(res.message || "Erro ao salvar ocorrências.");
-        }
-
-        // --- CASO 2: APENAS ENVIAR PARA GEFOP ---
-        if (enviarGefopToggle) {
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Notificando GEFOP...';
-            
-            const responseGefop = await fetch("{{ url_for('sistema_de_licenca_premio.enviar_servidor_gefop') }}", {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ vinculo_id: vinculoId })
-            });
-
-            const resGefop = await responseGefop.json();
-            if (resGefop.status !== 'success') {
-                console.error("Erro ao marcar verificado:", resGefop.message);
-            }
         }
 
         // LIBERAÇÃO DO LOCK
@@ -509,4 +535,80 @@ document.getElementById('btnExecutarGerarDeferimento').addEventListener('click',
         if (typeof destravarPagina === 'function') destravarPagina();
     }
 });
+
+function toggleInvalidadas() {
+    const mostrar = document.getElementById('switchMostrarInvalidadas').checked;
+    const linhas = document.querySelectorAll('.linha-invalidada');
+    
+    linhas.forEach(linha => {
+        if (mostrar) {
+            linha.classList.remove('d-none-invalidada');
+        } else {
+            linha.classList.add('d-none-invalidada');
+        }
+    });
+}
+
+// Exemplo de como deve ficar a lógica de montagem da linha (dentro do seu loop JS)
+function montarLinhaOcorrencia(oc) {
+    // Se is_invalidado for true, adiciona as classes de controle
+    const classeInvalidada = oc.is_invalidado ? 'linha-invalidada d-none-invalidada' : '';
+    const badgeInvalidada = oc.is_invalidado ? '<span class="badge bg-danger ms-2">INVALIDADA</span>' : '';
+
+    return `
+        <tr class="${classeInvalidada}">
+            <td>${oc.tipo} ${badgeInvalidada}</td>
+            <td class="text-center">${oc.inicio} - ${oc.termino}</td>
+            <td class="text-center">${oc.texto_dias}</td>
+            <!-- ... outras colunas ... -->
+        </tr>
+    `;
+}
+
+function resetarModalGevan() {
+    // 1. Limpa o corpo da tabela de novas ocorrências
+    const tbody = document.getElementById('tbody_ocorrencias_manuais');
+    if (tbody) tbody.innerHTML = '';
+
+    // 2. Limpa campos de texto e inputs
+    const camposParaLimpar = [
+        'lp_num_processo_sei', 
+        'file-input',
+        'vinculo_interessado'
+    ];
+    camposParaLimpar.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+
+    // 3. Reseta o Dropzone e informações de arquivo
+    const fileInfo = document.getElementById('file-info');
+    if (fileInfo) fileInfo.classList.add('d-none');
+    
+    const fileName = document.getElementById('file-name');
+    if (fileName) fileName.textContent = '';
+
+    // 4. Reseta o botão de execução
+    const btnExecutar = document.getElementById('btnExecutarGerarDeferimento');
+    if (btnExecutar) {
+        btnExecutar.disabled = true;
+        btnExecutar.style.opacity = '0.6';
+    }
+
+    // 5. Limpa os containers de histórico para evitar "flash" do servidor anterior
+    ['container_dashboard_quinquenios', 'container_rhnet', 'container_manuais_access', 'container_manuais_gevan'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '';
+    });
+    
+    // 6. Reseta o switch de invalidadas para o padrão (desmarcado)
+    const sw = document.getElementById('switchMostrarInvalidadas');
+    if (sw) sw.checked = false;
+
+    arquivoSelecionado = null; // Reset da variável global
+    
+    validarCamposGerarDeferimento(); // Força o botão a travar
+
+}
+
 </script>

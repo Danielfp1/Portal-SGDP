@@ -87,7 +87,8 @@
                     {% for id_col, label in cols %}
                     <th class="text-center p-0">
                         {% set nova_ordem = 'desc' if sort_column == id_col and sort_order == 'asc' else 'asc' %}
-                        <a href="?page=1&sort={{ id_col }}&order={{ nova_ordem }}{% if query %}&query={{ query }}{% endif %}" 
+                        <!-- Adicionado cre_id e cargo nos links de ordenação -->
+                        <a href="?page=1&sort={{ id_col }}&order={{ nova_ordem }}{% if query %}&query={{ query }}{% endif %}{% if selected_cre %}&cre_id={{ selected_cre }}{% endif %}{% if selected_cargo %}&cargo={{ selected_cargo }}{% endif %}" 
                         class="text-decoration-none text-dark d-flex align-items-center justify-content-center py-2 px-2 gap-1 w-100 h-100">
                             <span class="small fw-bold">{{ label }}</span>
                             <span class="text-muted" style="font-size: 0.6rem;">
@@ -109,16 +110,22 @@
                     data-vinculo-id="{{ row.vinculo_id }}"
                     data-nome="{{ row.nome }}"
                     data-cpf="{{ row.cpf }}"
-                    data-vinculo="{{ row.vinculo }}"
+                    data-sexo="{{ row.sexo }}"
+                    data-idade-formatada="{{ row.idade_extenso }}"
                     data-lotacao="{{ row.lotacao }}"
                     data-cre="{{ row.cre }}"
-                    data-tempo="{{ row.tempo_cargo }}"
                     data-data_inicio="{{ row.posse }}" 
+                    data-tempo="{{ row.tempo_servico_extenso }}"
                     data-cargo="{{ row.cargo }}"
+                    data-funcao="{{ row.funcao }}"
+                    data-inicio-funcao="{{ row.inicio_funcao }}"
+                    data-tempo-funcao="{{ row.tempo_funcao_extenso }}"
+                    data-vinculo="{{ row.vinculo }}"
+                    data-processo="{{ row.processo }}"
                     data-meses-adquiridos="{{ row.meses_adquiridos }}"
                     data-meses-usufruidos="{{ row.meses_usufruidos }}"
                     data-vinculo="{{ row.vinculo }}"
-                    data-processo="{{ row.processo }}"> <!-- Adicionado o processo aqui também -->
+                    >
                     
                     <td class="small text-center">{{ row.posicao_rank }}</td>
                     <td class="small fw-bold text-primary">{{ row.nome }}</td>
@@ -132,7 +139,7 @@
                         <div class="text-muted" style="font-size: 0.7rem;">{{ row.cre }}</div>
                     </td>
                     <td class="small text-center">{{ row.posse }}</td>
-                    <td class="small text-center">{{ row.tempo_cargo }}</td>
+                    <td class="small text-center">{{ row.tempo_servico_extenso }}</td>
                     <td class="small">{{ row.cargo }}</td>
                     <td class="small text-center">{{ row.meses_adquiridos }}</td>
                     <td class="small text-center">{{ row.meses_usufruidos }}</td>
@@ -185,6 +192,11 @@
                 {# Helper para construir a URL mantendo sort, order e query #}
                 {% set url_base = "?sort=" ~ sort_column ~ "&order=" ~ sort_order %}
                 {% if query %}{% set url_base = url_base ~ "&query=" ~ query %}{% endif %}
+                {% if selected_cre %}{% set url_base = url_base ~ "&cre_id=" ~ selected_cre %}{% endif %}
+                {% if selected_cargo %}{% set url_base = url_base ~ "&cargo=" ~ selected_cargo %}{% endif %}
+
+                <!-- Use este url_base nos links de Primeira, Anterior, Números, Próxima e Última -->
+                <a class="page-link ..." href="{{ url_base }}&page={{ p }}">{{ p }}</a>
 
                 <!-- Primeira Página -->
                 <li class="page-item {{ 'disabled' if pagina_atual == 1 }}">
