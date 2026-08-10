@@ -208,6 +208,16 @@
                                                         Gerar Documentação
                                                     </button>
                                                 {% endif %}
+                                                {% if progressao["status"] == "AGUARDANDO ASSINATURAS - SERVIDOR" %}
+                                                    <button
+                                                        type="button"
+                                                        onclick="abrirModalAssinaturas({{progressao["id_solicitacao"]}},{{progressao["processo"]}})"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#modalAssinaturas"
+                                                        class="btn btn-sm btn-outline-warning">
+                                                        Confirmar Assinaturas
+                                                    </button>
+                                                {% endif %}
                                             </span>
                                         </p>
                                     </td>
@@ -290,6 +300,8 @@
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_mensais_contratos_convenios/_modal_atuacoes_mensais_contratos_convenios.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_unicas/_modal_atuacoes_unicas.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_pdf_preview/_modal_pdf_preview.html' %}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_pdf_preview/_modal_pdf_preview.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_dados_servidor/_modal_dados_servidor.html' %}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_assinaturas/_modal_assinaturas.html' %}
 
 {% endblock %}

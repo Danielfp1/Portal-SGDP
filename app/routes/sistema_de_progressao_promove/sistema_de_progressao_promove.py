@@ -176,10 +176,10 @@ def controle_progressao_page():
     try:
         # Busca os dados vindo da requisição
         query = request.args.get("query", default="")
-        status = request.args.get("status", default="AGUARDANDO DOCUMENTAÇÃO")
+        status = request.args.get("status", default="TODOS")
         page = request.args.get("page", default=1)
 
-        status_list = ["TODOS", "AGUARDANDO DOCUMENTAÇÃO", "AGUARDANDO ANÁLISE - CHEFIA", "AGUARDANDO ANÁLISE - CSEF", "CONCLUIDO"]
+        status_list = ["TODOS", "AGUARDANDO DOCUMENTAÇÃO", "AGUARDANDO ASSINATURA - SERIVDOR", "AGUARDANDO ANÁLISE - CHEFIA", "AGUARDANDO ASSINATURA - CHEFIA", "AGUARDANDO ANÁLISE - CSEF", "CONCLUIDO"]
 
         # Chama o serviço que busca as solicitações
         data = buscar_progressoes_solicitadas(query, status, page)
@@ -336,6 +336,20 @@ def incluir_documentos():
     
     return response
 
+@sistema_de_progressao_promove_blueprint.route("/assinar_documentos_servidor", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def assinar_documentos_servidor():
+    """
+    Rota para incluir a documentação dos "Aceleradores", incluindo os comprovantes, no processo do SEI.
+    """
+    id_solicitacao = request.form.get("idSolicitacaoAssinar")
+    processo = request.form.get("inputProcessoAssinar")
+
+    response = encaminhar_email_chefia_service(id_solicitacao, processo)
+
+    flash(response["message"], response["status"])
+    return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", **request.args))
 
 @sistema_de_progressao_promove_blueprint.route("/salvar_dados_pessoais_servidor", methods=["POST"])
 @login_requerido()
