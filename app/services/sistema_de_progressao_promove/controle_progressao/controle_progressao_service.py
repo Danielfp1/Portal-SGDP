@@ -367,7 +367,7 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
 
             lista_agentes_contratacao.append({
                 "designado": atuacao['designado'],
-                "processos": processos_agentes_contratacao
+                "processos_atuados": processos_agentes_contratacao
             })
         
         for atuacao in gestor_fiscal:
@@ -393,7 +393,7 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
             lista_gestor_fiscal.append({
                 "designado": atuacao['designado'],
                 "nivel_qtd": atuacao["nivel_qtd"],
-                "processos": processos_gestores_fiscais
+                "processos_atuados": processos_gestores_fiscais
             })
         
         payload = {
@@ -438,7 +438,7 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
                 arquivo = salvar_anexo(caminho, f"ISSN. {issn["titulo"]}-publicacoes-{issn["id"]}", issn['anexo'])
  
             lista_dados_issn.append({
-                "tipo": issn["tipo"],
+                "faixa": issn["faixa"],
                 "titulo": issn["titulo"],
                 "periodico": issn["periodico"],
                 "numero": issn["numero"],
@@ -455,7 +455,7 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
                 arquivo = salvar_anexo(caminho, f"ISBN. {isbn["titulo"]}-publicacoes-{isbn["id"]}", isbn['anexo'])
  
             lista_dados_isbn.append({
-                "tipo": isbn["tipo"],
+                "faixa": isbn["faixa"],
                 "titulo": isbn["titulo"],
                 "editora": isbn["editora"],
                 "numero": isbn["numero"],
@@ -485,10 +485,10 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
  
             # Verifica se está vindo algum arquivo para ser salvo
             if patente_cultivar['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"Cultivar. {patente_cultivar["tipo"]}-publicacoes-{patente_cultivar["id"]}", patente_cultivar['anexo'])
+                arquivo = salvar_anexo(caminho, f"Cultivar. {patente_cultivar["faixa"]}-publicacoes-{patente_cultivar["id"]}", patente_cultivar['anexo'])
  
             lista_dados_pc.append({
-                "tipo": patente_cultivar["tipo"],
+                "faixa": patente_cultivar["faixa"],
                 "descricao": patente_cultivar["descricao"],
                 "orgao_registrador": patente_cultivar["orgao_registrador"],
                 "registro": patente_cultivar["registro"],
