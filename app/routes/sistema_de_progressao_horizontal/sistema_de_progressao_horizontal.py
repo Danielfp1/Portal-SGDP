@@ -11,8 +11,10 @@ import traceback
 from sqlalchemy import create_engine
 from dotenv import load_dotenv
 import urllib
+from app.config.requests import requests_session
 
 # Imports locais
+from app.config.db import db
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.services.sistema_de_progressao_horizontal.criar_planilha_inicial import criar_planilha_inicial
 from app.services.sistema_de_progressao_horizontal.criar_portaria import criar_portaria
@@ -27,9 +29,12 @@ from app.services.sistema_de_progressao_horizontal.bots.registro_bots import get
 from app.services.sistema_de_progressao_horizontal.bots.retificacoes import analyze_irregular_progressions
 from app.services.sistema_de_progressao_horizontal.bots.buscar_detalhes import buscar_detalhes_selenium
 import pyodbc
-from app.config.requests import requests_session
 from datetime import datetime
 from threading import Thread, Lock
+from app.services.sistema_de_progressao_horizontal.bots.atualizar_progressoes import atualizar_progressoes
+from app.services.sistema_de_progressao_horizontal.bots.atualizar_banco_geral import atualizar_banco_geral_service
+from app.services.sistema_de_progressao_horizontal.bots.atualizar_impedidos import atualizar_impedidos_service
+
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -73,6 +78,14 @@ bot_status = {
         'processed': 0,
         'total': 100
     }
+}
+
+# Add atualizar_impedidos status tracking
+bot_status['atualizar_impedidos'] = {
+    'running': False,
+    'message': '',
+    'processed': 0,
+    'total': 0
 }
 
 @sistema_de_progressao_horizontal_blueprint.route("/")
@@ -379,36 +392,39 @@ def check_status():
 def tempo_afastamento():
     try:
         from threading import Thread
-        connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\\Users\\70462036103\\Documents\\Database1.accdb;"
+        from flask import current_app
+        import pyodbc
+        
+        connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
         conn = pyodbc.connect(connection_string)
         cursor = conn.cursor()
         cursor.execute("SELECT COUNT(*) FROM ResultadoBuscarAfastamentos")
         conn.commit()
         conn.close()
 
-        Thread(target=run_afastamento_process).start()
+        # PASS THE APP CONTEXT TO THE THREAD
+        Thread(target=run_afastamento_process, args=(current_app._get_current_object(),)).start()
         return jsonify({"message": "Busca iniciada!"}), 200
-        # Thread(target=buscar_rh_multiprocessamento).start()
-        # return jsonify({"message": "Busca manual bem sucedida! processo finalizado"}), 200
     except Exception as e:
         return jsonify({"error": f"Erro ao executar: {str(e)}"}), 500
 
-def run_afastamento_process():
+def run_afastamento_process(app):
     global bot_status
     try:
-        with bot_status_lock:
+        # WRAP IN APP CONTEXT
+        with app.app_context():
+            with bot_status_lock:
+                bot_status['tempo_afastamento']['running'] = True
+                bot_status['tempo_afastamento']['message'] = "Executando cálculo de tempo de afastamento..."
+                bot_status['tempo_afastamento']['processed'] = 0
 
-            bot_status['tempo_afastamento']['running'] = True
-            bot_status['tempo_afastamento']['message'] = "Executando cálculo de tempo de afastamento..."
-            bot_status['tempo_afastamento']['processed'] = 0
-
-        calculo_tempo_afastamento()
-    
-        with bot_status_lock:
-            bot_status['tempo_afastamento']['running'] = False
-            bot_status['tempo_afastamento']['processed'] = get_tempo_afastamento_count()
-            bot_status['tempo_afastamento']['total'] = get_tempo_afastamento_total()
-            bot_status['tempo_afastamento']['message'] = "Finalizado com sucesso."
+            calculo_tempo_afastamento()
+        
+            with bot_status_lock:
+                bot_status['tempo_afastamento']['running'] = False
+                bot_status['tempo_afastamento']['processed'] = get_tempo_afastamento_count()
+                bot_status['tempo_afastamento']['total'] = get_tempo_afastamento_total()
+                bot_status['tempo_afastamento']['message'] = "Finalizado com sucesso."
 
     except Exception as e:
         with bot_status_lock:
@@ -480,6 +496,7 @@ def menu_bots_calculo():
     return render_template(
         'sistema_de_progressao_horizontal/bots/bots_calculo.html',
         counts=counts,
+        hide_btn_voltar=True,
     )
 
 @sistema_de_progressao_horizontal_blueprint.route("/update_counts")
@@ -564,3 +581,82 @@ def run_buscar_detalhes_process(app):
     except Exception as e:
         with bot_status_lock:
             bot_status['buscar_detalhes'] = {'running': False, 'error': str(e)}
+
+@sistema_de_progressao_horizontal_blueprint.route("/atualizar_banco_novas_prog", methods=["POST"])
+@login_requerido()
+def atualizar_banco_novas_prog():
+    try:
+        dados = request.get_json()
+        mes = dados.get('mes')
+        ano = dados.get('ano')
+        
+        if not mes or not ano:
+            return jsonify({"success": False, "error": "Mês e Ano são obrigatórios."}), 400
+
+        resultado = atualizar_progressoes(mes, ano)
+        return jsonify({"success": True, "message": f"Concluído! {resultado['sucesso']} atualizados."}), 200
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+@sistema_de_progressao_horizontal_blueprint.route("/atualizar_banco_geral", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
+def atualizar_banco_geral():
+    try:
+        # Faz a chamada para a API
+        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_de_progressao_horizontal/atualizar_banco_geral")
+        data = response.json()
+        
+        if response.status_code == 200:
+            return jsonify({
+                "success": True,
+                "message": f"Sincronização concluída! {data.get('sucesso', 0)} registros processados."
+            }), 200
+        else:
+            return jsonify({"success": False, "error": data.get('error', 'Erro na API')}), 500
+            
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+@sistema_de_progressao_horizontal_blueprint.route("/atualizar_impedidos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
+def atualizar_impedidos():
+    try:
+        # Run the atualizar_impedidos service in a background thread and let the UI poll status
+        from threading import Thread
+        from flask import current_app
+
+        Thread(target=run_atualizar_impedidos_process, args=(current_app._get_current_object(),)).start()
+        return jsonify({"message": "Atualização de impedidos iniciada!"}), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Erro ao iniciar: {str(e)}"}), 500
+
+
+def run_atualizar_impedidos_process(app):
+    global bot_status
+    try:
+        with app.app_context():
+            with bot_status_lock:
+                bot_status['atualizar_impedidos']['running'] = True
+                bot_status['atualizar_impedidos']['message'] = 'Atualizando impedidos...'
+                bot_status['atualizar_impedidos']['processed'] = 0
+
+            # Execute the service
+            total = atualizar_impedidos_service()
+
+            with bot_status_lock:
+                bot_status['atualizar_impedidos']['running'] = False
+                bot_status['atualizar_impedidos']['processed'] = total
+                bot_status['atualizar_impedidos']['total'] = total
+                bot_status['atualizar_impedidos']['message'] = f'Processamento concluído. {total} atualizados.'
+
+    except Exception as e:
+        with bot_status_lock:
+            bot_status['atualizar_impedidos'] = {
+                'running': False,
+                'message': f'Erro: {str(e)}',
+                'processed': 0,
+                'total': 0,
+                'error': str(e)
+            }
