@@ -126,6 +126,15 @@
   .sidebar-peek-arrow:hover i {
     transform: translateX(-3px);
   }
+
+  .sidebar-footer {
+  flex-shrink: 0; /* garante que não encolha nem seja empurrado pra fora */
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+  .sidebar-footer span {
+    letter-spacing: 0.03em;
+  }
 }
 
 /* ==========================================
