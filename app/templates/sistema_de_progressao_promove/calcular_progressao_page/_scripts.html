@@ -1120,6 +1120,7 @@
                             show_custom_alert("Não houve erros na busca do servidor, porém, não foi possível encontrar um vínculo ativo para o servidor. O preenchimento dos dados deve ser manual.", "Sucesso");
                         }
                         else {
+                            const dados_encontrados = new Set();
 
                             // Servidor
                             const element_nome_servidor = document.getElementById("servidor_section-nome_servidor");
