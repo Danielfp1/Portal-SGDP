@@ -614,6 +614,9 @@ def buscar_dados_chefia_service(cpf: str):
 
     return response.json()
 
+def encaminhar_para_chefia(id_solicitacao: int, processo: int):
+    pass
+
 def encaminhar_email_chefia_service(id_solicitacao: int, processo: int):
     """
     Monta a mensagem do corpo do email e faz a requisição para a API 
@@ -679,7 +682,7 @@ def encaminhar_email_chefia_service(id_solicitacao: int, processo: int):
         return {"message": f"Não foi possivel fazer o encaminhamento para a unidade: {dados_chefia["unidade"]}", "status": "error"}
 
     # Faz a alteração do status do para análise da chefia
-    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/alterar_status_progressao', headers={"Content-Type": "application/json"}, json={"id_progressao": id_solicitacao, "status": "AGUARDANDO ASSINATURA - SERIVDOR"})
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/alterar_status_progressao', headers={"Content-Type": "application/json"}, json={"id_progressao": id_solicitacao, "status": "AGUARDANDO ANÁLISE - CHEFIA"})
     data = response.json()
     
     if data["status"] == "error":

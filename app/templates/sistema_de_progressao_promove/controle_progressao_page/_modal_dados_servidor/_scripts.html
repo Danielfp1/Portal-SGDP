@@ -257,9 +257,11 @@
 
             // Verifica o resultado
             if (json.status === "success") {
-                alert("Sucesso");
+                mostrarFeedback(json.message);
+                await sleep(2000);
+                location.reload()
             } else {
-                alert("Erro");
+                mostrarFeedback(json.message, false);
             }
         }
         finally {
