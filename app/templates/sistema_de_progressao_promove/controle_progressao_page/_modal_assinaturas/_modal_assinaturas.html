@@ -1,0 +1,23 @@
+<div class="modal fade" data-bs-backdrop="static" id="modalAssinaturas" aria-labelledby="modalAssinaturas" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="labelProcessoAssinar"></h5>
+        </div>
+        <form action="{{ url_for('sistema_de_progressao_promove.assinar_documentos_servidor', **request.args) }}" method="POST">
+          <div class="modal-body">
+              <p id="textoModalAssinar"></p>
+              <input type="text" class="form-control" id="inputProcessoAssinar" name="inputProcessoAssinar" hidden>
+              <input type="text" class="form-control" id="idSolicitacaoAssinar" name="idSolicitacaoAssinar" hidden>
+          </div>
+          
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
+            <button type="submit" class="btn btn-primary" id="btnAssinarProcessoModal">ENCAMINHAR PARA CHEFIA</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+{% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_assinaturas/_scripts.html' %}

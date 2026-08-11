@@ -1,46 +1,110 @@
+<style>
+    /* Variáveis de cores e tamanhos baseadas no modelo */
+    #modalGerarDeferimento .ocorrencias-modal-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5rem;
+        background-color: #0d6efd; /* Primary */
+        color: white;
+    }
+
+    #modalGerarDeferimento .header-toolbar {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        gap: 1rem;
+        background: rgba(255, 255, 255, 0.1);
+        padding: 8px 15px;
+        border-radius: 6px;
+    }
+
+    /* Estilo dos cards de dados do servidor */
+    .servidor-info-card {
+        border-left: 4px solid #0d6efd;
+        background: #fff;
+        transition: all 0.3s;
+    }
+
+    .servidor-info-card small {
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        color: #6c757d;
+        letter-spacing: 0.5px;
+    }
+
+    .servidor-info-card span {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #212529;
+    }
+
+    /* Classe para esconder linhas invalidadas */
+    .linha-invalidada {
+        background-color: #fff3f3 !important;
+        opacity: 0.8;
+    }
+    
+    .linha-invalidada.d-none-invalidada {
+        display: none !important;
+    }
+</style>
+
 <div class="modal fade" id="modalGerarDeferimento" tabindex="-1" data-bs-backdrop="static">
-    <div class="modal-dialog modal-xl">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white py-2">
-                <h5 class="modal-title fs-6 fw-bold"><i class="bi bi-pencil-square me-2"></i>Cadastro Manual de Ocorrências (GEVAN)</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-
-            <div class="modal-body p-4">
-                <!-- 1. DADOS DO SERVIDOR (Readonly) -->
-                <div class="p-3 border rounded bg-light mb-4 shadow-sm">
-                    <div class="row g-3">
-                        <div class="col-md-12">
-                            <label class="form-label small fw-bold mb-0">Vínculo Selecionado</label>
-                            <input type="text" class="form-control form-control-sm fw-bold text-primary bg-white" id="display_vinculo_texto" readonly>
-                            <input type="hidden" id="vinculo_interessado">
-                        </div>
-                    </div>
-
-                    <div class="row g-3 mt-2">
-                        <div class="col-md-7">
-                            <small class="text-muted d-block">Unidade Superior</small>
-                            <span id="display_cre_interessado" class="fw-bold text-dark">-</span>
-                        </div>
-                        <div class="col-md-5">
-                            <small class="text-muted d-block">Tempo de Cargo</small>
-                            <span id="display_servico_publico_interessado" class="fw-bold text-dark">-</span>
-                        </div>
-                        <div class="col-md-7">
-                            <small class="text-muted d-block">Lotação</small>
-                            <span id="display_lotacao_interessado" class="fw-bold text-dark text-break">-</span>
-                        </div>
-                        <div class="col-md-5">
-                            <small class="text-muted d-block">Idade</small>
-                            <span id="display_idade_interessado" class="fw-bold text-dark">-</span>
-                        </div>
-                    </div>
-
+    <div class="modal-dialog modal-dialog-scrollable modal-xl" style="max-width: 90vw;">
+        <div class="modal-content border-0 shadow-lg">
+            
+            <!-- HEADER ESTILIZADO -->
+            <div class="modal-header ocorrencias-modal-header py-3">
+                <div class="d-flex align-items-center w-100">
+                    <h5 class="modal-title fs-6 fw-bold mb-0 flex-grow-1">
+                        <i class="bi bi-pencil-square me-2"></i>Cadastro Manual de Ocorrências (GEVAN)
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
 
-                <!-- 2. DASHBOARD DE QUINQUÊNIOS -->
+                <!-- TOOLBAR COM TOGGLE -->
+                <div class="header-toolbar mt-2">
+                    <div class="form-check form-switch m-0 ms-auto">
+                        <input class="form-check-input" type="checkbox" id="switchMostrarInvalidadas" onchange="toggleInvalidadas()">
+                        <label class="form-check-label small fw-bold text-white" for="switchMostrarInvalidadas">
+                            <i class="bi bi-eye-slash-fill me-1"></i> Mostrar Ocorrências Invalidadas
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-body p-4 bg-light">
+                <!-- 1. DADOS DO SERVIDOR (Grid Simétrico) -->
+                <div class="servidor-info-card p-3 shadow-sm rounded mb-4">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-12">
+                            <small class="d-block mb-1">Servidor Selecionado</small>
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-person-circle fs-5 text-primary me-2"></i>
+                                <input type="text" class="form-control form-control-sm fw-bold text-primary bg-light border-0 p-0 shadow-none" id="display_vinculo_texto" readonly>
+                                <input type="hidden" id="vinculo_interessado">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row row-cols-1 row-cols-md-3 g-3 border-top pt-3">
+                        <div class="col"><small class="d-block">CPF</small><span id="display_cpf_interessado">-</span></div>
+                        <div class="col"><small class="d-block">Idade</small><span id="display_idade_interessado">-</span></div>
+                        <div class="col"><small class="d-block">Sexo</small><span id="display_sexo_interessado">-</span></div>
+                        
+                        <div class="col"><small class="d-block">Cargo / Função</small><span id="display_cargo_funcao_interessado">-</span></div>
+                        <div class="col"><small class="d-block">Lotação / CRE</small><span id="display_lotacao_cre_interessado">-</span></div>
+                        <div class="col"><small class="d-block">Data Início Vínculo</small><span id="display_posse_interessado">-</span></div>
+
+                        <div class="col"><small class="d-block">Tempo de Serviço</small><span id="display_servico_publico_interessado">-</span></div>
+                        <div class="col"><small class="d-block">Início da Função</small><span id="display_inicio_funcao_interessado">-</span></div>
+                        <div class="col"><small class="d-block">Tempo na Função</small><span id="display_tempo_funcao_interessado">-</span></div>
+                    </div>
+                </div>
+
+                <!-- RESTANTE DO CONTEÚDO (DASHBOARDS E TABELAS) -->
                 <div id="container_dashboard_quinquenios" class="mb-4"></div>
-                
                 <div id="container_rhnet" class="mb-3"></div>
                 <div id="container_manuais_access" class="mb-3"></div>
                 <div id="container_manuais_gevan" class="mb-3"></div>
@@ -60,7 +124,7 @@
                                 <tr class="small text-center">
                                     <th style="min-width: 250px;">Tipo de Ocorrência / Órgão Destino</th>
                                     <th style="width: 140px;">Início / Término</th>
-                                    <th style="width: 100px;">Cód. Diploma</th>
+                                    <th style="width: 100px;">Diploma Legal</th>
                                     <th style="width: 100px;">Número</th>
                                     <th style="width: 140px;">Data Diploma</th>
                                     <th style="width: 140px;">Data Publicação</th>
@@ -99,24 +163,6 @@
             </div>
 
             <div class="modal-footer flex-column bg-light border-top-0">
-                <!-- ÁREA DE DECISÃO GEFOP (Obrigatória) -->
-                <div class="d-flex align-items-center gap-3 mb-3 p-2 border rounded bg-white shadow-sm">
-                    <div class="form-check form-switch mb-0">
-                        <input class="form-check-input" type="checkbox" role="switch" id="switchGefop" onchange="resetarConfirmacao()">
-                        <label class="form-check-label fw-bold text-primary small" for="switchGefop">
-                            <i class="bi bi-send-check-fill me-1"></i>Enviar Servidor para GEFOP?
-                        </label>
-                    </div>
-                    
-                    <div class="vr"></div>
-
-                    <div class="form-check mb-0">
-                        <input class="form-check-input border-primary" type="checkbox" id="checkConfirmarDecisao" onchange="validarCamposGerarDeferimento()">
-                        <label class="form-check-label small fw-bold text-dark" for="checkConfirmarDecisao">
-                            Confirmo a decisão (Enviar ou Não)
-                        </label>
-                    </div>
-                </div>
 
                 <!-- BOTÕES DE AÇÃO -->
                 <div class="d-flex justify-content-center gap-2 w-100">
