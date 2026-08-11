@@ -462,7 +462,7 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
                 if not item["dt_fim"] and item["sem_dt_fim"] == "Marcado Sem Data Fim":
                     # Busca as datas
                     dt_inicio_item = validar_datas(item["dt_inicio"])
-                    dt_inicio_item = validar_dt_inicio(dt_inicio_pontos=dt_inicio_pontos, dt_inicio_item=dt_inicio_item)
+                    dt_inicio_item = validar_dt_inicio(dt_inicio_item=dt_inicio_item)
                     dt_fim_item = validar_datas()
                     agentes[index]["dt_fim"] = datetime.strftime(dt_fim_item, "%Y-%m-%d")
 
@@ -481,7 +481,7 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
                 elif not item["sem_dt_fim"] and item["dt_fim"]:
                     # Busca as datas
                     dt_inicio_item = validar_datas(item["dt_inicio"])
-                    dt_inicio_item = validar_dt_inicio(dt_inicio_pontos=dt_inicio_pontos, dt_inicio_item=dt_inicio_item)
+                    dt_inicio_item = validar_dt_inicio(dt_inicio_item=dt_inicio_item)
                     dt_fim_item = validar_datas(item["dt_fim"])
 
                     # Desconta os afastamentos registrados
@@ -711,7 +711,7 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                 pontuacao_diaria = periodo_item.days * (mapping[item[keyword]] / 30)
                 pontuacao_total_item = max(0, pontuacao_mensal + pontuacao_diaria)
                 item["pontuacao"] = pontuacao_total_item
-                item["dt_inicio_considerada"] = dt_inicio_ajustado
+                item["dt_inicio_considerada"] = str(dt_inicio_ajustado)
                 pontuacao_item = pontuacao_item + pontuacao_total_item
 
             elif not item["sem_dt_fim"] and item["dt_fim"]:
@@ -731,7 +731,7 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                 pontuacao_diaria = periodo_item.days * (mapping[item[keyword]] / 30)
                 pontuacao_total_item = max(0, pontuacao_mensal + pontuacao_diaria)
                 item["pontuacao"] = pontuacao_total_item
-                item["dt_inicio_considerada"] = dt_inicio_ajustado
+                item["dt_inicio_considerada"] = str(dt_inicio_ajustado)
                 pontuacao_item = pontuacao_item + pontuacao_total_item
 
     except Exception:
@@ -814,7 +814,7 @@ def checar_pontuacao_carreira(pontuacao_unica: float, pontuacao_carreira: float,
     return pontuacao_unica, pontuacao_excesso
 
 
-def validar_dt_inicio(dt_inicio_item: datetime.date, tipo_validacao: str) -> datetime.date:
+def validar_dt_inicio(dt_inicio_item: datetime.date, tipo_validacao: str = None) -> datetime.date:
     match tipo_validacao:
         case "comissionada":
             DATA_COMISSIONADAS = datetime.strptime("01-01-2019", "%d-%m-%Y").date()
