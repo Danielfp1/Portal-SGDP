@@ -65,7 +65,10 @@
             btn.hidden = true;
         })
 
-        document.getElementById("locked-page-icon").hidden = false;
+        const locked_page_icons = document.querySelectorAll(".locked-page-icon");
+        locked_page_icons.forEach((icon) => {
+            icon.hidden = false;
+        })
     }
 
     // Buscar dados dos formulários
@@ -373,11 +376,6 @@
         if (element_formacoes_encontradas_servidor.hidden === false) {
             element_formacoes_encontradas_servidor.hidden = true;
         }
-        const select_vinculo = document.getElementById('servidor_section-vinculo_servidor');
-        const option_vinculo = new Option("Nenhum vínculo encontrado", "Nenhum vínculo encontrado");
-        select_vinculo.add(option_vinculo);
-        select_vinculo.remove(0);
-        select_vinculo.value = "Nenhum vínculo encontrado";
 
         const elements_selectors = document.querySelectorAll('select');
         elements_selectors.forEach((select) => {
@@ -1007,8 +1005,9 @@
                         var pontuacao_carreira_limite_assuncoes = pontuacao_data[3];
                         var limite_titulacoes = pontuacao_data[4];
                         var limite_assuncoes = pontuacao_data[5];
+                        var pontos_nivel = pontuacao_data[6]
 
-                        document.getElementById("pontuacao-total").value = pontuacao;
+                        document.getElementById("pontuacao-total").value = `${pontos_nivel} + ${pontuacao}`;
                         document.getElementById("pontuacao-carreira-titulacoes").value = `${String(pontuacao_carreira_limite_titulacoes).replace(".", ",")} / ${limite_titulacoes}`
                         document.getElementById("pontuacao-carreira-assuncoes").value = `${String(pontuacao_carreira_limite_assuncoes).replace(".", ",")} / ${limite_assuncoes}`
 
@@ -1059,7 +1058,11 @@
         document.querySelectorAll(".btn-incluir-linhas, .btn-remover-incluir, .btn-incluir-titulacoes-db, .btn-incluir-aperfeicoamentos-db").forEach(btn => {
             btn.hidden = false;
         })
-        document.getElementById("locked-page-icon").hidden = true;
+
+        const locked_page_icons = document.querySelectorAll(".locked-page-icon");
+        locked_page_icons.forEach((icon) => {
+            icon.hidden = true;
+        })
     })
 
     // EventListener Buscar Servidor
@@ -1119,7 +1122,7 @@
                         // Vinculo
                         const element_vinculo_id_servidor = document.getElementById("vinculo-id-servidor");
                         element_vinculo_id_servidor.value = servidor_data.vinculo_id;
-                        const select_vinculo = document.getElementById('servidor_section-vinculo_servidor');
+                        const element_vinculo_servidor = document.getElementById('servidor_section-vinculo_servidor');
                         const option_vinculo = new Option(`${servidor_data.vinculo_vinculo}`, `${servidor_data.vinculo_vinculo}`);
 
                         // ##########################################################################################################################
@@ -1152,11 +1155,9 @@
                         pontuacao_carreira_titulacoes = servidor_data.pontuacao_carreira_titulacoes;
 
                         // Vínculo
-                        select_vinculo.add(option_vinculo);
-                        select_vinculo.remove(0);
-                        select_vinculo.value = `${servidor_data.vinculo_vinculo}`;
-                        select_vinculo.style.backgroundColor = '#cce5ff'
-                        select_vinculo.style.color = 'blue'
+                        element_vinculo_servidor.value = `${servidor_data.vinculo_vinculo}`;
+                        element_vinculo_servidor.style.backgroundColor = '#cce5ff'
+                        element_vinculo_servidor.style.color = 'blue'
 
                         // Desempenho
                         element_desempenho_semestral.value = servidor_data.desempenho_diario;

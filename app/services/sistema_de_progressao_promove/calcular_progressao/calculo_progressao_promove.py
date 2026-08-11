@@ -14,6 +14,7 @@ def calcular_progressao(dados_form: dict):
         soma_titulacoes_carreira = 0
         soma_assuncoes_carreira = 0
         pontuacao_total = 0
+        pontos_nivel = NIVEIS[dados_form["nivel_atual"]]
 
         pontuacao_carreira_titulacoes, pontuacao_carreira_assuncoes = buscar_pontuacoes_titulacoes_assuncoes_service(vinculo=dados_form["vinculo_servidor"])
         pontuacoes_excedentes_carreira = {"titulacoes_carreira": [], "assunsoes_carreira": []}
@@ -219,7 +220,7 @@ def calcular_progressao(dados_form: dict):
         logging.error(f"Erro na execução de cálculo da pontuação. Erro: {e}")
         raise ArithmeticError(f"{e}")
     else:
-        return pontuacao_total, req_nao_atingidos, logs, soma_titulacoes_carreira, soma_assuncoes_carreira
+        return pontuacao_total, req_nao_atingidos, logs, soma_titulacoes_carreira, soma_assuncoes_carreira, pontos_nivel
 
 
 ################################################################################################################
@@ -660,8 +661,8 @@ def converter_dt_str_date(data: str) -> datetime.date:
 
 
 def validar_dt_inicio(dt_inicio_pontos: datetime.date, dt_inicio_item: datetime.date):
-    if dt_inicio_item < dt_inicio_pontos:
-        return dt_inicio_pontos
+    # if dt_inicio_item < dt_inicio_pontos:
+        # return dt_inicio_pontos
     return dt_inicio_item
 
 

@@ -3,6 +3,7 @@ import logging
 import asyncio
 import calendar
 
+from itertools import groupby
 from datetime import datetime, date
 from dateutil.relativedelta import relativedelta
 from flask import session
@@ -22,26 +23,27 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
         data = response["data"]
         if not data:
             return {"status": "error", "message": "O servidor não possui nenhum vínculo ativo nos cargos elegíveis para o programa de Progressão Promove."}
-        if len(data) > 1:
-            vinculos = [vinculo["vinculo_vinculo"] for vinculo in data]
-            servidor = data[0]
-            servidor["vinculo_vinculo"] = vinculos
-            return # Fazer a página avisar que houve mais de um vínculo e buscar novamente
-        else:
-            servidor = data[0]
+        # if len(data) > 1:
+            # vinculos = [vinculo["vinculo_vinculo"] for vinculo in data]
+            # servidor = data[0]
+            # servidor["vinculo_vinculo"] = vinculos
+            # return # Fazer a página avisar que houve mais de um vínculo e buscar novamente
+        # else:
+        servidor = data[0]
+
+        response = read_servidor_nivel_salarial(vinculo=int(servidor["vinculo_vinculo"]))
+        servidor["nivel_atual"] = response
 
         # Dt. Enquadramento, Dt. Início dos Pontos, Pontuação Excedente
         response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"], ultima_concluida=False)
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         data = response["data"]
-        servidor["pontos_excedentes"] = max(0, data.get("pontos", 0) - 48) if data else 0
+        servidor["pontos_excedentes"] = round(max(0, data.get("pontos", 0) - 48) if data else 0, 4)
         if not dt_inicio_pontos or (not dt_inicio_pontos and data and data.get("atualizado_em")):
             dt_inicio_pontos = datetime.strptime(data.get("atualizado_em"), "%a, %d %b %Y %H:%M:%S %Z").strftime("%Y-%m-%d") if data else "2025-02-01"
         servidor["dt_inicio_pontos"] = dt_inicio_pontos
         servidor["dt_enquadramento"] = DT_ENQUADRAMENTO if not dt_enquadramento else dt_enquadramento
-        if data and data.get("proximo_nivel"):
-            servidor["nivel_atual"] = data.get("proximo_nivel")
 
         # Pontuações realizadas em aceleradores
         pontuacao_carreira_titulacoes, pontuacao_carreira_assuncoes = buscar_pontuacoes_titulacoes_assuncoes_service(int(servidor["vinculo_vinculo"]))
@@ -255,9 +257,13 @@ def buscar_fcs_grats_service(cpf_servidor: str, dt_inicio_pontos: datetime, star
         raise
     else:
         if start:
-            data = list()
+            # Ordena a lista por datas
             lista_fcs_grats = sorted(lista_fcs_grats, key=lambda i: (i["ano_referencia"], i["mes_referencia"]))
+            # Remove as FCs e GRATs que são duplicadas
+            lista_fcs_grats = [next(group) for _, group in groupby(lista_fcs_grats, key=lambda item: (item['mes_referencia'], item['ano_referencia']))]
             RANGE_MAPPING = [750.00, 1200.00, 1650.00, 2250.00, float("inf")]
+
+            data = list()
             for i, fcs_grats in enumerate(lista_fcs_grats):
                 if i == 0:
                     data.append(fcs_grats)
@@ -284,14 +290,14 @@ def buscar_fcs_grats_service(cpf_servidor: str, dt_inicio_pontos: datetime, star
 
 def calcular_progressao_service(dados_form: dict, logs: bool = False) -> tuple:
     try:
-        pontuacao_total, req_nao_atingidos, _logs, soma_titulacoes_carreira, soma_assuncoes_carreira = calcular_progressao(dados_form)
+        pontuacao_total, req_nao_atingidos, _logs, soma_titulacoes_carreira, soma_assuncoes_carreira, pontos_nivel = calcular_progressao(dados_form)
 
     except Exception as e:
         logging.error(f"Erro calcular_progressao_service. Erro: {e}")
         return {"status": "error", "message": f"Erro no cálculo de pontuação; cálculo não realizado. Erro: {e}", "data": "error"}
     else:
         if not logs:
-            return {"status": "success", "message": "success", "data": (pontuacao_total, req_nao_atingidos, soma_titulacoes_carreira, soma_assuncoes_carreira, PONTUACAO_CARREIRA_LIMITE_TITULACOES, PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)}
+            return {"status": "success", "message": "success", "data": (pontuacao_total, req_nao_atingidos, soma_titulacoes_carreira, soma_assuncoes_carreira, PONTUACAO_CARREIRA_LIMITE_TITULACOES, PONTUACAO_CARREIRA_LIMITE_ASSUNCOES, pontos_nivel)}
         return _logs
 
 
@@ -395,3 +401,24 @@ def buscar_pontuacoes_titulacoes_assuncoes_service(vinculo: int) -> tuple[int, i
         raise
     else:
         return sum_aceleradores_titulacoes, sum_aceleradores_assuncoes
+
+
+def read_servidor_nivel_salarial(vinculo: int | str) -> str:
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/read_servidor_nivel_salarial",
+                                        params={
+                                            "vinculo_servidor": vinculo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            logging.error("Erro Service: read_servidor_nivel_salarial. Erro: Não foi possível consultar o nível salarial do servidor da requisição.")
+            raise ValueError("Não foi possível buscar o nível salarial do servidor.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Erro Service: read_servidor_nivel_salarial. Erro: %s", e)
+        raise
+    else:
+        return data

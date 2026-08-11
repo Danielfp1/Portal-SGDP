@@ -22,14 +22,13 @@ class Servidor_section(FlaskForm):
             "maxlength": 14
         }
     )
-    vinculo_servidor = SelectField(
-        label="Vínculo:",
-        choices=["Nenhum vínculo encontrado"], # To-do: Colocar um get para buscar os vínculos e atrelar as choices
-        validators=[                                            # ref: https://wtforms.readthedocs.io/en/2.3.x/fields/
+    vinculo_servidor = StringField(
+        label="Vínculo:",       # To-do: Colocar um get para buscar os vínculos e atrelar as choices
+        validators=[                # ref: https://wtforms.readthedocs.io/en/2.3.x/fields/
             validators.DataRequired()
         ],
         render_kw={
-            "placeholder": "Vínculo"
+            "placeholder": "Digite o vínculo do servidor."
         }
     )
     aposentadoria_especial = SelectField(
