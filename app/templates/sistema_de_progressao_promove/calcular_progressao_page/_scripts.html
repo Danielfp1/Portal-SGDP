@@ -1095,420 +1095,445 @@
                     if (response.status === "success") {
                         servidor_data = response.data;
                         limpar_dados_form();
-                        let dados_encontrados = new Set();
 
-                        // Servidor
-                        const element_nome_servidor = document.getElementById("servidor_section-nome_servidor");
-                        const element_pontos_excedentes = document.getElementById("requisitos_obrigatorios_section-dados_servidor-pontos_excedentes_servidor");
-                        const element_cpf_servidor = document.getElementById("servidor_section-cpf_servidor");
-                        const element_dt_inicio_pontos = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor");
-                        const element_dt_enquadramento = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_enquadramento_servidor");
-                        const element_nivel_atual = document.getElementById("requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor");
-                        const element_pontuacao_carreira_assuncoes = document.getElementById("pontuacao-carreira-assuncoes");
-                        const element_pontuacao_carreira_titulacoes = document.getElementById("pontuacao-carreira-titulacoes");
-                        const element_aposentadoria_especial = document.getElementById("servidor_section-aposentadoria_especial");
-                        // Desempenho
-                        const element_desempenho_mensal = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_mensal_desempenho");
-                        const element_desempenho_semestral = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_semestral_desempenho");
-                        const element_desempenho_ciclo = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_final_desempenho");
-                        // Afastamentos
-                        const element_data_inicio_afastamento = document.getElementById("requisitos_obrigatorios_section-afastamentos-data_inicio_afastamento");
-                        const element_data_fim_afastamento = document.getElementById("requisitos_obrigatorios_section-afastamentos-data_fim_afastamento");
-                        const element_tipo_afastamento = document.getElementById("requisitos_obrigatorios_section-afastamentos-tipo_afastamento");
-                        // Aperfeiçoamentos
-                        const element_dt_validacao_aperfeicoamento = document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-data_validacao_aperfeicoamento");
-                        const element_carga_horaria_aperfeicoamento = document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-carga_horaria_aperfeicoamento");
-                        const element_tipo_aperfeicoamento = document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-tipo_atividade_aperfeicoamento");
-                        // Vinculo
-                        const element_vinculo_id_servidor = document.getElementById("vinculo-id-servidor");
-                        element_vinculo_id_servidor.value = servidor_data.vinculo_id;
-                        const element_vinculo_servidor = document.getElementById('servidor_section-vinculo_servidor');
-                        const option_vinculo = new Option(`${servidor_data.vinculo_vinculo}`, `${servidor_data.vinculo_vinculo}`);
+                        if (servidor_data.vinculo_vinculo === "Não possui vínculo ativo.") {
+                            document.getElementById("requisitos_obrigatorios_section-dados_servidor-pontos_excedentes_servidor").readOnly = false;
+                            document.getElementById("servidor_section-vinculo_servidor").readOnly = false;
+                            document.getElementById("servidor_section-nome_servidor").readOnly = false;
+                            document.getElementById("servidor_section-cpf_servidor").value = servidor_data.servidor_cpf;
 
-                        // ##########################################################################################################################
-                        element_nome_servidor.value = servidor_data.servidor_nome;
-                        element_nome_servidor.style.background = '#cce5ff'
-                        element_nome_servidor.style.color = 'blue'
-                        element_dt_inicio_pontos.value = servidor_data.dt_inicio_pontos;
-                        element_dt_inicio_pontos.style.backgroundColor = '#f8d7da'
-                        element_dt_enquadramento.value = servidor_data.dt_enquadramento;
-                        element_cpf.value = servidor_cpf;
-                        if (servidor_data.nivel_atual) {
-                            element_nivel_atual.value = servidor_data.nivel_atual;
+                            // Desempenho
+                            const element_desempenho_mensal = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_mensal_desempenho");
+                            const element_desempenho_semestral = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_semestral_desempenho");
+                            const element_desempenho_ciclo = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_final_desempenho");
+
+                            element_desempenho_semestral.value = servidor_data.desempenho_diario;
+                            element_desempenho_mensal.value = servidor_data.desempenho_mensal;
+                            element_desempenho_ciclo.value = servidor_data.desempenho_ciclo_evolucao;
+                            element_desempenho_semestral.style.background = '#cce5ff'
+                            element_desempenho_mensal.style.background = '#cce5ff'
+                            element_desempenho_ciclo.style.background = '#cce5ff'
+                            element_desempenho_semestral.style.color = 'blue'
+                            element_desempenho_mensal.style.color = 'blue'
+                            element_desempenho_ciclo.style.color = 'blue'
+
+                            show_custom_alert("Não houve erros na busca do servidor, porém, não foi possível encontrar um vínculo ativo para o servidor. O preenchimento dos dados deve ser manual.", "Sucesso");
                         }
                         else {
-                            element_nivel_atual.value = "A";
-                        }
-                        element_nivel_atual.style.backgroundColor = '#cce5ff'
-                        element_nivel_atual.style.color = 'blue'
-                        element_aposentadoria_especial.style.backgroundColor = '#f8d7da'
 
-                        // Pontuação carreira
-                        element_pontuacao_carreira_assuncoes.value = servidor_data.pontuacao_carreira_assuncoes;
-                        element_pontuacao_carreira_assuncoes.style.backgroundColor = '#cce5ff'
-                        element_pontuacao_carreira_assuncoes.style.color = 'blue'
-                        pontuacao_carreira_assuncoes = servidor_data.pontuacao_carreira_assuncoes;
+                            // Servidor
+                            const element_nome_servidor = document.getElementById("servidor_section-nome_servidor");
+                            const element_pontos_excedentes = document.getElementById("requisitos_obrigatorios_section-dados_servidor-pontos_excedentes_servidor");
+                            const element_cpf_servidor = document.getElementById("servidor_section-cpf_servidor");
+                            const element_dt_inicio_pontos = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor");
+                            const element_dt_enquadramento = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_enquadramento_servidor");
+                            const element_nivel_atual = document.getElementById("requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor");
+                            const element_pontuacao_carreira_assuncoes = document.getElementById("pontuacao-carreira-assuncoes");
+                            const element_pontuacao_carreira_titulacoes = document.getElementById("pontuacao-carreira-titulacoes");
+                            const element_aposentadoria_especial = document.getElementById("servidor_section-aposentadoria_especial");
+                            // Desempenho
+                            const element_desempenho_mensal = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_mensal_desempenho");
+                            const element_desempenho_semestral = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_semestral_desempenho");
+                            const element_desempenho_ciclo = document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_final_desempenho");
+                            // Afastamentos
+                            const element_data_inicio_afastamento = document.getElementById("requisitos_obrigatorios_section-afastamentos-data_inicio_afastamento");
+                            const element_data_fim_afastamento = document.getElementById("requisitos_obrigatorios_section-afastamentos-data_fim_afastamento");
+                            const element_tipo_afastamento = document.getElementById("requisitos_obrigatorios_section-afastamentos-tipo_afastamento");
+                            // Aperfeiçoamentos
+                            const element_dt_validacao_aperfeicoamento = document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-data_validacao_aperfeicoamento");
+                            const element_carga_horaria_aperfeicoamento = document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-carga_horaria_aperfeicoamento");
+                            const element_tipo_aperfeicoamento = document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-tipo_atividade_aperfeicoamento");
+                            // Vinculo
+                            const element_vinculo_id_servidor = document.getElementById("vinculo-id-servidor");
+                            element_vinculo_id_servidor.value = servidor_data.vinculo_id;
+                            const element_vinculo_servidor = document.getElementById('servidor_section-vinculo_servidor');
+                            const option_vinculo = new Option(`${servidor_data.vinculo_vinculo}`, `${servidor_data.vinculo_vinculo}`);
 
-                        element_pontuacao_carreira_titulacoes.value = servidor_data.pontuacao_carreira_titulacoes;
-                        element_pontuacao_carreira_titulacoes.style.backgroundColor = '#cce5ff'
-                        element_pontuacao_carreira_titulacoes.style.color = 'blue'
-                        pontuacao_carreira_titulacoes = servidor_data.pontuacao_carreira_titulacoes;
-
-                        // Vínculo
-                        element_vinculo_servidor.value = `${servidor_data.vinculo_vinculo}`;
-                        element_vinculo_servidor.style.backgroundColor = '#cce5ff'
-                        element_vinculo_servidor.style.color = 'blue'
-
-                        // Desempenho
-                        element_desempenho_semestral.value = servidor_data.desempenho_diario;
-                        element_desempenho_mensal.value = servidor_data.desempenho_mensal;
-                        element_desempenho_ciclo.value = servidor_data.desempenho_ciclo_evolucao;
-                        element_desempenho_semestral.style.background = '#cce5ff'
-                        element_desempenho_mensal.style.background = '#cce5ff'
-                        element_desempenho_ciclo.style.background = '#cce5ff'
-                        element_desempenho_semestral.style.color = 'blue'
-                        element_desempenho_mensal.style.color = 'blue'
-                        element_desempenho_ciclo.style.color = 'blue'
-
-                        // Afastamento
-                        servidor_data.afastamentos.forEach(afastamento => {
-                            element_data_inicio_afastamento.value = afastamento.data_de_inicio;
-                            element_data_fim_afastamento.value = afastamento.data_de_termino;
-                            element_tipo_afastamento.value = afastamento.tipo_de_ocorrencia;
-                            btn_incluir_afastamentos.click();
-                        })
-
-                        // Aperfeiçoamentos
-                        const element_aperfeicoamentos_encontrados = document.getElementById("div-aperfeicoamentos-encontrados");
-                        if (servidor_data.aperfeicoamentos.length) {
-                            if (element_aperfeicoamentos_encontrados.hidden === true) {
-                                element_aperfeicoamentos_encontrados.hidden = false;
-                            }
-
-                            const element_aperfeicoamentos_encontrados_body = document.getElementById("aperfeicoamentos-encontrados-body")
-                            servidor_data.aperfeicoamentos.forEach(aperfeicoamento => {
-                                var tr = document.createElement("tr");
-
-                                // Dt. Inclusão
-                                var td_dt_inclusao = document.createElement("td");
-                                td_dt_inclusao.className = "table-custom-border";
-                                td_dt_inclusao.style.textAlign = "center";
-                                td_dt_inclusao.style.margin = "0px";
-
-                                var input_data = document.createElement("input");
-                                input_data.className = "form-control";
-                                input_data.type = "date";
-                                input_data.style.textAlign = "center";
-
-                                var _dt_inclusao = new Date(aperfeicoamento.dt_validacao);
-                                var ano = _dt_inclusao.getUTCFullYear();
-                                var mes = String(_dt_inclusao.getUTCMonth() + 1).padStart(2, '0');
-                                var dia = String(_dt_inclusao.getUTCDate()).padStart(2, '0');
-                                var dt_inclusao = `${ano}-${mes}-${dia}`; 
-
-                                input_data.value = dt_inclusao;
-                                input_data.readOnly = true;
-                                td_dt_inclusao.appendChild(input_data);
-
-                                // Área
-                                var td_area = document.createElement("td");
-                                td_area.className = "table-custom-border";
-                                td_area.style.textAlign = "center";
-                                td_area.style.margin = "0px";
-                                var p_txt_area = document.createElement("p");
-                                p_txt_area.className = "m-2";
-                                p_txt_area.textContent = aperfeicoamento.tipo_atividade;
-
-                                td_area.appendChild(p_txt_area);
-
-                                // Carga Horária
-                                var td_ch = document.createElement("td");
-                                td_ch.className = "table-custom-border";
-                                td_ch.style.textAlign = "center";
-                                td_ch.style.margin = "0px";
-                                var p_txt_ch = document.createElement("p");
-                                p_txt_ch.className = "m-2";
-                                p_txt_ch.textContent = aperfeicoamento.carga_horaria;
-
-                                td_ch.appendChild(p_txt_ch);
-
-                                // Dt. de Conclusão
-                                var td_dt_conclusao = document.createElement("td");
-                                td_dt_conclusao.className = "table-custom-border";
-                                td_dt_conclusao.style.textAlign = "center";
-                                td_dt_conclusao.style.margin = "0px";
-
-                                var input_data = document.createElement("input");
-                                input_data.className = "form-control";
-                                input_data.type = "date";
-                                input_data.style.textAlign = "center";
-
-                                // var _dt_conclusao = new Date(aperfeicoamento.dt_validacao);
-                                // var ano = _dt_conclusao.getUTCFullYear();
-                                // var mes = String(_dt_conclusao.getUTCMonth() + 1).padStart(2, '0');
-                                // var dia = String(_dt_conclusao.getUTCDate()).padStart(2, '0');
-                                // var dt_conclusao = `${ano}-${mes}-${dia}`; 
-
-                                // input_data.value = dt_conclusao;
-                                td_dt_conclusao.appendChild(input_data);
-
-                                // Tipo da Atividade de Capacitação
-                                var td_tipo_atividade = document.createElement("td");
-                                td_tipo_atividade.className = "table-custom-border";
-                                td_tipo_atividade.style.textAlign = "center";
-                                td_tipo_atividade.style.margin = "0px";
-
-                                var select_tipo_atividade = document.createElement("select");
-                                select_tipo_atividade.className = "form-select";
-                                var optionsData = ["Alinhamento", "Conferência", "Congresso", "Curso", "Encontro", "Exposição", "Fórum", "Mediação", "Oficina", "Palestra", "Roda de conversa", "Seminário", "Simpósio", "Treinamento", "Viagem de estudo", "Workshop"];
-                                optionsData.forEach(function(text) {
-                                    var option = document.createElement("option");
-                                    option.value = text;
-                                    option.textContent = text;
-                                    select_tipo_atividade.appendChild(option);
-                                });
-
-                                td_tipo_atividade.appendChild(select_tipo_atividade);
-
-                                // Incluir / Remover
-                                var td_btn_incluir_remover = document.createElement("td");
-                                td_btn_incluir_remover.className = "table-custom-border";
-                                td_btn_incluir_remover.style.textAlign = "center";
-                                td_btn_incluir_remover.style.margin = "0px";
-
-                                var btn_incluir = document.createElement("button");
-                                btn_incluir.type = "button";
-                                btn_incluir.textContent = "Incluir";
-                                btn_incluir.classList.add("btn", "btn-primary", "bg-custom-green-1", "border-0", "btn-incluir-aperfeicoamentos-db");
-                                btn_incluir.style.width = "100%";
-
-                                td_btn_incluir_remover.appendChild(btn_incluir);
-
-                                // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
-
-                                tr.appendChild(td_dt_inclusao);
-                                tr.appendChild(td_area);
-                                tr.appendChild(td_ch);
-                                tr.appendChild(td_dt_conclusao);
-                                tr.appendChild(td_tipo_atividade);
-                                tr.appendChild(td_btn_incluir_remover);
-                                tr.classList.add("bg-danger-subtle", "aperfeicoamentos-encontrados-row", "adicionado-dinamicamente");
-                                element_aperfeicoamentos_encontrados_body.appendChild(tr);
-                            })
-                        }
-                        else {
-                            if (element_aperfeicoamentos_encontrados.hidden === false) {
-                                element_aperfeicoamentos_encontrados.hidden = true;
-                            }
-                        }
-
-                        // Pontos excedentes
-                        if (servidor_data.pontos_excedentes) {
-                            element_pontos_excedentes.value = servidor_data.pontos_excedentes;
-                        }
-                        else {
-                            element_pontos_excedentes.value = 0.0;
-                        }
-                        element_pontos_excedentes.style.background = '#cce5ff'
-                        element_pontos_excedentes.style.color = 'blue'
-
-                        // Titulações
-                        const element_titulacoes_encontradas = document.getElementById("div-titulacoes-encontradas");
-                        if (servidor_data.titulacoes_academicas.length) {
-                            if (element_titulacoes_encontradas.hidden === true) {
-                                element_titulacoes_encontradas.hidden = false;
-                            }
-
-                            const element_titulacoes_encontradas_body = document.getElementById("titulacoes-encontradas-body")
-                            servidor_data.titulacoes_academicas.forEach(titulacao => {
-                                var tr = document.createElement("tr");
-
-                                // Curso
-                                var td_curso = document.createElement("td");
-                                td_curso.className = "table-custom-border";
-                                td_curso.style.textAlign = "center";
-                                td_curso.style.margin = "0px";
-                                var p_txt_curso = document.createElement("p");
-                                p_txt_curso.className = "m-2";
-                                p_txt_curso.textContent = titulacao.curso;
-
-                                td_curso.appendChild(p_txt_curso);
-                                tr.appendChild(td_curso);
-
-                                // Instituição
-                                var td_instituicao = document.createElement("td");
-                                td_instituicao.className = "table-custom-border";
-                                td_instituicao.style.textAlign = "center";
-                                td_instituicao.style.margin = "0px";
-                                var p_txt_instituicao = document.createElement("p");
-                                p_txt_instituicao.className = "m-2";
-                                p_txt_instituicao.textContent = titulacao.instituicao;
-
-                                td_instituicao.appendChild(p_txt_instituicao);
-                                tr.appendChild(td_instituicao);
-
-                                // Data de Conclusão
-                                var td_dt_conclusao = document.createElement("td");
-                                td_dt_conclusao.className = "table-custom-border";
-                                td_dt_conclusao.style.textAlign = "center";
-                                td_dt_conclusao.style.margin = "0px";
-
-                                var input_data = document.createElement("input");
-                                input_data.className = "form-control";
-                                input_data.type = "date";
-                                input_data.style.textAlign = "center";
-
-                                var _dt_conclusao = new Date(titulacao.data_conclusao);
-                                var ano = _dt_conclusao.getUTCFullYear();
-                                var mes = String(_dt_conclusao.getUTCMonth() + 1).padStart(2, '0');
-                                var dia = String(_dt_conclusao.getUTCDate()).padStart(2, '0');
-                                var dt_conclusao = `${ano}-${mes}-${dia}`; 
-
-                                input_data.value = dt_conclusao;
-                                input_data.readOnly = true;
-                                td_dt_conclusao.appendChild(input_data);
-
-                                // Tipo de Titulação
-                                var td_tipo_titulacao = document.createElement("td");
-                                td_dt_conclusao.className = "table-custom-border";
-                                td_dt_conclusao.style.textAlign = "center";
-                                td_dt_conclusao.style.margin = "0px";
-
-                                var select_titulacao = document.createElement("select");
-                                select_titulacao.className = "form-select";
-                                var optionsData = [
-                                    "Graduação de nível superior",
-                                    "Pós-graduação lato sensu - Especialização",
-                                    "Pós-graduação stricto sensu - Mestrado",
-                                    "Pós-graduação stricto sensu - Doutorado"
-                                ];
-                                optionsData.forEach(function(text) {
-                                    var option = document.createElement("option");
-                                    option.value = text;
-                                    option.textContent = text;
-                                    select_titulacao.appendChild(option);
-                                });
-
-                                td_tipo_titulacao.appendChild(select_titulacao);
-
-                                // Incluir / Remover
-                                var td_btn_incluir_remover = document.createElement("td");
-                                td_btn_incluir_remover.className = "table-custom-border";
-                                td_btn_incluir_remover.style.textAlign = "center";
-                                td_btn_incluir_remover.style.margin = "0px";
-
-                                var btn_incluir = document.createElement("button");
-                                btn_incluir.type = "button";
-                                btn_incluir.textContent = "Incluir";
-                                btn_incluir.classList.add("btn", "btn-primary", "bg-custom-green-1", "border-0", "btn-incluir-titulacoes-db");
-                                btn_incluir.style.width = "100%";
-
-                                td_btn_incluir_remover.appendChild(btn_incluir);
-
-                                // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
-
-                                tr.appendChild(td_curso);
-                                tr.appendChild(td_instituicao);
-                                tr.appendChild(td_dt_conclusao);
-                                tr.appendChild(td_tipo_titulacao);
-                                tr.appendChild(td_btn_incluir_remover);
-                                tr.classList.add("bg-danger-subtle", "formacoes-encontradas-row", "adicionado-dinamicamente");
-                                element_titulacoes_encontradas_body.appendChild(tr);
-                            })
-                        }
-                        else {
-                            if (element_titulacoes_encontradas.hidden === false) {
-                                element_titulacoes_encontradas.hidden = true;
-                            }
-                        }
-                        if (!is_vazio(servidor_data.titulacoes_academicas)) {
-                            dados_encontrados.add("titulacoes-pills-found");
-                        }
-
-                        // FCs e GRATs
-                        const fcs_grats = servidor_data.FCs_GRATs;
-                        const element_simbolo_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-simbolo_fcs_grats");
-                        const element_valor_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-valor_fcs_grats");
-                        const element_dt_inicio_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_inicio_fcs_grats");
-                        const element_dt_fim_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_fim_fcs_grats");
-                        fcs_grats.forEach(fc_grat => {
-                            element_simbolo_fcs_grats.value = fc_grat.simbolo;
-                            _valor = fc_grat.valor;
-                            if (_valor <= 750) {
-                                element_valor_fcs_grats.value = "até R$ 750,00";
-                            }
-                            else if (_valor >= 751 && _valor <= 1200) {
-                                element_valor_fcs_grats.value = "R$ 751,00 a R$ 1.200,00";
-                            }
-                            else if (_valor >= 1201 && _valor <= 1650) {
-                                element_valor_fcs_grats.value = "R$ 1.201,00 a R$ 1.650,00";
-                            }
-                            else if (_valor >= 1651 && _valor <= 2250) {
-                                element_valor_fcs_grats.value = "R$ 1.651,00 a R$ 2.250,00";
-                            }
-                            else if (_valor > 2250) {
-                                element_valor_fcs_grats.value = "acima de R$ 2.250,00";
-                            }
-
-                            var dt_inicio_fc_grat = `${fc_grat.ano_referencia}-${String(fc_grat.mes_referencia).padStart(2, "0")}-01`;
-                            var dt_fim_fc_grat = `${fc_grat.dt_ano_fim}-${String(fc_grat.dt_mes_fim).padStart(2, "0")}-${String(fc_grat.dt_dia_fim).padStart(2, "0")}`;
-
-                            element_dt_inicio_fcs_grats.value = dt_inicio_fc_grat;
-                            element_dt_fim_fcs_grats.value = dt_fim_fc_grat;
-
-                            document.getElementById("btn-incluir-fcs-grats").click();
-                        })
-                        if (!is_vazio(fcs_grats)) {
-                            dados_encontrados.add("mensal-pills-found");
-                        }
-
-                        // Cargos em comissão
-                        const cargos_comissao = servidor_data.cargos_comissao;
-                        const element_cargo_comissao_simbolo = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-simbolo_cargo_comissao");
-                        const element_cargo_comissao_dt_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-data_inicio_comissao");
-                        const element_cargo_comissao_dt_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-data_fim_comissao");
-                        const element_cargo_comissao_sem_dt_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-sem_data_fim_comissao");
-                        const btn_incluir_cargo_comissao = document.getElementById("btn-incluir-cargo-comissao");
-                        cargos_comissao.forEach(cargo => {
-                            element_cargo_comissao_simbolo.value = cargo.simbolo;
-                            element_cargo_comissao_dt_inicio.value = cargo.data_inicio;
-                            if (cargo.data_fim === "None") {
-                                element_cargo_comissao_sem_dt_fim.checked = true;
+                            // ##########################################################################################################################
+                            element_nome_servidor.value = servidor_data.servidor_nome;
+                            element_nome_servidor.style.background = '#cce5ff'
+                            element_nome_servidor.style.color = 'blue'
+                            element_dt_inicio_pontos.value = servidor_data.dt_inicio_pontos;
+                            element_dt_inicio_pontos.style.backgroundColor = '#f8d7da'
+                            element_dt_enquadramento.value = servidor_data.dt_enquadramento;
+                            element_cpf.value = servidor_cpf;
+                            if (servidor_data.nivel_atual) {
+                                element_nivel_atual.value = servidor_data.nivel_atual;
                             }
                             else {
-                                element_cargo_comissao_dt_fim.value = cargo.data_fim;
-                                element_cargo_comissao_sem_dt_fim.checked = false;
+                                element_nivel_atual.value = "A";
                             }
-                            btn_incluir_cargo_comissao.click();
-                        })
-                        if (!is_vazio(cargos_comissao)) {
-                            dados_encontrados.add("mensal-pills-found");
-                        }
+                            element_nivel_atual.style.backgroundColor = '#cce5ff'
+                            element_nivel_atual.style.color = 'blue'
+                            element_aposentadoria_especial.style.backgroundColor = '#f8d7da'
 
-                        const allButtons = Array.from(document.querySelectorAll('button'));
-                        const targetButtons = allButtons.filter(button => button.textContent.trim() === 'Remover');
-                        targetButtons.forEach(button => {
-                            button.click();
-                        });
+                            // Pontuação carreira
+                            element_pontuacao_carreira_assuncoes.value = servidor_data.pontuacao_carreira_assuncoes;
+                            element_pontuacao_carreira_assuncoes.style.backgroundColor = '#cce5ff'
+                            element_pontuacao_carreira_assuncoes.style.color = 'blue'
+                            pontuacao_carreira_assuncoes = servidor_data.pontuacao_carreira_assuncoes;
 
-                        const elements_selectors = document.querySelectorAll('select');
-                        elements_selectors.forEach((select) => {
-                            if (select.id !== "servidor_section-vinculo_servidor" && select.id !== "requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor" && select.id !== "servidor_section-aposentadoria_especial") {
-                                select.value = NaN;
-                            }
-                        })
+                            element_pontuacao_carreira_titulacoes.value = servidor_data.pontuacao_carreira_titulacoes;
+                            element_pontuacao_carreira_titulacoes.style.backgroundColor = '#cce5ff'
+                            element_pontuacao_carreira_titulacoes.style.color = 'blue'
+                            pontuacao_carreira_titulacoes = servidor_data.pontuacao_carreira_titulacoes;
 
-                        if (dados_encontrados.size > 0) {
-                            dados_encontrados.forEach(dado => {
-                                document.getElementById(dado).hidden = false;
+                            // Vínculo
+                            element_vinculo_servidor.value = `${servidor_data.vinculo_vinculo}`;
+                            element_vinculo_servidor.style.backgroundColor = '#cce5ff'
+                            element_vinculo_servidor.style.color = 'blue'
+
+                            // Desempenho
+                            element_desempenho_semestral.value = servidor_data.desempenho_diario;
+                            element_desempenho_mensal.value = servidor_data.desempenho_mensal;
+                            element_desempenho_ciclo.value = servidor_data.desempenho_ciclo_evolucao;
+                            element_desempenho_semestral.style.background = '#cce5ff'
+                            element_desempenho_mensal.style.background = '#cce5ff'
+                            element_desempenho_ciclo.style.background = '#cce5ff'
+                            element_desempenho_semestral.style.color = 'blue'
+                            element_desempenho_mensal.style.color = 'blue'
+                            element_desempenho_ciclo.style.color = 'blue'
+
+                            // Afastamento
+                            servidor_data.afastamentos.forEach(afastamento => {
+                                element_data_inicio_afastamento.value = afastamento.data_de_inicio;
+                                element_data_fim_afastamento.value = afastamento.data_de_termino;
+                                element_tipo_afastamento.value = afastamento.tipo_de_ocorrencia;
+                                btn_incluir_afastamentos.click();
                             })
-                        }
+
+                            // Aperfeiçoamentos
+                            const element_aperfeicoamentos_encontrados = document.getElementById("div-aperfeicoamentos-encontrados");
+                            if (servidor_data.aperfeicoamentos.length) {
+                                if (element_aperfeicoamentos_encontrados.hidden === true) {
+                                    element_aperfeicoamentos_encontrados.hidden = false;
+                                }
+
+                                const element_aperfeicoamentos_encontrados_body = document.getElementById("aperfeicoamentos-encontrados-body")
+                                servidor_data.aperfeicoamentos.forEach(aperfeicoamento => {
+                                    var tr = document.createElement("tr");
+
+                                    // Dt. Inclusão
+                                    var td_dt_inclusao = document.createElement("td");
+                                    td_dt_inclusao.className = "table-custom-border";
+                                    td_dt_inclusao.style.textAlign = "center";
+                                    td_dt_inclusao.style.margin = "0px";
+
+                                    var input_data = document.createElement("input");
+                                    input_data.className = "form-control";
+                                    input_data.type = "date";
+                                    input_data.style.textAlign = "center";
+
+                                    var _dt_inclusao = new Date(aperfeicoamento.dt_validacao);
+                                    var ano = _dt_inclusao.getUTCFullYear();
+                                    var mes = String(_dt_inclusao.getUTCMonth() + 1).padStart(2, '0');
+                                    var dia = String(_dt_inclusao.getUTCDate()).padStart(2, '0');
+                                    var dt_inclusao = `${ano}-${mes}-${dia}`; 
+
+                                    input_data.value = dt_inclusao;
+                                    input_data.readOnly = true;
+                                    td_dt_inclusao.appendChild(input_data);
+
+                                    // Área
+                                    var td_area = document.createElement("td");
+                                    td_area.className = "table-custom-border";
+                                    td_area.style.textAlign = "center";
+                                    td_area.style.margin = "0px";
+                                    var p_txt_area = document.createElement("p");
+                                    p_txt_area.className = "m-2";
+                                    p_txt_area.textContent = aperfeicoamento.tipo_atividade;
+
+                                    td_area.appendChild(p_txt_area);
+
+                                    // Carga Horária
+                                    var td_ch = document.createElement("td");
+                                    td_ch.className = "table-custom-border";
+                                    td_ch.style.textAlign = "center";
+                                    td_ch.style.margin = "0px";
+                                    var p_txt_ch = document.createElement("p");
+                                    p_txt_ch.className = "m-2";
+                                    p_txt_ch.textContent = aperfeicoamento.carga_horaria;
+
+                                    td_ch.appendChild(p_txt_ch);
+
+                                    // Dt. de Conclusão
+                                    var td_dt_conclusao = document.createElement("td");
+                                    td_dt_conclusao.className = "table-custom-border";
+                                    td_dt_conclusao.style.textAlign = "center";
+                                    td_dt_conclusao.style.margin = "0px";
+
+                                    var input_data = document.createElement("input");
+                                    input_data.className = "form-control";
+                                    input_data.type = "date";
+                                    input_data.style.textAlign = "center";
+
+                                    // var _dt_conclusao = new Date(aperfeicoamento.dt_validacao);
+                                    // var ano = _dt_conclusao.getUTCFullYear();
+                                    // var mes = String(_dt_conclusao.getUTCMonth() + 1).padStart(2, '0');
+                                    // var dia = String(_dt_conclusao.getUTCDate()).padStart(2, '0');
+                                    // var dt_conclusao = `${ano}-${mes}-${dia}`; 
+
+                                    // input_data.value = dt_conclusao;
+                                    td_dt_conclusao.appendChild(input_data);
+
+                                    // Tipo da Atividade de Capacitação
+                                    var td_tipo_atividade = document.createElement("td");
+                                    td_tipo_atividade.className = "table-custom-border";
+                                    td_tipo_atividade.style.textAlign = "center";
+                                    td_tipo_atividade.style.margin = "0px";
+
+                                    var select_tipo_atividade = document.createElement("select");
+                                    select_tipo_atividade.className = "form-select";
+                                    var optionsData = ["Alinhamento", "Conferência", "Congresso", "Curso", "Encontro", "Exposição", "Fórum", "Mediação", "Oficina", "Palestra", "Roda de conversa", "Seminário", "Simpósio", "Treinamento", "Viagem de estudo", "Workshop"];
+                                    optionsData.forEach(function(text) {
+                                        var option = document.createElement("option");
+                                        option.value = text;
+                                        option.textContent = text;
+                                        select_tipo_atividade.appendChild(option);
+                                    });
+
+                                    td_tipo_atividade.appendChild(select_tipo_atividade);
+
+                                    // Incluir / Remover
+                                    var td_btn_incluir_remover = document.createElement("td");
+                                    td_btn_incluir_remover.className = "table-custom-border";
+                                    td_btn_incluir_remover.style.textAlign = "center";
+                                    td_btn_incluir_remover.style.margin = "0px";
+
+                                    var btn_incluir = document.createElement("button");
+                                    btn_incluir.type = "button";
+                                    btn_incluir.textContent = "Incluir";
+                                    btn_incluir.classList.add("btn", "btn-primary", "bg-custom-green-1", "border-0", "btn-incluir-aperfeicoamentos-db");
+                                    btn_incluir.style.width = "100%";
+
+                                    td_btn_incluir_remover.appendChild(btn_incluir);
+
+                                    // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
+
+                                    tr.appendChild(td_dt_inclusao);
+                                    tr.appendChild(td_area);
+                                    tr.appendChild(td_ch);
+                                    tr.appendChild(td_dt_conclusao);
+                                    tr.appendChild(td_tipo_atividade);
+                                    tr.appendChild(td_btn_incluir_remover);
+                                    tr.classList.add("bg-danger-subtle", "aperfeicoamentos-encontrados-row", "adicionado-dinamicamente");
+                                    element_aperfeicoamentos_encontrados_body.appendChild(tr);
+                                })
+                            }
+                            else {
+                                if (element_aperfeicoamentos_encontrados.hidden === false) {
+                                    element_aperfeicoamentos_encontrados.hidden = true;
+                                }
+                            }
+
+                            // Pontos excedentes
+                            if (servidor_data.pontos_excedentes) {
+                                element_pontos_excedentes.value = servidor_data.pontos_excedentes;
+                            }
+                            else {
+                                element_pontos_excedentes.value = 0.0;
+                            }
+                            element_pontos_excedentes.style.background = '#cce5ff'
+                            element_pontos_excedentes.style.color = 'blue'
+
+                            // Titulações
+                            const element_titulacoes_encontradas = document.getElementById("div-titulacoes-encontradas");
+                            if (servidor_data.titulacoes_academicas.length) {
+                                if (element_titulacoes_encontradas.hidden === true) {
+                                    element_titulacoes_encontradas.hidden = false;
+                                }
+
+                                const element_titulacoes_encontradas_body = document.getElementById("titulacoes-encontradas-body")
+                                servidor_data.titulacoes_academicas.forEach(titulacao => {
+                                    var tr = document.createElement("tr");
+
+                                    // Curso
+                                    var td_curso = document.createElement("td");
+                                    td_curso.className = "table-custom-border";
+                                    td_curso.style.textAlign = "center";
+                                    td_curso.style.margin = "0px";
+                                    var p_txt_curso = document.createElement("p");
+                                    p_txt_curso.className = "m-2";
+                                    p_txt_curso.textContent = titulacao.curso;
+
+                                    td_curso.appendChild(p_txt_curso);
+                                    tr.appendChild(td_curso);
+
+                                    // Instituição
+                                    var td_instituicao = document.createElement("td");
+                                    td_instituicao.className = "table-custom-border";
+                                    td_instituicao.style.textAlign = "center";
+                                    td_instituicao.style.margin = "0px";
+                                    var p_txt_instituicao = document.createElement("p");
+                                    p_txt_instituicao.className = "m-2";
+                                    p_txt_instituicao.textContent = titulacao.instituicao;
+
+                                    td_instituicao.appendChild(p_txt_instituicao);
+                                    tr.appendChild(td_instituicao);
+
+                                    // Data de Conclusão
+                                    var td_dt_conclusao = document.createElement("td");
+                                    td_dt_conclusao.className = "table-custom-border";
+                                    td_dt_conclusao.style.textAlign = "center";
+                                    td_dt_conclusao.style.margin = "0px";
+
+                                    var input_data = document.createElement("input");
+                                    input_data.className = "form-control";
+                                    input_data.type = "date";
+                                    input_data.style.textAlign = "center";
+
+                                    var _dt_conclusao = new Date(titulacao.data_conclusao);
+                                    var ano = _dt_conclusao.getUTCFullYear();
+                                    var mes = String(_dt_conclusao.getUTCMonth() + 1).padStart(2, '0');
+                                    var dia = String(_dt_conclusao.getUTCDate()).padStart(2, '0');
+                                    var dt_conclusao = `${ano}-${mes}-${dia}`; 
+
+                                    input_data.value = dt_conclusao;
+                                    input_data.readOnly = true;
+                                    td_dt_conclusao.appendChild(input_data);
+
+                                    // Tipo de Titulação
+                                    var td_tipo_titulacao = document.createElement("td");
+                                    td_dt_conclusao.className = "table-custom-border";
+                                    td_dt_conclusao.style.textAlign = "center";
+                                    td_dt_conclusao.style.margin = "0px";
+
+                                    var select_titulacao = document.createElement("select");
+                                    select_titulacao.className = "form-select";
+                                    var optionsData = [
+                                        "Graduação de nível superior",
+                                        "Pós-graduação lato sensu - Especialização",
+                                        "Pós-graduação stricto sensu - Mestrado",
+                                        "Pós-graduação stricto sensu - Doutorado"
+                                    ];
+                                    optionsData.forEach(function(text) {
+                                        var option = document.createElement("option");
+                                        option.value = text;
+                                        option.textContent = text;
+                                        select_titulacao.appendChild(option);
+                                    });
+
+                                    td_tipo_titulacao.appendChild(select_titulacao);
+
+                                    // Incluir / Remover
+                                    var td_btn_incluir_remover = document.createElement("td");
+                                    td_btn_incluir_remover.className = "table-custom-border";
+                                    td_btn_incluir_remover.style.textAlign = "center";
+                                    td_btn_incluir_remover.style.margin = "0px";
+
+                                    var btn_incluir = document.createElement("button");
+                                    btn_incluir.type = "button";
+                                    btn_incluir.textContent = "Incluir";
+                                    btn_incluir.classList.add("btn", "btn-primary", "bg-custom-green-1", "border-0", "btn-incluir-titulacoes-db");
+                                    btn_incluir.style.width = "100%";
+
+                                    td_btn_incluir_remover.appendChild(btn_incluir);
+
+                                    // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
+
+                                    tr.appendChild(td_curso);
+                                    tr.appendChild(td_instituicao);
+                                    tr.appendChild(td_dt_conclusao);
+                                    tr.appendChild(td_tipo_titulacao);
+                                    tr.appendChild(td_btn_incluir_remover);
+                                    tr.classList.add("bg-danger-subtle", "formacoes-encontradas-row", "adicionado-dinamicamente");
+                                    element_titulacoes_encontradas_body.appendChild(tr);
+                                })
+                            }
+                            else {
+                                if (element_titulacoes_encontradas.hidden === false) {
+                                    element_titulacoes_encontradas.hidden = true;
+                                }
+                            }
+                            if (!is_vazio(servidor_data.titulacoes_academicas)) {
+                                dados_encontrados.add("titulacoes-pills-found");
+                            }
+
+                            // FCs e GRATs
+                            const fcs_grats = servidor_data.FCs_GRATs;
+                            const element_simbolo_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-simbolo_fcs_grats");
+                            const element_valor_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-valor_fcs_grats");
+                            const element_dt_inicio_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_inicio_fcs_grats");
+                            const element_dt_fim_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_fim_fcs_grats");
+                            fcs_grats.forEach(fc_grat => {
+                                element_simbolo_fcs_grats.value = fc_grat.simbolo;
+                                _valor = fc_grat.valor;
+                                if (_valor <= 750) {
+                                    element_valor_fcs_grats.value = "até R$ 750,00";
+                                }
+                                else if (_valor >= 751 && _valor <= 1200) {
+                                    element_valor_fcs_grats.value = "R$ 751,00 a R$ 1.200,00";
+                                }
+                                else if (_valor >= 1201 && _valor <= 1650) {
+                                    element_valor_fcs_grats.value = "R$ 1.201,00 a R$ 1.650,00";
+                                }
+                                else if (_valor >= 1651 && _valor <= 2250) {
+                                    element_valor_fcs_grats.value = "R$ 1.651,00 a R$ 2.250,00";
+                                }
+                                else if (_valor > 2250) {
+                                    element_valor_fcs_grats.value = "acima de R$ 2.250,00";
+                                }
+
+                                var dt_inicio_fc_grat = `${fc_grat.ano_referencia}-${String(fc_grat.mes_referencia).padStart(2, "0")}-01`;
+                                var dt_fim_fc_grat = `${fc_grat.dt_ano_fim}-${String(fc_grat.dt_mes_fim).padStart(2, "0")}-${String(fc_grat.dt_dia_fim).padStart(2, "0")}`;
+
+                                element_dt_inicio_fcs_grats.value = dt_inicio_fc_grat;
+                                element_dt_fim_fcs_grats.value = dt_fim_fc_grat;
+
+                                document.getElementById("btn-incluir-fcs-grats").click();
+                            })
+                            if (!is_vazio(fcs_grats)) {
+                                dados_encontrados.add("mensal-pills-found");
+                            }
+
+                            // Cargos em comissão
+                            const cargos_comissao = servidor_data.cargos_comissao;
+                            const element_cargo_comissao_simbolo = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-simbolo_cargo_comissao");
+                            const element_cargo_comissao_dt_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-data_inicio_comissao");
+                            const element_cargo_comissao_dt_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-data_fim_comissao");
+                            const element_cargo_comissao_sem_dt_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-sem_data_fim_comissao");
+                            const btn_incluir_cargo_comissao = document.getElementById("btn-incluir-cargo-comissao");
+                            cargos_comissao.forEach(cargo => {
+                                element_cargo_comissao_simbolo.value = cargo.simbolo;
+                                element_cargo_comissao_dt_inicio.value = cargo.data_inicio;
+                                if (cargo.data_fim === "None") {
+                                    element_cargo_comissao_sem_dt_fim.checked = true;
+                                }
+                                else {
+                                    element_cargo_comissao_dt_fim.value = cargo.data_fim;
+                                    element_cargo_comissao_sem_dt_fim.checked = false;
+                                }
+                                btn_incluir_cargo_comissao.click();
+                            })
+                            if (!is_vazio(cargos_comissao)) {
+                                dados_encontrados.add("mensal-pills-found");
+                            }
+
+                            const allButtons = Array.from(document.querySelectorAll('button'));
+                            const targetButtons = allButtons.filter(button => button.textContent.trim() === 'Remover');
+                            targetButtons.forEach(button => {
+                                button.click();
+                            });
+
+                            const elements_selectors = document.querySelectorAll('select');
+                            elements_selectors.forEach((select) => {
+                                if (select.id !== "servidor_section-vinculo_servidor" && select.id !== "requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor" && select.id !== "servidor_section-aposentadoria_especial") {
+                                    select.value = NaN;
+                                }
+                            })
+
+                            if (dados_encontrados.size > 0) {
+                                dados_encontrados.forEach(dado => {
+                                    document.getElementById(dado).hidden = false;
+                                })
+                            }
 
                         // ##########################################################################################################################
+                        }
                     }
                     else {
                         limpar_dados_form();
-                        show_custom_alert(`Erro: ${response.message}`, "Erro")
+                        show_custom_alert(`Erro: ${response.message}`, "Erro");
                     }
                 });
         }
