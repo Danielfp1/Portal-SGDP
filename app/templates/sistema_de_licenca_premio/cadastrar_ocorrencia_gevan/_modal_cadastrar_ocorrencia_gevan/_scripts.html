@@ -228,19 +228,29 @@ async function carregarOcorrencias(vinculoId) {
     cRhnet.innerHTML = ''; cAccess.innerHTML = ''; cGevan.innerHTML = '';
 
     try {
-        // Usando a mesma rota do GEFOP que já traz rhnet e manuais separados
         const response = await fetch("{{ url_for('sistema_de_licenca_premio.portal_get_ocorrencias_manuais_vinculo') }}", {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ vinculo_id: vinculoId })
         });
         
+        // Verifica se a resposta HTTP é OK antes de dar o parse no JSON
+        if (!response.ok) {
+            throw new Error(`Erro no servidor: ${response.status}`);
+        }
+
         const data = await response.json();
+        
         if (data.status === 'success') {
             renderizarTabelasOcorrencias(data.dados);
+        } else {
+            // Se o status não for success (ex: erro mapeado no backend), tira o loading e mostra o erro
+            containerDash.innerHTML = `<div class="alert alert-warning text-center py-2"><i class="bi bi-exclamation-triangle-fill me-2"></i> ${data.message || 'Falha ao buscar histórico de ocorrências.'}</div>`;
         }
     } catch (error) {
         console.error("Erro:", error);
+        // Em caso de erro de rede, timeout, ou erro de código no servidor (500), retira o loading e alerta
+        containerDash.innerHTML = `<div class="alert alert-danger text-center py-2"><i class="bi bi-wifi-off me-2"></i> Erro de conexão. Não foi possível carregar o histórico. Tente novamente.</div>`;
     }
 }
 
