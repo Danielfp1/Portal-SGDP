@@ -188,20 +188,17 @@
         {% if paginas > 1 %}
         <nav aria-label="Navegação de páginas">
             <ul class="pagination pagination-sm mb-0 bg-white rounded shadow-sm border p-1 justify-content-center">
-                
-                {# Helper para construir a URL mantendo sort, order e query #}
-                {% set url_base = "?sort=" ~ sort_column ~ "&order=" ~ sort_order %}
-                {% if query %}{% set url_base = url_base ~ "&query=" ~ query %}{% endif %}
-                {% if selected_cre %}{% set url_base = url_base ~ "&cre_id=" ~ selected_cre %}{% endif %}
-                {% if selected_cargo %}{% set url_base = url_base ~ "&cargo=" ~ selected_cargo %}{% endif %}
 
-                <!-- Use este url_base nos links de Primeira, Anterior, Números, Próxima e Última -->
-                <a class="page-link ..." href="{{ url_base }}&page={{ p }}">{{ p }}</a>
+                {# 1. Definição correta dos parâmetros da URL #}
+                {% set params = "?sort=" ~ sort_column ~ "&order=" ~ sort_order %}
+                {% if query %}{% set params = params ~ "&query=" ~ query %}{% endif %}
+                {% if selected_cre %}{% set params = params ~ "&cre_id=" ~ selected_cre %}{% endif %}
+                {% if selected_cargo %}{% set params = params ~ "&cargo=" ~ selected_cargo %}{% endif %}
 
                 <!-- Primeira Página -->
                 <li class="page-item {{ 'disabled' if pagina_atual == 1 }}">
                     <a class="page-link border-0 text-secondary rounded shadow-none" 
-                       href="{{ url_base }}&page=1" title="Primeira">
+                    href="{{ params }}&page=1" title="Primeira">
                         <i class="bi bi-chevron-double-left"></i>
                     </a>
                 </li>
@@ -209,11 +206,12 @@
                 <!-- Anterior -->
                 <li class="page-item {{ 'disabled' if pagina_atual == 1 }}">
                     <a class="page-link border-0 text-secondary rounded shadow-none" 
-                       href="{{ url_base }}&page={{ pagina_atual - 1 }}">
+                    href="{{ params }}&page={{ pagina_atual - 1 }}">
                         <i class="bi bi-chevron-left"></i>
                     </a>
                 </li>
                 
+                {# 2. Lógica de Janela de Páginas (Metade) #}
                 {% set metade = 3 %}
                 {% set inicio = [1, pagina_atual - metade] | max %}
                 {% set fim = [paginas, pagina_atual + metade] | min %}
@@ -221,7 +219,7 @@
                 {% for p in range(inicio, fim + 1) %}
                 <li class="page-item {{ 'active' if p == pagina_atual }}">
                     <a class="page-link border-0 {{ 'bg-primary text-white' if p == pagina_atual else 'text-secondary' }}" 
-                       href="{{ url_base }}&page={{ p }}">
+                    href="{{ params }}&page={{ p }}">
                         {{ p }}
                     </a>
                 </li>
@@ -230,7 +228,7 @@
                 <!-- Próxima -->
                 <li class="page-item {{ 'disabled' if pagina_atual == paginas }}">
                     <a class="page-link border-0 text-secondary rounded shadow-none" 
-                       href="{{ url_base }}&page={{ pagina_atual + 1 }}">
+                    href="{{ params }}&page={{ pagina_atual + 1 }}">
                         <i class="bi bi-chevron-right"></i>
                     </a>
                 </li>
@@ -238,7 +236,7 @@
                 <!-- Última Página -->
                 <li class="page-item {{ 'disabled' if pagina_atual == paginas }}">
                     <a class="page-link border-0 text-secondary rounded shadow-none" 
-                       href="{{ url_base }}&page={{ paginas }}" title="Última">
+                    href="{{ params }}&page={{ paginas }}" title="Última">
                         <i class="bi bi-chevron-double-right"></i>
                     </a>
                 </li>
