@@ -395,6 +395,11 @@ document.addEventListener('DOMContentLoaded', function() {
         const d = row.dataset;
         const vinculoId = d.vinculoId;
 
+        document.getElementById('display_vinculo_texto').value = `${d.nome} [${d.vinculo || '-'}]`;
+        document.getElementById('display_cpf_interessado').textContent = d.cpf || '-';
+
+        modalBS.show();
+
         try {
             // 1. Tenta bloquear o vínculo no banco de dados
             const resp = await fetch("/sistema_de_licenca_premio/controle_lock_vinculo", {
@@ -457,7 +462,6 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('display_inicio_funcao_interessado').textContent = d.inicioFuncao || '-';
             document.getElementById('display_tempo_funcao_interessado').textContent = d.tempoFuncao || '-';
 
-            modalBS.show();
             carregarOcorrencias(vinculoId);
             setTimeout(validarCamposGerarDeferimento, 200);
 
