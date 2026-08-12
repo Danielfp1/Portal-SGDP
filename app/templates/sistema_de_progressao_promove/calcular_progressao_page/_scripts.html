@@ -436,6 +436,11 @@
         return new Date(dateObj.getTime());
     }
 
+    // Retorna o último dia do mês
+    function get_ultimo_dia_mes(dateObj) {
+        return new Date(dateObj.getFullYear(), dateObj.getMonth() + 1, 0);
+    }
+
     // Checa se a variável possui dados
     function is_vazio(value) {
         if (value == null) return true;
@@ -800,16 +805,15 @@
         const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_agente-faixa_atuacao_agente");
         const element_data_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_agente-data_inicio_atuacao_agente");
         const element_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_agente-data_fim_atuacao_agente");
-        const element_sem_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_agente-sem_data_fim_atuacao_agente");
+        const dia_fim = get_ultimo_dia_mes(converter_datas_element(element_data_inicio)[0]);
+        const year = dia_fim.getFullYear();
+        const month = String(dia_fim.getMonth() + 1).padStart(2, '0');
+        const day = String(dia_fim.getDate()).padStart(2, '0');
+        element_data_fim.value = `${year}-${month}-${day}`
         const element_tabela = document.getElementById("table-agente");
 
-        const campos = [element_faixa, element_data_inicio, element_data_fim, element_sem_data_fim];
-        var validacao = validar_campos([element_faixa, element_data_inicio]);
-        if (validacao === false) {
-            return;
-        }
-
-        var validacao = validar_sem_data_fim(element_data_inicio, element_data_fim, element_sem_data_fim);
+        const campos = [element_faixa, element_data_inicio, element_data_fim];
+        var validacao = validar_campos([element_faixa, element_data_inicio, element_data_fim]);
         if (validacao === false) {
             return;
         }
@@ -823,16 +827,15 @@
         const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_gestor-faixa_atuacao_gestor");
         const element_data_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_gestor-data_inicio_atuacao_gestor");
         const element_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_gestor-data_fim_atuacao_gestor");
-        const element_sem_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_gestor-sem_data_fim_atuacao_gestor");
+        const dia_fim = get_ultimo_dia_mes(converter_datas_element(element_data_inicio)[0]);
+        const year = dia_fim.getFullYear();
+        const month = String(dia_fim.getMonth() + 1).padStart(2, '0');
+        const day = String(dia_fim.getDate()).padStart(2, '0');
+        element_data_fim.value = `${year}-${month}-${day}`
         const element_tabela = document.getElementById("table-gestor");
 
-        const campos = [element_faixa, element_data_inicio, element_data_fim, element_sem_data_fim];
-        var validacao = validar_campos([element_faixa, element_data_inicio]);
-        if (validacao === false) {
-            return;
-        }
-
-        var validacao = validar_sem_data_fim(element_data_inicio, element_data_fim, element_sem_data_fim);
+        const campos = [element_faixa, element_data_inicio, element_data_fim];
+        var validacao = validar_campos([element_faixa, element_data_inicio, element_data_fim]);
         if (validacao === false) {
             return;
         }
