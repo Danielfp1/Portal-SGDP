@@ -115,9 +115,9 @@ def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list,
         nivel_acesso = session["nivel_acesso_atual"]["nivel"]
     
         if nivel_acesso != 1:
-            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\TITULOS"
         else:    
-            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\TITULOS"
 
         for i in range(0, len(anexos)):
             arquivo = ""
@@ -247,9 +247,9 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
         nivel_acesso = session["nivel_acesso_atual"]["nivel"]
     
         if nivel_acesso != 1:
-            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_GERAL"
         else:    
-            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_GERAL"
 
         # Cria listas vazias
         lista_cargos_comissao = []
@@ -372,9 +372,9 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
         nivel_acesso = session["nivel_acesso_atual"]["nivel"]
     
         if nivel_acesso != 1:
-            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_CONTRATOS_CONVENIOS"
         else:    
-            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_CONTRATOS_CONVENIOS"
 
         # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
         lista_agentes_contratacao = []
@@ -459,9 +459,9 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
         nivel_acesso = session["nivel_acesso_atual"]["nivel"]
     
         if nivel_acesso != 1:
-            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\ATUACOES_UNICAS"
         else:    
-            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_UNICAS"
 
         # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
         lista_dados_issn = []

@@ -1581,19 +1581,19 @@
                     solicitacao_data = response.data;
                     if (response.status === "success") {
                         if (typeof solicitacao_data.processo_promove.processo !== "undefined") {
-                            btn_confirmar_requisicao.hidden = true;
+                            btn_confirmar_requisicao.hidden = false;
                             show_custom_alert(`Solicitação criada com sucesso para o servidor(a) ${solicitacao_data.nome_servidor};<br><br>Nº do processo: <b>${solicitacao_data.processo_promove.processo}</b>;<br>Progressão: ${solicitacao_data.progressao_promove.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.progressao_promove.proximo_nivel}`, "Sucesso");
                             return;
                         }
                         else {
-                            btn_confirmar_requisicao.hidden = true;
+                            btn_confirmar_requisicao.hidden = false;
                             show_custom_alert(`Erro na criação da solicitação para o servidor(a) ${solicitacao_data.nome_servidor}, solicitação não gerada, tente novamente.`, "Erro");
                             return;
                         }
                     }
                     else {
                         btn_resetar_pontuacao.click();
-                        btn_confirmar_requisicao.hidden = true;
+                        btn_confirmar_requisicao.hidden = false;
                         show_custom_alert(`${response.message}<br><br>Processo: <b>${solicitacao_data.processo}</b><br>Progressão: ${solicitacao_data.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.proximo_nivel}`, "Erro");
                         return;
                     }
@@ -1601,7 +1601,7 @@
         }
         catch (error) {
             btn_resetar_pontuacao.click();
-            btn_confirmar_requisicao.hidden = true;
+            btn_confirmar_requisicao.hidden = false;
             console.error("An error occurred:", error.message);
             show_custom_alert(`Erro: ${error.message}`, "Erro");
             return;
