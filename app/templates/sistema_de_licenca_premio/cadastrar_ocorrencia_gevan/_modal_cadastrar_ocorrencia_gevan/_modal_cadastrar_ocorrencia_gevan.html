@@ -1,4 +1,27 @@
 <style>
+    /* Ajuste para o Dropdown dentro da Tabela */
+    .dropdown-menu {
+        z-index: 1060 !important; /* Fica acima de outros elementos do modal */
+    }
+
+    .dropdown-item {
+        white-space: normal !important; /* Permite que o texto longo quebre linha */
+        word-wrap: break-word;
+        line-height: 1.2;
+    }
+
+    .dropdown-item:hover {
+        background-color: #f8f9fa;
+        color: #0d6efd;
+    }
+
+    /* Força a largura mínima do menu para ler nomes longos */
+    [id^="menu_orgaos_"] {
+        min-width: 550px !important;
+        max-width: 600px !important;
+    }
+
+
     /* Variáveis de cores e tamanhos baseadas no modelo */
     #modalGerarDeferimento .ocorrencias-modal-header {
         flex-direction: column;
@@ -122,10 +145,10 @@
                         <table class="table table-sm table-bordered align-middle" id="tabela_ocorrencias_manuais">
                             <thead class="table-light">
                                 <tr class="small text-center">
-                                    <th style="min-width: 150px;">Tipo de Ocorrência / Órgão Destino</th>
+                                    <th style="min-width: 350px;">Tipo de Ocorrência / Órgão Destino</th>
                                     <th style="width: 140px;">Início / Término</th>
-                                    <th style="width: 100px;">Diploma Legal</th>
-                                    <th style="width: 210px;">Número</th>
+                                    <th style="width: 310px;">Diploma Legal</th>
+                                    <th style="width: 170px;">Número</th>
                                     <th style="width: 140px;">Data Diploma</th>
                                     <th style="width: 140px;">Data Publicação</th>
                                     <th style="width: 40px;"></th>
