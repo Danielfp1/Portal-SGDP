@@ -39,14 +39,13 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     editar_atuacoes_mensais_geral_service,
     editar_titulos_service,
     buscar_dados_aceleradores_service,
-    encaminhar_email_chefia_service,
+    encaminhar_para_chefia_service,
     incluir_documentos_service,
     editar_atuacoes_mensais_contratos_convenios_service,
     salvar_dados_pessoais_service,
     editar_atuacoes_unicas_service,
     validar_comissao_service,
     buscar_dados_chefia_service,
-    encaminhar_email_chefia_service
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -339,8 +338,6 @@ def incluir_documentos():
         return {"status": "error", "message": "Dados da requisição não enviados.", "data": "error"}, 400
     
     response = incluir_documentos_service(dados_requisicao)
-
-    # email = encaminhar_email_chefia_service(dados_requisicao)
     
     return response
 
@@ -354,7 +351,7 @@ def assinar_documentos_servidor():
     id_solicitacao = request.form.get("idSolicitacaoAssinar")
     processo = request.form.get("inputProcessoAssinar")
 
-    response = encaminhar_email_chefia_service(id_solicitacao, processo)
+    response = encaminhar_para_chefia_service(id_solicitacao, processo)
 
     flash(response["message"], response["status"])
     return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", **request.args))
