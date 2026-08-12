@@ -62,7 +62,14 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
     try:
         # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
         aperfeicoamentos = []
-        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
 
         for i in range(0, len(anexos)):
             arquivo = ""
@@ -94,7 +101,7 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
     
     except Exception as e:
         
-        return {"message": f"Não foi possível editar os titulos. Problema no service (PORTAL) - {str(e)}", "status": "error"}
+        return {"message": f"Não foi possível editar os aperfeiçoamentos. Problema no service (PORTAL) - {str(e)}", "status": "error"}
 
 
 def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list, carga_horarias: list, instituicoes: list, areas_de_conhecimento: list, relacoes_com_atribuicoes: list, usados: list, datas_conclusao: list, anexos: list, nome: str, ids_aceleradores: list):
@@ -104,7 +111,14 @@ def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list,
     try:
         # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
         titulos = []
-        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\TITULOS"
+
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
 
         for i in range(0, len(anexos)):
             arquivo = ""
@@ -225,8 +239,15 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
     Função que copia o arquivo para o diretório desejado e faz a edição dos dados cadastrados
     """
     try:
-        # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
-        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_GERAL"
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+
+        # Cria listas vazias
         lista_cargos_comissao = []
         lista_fcs_grat = []
         lista_funcoes_designadas = []
@@ -343,8 +364,15 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
     
     """
     try:
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+
         # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
-        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_CONTRATOS_CONVENIOS"
         lista_agentes_contratacao = []
         lista_gestor_fiscal = []
 
@@ -423,8 +451,15 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
     Função que copia o arquivo para o diretório desejado e faz a edição dos dados cadastrados
     """
     try:
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+
         # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
-        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_UNICAS"
         lista_dados_issn = []
         lista_dados_isbn = []
         lista_dados_eventos = []
