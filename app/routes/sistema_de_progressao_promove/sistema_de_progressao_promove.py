@@ -305,7 +305,15 @@ def visualizar_documento():
         nome_arquivo = request.args.get("nome_arquivo")
         acelerador = request.args.get("acelerador")
 
-        caminho_arquivo = os.path.join (r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE", nome_servidor, acelerador, nome_arquivo)
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = r"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE"
+        else:    
+            caminho = r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE"
+
+        caminho_arquivo = os.path.join (caminho, nome_servidor, acelerador, nome_arquivo)
 
         if not os.path.exists(caminho_arquivo):
             return render_template('base/error/arquivo_nao_encontrado.html'), 404

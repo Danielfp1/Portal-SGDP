@@ -5,7 +5,6 @@ import logging
 from pathlib import Path
 from flask import session
 
-from flask import session
 
 from app.config.db import db
 from app.utils.sei_API_utils import requisicao_enviar_email, requisicao_enviar_processo
@@ -62,7 +61,14 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
     try:
         # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
         aperfeicoamentos = []
-        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
 
         for i in range(0, len(anexos)):
             arquivo = ""
@@ -104,7 +110,14 @@ def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list,
     try:
         # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
         titulos = []
-        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\TITULOS"
+
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
 
         for i in range(0, len(anexos)):
             arquivo = ""
@@ -165,7 +178,12 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
         # ========================================================================================================================================
         # Busca os arquivos
         # ========================================================================================================================================
-        caminho_documentos = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome_servidor}"
+        # Busca o nível de acesso do usuário para saber em qual diretório estão os documentos
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+        if nivel_acesso != 1:
+            caminho_documentos = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome_servidor}"
+        else:    
+            caminho_documentos = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome_servidor}"
         documentos = []
 
         if os.path.exists(caminho_documentos) and os.path.isdir(caminho_documentos):
@@ -225,8 +243,15 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
     Função que copia o arquivo para o diretório desejado e faz a edição dos dados cadastrados
     """
     try:
-        # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
-        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_GERAL"
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+
+        # Cria listas vazias
         lista_cargos_comissao = []
         lista_fcs_grat = []
         lista_funcoes_designadas = []
@@ -343,8 +368,15 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
     
     """
     try:
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+
         # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
-        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_CONTRATOS_CONVENIOS"
         lista_agentes_contratacao = []
         lista_gestor_fiscal = []
 
@@ -423,8 +455,15 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
     Função que copia o arquivo para o diretório desejado e faz a edição dos dados cadastrados
     """
     try:
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+
         # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
-        caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_UNICAS"
         lista_dados_issn = []
         lista_dados_isbn = []
         lista_dados_eventos = []
@@ -614,6 +653,9 @@ def buscar_dados_chefia_service(cpf: str):
 
     return response.json()
 
+def encaminhar_para_chefia(id_solicitacao: int, processo: int):
+    pass
+
 def encaminhar_email_chefia_service(id_solicitacao: int, processo: int):
     """
     Monta a mensagem do corpo do email e faz a requisição para a API 
@@ -679,7 +721,7 @@ def encaminhar_email_chefia_service(id_solicitacao: int, processo: int):
         return {"message": f"Não foi possivel fazer o encaminhamento para a unidade: {dados_chefia["unidade"]}", "status": "error"}
 
     # Faz a alteração do status do para análise da chefia
-    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/alterar_status_progressao', headers={"Content-Type": "application/json"}, json={"id_progressao": id_solicitacao, "status": "AGUARDANDO ASSINATURA - SERIVDOR"})
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/alterar_status_progressao', headers={"Content-Type": "application/json"}, json={"id_progressao": id_solicitacao, "status": "AGUARDANDO ANÁLISE - CHEFIA"})
     data = response.json()
     
     if data["status"] == "error":
