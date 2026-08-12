@@ -46,8 +46,9 @@
             document.getElementById("processo_dados_pessoais").value = num_processo
             listaAceleradores = lista_aceleradores;
             dadosCompletos = data['dados_completos'];
+            const orgao_lotacao = document.getElementById("editOrgaoLotacao");
 
-            if (dadosCompletos){
+            if (dadosCompletos && orgao_lotacao.value.trim() !== "") {
                 document.getElementById('btnGerarDocumentos').disabled = false
             }
         
@@ -172,9 +173,10 @@
                 
                 mostrarFeedback("Os dados foram salvos!");
                 document.getElementById('btnSalvarDados').disabled = true;
+                const orgao_lotacao = document.getElementById("editOrgaoLotacao");
 
                  // Verifica se os dados estão completos e habilita o botão de gerar documentos (caso necessário)
-                if(json.dados_completos){
+                if(json.dados_completos && orgao_lotacao.value.trim() !== ""){
                     document.getElementById('btnGerarDocumentos').disabled = false;
                 }else{
                     document.getElementById('btnGerarDocumentos').disabled = true;
