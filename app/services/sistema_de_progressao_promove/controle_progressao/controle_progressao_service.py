@@ -653,78 +653,109 @@ def buscar_dados_chefia_service(cpf: str):
 
     return response.json()
 
-def encaminhar_para_chefia(id_solicitacao: int, processo: int):
-    pass
+def encaminhar_para_chefia_service(id_solicitacao: int, processo: int):
+    """
+    Envia um comunicado para a chefia via SEI, cria um usuário para a chefia caso necessário e encaminha o processo para a unidade pertinente.
+    """
+    try:
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
 
-def encaminhar_email_chefia_service(id_solicitacao: int, processo: int):
+        if nivel_acesso != 1 and nivel_acesso != 10:
+            unidade_id = 23850
+        else:
+            unidade_id = session['modulacao']['unidade']['mdl']
+
+        # Busca os dados pessoais do servidor
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_pessoais?id_progressao={id_solicitacao}', headers={"Content-Type": "application/json"})
+        dados = response.json()
+
+        if dados["status"] == "error":
+            return {"status": "error", "message": f"{dados["message"]} - Tente novamente."}
+
+        # Busca os dados da chefia
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_chefia?cpf={dados["dados_chefia"]["cpf_chefia"]}', headers={"Content-Type": "application/json"})
+        dados_chefia = response.json()
+
+        if dados_chefia["status"] == "error":
+            return {"status": "error", "message": f"{dados_chefia["message"]} - Tente novamente."}
+
+        dados_chefia = dados_chefia["dados"]
+
+        # Define as variáveis para fazer o encaminhamento
+        nome_chefia = dados["dados_chefia"]["nome_chefia"]
+        nome_servidor = dados["dados_servidor"]["nome_servidor"]
+        mdl_chefia = dados_chefia["mdl"]
+        unidade_chefia = dados_chefia["unidade"]
+        email_chefia = dados["dados_servidor"]["e_mail"]
+        cpf_chefia = dados_chefia['cpf']
+
+        # Concede acesso a chefia
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/conceder_acesso_chefia', headers={"Content-Type": "application/json"}, json={"cpf": cpf_chefia})
+        data = response.json()
+
+        if data['status'] == "error":
+            return {"message": f"{data['message']} - Tente novamente.", "status": "error"}
+
+        # Faz o encaminhamento do processo para a unidade da chefia
+        response = requisicao_enviar_processo(unidade_id, processo, [str(mdl_chefia)])
+        data = response.json()
+
+        if data['status'] == "error":
+            return {"message": f"Não foi possivel fazer o encaminhamento para a unidade: {dados_chefia["unidade"]} - Tente novamente.", "status": "error"}
+        
+        # Encaminha o email
+        email = encaminhar_email_chefia(processo, unidade_id, nome_chefia, nome_servidor, mdl_chefia, unidade_chefia, email_chefia)
+
+        if email['status'] == "error":
+            return {"message": f'{email["message"]} - Tente Novamente', "status": "error"}
+
+        # Faz a alteração do status do para análise da chefia
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/alterar_status_progressao', headers={"Content-Type": "application/json"}, json={"id_progressao": id_solicitacao, "status": "AGUARDANDO ANÁLISE - CHEFIA"})
+        data = response.json()
+        
+        if data["status"] == "error":
+            return {"message": f'{dados["message"]} - Contate o administrador!', "status": "error"}
+
+        return 
+    except Exception as e:
+        return {"status": "error", "message": f"Não foi possível encaminhar para a chefia - {str(e)}"}
+    
+def encaminhar_email_chefia(processo: int, unidade_id: int, nome_chefia: str, nome_servidor: str, mdl_chefia: int, unidade_chefia: str, email_chefia: str):
     """
     Monta a mensagem do corpo do email e faz a requisição para a API 
     """
+    try:
+        # Monta a mensagem do email
+        mensagem = f"""Prezado(a) {nome_chefia},
 
-    # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
-    nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+            Informamos que o(a) servidor(a) {nome_servidor} solicitou progressão de nível, conforme processo nº {processo}.
 
-    if nivel_acesso == 2:
-        unidade_id = 15916
-    else:
-        unidade_id = session['modulacao']['unidade']['mdl']
+            Para que a solicitação tenha continuidade, é necessária a sua avaliação dos documentos anexados pelo(a) servidor(a). Seguem as instruções de acesso:
 
-    # Busca os dados pessoais do servidor
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_pessoais?id_progressao={id_solicitacao}', headers={"Content-Type": "application/json"})
-    dados = response.json()
+            1. Acesse o portal SGDP através do link: https://sgdp.educacao.go.gov.br
+            2. Faça login com suas credenciais institucionais.
+            3. Acesse o sistema "Progressão Promove"
+            4. Pesquise pelo número do processo ({processo}) na área de consulta de processos.
+            5. Analise os documentos anexados pelo(a) servidor(a).
+            6. Realize a validação (aprovação ou reprovação) diretamente pelo sistema.
 
-    if dados["status"] == "error":
-        return {"status": "error", "message": dados["message"]}
+            O processo será encaminhado para a unidade: {mdl_chefia} - {unidade_chefia}
+            Solicitamos que a análise seja realizada com a maior brevidade possível, a fim de evitar atrasos no andamento do processo.
 
-    # Busca os dados da chefia
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_chefia?cpf={dados["dados_chefia"]["cpf_chefia"]}', headers={"Content-Type": "application/json"})
-    dados_chefia = response.json()
+            Qualquer dúvida, estamos à disposição.
 
-    if dados_chefia["status"] == "error":
-        return {"status": "error", "message": dados_chefia["message"]}
+            Atenciosamente,
+            Comissão Setorial de Evolução Funcional 
+        """
+        
+        # Faz o encaminhamento do email para a chefia
+        response = requisicao_enviar_email(unidade_id, int(processo), "", email_chefia, "Nova análise te aguardando - PROMOVE", mensagem)
 
-    dados_chefia = dados_chefia["dados"]
-    # Monta a mensagem do email
-    mensagem = f"""Prezado(a) {dados["dados_chefia"]["nome_chefia"]},
+        if response["status"] == "error":
+            return {"status": "error", "message": response["message"]}
 
-        Informamos que o(a) servidor(a) {dados["dados_servidor"]["nome_servidor"]} solicitou progressão de nível, conforme processo nº {processo}.
+        return {"message": "O processo foi encaminhado para a chefia com successo.", "status": "success"}
 
-        Para que a solicitação tenha continuidade, é necessária a sua avaliação dos documentos anexados pelo(a) servidor(a). Seguem as instruções de acesso:
-
-        1. Acesse o portal SGDP através do link: https://sgdp.educacao.go.gov.br
-        2. Faça login com suas credenciais institucionais.
-        3. Acesse o sistema "Progressão Promove"
-        4. Pesquise pelo número do processo ({processo}) na área de consulta de processos.
-        5. Analise os documentos anexados pelo(a) servidor(a).
-        6. Realize a validação (aprovação ou reprovação) diretamente pelo sistema.
-
-        O processo será encaminhado para a unidade: {dados_chefia["mdl"]} - {dados_chefia["unidade"]}
-        Solicitamos que a análise seja realizada com a maior brevidade possível, a fim de evitar atrasos no andamento do processo.
-
-        Qualquer dúvida, estamos à disposição.
-
-        Atenciosamente,
-        {dados["dados_servidor"].get("nome_servidor", "")}
-    """
-    
-    # Faz o encaminhamento do email para a chefia
-    response = requisicao_enviar_email(unidade_id, int(processo), dados["dados_servidor"]["e_mail"], dados["dados_chefia"]["email_chefia"], "Nova análise te aguardando - PROMOVE", mensagem)
-
-    if response["status"] == "error":
-        return {"status": "error", "message": response["message"]}
-
-    # Faz o encaminhamento do processo para a unidade da chefia
-    response = requisicao_enviar_processo(unidade_id, processo, [str(dados_chefia["mdl"])])
-    data = response.json()
-
-    if data['status'] == "error":
-        return {"message": f"Não foi possivel fazer o encaminhamento para a unidade: {dados_chefia["unidade"]}", "status": "error"}
-
-    # Faz a alteração do status do para análise da chefia
-    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/alterar_status_progressao', headers={"Content-Type": "application/json"}, json={"id_progressao": id_solicitacao, "status": "AGUARDANDO ANÁLISE - CHEFIA"})
-    data = response.json()
-    
-    if data["status"] == "error":
-        return {"message": dados["message"], "status": "error"}
-    
-    return {"message": "O processo foi encaminhado para a chefia com successo.", "status": "success"}
+    except Exception as e:
+        return {"status": "error", "message": f"Não foi possivel enviar o email - {str(e)}"}
