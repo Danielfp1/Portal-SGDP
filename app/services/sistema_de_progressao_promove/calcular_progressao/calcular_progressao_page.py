@@ -328,6 +328,12 @@ def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
             return {"status": "error", "message": "Pontos necessários para a progressão não atingidos.", "data": "error"}
         dados_form["usuario_id"] = int(session["usuario"]["id"])
 
+        # Verifica se já existe uma progressão em aberto para o servidor atual
+            # Se existir retorna o número do processo
+        response = read_progressao_em_aberto(vinculo=dados_form["vinculo_servidor"])
+        if response["data"]:
+            return {"status": "error", "message": f"O servidor já possui uma progressão cadastrada em aberto, finalize-a primeiro.", "data": response["data"]}
+
         # Verifica se já existe uma progressão requisitada para o servidor atual, de nível atual e para o próximo nível
             # Se existir retorna o número do processo
         response = read_progressao_recente(vinculo=dados_form["vinculo_servidor"], nivel_atual=dados_form["nivel_atual"], proximo_nivel=dados_form["proximo_nivel"], ultima_concluida=False)
@@ -367,6 +373,26 @@ def read_progressao_recente(vinculo: int, nivel_atual: str = "", proximo_nivel: 
 
     except Exception as e:
         logging.error(f"Erro verificar_progressao_requisitada_existe. Erro: {e}")
+        raise
+    else:
+        return response
+
+
+def read_progressao_em_aberto(vinculo: int) -> bool:
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/read_progressao_em_aberto",
+                                        params={
+                                            "vinculo": vinculo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+        if response["status"] == "error":
+            raise Exception("Erro na requisição da verificação se o servidor possui uma progressão em aberto.")
+
+    except Exception as e:
+        logging.error(f"Erro read_progressao_em_aberto. Erro: {e}")
         raise
     else:
         return response

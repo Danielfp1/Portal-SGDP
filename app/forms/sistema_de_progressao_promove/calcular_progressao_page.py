@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm
 from markupsafe import Markup
-from wtforms import SubmitField, FormField, validators, IntegerField, DateField, StringField, SelectField, FloatField, BooleanField
+from wtforms import SubmitField, FormField, validators, IntegerField, DateField, StringField, SelectField, FloatField, BooleanField, MonthField
 from wtforms.validators import ValidationError
 
 from ._campos_calcular_progressao_page import *
@@ -325,7 +325,7 @@ class Atuacao_gestor(FlaskForm):
         ]
     )
     data_inicio_atuacao_gestor = DateField(
-        label="Data de Início",
+        label="Mês de referência",
         format="%d-%m-%Y",
         render_kw={
             "aria-label": "Digite a data de início de atuação como agente de contratação executado pelo servidor."
@@ -367,7 +367,7 @@ class Atuacao_agente(FlaskForm):
         ]
     )
     data_inicio_atuacao_agente = DateField(
-        label="Data de Início",
+        label="Mês de referência",
         format="%d-%m-%Y",
         render_kw={
             "aria-label": "Digite a data de início de atuação como agente de contratação executado pelo servidor."

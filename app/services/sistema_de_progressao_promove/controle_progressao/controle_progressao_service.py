@@ -5,7 +5,6 @@ import logging
 from pathlib import Path
 from flask import session
 
-from flask import session
 
 from app.config.db import db
 from app.utils.sei_API_utils import requisicao_enviar_email, requisicao_enviar_processo
@@ -76,7 +75,7 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
 
             # Verifica se está vindo algum arquivo para ser salvo
             if anexos[i].filename:
-                arquivo = salvar_anexo(caminho, f"Aperfeicoamento. {acoes_educacionais[i]}-aperfeicoamentos-{ids_aceleradores[i]}", anexos[i])
+                arquivo = salvar_anexo(caminho, f"Aperfeicoamento. {i}-aperfeicoamentos-{ids_aceleradores[i]}", anexos[i])
 
             aperfeicoamentos.append({
                 "id_acelerador": ids_aceleradores[i],
@@ -101,7 +100,7 @@ def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades
     
     except Exception as e:
         
-        return {"message": f"Não foi possível editar os aperfeiçoamentos. Problema no service (PORTAL) - {str(e)}", "status": "error"}
+        return {"message": f"Não foi possível editar os Aperfeiçoamentos. Problema no service (PORTAL) - {str(e)}", "status": "error"}
 
 
 def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list, carga_horarias: list, instituicoes: list, areas_de_conhecimento: list, relacoes_com_atribuicoes: list, usados: list, datas_conclusao: list, anexos: list, nome: str, ids_aceleradores: list):
@@ -125,7 +124,7 @@ def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list,
 
             # Verifica se está vindo algum arquivo para ser salvo
             if anexos[i].filename:
-                arquivo = salvar_anexo(caminho, f"Titulo. {nomes_titulos[i]}-titulacoes-{ids_aceleradores[i]}", anexos[i])
+                arquivo = salvar_anexo(caminho, f"Titulo. {i}-titulacoes-{ids_aceleradores[i]}", anexos[i])
 
             titulos.append({
                 "tipo_titulacao": tipos[i],
@@ -179,7 +178,12 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
         # ========================================================================================================================================
         # Busca os arquivos
         # ========================================================================================================================================
-        caminho_documentos = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome_servidor}"
+        # Busca o nível de acesso do usuário para saber em qual diretório estão os documentos
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+        if nivel_acesso != 1:
+            caminho_documentos = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome_servidor}"
+        else:    
+            caminho_documentos = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome_servidor}"
         documentos = []
 
         if os.path.exists(caminho_documentos) and os.path.isdir(caminho_documentos):
@@ -259,7 +263,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if cargo['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"Cargo. {cargo["simbolo"]}-cargos_em_comissao-{cargo["id"]}", cargo['anexo'])
+                arquivo = salvar_anexo(caminho, f"Cargo. {index}-cargos_em_comissao-{cargo["id"]}", cargo['anexo'])
 
             lista_cargos_comissao.append({
                 "id": cargo["id"],
@@ -275,7 +279,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if fc_grat['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"FCs_GRATs. {fc_grat["portaria"]}-fcs_grats-{fc_grat["id"]}", fc_grat['anexo'])
+                arquivo = salvar_anexo(caminho, f"FCs_GRATs. {index}-fcs_grats-{fc_grat["id"]}", fc_grat['anexo'])
 
             lista_fcs_grat.append({
                 "id": fc_grat["id"],
@@ -292,7 +296,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if funcao_designada['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"Designada. {funcao_designada["portaria"]}-funcoes_designada-{funcao_designada["id"]}", funcao_designada['anexo'])
+                arquivo = salvar_anexo(caminho, f"Designada. {index}-funcoes_designada-{funcao_designada["id"]}", funcao_designada['anexo'])
 
             lista_funcoes_designadas.append({
                 "id": funcao_designada["id"],
@@ -308,7 +312,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if conselho_comite['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"Conselho. {conselho_comite["portaria"]}-atuacoes-{conselho_comite["id"]}", conselho_comite['anexo'])
+                arquivo = salvar_anexo(caminho, f"Conselho. {index}-atuacoes-{conselho_comite["id"]}", conselho_comite['anexo'])
 
             lista_conselho_comites.append({
                 "id": conselho_comite["id"],
@@ -325,7 +329,7 @@ def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_
 
             # Verifica se está vindo algum arquivo para ser salvo
             if prioritaria['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"Prioritaria. {prioritaria["portaria"]}-atuacoes-{prioritaria["id"]}", prioritaria['anexo'])
+                arquivo = salvar_anexo(caminho, f"Prioritaria. {index}-atuacoes-{prioritaria["id"]}", prioritaria['anexo'])
 
             lista_prioritarias.append({
                 "id": prioritaria["id"],
@@ -384,7 +388,7 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
 
                 # Verifica se está vindo algum arquivo para ser salvo
                 if processo['anexo'].filename:
-                    arquivo = salvar_anexo(caminho, f"Agente Contratação {atuacao["id"]}_{processo["id"]}. {processo["portaria"]}-atuacoes-{atuacao["id"]}", processo['anexo'])
+                    arquivo = salvar_anexo(caminho, f"Agente Contratação {atuacao["id"]}_{processo["id"]}. {index}-atuacoes-{atuacao["id"]}", processo['anexo'])
 
                 processos_agentes_contratacao.append({
                     "processo": processo['processo'],
@@ -407,7 +411,7 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
 
                 # Verifica se está vindo algum arquivo para ser salvo
                 if processo['anexo'].filename:
-                    arquivo = salvar_anexo(caminho, f"Gestor Fiscal {atuacao['id']}_{processo["id"]}. {processo["portaria"]}-atuacoes-{atuacao["id"]}", processo['anexo'])
+                    arquivo = salvar_anexo(caminho, f"Gestor Fiscal {atuacao['id']}_{processo["id"]}. {index}-atuacoes-{atuacao["id"]}", processo['anexo'])
 
                 processos_gestores_fiscais.append({
                     "id": index,
@@ -471,7 +475,7 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
  
             # Verifica se está vindo algum arquivo para ser salvo
             if issn['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"ISSN. {issn["titulo"]}-publicacoes-{issn["id"]}", issn['anexo'])
+                arquivo = salvar_anexo(caminho, f"ISSN. {index}-publicacoes-{issn["id"]}", issn['anexo'])
  
             lista_dados_issn.append({
                 "faixa": issn["faixa"],
@@ -488,7 +492,7 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
  
             # Verifica se está vindo algum arquivo para ser salvo
             if isbn['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"ISBN. {isbn["titulo"]}-publicacoes-{isbn["id"]}", isbn['anexo'])
+                arquivo = salvar_anexo(caminho, f"ISBN. {index}-publicacoes-{isbn["id"]}", isbn['anexo'])
  
             lista_dados_isbn.append({
                 "faixa": isbn["faixa"],
@@ -505,7 +509,7 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
  
             # Verifica se está vindo algum arquivo para ser salvo
             if evento['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"Pub_evento. {evento["titulo"]}-publicacoes-{evento["id"]}", evento['anexo'])
+                arquivo = salvar_anexo(caminho, f"Pub_evento. {index}-publicacoes-{evento["id"]}", evento['anexo'])
  
             lista_dados_eventos.append({
                 "abrangencia": evento["abrangencia"],
@@ -521,7 +525,7 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
  
             # Verifica se está vindo algum arquivo para ser salvo
             if patente_cultivar['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"Cultivar. {patente_cultivar["faixa"]}-publicacoes-{patente_cultivar["id"]}", patente_cultivar['anexo'])
+                arquivo = salvar_anexo(caminho, f"Cultivar. {index}-publicacoes-{patente_cultivar["id"]}", patente_cultivar['anexo'])
  
             lista_dados_pc.append({
                 "faixa": patente_cultivar["faixa"],
@@ -538,7 +542,7 @@ def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: li
  
             # Verifica se está vindo algum arquivo para ser salvo
             if estagio['anexo'].filename:
-                arquivo = salvar_anexo(caminho, f"Estagio. {estagio["titulo"]}-atuacoes-{estagio["id"]}", estagio['anexo'])
+                arquivo = salvar_anexo(caminho, f"Estagio. {index}-atuacoes-{estagio["id"]}", estagio['anexo'])
  
             lista_dados_estagio.append({
                 "titulo": estagio["titulo"],
