@@ -76,8 +76,6 @@ class Usuario(db.Model, UserMixin):
     auditorias:             Mapped[List["Auditoria"]] = db.relationship('Auditoria', back_populates='usuario')
     locks_lp:               Mapped[List["LocksLP"]] = db.relationship('LocksLP', back_populates='usuario')
 
-    locks_lp:               Mapped[List["LocksLP"]] = db.relationship('LocksLP', back_populates='usuario')
-
 # =================================================================================================================================================================
 # Métodos da classe
 # =================================================================================================================================================================
