@@ -33,6 +33,7 @@ class Desempenho(db.Model):
     progressao_id:                  Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_PROGRESSAO_PROMOVE_PROGRESSOES.id")) # Id referente ao processo provido da tabela SGDP_SISTEMA_PROGRESSAO_PROMOVE_PROGRESSOES.
     pontuacao:                      Mapped[float] = mapped_column() # Coluna referente a pontuação do desempenho
     tipo:                           Mapped[str] = mapped_column(String(30)) # Coluna referente a qual o desempenho
+    dados_documento:                Mapped[Optional[dict]] = mapped_column(db.JSON) # Coluna armazenadora de dados do cálculo de efetivo exercício e desempenho.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
