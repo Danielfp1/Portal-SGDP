@@ -100,6 +100,8 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
                         cargo["data_inicio"] = dt_inicio_pontos
                 servidor["cargos_comissao"] = response
 
+                tentativa = 8
+
         except Exception as e:
             if tentativa < 8:
                 logging.error(f"Erro Service: detalhar_servidor_service. Erro: Erro no detalhamento dos dados do servidor. Tentativa: {tentativa + 1}")
@@ -337,7 +339,9 @@ def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
                     return {"status": "error", "message": "Dados necessários para a geração da requisição insuficientes.", "data": "error"}
                 if dados_form["pontuacao_total"] < 48:
                     return {"status": "error", "message": "Pontos necessários para a progressão não atingidos.", "data": "error"}
+
                 dados_form["usuario_id"] = int(session["usuario"]["id"])
+                tentativa = 8
             except Exception as e:
                 if tentativa < 8:
                     logging.error(f"Erro Service: gerar_requisicao_progressao_service. Erro: Falha na busca dos dados necessários para a geração de requisição do servidor. Tentativa: {tentativa + 1}")
