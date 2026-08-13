@@ -460,7 +460,6 @@ def emitir_ficha_de_analise():
 # Página GEVAN
 @sistema_de_licenca_premio_blueprint.route("/cadastrar_ocorrencia_gevan", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Analista")
 def cadastrar_ocorrencia_gevan():
     # 1. Captura parâmetros da URL
     query = request.args.get("query", default=None, type=str)
@@ -527,7 +526,6 @@ def cadastrar_ocorrencia_gevan():
 
 @sistema_de_licenca_premio_blueprint.route("/verificar_servidor_gevan", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Analista")
 def verificar_servidor_gevan():
     try:
         data = request.get_json()
@@ -686,7 +684,6 @@ def cadastrar_ocorrencia_gefop():
 
 @sistema_de_licenca_premio_blueprint.route("/get_ocorrencias_manuais_vinculo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Analista 2")
 def portal_get_ocorrencias_manuais_vinculo():
     try:
         data = request.get_json()
@@ -720,7 +717,6 @@ def portal_cadastrar_ocorrencia_lp_rhnet():
 
 @sistema_de_licenca_premio_blueprint.route("/ver_pdf_gevan/<int:id_afastamento>")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Analista 2")
 def ver_pdf_gevan(id_afastamento):
     try:
         response = buscar_pdf_service(id_afastamento)

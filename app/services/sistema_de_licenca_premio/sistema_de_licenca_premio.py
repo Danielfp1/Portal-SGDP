@@ -475,7 +475,8 @@ def enviar_servidor_gefop_service(data):
 def get_ocorrencias_manuais_vinculo_service(data):
     return requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/get_ocorrencias_manuais_vinculo",
-        json=data
+        json=data,
+        timeout=15
     )
 
 def buscar_pdf_service(id_afastamento):
