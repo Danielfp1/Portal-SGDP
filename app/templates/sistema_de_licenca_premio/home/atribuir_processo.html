@@ -462,7 +462,6 @@
                 </button>
             </div>
 
-            <div id="lp-processo-alerta-sync" class="alert alert-info py-2 px-3 small d-none" role="status"></div>
             <div id="lp-processo-alerta-erro" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
 
             <div class="lp-filtros-toolbar mb-3">
@@ -597,7 +596,6 @@
         var btnNext = document.getElementById('lp-processo-btn-proximo');
 
         var alerta = document.getElementById('lp-processo-alerta-erro');
-        var alertaSync = document.getElementById('lp-processo-alerta-sync');
         var btnSync = document.getElementById('lp-processo-btn-sync');
         var syncSpinner = document.getElementById('lp-processo-sync-spinner');
         var syncOverlay = document.getElementById('lp-processo-sync-overlay');
@@ -847,27 +845,19 @@
                     });
                 })
                 .then(function(result) {
-                    if (result.ok && result.data && result.data.status === 'success') {
-                        if (alertaSync) {
-                            alertaSync.classList.remove('d-none');
-                            alertaSync.className = 'alert alert-success py-2 px-3 small';
-                            alertaSync.textContent = result.data.message || 'Processo atribuído com sucesso.';
-                        }
-                        recarregarDoServidor();
+                    var data = result.data || {};
+                    if (data.reload) {
+                        window.location.reload();
                         return;
                     }
                     setErro(
-                        (result.data && result.data.message)
-                            ? result.data.message
-                            : 'Falha ao atribuir processo.'
+                        data.message || 'Falha ao atribuir processo.'
                     );
                     okBtn.disabled = false;
                     if (sel) sel.disabled = false;
                 })
                 .catch(function() {
-                    setErro('Falha ao atribuir processo.');
-                    okBtn.disabled = false;
-                    if (sel) sel.disabled = false;
+                    window.location.reload();
                 });
                 return;
             }
@@ -1597,11 +1587,11 @@
                 if (syncEmAndamento) return;
 
                 syncEmAndamento = true;
+                var vaiReload = false;
                 mostrarOverlaySync('Por favor, aguarde...', 'Atualizando processos do SEI.');
 
                 if (syncSpinner) syncSpinner.classList.remove('d-none');
                 btnSync.disabled = true;
-                if (alertaSync) alertaSync.classList.add('d-none');
 
                 fetch(urlSync, {
                     method: 'POST',
@@ -1614,31 +1604,23 @@
                     });
                 })
                 .then(function(result) {
-                    if (alertaSync) {
-                        alertaSync.classList.remove('d-none');
-                        if (result.ok && result.data && result.data.status === 'success') {
-                            alertaSync.className = 'alert alert-success py-2 px-3 small';
-                            alertaSync.textContent = result.data.message || 'Sync concluído.';
-                            mostrarOverlaySync('Por favor, aguarde...', 'Atualizando lista...');
-                            return recarregarDoServidor();
-                        }
-
-                        alertaSync.className = 'alert alert-danger py-2 px-3 small';
-                        alertaSync.textContent = (result.data && result.data.message) ? result.data.message : 'Falha no sync.';
+                    var data = result.data || {};
+                    if (data.reload) {
+                        vaiReload = true;
+                        window.location.reload();
                     }
                 })
                 .catch(function() {
-                    if (alertaSync) {
-                        alertaSync.classList.remove('d-none');
-                        alertaSync.className = 'alert alert-danger py-2 px-3 small';
-                        alertaSync.textContent = 'Falha ao sincronizar com o SEI.';
-                    }
+                    vaiReload = true;
+                    window.location.reload();
                 })
                 .finally(function() {
-                    ocultarOverlaySync();
-                    if (syncSpinner) syncSpinner.classList.add('d-none');
-                    btnSync.disabled = false;
-                    syncEmAndamento = false;
+                    if (!vaiReload) {
+                        ocultarOverlaySync();
+                        if (syncSpinner) syncSpinner.classList.add('d-none');
+                        btnSync.disabled = false;
+                        syncEmAndamento = false;
+                    }
                 });
             });
         }

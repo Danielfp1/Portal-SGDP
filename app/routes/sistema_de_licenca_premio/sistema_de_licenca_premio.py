@@ -156,9 +156,18 @@ def atribuir_processo_atribuir():
         status_code = resultado.pop("http_status", None)
         if status_code is None:
             status_code = 200 if resultado.get("status") == "success" else 500
-        return jsonify(resultado), status_code
+
+        mensagem = resultado.get("message") or "Processo atribuído com sucesso."
+        if resultado.get("status") == "success":
+            flash(mensagem, "success")
+            return jsonify({**resultado, "reload": True}), status_code
+
+        flash(mensagem, "error")
+        return jsonify({**resultado, "reload": True}), status_code
     except Exception as error:
-        return jsonify({"status": "error", "message": str(error)}), 500
+        mensagem = str(error)
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
 
 
 @sistema_de_licenca_premio_blueprint.route("/processos_atribuidos_a_mim", methods=["GET"])
@@ -308,9 +317,18 @@ def sync_processos_sei():
     try:
         resultado = sync_processos_sei_lp_service()
         status_code = 200 if resultado.get("status") == "success" else 500
-        return jsonify(resultado), status_code
+        mensagem = resultado.get("message") or "Sync concluído."
+
+        if resultado.get("status") == "success":
+            flash(mensagem, "success")
+            return jsonify({**resultado, "reload": True}), status_code
+
+        flash(mensagem, "error")
+        return jsonify({**resultado, "reload": True}), status_code
     except Exception as error:
-        return jsonify({"status": "error", "message": str(error)}), 500
+        mensagem = str(error)
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
 
 
 @sistema_de_licenca_premio_blueprint.route("/preview_pdf_local/arquivo", methods=["GET"])
