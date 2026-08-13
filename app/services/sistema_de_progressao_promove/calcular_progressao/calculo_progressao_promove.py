@@ -482,7 +482,7 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
                         pontuacao_mensal = pontuacao_mensal + mapping[item["faixa"]]
                     item["pontuacao"] = pontuacao_mensal
                     pontuacao_agente = pontuacao_agente + pontuacao_mensal
-                elif not item["sem_dt_fim"] and item["dt_fim"]:
+                elif item["dt_inicio"] and item["dt_fim"]:
                     # Busca as datas
                     dt_inicio_item = validar_datas(item["dt_inicio"])
                     dt_inicio_item = validar_dt_inicio(dt_inicio_item=dt_inicio_item)
