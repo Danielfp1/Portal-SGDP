@@ -10,6 +10,7 @@ from markupsafe import Markup
 
 import os
 import json
+import re
 from werkzeug.utils import secure_filename
 
 # Imports locais
@@ -24,6 +25,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_lp_usufruidas_calculo_service,
     buscar_processos_atribuidos_a_mim_service,
     get_link_processo_lp_service,
+    validar_evento_documento_lp_service,
     verificar_encaminhar_processo_lp_service,
     salvar_dados_despacho_lp_service,
     sync_processos_sei_lp_service,
@@ -180,6 +182,7 @@ def processos_atribuidos_a_mim():
         url_listar=url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim_listar"),
         url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
         url_salvar_despacho=url_for("sistema_de_licenca_premio.salvar_dados_despacho"),
+        url_validar_evento_documento=url_for("sistema_de_licenca_premio.validar_evento_documento"),
         url_verificar_encaminhar=url_for("sistema_de_licenca_premio.verificar_encaminhar_processo"),
     )
 
@@ -201,13 +204,26 @@ def processos_atribuidos_a_mim_listar():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def salvar_dados_despacho():
-    """Proxy BFF: monta HTML, grava dados do modal e inclui despacho no SEI. Flash + reload."""
+    """Proxy BFF: monta HTML, grava dados do modal e inclui despacho no SEI. Flash + reload só no sucesso."""
     dados = request.get_json(silent=True) or {}
     vinculo_id = dados.get("vinculo_id")
     if vinculo_id in (None, "", 0):
-        mensagem = "Vínculo não informado."
-        flash(mensagem, "error")
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+        return jsonify({
+            "status": "error",
+            "message": "Selecione um vínculo.",
+        }), 400
+
+    evento_requerimento = (dados.get("evento_requerimento") or "").strip()
+    evento_cre = (dados.get("evento_cre") or "").strip()
+    if (
+        evento_requerimento
+        and evento_cre
+        and re.sub(r"\D", "", evento_requerimento) == re.sub(r"\D", "", evento_cre)
+    ):
+        return jsonify({
+            "status": "error",
+            "message": "Requerimento e CRE não podem ser o mesmo número de documento.",
+        }), 400
 
     try:
         nome_analista = (session.get("servidor") or {}).get("nome")
@@ -216,13 +232,10 @@ def salvar_dados_despacho():
             nome_analista=nome_analista,
         )
     except MontagemDespachoSuplicError as error:
-        mensagem = str(error)
-        flash(mensagem, "error")
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+        return jsonify({"status": "error", "message": str(error)}), 400
     except (ValueError, RuntimeError) as error:
         mensagem = str(error) or "Erro ao buscar dados do servidor para montar o despacho."
-        flash(mensagem, "error")
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+        return jsonify({"status": "error", "message": mensagem}), 400
 
     try:
         resultado = salvar_dados_despacho_lp_service(dados)
@@ -235,13 +248,39 @@ def salvar_dados_despacho():
             return jsonify({"status": "success", "message": mensagem_base, "reload": True})
 
         mensagem = resultado.get("message") or "Erro ao gerar o despacho."
-        flash(mensagem, "error")
         http_status = resultado.get("http_status") or 400
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+        return jsonify({"status": "error", "message": mensagem}), http_status
     except Exception:
-        mensagem = "Erro ao gerar o despacho."
-        flash(mensagem, "error")
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao gerar o despacho.",
+        }), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/validar_evento_documento", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+def validar_evento_documento():
+    """Proxy BFF: valida evento SEI no processo (feedback inline no modal, sem flash)."""
+    dados = request.get_json(silent=True) or {}
+    processo = (dados.get("processo") or "").strip()
+    evento = (dados.get("evento") or "").strip()
+    evento_referencia = (dados.get("evento_referencia") or "").strip()
+
+    try:
+        resultado = validar_evento_documento_lp_service(
+            processo,
+            evento,
+            evento_referencia or None,
+        )
+        status_code = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), status_code
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "valido": False,
+            "message": "Erro ao validar número do documento no SEI.",
+        }), 500
 
 
 @sistema_de_licenca_premio_blueprint.route("/verificar_encaminhar_processo", methods=["POST"])

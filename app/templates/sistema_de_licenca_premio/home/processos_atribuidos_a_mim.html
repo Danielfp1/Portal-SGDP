@@ -164,6 +164,25 @@
         max-width: 12rem;
     }
     */
+
+    .lp-despacho-ajuda-evento-gif {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        max-height: 120px;
+        object-fit: contain;
+    }
+
+    @media (min-width: 768px) {
+        .lp-despacho-campos-evento {
+            min-width: 0;
+        }
+
+        .lp-despacho-ajuda-evento {
+            border-left: 1px solid var(--bs-border-color);
+            padding-left: 0.75rem;
+        }
+    }
 </style>
 {% endblock %}
 
@@ -173,6 +192,7 @@
      data-url-listar="{{ url_listar }}"
      data-url-link-processo="{{ url_link_processo }}"
      data-url-salvar-despacho="{{ url_salvar_despacho }}"
+     data-url-validar-evento="{{ url_validar_evento_documento }}"
      data-url-verificar-encaminhar="{{ url_verificar_encaminhar }}"
      hidden></div>
 
@@ -267,8 +287,6 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
-                <div id="modal-despacho-alerta" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
-
                 <form id="form-busca-cpf" class="input-group mb-2">
                     <input id="input-termo" type="text" class="form-control form-control-sm" placeholder="CPF ou nome do servidor" aria-label="Pesquisar">
                     <button class="btn btn-sm btn-primary bg-custom-green-1 border-0" type="submit">
@@ -304,6 +322,8 @@
                     </div>
                 </div>
 
+                <div id="modal-despacho-alerta" class="alert alert-danger py-2 px-3 small d-none mb-3" role="alert"></div>
+
                 <input id="data_inicio" type="hidden" aria-hidden="true">
                 <input id="data_fim" type="hidden" aria-hidden="true">
                 <button id="btn-limpar" type="button" class="d-none" aria-hidden="true"></button>
@@ -313,13 +333,34 @@
                     <label for="modal-despacho-meses" class="form-label mb-1">Quantidade de meses pedido</label>
                     <input id="modal-despacho-meses" type="number" class="form-control form-control-sm" min="1" step="1">
                 </div>
-                <div class="mb-3">
-                    <label for="modal-despacho-evento-requerimento" class="form-label mb-1">Evento do documento de requerimento</label>
-                    <input id="modal-despacho-evento-requerimento" type="text" class="form-control form-control-sm">
-                </div>
-                <div class="mb-1">
-                    <label for="modal-despacho-evento-cre" class="form-label mb-1">Evento da CRE</label>
-                    <input id="modal-despacho-evento-cre" type="text" class="form-control form-control-sm">
+                <div class="row g-3 mb-1 align-items-start">
+                    <div class="col-md-7 lp-despacho-campos-evento">
+                        <div class="mb-3">
+                            <label for="modal-despacho-evento-requerimento" class="form-label mb-1">Número do documento de requerimento</label>
+                            <input id="modal-despacho-evento-requerimento" type="text" class="form-control form-control-sm">
+                            <div id="feedback-evento-requerimento" class="form-text small d-none"></div>
+                        </div>
+                        <div class="mb-0">
+                            <label for="modal-despacho-evento-cre" class="form-label mb-1">Número do documento da CRE</label>
+                            <input id="modal-despacho-evento-cre" type="text" class="form-control form-control-sm">
+                            <div id="feedback-evento-cre" class="form-text small d-none"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="lp-despacho-ajuda-evento">
+                            <p class="form-label mb-1 small fw-semibold">Como copiar no SEI</p>
+                            <p class="small text-muted mb-2">
+                                Número entre parênteses na árvore
+                                (ex.: <em>Licença Prêmio (91384145)</em> → <strong>91384145</strong>).
+                            </p>
+                            <img
+                                src="{{ url_for('static', filename='sistema_de_licenca_premio/home/assets/copiar_num_evento.gif') }}"
+                                alt="Demonstração: selecionar o número do documento entre parênteses na árvore de documentos do SEI"
+                                class="img-fluid rounded border lp-despacho-ajuda-evento-gif"
+                                loading="lazy"
+                            >
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">
@@ -338,6 +379,7 @@
         var urlListar = boot ? (boot.getAttribute('data-url-listar') || '') : '';
         var urlLinkProcesso = boot ? (boot.getAttribute('data-url-link-processo') || '') : '';
         var urlSalvarDespacho = boot ? (boot.getAttribute('data-url-salvar-despacho') || '') : '';
+        var urlValidarEvento = boot ? (boot.getAttribute('data-url-validar-evento') || '') : '';
         var urlVerificarEncaminhar = boot ? (boot.getAttribute('data-url-verificar-encaminhar') || '') : '';
 
         var tbody = document.getElementById('lp-meus-tbody');
@@ -349,6 +391,52 @@
         var btnNext = document.getElementById('lp-meus-btn-proximo');
         var btnModalGerarDespacho = document.getElementById('btn-modal-gerar-despacho');
         var alertaModalDespacho = document.getElementById('modal-despacho-alerta');
+        var inputEventoReq = document.getElementById('modal-despacho-evento-requerimento');
+        var inputEventoCre = document.getElementById('modal-despacho-evento-cre');
+        var feedbackEventoReq = document.getElementById('feedback-evento-requerimento');
+        var feedbackEventoCre = document.getElementById('feedback-evento-cre');
+
+        var estadoValidacaoEventos = {
+            requerimento: { valor: '', valido: null },
+            cre: { valor: '', valido: null }
+        };
+
+        var MSG_EVENTOS_IGUAIS = 'Requerimento e CRE não podem ser o mesmo número de documento.';
+
+        function normalizarEventoDigitos(valor) {
+            return String(valor || '').replace(/\D/g, '');
+        }
+
+        function eventosSaoIguais(eventoA, eventoB) {
+            var normA = normalizarEventoDigitos(eventoA);
+            var normB = normalizarEventoDigitos(eventoB);
+            if (!normA || !normB) return false;
+            return normA === normB;
+        }
+
+        function obterEventoOutroCampo(tipo) {
+            if (tipo === 'cre') {
+                return inputEventoReq ? String(inputEventoReq.value || '').trim() : '';
+            }
+            return inputEventoCre ? String(inputEventoCre.value || '').trim() : '';
+        }
+
+        function verificarEventosIguaisNoModal(tipoAlterado) {
+            var eventoReq = inputEventoReq ? String(inputEventoReq.value || '').trim() : '';
+            var eventoCre = inputEventoCre ? String(inputEventoCre.value || '').trim() : '';
+            if (!eventosSaoIguais(eventoReq, eventoCre)) {
+                return false;
+            }
+            if (tipoAlterado === 'cre') {
+                definirFeedbackEventoInvalido('cre', MSG_EVENTOS_IGUAIS);
+            } else if (tipoAlterado === 'requerimento') {
+                definirFeedbackEventoInvalido('requerimento', MSG_EVENTOS_IGUAIS);
+            } else {
+                definirFeedbackEventoInvalido('requerimento', MSG_EVENTOS_IGUAIS);
+                definirFeedbackEventoInvalido('cre', MSG_EVENTOS_IGUAIS);
+            }
+            return true;
+        }
 
         // Toast de copiado
         // var toastCopiadoEl = document.getElementById('lp-toast-copiado');
@@ -615,11 +703,13 @@
             }
 
             var inputMeses = document.getElementById('modal-despacho-meses');
-            var inputEventoReq = document.getElementById('modal-despacho-evento-requerimento');
-            var inputEventoCre = document.getElementById('modal-despacho-evento-cre');
             if (inputMeses) inputMeses.value = '';
             if (inputEventoReq) inputEventoReq.value = '';
             if (inputEventoCre) inputEventoCre.value = '';
+            limparFeedbackEvento('requerimento');
+            limparFeedbackEvento('cre');
+            estadoValidacaoEventos.requerimento = { valor: '', valido: null };
+            estadoValidacaoEventos.cre = { valor: '', valido: null };
 
             var btnLimpar = document.getElementById('btn-limpar');
             if (btnLimpar) btnLimpar.click();
@@ -651,6 +741,138 @@
             alertaModalDespacho.classList.remove('d-none');
         }
 
+        function obterElementosEvento(tipo) {
+            if (tipo === 'cre') {
+                return {
+                    input: inputEventoCre,
+                    feedback: feedbackEventoCre
+                };
+            }
+            return {
+                input: inputEventoReq,
+                feedback: feedbackEventoReq
+            };
+        }
+
+        function limparFeedbackEvento(tipo) {
+            var els = obterElementosEvento(tipo);
+            if (els.input) {
+                els.input.classList.remove('is-valid', 'is-invalid');
+            }
+            if (els.feedback) {
+                els.feedback.textContent = '';
+                els.feedback.classList.add('d-none');
+                els.feedback.classList.remove('text-danger', 'text-success');
+            }
+        }
+
+        function definirFeedbackEventoInvalido(tipo, mensagem) {
+            var els = obterElementosEvento(tipo);
+            if (els.input) {
+                els.input.classList.remove('is-valid');
+                els.input.classList.add('is-invalid');
+            }
+            if (els.feedback) {
+                els.feedback.textContent = mensagem || 'Número do documento inválido.';
+                els.feedback.classList.remove('d-none', 'text-success');
+                els.feedback.classList.add('text-danger');
+            }
+            estadoValidacaoEventos[tipo] = {
+                valor: els.input ? String(els.input.value || '').trim() : '',
+                valido: false
+            };
+        }
+
+        function definirFeedbackEventoValido(tipo, data) {
+            var els = obterElementosEvento(tipo);
+            var doc = data.documento_formatado || (els.input ? els.input.value : '');
+            var serie = data.serie_nome || 'Documento';
+            var html = serie + ' — ' + doc;
+            if (data.link) {
+                html += ' · <a href="' + data.link + '" target="_blank" rel="noopener noreferrer">Abrir no SEI</a>';
+            }
+            if (els.input) {
+                els.input.classList.remove('is-invalid');
+                els.input.classList.add('is-valid');
+            }
+            if (els.feedback) {
+                els.feedback.innerHTML = html;
+                els.feedback.classList.remove('d-none', 'text-danger');
+                els.feedback.classList.add('text-success');
+            }
+            estadoValidacaoEventos[tipo] = {
+                valor: String(doc || '').trim(),
+                valido: true
+            };
+        }
+
+        function validarEventoNoBlur(tipo) {
+            if (!urlValidarEvento) return;
+
+            var modalEl = document.getElementById('modal-gerar-despacho');
+            var processo = modalEl ? (modalEl.dataset.processo || '') : '';
+            var els = obterElementosEvento(tipo);
+            var evento = els.input ? String(els.input.value || '').trim() : '';
+
+            if (!evento) {
+                limparFeedbackEvento(tipo);
+                estadoValidacaoEventos[tipo] = { valor: '', valido: null };
+                return;
+            }
+
+            if (
+                estadoValidacaoEventos[tipo].valido === true &&
+                estadoValidacaoEventos[tipo].valor === evento
+            ) {
+                return;
+            }
+
+            if (!processo) {
+                definirFeedbackEventoInvalido(tipo, 'Processo não informado.');
+                return;
+            }
+
+            var eventoOutro = obterEventoOutroCampo(tipo);
+            if (eventosSaoIguais(evento, eventoOutro)) {
+                verificarEventosIguaisNoModal(tipo);
+                return;
+            }
+
+            fetch(urlValidarEvento, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    processo: processo,
+                    evento: evento,
+                    evento_referencia: eventoOutro || undefined
+                })
+            })
+            .then(function(resp) {
+                return resp.json().then(function(data) {
+                    return { ok: resp.ok, data: data || {} };
+                });
+            })
+            .then(function(result) {
+                var data = result.data || {};
+                if (!result.ok || data.status !== 'success') {
+                    definirFeedbackEventoInvalido(
+                        tipo,
+                        data.message || 'Erro ao validar número do documento no SEI.'
+                    );
+                    return;
+                }
+                if (data.valido) {
+                    definirFeedbackEventoValido(tipo, data);
+                    verificarEventosIguaisNoModal(tipo);
+                    return;
+                }
+                definirFeedbackEventoInvalido(tipo, data.message || 'Número do documento inválido.');
+            })
+            .catch(function() {
+                definirFeedbackEventoInvalido(tipo, 'Falha ao validar número do documento no SEI.');
+            });
+        }
+
         function salvarDadosDespacho() {
             if (!urlSalvarDespacho) {
                 setAlertaModalDespacho('URL de salvamento não configurada.');
@@ -663,8 +885,6 @@
             var opt = selectVinculo ? selectVinculo.options[selectVinculo.selectedIndex] : null;
             var vinculoId = opt ? (opt.getAttribute('data-vinculo-id') || '') : '';
             var inputMeses = document.getElementById('modal-despacho-meses');
-            var inputEventoReq = document.getElementById('modal-despacho-evento-requerimento');
-            var inputEventoCre = document.getElementById('modal-despacho-evento-cre');
             var meses = inputMeses ? String(inputMeses.value || '').trim() : '';
             var eventoReq = inputEventoReq ? String(inputEventoReq.value || '').trim() : '';
             var eventoCre = inputEventoCre ? String(inputEventoCre.value || '').trim() : '';
@@ -682,11 +902,24 @@
                 return;
             }
             if (!eventoReq) {
-                setAlertaModalDespacho('Informe o evento do documento de requerimento.');
+                setAlertaModalDespacho('Informe o número do documento de requerimento.');
                 return;
             }
             if (!eventoCre) {
-                setAlertaModalDespacho('Informe o evento da CRE.');
+                setAlertaModalDespacho('Informe o número do documento da CRE.');
+                return;
+            }
+            if (inputEventoReq && inputEventoReq.classList.contains('is-invalid')) {
+                setAlertaModalDespacho('Corrija o número do documento de requerimento antes de continuar.');
+                return;
+            }
+            if (inputEventoCre && inputEventoCre.classList.contains('is-invalid')) {
+                setAlertaModalDespacho('Corrija o número do documento da CRE antes de continuar.');
+                return;
+            }
+            if (eventoReq.replace(/\D/g, '') === eventoCre.replace(/\D/g, '')) {
+                setAlertaModalDespacho(MSG_EVENTOS_IGUAIS);
+                verificarEventosIguaisNoModal(null);
                 return;
             }
 
@@ -862,6 +1095,28 @@
         if (btnModalGerarDespacho) {
             btnModalGerarDespacho.addEventListener('click', function() {
                 salvarDadosDespacho();
+            });
+        }
+
+        if (inputEventoReq) {
+            inputEventoReq.addEventListener('blur', function() {
+                validarEventoNoBlur('requerimento');
+            });
+            inputEventoReq.addEventListener('input', function() {
+                limparFeedbackEvento('requerimento');
+                estadoValidacaoEventos.requerimento = { valor: '', valido: null };
+                verificarEventosIguaisNoModal('requerimento');
+            });
+        }
+
+        if (inputEventoCre) {
+            inputEventoCre.addEventListener('blur', function() {
+                validarEventoNoBlur('cre');
+            });
+            inputEventoCre.addEventListener('input', function() {
+                limparFeedbackEvento('cre');
+                estadoValidacaoEventos.cre = { valor: '', valido: null };
+                verificarEventosIguaisNoModal('cre');
             });
         }
 

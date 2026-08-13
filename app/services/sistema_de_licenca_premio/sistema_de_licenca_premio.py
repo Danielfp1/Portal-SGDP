@@ -174,6 +174,40 @@ def get_link_documento_lp_service(protocolo_documento: str) -> Dict[str, Any]:
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
+def validar_evento_documento_lp_service(
+    processo: str,
+    evento: str,
+    evento_referencia: str | None = None,
+) -> Dict[str, Any]:
+    """
+    Encaminha validação de evento SEI no processo para a API SGDP (BFF LP).
+    """
+    payload = {"processo": processo, "evento": evento}
+    if evento_referencia:
+        payload["evento_referencia"] = evento_referencia
+
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/validar_evento_documento",
+        json=payload,
+        timeout=30,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao validar evento (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
 def verificar_encaminhar_processo_lp_service(processo: str) -> Dict[str, Any]:
     """
     Encaminha verificação de assinatura do despacho SUPLIC para a API SGDP (BFF LP).
