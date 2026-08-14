@@ -419,13 +419,13 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
                     "objeto": processo['objeto'],
                     "portaria": processo['portaria'],
                     "nivel_complexidade": processo['nivel_complexidade'], 
-                    "periodo": processo['periodo'],
                     "anexo": arquivo
                 })
 
             lista_gestor_fiscal.append({
                 "designado": atuacao['designado'],
                 "nivel_qtd": atuacao["nivel_qtd"],
+                "periodo": atuacao["periodo"],
                 "processos_atuados": processos_gestores_fiscais
             })
         
@@ -717,7 +717,7 @@ def encaminhar_para_chefia_service(id_solicitacao: int, processo: int):
         if data["status"] == "error":
             return {"message": f'{dados["message"]} - Contate o administrador!', "status": "error"}
 
-        return 
+        return {"message": "Processo foi encaminhado para a chefia com sucesso!", "status": "success"}
     except Exception as e:
         return {"status": "error", "message": f"Não foi possível encaminhar para a chefia - {str(e)}"}
     

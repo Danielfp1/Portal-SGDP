@@ -591,28 +591,28 @@ def editar_atuacoes_mensais_contratos_convenios():
 
                 designados_gestor_fiscal = request.form.get(f"designado_gestor_fiscal_{i}", default=False)
                 nivel_qtd_gestor_fiscal = request.form.get(f"nivel_qtd_gestor_fiscal_{i}")
+                periodo_gestor_fiscal = request.form.get(f"periodo_gestor_fiscal_{i}")
                 ids_gestor_fiscal_processos = request.form.getlist(f"ids_gestor_fiscal_{i}")
                 processo_gestor_fiscal = request.form.getlist(f"processo_gestor_fiscal_{i}")
                 objeto_gestor_fiscal = request.form.getlist(f"objeto_gestor_fiscal_{i}")
                 portaria_gestor_fiscal = request.form.getlist(f"portaria_gestor_fiscal_{i}")
                 nivel_complexidade_gestor_fiscal = request.form.getlist(f"nivel_complexidade_gestor_fiscal_{i}")
-                periodo_gestor_fiscal = request.form.getlist(f"periodo_gestor_fiscal_{i}")
                 anexo_gestor_fiscal = request.files.getlist(f"anexo_gestor_fiscal_{i}")
 
                 gestor_fiscal.append({
                     "id": ids_gestor_fiscal[i],
                     "nivel_qtd": nivel_qtd_gestor_fiscal,
                     "designado": "" if not designados_gestor_fiscal else "checked",
+                    "periodo": periodo_gestor_fiscal,
                     "processos": [
                         {
                             "id": id,
                             "processo": processo,
                             "objeto": objeto,
                             "portaria": portaria,
-                            "periodo": periodo,
                             "nivel_complexidade": nivel_complexidade,
                             "anexo": anexo
-                        }for id, processo, objeto, portaria, nivel_complexidade, periodo, anexo in zip(ids_gestor_fiscal_processos, processo_gestor_fiscal, objeto_gestor_fiscal, portaria_gestor_fiscal, nivel_complexidade_gestor_fiscal, periodo_gestor_fiscal, anexo_gestor_fiscal)
+                        }for id, processo, objeto, portaria, nivel_complexidade, anexo in zip(ids_gestor_fiscal_processos, processo_gestor_fiscal, objeto_gestor_fiscal, portaria_gestor_fiscal, nivel_complexidade_gestor_fiscal, anexo_gestor_fiscal)
                     ]}
                 )
 
