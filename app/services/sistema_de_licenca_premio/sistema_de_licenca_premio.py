@@ -474,10 +474,10 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
     return build_ficha_de_analise_pdf(dados)
 
 # Cadastrar LP Services
-def buscar_dados_ranking_service(termo_busca=None, apenas_verificados=None, sort_column=None, sort_order=None,cre_id=None):
+def buscar_dados_ranking_service(payload):
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_dados_ranking",
-        json={"termo": termo_busca, "apenas_verificados": apenas_verificados, "sort_column": sort_column, "sort_order": sort_order, "cre_id": cre_id}
+        json=payload
     )
     return response.json() or {}
 
@@ -500,6 +500,13 @@ def cadastrar_ocorrencia_manual_gevan_service(data):
         json=data
     )
 
+def editar_ocorrencia_manual_gevan_service(data):
+    return requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/editar_ocorrencia_gevan_manual",
+        json=data
+    )
+
+
 def enviar_servidor_gefop_service(data):
     return requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/enviar_servidor_gefop",
@@ -509,8 +516,7 @@ def enviar_servidor_gefop_service(data):
 def get_ocorrencias_manuais_vinculo_service(data):
     return requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/get_ocorrencias_manuais_vinculo",
-        json=data,
-        timeout=15
+        json=data
     )
 
 def buscar_pdf_service(id_afastamento):

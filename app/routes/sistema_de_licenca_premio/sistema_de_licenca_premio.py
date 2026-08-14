@@ -8,6 +8,8 @@ from io import BytesIO
 from flask import Blueprint, flash, jsonify, render_template, request, send_file, session, url_for, Response
 from markupsafe import Markup
 
+from datetime import datetime
+
 import os
 import json
 import re
@@ -44,7 +46,8 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     concluir_gefop_service,
     gerenciar_lock,
     get_ocorrencias_validadas_vinculo_service,
-    validar_ocorrencia_vinculo_service
+    validar_ocorrencia_vinculo_service,
+    editar_ocorrencia_manual_gevan_service
 )
 from app.services.sistema_de_licenca_premio.cadastrar_ocorrencia_lp_rhnet import cadastrar_ocorrencia_lp_rhnet_service
 
@@ -505,12 +508,26 @@ def cadastrar_ocorrencia_gevan():
     cre_id = request.args.get("cre_id", default=None, type=str)
     cargo = request.args.get("cargo", default=None, type=str)
     page = request.args.get("page", default=1, type=int)
-    page_size = 10 # Definido conforme sua solicitação
+    page_size = 10 
     sort = request.args.get("sort", default="posicao_rank", type=str)
     order = request.args.get("order", default="asc", type=str)
+
+    status_lock = request.args.get("status_lock", default="todos")
+    usuario_id_logado = session.get("usuario", {}).get("id")
+    
+    # CORREÇÃO: A chave foi alterada de "termo_busca" para "termo"
+    payload = { 
+        "termo": query, 
+        "apenas_verificados": False, 
+        "sort_column": sort, 
+        "sort_order": order, 
+        "cre_id": cre_id, 
+        "usuario_id_logado": usuario_id_logado, 
+        "status_lock": status_lock 
+    }
     
     # 2. Busca todos os dados via API
-    resultado = buscar_dados_ranking_service(termo_busca=query, apenas_verificados=False, sort_column=sort, sort_order=order, cre_id=cre_id)
+    resultado = buscar_dados_ranking_service(payload)
     dados_completos = resultado.get("data", []) if resultado.get("status") == "success" else []
     lista_cres = resultado.get("cres", [])
     lista_cargos = sorted({str(row.get("cargo", "")).strip() for row in (resultado.get("data", []) or []) if row.get("cargo")})
@@ -544,7 +561,9 @@ def cadastrar_ocorrencia_gevan():
         selected_cre=cre_id,
         selected_cargo=cargo,
         sort_column=sort,
-        sort_order=order
+        sort_order=order,
+        usuario_id_logado=usuario_id_logado,
+        status_lock=status_lock
     )
 
 # @sistema_de_licenca_premio_blueprint.route("get_ocorrencias_vinculo", methods=["POST"])
@@ -583,39 +602,46 @@ BASE_PATH_PDFS = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistem
 
 @sistema_de_licenca_premio_blueprint.route("/cadastrar_ocorrencia_manual_gevan", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Analista")
 def cadastrar_ocorrencia_manual_gevan():
     try:
-        # 1. Captura dados do FormData
         vinculo_id = request.form.get("vinculo_id")
         ocorrencias_json = request.form.get("ocorrencias")
-        enviar_gefop = request.form.get("enviar_gefop") == "true"
-        arquivo = request.files.get("arquivo_pdf")
         usuario_id = session.get("usuario", {}).get("id")
 
         if not vinculo_id or not ocorrencias_json:
             return jsonify({"status": "error", "message": "Dados incompletos"}), 400
 
         ocorrencias = json.loads(ocorrencias_json)
-        caminho_final_no_z = None
+        
+        pasta_vinculo = os.path.join(BASE_PATH_PDFS, str(vinculo_id))
+        if not os.path.exists(pasta_vinculo):
+            os.makedirs(pasta_vinculo)
 
-        # 2. Salva o arquivo no Drive Z se ele existir
-        if arquivo:
-            # Cria a pasta do vínculo: ...\pdfs_gevan\12345
-            pasta_vinculo = os.path.join(BASE_PATH_PDFS, str(vinculo_id))
-            if not os.path.exists(pasta_vinculo):
-                os.makedirs(pasta_vinculo)
+        # O LOOP DEVE ENVOLVER TODA A LÓGICA DE ARQUIVO
+        for oc in ocorrencias:
+            idx = oc.get('temp_index') # Aqui oc é definido pelo loop
             
-            nome_seguro = secure_filename(arquivo.filename)
-            caminho_final_no_z = os.path.join(pasta_vinculo, nome_seguro)
-            arquivo.save(caminho_final_no_z)
+            # Buscamos o arquivo usando o índice que veio do JS
+            chave_arquivo = f'arquivo_pdf_{idx}'
+            arquivo = request.files.get(chave_arquivo)
+            
+            if arquivo:
+                nome_seguro = secure_filename(arquivo.filename)
+                timestamp = datetime.now().strftime('%Y%m%d%H%M%S%f')
+                nome_final = f"{timestamp}_{nome_seguro}"
+                caminho_final_no_z = os.path.join(pasta_vinculo, nome_final)
+                
+                arquivo.save(caminho_final_no_z)
+                
+                # Injetamos o caminho no dicionário da ocorrência atual
+                oc['caminho_pdf_individual'] = caminho_final_no_z
+            else:
+                oc.pop('caminho_pdf_individual', None)
 
-        # 3. Prepara o payload para a API (incluindo o caminho do arquivo)
+        # Agora enviamos a lista 'ocorrencias' (que já contém os caminhos injetados) para a API
         payload = {
             "vinculo_id": vinculo_id,
             "ocorrencias": ocorrencias,
-            "enviar_gefop": enviar_gefop,
-            "caminho_pdf": caminho_final_no_z, # Enviamos o caminho para a API salvar no banco
             "usuario_id": usuario_id
         }
         
@@ -623,6 +649,8 @@ def cadastrar_ocorrencia_manual_gevan():
         return jsonify(response.json()), response.status_code
 
     except Exception as e:
+        # Se o erro 'oc' aparecer aqui no log, é porque ele falhou dentro do loop
+        print(f"Erro no processamento: {str(e)}")
         return jsonify({"status": "error", "message": str(e)}), 500
     
 @sistema_de_licenca_premio_blueprint.route("/enviar_servidor_gefop", methods=["POST"])
@@ -669,6 +697,59 @@ def controle_lock_vinculo():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
+@sistema_de_licenca_premio_blueprint.route("/editar_ocorrencia_manual_gevan", methods=["POST"])
+@login_requerido()
+def editar_ocorrencia_manual_gevan():
+    try:
+        vinculo_id = request.form.get("vinculo_id")
+        ocorrencias_json = request.form.get("ocorrencias")
+        usuario_id = session.get("usuario", {}).get("id")
+
+        if not vinculo_id or not ocorrencias_json:
+            return jsonify({"status": "error", "message": "Dados incompletos"}), 400
+
+        ocorrencias = json.loads(ocorrencias_json)
+        
+        pasta_vinculo = os.path.join(BASE_PATH_PDFS, str(vinculo_id))
+        if not os.path.exists(pasta_vinculo):
+            os.makedirs(pasta_vinculo)
+
+        # O LOOP DEVE ENVOLVER TODA A LÓGICA DE ARQUIVO
+        for oc in ocorrencias:
+            idx = oc.get('temp_index') # Aqui oc é definido pelo loop
+            
+            # Buscamos o arquivo usando o índice que veio do JS
+            chave_arquivo = f'arquivo_pdf_{idx}'
+            arquivo = request.files.get(chave_arquivo)
+            
+            if arquivo:
+                nome_seguro = secure_filename(arquivo.filename)
+                timestamp = datetime.now().strftime('%Y%m%d%H%M%S%f')
+                nome_final = f"{timestamp}_{nome_seguro}"
+                caminho_final_no_z = os.path.join(pasta_vinculo, nome_final)
+                
+                arquivo.save(caminho_final_no_z)
+                
+                # Injetamos o caminho no dicionário da ocorrência atual
+                oc['caminho_pdf_individual'] = caminho_final_no_z
+            else:
+                oc['caminho_pdf_individual'] = None
+
+        # Agora enviamos a lista 'ocorrencias' (que já contém os caminhos injetados) para a API
+        payload = {
+            "vinculo_id": vinculo_id,
+            "ocorrencias": ocorrencias,
+            "usuario_id": usuario_id
+        }
+        
+        response = editar_ocorrencia_manual_gevan_service(payload)
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        # Se o erro 'oc' aparecer aqui no log, é porque ele falhou dentro do loop
+        print(f"Erro no processamento: {str(e)}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+
 # Página GEFOP
 @sistema_de_licenca_premio_blueprint.route("/cadastrar_ocorrencia_gefop", methods=["GET"])
 @login_requerido()
@@ -681,6 +762,8 @@ def cadastrar_ocorrencia_gefop():
     sort = request.args.get("sort", default="posicao_rank", type=str)
     order = request.args.get("order", default="asc", type=str)
     page_size = 10
+
+    usuario_id_logado = session.get("usuario", {}).get("id")
     
     # 2. Busca dados via API (Passando os novos parâmetros)
     try:
@@ -689,7 +772,8 @@ def cadastrar_ocorrencia_gefop():
             apenas_verificados=True, # Diferencial da página GEFOP
             sort_column=sort, 
             sort_order=order, 
-            cre_id=cre_id
+            cre_id=cre_id,
+            usuario_id_logado=usuario_id_logado
         )
     except Exception as error:
         resultado = {"status": "error", "message": str(error)}
@@ -718,7 +802,8 @@ def cadastrar_ocorrencia_gefop():
         cres=lista_cres,
         selected_cre=cre_id,
         sort_column=sort,
-        sort_order=order
+        sort_order=order,
+        usuario_id_logado=usuario_id_logado
     )
 
 @sistema_de_licenca_premio_blueprint.route("/get_ocorrencias_manuais_vinculo", methods=["POST"])
