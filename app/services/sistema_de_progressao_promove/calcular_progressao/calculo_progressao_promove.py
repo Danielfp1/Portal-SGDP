@@ -34,12 +34,13 @@ def calcular_progressao(dados_form: dict):
         dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_pontos, dt_fim_item=dt_fim_pontos, afastamentos=dados_form["afastamentos"])
         dt_fim_pontos_afastamentos_descontados = dt_fim_pontos - timedelta(days=dias_descontados_afastamento)
         periodo_exercicio = relativedelta(dt_fim_pontos_afastamentos_descontados, dt_inicio_pontos)
+        periodo_progressao = relativedelta(dt_fim_pontos, dt_inicio_pontos)
 
         pontuacao_unica, pontuacao_unica_afastamentos, minimo = calcular_pontuacao_efetivo_exercicio(periodo_exercicio=periodo_exercicio, afastamentos=dados_form["afastamentos"])
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Efetivo exercício", "minimo": minimo})
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["efetivo_exercicio"] = {"pontuacao_total": pontuacao_unica, "dt_inicio_pontos": dados_form["dt_inicio_pontos"], "afastamentos_nao_considerados_efetivo_exercicio": dados_form["afastamentos"]}
+        logs["efetivo_exercicio"] = {"dt_inicio_pontos": dados_form["dt_inicio_pontos"], "dt_fim_pontos": str(dt_fim_pontos), "periodo_progressao_anos": f"{periodo_progressao.years}", "periodo_progressao_meses": f"{periodo_progressao.months}", "periodo_progressao_dias": f"{periodo_progressao.days}", "periodo_efetivo_exercicio_anos": f"{periodo_exercicio.years}", "periodo_efetivo_exercicio_meses": f"{periodo_exercicio.months}", "periodo_efetivo_exercicio_dias": f"{periodo_exercicio.days}", "pontuacao_total": pontuacao_unica, "afastamentos_nao_considerados_efetivo_exercicio": dados_form.get("afastamentos", [])}
         minimo = None
 
         ################################################################################################################
@@ -50,7 +51,7 @@ def calcular_progressao(dados_form: dict):
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Desempenho", "minimo": minimo})
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["desempenho"] = {"pontuacao_total": pontuacao_unica, "semestres": detalhes}
+        logs["desempenho"] = {"pontuacao_total": pontuacao_unica, "detalhes_por_semestre": detalhes}
 
         ################################################################################################################
         ######################################### APERFEIÇOAMENTOS #####################################################
@@ -283,6 +284,7 @@ def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUI
             pontuacao_semestre = pontuacao_mensal + pontuacao_diaria if pontuacao_mensal + pontuacao_diaria <= 9.0 else 9.0
 
             # Temporário — pontuação padrão por semestre
+            pontuacao_descontada = 0
             if dias_descontados_afastamento != 0:
                 pontuacao_descontada = dias_descontados_afastamento * mapping["diaria"]
                 pontuacao_semestre = max(0, pontuacao_semestre - pontuacao_descontada)
@@ -291,6 +293,8 @@ def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUI
             if pontuacao_semestre > req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_maxima"]:
                 pontuacao_semestre = 10.7
             desempenho["pontuacao"] = max(0, pontuacao_semestre)
+            desempenho["dias_descontados_afastamento"] = dias_descontados_afastamento
+            desempenho["pontuacao_descontada_afastamento"] = pontuacao_descontada
             dados_desempenho.append(desempenho)
             n_semestre = n_semestre + 1
             pontuacao_desempenho = pontuacao_desempenho + pontuacao_semestre
@@ -478,7 +482,7 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
                         pontuacao_mensal = pontuacao_mensal + mapping[item["faixa"]]
                     item["pontuacao"] = pontuacao_mensal
                     pontuacao_agente = pontuacao_agente + pontuacao_mensal
-                elif not item["sem_dt_fim"] and item["dt_fim"]:
+                elif item["dt_inicio"] and item["dt_fim"]:
                     # Busca as datas
                     dt_inicio_item = validar_datas(item["dt_inicio"])
                     dt_inicio_item = validar_dt_inicio(dt_inicio_item=dt_inicio_item)

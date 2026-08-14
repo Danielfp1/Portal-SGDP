@@ -211,8 +211,7 @@
                     processos_atuados: processos_atuados,
                     dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
                     dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
-                    sem_dt_fim: celula[3]?.textContent.trim(),
-                    situacao: celula[5]?.textContent.trim()
+                    situacao: celula[4]?.textContent.trim()
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -228,8 +227,7 @@
                     faixa: celula[0]?.textContent.trim(),
                     dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
                     dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
-                    sem_dt_fim: celula[3]?.textContent.trim(),
-                    situacao: celula[5]?.textContent.trim(),
+                    situacao: celula[4]?.textContent.trim(),
                     processos_atuados: []
                 };
                 }

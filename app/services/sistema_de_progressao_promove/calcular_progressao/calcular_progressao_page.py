@@ -15,93 +15,102 @@ from .mapping_calculo_progressao import DT_ENQUADRAMENTO, PONTUACAO_CARREIRA_LIM
 
 
 def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_enquadramento: str = "") -> dict:
-    try:
-        # Vinculo
-        response = buscar_servidor_service(servidor_cpf)
-        if response["status"] == "error":
-            return {"status": "error", "message": response["message"], "data": "error"}
-        data = response["data"]
-        if not data:
-            servidor = dict()
-            servidor["vinculo_vinculo"] = "Não possui vínculo ativo."
-            servidor["servidor_cpf"] = servidor_cpf
-
-            # Desempenho
-            servidor["desempenho_diario"] = DESEMPENHO_ATRIBUICOES["diaria"]
-            servidor["desempenho_mensal"] = DESEMPENHO_ATRIBUICOES["mensal"]
-            servidor["desempenho_ciclo_evolucao"] = DESEMPENHO_ATRIBUICOES["ciclo"]
-        else:
-            # if len(data) > 1:
-                # vinculos = [vinculo["vinculo_vinculo"] for vinculo in data]
-                # servidor = data[0]
-                # servidor["vinculo_vinculo"] = vinculos
-                # return # Fazer a página avisar que houve mais de um vínculo e buscar novamente
-            # else:
-            servidor = data[0]
-
-            response = read_servidor_nivel_salarial(vinculo=int(servidor["vinculo_vinculo"]))
-            servidor["nivel_atual"] = response
-
-            # Dt. Enquadramento, Dt. Início dos Pontos, Pontuação Excedente
-            response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"], ultima_concluida=False)
+    tentativa = 0
+    while tentativa < 8:
+        # Tentar novamente em caso do erro ser devido a deadlock
+        try:
+            # Vinculo
+            response = buscar_servidor_service(servidor_cpf)
             if response["status"] == "error":
                 return {"status": "error", "message": response["message"], "data": "error"}
             data = response["data"]
-            servidor["pontos_excedentes"] = round(max(0, data.get("pontos", 0) - 48) if data else 0, 4)
-            if not dt_inicio_pontos or (not dt_inicio_pontos and data and data.get("atualizado_em")):
-                dt_inicio_pontos = datetime.strptime(data.get("atualizado_em"), "%a, %d %b %Y %H:%M:%S %Z").strftime("%Y-%m-%d") if data else "2025-02-01"
-            servidor["dt_inicio_pontos"] = dt_inicio_pontos
-            servidor["dt_enquadramento"] = DT_ENQUADRAMENTO if not dt_enquadramento else dt_enquadramento
+            if not data:
+                servidor = dict()
+                servidor["vinculo_vinculo"] = "Não possui vínculo ativo."
+                servidor["servidor_cpf"] = servidor_cpf
 
-            # Pontuações realizadas em aceleradores
-            pontuacao_carreira_titulacoes, pontuacao_carreira_assuncoes = buscar_pontuacoes_titulacoes_assuncoes_service(int(servidor["vinculo_vinculo"]))
-            servidor["pontuacao_carreira_titulacoes"] = f"{str(pontuacao_carreira_titulacoes).replace(".", ",")} / {PONTUACAO_CARREIRA_LIMITE_TITULACOES}"
-            servidor["pontuacao_carreira_assuncoes"] = f"{str(pontuacao_carreira_assuncoes).replace(".", ",")} / {PONTUACAO_CARREIRA_LIMITE_ASSUNCOES}"
+                # Desempenho
+                servidor["desempenho_diario"] = DESEMPENHO_ATRIBUICOES["diaria"]
+                servidor["desempenho_mensal"] = DESEMPENHO_ATRIBUICOES["mensal"]
+                servidor["desempenho_ciclo_evolucao"] = DESEMPENHO_ATRIBUICOES["ciclo"]
+            else:
+                # if len(data) > 1:
+                    # vinculos = [vinculo["vinculo_vinculo"] for vinculo in data]
+                    # servidor = data[0]
+                    # servidor["vinculo_vinculo"] = vinculos
+                    # return # Fazer a página avisar que houve mais de um vínculo e buscar novamente
+                # else:
+                servidor = data[0]
 
-            # Afastamentos
-            response = buscar_afastamentos_servidor_service(int(servidor["vinculo_id"]), dt_inicio_pontos)
-            if response["status"] == "error":
-                return {"status": "error", "message": response["message"], "data": "error"}
-            servidor["afastamentos"] = response["data"]
+                response = read_servidor_nivel_salarial(vinculo=int(servidor["vinculo_vinculo"]))
+                servidor["nivel_atual"] = response
 
-            # Desempenho
-            servidor["desempenho_diario"] = DESEMPENHO_ATRIBUICOES["diaria"]
-            servidor["desempenho_mensal"] = DESEMPENHO_ATRIBUICOES["mensal"]
-            servidor["desempenho_ciclo_evolucao"] = DESEMPENHO_ATRIBUICOES["ciclo"]
+                # Dt. Enquadramento, Dt. Início dos Pontos, Pontuação Excedente
+                response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"], ultima_concluida=False)
+                if response["status"] == "error":
+                    return {"status": "error", "message": response["message"], "data": "error"}
+                data = response["data"]
+                servidor["pontos_excedentes"] = round(max(0, data.get("pontos", 0) - 48) if data else 0, 4)
+                if not dt_inicio_pontos or (not dt_inicio_pontos and data and data.get("atualizado_em")):
+                    dt_inicio_pontos = datetime.strptime(data.get("atualizado_em"), "%a, %d %b %Y %H:%M:%S %Z").strftime("%Y-%m-%d") if data else "2025-02-01"
+                servidor["dt_inicio_pontos"] = dt_inicio_pontos
+                servidor["dt_enquadramento"] = DT_ENQUADRAMENTO if not dt_enquadramento else dt_enquadramento
 
-            # Aperfeiçoamentos
-            response = buscar_aperfeicoamento_servidor_service(int(servidor["servidor_cpf"].replace(".", "").replace("-", "")), dt_inicio_pontos)
-            if response["status"] == "error":
-                return {"status": "error", "message": response["message"], "data": "error"}
-            servidor["aperfeicoamentos"] = response["data"]
+                # Pontuações realizadas em aceleradores
+                pontuacao_carreira_titulacoes, pontuacao_carreira_assuncoes = buscar_pontuacoes_titulacoes_assuncoes_service(int(servidor["vinculo_vinculo"]))
+                servidor["pontuacao_carreira_titulacoes"] = f"{str(pontuacao_carreira_titulacoes).replace(".", ",")} / {PONTUACAO_CARREIRA_LIMITE_TITULACOES}"
+                servidor["pontuacao_carreira_assuncoes"] = f"{str(pontuacao_carreira_assuncoes).replace(".", ",")} / {PONTUACAO_CARREIRA_LIMITE_ASSUNCOES}"
 
-            # Formações
-            response = buscar_formacao_servidor_service(cpf_servidor=servidor.get("servidor_cpf"))
-            if response["status"] == "error":
-                return {"status": "error", "message": response["message"], "data": "error"}
-            servidor["titulacoes_academicas"] = response["data"]
+                # Afastamentos
+                response = buscar_afastamentos_servidor_service(int(servidor["vinculo_id"]), dt_inicio_pontos)
+                if response["status"] == "error":
+                    return {"status": "error", "message": response["message"], "data": "error"}
+                servidor["afastamentos"] = response["data"]
 
-            # FCs e GRATs
-            response = buscar_fcs_grats_service(cpf_servidor=servidor.get("servidor_cpf"), dt_inicio_pontos=dt_inicio_pontos, start=True)
-            if response["status"] == "error":
-                return {"status": "error", "message": response["message"], "data": "error"}
-            servidor["FCs_GRATs"] = response["data"]
+                # Desempenho
+                servidor["desempenho_diario"] = DESEMPENHO_ATRIBUICOES["diaria"]
+                servidor["desempenho_mensal"] = DESEMPENHO_ATRIBUICOES["mensal"]
+                servidor["desempenho_ciclo_evolucao"] = DESEMPENHO_ATRIBUICOES["ciclo"]
 
-            # Cargos em comissão
-            response = buscar_cargos_comissao_service(servidor_id=servidor["servidor_id"], dt_inicio_pontos=dt_inicio_pontos)
-            if response["status"] == "error":
-                return {"status": "error", "message": response["message"], "data": "error"}
-            response = response["data"]
-            for cargo in response:
-                if validar_datas(cargo["data_inicio"]) < validar_datas(dt_inicio_pontos):
-                    cargo["data_inicio"] = dt_inicio_pontos
-            servidor["cargos_comissao"] = response
+                # Aperfeiçoamentos
+                response = buscar_aperfeicoamento_servidor_service(int(servidor["servidor_cpf"].replace(".", "").replace("-", "")), dt_inicio_pontos)
+                if response["status"] == "error":
+                    return {"status": "error", "message": response["message"], "data": "error"}
+                servidor["aperfeicoamentos"] = response["data"]
 
-    except Exception as e:
-        logging.error(f"Erro Service: detalhar_servidor_service. Erro: {e}")
-        return {"status": "error", "message": "Erro inesperado no detalhamento do servidor.", "data": "error"}
-    else:
-        return {"status": "success", "message": "success", "data": servidor}
+                # Formações
+                response = buscar_formacao_servidor_service(cpf_servidor=servidor.get("servidor_cpf"))
+                if response["status"] == "error":
+                    return {"status": "error", "message": response["message"], "data": "error"}
+                servidor["titulacoes_academicas"] = response["data"]
+
+                # FCs e GRATs
+                response = buscar_fcs_grats_service(cpf_servidor=servidor.get("servidor_cpf"), dt_inicio_pontos=dt_inicio_pontos, start=True)
+                if response["status"] == "error":
+                    return {"status": "error", "message": response["message"], "data": "error"}
+                servidor["FCs_GRATs"] = response["data"]
+
+                # Cargos em comissão
+                response = buscar_cargos_comissao_service(servidor_id=servidor["servidor_id"], dt_inicio_pontos=dt_inicio_pontos)
+                if response["status"] == "error":
+                    return {"status": "error", "message": response["message"], "data": "error"}
+                response = response["data"]
+                for cargo in response:
+                    if validar_datas(cargo["data_inicio"]) < validar_datas(dt_inicio_pontos):
+                        cargo["data_inicio"] = dt_inicio_pontos
+                servidor["cargos_comissao"] = response
+
+                tentativa = 8
+
+        except Exception as e:
+            if tentativa < 8:
+                logging.error(f"Erro Service: detalhar_servidor_service. Erro: Erro no detalhamento dos dados do servidor. Tentativa: {tentativa + 1}")
+                tentativa = tentativa + 1
+            else:
+                logging.error(f"Erro Service: detalhar_servidor_service. Erro: Erro no detalhamento dos dados do servidor. Tentativa: {tentativa + 1}. Erro: {e}")
+                return {"status": "error", "message": "Erro inesperado no detalhamento do servidor.", "data": "error"}
+        else:
+            return {"status": "success", "message": "success", "data": servidor}
 
 
 def read_pontuacao_aceleradores_carreira_service(vinculo: int) -> dict:
@@ -311,22 +320,36 @@ def calcular_progressao_service(dados_form: dict, logs: bool = False) -> tuple:
 
 def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
     try:
-        # Valida se campos necessários para os dados para logs foram passadas
-        if not dados_form.get("cpf_servidor") or not dados_form.get("dt_inicio_pontos") or not dados_form.get("vinculo_servidor") or not dados_form.get("vinculo_id_servidor"):
-            logging.error("Dados necessários para a geração da requisição insuficientes.")
-            return {"status": "error", "message": "Dados necessários para a geração da requisição insuficientes.", "data": "error"}
+        tentativa = 0
+        while tentativa < 8:
+            # Tentar novamente em caso do erro ser devido a deadlock
+            try:
+                # Valida se campos necessários para os dados para logs foram passadas
+                if not dados_form.get("cpf_servidor") or not dados_form.get("dt_inicio_pontos") or not dados_form.get("vinculo_servidor") or not dados_form.get("vinculo_id_servidor"):
+                    logging.error("Dados necessários para a geração da requisição insuficientes.")
+                    return {"status": "error", "message": "Dados necessários para a geração da requisição insuficientes.", "data": "error"}
 
-        # Busca os dados para logs
-        dados_banco = detalhar_servidor_service(dados_form["cpf_servidor"], dados_form["dt_inicio_pontos"])
-        _logs = calcular_progressao_service(dados_form, True)
-        if dados_banco["status"] == "success" and _logs:
-            dados_banco = dados_banco["data"]
-        else:
-            logging.error("Erro gerar_requisicao_progressao_service. Erro: Não foi possível recuperar os dados do banco de dados para os logs; ou os logs do cálculo.")
-            return {"status": "error", "message": "Dados necessários para a geração da requisição insuficientes.", "data": "error"}
-        if dados_form["pontuacao_total"] < 48:
-            return {"status": "error", "message": "Pontos necessários para a progressão não atingidos.", "data": "error"}
-        dados_form["usuario_id"] = int(session["usuario"]["id"])
+                # Busca os dados para logs
+                dados_banco = detalhar_servidor_service(dados_form["cpf_servidor"], dados_form["dt_inicio_pontos"])
+                _logs = calcular_progressao_service(dados_form, True)
+                if dados_banco["status"] == "success" and _logs:
+                    dados_banco = dados_banco["data"]
+                else:
+                    logging.error("Erro gerar_requisicao_progressao_service. Erro: Não foi possível recuperar os dados do banco de dados para os logs; ou os logs do cálculo.")
+                    return {"status": "error", "message": "Dados necessários para a geração da requisição insuficientes.", "data": "error"}
+                if dados_form["pontuacao_total"] < 48:
+                    return {"status": "error", "message": "Pontos necessários para a progressão não atingidos.", "data": "error"}
+
+                dados_form["usuario_id"] = int(session["usuario"]["id"])
+                tentativa = 8
+            except Exception as e:
+                if tentativa < 8:
+                    logging.error(f"Erro Service: gerar_requisicao_progressao_service. Erro: Falha na busca dos dados necessários para a geração de requisição do servidor. Tentativa: {tentativa + 1}")
+                    tentativa = tentativa + 1
+                else:
+                    logging.error(f"Erro Service: gerar_requisicao_progressao_service. Erro: Falha na busca dos dados necessários para a geração de requisição do servidor. Tentativa: {tentativa + 1}. Erro: {e}")
+                    return {"status": "error", "message": "Dados necessários para a geração da requisição insuficientes.", "data": "error"}
+
 
         # Verifica se já existe uma progressão em aberto para o servidor atual
             # Se existir retorna o número do processo
