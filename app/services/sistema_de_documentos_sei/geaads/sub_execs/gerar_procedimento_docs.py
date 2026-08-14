@@ -185,10 +185,11 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
             # 
             # 3. INCLUIR PARECER CONCLUSIVO E CONSOLIDAÇÃO FINAL
             # 
-            if nome_servidor and cre:
+            # Substituir por tipos_documento - vinculo - nome (match por vínculo)
+            if vinculo and cre:
                 # Inicializamos um contador para rastrear sucessos
                 documentos_sucesso = 0
-                tipos_documentos = ["Consolidação Final", "Parecer Conclusivo"]
+                tipos_documentos = ["Consolidado", "Parecer"]
                 
                 try:
                     diretorio_pareceres = r"Z:\SUPGDP\GEADE\Estágio Probatório - 2023 a 2027\Pareceres conclusivos assinados - junho 26"
@@ -199,8 +200,11 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
                         
                         for tipo in tipos_documentos:
                             arquivo_encontrado = None
+
+                            str_vinculo = str(vinculo)
+
                             for arquivo in arquivos:
-                                if nome_servidor.upper() in arquivo.upper() and tipo in arquivo:
+                                if tipo.upper() in arquivo.upper() and f" {str_vinculo} " in arquivo:
                                     arquivo_encontrado = arquivo
                                     break
                             
@@ -210,8 +214,8 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
                                     file_content = f.read()
                                 base64_string = base64.b64encode(file_content).decode("utf-8")
                                 
-                                id_serie = "739" if tipo == "Consolidação Final" else "13785"
-                                nome_arvore = "Final" if tipo == "Consolidação Final" else ""
+                                id_serie = "739" if tipo == "Consolidado" else "13785"
+                                nome_arvore = "Final" if tipo == "Consolidado" else ""
                                 
                                 payload = {
                                     "IdUnidade": "16003",
@@ -396,7 +400,7 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
             # =========================================================
             html_assinaturas = f"""
                 <p class="Texto_Centralizado"">
-                    <b>{nome_gerente}</b><br>
+                    {nome_gerente}<br>
                     {cargo_gerente}
                 </p>
                 <br>
@@ -588,7 +592,10 @@ def gerar_portaria_oficio(processo_gerado, nome_servidor=None, cpf_servidor=None
         <br>
     """
 
-    preambulo_texto = f"""<p class="Texto_Justificado_Recuo_Primeira_Linha">A SECRETÁRIA DE ESTADO DA EDUCAÇÃO, no uso de suas atribuições legais, e nos termos do art. 33 da Lei nº 13.909, de 25 de setembro de 2001 e no art. 18 do Decreto Estadual nº 9.396, de 05 de fevereiro de 2019, que regulamenta a avalição especial de desempenho do professor em estágio probatório, do quadro do Magistério Público Estadual e ainda o que consta no Processo SEI nº {processo_gerado}, especialmente o Parecer Conclusivo da Comissão de Avaliação Especial de Desempenho, resolve:
+    preambulo_texto = f"""<p class="Texto_Justificado_Recuo_Primeira_Linha">A SECRETÁRIA DE ESTADO DA EDUCAÇÃO, no uso de suas atribuições legais, e nos termos do art. 33 da Lei nº 13.909, de 25 de setembro de 2001 e no art. 18 do Decreto Estadual nº 9.396, de 05 de fevereiro de 2019, que regulamenta a avalição especial de desempenho do professor em estágio probatório, do quadro do Magistério Público Estadual e ainda o que consta no Processo SEI nº {processo_gerado}, especialmente o Parecer Conclusivo da Comissão de Avaliação Especial de Desempenho, 
+    <br>
+    <br>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha"><b>RESOLVE,</b>
     <br>
     <br>
     """
@@ -596,7 +603,9 @@ def gerar_portaria_oficio(processo_gerado, nome_servidor=None, cpf_servidor=None
     corpo_texto = f"""
         <p class="Texto_Justificado_Recuo_Primeira_Linha">Art. 1º <b>HOMOLOGAR,</b> nos termos do art. 18, incisos I e II, do Decreto Estadual nº 9.396, de 05 de fevereiro de 2019, o Parecer Conclusivo da Comissão de Avaliação Especial de Desempenho do(a) Professor(a) referente ao(à) servidor(a) {nome_servidor}, inscrito(a) no <b>CPF n° {cpf_mascarado}</b>, em razão da manifestação da Comissão de Avaliação Especial de Desempenho do Professor pela confirmação no cargo de Professor III, do Quadro Permanente do Magistério Público Estadual, por ter sido considerado(a) <b> apto(a):</b> durante a avaliação e no término do estágio probatório.
         <br>
+        <br>
         <p class="Texto_Justificado_Recuo_Primeira_Linha">Art. 2º <b>DETERMINAR</b> a publicação do ato de confirmação no cargo de Professor III, no endereço eletrônico da instituição, nos temos do art. 22, inciso VII, do Decreto Estadual nº 9.396, de 05 de fevereiro de 2019.
+        <br>
         <br>
         <p class="Texto_Justificado_Recuo_Primeira_Linha">Art. 3º Esta Portaria entra em vigor na data da assinatura.
         <br><br>
