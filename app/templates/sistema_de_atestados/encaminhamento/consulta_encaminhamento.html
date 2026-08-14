@@ -3,19 +3,25 @@
 {% block content %}
 
 <style>
-    .container { max-width: 90%; }
+    .container {
+        max-width: 90%;
+    }
 
     .table tbody tr.linha-zebra td {
         background-color: var(--bs-table-striped-bg, rgba(0, 0, 0, 0.05)) !important;
     }
 
     /* Configuração do container do tooltip */
-    .tooltip-chefia, .tooltip-lotacao, .tooltip-superior, .tooltip-nivel {
+    .tooltip-chefia,
+    .tooltip-lotacao,
+    .tooltip-superior {
         cursor: pointer;
     }
 
     /* Cria o balão oculto usando o conteúdo do data-tooltip */
-    .tooltip-chefia::after, .tooltip-lotacao::after, .tooltip-superior::after, .tooltip-nivel::after {
+    .tooltip-chefia::after,
+    .tooltip-lotacao::after,
+    .tooltip-superior::after {
         content: attr(data-tooltip);
         position: absolute;
         bottom: 130%;
@@ -26,16 +32,19 @@
         padding: 6px 10px;
         border-radius: 4px;
         font-size: 12px;
-        white-space: nowrap; /* Garante que o nome fique em uma linha */
+        white-space: nowrap;
+        /* Garante que o nome fique em uma linha */
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.2s ease-in-out;
         z-index: 10;
-        box-shadow: 0px 2px 5px rgba(0,0,0,0.2);
+        box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);
     }
 
     /* Cria a setinha do balão */
-    .tooltip-chefia::before, .tooltip-lotacao::before, .tooltip-superior::before, .tooltip-nivel::before {
+    .tooltip-chefia::before,
+    .tooltip-lotacao::before,
+    .tooltip-superior::before {
         content: "";
         position: absolute;
         bottom: 130%;
@@ -56,9 +65,7 @@
     .tooltip-lotacao:hover::after,
     .tooltip-lotacao:hover::before,
     .tooltip-superior:hover::after,
-    .tooltip-superior:hover::before,
-    .tooltip-nivel:hover::after,
-    .tooltip-nivel:hover::before {
+    .tooltip-superior:hover::before {
         opacity: 1;
     }
 </style>
@@ -70,13 +77,16 @@
 
     <div class="col-12 d-flex align-items-center flex-wrap gap-3 mx-auto my-3" style="width: 100%;">
         <div style="flex: 1;" class="d-flex justify-content-start">
-            <a class="btn btn-primary px-4" href="{{ url_for('sistema_de_atestados.criar_encaminhamento_page') }}" method="GET">Criar Encaminhamento</a>           
+            <a class="btn btn-primary px-4" href="{{ url_for('sistema_de_atestados.criar_encaminhamento_page') }}"
+                method="GET">Criar Encaminhamento</a>
         </div>
 
         {# Barra de pesquisa #}
         <form style="width: 47%" class="input-group my-0" id="form-pesquisa-tabela" onsubmit="event.preventDefault()">
-            <input type="text" class="form-control" placeholder="Procurar por MDL ou Nome da unidade" aria-label="Procurar" id="input-pesquisa-tabela">
-            <button class="btn btn-primary bg-custom-green-1 border-0" type="button" id="btn-limpar-pesquisa">Limpar</button>
+            <input type="text" class="form-control" placeholder="Procurar por MDL ou Nome da unidade"
+                aria-label="Procurar" id="input-pesquisa-tabela">
+            <button class="btn btn-primary bg-custom-green-1 border-0" type="button"
+                id="btn-limpar-pesquisa">Limpar</button>
         </form>
 
         <div style="flex: 1;" class="d-none d-md-block"></div>
@@ -93,63 +103,80 @@
             <table class="table table-hover table-zebra align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th class="text-center text-secondary py-3">Nível</th>
                         <th class="text-center text-secondary py-3">Unidade de Lotação</th>
                         <th class="text-center text-secondary py-3">Responsável da Unidade</th>
-                        <th class="text-center text-secondary py-3">Unidade Superior</th>
+                        <th class="text-center text-secondary py-3">Unidade de Encaminhamento</th>
                         <th class="text-center text-secondary py-3">Ações</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for linha in linhas_encaminhamentos %}
                     <tr>
-                        <td style="width: 7%; position: relative;" class="align-middle text-center py-0 tooltip-nivel" data-tooltip="{{ linha.nivel_descricao }}">{{ linha.nivel_analise }}</td>
-                        <td style="width: 30%; position: relative; padding-left: 40px;" class="align-middle text-left py-0 tooltip-lotacao" data-tooltip="{{ linha.unidade_lotacao_nome }}">{{ linha.unidade_lotacao_mdl }} - {{ linha.unidade_lotacao_nome }}</td>
-                        <td style="width: 30%; position: relative; padding-left: 80px;" class="align-middle text-left py-0 tooltip-chefia" data-tooltip="{{ linha.vinculo_servidor_nome }}">{{ linha.vinculo_servidor_nome }}</td>
-                        <td style="width: 30%; position: relative; padding-left: 50px;" class="align-middle text-left py-0 tooltip-superior" data-tooltip="{{ linha.unidade_superior_nome }}">
+                        <td style="width: 30%; position: relative; padding-left: 40px;"
+                            class="align-middle text-left py-0 tooltip-lotacao"
+                            data-tooltip="{{ linha.unidade_lotacao_nome }}">{{ linha.unidade_lotacao_mdl }} - {{
+                            linha.unidade_lotacao_nome }}</td>
+                        <td style="width: 30%; position: relative; padding-left: 80px;"
+                            class="align-middle text-left py-0 tooltip-chefia"
+                            data-tooltip="{{ linha.vinculo_servidor_nome }}">{{ linha.vinculo_servidor_nome }}</td>
+                        <td style="width: 30%; position: relative; padding-left: 50px;"
+                            class="align-middle text-left py-0 tooltip-superior"
+                            data-tooltip="{{ linha.unidade_superior_nome }}">
                             {% if linha.unidade_superior_mdl %}
-                                {{ linha.unidade_superior_mdl }} - 
+                            {{ linha.unidade_superior_mdl }} -
                             {% endif %}
-                                {{ linha.unidade_superior_nome }}
+                            {{ linha.unidade_superior_nome }}
                         </td>
                         <td class="text-center align-middle text-nowrap py-0" style="padding: 8px !important;">
-                            <a class="text-decoration-none btn btn-primary px-3 py-0" title="Editar encaminhamento" href="{{ url_for('sistema_de_atestados.editar_encaminhamento_page', encaminhamento_id=linha.id, nivel_analise=linha.nivel_analise, unidade_lotacao_editada=linha.unidade_lotacao_mdl, vinculo_chefia_editado=linha.vinculo_chefia_id, vinculo_servidor_nome = linha.vinculo_servidor_nome , unidade_superior_editada=linha.unidade_superior_mdl) }}" method="GET">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar encaminhamento" style="width: 16px; height: 16px;">
+                            <a class="text-decoration-none btn btn-primary px-3 py-0" title="Editar encaminhamento"
+                                href="{{ url_for('sistema_de_atestados.editar_encaminhamento_page', encaminhamento_id=linha.id, nivel_analise=linha.nivel_analise, unidade_lotacao_editada=linha.unidade_lotacao_mdl, vinculo_chefia_editado=linha.vinculo_chefia_id, vinculo_servidor_nome = linha.vinculo_servidor_nome , unidade_superior_editada=linha.unidade_superior_mdl) }}"
+                                method="GET">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}"
+                                    alt="Editar encaminhamento" style="width: 16px; height: 16px;">
                             </a>
 
-                            <button type="button" class="text-decoration-none btn px-3 py-0 btn-danger" title="Deletar encaminhamento" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" alt="Deletar encaminhamento" style="width: 16px; height: 16px;">
+                            <button type="button" class="text-decoration-none btn px-3 py-0 btn-danger"
+                                title="Deletar encaminhamento" data-bs-toggle="modal"
+                                data-bs-target="#modalDeletar{{ linha['id'] }}">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}"
+                                    alt="Deletar encaminhamento" style="width: 16px; height: 16px;">
                             </button>
 
                             <div class="modal fade" id="modalDeletar{{ linha['id'] }}" tabindex="-1" aria-hidden="true">
-                              <div class="modal-dialog">
-                                <div class="modal-content">
-                                  <div class="modal-header">
-                                    <h5 class="modal-title">Confirmar Exclusão</h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                  </div>
-                                  <div class="modal-body text-start">
-                                    <p>Deseja mesmo deletar o encaminhamento?</p>
-                                    <strong>Unidade de lotação:</strong>
-                                    <div class="d-block text-break" style="white-space: normal;" title="{{ linha.unidade_lotacao_mdl }} - {{ linha.unidade_lotacao_nome }}">
-                                        {{ linha.unidade_lotacao_mdl }} - {{ linha.unidade_lotacao_nome }}
-                                    </div>
-                                    <strong>Unidade de superior:</strong>
-                                
-                                    <div class="d-block text-break" style="white-space: normal;" title="{{ linha.unidade_superior_mdl }} - {{ linha.unidade_superior_nome }}">
-                                        {{ linha.unidade_superior_mdl }} - {{ linha.unidade_superior_nome }}
-                                    </div>
-                                  </div>
-                                  <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Confirmar Exclusão</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                                aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body text-start">
+                                            <p>Deseja mesmo deletar o encaminhamento?</p>
+                                            <strong>Unidade de lotação:</strong>
+                                            <div class="d-block text-break" style="white-space: normal;"
+                                                title="{{ linha.unidade_lotacao_mdl }} - {{ linha.unidade_lotacao_nome }}">
+                                                {{ linha.unidade_lotacao_mdl }} - {{ linha.unidade_lotacao_nome }}
+                                            </div>
+                                            <strong>Unidade de encaminhamento:</strong>
 
-                                    <form action="{{ url_for('sistema_de_atestados.deletar_encaminhamento_page') }}" method="POST" style="display: inline;">
-                                        <input type="hidden" name="encaminhamento_id" value="{{ linha['id'] }}">
-                                        <button type="submit" class="btn btn-danger">Deletar</button>
-                                    </form>
-                                  </div>
+                                            <div class="d-block text-break" style="white-space: normal;"
+                                                title="{{ linha.unidade_superior_mdl }} - {{ linha.unidade_superior_nome }}">
+                                                {{ linha.unidade_superior_mdl }} - {{ linha.unidade_superior_nome }}
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary"
+                                                data-bs-dismiss="modal">Cancelar</button>
+
+                                            <form
+                                                action="{{ url_for('sistema_de_atestados.deletar_encaminhamento_page') }}"
+                                                method="POST" style="display: inline;">
+                                                <input type="hidden" name="encaminhamento_id" value="{{ linha['id'] }}">
+                                                <button type="submit" class="btn btn-danger">Deletar</button>
+                                            </form>
+                                        </div>
+                                    </div>
                                 </div>
-                              </div>
                             </div>
                         </td>
                     </tr>
@@ -162,8 +189,8 @@
             </table>
         </div>
     </div>
-</div> 
+</div>
 
-{% include 'sistema_de_atestados/encaminhamento/_script_consulta_encaminhamento.html' %}
+{% include 'sistema_de_atestados/encaminhamento/scripts/_script_consulta_encaminhamento.html' %}
 
 {% endblock %}

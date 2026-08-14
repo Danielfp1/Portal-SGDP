@@ -1,0 +1,88 @@
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.getElementById('form-principal');
+        const inputDecisao = document.getElementById('decisao_analise');
+        const justificativa = document.getElementById('justificativa');
+        const divJustificativa = document.getElementById('div_justificativa');
+
+        // Mapeamento dos botões criados
+        const btnAguardando = document.getElementById('btn_aguardando');
+        const btnAprovar = document.getElementById('btn_aprovar');
+        const btnIndeferir = document.getElementById('btn_indeferir');
+        const btnDevolver = document.getElementById('btn_devolver');
+
+        function gerenciarPainelDeAcoes() {
+            // Coleta dinamicamente todos os nomes dos grupos de switches (radios) injetados na tela
+            const grupos = new Set();
+            document.querySelectorAll('input[type="radio"]').forEach(radio => grupos.add(radio.name));
+
+            let totalGrupos = grupos.size;
+            let respondidos = 0;
+            let contemRejeicao = false;
+
+            grupos.forEach(nomeGrupo => {
+                const selecionado = document.querySelector(`input[type="radio"][name="${nomeGrupo}"]:checked`);
+                if (selecionado) {
+                    respondidos++;
+                    if (selecionado.value === 'rejeitado') {
+                        contemRejeicao = true;
+                    }
+                }
+            });
+
+            // Caso 1: Ainda faltam switches para responder
+            if (respondidos < totalGrupos) {
+                btnAguardando.classList.remove('d-none');
+                btnAprovar.classList.add('d-none');
+                btnIndeferir.classList.add('d-none');
+                btnDevolver.classList.add('d-none');
+
+                justificativa.required = false;
+
+                const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
+                if (divJustificativaObrigatoria) divJustificativa.removeChild(divJustificativaObrigatoria);
+            }
+            // Caso 2: Todos respondidos e existe ao menos um "Não"
+            else if (contemRejeicao) {
+                btnAguardando.classList.add('d-none');
+                btnAprovar.classList.add('d-none');
+                btnIndeferir.classList.remove('d-none');
+                btnDevolver.classList.remove('d-none');
+
+                // Justificativa torna-se obrigatória em cenários de recusa/devolução
+                justificativa.required = true;
+
+                const divJustificativaObrigatoriaExistente = document.getElementById('justificativa_obrigatoria');
+
+                if (!divJustificativaObrigatoriaExistente) {
+                    const divJustificativaObrigatoria = document.createElement('div');
+                    divJustificativaObrigatoria.className = 'mb-2 pb-2 border-bottom border-light';
+                    divJustificativaObrigatoria.id = "justificativa_obrigatoria";
+                    divJustificativaObrigatoria.style = "color: orange;";
+                    divJustificativaObrigatoria.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> Por favor, informe detalhes sobre o problema com a solicitação analisada.`;
+                    divJustificativa.appendChild(divJustificativaObrigatoria);
+                }
+            }
+            // Caso 3: Todos respondidos com "Sim"
+            else {
+                btnAguardando.classList.add('d-none');
+                btnAprovar.classList.remove('d-none');
+                btnIndeferir.classList.add('d-none');
+                btnDevolver.classList.add('d-none');
+
+                justificativa.required = false;
+
+                const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
+                if (divJustificativaObrigatoria) divJustificativa.removeChild(divJustificativaObrigatoria);
+            }
+        }
+
+        // Monitora as alterações efetuadas em tempo de execução nos switches
+        document.querySelectorAll('input[type="radio"]').forEach(radio => {
+            radio.addEventListener('change', gerenciarPainelDeAcoes);
+        });
+
+        // Executa a primeira verificação caso a rota traga dados pré-selecionados
+        gerenciarPainelDeAcoes();
+    });
+</script>

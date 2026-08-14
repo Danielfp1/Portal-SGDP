@@ -3,13 +3,15 @@
 {% block content %}
 
 <style>
-    .container { max-width: 90%; }
+    .container {
+        max-width: 90%;
+    }
 
     .table tbody tr.linha-zebra td {
         background-color: var(--bs-table-striped-bg, rgba(0, 0, 0, 0.05)) !important;
     }
 
-    .table custom-td{
+    .table custom-td {
         vertical-align: middle;
     }
 
@@ -21,7 +23,7 @@
     th.sortable:hover {
         background-color: #f1f3f5 !important;
     }
-    
+
     .sort-icon {
         display: inline-flex;
         align-items: center;
@@ -32,17 +34,22 @@
         margin-left: 5px;
         color: #bbb;
     }
+
+    .btn-visualizar:hover{
+        background-color: #198754 !important;
+        border-color: #198754 !important;
+    }
 </style>
 
 <div class="container my-4">
 
     <h2 class="text-center fw-bold my-4 text-primary-emphasis">
-        MINHAS SOLICITAÇÕES DE ATESTADO
+        MINHAS SOLICITAÇÕES
     </h2>
 
     <div class="row g-3 align-items-end mb-4">
         <div class="col-12 col-md-2">
-            <a class="btn btn-primary w-100 px-4" href="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}" method="GET">
+            <a class="btn btn-primary w-100 px-4" href="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}">
                 Nova Solicitação
             </a>
         </div>
@@ -52,25 +59,20 @@
             <select class="form-select" name="vinculo">
                 <option value="" selected>Filtrar por vínculo</option>
                 {% for vinculo in vinculos_usuario %}
-                    <option value="{{ vinculo['vinculo_usuario'] }}">{{ vinculo['cargo_descricao'] }}</option>
+                <option value="{{ vinculo['vinculo_usuario'] }}">{{ vinculo['cargo_descricao'] }}</option>
                 {% endfor %}
             </select>
         </div>
 
         <div class="col-12 col-sm-6 col-md-3">
-
             <label class="form-label small fw-bold text-muted mb-1">Status</label>
             <select class="form-select" name="status">
                 <option value="" selected>Filtrar por status</option>
                 <option value="Solicitado">Solicitado</option>
-                <option value="analise nivel 1">Em análise da Coordenação</option>
-                <option value="analise nivel 2">Em análise da Gerência</option>
-                <option value="analise nivel 3">Em análise da Superintendência</option>
-                <option value="analise nivel 4">Em análise da folha</option>
-                <option value="Pericia">Enviado para Perícia Médica</option>
-                <option value="Aprovado">Aprovado</option>
+                <option value="Analise">Em Análise</option>
+                <option value="Aguardando">Aguardando Lançamento em Folha</option>
                 <option value="RHNet">Lançado no RHNet</option>
-                <option value="Rejeitado">Rejeitado</option>
+                <option value="Indeferido">Indeferido</option>
                 <option value="Devolvido">Devolvido para correção</option>
             </select>
         </div>
@@ -79,9 +81,9 @@
             <label class="form-label small fw-bold text-muted mb-1">Filtrar data de início das Solicitações</label>
             <div class="input-group">
                 <span class="input-group-text small">De</span>
-                <input type="date" id="inicio" class="form-control"/>
+                <input type="date" id="inicio" class="form-control" />
                 <span class="input-group-text small">Até</span>
-                <input type="date" id="fim" class="form-control"/>
+                <input type="date" id="fim" class="form-control" />
             </div>
         </div>
     </div>
@@ -91,92 +93,289 @@
             <table class="table table-hover table-zebra align-middle mb-0" id="tabela-atestados">
                 <thead class="table-light">
                     <tr>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Data de Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Data do Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 20%; cursor: pointer;">Vínculo(s)<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">Tipo de Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Horas Abonadas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Status<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
+                            Data de Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
+                            Data do Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
+                            Vínculo(s)<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
+                            Tipo de Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Horas Abonadas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 5%; cursor: pointer;">
+                            Status<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
                         <th class="text-center text-secondary py-3" style="width: 10%;">Ações</th>
+                        <th class="text-center text-secondary py-3" style="width: 5%;">Arquivos</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for linha in linhas_solicitacoes %}
                     <tr>
-                        <td class="text-center" id="td_data_criacao_{{ loop.index }}">{{ linha.data_criacao }}</td>
-                        <td class="text-center" id="td_data_inicio_{{ loop.index }}">{{ linha.data_inicio }}</td>
-                        <td class="text-center" id="td_vinculos_{{ loop.index }}">
+                        <td class="text-center">{{ linha.data_cadastro }}</td>
+                        <td class="text-center">{{ linha.data_inicio }}</td>
+                        <td class="text-center">
                             {{ linha.vinculos | join(' / <br>') | safe }}
                         </td>
-                        <td class="text-center" id="td_categoria_{{ loop.index }}">
+                        <td class="text-center">
                             {% if linha.categoria == 'comparecimento' %}
-                                Atestado de Comparecimento
+                            Atestado de Comparecimento
                             {% elif linha.categoria == 'medico' %}
-                                Atestado Médico
+                            Atestado Médico
                             {% elif linha.categoria == 'acompanhamento' %}
-                                Acompanhamento de Familiar
+                            Acompanhamento de Familiar
                             {% endif %}
                         </td>
-                        <td class="text-center" id="td_horas_{{ loop.index }}">{{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</td>
-                        <td class="text-center" id="td_status_{{ loop.index }}">
+                        <td class="text-center">{{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</td>
+                        <td class="text-center td-status">
+                            {% set status_class = {
+                                'Solicitado': 'bg-success text-white',
+                                'Analise': 'bg-primary text-white',
+                                'Aguardando': 'bg-secondary text-white',
+                                'Indeferido': 'bg-danger text-white',
+                                'Devolvido': 'bg-warning text-dark'
+                            }.get(linha.status, 'bg-light text-dark border') %}
+                        
+                            <span class="badge {{ status_class }} px-2 py-1.5 fs-7 fw-normal">
+                                {% if linha.status == "Aguardando" %}
+                                    Aguardando<br>Lançamento
+                                {% elif linha.status == "Analise" %}
+                                    Em Análise
+                                {% else %}
+                                    {{ linha.status }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td class="text-center text-nowrap">
+                            <button
+                                type="button"
+                                class="btn-visualizar btn btn-sm btn-success me-1 d-inline-flex align-items-center justify-content-center"
+                                title="Visualizar solicitação"
+                                solicitacao_id="{{ linha.id }}"
+                                status="{{ linha.status }}"
+                                categoria="{{ linha.categoria }}"
+                                parentesco="{{ linha.parentesco }}"
+                                data_inicio="{{ linha.data_inicio }}"
+                                data_cadastro="{{ linha.data_cadastro }}"
+                                tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                tipo_periodo="{{ linha.tipo_periodo }}"
+                                unidade_analise="{{ linha.unidade_analise }}"
+                                vinculos_num="{{ linha.vinculos_num }}"
+                                vinculos="{{ linha.vinculos }}"
+                                situacao_vinculos="{{ linha.situacao_vinculos }}"
+                                cpf="{{ linha.cpf }}"
+                                style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}"
+                                    alt="Visualizar" style="width: 16px; height: 16px;">
+                            </button>
+
+                            {% if linha.status == "Solicitado" or linha.status == "Devolvido" %}
+                            <a 
+                                class="btn btn-sm btn-primary me-1 d-inline-flex align-items-center justify-content-center"
+                                title="Editar solicitação"
+                                style="width: 34px; height: 31px;"
+                                href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, fora_do_prazo=linha.entrega_fora_do_prazo, data_cadastro=linha.data_cadastro, tempo_de_atestado=linha.tempo_de_atestado, tipo_periodo=linha.tipo_periodo, vinculos_id=linha.vinculos_id) }}">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}"
+                                    alt="Editar"
+                                    style="width: 16px; height: 16px;">
+                            </a>
+                            {% endif %}
+
+                            {% if linha.status == "Solicitado"%}
+                            <button
+                                type="button" 
+                                class="btn btn-sm btn-danger me-1 d-inline-flex align-items-center justify-content-center"
+                                title="Deletar solicitação"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalDeletar{{ linha['id'] }}"
+                                style="width: 34px; height: 31px;"
+                            >
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}"
+                                    alt="Deletar"
+                                    style="width: 16px; height: 16px;">
+                            </button>
+
+                            <div class="modal fade" id="modalDeletar{{ linha['id'] }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title fw-bold text-danger">Confirmar Exclusão</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body text-start">
+                                            <p>Deseja mesmo deletar essa solicitação?</p>
+                                            <hr>
+                                            <p class="mb-1"><strong>Data Início:</strong> {{ linha.data_inicio }}</p>
+                                            <p class="mb-0"><strong>Horas abonadas:</strong> {{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</p>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
+                                            <form action="{{ url_for('sistema_de_atestados.deletar_solicitacao_page') }}" method="POST" style="display: inline;">
+                                                <input type="hidden" name="solicitacao_id" value="{{ linha['id'] }}">
+                                                <button type="submit" class="btn btn-danger">Deletar</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-danger btn-ver-pdf me-1"
+                                title="Visualizar Atestado"
+                                data-url="{{ url_for('sistema_de_atestados.visualizar_atestado', cpf=linha.cpf, solicitacao_id=linha.id) }}"
+                                data-title="Atestado">
+                                <i class="bi bi-file-earmark-pdf"></i>
+                            </button>
+                        
+                            {% if linha.parentesco %}
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-danger btn-ver-pdf"
+                                title="Visualizar Comprovante de Parentesco"
+                                data-url="{{ url_for('sistema_de_atestados.visualizar_comprovante_de_parentesco', cpf=linha.cpf, solicitacao_id=linha.id) }}"
+                                data-title="Comprovante de Parentesco">
+                                <i class="bi bi-people"></i>
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <h4 class="fw-bold text-secondary mb-3 mt-3">Lançados no RHNet</h4>
+    <div class="card shadow-sm mb-4">
+        <div class="table-responsive">
+            <table class="table table-hover table-zebra align-middle mb-0" id="tabela-ocorrencias">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
+                            Data de Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 11%; cursor: pointer;">
+                            Data da Ocorrência<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
+                            Vínculo(s)<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
+                            Tipo de Solicitação<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Duração<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 7%; cursor: pointer;">
+                            Status<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3" style="width: 10%;">Ações</th>
+                        <th class="text-center text-secondary py-3" style="width: 5%;">Arquivos</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for linha in linhas_ocorrencias %}
+                    <tr>
+                        <td class="text-center">{{ linha.data_cadastro }}</td>
+                        <td class="text-center">{{ linha.data_inicio }}</td>
+                        <td class="text-center">
+                            {{ linha.vinculos | join(' / <br>') | safe }}
+                        </td>
+                        <td class="text-center">Ocorrência</td>
+                        <td class="text-center">{{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</td>
+                        <td class="text-center td-status">
                             <span class="badge bg-light text-dark border px-2 py-1.5 fs-7 fw-normal">
                                 {{ linha.status }}
                             </span>
                         </td>
-                        <td class="text-center text-nowrap" id="td_acoes_{{ loop.index }}">
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-secondary me-1 btn-visualizar"
-                                    title="Visualizar solicitação"
-                                    solicitacao_id="{{ linha.id }}"
-                                    status = "{{ linha.status }}"
-                                    categoria="{{ linha.categoria }}"
-                                    parentesco="{{ linha.parentesco }}"
-                                    data_inicio="{{ linha.data_inicio }}"
-                                    tempo_de_atestado="{{ linha.tempo_de_atestado }}"
-                                    tipo_periodo="{{ linha.tipo_periodo }}"
-                                    caminho_atestado="{{ linha.caminho_atestado }}"
-                                    caminho_parentesco="{{ linha.caminho_parentesco }}"
-                                    vinculos_num="{{ linha.vinculos_num }}"
-                                    vinculos="{{ linha.vinculos }}"
-                                    style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20; display: inline-flex; align-items: center; justify-content: center;">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                        <td class="text-center text-nowrap">
+                            <button
+                                type="button"
+                                class="btn-visualizar btn btn-sm btn-success me-1 d-inline-flex align-items-center justify-content-center"
+                                title="Visualizar solicitação"
+                                solicitacao_id="{{ linha.id }}"
+                                status="{{ linha.status }}"
+                                categoria="{{ linha.categoria }}"
+                                parentesco="{{ linha.parentesco }}"
+                                data_inicio="{{ linha.data_inicio }}"
+                                data_cadastro="{{ linha.data_cadastro }}"
+                                tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                tipo_periodo="{{ linha.tipo_periodo }}"
+                                unidade_analise="{{ linha.unidade_analise }}"
+                                vinculos_num="{{ linha.vinculos_num }}"
+                                vinculos="{{ linha.vinculos }}"
+                                situacao_vinculos="{{ linha.situacao_vinculos }}"
+                                cpf="{{ linha.cpf }}"
+                                style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}"
+                                    alt="Visualizar" style="width: 16px; height: 16px;">
                             </button>
 
                             {% if linha.status == "Solicitado" or linha.status == "Devolvido" %}
-                                <a class="btn btn-sm btn-outline-secondary me-1" title="Editar solicitação" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #0d6efd; border-color: #0d6efd;" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, tempo_de_atestado=linha.tempo_de_atestado, tipo_periodo=linha.tipo_periodo, caminho_atestado=linha.caminho_atestado, caminho_parentesco=linha.caminho_parentesco, vinculos_id=linha.vinculos_id) }}" method="GET">
-                                    <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
-                                </a>
+                            <a 
+                                class="btn btn-sm btn-primary me-1 d-inline-flex align-items-center justify-content-center"
+                                title="Editar solicitação"
+                                style="width: 34px; height: 31px;"
+                                href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, tempo_de_atestado=linha.tempo_de_atestado, tipo_periodo=linha.tipo_periodo, vinculos_id=linha.vinculos_id) }}">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}"
+                                    alt="Editar" style="width: 16px; height: 16px;">
+                            </a>
                             {% endif %}
-                            
-                            {% if linha.status == "Solicitado"%}
-                                <button type="button" class="btn btn-sm btn-outline-danger" style="position: relative; display: inline-block;width: 34px; height: 31px; background-color: #dc3545;" title="Deletar solicitação" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha['id'] }}">
-                                    <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" alt="Deletar" style="position: absolute; top: 7px; left: 8px; width: 16px; height: 16px;">
-                                </button>
 
-                                <div class="modal fade" id="modalDeletar{{ linha['id'] }}" tabindex="-1" aria-hidden="true">
-                                    <div class="modal-dialog modal-dialog-centered">
-                                        <div class="modal-content">
-                                            <div class="modal-header">
-                                                <h5 class="modal-title fw-bold text-danger">Confirmar Exclusão</h5>
-                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                            </div>
-                                            <div class="modal-body text-start">
-                                                <p>Deseja mesmo deletar essa solicitação?</p>
-                                                <hr>
-                                                <p class="mb-1"><strong>Data Início:</strong> {{ linha.data_inicio }}</p>
-                                                <p class="mb-0"><strong>Horas abonadas:</strong> {{ linha.tempo_de_atestado }}{{ linha.tipo_periodo }}</p>
-                                            </div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
-                                                <form action="{{ url_for('sistema_de_atestados.deletar_solicitacao_page') }}" method="POST" style="display: inline;">
-                                                    <input type="hidden" name="solicitacao_id" value="{{ linha['id'] }}">
-                                                    <button type="submit" class="btn btn-danger">Deletar</button>
-                                                </form>
-                                            </div>
+                            {% if linha.status == "Solicitado"%}
+                            <button
+                                type="button" 
+                                class="btn btn-sm btn-danger me-1 d-inline-flex align-items-center justify-content-center"
+                                title="Deletar solicitação"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalDeletar{{ linha['id'] }}"
+                                style="width: 34px; height: 31px;"
+                            >
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}"
+                                    alt="Deletar" style="width: 16px; height: 16px;">
+                            </button>
+
+                            <div class="modal fade" id="modalDeletar{{ linha['id'] }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title fw-bold text-danger">Confirmar Exclusão</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body text-start">
+                                            <p>Deseja mesmo deletar essa ocorrência?</p>
+                                            <hr>
+                                            <p class="mb-1"><strong>Data Início:</strong> {{ linha.data_inicio }}</p>
+                                            <p class="mb-0"><strong>Duração:</strong>{{ linha.tempo_de_atestado }}{{ linha.tipo_periodo }}</p>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
+                                            <form action="{{ url_for('sistema_de_atestados.deletar_solicitacao_page') }}" method="POST" style="display: inline;">
+                                                <input type="hidden" name="solicitacao_id" value="{{ linha['id'] }}">
+                                                <button type="submit" class="btn btn-danger">Deletar</button>
+                                            </form>
                                         </div>
                                     </div>
                                 </div>
+                            </div>
                             {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-danger btn-ver-pdf me-1"
+                                title="Visualizar Documento"
+                                data-url="{{ url_for('sistema_de_atestados.visualizar_atestado', cpf=linha.cpf, solicitacao_id=linha.id) }}"
+                                data-title="Documento da Ocorrência">
+                                <i class="bi bi-file-earmark-pdf"></i>
+                            </button>
                         </td>
                     </tr>
                     {% endfor %}
@@ -186,8 +385,22 @@
     </div>
 </div>
 
+<div class="modal fade" id="modalPdf" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-pdf-title"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <iframe id="iframePdf" width="100%" height="700" style="border:none"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% include 'sistema_de_atestados/solicitacao/visualizar_solicitacao_modal.html' %}
 
-{% include 'sistema_de_atestados/solicitacao/_script_consulta_solicitacao.html' %}
+{% include 'sistema_de_atestados/solicitacao/scripts/_script_consulta_solicitacao.html' %}
 
 {% endblock %}
