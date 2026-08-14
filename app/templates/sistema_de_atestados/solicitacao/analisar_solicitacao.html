@@ -8,15 +8,11 @@
         box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.375);
         padding: 2rem;
     }
-<<<<<<< HEAD
 
-=======
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
     .disabled-radio {
         opacity: 0.5;
         cursor: not-allowed;
     }
-<<<<<<< HEAD
 
     .border-dashed {
         border-style: dashed !important;
@@ -28,21 +24,11 @@
         border-color: #dee2e6 !important;
     }
 
-=======
-    .border-dashed {
-        border-style: dashed !important;
-    }
-    #upload-box-atestado, #upload-box-parentesco {
-        transition: all 0.2s ease-in-out;
-        border-color: #dee2e6 !important;
-    }
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
     .position-relative:hover #upload-box-atestado,
     .position-relative:hover #upload-box-parentesco {
         background-color: #f1f3f5 !important;
         border-color: #0d6efd !important;
     }
-<<<<<<< HEAD
 
     .secao-analise {
         transition: border-color 0.2s ease;
@@ -58,22 +44,13 @@
     .btn-devolver:hover {
         background-color: #ffc107 !important;
     }
-=======
-    .secao-analise {
-        transition: border-color 0.2s ease;
-    }
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
 </style>
 
 <div class="container my-5" style="max-width: 900px;">
     <h2 class="text-center fw-bold mb-4 text-primary-emphasis">
         ANALISAR SOLICITAÇÃO DE ATESTADO
     </h2>
-<<<<<<< HEAD
 
-=======
-        
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
     <form action="{{ url_for('sistema_de_atestados.analisar_solicitacao_page') }}" method="POST" id="form-principal">
         <div class="form-section">
 
@@ -82,22 +59,14 @@
                     <label class="form-label d-block fw-bold text-secondary mb-2">Servidor</label>
                     <div class="p-2 border rounded bg-light fw-semibold text-dark">
                         <i class="bi bi-clipboard-check text-primary me-2"></i>
-<<<<<<< HEAD
                         <span>{{ dados_analisar.servidor_nome[0] }}</span>
                     </div>
                 </div>
 
-=======
-                        <span>{{ dados_analisar.servidor_nome }}</span>
-                    </div>
-                </div>
-            
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
                 <div class="col-12 col-md-6 order-2">
                     <label class="form-label d-block fw-bold text-secondary mb-2">Categoria</label>
                     <div class="p-2 border rounded bg-light fw-semibold text-dark">
                         <i class="bi bi-person-badge text-primary me-2"></i>
-<<<<<<< HEAD
                         {% if dados_analisar.categoria[0] == 'comparecimento' %}
                         <span>Atestado de Comparecimento</span>
                         {% elif dados_analisar.categoria[0] == 'medico' %}
@@ -142,7 +111,8 @@
             <label class="form-label d-block fw-bold text-secondary mb-2">Atestados do Servidor</label>
             {% for cargo in dados_analisar.cargo_descricao %}
             <div id="div_quantidade_atestados">
-                <div class="card h-100 border border-light-subtle shadow-sm bg-body-tertiary" style="margin-bottom: 1rem;">
+                <div class="card h-100 border border-light-subtle shadow-sm bg-body-tertiary"
+                    style="margin-bottom: 1rem;">
                     <div class="card-body p-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <h6 class="card-subtitle text-muted fw-bold text-uppercase m-0" style="font-size: 0.9rem; letter-spacing: 0.5px;">
@@ -154,55 +124,58 @@
                         </div>
                         <div class="row g-2 justify-content-center">
 
-                            <div class="col-12 col-md">
-                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
-                                    <div class="card-body p-3 d-flex flex-column">
-                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                                            <i class="bi bi-file-earmark-medical text-primary me-1"></i>Número de atestados
+                            <div class="col-12 col-md-4">
+                                <div class="card h-100 border-0 shadow-sm bg-body"
+                                    style="border-top: 3px solid #0d6efd !important;">
+                                    <div class="card-body p-3">
+                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase"
+                                            style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                            <i class="bi bi-file-earmark-medical text-primary me-1"></i> Número de atestados
                                         </h6>
-                                        <div class="d-flex justify-content-center align-items-center gap-4 mt-auto">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="text-secondary small">No mês:</span>
-                                                <span class="badge bg-info-subtle text-info-emphasis fw-bold">{{ dados_analisar.limites_atestados[loop.index0]['qtd_atestados_mes'] }}</span>
-                                            </div>
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="text-secondary small">No ano:</span>
-                                                <span class="badge bg-info-subtle text-info-emphasis fw-bold">{{ dados_analisar.limites_atestados[loop.index0]['qtd_atestados_ano'] }}</span>
-                                            </div>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="text-secondary small">No ano:</span>
+                                            <span class="badge {% if dados_analisar.limites_atestados[loop.index0]['qtd_atestados_ano'] == 18 %} bg-danger-subtle text-danger-emphasis border border-danger-subtle {% else %} bg-info-subtle text-info-emphasis {% endif %} fw-bold">
+                                                {{ dados_analisar.limites_atestados[loop.index0]['qtd_atestados_ano'] }}/18</span>
+                                            <span class="text-secondary small">No mês:</span>
+                                            <span class="badge {% if dados_analisar.limites_atestados[loop.index0]['qtd_atestados_mes'] == 3 %} bg-danger-subtle text-danger-emphasis border border-danger-subtle {% else %} bg-info-subtle text-info-emphasis {% endif %} fw-bold">
+                                                {{ dados_analisar.limites_atestados[loop.index0]['qtd_atestados_mes'] }}/3</span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="col-12 col-md">
-                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
-                                    <div class="card-body p-3 d-flex flex-column">
-                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                                            <i class="bi bi-calendar-check text-success me-1"></i>Limite de Dias Abonados
+                            <div class="col-12 col-md-4">
+                                <div class="card h-100 border-0 shadow-sm bg-body"
+                                    style="border-top: 3px solid #0d6efd !important;">
+                                    <div class="card-body p-3">
+                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase"
+                                            style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                            <i class="bi bi-calendar-check text-success me-1"></i> Dias Abonados
                                         </h6>
-                                        <div class="d-flex justify-content-center align-items-center gap-4 mt-auto">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="text-secondary small">No mês:</span>
-                                                <span class="badge {% if dados_analisar.limites_atestados[loop.index0]['qtd_dias_mes'] == 3 %} bg-danger-subtle text-danger-emphasis border border-danger-subtle {% else %} bg-info-subtle text-info-emphasis {% endif %} fw-bold">{{ dados_analisar.limites_atestados[loop.index0]['qtd_dias_mes'] }}/3</span>
-                                            </div>
-                                            <div class="d-flex align-items-center gap-2">
-                                                        <span class="text-secondary small">No ano:</span>
-                                                <span class="badge {% if dados_analisar.limites_atestados[loop.index0]['qtd_dias_ano'] == 18 %} bg-danger-subtle text-danger-emphasis border border-danger-subtle {% else %} bg-info-subtle text-info-emphasis {% endif %} fw-bold">{{ dados_analisar.limites_atestados[loop.index0]['qtd_dias_ano'] }}/18</span>
-                                            </div>
+                                        <div class="d-flex justify-content-between align-items-center"
+                                            style="margin: auto;">
+                                            <span class="text-secondary small">No ano:</span>
+                                            <span class="badge {% if dados_analisar.limites_atestados[loop.index0]['qtd_dias_ano'] == 18 %} bg-danger-subtle text-danger-emphasis border border-danger-subtle {% else %} bg-info-subtle text-info-emphasis {% endif %} fw-bold">
+                                                {{ dados_analisar.limites_atestados[loop.index0]['qtd_dias_ano'] }}/18</span>
+                                            <span class="text-secondary small">No mês:</span>
+                                            <span class="badge {% if dados_analisar.limites_atestados[loop.index0]['qtd_dias_mes'] == 3 %} bg-danger-subtle text-danger-emphasis border border-danger-subtle {% else %} bg-info-subtle text-info-emphasis {% endif %} fw-bold">
+                                                {{ dados_analisar.limites_atestados[loop.index0]['qtd_dias_mes'] }}/3</span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
                             {% if dados_analisar.tipos_vinculos[loop.index0] == 'temporario' %}
-                            <div class="col-12 col-md">
-                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
-                                    <div class="card-body p-3 d-flex flex-column">
-                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                                            <i class="bi bi-people text-info me-1"></i>Limite de acompanhamentos
+                            <div class="col-12 col-md-4">
+                                <div class="card h-100 border-0 shadow-sm bg-body"
+                                    style="border-top: 3px solid #0d6efd !important;">
+                                    <div class="card-body p-3">
+                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase"
+                                            style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                            <i class="bi bi-people text-info me-1"></i> Acompanhamento
                                         </h6>
-                                        <div class="d-flex justify-content-center align-items-center gap-4 mt-auto">
-                                            <span class="text-secondary small">Limite anual de dias:</span>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="text-secondary small">Acompanhamento familiar:</span>
                                             <span class="badge {% if dados_analisar.limites_atestados[loop.index0]['qtd_atestados_acompanhamento'] == 1 %} bg-danger-subtle text-danger-emphasis border border-danger-subtle {% else %} bg-info-subtle text-info-emphasis {% endif %} fw-bold">
                                                 {{ dados_analisar.limites_atestados[loop.index0]['qtd_atestados_acompanhamento'] }}/1
                                             </span>
@@ -232,51 +205,10 @@
             <hr class="my-4 text-muted">
 
             <div class="row g-3 mb-2">
-=======
-                        {% if dados_analisar.categoria == 'comparecimento' %}
-                            <span>Atestado de Comparecimento</span>
-                        {% elif dados_analisar.categoria == 'medico' %}
-                            <span>Atestado Médico</span>
-                        {% elif dados_analisar.categoria == 'acompanhamento' %}
-                            <span>Acompanhamento de Familiar</span>
-                        {% endif %} 
-                    </div>
-                </div>
-            
-                <div class="col-12 col-md-6 order-3">
-                    <label class="form-label d-block fw-bold text-secondary mb-2">Vínculo(s)</label>
-                    <div class="p-2 border rounded bg-light fw-semibold text-dark">
-                        <i class="bi bi-tags text-primary me-2"></i>
-                        <span>{{ dados_analisar.cargo_descricao }}</span>
-                    </div>
-                </div>
-            
-                {% if dados_analisar.parentesco %}
-                    <div class="col-12 col-md-6 order-4" id="container-modal-parentesco">
-                        <label class="form-label d-block fw-bold text-secondary mb-2">Parentesco</label>
-                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
-                            <i class="bi bi-people text-primary me-2"></i>
-                            {% if dados_analisar.parentesco == 'pai' %}
-                                <span>Mãe/Pai</span>
-                            {% elif dados_analisar.parentesco == 'conjuge' %}
-                                <span>Cônjuge</span>
-                            {% elif dados_analisar.parentesco == 'filho' %}
-                                <span>Filho(a) menor de idade</span>
-                            {% endif %}
-                        </div>
-                    </div>
-                {% endif %}
-            </div>
-            
-            <hr class="my-4 text-muted">
-            
-            <div class="row g-3 mb-4 align-items-end">
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
                 <div class="col-12 col-md-4">
                     <label class="form-label d-block fw-bold text-secondary mb-2">Data do Atestado</label>
                     <div class="p-2 border rounded bg-light fw-semibold text-dark">
                         <i class="bi bi-calendar3 text-primary me-2"></i>
-<<<<<<< HEAD
                         <span>{{ dados_analisar.data_inicio[0] }}</span>
                     </div>
                 </div>
@@ -287,17 +219,6 @@
                         <i class="bi bi-hourglass-split text-primary me-2"></i>
                         <span>{{ dados_analisar.tempo_de_atestado[0] }}</span> <span class="text-muted">{{
                             dados_analisar.tipo_periodo[0] }}</span>
-=======
-                        <span>{{ dados_analisar.data_inicio }}</span> 
-                    </div>
-                </div>
-            
-                <div class="col-12 col-md-4">
-                    <label class="form-label d-block fw-bold text-secondary mb-2">Duração do Afastamento</label>
-                    <div class="p-2 border rounded bg-light fw-semibold text-dark">
-                        <i class="bi bi-hourglass-split text-primary me-2"></i>
-                        <span>{{ dados_analisar.tempo_de_atestado }}</span> <span class="text-muted">{{ dados_analisar.tipo_periodo }}</span>
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
                     </div>
                 </div>
 
@@ -305,7 +226,6 @@
                     <label class="form-label d-block fw-bold text-secondary mb-2">Data de Cadastro</label>
                     <div class="p-2 border rounded bg-light fw-semibold text-dark">
                         <i class="bi bi-calendar3 text-primary me-2"></i>
-<<<<<<< HEAD
                         <span>{{ dados_analisar.data_cadastro[0] }}</span>
                     </div>
                 </div>
@@ -321,42 +241,6 @@
                 </div>
             </div>
             {% endif %}
-
-            <hr class="my-4 text-muted">
-
-            <div class="row g-3 mb-3">
-                <div class="col-12 col-md-6 order-1">
-                    <label class="form-label d-block fw-bold text-secondary mb-2">Nome do Profissional</label>
-                    <div class="p-2 border rounded bg-light fw-semibold text-dark">
-                        <i class="bi bi-person-badge text-primary me-2"></i>
-                        <span>{{ dados_analisar.nome_profissional[0] }}</span>
-                    </div>
-                </div>
-
-                <div class="col-12 col-md-6 order-2">
-                    <label class="form-label d-block fw-bold text-secondary mb-2">Registro do Profissional no Conselho Regional</label>
-                    <div class="p-2 border rounded bg-light fw-semibold text-dark">
-                        <i class="bi bi-person-vcard text-primary me-2"></i>
-                        <span>{{ dados_analisar.registro_profissional[0] }}</span>
-                    </div>
-                </div>
-
-                <div class="col-12 col-md-6 order-3">
-                    <label class="form-label d-block fw-bold text-secondary mb-2">Especialidade</label>
-                    <div class="p-2 border rounded bg-light fw-semibold text-dark">
-                        <i class="bi bi-briefcase text-primary me-2"></i>
-                        <span>{{ dados_analisar.especialidade[0] }}</span>
-                    </div>
-                </div>
-
-                <div class="col-12 col-md-6 order-4">
-                    <label class="form-label d-block fw-bold text-secondary mb-2">Data da Consulta</label>
-                    <div class="p-2 border rounded bg-light fw-semibold text-dark">
-                        <i class="bi bi-calendar3 text-primary me-2"></i>
-                        <span>{{ dados_analisar.data_consulta[0] }}</span>
-                    </div>
-                </div>
-            </div>
 
             <hr class="my-4 text-muted">
 
@@ -395,58 +279,11 @@
                                 </div>
                             </div>
                         </div>
-=======
-                        <span>{{ dados_analisar.data_cadastro }}</span>
-                    </div>
-                </div>
-            
-                {% if dados_analisar.entrega_fora_do_prazo == 'True' %}
-                    <div class="col-12 col-md-8">
-                        <label class="form-label d-block fw-bold text-secondary mb-2">Entrega Fora do Prazo</label>
-                        <div class="p-2 border border-warning rounded bg-warning-subtle fw-semibold text-warning-emphasis">
-                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                            <span>Atestado Entregue Fora do Prazo</span>
-                        </div>
-                    </div>
-                    <div class="col-12 col-md-4">
-                        <label class="form-label fw-bold text-secondary small text-uppercase">Validar Prazo?</label>
-                        <div class="btn-group w-100" role="group">
-                            <input type="radio" class="btn-check" name="status_prazo" id="prazo_aceito" value="aceito" checked>
-                            <label class="btn btn-outline-success btn-sm" for="prazo_aceito"><i class="bi bi-check-circle"></i> Aceitar</label>
-                            
-                            <input type="radio" class="btn-check" name="status_prazo" id="prazo_rejeitado" value="rejeitado">
-                            <label class="btn btn-outline-danger btn-sm" for="prazo_rejeitado"><i class="bi bi-x-circle"></i> Recusar</label>
-                        </div>
-                    </div>
-                {% endif %}
-            </div>
-            
-            <hr class="my-4 text-muted">
-        
-            <div class="row g-4 mb-4">
-                <span class="d-block fw-bold text-secondary small text-uppercase mb-2">Análise de Documentos Anexados</span>
-                
-                <div class="col-12 col-md-6 secao-analise" id="secao-documento-atestado">
-                    <div id="container-arquivo-atestado" class="d-flex align-items-center p-3 border rounded bg-white shadow-sm mb-2">
-                        <i class="bi bi-file-earmark-pdf-fill text-danger fs-2 me-3"></i>
-                        <div class="overflow-hidden me-2">
-                            <span class="d-block text-truncate fw-semibold small text-dark">atestado_anexado.pdf</span>
-                            <small class="text-muted d-block">Atestado Médico / Comparecimento</small>
-                        </div>
-                        <a href="#" id="modal-link-atestado" target="_blank" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
-                            <i class="bi bi-eye"></i> Ver
-                        </a>
-                    </div>
-                    
-                    <div id="container-sem-atestado" class="p-3 border border-dashed rounded text-center text-muted bg-light small d-none mb-2">
-                        <i class="bi bi-exclamation-triangle me-1"></i> Nenhum atestado anexado.
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center bg-light p-2 border rounded">
                         <span class="small fw-bold text-secondary ps-1">Atestado está válido?</span>
                         <div class="btn-group" role="group">
-<<<<<<< HEAD
                             <input type="radio" class="btn-check" name="status_documento_atestado"
                                 id="atestado_aprovado" value="aprovado">
                             <label class="btn btn-outline-success btn-sm px-3" for="atestado_aprovado">Sim</label>
@@ -454,18 +291,10 @@
                             <input type="radio" class="btn-check" name="status_documento_atestado"
                                 id="atestado_rejeitado" value="rejeitado">
                             <label class="btn btn-outline-danger btn-sm px-3" for="atestado_rejeitado">Não</label>
-=======
-                            <input type="radio" class="btn-check" name="status_documento_atestado" id="atestado_aprovado" value="aprovado" checked>
-                            <label class="btn btn-outline-success btn-sm" for="atestado_aprovado">Sim</label>
-                            
-                            <input type="radio" class="btn-check" name="status_documento_atestado" id="atestado_rejeitado" value="rejeitado">
-                            <label class="btn btn-outline-danger btn-sm" for="atestado_rejeitado">Não</label>
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
                         </div>
                     </div>
                 </div>
 
-<<<<<<< HEAD
                 {% if dados_analisar.parentesco %}
                 <div class="col-12 col-md-6 secao-analise" id="secao-documento-parentesco">
                     <div id="container-arquivo-parentesco"
@@ -499,24 +328,11 @@
                                 </div>
                             </div>
                         </div>
-=======
-                <div class="col-12 col-md-6 secao-analise" id="secao-documento-parentesco">
-                    <div id="container-arquivo-parentesco" class="d-flex align-items-center p-3 border rounded bg-white shadow-sm mb-2">
-                        <i class="bi bi-file-earmark-pdf-fill text-danger fs-2 me-3"></i>
-                        <div class="overflow-hidden me-2">
-                            <span class="d-block text-truncate fw-semibold small text-dark">parentesco_anexado.pdf</span>
-                            <small class="text-muted d-block">Comprovação de Parentesco</small>
-                        </div>
-                        <a href="#" id="modal-link-parentesco" target="_blank" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
-                            <i class="bi bi-eye"></i> Ver
-                        </a>
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center bg-light p-2 border rounded">
                         <span class="small fw-bold text-secondary ps-1">Parentesco comprovado?</span>
                         <div class="btn-group" role="group">
-<<<<<<< HEAD
                             <input type="radio" class="btn-check" name="status_documento_parentesco"
                                 id="parentesco_aprovado" value="aprovado">
                             <label class="btn btn-outline-success btn-sm px-3" for="parentesco_aprovado">Sim</label>
@@ -533,49 +349,16 @@
             <hr class="my-4 text-muted">
 
             <div class="mb-4">
-                <label for="select-justificativa-padrao" class="form-label fw-bold text-secondary">
-                    Inserir Justificativa Padrão
-                </label>
-                <select class="form-select mb-2" id="select-justificativa-padrao">
-                    <option value="" selected disabled>-- Selecione um modelo de justificativa para inserir --</option>
-                    <option value="Atestado sem assinatura e/ou carimbo do profissional de saúde.">Atestado sem assinatura e/ou carimbo do profissional de saúde</option>
-                    <option value="Atestado sem data de emissão e/ou período de afastamento.">Atestado sem data de emissão e/ou período de afastamento</option>
-                    <option value="Atestado com período de afastamento superior a 03 (três) dias - Art. 34 do Decreto 10.448.">Atestado com período de afastamento superior a 03 (três) dias (Art. 34 - Decreto 10.448)</option>
-                    <option value="Atestado de acompanhamento incompleto - ausência do nome do acompanhante e/ou do acompanhado - Art. 9 do Decreto 10.448.">Atestado de acompanhamento incompleto - ausência do nome do acompanhante e/ou do acompanhado (Art. 9 - Decreto 10.448)</option>
-                    <option value="Atestado entregue fora do prazo regulamentar - Art. 34 do Decreto 10.448.">Atestado entregue fora do prazo regulamentar (Art. 34 - Decreto 10.448)</option>
-                    <option value="Afastamento do dia todo permitido somente mediante atestado médico ou odontológico.">Afastamento do dia todo permitido somente mediante atestado médico ou odontológico</option>
-                </select>
-
-=======
-                            <input type="radio" class="btn-check" name="status_documento_parentesco" id="parentesco_aprovado" value="aprovado" checked>
-                            <label class="btn btn-outline-success btn-sm" for="parentesco_aprovado">Sim</label>
-                            
-                            <input type="radio" class="btn-check" name="status_documento_parentesco" id="parentesco_rejeitado" value="rejeitado">
-                            <label class="btn btn-outline-danger btn-sm" for="parentesco_rejeitado">Não</label>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <hr class="my-4 text-muted">
-            
-            <div class="mb-4">
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
                 <label for="justificativa" class="form-label fw-bold text-secondary">Justificativa / Observações da Análise</label>
                 <div id="div_justificativa"></div>
                 <textarea class="form-control" id="justificativa" name="justificativa" rows="3" placeholder="Digite aqui informações detalhadas sobre a aceitação ou recusa da solicitação..."></textarea>
             </div>
-<<<<<<< HEAD
 
-=======
-            
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
             <div class="row">
                 <div class="mt-3">
                     <label class="d-block fw-bold text-secondary small text-uppercase mb-2">Histórico de Justificativas e Observações:</label>
                     <div class="list-group">
                         {% for j in justificativas %}
-<<<<<<< HEAD
                         <div class="list-group-item list-group-item-light p-3 border rounded mb-2">
                             <div
                                 class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
@@ -591,24 +374,11 @@
                             <p class="mb-0 text-dark small" style="white-space: pre-wrap;">Sem justificativas ou observações.</p>
                         </div>
                         {% endif %}
-=======
-                            {% if not justificativa_editavel or not loop.first %}
-                                <div class="list-group-item list-group-item-light p-3 border rounded mb-2">
-                                    <div class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
-                                        <span><strong>Autor:</strong> {{ j['autor'] }}</span>
-                                        <span><i class="bi bi-clock-history"></i> {{ j['atualizado_em'] }}</span>
-                                    </div>
-                                    <p class="mb-0 text-dark small" style="white-space: pre-wrap;">{{ j['justificativa'] }}</p>
-                                </div>
-                            {% endif %}
-                        {% endfor %}
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
                     </div>
                 </div>
             </div>
         </div>
 
-<<<<<<< HEAD
         <input type="hidden" name="decisao_analise" id="decisao_analise" value="">
         <input type="hidden" name="solicitacao_id" id="solicitacao_id" value="{{ dados_analisar.solicitacao_id[0] }}"
             required>
@@ -647,61 +417,10 @@
                     </div>
                 </div>
             </div>
-=======
-        <div class="d-flex justify-content-end gap-2 mt-4">
-            <a href="{{ url_for('sistema_de_atestados.solicitacao_analise_page') }}" class="btn btn-light border px-4">Cancelar</a>
-            <input type="hidden" name="solicitacao_id" id="solicitacao_id" value="{{ dados_analisar.solicitacao_id }}" required>
-            
-            <button type="submit" id="btn_enviar" class="btn btn-primary px-5">Concluir Análise</button>
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
         </div>
     </form>
 </div>
 
-<<<<<<< HEAD
 {% include 'sistema_de_atestados/solicitacao/scripts/_script_analisar_solicitacao.html' %}
-=======
-<!-- Lógica JavaScript para monitorar as decisões do analista -->
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const form = document.getElementById('form-principal');
-        const btnEnviar = document.getElementById('btn_enviar');
-        const justificativaInput = document.getElementById('justificativa');
-        
-        // Seleciona todos os radio buttons de decisão
-        const radiosDecisao = document.querySelectorAll('input[type="radio"][name^="status_"]');
-
-        function atualizarEstadoFormulario() {
-            let possuiRejeicao = false;
-
-            radiosDecisao.forEach(radio => {
-                if (radio.checked && (radio.value === 'rejeitado' || radio.value === 'nfe' || radio.value === 'nao' || radio.value === 'recusar')) {
-                    possuiRejeicao = true;
-                }
-            });
-
-            // Se houver algum item rejeitado, muda o comportamento do fluxo
-            if (possuiRejeicao) {
-                btnEnviar.textContent = 'Indeferir / Salvar Alterações';
-                btnEnviar.classList.remove('btn-primary');
-                btnEnviar.classList.add('btn-danger');
-                justificativaInput.setAttribute('required', 'required');
-            } else {
-                btnEnviar.textContent = 'Aprovar Solicitação';
-                btnEnviar.classList.remove('btn-danger');
-                btnEnviar.classList.add('btn-primary');
-                justificativaInput.removeAttribute('required');
-            }
-        }
-
-        radiosDecisao.forEach(radio => {
-            radio.addEventListener('change', atualizarEstadoFormulario);
-        });
-
-        // Executa uma vez no carregamento para garantir o estado inicial correto
-        atualizarEstadoFormulario();
-    });
-</script>
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
 
 {% endblock %}

@@ -82,20 +82,6 @@
             radio.addEventListener('change', gerenciarPainelDeAcoes);
         });
 
-        function adicionarJustificativaPadrao(event) {
-            const selectElement = event.target;
-            const textoSelecionado = selectElement.value;
-            const campoTextarea = document.getElementById('justificativa');
-
-            if (!textoSelecionado) return;
-
-            campoTextarea.value = textoSelecionado;
-            campoTextarea.dispatchEvent(new Event('input'));
-        }
-
-        // Apenas o nome da função (sem parênteses)
-        document.getElementById('select-justificativa-padrao').addEventListener('change', adicionarJustificativaPadrao);
-
         // Executa a primeira verificação caso a rota traga dados pré-selecionados
         gerenciarPainelDeAcoes();
     });

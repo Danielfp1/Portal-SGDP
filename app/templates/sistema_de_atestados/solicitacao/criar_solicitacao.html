@@ -12,7 +12,6 @@
         opacity: 0.5;
         cursor: not-allowed;
     }
-<<<<<<< HEAD
 
     .border-dashed {
         border-style: dashed !important;
@@ -24,14 +23,6 @@
         border-color: #dee2e6 !important;
     }
 
-=======
-    .border-dashed {
-        border-style: dashed !important;
-    }
-    #upload-box-atestado, #upload-box-parentesco {
-        transition: all 0.2s ease-in-out;
-        border-color: #dee2e6 !important;
-    }
     /* Efeito individual ao passar o mouse */
 >>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
     .position-relative:hover #upload-box-atestado,
@@ -78,19 +69,10 @@
     <h2 class="text-center fw-bold mb-4 text-primary-emphasis">
 >>>>>>> e5f6324f (feat(Sistema de Atestados): Ajustes para exibir número de atestados e dias na tela de criação.)
         NOVA SOLICITAÇÃO DE ATESTADO
-    </h3>
+    </h2>
 
-<<<<<<< HEAD
     <form action="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}" method="POST"
         enctype="multipart/form-data" id="form-principal">
-        
-        <div class="form-section p-3 p-md-4">
-
-            <div class="row g-3 g-md-4 mb-3 mb-md-4">
-
-                <!-- Vínculos -->
-=======
-    <form action="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}" method="POST" id="form-principal">
         <div class="form-section">
 
             <div class="row g-4 mb-4">
@@ -113,7 +95,9 @@
 =======
                     {% for vinculo in vinculos_usuario %}
                     <div class="form-check">
-                        <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}" name="vinculo[]" value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}">
+                        <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}"
+                            name="vinculo[]" value="{{ vinculo['vinculo_id'] }}"
+                            data-tipo="{{ vinculo['tipo_vinculo'] }}">
                         <label class="form-check-label" for="vinculo_{{ loop.index }}">
                             <strong>{{ vinculo['vinculo_usuario'] }}</strong> - {{ vinculo['cargo_descricao'] }}
                         </label>
@@ -146,7 +130,6 @@
 >>>>>>> 24418265 (feat(Sistema de Atestados): Melhorias visuais nos informantes e alertas da tela de criação de solicitação.)
                 </div>
 
-                <!-- Categoria do Atestado -->
                 <div class="col-12 col-md-6">
 <<<<<<< HEAD
                     <div class="mb-3">
@@ -164,24 +147,24 @@
                             </div>
 =======
                     <div class="mb-4">
-                        <label class="form-label d-block fw-bold text-secondary mb-2">Selecione a Categoria do Atestado</label>
->>>>>>> e5f6324f (feat(Sistema de Atestados): Ajustes para exibir número de atestados e dias na tela de criação.)
-                        
-                            <div class="form-check categoria-option">
-                                <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico">
-                                <label class="form-check-label w-100" for="medico">
-                                    <strong class="d-block text-dark">Atestado Médico</strong>
-                                    <span class="tooltip-text">Afastamento do próprio servidor por motivo de saúde.</span>
-                                </label>
-                            </div>
-                        
-                            <div class="form-check categoria-option">
-                                <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento">
-                                <label class="form-check-label w-100" for="acompanhamento">
-                                    <strong class="d-block text-dark">Acompanhamento de Familiar</strong>
-                                    <span class="tooltip-text">Acompanhar dependente legal (pais, cônjuge ou filhos menores).</span>
-                                </label>
-                            </div>
+                        <label class="form-label d-block fw-bold text-secondary mb-2">Selecione a Categoria do
+                            Atestado</label>
+
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" id="comparecimento" name="categoria"
+                                value="comparecimento" required>
+                            <label class="form-check-label" for="comparecimento">Atestado de Comparecimento</label>
+                        </div>
+
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico">
+                            <label class="form-check-label" for="medico">Atestado Médico</label>
+                        </div>
+
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" id="acompanhamento" name="categoria"
+                                value="acompanhamento">
+                            <label class="form-check-label" for="acompanhamento">Acompanhamento de Familiar</label>
                         </div>
                     </div>
 <<<<<<< HEAD
@@ -194,7 +177,7 @@
 >>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
                         <label class="form-label d-block fw-bold text-secondary mb-2">Grau de Parentesco</label>
 
-                        <div class="form-check mb-2">
+                        <div class="form-check">
                             <input class="form-check-input" type="radio" id="pai" name="parentesco" value="pai">
                             <label class="form-check-label" for="pai">Mãe/Pai</label>
                         </div>
@@ -225,8 +208,7 @@
         
 >>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
             <div id="div_quantidade_atestados"></div>
->>>>>>> e5f6324f (feat(Sistema de Atestados): Ajustes para exibir número de atestados e dias na tela de criação.)
-            
+
             <hr class="my-4 text-muted">
 <<<<<<< HEAD
 >>>>>>> c16cb91b (feat(Sistema de Atestados): verificação de limites de atestados anuais e mensais por vínculo.)
@@ -243,31 +225,17 @@
 >>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
                 <div class="col-12 col-md-6">
                     <label for="data_de_inicio" class="form-label fw-bold text-secondary">Data de Início</label>
-<<<<<<< HEAD
-<<<<<<< HEAD
-                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control form-control-lg fs-6" value="{{ hoje }}"
+                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control" value="{{ hoje }}"
                         max="{{ hoje }}" data-feriados='{{ feriados|tojson }}' required />
-=======
-                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control" value="{{ hoje }}" data-feriados='{{ feriados|tojson }}' required/>
->>>>>>> be49cf90 (feat(Sistema de Atestados): Inclusão de feriados nacionais e estaduais no controle de prazo de solicitação de atestado)
-=======
-                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control" value="{{ hoje }}" max="{{ hoje }}" data-feriados='{{ feriados|tojson }}' required/>
->>>>>>> 86d7dcc1 (feat(Sistema de Atestados): Colunar de data de criação e ordenação das colunas.)
                 </div>
             
                 <div class="col-12 col-md-6">
-<<<<<<< HEAD
                     <label for="duracao_periodo" class="form-label fw-bold text-secondary">Período de Afastamento</label>
                     <div class="input-group">
                         <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo"
-                            class="form-control form-control-lg fs-6" placeholder="Ex: 3" required>
-                        <select class="form-select bg-light fs-6" name="tipo_periodo" id="tipo_periodo" style="max-width: 110px;">
-=======
-                    <label for="duracao_periodo" class="form-label fw-bold text-secondary">Duração do Afastamento</label>
-                    <div class="input-group">
-                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo" class="form-control" placeholder="Ex: 3" required>
-                        <select class="form-select bg-light" name="tipo_periodo" id="tipo_periodo" style="max-width: 120px;">
->>>>>>> 60d008a1 (feat(Sistema de Atestados): verificação de solicitações com mesma data e sobreposição de períodos.)
+                            class="form-control" placeholder="Ex: 3" required>
+                        <select class="form-select bg-light" name="tipo_periodo" id="tipo_periodo"
+                            style="max-width: 120px;">
                             <option value="horas" selected>Horas</option>
                             <option value="dias">Dias</option>
                         </select>
@@ -351,87 +319,60 @@
                     </div>
                 </div>
             </div>
-            
-            <!-- Observações -->
-            <div class="mt-4 mb-2">
-=======
-        
-            <div class="mb-4">
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
-                <label for="justificativa" class="form-label fw-bold text-secondary">Justificativa / Observações</label>
-                <div id="div_justificativa"></div>
-<<<<<<< HEAD
-<<<<<<< HEAD
-                <textarea class="form-control" id="justificativa" name="justificativa" rows="3"
-                    placeholder="Digite aqui informações adicionais sobre a solicitação..."></textarea>
-=======
-                <textarea class="form-control" id="justificativa" name="justificativa" rows="3" placeholder="Digite aqui informações relevantes sobre a solicitação..."></textarea>
->>>>>>> be49cf90 (feat(Sistema de Atestados): Inclusão de feriados nacionais e estaduais no controle de prazo de solicitação de atestado)
-=======
-                <textarea class="form-control" id="justificativa" name="justificativa" rows="3" placeholder="Digite aqui informações adicionais sobre a solicitação..."></textarea>
->>>>>>> 6357308d (feat(Sistema de Atestados): busca de justificativas da solicitação)
-            </div>
-<<<<<<< HEAD
 
-<<<<<<< HEAD
-        </div>
-=======
-=======
-        
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
             <div class="row g-4 mb-4">
                 <div class="col-12 col-md-6">
                     <label class="form-label fw-bold text-secondary mb-2">Anexar Atestado</label>
                     <div class="position-relative">
-                        <input type="file" id="arquivoAtestado" name="atestado_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;" required>
-                        <input type="hidden" name="caminho_atestado" value="pasta_z/teste" required>
-                    
-                        <div id="upload-box-atestado" class="p-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
+                        <input type="file" id="arquivoAtestado" name="atestado_file"
+                            class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0"
+                            style="cursor: pointer; z-index: 2;" required>
+
+                        <div id="upload-box-atestado"
+                            class="p-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
                             <i class="bi bi-cloud-arrow-up-fill text-primary fs-2 mb-2 d-block"></i>
-                            <span class="fw-semibold text-dark d-block" id="upload-text-atestado">Selecionar um arquivo</span>
+                            <span class="fw-semibold text-dark d-block" id="upload-text-atestado">Selecionar um
+                                arquivo</span>
                             <span class="text-secondary small d-block mt-1">Formatos aceitos: PDF (Máx: 1MB)</span>
                         </div>
                     </div>
                 </div>
-            
+
                 <div class="col-12 col-md-6" id="container-anexo-parentesco" style="display: none;">
                     <label class="form-label fw-bold text-secondary mb-2">Anexar Comprovante de Parentesco</label>
                     <div class="position-relative">
-                        <input type="file" id="arquivoParentesco" name="parentesco_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;">
-                        <input type="hidden" name="caminho_parentesco" value="" required>
-                    
-                        <div id="upload-box-parentesco" class="p-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
+                        <input type="file" id="arquivoParentesco" name="parentesco_file"
+                            class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0"
+                            style="cursor: pointer; z-index: 2;">
+
+                        <div id="upload-box-parentesco"
+                            class="p-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
                             <i class="bi bi-cloud-arrow-up-fill text-primary fs-2 mb-2 d-block"></i>
-                            <span class="fw-semibold text-dark d-block" id="upload-text-parentesco">Selecionar um arquivo</span>
+                            <span class="fw-semibold text-dark d-block" id="upload-text-parentesco">Selecionar um
+                                arquivo</span>
                             <span class="text-secondary small d-block mt-1">Formatos aceitos: PDF (Máx: 1MB)</span>
                         </div>
                     </div>
                 </div>
-            
             </div>
-<<<<<<< HEAD
->>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
+            
+            <div class="mt-5 mb-4">
+                <label for="justificativa" class="form-label fw-bold text-secondary">Justificativa / Observações</label>
+                <div id="div_justificativa"></div>
+                <textarea class="form-control" id="justificativa" name="justificativa" rows="3"
+                    placeholder="Digite aqui informações adicionais sobre a solicitação..."></textarea>
+            </div>
 
-        <!-- Botões de Ação Adaptativos para Mobile -->
-        <div class="d-flex flex-column-reverse flex-md-row justify-content-md-end gap-2 mt-4">
-            <a href="{{ url_for('sistema_de_atestados.solicitacao_page') }}"
-                class="btn btn-light border px-4 py-2 w-100 w-md-auto text-center">Cancelar</a>
-            <button type="submit" id="btn_enviar" class="btn btn-primary px-5 py-2 w-100 w-md-auto">Enviar Solicitação</button>
-=======
         </div>
 
         <div class="d-flex justify-content-end gap-2 mt-4">
-            <a href="{{ url_for('sistema_de_atestados.solicitacao_page') }}" method="GET" class="btn btn-light border px-4">Cancelar</a>
+            <a href="{{ url_for('sistema_de_atestados.solicitacao_page') }}" method="GET"
+                class="btn btn-light border px-4">Cancelar</a>
             <button type="submit" id="btn_enviar" class="btn btn-primary px-5">Enviar Solicitação</button>
->>>>>>> 3c113593 (feat(Sistema de Atestados): Ajustes nos templates e implementação da tela de análise)
         </div>
     </form>
 </div>
 
-<<<<<<< HEAD
 {% include 'sistema_de_atestados/solicitacao/scripts/_script_solicitacao.html' %}
-=======
-{% include 'sistema_de_atestados/solicitacao/_script_solicitacao.html' %}
->>>>>>> 93a7726c (feat(Sistema de Atestados): ajuste ajax e implementação da tela de edição de solicitações)
 
 {% endblock %}

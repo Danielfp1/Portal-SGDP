@@ -47,103 +47,94 @@
 
             const temComprovante = inputArquivoParentesco.dataset.temComprovante === 'true';
 
-            const tipoPeriodo = document.getElementById('tipo_periodo');
-            const opcaoDias = tipoPeriodo ? tipoPeriodo.querySelector('option[value="dias"]') : null;
-                
             // Se o usuário marcar um vínculo, esconde o aviso de erro de validação
-            if (vinculosSelecionados.length > 0 && typeof erroVinculo !== 'undefined' && erroVinculo) {
+            if (vinculosSelecionados.length > 0 && erroVinculo) {
                 erroVinculo.style.setProperty('display', 'none', 'important');
             }
 
-            const possuiVinculoTemporario = vinculosSelecionados.length > 0 && Array.from(vinculosSelecionados).some(vinculo => {
-                return vinculo.getAttribute('data-tipo') === 'temporario';
-            });
-        
-            const isAcompanhamento = categoriaSelecionada && categoriaSelecionada.value === 'acompanhamento';
-
-            if (isAcompanhamento) {
+            // Exibe as opções de parentesco quando a categoria "Acompanhamento de Familiar" é selecionada
+            if (categoriaSelecionada && categoriaSelecionada.value === 'acompanhamento') {
                 radioParentesco.style.display = "block";
-            
+                inputPai.required = true;
+
                 containerAnexoParentesco.style.display = "block";
                 inputArquivoParentesco.required = !temComprovante;
-            
-                // Define quais tipos de parentesco estão ativos de acordo com o vínculo
-                if (vinculosSelecionados.length > 0) {
-                    if (possuiVinculoTemporario) {
-                        inputPai.disabled = true;
-                        inputPai.checked = false;
-                        inputPai.required = false;
-                        if (inputPai.parentElement) inputPai.parentElement.classList.add('disabled-radio');
-                    
-                        inputConjuge.disabled = true;
-                        inputConjuge.checked = false;
-                        inputConjuge.required = false;
-                        if (inputConjuge.parentElement) inputConjuge.parentElement.classList.add('disabled-radio');
-                    
-                        inputFilho.disabled = false;
-                        inputFilho.required = true;
-                        if (inputFilho.parentElement) inputFilho.parentElement.classList.remove('disabled-radio');
-                    
-                        if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade (até 6 anos)";
-                    } else {
-                        inputsParentesco.forEach(input => {
-                            input.disabled = false;
-                            input.required = false;
-                            if (input.parentElement) input.parentElement.classList.remove('disabled-radio');
-                        });
-                    
-                        inputPai.required = true;
-                        if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";
-                    }
-                } else {
-                    inputsParentesco.forEach(input => {
-                        input.disabled = true;
-                        input.checked = false;
-                        input.required = false;
-                        if (input.parentElement) input.parentElement.classList.add('disabled-radio');
-                    });
-                
-                    if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";
-                }
-            
+
             } else {
-                // Se NÃO for Acompanhamento
                 radioParentesco.style.display = "none";
 
                 containerAnexoParentesco.style.display = "none";
                 inputArquivoParentesco.required = false;
                 inputArquivoParentesco.value = "";
 
-                const uploadText = document.getElementById('upload-text-parentesco');
-                const uploadBox = document.getElementById('upload-box-parentesco');
-                if (uploadText) uploadText.textContent = "Selecionar um arquivo";
-                if (uploadBox) {
-                    uploadBox.style.borderColor = '#dee2e6';
-                    uploadBox.style.backgroundColor = '';
-                }
+                document.getElementById('upload-text-parentesco').textContent = "Selecionar um arquivo";
+                document.getElementById('upload-box-parentesco').style.borderColor = '#dee2e6';
+                document.getElementById('upload-box-parentesco').style.backgroundColor = '';
 
                 inputsParentesco.forEach(input => {
                     input.checked = false;
                     input.disabled = true;
                     input.required = false;
-                    if (input.parentElement) input.parentElement.classList.add('disabled-radio');
                 });
             
-                if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";            
+                // Restaura o texto padrão do label caso a categoria mude
+                if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";
+
+                if (inputPai.parentElement) inputPai.parentElement.classList.remove('disabled-radio');
+                if (inputConjuge.parentElement) inputConjuge.parentElement.classList.remove('disabled-radio');
+                return;
             }
-            if (tipoPeriodo && opcaoDias) {
-                // Oculta a opção "Dias" se for Vínculo Temporário + Categoria Acompanhamento
-                if (possuiVinculoTemporario && isAcompanhamento) {
-                    if (tipoPeriodo.value === 'dias') {
-                        tipoPeriodo.value = 'horas'; // Altera a seleção padrão para 'horas' caso 'dias' estivesse selecionado
-                    }
-                    opcaoDias.disabled = true;
-                    opcaoDias.hidden = true;
+
+            // Define quais tipos de parentesco estão ativos de acordo com o tipo de vínculo
+            if (vinculosSelecionados.length > 0) {
+
+                const possuiVinculoTemporario = Array.from(vinculosSelecionados).some(vinculo => {
+                    return vinculo.getAttribute('data-tipo') === 'temporario';
+                });
+            
+                // Se tiver pelo menos um vínculo temporário, aplica as restrições
+                if (possuiVinculoTemporario) {
+
+                    inputPai.disabled = true;
+                    inputPai.checked = false;
+                    inputPai.required = false;
+                    inputPai.parentElement.classList.add('disabled-radio');
+
+                    inputConjuge.disabled = true;
+                    inputConjuge.checked = false;
+                    inputConjuge.required = false;
+                    inputConjuge.parentElement.classList.add('disabled-radio');
+
+                    inputFilho.disabled = false;
+                    inputFilho.required = true;
+                    inputFilho.parentElement.classList.remove('disabled-radio');
+
+                    // Altera o texto para o caso de vínculo temporário
+                    if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade (até 6 anos)";
+                
                 } else {
-                    // Reexibe a opção "Dias" para outras categorias ou se o vínculo temporário for removido
-                    opcaoDias.disabled = false;
-                    opcaoDias.hidden = false;
+                    inputsParentesco.forEach(input => {
+                        input.disabled = false;
+                        input.required = false;
+                        input.parentElement.classList.remove('disabled-radio');
+                    });
+
+                    // Aplica required em apenas 1 elemento.
+                    inputPai.required = true;
+                
+                    // Restaura o texto padrão caso haja vínculo não temporário
+                    if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";
                 }
+            } else {
+                inputsParentesco.forEach(input => {
+                    input.disabled = true;
+                    input.checked = false;
+                    input.required = false;
+                    input.parentElement.classList.add('disabled-radio');
+                });
+            
+                // Restaura o texto padrão caso nenhum vínculo esteja selecionado
+                if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";
             }
         }
 
@@ -178,7 +169,7 @@
                     }
 
                     let textoBloco = '';
-                    if (data.message === "O usuário é o chefe da unidade.") {
+                    if (!data.nome_chefia || data.nome_chefia.trim().length === 0) {
                         textoBloco = `<div class="alert alert-info border-0 border-start border-4 border-info shadow-sm bg-info-subtle text-info-emphasis p-3 rounded-3 mb-0">
                                         <div class="d-flex align-items-start">
                                             <div>
@@ -189,22 +180,9 @@
                                                     Este documento será encaminhado para a unidade superior:
                                                 </p>
                                                 <div class="bg-white bg-opacity-50 p-2 rounded border border-info-subtle small text-dark">
-                                                    <div class="mb-1 d-flex">
-                                                        <div class="me-1 text-nowrap text-secondary">
-                                                            <i class="bi bi-person-fill me-1"></i>Responsável:
-                                                        </div>
-                                                        <div>
-                                                            <strong>${data.nome_chefia}</strong>
-                                                        </div>
-                                                    </div>
-                                                
-                                                    <div class="d-flex">
-                                                        <div class="me-1 text-nowrap text-secondary">
-                                                            <i class="bi bi-building-fill me-1"></i>Unidade:
-                                                        </div>
-                                                        <div>
-                                                            <strong>${data.nome_unidade_superior}</strong>
-                                                        </div>
+                                                    <div>
+                                                        <i class="bi bi-building-fill text-secondary me-1"></i>
+                                                        <span class="text-secondary">Unidade:</span> <strong>${data.nome_unidade_superior}</strong>
                                                     </div>
                                                 </div>
                                             </div>
@@ -218,25 +196,16 @@
                                                     Encaminhamento do Atestado
                                                 </span>
                                                 <p class="mb-2 small leading-relaxed">
-                                                    Este documento será encaminhado para o responsável da unidade:
+                                                    Este documento será encaminhado para a sua chefia imediata:
                                                 </p>
                                                 <div class="bg-white bg-opacity-50 p-2 rounded border border-info-subtle small text-dark">
-                                                    <div class="mb-1 d-flex">
-                                                        <div class="me-1 text-nowrap text-secondary">
-                                                            <i class="bi bi-person-fill me-1"></i>Responsável:
-                                                        </div>
-                                                        <div>
-                                                            <strong>${data.nome_chefia}</strong>
-                                                        </div>
+                                                    <div class="mb-1">
+                                                        <i class="bi bi-person-fill text-secondary me-1"></i>
+                                                        <span class="text-secondary">Responsável:</span> <strong>${data.nome_chefia}</strong>
                                                     </div>
-                                                
-                                                    <div class="d-flex">
-                                                        <div class="me-1 text-nowrap text-secondary">
-                                                            <i class="bi bi-building-fill me-1"></i>Unidade:
-                                                        </div>
-                                                        <div>
-                                                            <strong>${data.nome_unidade_superior}</strong>
-                                                        </div>
+                                                    <div>
+                                                        <i class="bi bi-building-fill text-secondary me-1"></i>
+                                                        <span class="text-secondary">Unidade:</span> <strong>${data.nome_unidade}</strong>
                                                     </div>
                                                 </div>
                                             </div>
@@ -373,81 +342,124 @@
                     const classeDiasMes = obterClasseBadge(quantidadeDiasMes, 3);
                     const classeAcompanhamento = obterClasseBadge(quantidadeAtestadosAcompanhamento, 1);
 
-                    const blocoAcompanhamentoHTML = contratoTemporario ? `
-                        <div class="col-12 col-md">
-                            <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
-                                <div class="card-body p-3 d-flex flex-column">
-                                    <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                                        <i class="bi bi-people text-info me-1"></i>Limite de acompanhamentos
-                                    </h6>
-                                    <div class="d-flex justify-content-center align-items-center gap-4 mt-auto">
-                                        <span class="text-secondary small">Limite anual de dias:</span>
-                                        <span class="badge ${classeAcompanhamento} fw-bold">${quantidadeAtestadosAcompanhamento}/1</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    ` : '';
-                    
-                    let textoBloco = `
-                        <div class="card h-100 border border-light-subtle shadow-sm bg-body-tertiary" style="margin-bottom: 1rem;">
-                            <div class="card-body p-3">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <h6 class="card-subtitle text-muted fw-bold text-uppercase m-0" style="font-size: 0.9rem; letter-spacing: 0.5px;">
-                                        <i class="bi bi-person text-primary me-1"></i> ${cargoDescricao}
-                                    </h6>
-                                    <span class="badge bg-info-subtle text-muted border border-secondary-subtle fw-bold" style="font-size: 0.85rem;">
-                                        <i class="bi bi-calendar3 me-1"></i> ${dataReferencia}
-                                    </span>
-                                </div>
-                                <div class="row g-2 justify-content-center">
-                                    <!-- Coluna 1 -->
-                                    <div class="col-12 col-md">
-                                        <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
-                                            <div class="card-body p-3 d-flex flex-column">
-                                                <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                                                    <i class="bi bi-file-earmark-medical text-primary me-1"></i>Número de atestados
-                                                </h6>
-                                                <div class="d-flex justify-content-center align-items-center gap-4 mt-auto">
-                                                    <div class="d-flex align-items-center gap-2">
-                                                        <span class="text-secondary small">No mês:</span>
-                                                        <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosMes}</span>
-                                                    </div>
-                                                    <div class="d-flex align-items-center gap-2">
+                    let textoBloco = '';
+                    if (contratoTemporario) {
+                        textoBloco = `
+                            <div class="card h-100 border border-light-subtle shadow-sm bg-body-tertiary" style="margin-bottom: 1rem;">
+                                <div class="card-body p-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <h6 class="card-subtitle text-muted fw-bold text-uppercase m-0" style="font-size: 0.9rem; letter-spacing: 0.5px;">
+                                                <i class="bi bi-person text-primary me-1"></i> ${cargoDescricao}
+                                            </h6>
+                                            <span class="badge bg-info-subtle text-muted border border-secondary-subtle fw-bold" style="font-size: 0.85rem;">
+                                                <i class="bi bi-calendar3 me-1"></i> ${dataReferencia}
+                                            </span>
+                                        </div>
+                                    <div class="row g-2 justify-content-center">
+                                    
+                                        <div class="col-12 col-md-4">
+                                            <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                <div class="card-body p-3">
+                                                    <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                        <i class="bi bi-file-earmark-medical text-primary me-1"></i> Número de atestados
+                                                    </h6>
+                                                    <div class="d-flex justify-content-between align-items-center">
                                                         <span class="text-secondary small">No ano:</span>
-                                                        <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosAno}</span>
+                                                        <span class="badge ${classeAtestadosAno} fw-bold">${quantidadeAtestadosAno}/18</span>
+                                                        <span class="text-secondary small">No mês:</span>
+                                                        <span class="badge ${classeAtestadosMes} fw-bold">${quantidadeAtestadosMes}/3</span>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
-                                    <!-- Coluna 2 -->
-                                    <div class="col-12 col-md">
-                                        <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
-                                            <div class="card-body p-3 d-flex flex-column">
-                                                <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                                                    <i class="bi bi-calendar-check text-success me-1"></i>Limite de Dias Abonados
-                                                </h6>
-                                                <div class="d-flex justify-content-center align-items-center gap-4 mt-auto">
-                                                    <div class="d-flex align-items-center gap-2">
+                                    
+                                        <div class="col-12 col-md-4">
+                                            <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                <div class="card-body p-3">
+                                                    <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                        <i class="bi bi-calendar-check text-success me-1"></i> Dias Abonados
+                                                    </h6>
+                                                    <div class="d-flex justify-content-between align-items-center" style="margin: auto;">
+                                                        <span class="text-secondary small">No ano:</span>
+                                                        <span class="badge ${classeDiasAno} fw-bold">${quantidadeDiasAnos}/18</span>
                                                         <span class="text-secondary small">No mês:</span>
                                                         <span class="badge ${classeDiasMes} fw-bold">${quantidadeDiasMes}/3</span>
                                                     </div>
-                                                    <div class="d-flex align-items-center gap-2">
-                                                        <span class="text-secondary small">No ano:</span>
-                                                        <span class="badge ${classeDiasAno} fw-bold">${quantidadeDiasAnos}/18</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    
+                                        <div class="col-12 col-md-4">
+                                            <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                <div class="card-body p-3">
+                                                    <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                        <i class="bi bi-people text-info me-1"></i> Acompanhamento
+                                                    </h6>
+                                                    <div class="d-flex justify-content-between align-items-center">
+                                                        <span class="text-secondary small">Acompanhamento familiar:</span>
+                                                        <span class="badge ${classeAcompanhamento} fw-bold">${quantidadeAtestadosAcompanhamento}/1</span>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
-                                    <!-- Coluna 3 (Injetada dinamicamente caso seja temporário) -->
-                                    ${blocoAcompanhamentoHTML}
                                 </div>
                             </div>
-                        </div>
-                    `;
-                
+                        `;
+
+                    } else {
+                        textoBloco = `
+                            <div class="d-inline-block" style="margin-bottom: 1rem;">
+                                <div class="card h-100 border border-light-subtle shadow-sm bg-body-tertiary">
+                                    <div class="card-body p-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <h6 class="card-subtitle text-muted fw-bold text-uppercase m-0" style="font-size: 0.9rem; letter-spacing: 0.5px;">
+                                                <i class="bi bi-person text-primary me-1"></i> ${cargoDescricao}
+                                            </h6>
+                                            <span class="badge bg-info-subtle text-muted border border-secondary-subtle fw-bold" style="font-size: 0.85rem;">
+                                                <i class="bi bi-calendar3 me-1"></i> ${dataReferencia}
+                                            </span>
+                                        </div>
+                                        <div class="d-inline-flex flex-wrap g-2 justify-content-start">
+                                        
+                                            <div style="width: 260px; margin: 4px;">
+                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                    <div class="card-body p-3">
+                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                            <i class="bi bi-file-earmark-medical text-primary me-1"></i> Número de atestados
+                                                        </h6>
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <span class="text-secondary small">No ano:</span>
+                                                            <span class="badge ${classeAtestadosAno} fw-bold">${quantidadeAtestadosAno}/18</span>
+                                                            <span class="text-secondary small">No mês:</span>
+                                                            <span class="badge ${classeAtestadosMes} fw-bold">${quantidadeAtestadosMes}/3</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        
+                                            <div style="width: 260px; margin: 4px;">
+                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                    <div class="card-body p-3">
+                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                            <i class="bi bi-calendar-check text-success me-1"></i> Dias Abonados
+                                                        </h6>
+                                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                                            <span class="text-secondary small">No ano:</span>
+                                                            <span class="badge ${classeDiasAno} fw-bold">${quantidadeDiasAnos}/18</span>
+                                                            <span class="text-secondary small">No mês:</span>
+                                                            <span class="badge ${classeDiasMes} fw-bold">${quantidadeDiasMes}/3</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+
                     blocosUnicos.add(textoBloco);
                 
                     // Verificação dos alertas individuais por vínculo
