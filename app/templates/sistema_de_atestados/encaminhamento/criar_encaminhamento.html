@@ -2,7 +2,40 @@
 
 {% block content %}
 <style>
+    /* Estilização Geral do Card */
+    .card-cadastro {
+        background-color: #ffffff;
+        border-radius: 8px;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.15);
+        padding: 2.5rem;
+    }
 
+    .section-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #495057;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .step-number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        background-color: #0d6efd;
+        color: #ffffff;
+        border-radius: 50%;
+        font-size: 0.8rem;
+        font-weight: bold;
+    }
+
+    /* Estilização Customizada dos Dropdowns */
     .dropdown-box {
         display: inline-block;
         width: 100%;
@@ -15,7 +48,6 @@
         border-radius: var(--bs-border-radius);
         transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
         position: relative;
-        margin-bottom: 15px;
     }
 
     .dropdown-box .selected-item {
@@ -26,7 +58,7 @@
 
     .dropdown-box .selected-item input {
         width: 100%;
-        padding: .375rem 2.25rem .375rem .75rem;
+        padding: .5rem 2.25rem .5rem .75rem;
         box-sizing: border-box;
         cursor: pointer;
         border: none;
@@ -55,159 +87,198 @@
         right: 0;
         width: 100%;
         box-sizing: border-box;
-        z-index: 1000;
-        max-height: 440px;
+        z-index: 1050;
+        max-height: 280px;
         overflow: auto;
         display: none;
-        background-color: white;
+        background-color: #ffffff;
     }
 
     .dropdown-box.active .dropdown-content {
         display: block;
-        border: solid;
-        border-width: 1px;
-        border-color: rgb(222 226 230);
+        border: 1px solid #dee2e6;
         border-radius: 0.375rem;
+        margin-top: 2px;
     }
 
     .dropdown-box .dropdown-content ul {
         list-style: none;
-        padding-left: 0px;
-        color: black;
+        padding-left: 0;
+        margin-bottom: 0;
+        color: #212529;
     }
 
     .dropdown-box .dropdown-content ul li {
-        padding: 2px 15px;
+        padding: 8px 12px;
         cursor: pointer;
-        margin-top: 3px;
+        transition: background-color 0.15s ease;
     }
-    
+
     .dropdown-box .dropdown-content ul li.hide {
         display: none;
     }
 
-    .dropdown-box .dropdown-content ul li:hover{
-        background-color: rgb(230 230 230);
-        border-radius: 0.175rem;
-        margin-top: 3px;
-    }
-
-    .dropdown-box .dropdown-content ul li.teclado-foco {
-        background-color: rgb(230 230 230); /* Uma cor levemente mais escura que o hover para destacar a seleção por teclado */
-        border-radius: 0.175rem;
-        margin-top: 3px;
-    }
-
+    .dropdown-box .dropdown-content ul li:hover,
+    .dropdown-box .dropdown-content ul li.teclado-foco,
     .dropdown-box .dropdown-content ul li.active {
-        background-color: rgb(230 230 230);
-        border-radius: 0.375rem;
+        background-color: #f1f3f5;
+        color: #0d6efd;
     }
 
     .search-input {
-        padding-top: 3px;
-        padding-left: 10px;
+        padding: 8px;
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
     }
 
     .search-input input {
         border-radius: 0.275rem;
-        margin-top: 3px;
-        border-color: rgb(222 226 230);
+        border: 1px solid #ced4da;
         width: 100%;
+        padding: 6px 12px;
         box-sizing: border-box;
     }
 
     .search-input input:focus {
-        border-color: rgb(222 226 230);
-        width: 100%;
-        box-sizing: border-box;
+        outline: none;
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
     }
 
-    .dropdown-box .dropdown-content .selected-item .search-input {
-        padding: 5px;
+    .bg-light-subtle-box {
+        background-color: #f8f9fa;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        padding: 1.25rem;
     }
-
 </style>
 
-<div class="container d-flex justify-content-center">
-    <div class="card shadow-lg p-4 my-5" style="width: 100%; max-width: 1500px;">
-        <h1 class="text-center fw-bold mb-4">Cadastrar Novo Encaminhamento</h1>
+<div class="container my-5" style="max-width: 1000px;">
+    <div class="card-cadastro">
+        <h2 class="text-center fw-bold mb-4 text-primary-emphasis">
+            Cadastrar Novo Encaminhamento
+        </h2>
 
-        <form action="{{ url_for('sistema_de_atestados.criar_encaminhamento_page') }}" method="POST" class="row g-3" id="form-principal">
+        <form action="{{ url_for('sistema_de_atestados.criar_encaminhamento_page') }}" method="POST" id="form-principal">
             
-            <div class="col-12">
-                <select class="btn border text-start" style="width: 325px; margin-bottom: 15px;" name="nivel_analise">
-                    <option value="" selected>Selecione o nível de análise da unidade</option>
-                    <option value="0">0 - Sem Análise</option>
-                    <option value="1">1 - Análise de Coordenação</option>
-                    <option value="2">2 - Análise de Gerência</option>
-                    <option value="3">3 - Análise de Superintendência</option>
-                    <option value="4">4 - Análise da Folha</option>
-                </select>
-
+            <div class="mb-4">
+                <div class="section-title">
+                    <span class="step-number">1</span>
+                    <span>Selecionar Unidade de Lotação</span>
+                </div>
                 <div class="dropdown-box">
                     <div class="selected-item" id="unidades_lotacao">
                         <input type="text" value="Selecione a Unidade de Lotação" readonly required>
                     </div>
                     <div class="dropdown-content">
                         <div class="search-input">
-                            <input type="text" placeholder="Pesquisar Unidade de Lotação">
+                            <input type="text" placeholder="Pesquisar Unidade de Lotação...">
                         </div>
                         <ul>
                             {% for unidade in unidades %}
-                                <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
+                            <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">
+                                <strong>{{ unidade.unidade_mdl }}</strong> - {{ unidade.unidade_nome }}
+                            </li>
                             {% endfor %}
                         </ul>
-                        <input type="hidden" name="unidade_lotacao_mdl" value="" form="form-principal" required>
+                        <input type="hidden" name="unidade_lotacao_mdl" value="" required>
                     </div>
                 </div>
             </div>
-        </form>
+
+            <div class="mb-4">
+                <div class="section-title">
+                    <span class="step-number">2</span>
+                    <span>Localizar Responsável pelas Análises da Unidade</span>
+                </div>
                 
-        <i class="bi bi-info-circle-fill" style="color: #3b9c20; padding-left: 5px;"> Pesquise pelo nome do servidor.</i>
-        <form class="input-group" id="form-vinculos" style="margin-bottom: 15px;">
-            <input type="text" class="form-control" id="input-buscar-chefia" value="{% if vinculo_servidor_nome and vinculo_servidor_nome != 'Sem chefe cadastrado' %}{{ vinculo_servidor_nome }}{% endif %}" placeholder="Procurar pelo nome do servidor chefe da unidade">
-            <button class="btn btn-primary bg-custom-green-1 border-0" type="button" id="btn-procurar-chefia">Procurar</button>
+                <div class="bg-light-subtle-box mb-3">
+                    <p class="text-muted small mb-3">
+                        <i class="bi bi-info-circle-fill text-primary me-1"></i>
+                        Pesquise o servidor chefe pelo Nome <strong>ou</strong> CPF para carregar as opções de vínculo:
+                    </p>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Buscar por Nome</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="input-buscar-chefia-nome"
+                                    value="{% if vinculo_servidor_nome and vinculo_servidor_nome != 'Sem chefe cadastrado' %}{{ vinculo_servidor_nome }}{% endif %}"
+                                    placeholder="Digite o nome do servidor">
+                                <button class="btn btn-outline-primary" type="button" id="btn-procurar-chefia-nome">
+                                    <i class="bi bi-search me-1"></i> Buscar
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Buscar por CPF</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="input-buscar-chefia-cpf"
+                                    placeholder="000.000.000-00" maxlength="14">
+                                <button class="btn btn-outline-primary" type="button" id="btn-procurar-chefia-cpf">
+                                    <i class="bi bi-search me-1"></i> Buscar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <label class="form-label small fw-semibold text-secondary">Opções de Vínculo</label>
+                    <div class="dropdown-box vinculos">
+                        <div class="selected-item" id="vinculos">
+                            <input type="text" value="Selecione o vínculo chefia da unidade de lotação" readonly required>
+                        </div>
+                        <div class="dropdown-content">
+                            <div class="search-input">
+                                <input type="text" placeholder="Filtrar Vínculo...">
+                            </div>
+                            <ul id="lista-vinculos">
+                            </ul>
+                            <input type="hidden" name="vinculo_chefia_id" value="" required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="section-title">
+                    <span class="step-number">3</span>
+                    <span>Selecionar Unidade de Encaminhamento da Solicitação</span>
+                </div>
+                <div class="dropdown-box superiror">
+                    <div class="selected-item" id="unidades_superiores">
+                        <input type="text" value="Selecione a Unidade Superior" readonly required>
+                    </div>
+                    <div class="dropdown-content">
+                        <div class="search-input">
+                            <input type="text" placeholder="Pesquisar Unidade Superior...">
+                        </div>
+                        <ul>
+                            <li class="dropdown-item" data-id="0">Lançar no RHNet</li>
+                            {% for unidade in unidades %}
+                            <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">
+                                <strong>{{ unidade.unidade_mdl }}</strong> - {{ unidade.unidade_nome }}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        <input type="hidden" name="unidade_superior_mdl" value="" required>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-4 text-muted">
+
+            <!-- AÇÕES DO FORMULÁRIO -->
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{{ url_for('sistema_de_atestados.encaminhamento_page') }}"
+                    class="btn btn-light border px-4">Cancelar</a>
+                <button class="btn btn-primary px-5" type="submit">Criar Encaminhamento</button>
+            </div>
+
         </form>
-
-        <div class="dropdown-box vinculos">
-            <div class="selected-item" id="vinculos">
-                <input type="text" value="Selecione o vínculo chefia da unidade de lotação" readonly required>
-            </div>
-            <div class="dropdown-content">
-                <div class="search-input">
-                    <input type="text" placeholder="Pesquisar Vínculo">
-                </div>
-                <ul id="lista-vinculos">
-                </ul>
-                <input type="hidden" name="vinculo_chefia_id" value="" form="form-principal" required>
-            </div>
-        </div>
-            
-        <div class="dropdown-box superiror">
-            <div class="selected-item" id="unidades_superiores">
-                <input type="text" value="Selecione a Unidade Superior" readonly required>
-            </div>
-            <div class="dropdown-content">
-                <div class="search-input">
-                    <input type="text" placeholder="Pesquisar Unidade Superior">
-                </div>
-                <ul>
-                    {% for unidade in unidades %}
-                        <li class="dropdown-item" data-id="{{ unidade.unidade_mdl }}">{{unidade.unidade_mdl}} - {{ unidade.unidade_nome }}</li>
-                    {% endfor %}
-                </ul>
-                <input type="hidden" name="unidade_superior_mdl" value="" form="form-principal" required>
-            </div>
-        </div>
-    
-        <div class="col-12 text-center">
-            <a href="{{ url_for('sistema_de_atestados.encaminhamento_page') }}" method="GET" class="btn btn-light border mt-3 px-4">Cancelar</a>
-            <button class="btn btn-primary mt-3 px-4" type="submit" form="form-principal">Criar Encaminhamento</button>
-        </div>
-
     </div>
 </div>
 
-{% include 'sistema_de_atestados/encaminhamento/_script_encaminhamento.html' %}
+{% include 'sistema_de_atestados/encaminhamento/scripts/_script_encaminhamento.html' %}
 
 {% endblock %}
