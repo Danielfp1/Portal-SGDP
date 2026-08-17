@@ -22,6 +22,8 @@ def calcular_progressao(dados_form: dict):
         req_nao_atingidos = list()
         minimo = None
         logs = dict()
+        substituicao = [afastamento for afastamento in dados_form["afastamentos"] if afastamento.get("tipo_afastamento") == "Período de indicação de substituto (considerado apenas para as assunções de responsabilidades)"]
+        dados_form["afastamentos"] = [afastamento for afastamento in dados_form["afastamentos"] if afastamento.get("tipo_afastamento") != "Período de indicação de substituto (considerado apenas para as assunções de responsabilidades)"]
 
         ################################################################################################################
         ########################################## EFETIVO EXERCÍCIO ###################################################
@@ -39,8 +41,8 @@ def calcular_progressao(dados_form: dict):
         pontuacao_unica, pontuacao_unica_afastamentos, minimo = calcular_pontuacao_efetivo_exercicio(periodo_exercicio=periodo_exercicio, afastamentos=dados_form["afastamentos"])
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Efetivo exercício", "minimo": minimo})
-        pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["efetivo_exercicio"] = {"dt_inicio_pontos": dados_form["dt_inicio_pontos"], "dt_fim_pontos": str(dt_fim_pontos), "periodo_progressao_anos": f"{periodo_progressao.years}", "periodo_progressao_meses": f"{periodo_progressao.months}", "periodo_progressao_dias": f"{periodo_progressao.days}", "periodo_efetivo_exercicio_anos": f"{periodo_exercicio.years}", "periodo_efetivo_exercicio_meses": f"{periodo_exercicio.months}", "periodo_efetivo_exercicio_dias": f"{periodo_exercicio.days}", "pontuacao_total": pontuacao_unica, "afastamentos_nao_considerados_efetivo_exercicio": dados_form.get("afastamentos", [])}
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
+        logs["efetivo_exercicio"] = {"dt_inicio_pontos": dados_form["dt_inicio_pontos"], "dt_fim_pontos": str(dt_fim_pontos), "periodo_progressao_anos": f"{periodo_progressao.years}", "periodo_progressao_meses": f"{periodo_progressao.months}", "periodo_progressao_dias": f"{periodo_progressao.days}", "periodo_efetivo_exercicio_anos": f"{periodo_exercicio.years}", "periodo_efetivo_exercicio_meses": f"{periodo_exercicio.months}", "periodo_efetivo_exercicio_dias": f"{periodo_exercicio.days}", "pontuacao_total": pontuacao_unica, "afastamentos_nao_considerados_efetivo_exercicio": dados_form.get("afastamentos", []), "periodos_substituido": substituicao}
         minimo = None
 
         ################################################################################################################
@@ -50,7 +52,7 @@ def calcular_progressao(dados_form: dict):
         pontuacao_unica, detalhes, minimo = calcular_pontuacao_desempenho_atribuicoes(dt_inicio_pontos=dt_inicio_pontos, dt_fim_pontos=dt_fim_pontos, afastamentos=dados_form["afastamentos"])
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Desempenho", "minimo": minimo})
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["desempenho"] = {"pontuacao_total": pontuacao_unica, "detalhes_por_semestre": detalhes}
 
         ################################################################################################################
@@ -60,7 +62,7 @@ def calcular_progressao(dados_form: dict):
         pontuacao_unica, minimo = calcular_pontuacao_aperfeicoamento(pontuacao=pontuacao_total, aperfeicoamentos=dados_form["aperfeicoamentos"])
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Aperfeiçoamento", "minimo": minimo})
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["aperfeicoamentos"] = {"pontuacao_total": pontuacao_unica, "aperfeicoamentos": dados_form["aperfeicoamentos"]}
 
         ################################################################################################################
@@ -68,7 +70,7 @@ def calcular_progressao(dados_form: dict):
         ################################################################################################################
         pontuacao_unica = calcular_pontuacao_titulacoes(pontuacao=pontuacao_total, titulacoes=dados_form["titulacoes"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_titulacoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_TITULACOES)
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["titulacoes_academicas"] = {"pontuacao_total": pontuacao_unica, "titulacoes": dados_form["titulacoes"]}
         pontuacoes_excedentes_carreira["titulacoes_carreira"].append({"titulacao_academica": pontuacao_excesso})
         soma_titulacoes_carreira = pontuacao_carreira_titulacoes + pontuacao_unica
@@ -76,61 +78,60 @@ def calcular_progressao(dados_form: dict):
         ################################################################################################################
         ########################################## ASSUNÇÕES MENSAIS ###################################################
         ################################################################################################################
+        afastamentos = [*dados_form["afastamentos"], *substituicao]
 
         #=================================== Exercício de Cargo em Comissão ===========================================#
-        pontuacao_unica = calcular_pontuacao_cargo_comissao(pontuacao=pontuacao_total, cargos_comissao=dados_form["cargo_comissao"], afastamentos=dados_form["afastamentos"], dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica = calcular_pontuacao_cargo_comissao(pontuacao=pontuacao_total, cargos_comissao=dados_form["cargo_comissao"], afastamentos=afastamentos, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["cargo_em_comissao"] = {"pontuacao_total": pontuacao_unica, "cargos_em_comissao": dados_form["cargo_comissao"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"cargo_em_comissao": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #============================ Exercício de Função Comissionada / Gratificada ==================================#
-        pontuacao_unica = calcular_pontuacao_fcs_grats(pontuacao=pontuacao_total, fcs_grats=dados_form["fcs_grats"], afastamentos=dados_form["afastamentos"], dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica = calcular_pontuacao_fcs_grats(pontuacao=pontuacao_total, fcs_grats=dados_form["fcs_grats"], afastamentos=afastamentos, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["fcs_grats"] = {"pontuacao_total": pontuacao_unica, "fcs_grats": dados_form["fcs_grats"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"fcs_grats": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #=================================== Exercício de Função Designada ============================================#
-        pontuacao_unica = calcular_pontuacao_funcao_designada(pontuacao=pontuacao_total, funcoes_designadas=dados_form["funcao_designada"], afastamentos=dados_form["afastamentos"], dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica = calcular_pontuacao_funcao_designada(pontuacao=pontuacao_total, funcoes_designadas=dados_form["funcao_designada"], afastamentos=afastamentos, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["funcao_designada"] = {"pontuacao_total": pontuacao_unica, "funcoes_designada": dados_form["funcao_designada"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"funcao_designada": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #================================ Atuação como Agente de Contratação ==========================================#
-        # to-do
-        pontuacao_unica = calcular_pontuacao_agente(pontuacao=pontuacao_total, agentes=dados_form["agente"], afastamentos=dados_form["afastamentos"], agentes_contratos = True, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica = calcular_pontuacao_agente(pontuacao=pontuacao_total, agentes=dados_form["agente"], afastamentos=afastamentos, agentes_contratos = True, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["agente_contratacao"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["agente"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"agente_contratacao": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #========================= Atuação como Gestor ou Fiscal de Contratos ou Convênios ============================#
-        # to-do
-        pontuacao_unica = calcular_pontuacao_agente(pontuacao=pontuacao_total, agentes=dados_form["gestor"], afastamentos=dados_form["afastamentos"], dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica = calcular_pontuacao_agente(pontuacao=pontuacao_total, agentes=dados_form["gestor"], afastamentos=afastamentos, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["gestor_fiscal"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["gestor"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"gestor_fiscal": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #=============== Atuação em Conselho, Comitê, Cãmara tècnica, Comissão ou Grupo de Trabalho ===================#
-        pontuacao_unica = calcular_pontuacao_conselho(pontuacao=pontuacao_total, conselhos=dados_form["conselho"], afastamentos=dados_form["afastamentos"], dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica = calcular_pontuacao_conselho(pontuacao=pontuacao_total, conselhos=dados_form["conselho"], afastamentos=afastamentos, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["conselhos_comites"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["conselho"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"conselhos_comites": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #================================ Exercício em Atuação Prioritária ============================================#
-        pontuacao_unica = calcular_pontuacao_prioritaria(pontuacao=pontuacao_total, prioritarias=dados_form["prioritarias"], afastamentos=dados_form["afastamentos"], dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica = calcular_pontuacao_prioritaria(pontuacao=pontuacao_total, prioritarias=dados_form["prioritarias"], afastamentos=afastamentos, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["prioritarias"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["prioritarias"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"prioritarias": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
@@ -142,7 +143,7 @@ def calcular_progressao(dados_form: dict):
         #======================== Publicação de Artigos ou Pesquisas Científicos com ISSN =============================#
         pontuacao_unica = calcular_pontuacao_issn(pontuacao=pontuacao_total, issns=dados_form["issn"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["publicacoes_issn"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["issn"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"publicacoes_issn": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
@@ -150,7 +151,7 @@ def calcular_progressao(dados_form: dict):
         #============================ Publicação de Livros com Corpo Editorial e ISBN =================================#
         pontuacao_unica = calcular_pontuacao_isbn(pontuacao=pontuacao_total, isbns=dados_form["isbn"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["publicacoes_isbn"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["isbn"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"publicacoes_isbn": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
@@ -158,7 +159,7 @@ def calcular_progressao(dados_form: dict):
         #============ Publicações de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos ================#
         pontuacao_unica = calcular_pontuacao_eventos(pontuacao=pontuacao_total, eventos=dados_form["eventos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["publicacoes_eventos"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["eventos"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"publicacoes_eventos": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
@@ -166,7 +167,7 @@ def calcular_progressao(dados_form: dict):
         #================================== Registro de Patente ou Cultivar ===========================================#
         pontuacao_unica = calcular_pontuacao_cultivar(pontuacao=pontuacao_total, cultivars=dados_form["cultivar"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["publicacoes_patente_cultivar"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["cultivar"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"publicacoes_patente_cultivar": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
@@ -174,7 +175,7 @@ def calcular_progressao(dados_form: dict):
         #============================= Estágio Pós-doutoral Desenvolvido no Órgão =====================================#
         pontuacao_unica = calcular_pontuacao_doutoral(pontuacao=pontuacao_total, doutorals=dados_form["doutoral"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = pontuacao_total + pontuacao_unica
+        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["estagio_pos_doutoral"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["doutoral"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"estagio_pos_doutoral": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
@@ -188,8 +189,6 @@ def calcular_progressao(dados_form: dict):
         ################################################################################################################
         ################################# PONTUAÇÃO TOTAL E APOSENTADORIA ESPECIAL #####################################
         ################################################################################################################
-        pontuacao_total = round(pontuacao_total, 4)
-
         if dados_form.get("aposentadoria_especial") and (dados_form.get("aposentadoria_especial").lower() == "Possui direito".lower() or dados_form.get("aposentadoria_especial").lower() == "Não possui direito".lower()):
             dados_form["aposentadoria_especial"] = True if dados_form.get("aposentadoria_especial").lower() == "Possui direito".lower() else "Não possui direito"
         else:
@@ -236,8 +235,8 @@ def calcular_pontuacao_efetivo_exercicio(mapping: dict = EFETIVO_EXERCICIO, req_
 
         # Calcula os pontos
         pontuacao_mensal = ((periodo_exercicio.years * 12) + periodo_exercicio.months)
-        pontuacao_mensal = pontuacao_mensal * mapping["mensal"] if pontuacao_mensal > 0 else 0
-        pontuacao_diaria = periodo_exercicio.days * mapping["diario"] if periodo_exercicio.days > 0 else 0
+        pontuacao_mensal = round(pontuacao_mensal * mapping["mensal"], 4) if pontuacao_mensal > 0 else 0
+        pontuacao_diaria = round(periodo_exercicio.days * mapping["diario"], 4) if periodo_exercicio.days > 0 else 0
 
         pontuacao_efetivo_exercicio = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
 
@@ -279,15 +278,15 @@ def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUI
             # Calcula os pontos
             periodo_exercicio = relativedelta(dt_fim_semestre, dt_inicio_semestre)
             pontuacao_mensal = (periodo_exercicio.years * 12) + periodo_exercicio.months
-            pontuacao_mensal = max(0, pontuacao_mensal) * mapping["mensal"]
-            pontuacao_diaria = max(0, periodo_exercicio.days) * mapping["diaria"]
-            pontuacao_semestre = pontuacao_mensal + pontuacao_diaria if pontuacao_mensal + pontuacao_diaria <= 9.0 else 9.0
+            pontuacao_mensal = round(max(0, pontuacao_mensal) * mapping["mensal"], 4)
+            pontuacao_diaria = round(max(0, periodo_exercicio.days) * mapping["diaria"], 4)
+            pontuacao_semestre = round(pontuacao_mensal + pontuacao_diaria, 4) if round(pontuacao_mensal + pontuacao_diaria, 4) <= 9.0 else 9.0
 
             # Temporário — pontuação padrão por semestre
             pontuacao_descontada = 0
             if dias_descontados_afastamento != 0:
-                pontuacao_descontada = dias_descontados_afastamento * mapping["diaria"]
-                pontuacao_semestre = max(0, pontuacao_semestre - pontuacao_descontada)
+                pontuacao_descontada = round(dias_descontados_afastamento * mapping["diaria"], 4)
+                pontuacao_semestre = round(max(0, pontuacao_semestre - pontuacao_descontada), 4)
             # ==========================================
             # Caso passe da pontuação máxima por semestre seta a pontuação máxima
             if pontuacao_semestre > req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_maxima"]:
@@ -297,7 +296,7 @@ def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUI
             desempenho["pontuacao_descontada_afastamento"] = pontuacao_descontada
             dados_desempenho.append(desempenho)
             n_semestre = n_semestre + 1
-            pontuacao_desempenho = pontuacao_desempenho + pontuacao_semestre
+            pontuacao_desempenho = round(pontuacao_desempenho + pontuacao_semestre, 4)
 
         if pontuacao_desempenho < req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_minima"]:
             minimo = minimo + f"Apenas \"{pontuacao_desempenho} pontos\" realizados no semestre de pelo menos \"{req_obrigatorios["pontuacao"]["pontuacao_desempenho_atribuicoes_minima"]} pontos.\" "
@@ -477,11 +476,11 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
 
                     # Calcula os pontos
                     pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
-                    pontuacao_mensal = pontuacao_mensal * mapping[item["faixa"]] if pontuacao_mensal > 0 else 0
+                    pontuacao_mensal = round(pontuacao_mensal * mapping[item["faixa"]], 4) if pontuacao_mensal > 0 else 0
                     if periodo_item.days >= 15:
-                        pontuacao_mensal = pontuacao_mensal + mapping[item["faixa"]]
+                        pontuacao_mensal = round(pontuacao_mensal + mapping[item["faixa"]], 4)
                     item["pontuacao"] = pontuacao_mensal
-                    pontuacao_agente = pontuacao_agente + pontuacao_mensal
+                    pontuacao_agente = round(pontuacao_agente + pontuacao_mensal, 4)
                 elif item["dt_inicio"] and item["dt_fim"]:
                     # Busca as datas
                     dt_inicio_item = validar_datas(item["dt_inicio"])
@@ -495,11 +494,11 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
 
                     # Calcula os pontos
                     pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
-                    pontuacao_mensal = pontuacao_mensal * mapping[item["faixa"]] if pontuacao_mensal > 0 else 0
+                    pontuacao_mensal = round(pontuacao_mensal * mapping[item["faixa"]], 4) if pontuacao_mensal > 0 else 0
                     if periodo_item.days >= 15:
-                        pontuacao_mensal = pontuacao_mensal + mapping[item["faixa"]]
+                        pontuacao_mensal = round(pontuacao_mensal + mapping[item["faixa"]], 4)
                     item["pontuacao"] = pontuacao_mensal
-                    pontuacao_agente = pontuacao_agente + pontuacao_mensal
+                    pontuacao_agente = round(pontuacao_agente + pontuacao_mensal, 4)
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_agente\". Erro: ", e)
@@ -711,12 +710,12 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
 
                 # Calcula os pontos
                 pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
-                pontuacao_mensal = pontuacao_mensal * mapping[item[keyword]] if pontuacao_mensal > 0 else 0
-                pontuacao_diaria = periodo_item.days * (mapping[item[keyword]] / 30)
-                pontuacao_total_item = max(0, pontuacao_mensal + pontuacao_diaria)
+                pontuacao_mensal = round(pontuacao_mensal * mapping[item[keyword]], 4) if pontuacao_mensal > 0 else 0
+                pontuacao_diaria = round(periodo_item.days * (mapping[item[keyword]] / 30), 4)
+                pontuacao_total_item = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
                 item["pontuacao"] = pontuacao_total_item
                 item["dt_inicio_considerada"] = str(dt_inicio_ajustado)
-                pontuacao_item = pontuacao_item + pontuacao_total_item
+                pontuacao_item = round(pontuacao_item + pontuacao_total_item, 4)
 
             elif not item["sem_dt_fim"] and item["dt_fim"]:
                 # Busca as datas
@@ -731,12 +730,12 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
 
                 # Calcula os pontos
                 pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
-                pontuacao_mensal = pontuacao_mensal * mapping[item[keyword]] if pontuacao_mensal > 0 else 0
-                pontuacao_diaria = periodo_item.days * (mapping[item[keyword]] / 30)
-                pontuacao_total_item = max(0, pontuacao_mensal + pontuacao_diaria)
+                pontuacao_mensal = round(pontuacao_mensal * mapping[item[keyword]], 4) if pontuacao_mensal > 0 else 0
+                pontuacao_diaria = round(periodo_item.days * (mapping[item[keyword]] / 30), 4)
+                pontuacao_total_item = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
                 item["pontuacao"] = pontuacao_total_item
                 item["dt_inicio_considerada"] = str(dt_inicio_ajustado)
-                pontuacao_item = pontuacao_item + pontuacao_total_item
+                pontuacao_item = round(pontuacao_item + pontuacao_total_item, 4)
 
     except Exception:
         raise
@@ -763,9 +762,9 @@ def calcular_pontuacao_unica(mapping: dict = {}, lista: list = [], keyword: str 
                 # item["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
                 # continue
 
-            _pontuacao = mapping[item[keyword]] * float(item["qt"])
+            _pontuacao = round(mapping[item[keyword]] * float(item["qt"]), 4)
             item["pontuacao"] = _pontuacao
-            pontuacao_item = pontuacao_item + _pontuacao
+            pontuacao_item = round(pontuacao_item + _pontuacao, 4)
 
     except Exception:
         raise
