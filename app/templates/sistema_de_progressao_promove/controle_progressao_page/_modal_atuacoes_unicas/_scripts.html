@@ -26,6 +26,7 @@
             document.getElementById("status_atuacoes_unicas").value = "{{ request.args.get('status', "") }}"
             document.getElementById("query_atuacoes_unicas").value = "{{ request.args.get('query', "") }}"
             document.getElementById("page_atuacoes_unicas").value = {{ request.args.get('page', 1) }}
+            document.getElementById("pontuacaoAtuacoesUnicas").innerText = data['dados']['pontuacao'] + " pts"
            
             const tbodyISSN = document.querySelector("#tabelaAtuacoesUnicasISSN tbody")
             const tbodyISBN = document.querySelector("#tabelaAtuacoesUnicasISBN tbody")

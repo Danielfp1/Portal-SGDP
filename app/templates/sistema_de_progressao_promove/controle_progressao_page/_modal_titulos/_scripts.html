@@ -26,6 +26,7 @@
             document.getElementById("status_titulos").value = "{{ request.args.get('status', "") }}"
             document.getElementById("query_titulos").value = "{{ request.args.get('query', "") }}"
             document.getElementById("page_titulos").value = {{ request.args.get('page', 1) }}
+            document.getElementById("pontuacaoTitulos").innerText = data['dados']['pontuacao'] + " pts"
             
             const tbody = document.querySelector("#tabelaTitulos tbody")
             tbody.innerHTML=""

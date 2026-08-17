@@ -26,6 +26,7 @@
             document.getElementById("status_mensais_contratos_convenios").value = "{{ request.args.get('status', "") }}"
             document.getElementById("query_mensais_contratos_convenios").value = "{{ request.args.get('query', "") }}"
             document.getElementById("page_mensais_contratos_convenios").value = {{ request.args.get('page', 1) }}
+            document.getElementById("pontuacaoMensaisContratosConvenios").innerText = data['dados']['pontuacao'] + " pts"
             
             const tbodyAgenteContratacao = document.querySelector("#tabelaAtuacoesMensaisContratosConveniosAgente tbody")
             const tbodyGestorFiscal = document.querySelector("#tabelaAtuacoesMensaisContratosConveniosGestorFiscal tbody")
