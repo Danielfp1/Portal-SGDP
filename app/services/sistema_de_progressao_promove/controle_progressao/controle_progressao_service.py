@@ -750,7 +750,7 @@ def encaminhar_email_chefia(processo: int, unidade_id: int, nome_chefia: str, no
         """
         
         # Faz o encaminhamento do email para a chefia
-        response = requisicao_enviar_email(unidade_id, int(processo), "", email_chefia, "Nova análise te aguardando - PROMOVE", mensagem)
+        response = requisicao_enviar_email(unidade_id, int(processo), "csef@seduc.go.gov.br", email_chefia, "Nova análise te aguardando - PROMOVE", mensagem)
 
         if response["status"] == "error":
             return {"status": "error", "message": response["message"]}
