@@ -1360,22 +1360,6 @@ def analisar_solicitacao_page():
             url_for("sistema_de_atestados.solicitacao_analise_page", **request.args)
         )
 
-@sistema_de_atestados_blueprint.route("/folha")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
-def folha_page():
-    """
-    Rota para a página da folha no sistema de atestados.
-    """
-    # Busca o nível de acesso do usuário nesse sistema
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de Atestados")
-
-    return render_template(
-        "sistema_de_atestados/home/folha.html",
-        nivel_acesso=nivel_acesso,
-        hide_btn_voltar=True,
-    )
-
 @sistema_de_atestados_blueprint.route("/solicitacao_analise_folha", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
@@ -1404,7 +1388,7 @@ def solicitacao_analise_folha_page():
             "sistema_de_atestados/solicitacao/consulta_solicitacao_analise_folha.html",
             hoje=hoje,
             linhas_solicitacoes=linhas_solicitacoes,
-            voltar_href=url_for("sistema_de_atestados.folha_page"),
+            voltar_href=url_for("sistema_de_atestados.home_page"),
         )
 
     except Exception as e:
@@ -1412,7 +1396,7 @@ def solicitacao_analise_folha_page():
         logging.error(
             f"Erro ao buscar os dados das solicitações para análise: {str(e)}\n{traceback.format_exc()}"
         )
-        return redirect(url_for("sistema_de_atestados.folha_page", **request.args))
+        return redirect(url_for("sistema_de_atestados.home_page", **request.args))
         
 @sistema_de_atestados_blueprint.route("/analisar_solicitacao_folha", methods=["GET", "POST"])
 @login_requerido()
@@ -1622,7 +1606,7 @@ def aguardando_lancamento_folha_page():
             "sistema_de_atestados/solicitacao/lancar_rhnet.html",
             hoje=hoje,
             linhas_solicitacoes=linhas_solicitacoes,
-            voltar_href=url_for("sistema_de_atestados.folha_page"),
+            voltar_href=url_for("sistema_de_atestados.home_page"),
         )
 
     except Exception as e:
@@ -1630,7 +1614,7 @@ def aguardando_lancamento_folha_page():
         logging.error(
             f"Erro ao buscar os dados das solicitações para análise: {str(e)}\n{traceback.format_exc()}"
         )
-        return redirect(url_for("sistema_de_atestados.folha_page", **request.args))
+        return redirect(url_for("sistema_de_atestados.home_page", **request.args))
     
 @sistema_de_atestados_blueprint.route("/lancar_rhnet", methods=["POST"])
 @login_requerido()
