@@ -31,4 +31,23 @@ document.querySelectorAll('.btn-verificar-gevan').forEach(btn => {
         }
     });
 });
+
+function filtrarPorStatus() {
+    const filtro = document.getElementById('filtroStatusLock').value;
+    const rows = document.querySelectorAll('.btn-abrir-modal');
+
+    rows.forEach(row => {
+        if (filtro === 'todos') {
+            row.classList.remove('d-none');
+        } else {
+            const status = row.getAttribute('data-status-lock');
+            if (status === filtro) {
+                row.classList.remove('d-none');
+            } else {
+                row.classList.add('d-none');
+            }
+        }
+    });
+}
+
 </script>

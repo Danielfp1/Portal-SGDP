@@ -26,6 +26,7 @@
             document.getElementById("status_aperfeicoamentos").value = "{{ request.args.get('status', "") }}"
             document.getElementById("query_aperfeicoamentos").value = "{{ request.args.get('query', "") }}"
             document.getElementById("page_aperfeicoamentos").value = {{ request.args.get('page', 1) }}
+            document.getElementById("pontuacaoAperfeicoamentos").innerText = data['dados']['pontuacao']
             
             const tbody = document.querySelector("#tabelaAperfeicoamentos tbody")
             tbody.innerHTML=""

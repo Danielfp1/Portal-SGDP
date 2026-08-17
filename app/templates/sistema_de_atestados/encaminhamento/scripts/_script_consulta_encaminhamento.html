@@ -13,7 +13,7 @@
                 linhasTabela.forEach(linha => {
                     // Ignora a linha de "Nehnhum dado encontrado"
                     if (linha.cells.length === 1 && linha.cells[0].colSpan === 9) return;
-                    if(linha.id === "linha-feedback-vazio") return;
+                    if (linha.id === "linha-feedback-vazio") return;
 
                     const textoLinha = linha.textContent.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -80,7 +80,7 @@
 
         // Função para deixar a tabela listrada dinamicamente
         function revezarCoresLinhas() {
-            
+
             let contadorVisiveis = 0;
 
             linhasTabela.forEach(linha => {
