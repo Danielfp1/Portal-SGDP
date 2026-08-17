@@ -765,7 +765,7 @@ def editar_solicitacao_page():
 
             dados_editar = {}
             for chave, valor in dados.items():
-                if chave == "data_inicio":
+                if chave == "data_inicio" or chave == "data_consulta":
                     dados_editar[chave] = datetime.strptime(valor[0], "%d/%m/%Y").strftime("%Y-%m-%d")
                 
                 elif chave == 'vinculos_id':
