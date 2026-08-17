@@ -239,7 +239,7 @@ def verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tip
     except Exception as e:
         logging.error(f'Erro ao buscar atestados do vínculo: {str(e)}\n{traceback.format_exc()}')
 
-def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, carga_horaria, unidade_analise, justificativa, atestado_file, parentesco_file, cpf, entrega_fora_do_prazo):
+def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, carga_horaria, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, atestado_file, parentesco_file, cpf, entrega_fora_do_prazo):
     """Cadastra uma ou mais solicitações novas enviando dados e arquivos via JSON em Base64."""
 
     try:
@@ -275,6 +275,10 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
             "duracao_periodo": duracao_periodo,
             "tipo_periodo": tipo_periodo,
             "carga_horaria": carga_horaria,
+            "nome_profissional": nome_profissional,
+            "registro_profissional": registro_profissional,
+            "especialidade": especialidade,
+            "data_consulta": data_consulta,
             "unidade_analise": unidade_analise,
             "justificativa": justificativa,
             "atestado_file": atestado_file_data,
@@ -309,7 +313,7 @@ def buscar_justificativas(solicitacao_id):
     except Exception as e:
         logging.error(f'Erro ao buscar justificativas da solicitação: {str(e)}\n{traceback.format_exc()}')
 
-def editar_solicitacao(editor, solicitacao_id, vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, unidade_analise, justificativa, justificativa_id, atestado_file, parentesco_file, cpf):
+def editar_solicitacao(editor, solicitacao_id, vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, justificativa_id, atestado_file, parentesco_file, cpf):
     """
     Editar uma solicitação de atestado.
     """
@@ -349,12 +353,16 @@ def editar_solicitacao(editor, solicitacao_id, vinculos, categoria_atestado, par
             'data_inicio': data_inicio,
             'duracao_periodo': duracao_periodo,
             'tipo_periodo': tipo_periodo,
-            "unidade_analise": unidade_analise,
+            'nome_profissional': nome_profissional,
+            'registro_profissional': registro_profissional,
+            'especialidade': especialidade,
+            'data_consulta': data_consulta,
+            'unidade_analise': unidade_analise,
             'justificativa': justificativa,
             'justificativa_id': justificativa_id,
-            "atestado_file": atestado_file_data,
-            "parentesco_file": parentesco_file_data,
-            "cpf": cpf
+            'atestado_file': atestado_file_data,
+            'parentesco_file': parentesco_file_data,
+            'cpf': cpf
         }
         
         api_url = f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_solicitacao"
