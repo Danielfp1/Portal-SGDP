@@ -39,7 +39,7 @@ class SolicitacaoAtestado(db.Model):
     codigo_ocorrencia:              Mapped[int] = mapped_column() # Código de ocorrência do atestado, referente ao tipo de atestado.
     nome_profissional:              Mapped[str] = mapped_column(String(255), server_default=text("'-'")) # Nome do profissional responsável pelo atestado
     registro_profissional:          Mapped[str] = mapped_column(String(50), server_default=text("'-'")) # Registro do profissional no Conselho Regional (CRM, CRO, CRP, RQE, etc.)
-    especialidade:                  Mapped[Optional[str]] = mapped_column(String(20), nullable=True) # Especialização do profissional
+    especializacao:                 Mapped[Optional[str]] = mapped_column(String(20), nullable=True) # Especialização do profissional
     data_consulta:                  Mapped[date] = mapped_column(server_default=text("GETDATE()")) # Data de realização da consulta
     data_inicio:                    Mapped[date] = mapped_column() # Data de início do atestado.
     tempo_de_atestado:              Mapped[int] = mapped_column() # Tempo de duração do atestado (em dias ou horas).
