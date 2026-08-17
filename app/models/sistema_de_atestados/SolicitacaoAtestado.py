@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, List, Optional
 
 # Imports de terceiros
-from sqlalchemy import String
+from sqlalchemy import String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -37,6 +37,10 @@ class SolicitacaoAtestado(db.Model):
     categoria:                      Mapped[str] = mapped_column(String(50)) # Categoria do atestado (acompanhemento familiar, médico, comparecimento).
     parentesco:                     Mapped[Optional[str]] = mapped_column(String(20), nullable=True) # Parentesco do beneficiário do atestado com o servidor, caso o atestado seja de acompanhamento familiar.
     codigo_ocorrencia:              Mapped[int] = mapped_column() # Código de ocorrência do atestado, referente ao tipo de atestado.
+    nome_profissional:              Mapped[str] = mapped_column(String(255), server_default=text("'-'")) # Nome do profissional responsável pelo atestado
+    registro_profissional:          Mapped[str] = mapped_column(String(50), server_default=text("'-'")) # Registro do profissional no Conselho Regional (CRM, CRO, CRP, RQE, etc.)
+    especializacao:                 Mapped[Optional[str]] = mapped_column(String(20), nullable=True) # Especialização do profissional
+    data_consulta:                  Mapped[date] = mapped_column(server_default=text("GETDATE()")) # Data de realização da consulta
     data_inicio:                    Mapped[date] = mapped_column() # Data de início do atestado.
     tempo_de_atestado:              Mapped[int] = mapped_column() # Tempo de duração do atestado (em dias ou horas).
     tipo_periodo:                   Mapped[str] = mapped_column() # Define o tipo de período a que tempo_de_atestado se refere (dias ou horas).

@@ -1,28 +1,106 @@
 <style>
-    /* Ajuste para o Dropdown dentro da Tabela */
-    .dropdown-menu {
-        z-index: 1060 !important; /* Fica acima de outros elementos do modal */
-    }
-
-    .dropdown-item {
-        white-space: normal !important; /* Permite que o texto longo quebre linha */
-        word-wrap: break-word;
-        line-height: 1.2;
-    }
-
-    .dropdown-item:hover {
+    /* Estilização do Input de Arquivo Individual */
+    .input-pdf-individual {
+        height: auto !important;
+        font-size: 0.7rem !important;
+        padding: 4px !important;
+        border: 1px dashed #0d6efd !important;
         background-color: #f8f9fa;
-        color: #0d6efd;
+        transition: all 0.3s ease;
+        /* Remove estilos padrão que podem interferir */
+        appearance: none;
+        -webkit-appearance: none;
     }
 
-    /* Força a largura mínima do menu para ler nomes longos */
-    [id^="menu_orgaos_"] {
-        min-width: 550px !important;
-        max-width: 600px !important;
+    /* Efeito de Drag Over (Acionado via JS) */
+    .file-drag-over {
+        background-color: #e7f1ff !important;
+        border: 2px solid #0d6efd !important;
+        transform: scale(1.02);
     }
 
+    /* Estilizando o Botão (Chrome/Edge/WebView2) */
+    .input-pdf-individual::-webkit-file-upload-button {
+        /* Reset de aparência para garantir o preenchimento da cor */
+        -webkit-appearance: none;
+        appearance: none;
+        
+        display: block !important;
+        width: 100% !important;
+        
+        /* Texto e Ícone */
+        content: '📄 Selecionar PDF';
+        
+        /* Espaçamento e Alinhamento */
+        padding: 8px 5px !important; /* Aumentamos o padding vertical */
+        margin: 0 0 5px 0 !important; /* Removemos margens laterais */
+        
+        /* Cores e Borda */
+        background-color: #0d6efd !important;
+        color: white !important;
+        border: none !important;
+        border-radius: 4px !important;
+        
+        /* Tipografia */
+        font-weight: bold !important;
+        font-size: 0.7rem !important;
+        text-align: center;
+        line-height: 1;
+        cursor: pointer;
+        
+        /* Garante que o fundo cubra tudo */
+        box-sizing: border-box;
+    }
 
-    /* Variáveis de cores e tamanhos baseadas no modelo */
+    /* Estilizando o Botão (Firefox) */
+    .input-pdf-individual::file-selector-button {
+        appearance: none;
+        display: block !important;
+        width: 100% !important;
+        content: '📄 Selecionar PDF';
+        padding: 8px 5px !important;
+        margin-bottom: 5px !important;
+        background-color: #0d6efd !important;
+        color: white !important;
+        border: none !important;
+        border-radius: 4px !important;
+        font-weight: bold !important;
+        text-align: center;
+    }
+
+    /* Força o input de arquivo a empilhar o botão e o texto */
+    .custom-file-stack {
+        height: auto !important;
+        padding: 4px !important;
+    }
+
+    /* Estiliza o seletor nativo do navegador para quebrar linha */
+    .custom-file-stack::-webkit-file-upload-button {
+        display: block !important;
+        width: 100% !important;
+        margin-bottom: 4px !important;
+        border-radius: 4px !important;
+        border: 1px solid #dee2e6 !important;
+        background-color: #f8f9fa !important;
+        font-size: 0.7rem !important;
+    }
+
+    /* Ajuste para Firefox */
+    .custom-file-stack::file-selector-button {
+        display: block !important;
+        width: 100% !important;
+        margin-bottom: 4px !important;
+        border-radius: 4px !important;
+        font-size: 0.7rem !important;
+    }
+
+    /* Garante que o texto do nome do arquivo também quebre linha se for longo */
+    .ocorrencia-row td {
+        word-break: break-all;
+        vertical-align: top;
+    }
+
+/* Variáveis de cores e tamanhos baseadas no modelo */
     #modalGerarDeferimento .ocorrencias-modal-header {
         flex-direction: column;
         align-items: stretch;
@@ -70,6 +148,15 @@
     
     .linha-invalidada.d-none-invalidada {
         display: none !important;
+    }
+
+    /* Garante que o modal de PDF fique acima de qualquer outro modal (padrão é 1055) */
+    #modalVisualizarPdf {
+        z-index: 1070 !important;
+    }
+    /* Garante que o fundo escuro do segundo modal também suba de nível */
+    #modalVisualizarPdf.show ~ .modal-backdrop.show {
+        z-index: 1065 !important;
     }
 </style>
 
@@ -145,12 +232,13 @@
                         <table class="table table-sm table-bordered align-middle" id="tabela_ocorrencias_manuais">
                             <thead class="table-light">
                                 <tr class="small text-center">
-                                    <th style="min-width: 350px;">Tipo de Ocorrência / Órgão Destino</th>
-                                    <th style="width: 140px;">Início / Término</th>
+                                    <th style="min-width: 500px;">Tipo de Ocorrência / Órgão Destino</th>
+                                    <th style="width: 100px;">Início / Término</th>
                                     <th style="width: 310px;">Diploma Legal</th>
-                                    <th style="width: 170px;">Número</th>
-                                    <th style="width: 140px;">Data Diploma</th>
-                                    <th style="width: 140px;">Data Publicação</th>
+                                    <th style="width: 160px;">Número</th>
+                                    <th style="width: 100px;">Data Diploma</th>
+                                    <th style="width: 100px;">Data Publicação</th>
+                                    <th style="width: 150px;">Documento (PDF)</th>
                                     <th style="width: 40px;"></th>
                                 </tr>
                             </thead>
@@ -160,29 +248,6 @@
                         </table>
                     </div>
                 </div>
-
-                <div class="row justify-content-center">
-                    <div class="col-md-4">
-                        <!-- Drag and Drop Area -->
-                        <div id="drop-zone" class="p-3 border border-primary rounded text-center bg-light" style="border: 3px dashed #0d6efd; cursor: pointer;">
-                            <i class="bi bi-file-earmark-pdf text-primary" style="font-size: 3rem;"></i>
-                            <h4 class="mt-3">Arraste & Solte seu PDF aqui</h4>
-                            <p class="text-muted">ou clique para navegar</p>
-                            <input type="file" id="file-input" accept=".pdf" class="d-none">
-                        </div>
-                        
-                        <!-- File Info -->
-                        <div id="file-info" class="mt-3 d-none">
-                            <div class="alert alert-success d-flex align-items-center" role="alert">
-                                <i class="bi bi-check-circle-fill me-2"></i>
-                                <div>
-                                    <strong>Arquivo Pronto:</strong> <span id="file-name"></span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
             </div>
 
             <div class="modal-footer flex-column bg-light border-top-0">
@@ -200,17 +265,6 @@
         </div>
     </div>
 </div>
-
-<style>
-    /* Garante que o modal de PDF fique acima de qualquer outro modal (padrão é 1055) */
-    #modalVisualizarPdf {
-        z-index: 1070 !important;
-    }
-    /* Garante que o fundo escuro do segundo modal também suba de nível */
-    #modalVisualizarPdf.show ~ .modal-backdrop.show {
-        z-index: 1065 !important;
-    }
-</style>
 
 <!-- Modal para Visualizar PDF -->
 <div class="modal fade" id="modalVisualizarPdf" tabindex="-1" aria-hidden="true">
