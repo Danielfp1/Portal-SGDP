@@ -307,12 +307,14 @@ def verificar_encaminhar_processo():
             return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
 
         link = resultado.get("link") or ""
+        if resultado.get("encaminhado"):
+            mensagem = "Processo encaminhado para a SGDP com sucesso."
+            flash(mensagem, "success")
+            return jsonify({"status": "success", "message": mensagem, "reload": True})
+
         if resultado.get("assinado"):
-            mensagem = (
-                "Despacho SUPLIC assinado. O encaminhamento do processo no SEI "
-                "será implementado em entrega futura."
-            )
-            flash(mensagem, "info")
+            mensagem = "Despacho SUPLIC assinado, mas o processo não foi encaminhado."
+            flash(mensagem, "warning")
             return jsonify({"status": "success", "message": mensagem, "reload": True})
 
         mensagem_base = "O despacho SUPLIC ainda não está assinado."
