@@ -226,7 +226,7 @@
                                 tipo_periodo="{{ linha.tipo_periodo }}"
                                 nome_profissional="{{ linha.nome_profissional }}"
                                 registro_profissional="{{ linha.registro_profissional }}"
-                                especialidade="{{ linha.especializacao }}"
+                                especialidade="{{ linha.especialidade }}"
                                 data_consulta="{{ linha.data_consulta }}"
                                 unidade_analise="{{ linha.unidade_analise }}"
                                 vinculos_num="{{ linha.vinculos_num }}"
@@ -244,7 +244,7 @@
                                 class="btn btn-sm btn-primary me-1 d-inline-flex align-items-center justify-content-center"
                                 title="Editar solicitação"
                                 style="width: 34px; height: 31px;"
-                                href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, fora_do_prazo=linha.entrega_fora_do_prazo, data_cadastro=linha.data_cadastro, tempo_de_atestado=linha.tempo_de_atestado, tipo_periodo=linha.tipo_periodo, nome_profissional=linha.nome_profissional, registro_profissional=linha.registro_profissional, especializacao=linha.especializacao, data_consulta=linha.data_consulta, vinculos_id=linha.vinculos_id) }}">
+                                href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, fora_do_prazo=linha.entrega_fora_do_prazo, data_cadastro=linha.data_cadastro, tempo_de_atestado=linha.tempo_de_atestado, tipo_periodo=linha.tipo_periodo, nome_profissional=linha.nome_profissional, registro_profissional=linha.registro_profissional, especialidade=linha.especialidade, data_consulta=linha.data_consulta, vinculos_id=linha.vinculos_id) }}">
                                 <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}"
                                     alt="Editar"
                                     style="width: 16px; height: 16px;">
@@ -375,7 +375,7 @@
                                 tipo_periodo="{{ linha.tipo_periodo }}"
                                 nome_profissional="{{ linha.nome_profissional }}"
                                 registro_profissional="{{ linha.registro_profissional }}"
-                                especialidade="{{ linha.especializacao }}"
+                                especialidade="{{ linha.especialidade }}"
                                 data_consulta="{{ linha.data_consulta }}"
                                 unidade_analise="{{ linha.unidade_analise }}"
                                 vinculos_num="{{ linha.vinculos_num }}"
