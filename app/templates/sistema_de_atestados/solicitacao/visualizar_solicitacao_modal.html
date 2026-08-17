@@ -34,10 +34,7 @@
 
                     <div class="col-12 col-md-6 order-3">
                         <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Vínculo(s)</span>
-                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
-                            <i class="bi bi-person-badge text-primary me-2"></i>
-                            <span id="modal-vinculo"></span>
-                        </div>
+                        <div id="container-vinculos" class="d-flex flex-column gap-2"></div>
                     </div>
 
                     <div class="col-12 col-md-6 order-4" id="container-modal-parentesco">
@@ -179,25 +176,127 @@
         const iframe =
             document.getElementById("iframeArquivo");
 
+
+        // ============================================================
+        // MODAIS
+        // ============================================================
+
         const modalSolicitacao =
-            bootstrap.Modal.getOrCreateInstance(modalSolicitacaoElement);
+            modalSolicitacaoElement
+                ? bootstrap.Modal.getOrCreateInstance(
+                    modalSolicitacaoElement
+                )
+                : null;
 
         const modalPdf =
-            bootstrap.Modal.getOrCreateInstance(modalPdfElement);
+            modalPdfElement
+                ? bootstrap.Modal.getOrCreateInstance(
+                    modalPdfElement
+                )
+                : null;
+
+
+        // ============================================================
+        // DETECTA DISPOSITIVO MÓVEL
+        // ============================================================
+
+        function dispositivoMovel() {
+            return window.matchMedia(
+                "(max-width: 767.98px)"
+            ).matches;
+        }
+
+
+        // ============================================================
+        // CONFIGURA VISUALIZADOR DE PDF
+        // ============================================================
 
         function configurarVisualizador(linkId) {
 
-            const link = document.getElementById(linkId);
+            const link =
+                document.getElementById(linkId);
 
-            if (!link) return;
+            if (!link) {
+                return;
+            }
+
 
             link.addEventListener("click", function (e) {
 
                 e.preventDefault();
 
-                modalArquivoTitle.textContent = this.dataset.title;
 
-                iframe.src = this.href;
+                const url = this.href;
+
+                const titulo =
+                    this.dataset.title || "Documento";
+
+
+                // ====================================================
+                // CELULAR
+                // ====================================================
+
+                if (dispositivoMovel()) {
+
+                    /*
+                     * No celular não utilizamos iframe/modal para PDF.
+                     *
+                     * Abrimos diretamente o documento em uma nova aba.
+                     * Assim o navegador pode utilizar seu próprio
+                     * visualizador de PDF.
+                     */
+
+                    const novaAba =
+                        window.open(
+                            url,
+                            "_blank"
+                        );
+
+
+                    /*
+                     * Caso o navegador bloqueie a nova aba,
+                     * fazemos a navegação diretamente.
+                     */
+
+                    if (!novaAba) {
+                        window.location.href = url;
+                    }
+
+
+                    return;
+                }
+
+
+                // ====================================================
+                // DESKTOP
+                // ====================================================
+
+                if (
+                    !modalSolicitacao ||
+                    !modalPdf
+                ) {
+                    return;
+                }
+
+
+                if (modalArquivoTitle) {
+                    modalArquivoTitle.textContent =
+                        titulo;
+                }
+
+
+                if (iframe) {
+                    iframe.src = url;
+                }
+
+
+                /*
+                 * O modal da solicitação precisa fechar antes de
+                 * abrir o modal do PDF.
+                 *
+                 * Isso evita dois modais Bootstrap ativos ao mesmo
+                 * tempo.
+                 */
 
                 function abrirPdf() {
 
@@ -209,25 +308,139 @@
                     modalPdf.show();
                 }
 
+
                 modalSolicitacaoElement.addEventListener(
                     "hidden.bs.modal",
                     abrirPdf
                 );
 
+
                 modalSolicitacao.hide();
             });
         }
 
-        configurarVisualizador("modal-link-atestado");
-        configurarVisualizador("modal-link-parentesco");
 
-        modalPdfElement.addEventListener("hidden.bs.modal", () => {
+        // ============================================================
+        // LINKS DE PDF
+        // ============================================================
 
-            iframe.src = "";
+        configurarVisualizador(
+            "modal-link-atestado"
+        );
 
-            modalSolicitacao.show();
+        configurarVisualizador(
+            "modal-link-parentesco"
+        );
 
-        });
+
+        // ============================================================
+        // FECHAMENTO DO MODAL PDF
+        // ============================================================
+
+        if (modalPdfElement) {
+
+            modalPdfElement.addEventListener(
+                "hidden.bs.modal",
+                () => {
+
+                    /*
+                     * Limpa o iframe para não manter o PDF anterior
+                     * carregado.
+                     */
+
+                    if (iframe) {
+                        iframe.src = "";
+                    }
+
+
+                    /*
+                     * Só reabre o modal da solicitação no desktop.
+                     *
+                     * No celular o modal PDF não é utilizado.
+                     */
+
+                    if (
+                        !dispositivoMovel() &&
+                        modalSolicitacao
+                    ) {
+                        modalSolicitacao.show();
+                    }
+                }
+            );
+        }
+
+
+        // ============================================================
+        // RESPONSIVIDADE DO MODAL DA SOLICITAÇÃO
+        // ============================================================
+
+        function ajustarModalSolicitacao() {
+
+            if (!modalSolicitacaoElement) {
+                return;
+            }
+
+
+            const dialog =
+                modalSolicitacaoElement.querySelector(
+                    ".modal-dialog"
+                );
+
+
+            const body =
+                modalSolicitacaoElement.querySelector(
+                    ".modal-body"
+                );
+
+
+            if (!dialog) {
+                return;
+            }
+
+
+            if (dispositivoMovel()) {
+
+                dialog.style.width = "auto";
+                dialog.style.maxWidth = "100%";
+                dialog.style.margin = "0.5rem";
+
+
+                if (body) {
+
+                    body.style.maxHeight =
+                        "calc(100vh - 120px)";
+
+                    body.style.overflowY =
+                        "auto";
+
+                    body.style.webkitOverflowScrolling =
+                        "touch";
+                }
+
+            } else {
+
+                dialog.style.width = "";
+                dialog.style.maxWidth = "";
+                dialog.style.margin = "";
+
+
+                if (body) {
+
+                    body.style.maxHeight = "";
+                    body.style.overflowY = "";
+                    body.style.webkitOverflowScrolling = "";
+                }
+            }
+        }
+
+
+        ajustarModalSolicitacao();
+
+
+        window.addEventListener(
+            "resize",
+            ajustarModalSolicitacao
+        );
 
     });
 </script>
