@@ -615,6 +615,10 @@ def criar_solicitacao_page():
             data_inicio = request.form.get("data_inicio", default=None)
             duracao_periodo = request.form.get("duracao_periodo", default=None)
             tipo_periodo = request.form.get("tipo_periodo", default=None)
+            nome_profissional = request.form.get("nome_profissional", default=None)
+            registro_profissional = request.form.get("registro_profissional", default=None)
+            especialidade = request.form.get("especialidade", default=None)
+            data_consulta = request.form.get("data_consulta", default=None)
 
             justificativa = request.form.get("justificativa", default=None)
             if not justificativa:
@@ -674,7 +678,25 @@ def criar_solicitacao_page():
                 lista_vinculos = dados["vinculos"]
                 unidade_analise = dados["unidade_analise"]
                 
-                status_cadastro = cadastrar_solicitacao(lista_vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, carga_horaria, unidade_analise, justificativa, atestado_file, parentesco_file, session["servidor"]["cpf"], entrega_fora_do_prazo,)
+                status_cadastro = cadastrar_solicitacao(
+                    lista_vinculos,
+                    categoria_atestado,
+                    parentesco,
+                    data_inicio,
+                    duracao_periodo,
+                    tipo_periodo,
+                    carga_horaria,
+                    nome_profissional,
+                    registro_profissional,
+                    especialidade,
+                    data_consulta,
+                    unidade_analise,
+                    justificativa,
+                    atestado_file,
+                    parentesco_file,
+                    session["servidor"]["cpf"],
+                    entrega_fora_do_prazo
+                )
 
                 if status_cadastro["status"] == "error":
                     logging.error(
@@ -901,6 +923,10 @@ def editar_solicitacao_page():
             data_inicio = request.form.get("data_inicio")
             duracao_periodo = request.form.get("duracao_periodo")
             tipo_periodo = request.form.get("tipo_periodo")
+            nome_profissional = request.form.get("nome_profissional")
+            registro_profissional = request.form.get("registro_profissional")
+            especialidade = request.form.get("especialidade")
+            data_consulta = request.form.get("data_consulta")
             
             info_chefia = buscar_chefia_unidade(vinculos[0])
             if info_chefia["status"] == "error":
@@ -936,6 +962,10 @@ def editar_solicitacao_page():
                 data_inicio,
                 duracao_periodo,
                 tipo_periodo,
+                nome_profissional,
+                registro_profissional,
+                especialidade,
+                data_consulta,
                 unidade_analise,
                 justificativa,
                 justificativa_id,

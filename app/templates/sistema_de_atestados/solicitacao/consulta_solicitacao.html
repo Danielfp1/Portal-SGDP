@@ -224,6 +224,10 @@
                                 data_cadastro="{{ linha.data_cadastro }}"
                                 tempo_de_atestado="{{ linha.tempo_de_atestado }}"
                                 tipo_periodo="{{ linha.tipo_periodo }}"
+                                nome_profissional="{{ linha.nome_profissional }}"
+                                registro_profissional="{{ linha.registro_profissional }}"
+                                especialidade="{{ linha.especializacao }}"
+                                data_consulta="{{ linha.data_consulta }}"
                                 unidade_analise="{{ linha.unidade_analise }}"
                                 vinculos_num="{{ linha.vinculos_num }}"
                                 vinculos="{{ linha.vinculos }}"
@@ -240,7 +244,7 @@
                                 class="btn btn-sm btn-primary me-1 d-inline-flex align-items-center justify-content-center"
                                 title="Editar solicitação"
                                 style="width: 34px; height: 31px;"
-                                href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, fora_do_prazo=linha.entrega_fora_do_prazo, data_cadastro=linha.data_cadastro, tempo_de_atestado=linha.tempo_de_atestado, tipo_periodo=linha.tipo_periodo, vinculos_id=linha.vinculos_id) }}">
+                                href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, fora_do_prazo=linha.entrega_fora_do_prazo, data_cadastro=linha.data_cadastro, tempo_de_atestado=linha.tempo_de_atestado, tipo_periodo=linha.tipo_periodo, nome_profissional=linha.nome_profissional, registro_profissional=linha.registro_profissional, especializacao=linha.especializacao, data_consulta=linha.data_consulta, vinculos_id=linha.vinculos_id) }}">
                                 <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}"
                                     alt="Editar"
                                     style="width: 16px; height: 16px;">
@@ -369,6 +373,10 @@
                                 data_cadastro="{{ linha.data_cadastro }}"
                                 tempo_de_atestado="{{ linha.tempo_de_atestado }}"
                                 tipo_periodo="{{ linha.tipo_periodo }}"
+                                nome_profissional="{{ linha.nome_profissional }}"
+                                registro_profissional="{{ linha.registro_profissional }}"
+                                especialidade="{{ linha.especializacao }}"
+                                data_consulta="{{ linha.data_consulta }}"
                                 unidade_analise="{{ linha.unidade_analise }}"
                                 vinculos_num="{{ linha.vinculos_num }}"
                                 vinculos="{{ linha.vinculos }}"
@@ -414,7 +422,7 @@
                                             <p>Deseja mesmo deletar essa ocorrência?</p>
                                             <hr>
                                             <p class="mb-1"><strong>Data Início:</strong> {{ linha.data_inicio }}</p>
-                                            <p class="mb-0"><strong>Duração:</strong>{{ linha.tempo_de_atestado }}{{ linha.tipo_periodo }}</p>
+                                            <p class="mb-0"><strong>Duração:</strong> {{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</p>
                                         </div>
                                         <div class="modal-footer">
                                             <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
