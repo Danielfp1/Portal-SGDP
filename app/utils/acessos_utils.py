@@ -260,12 +260,8 @@ def get_navbar_sistemas() -> list[dict]:
                 
                 niveis_permitidos = pagina.get("nivel_acesso")
 
-                if niveis_permitidos is not None:
-                    if isinstance(niveis_permitidos, int):
-                        niveis_permitidos = (niveis_permitidos,)
-
-                    if nivel_usuario not in niveis_permitidos:
-                        continue
+                if niveis_permitidos is not None and nivel_usuario not in niveis_permitidos:
+                    continue
                 
                 extra_args = request.args.to_dict() if pagina.get("manter_query_args") else {}
                 paginas.append({
