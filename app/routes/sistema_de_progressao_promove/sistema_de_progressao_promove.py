@@ -9,7 +9,7 @@ from datetime import date,datetime
 import traceback
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for, send_file
+from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for, send_file, session
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -39,12 +39,13 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     editar_atuacoes_mensais_geral_service,
     editar_titulos_service,
     buscar_dados_aceleradores_service,
+    encaminhar_para_chefia_service,
     incluir_documentos_service,
     editar_atuacoes_mensais_contratos_convenios_service,
     salvar_dados_pessoais_service,
     editar_atuacoes_unicas_service,
     validar_comissao_service,
-    buscar_dados_chefia_service
+    buscar_dados_chefia_service,
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -174,10 +175,10 @@ def controle_progressao_page():
     try:
         # Busca os dados vindo da requisição
         query = request.args.get("query", default="")
-        status = request.args.get("status", default="AGUARDANDO DOCUMENTAÇÃO")
+        status = request.args.get("status", default="TODOS")
         page = request.args.get("page", default=1)
 
-        status_list = ["TODOS", "AGUARDANDO DOCUMENTAÇÃO", "AGUARDANDO ANÁLISE - CHEFIA", "AGUARDANDO ANÁLISE - CSEF", "CONCLUIDO"]
+        status_list = ["TODOS", "AGUARDANDO DOCUMENTAÇÃO", "AGUARDANDO ASSINATURA - SERIVDOR", "AGUARDANDO ANÁLISE - CHEFIA", "AGUARDANDO ASSINATURA - CHEFIA", "AGUARDANDO ANÁLISE - CSEF", "CONCLUIDO"]
 
         # Chama o serviço que busca as solicitações
         data = buscar_progressoes_solicitadas(query, status, page)
@@ -303,7 +304,15 @@ def visualizar_documento():
         nome_arquivo = request.args.get("nome_arquivo")
         acelerador = request.args.get("acelerador")
 
-        caminho_arquivo = os.path.join (r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE", nome_servidor, acelerador, nome_arquivo)
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = r"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE"
+        else:    
+            caminho = r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE"
+
+        caminho_arquivo = os.path.join (caminho, nome_servidor, acelerador, nome_arquivo)
 
         if not os.path.exists(caminho_arquivo):
             return render_template('base/error/arquivo_nao_encontrado.html'), 404
@@ -328,9 +337,24 @@ def incluir_documentos():
     if not dados_requisicao:
         return {"status": "error", "message": "Dados da requisição não enviados.", "data": "error"}, 400
     
-    response = incluir_documentos_service(dados_requisicao=dados_requisicao)
+    response = incluir_documentos_service(dados_requisicao)
+    
     return response
 
+@sistema_de_progressao_promove_blueprint.route("/assinar_documentos_servidor", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
+def assinar_documentos_servidor():
+    """
+    Rota para incluir a documentação dos "Aceleradores", incluindo os comprovantes, no processo do SEI.
+    """
+    id_solicitacao = request.form.get("idSolicitacaoAssinar")
+    processo = request.form.get("inputProcessoAssinar")
+
+    response = encaminhar_para_chefia_service(id_solicitacao, processo)
+
+    flash(response["message"], response["status"])
+    return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", **request.args))
 
 @sistema_de_progressao_promove_blueprint.route("/salvar_dados_pessoais_servidor", methods=["POST"])
 @login_requerido()
@@ -567,28 +591,28 @@ def editar_atuacoes_mensais_contratos_convenios():
 
                 designados_gestor_fiscal = request.form.get(f"designado_gestor_fiscal_{i}", default=False)
                 nivel_qtd_gestor_fiscal = request.form.get(f"nivel_qtd_gestor_fiscal_{i}")
+                periodo_gestor_fiscal = request.form.get(f"periodo_gestor_fiscal_{i}")
                 ids_gestor_fiscal_processos = request.form.getlist(f"ids_gestor_fiscal_{i}")
                 processo_gestor_fiscal = request.form.getlist(f"processo_gestor_fiscal_{i}")
                 objeto_gestor_fiscal = request.form.getlist(f"objeto_gestor_fiscal_{i}")
                 portaria_gestor_fiscal = request.form.getlist(f"portaria_gestor_fiscal_{i}")
                 nivel_complexidade_gestor_fiscal = request.form.getlist(f"nivel_complexidade_gestor_fiscal_{i}")
-                periodo_gestor_fiscal = request.form.getlist(f"periodo_gestor_fiscal_{i}")
                 anexo_gestor_fiscal = request.files.getlist(f"anexo_gestor_fiscal_{i}")
 
                 gestor_fiscal.append({
                     "id": ids_gestor_fiscal[i],
                     "nivel_qtd": nivel_qtd_gestor_fiscal,
                     "designado": "" if not designados_gestor_fiscal else "checked",
+                    "periodo": periodo_gestor_fiscal,
                     "processos": [
                         {
                             "id": id,
                             "processo": processo,
                             "objeto": objeto,
                             "portaria": portaria,
-                            "periodo": periodo,
                             "nivel_complexidade": nivel_complexidade,
                             "anexo": anexo
-                        }for id, processo, objeto, portaria, nivel_complexidade, periodo, anexo in zip(ids_gestor_fiscal_processos, processo_gestor_fiscal, objeto_gestor_fiscal, portaria_gestor_fiscal, nivel_complexidade_gestor_fiscal, periodo_gestor_fiscal, anexo_gestor_fiscal)
+                        }for id, processo, objeto, portaria, nivel_complexidade, anexo in zip(ids_gestor_fiscal_processos, processo_gestor_fiscal, objeto_gestor_fiscal, portaria_gestor_fiscal, nivel_complexidade_gestor_fiscal, anexo_gestor_fiscal)
                     ]}
                 )
 

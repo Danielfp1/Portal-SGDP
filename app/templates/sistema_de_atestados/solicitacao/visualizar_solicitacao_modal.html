@@ -1,7 +1,8 @@
-<div class="modal fade" id="modalVisualizarSolicitacao" tabindex="-1" aria-labelledby="modalVisualizarSolicitacaoLabel" aria-hidden="true">
+<div class="modal fade" id="modalVisualizarSolicitacao" tabindex="-1" aria-labelledby="modalVisualizarSolicitacaoLabel"
+    aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
-            
+
             <div class="modal-header bg-light">
                 <h5 class="modal-title fw-bold text-primary-emphasis" id="modalVisualizarSolicitacaoLabel">
                     <i class="bi bi-file-earmark-text me-2"></i>DETALHES DA SOLICITAÇÃO DE ATESTADO
@@ -15,18 +16,19 @@
 
                     <!-- div reciclada para exibir status da solicitação ou nome do servidor autor da solicitação -->
                     <div class="col-12 col-md-6 order-1" id="div-reciclada">
-                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1" id="span-titulo">Situação do Atestado</span>
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1" id="span-titulo">Situação
+                            do Atestado</span>
                         <div class="p-2 border rounded bg-light fw-semibold text-dark">
                             <i class="bi bi-clipboard-check text-primary me-2"></i>
                             <span id="modal-reciclado"></span>
                         </div>
                     </div>
-                
+
                     <div class="col-12 col-md-6 order-2">
                         <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Categoria</span>
                         <div class="p-2 border rounded bg-light fw-semibold text-dark">
                             <i class="bi bi-tags text-primary me-2"></i>
-                            <span id="modal-categoria"></span> 
+                            <span id="modal-categoria"></span>
                         </div>
                     </div>
 
@@ -34,7 +36,7 @@
                         <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Vínculo(s)</span>
                         <div class="p-2 border rounded bg-light fw-semibold text-dark">
                             <i class="bi bi-person-badge text-primary me-2"></i>
-                            <span id="modal-vinculo"></span> 
+                            <span id="modal-vinculo"></span>
                         </div>
                     </div>
 
@@ -42,7 +44,7 @@
                         <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Parentesco</span>
                         <div class="p-2 border rounded bg-light fw-semibold text-dark">
                             <i class="bi bi-people text-primary me-2"></i>
-                            <span id="modal-parentesco"></span> 
+                            <span id="modal-parentesco"></span>
                         </div>
                     </div>
                 </div>
@@ -55,23 +57,24 @@
                         <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Data de Cadastro</span>
                         <div class="p-2 border rounded bg-light fw-semibold text-dark">
                             <i class="bi bi-calendar3 text-primary me-2"></i>
-                            <span id="modal-data-cadastro"></span> 
+                            <span id="modal-data-cadastro"></span>
                         </div>
                     </div>
-                    
+
                     <div class="col-12 col-md-6 order-2">
                         <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Data do Atestado</span>
                         <div class="p-2 border rounded bg-light fw-semibold text-dark">
                             <i class="bi bi-calendar3 text-primary me-2"></i>
-                            <span id="modal-data-inicio"></span> 
+                            <span id="modal-data-inicio"></span>
                         </div>
                     </div>
 
                     <div class="col-12 col-md-6 order-3">
-                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Duração do Afastamento</span>
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Período de Afastamento</span>
                         <div class="p-2 border rounded bg-light fw-semibold text-dark">
                             <i class="bi bi-hourglass-split text-primary me-2"></i>
-                            <span id="modal-tempo-de-atestado"></span> <span id="modal-tipo-periodo" class="text-muted fw-normal"></span>
+                            <span id="modal-tempo-de-atestado"></span> <span id="modal-tipo-periodo"
+                                class="text-muted fw-normal"></span>
                         </div>
                     </div>
                 </div>
@@ -80,33 +83,36 @@
 
                 <div class="row g-4 mb-4">
                     <div class="col-12 col-md-6">
-                        <span class="d-block fw-bold text-secondary small text-uppercase mb-2">Arquivo do Atestado</span>
-                        
-                        <div id="container-arquivo-atestado" class="d-flex align-items-center p-3 border rounded bg-white shadow-sm">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-2">Arquivo do
+                            Atestado</span>
+
+                        <div id="container-arquivo-atestado"
+                            class="d-flex align-items-center p-3 border rounded bg-white shadow-sm">
                             <i class="bi bi-file-earmark-pdf-fill text-danger fs-2 me-3"></i>
                             <div class="overflow-hidden me-2">
-                                <span class="d-block text-truncate fw-semibold small text-dark">atestado_anexado.pdf</span>
-                                <small class="text-muted d-block">Documento de Comprovação</small>
+                                <span class="d-block text-truncate fw-semibold small text-dark">atestado.pdf</span>
+                                <small class="text-muted d-block">Atestado</small>
                             </div>
-                            <a href="#" id="modal-link-atestado" target="_blank" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
+                            <a href="{{ url_atestado }}" id="modal-link-atestado" data-title="Atestado"
+                                class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
                                 <i class="bi bi-eye"></i> Ver
                             </a>
-                        </div>
-                        
-                        <div id="container-sem-atestado" class="p-3 border border-dashed rounded text-center text-muted bg-light small d-none">
-                            <i class="bi bi-exclamation-triangle me-1"></i> Nenhum atestado anexado.
                         </div>
                     </div>
 
                     <div class="col-12 col-md-6">
                         <span class="d-block fw-bold text-secondary small text-uppercase mb-2">&nbsp</span>
-                        <div id="container-arquivo-parentesco" class="d-flex align-items-center p-3 border rounded bg-white shadow-sm mb-2">
+                        <div id="container-arquivo-parentesco"
+                            class="d-flex align-items-center p-3 border rounded bg-white shadow-sm mb-2 d-none">
                             <i class="bi bi-file-earmark-pdf-fill text-danger fs-2 me-3"></i>
                             <div class="overflow-hidden me-2">
-                                <span class="d-block text-truncate fw-semibold small text-dark">parentesco_anexado.pdf</span>
-                                <small class="text-muted d-block">Comprovação de Parentesco</small>
+                                <span
+                                    class="d-block text-truncate fw-semibold small text-dark">comprovante_de_parentesco.pdf</span>
+                                <small class="text-muted d-block">Comprovante de Parentesco</small>
                             </div>
-                            <a href="#" id="modal-link-parentesco" target="_blank" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
+                            <a href="{{ url_comprovante_de_parentesco }}" id="modal-link-parentesco"
+                                data-title="Comprovante de Parentesco"
+                                class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
                                 <i class="bi bi-eye"></i> Ver
                             </a>
                         </div>
@@ -115,7 +121,8 @@
 
                 <div class="row">
                     <div class="col-12">
-                        <span class="d-block fw-bold text-secondary small text-uppercase mb-2">Histórico de Justificativas e Observações</span>
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-2">Histórico de
+                            Justificativas e Observações</span>
                         <div id="modal-lista-justificativas" class="list-group">
                         </div>
                     </div>
@@ -129,3 +136,98 @@
         </div>
     </div>
 </div>
+
+<div class="modal fade" id="modalArquivo" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-arquivo-title"></h5>
+
+                <button type="button" class="btn-close" data-bs-dismiss="modal">
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <iframe id="iframeArquivo" width="100%" height="700" style="border:none">
+                </iframe>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-arrow-left me-2"></i>
+                    Voltar
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+
+        const modalSolicitacaoElement =
+            document.getElementById("modalVisualizarSolicitacao");
+
+        const modalPdfElement =
+            document.getElementById("modalArquivo");
+
+        const modalArquivoTitle =
+            document.getElementById("modal-arquivo-title");
+
+        const iframe =
+            document.getElementById("iframeArquivo");
+
+        const modalSolicitacao =
+            bootstrap.Modal.getOrCreateInstance(modalSolicitacaoElement);
+
+        const modalPdf =
+            bootstrap.Modal.getOrCreateInstance(modalPdfElement);
+
+        function configurarVisualizador(linkId) {
+
+            const link = document.getElementById(linkId);
+
+            if (!link) return;
+
+            link.addEventListener("click", function (e) {
+
+                e.preventDefault();
+
+                modalArquivoTitle.textContent = this.dataset.title;
+
+                iframe.src = this.href;
+
+                function abrirPdf() {
+
+                    modalSolicitacaoElement.removeEventListener(
+                        "hidden.bs.modal",
+                        abrirPdf
+                    );
+
+                    modalPdf.show();
+                }
+
+                modalSolicitacaoElement.addEventListener(
+                    "hidden.bs.modal",
+                    abrirPdf
+                );
+
+                modalSolicitacao.hide();
+            });
+        }
+
+        configurarVisualizador("modal-link-atestado");
+        configurarVisualizador("modal-link-parentesco");
+
+        modalPdfElement.addEventListener("hidden.bs.modal", () => {
+
+            iframe.src = "";
+
+            modalSolicitacao.show();
+
+        });
+
+    });
+</script>

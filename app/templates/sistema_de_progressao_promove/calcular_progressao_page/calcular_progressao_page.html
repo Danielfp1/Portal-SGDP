@@ -101,8 +101,7 @@
 
     {# Formulário #}
     <form class="d-flex flex-row justify-content-center" style="margin-top: 20px; margin-bottom: 20px;" id="form-calcular-pontuacao" name="form-calcular-pontuacao" autocomplete="off">
-        {# =============== Ícone de página travada =================== #}
-        <div class="rounded justify-content-center bg-danger-subtle" style="position: absolute; top: 17%; right: 19%; border: 2px solid red; width: 50px; display: flex;" id="locked-page-icon" hidden><i class="bi bi-lock" style="font-size: 26px;"></i></div>
+
         {# =========================================================== #}
         {{ form_calcular_progressao.hidden_tag() }}
         <div class="d-flex flex-row overflow-hidden justify-content-center" style="width: 1580px; height: 80vh;">
@@ -132,7 +131,11 @@
                             <div>
                                 {#=============== Dados do Servidor ===============#}
                                 <div class="side-custom-green-1" style="margin-top: 0;">
-                                    <h2 class="m-2" style="font-size: large; margin-top: 0px !important;"><b>Dados do Servidor</b></h2>
+                                    <span class="d-flex flex-row m-1 justify-content-between align-items-center">
+                                        <h2 class="m-2" style="font-size: large; margin-top: 0px !important;"><b>Dados do Servidor</b></h2>
+                                        {# =============== Ícone de página travada =================== #}
+                                        <div class="rounded justify-content-center bg-danger-subtle locked-page-icon" style="border: 2px solid red; width: 50px; display: flex; margin-right: 21px;" hidden><i class="bi bi-lock" style="font-size: 26px;"></i></div>
+                                    </span>
                                     <div class="d-flex flex-row align-items-center m-1 mt-3">
                                         <table style="width: 100%; margin-right: 20px;">
                                             <colgroup>
@@ -191,10 +194,8 @@
                                                     <td>
                                                         {{
                                                             form_calcular_progressao.servidor_section.vinculo_servidor(
-                                                                class="form-select m-1",
-                                                                style="font-size: medium;",
-                                                                placeholder="Selecione o vínculo em questão do servidor.",
-                                                                aria_label="Selecione o vínculo em questão do servidor."
+                                                                class="form-control m-1",
+                                                                style="font-size: medium;"
                                                             )
                                                         }}
                                                         <input id="vinculo-id-servidor" name="vinculo-id-servidor" hidden>
@@ -579,7 +580,11 @@
                             <div class="d-flex flex-column">
                                 {#=============== Titulações Acadêmicas ===============#}
                                 <div class="side-custom-green-1" style="margin-top: 0; margin-right: 20px;">
-                                    <h2 class="m-2" style="font-size: large;"><b>Titulações Acadêmicas</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_titulacao_academica}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h2>
+                                    <span class="d-flex flex-row m-1 justify-content-between align-items-center">
+                                        <h2 class="m-2" style="font-size: large;"><b>Titulações Acadêmicas</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_titulacao_academica}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></h2>
+                                        {# =============== Ícone de página travada =================== #}
+                                        <div class="rounded justify-content-center bg-danger-subtle locked-page-icon" style="border: 2px solid red; width: 50px; display: flex; margin-right: 1px;" hidden><i class="bi bi-lock" style="font-size: 26px;"></i></div>
+                                    </span>
                                     <div class="d-flex flex-column">
                                         <table class="m-1 mt-3 table-custom-border-2" id="table-titulacoes">
                                             <colgroup>
@@ -694,7 +699,10 @@
                         <section class="d-flex flex-column" style="overflow-y: auto; margin-top: 20px; margin-left: 5px;">
                             <div class="side-custom-green-1" style="margin-top: 0px; margin-right: 28px;">
                                 {#=============== Exercício de Função Comissionada / Gratificada ===============#}
-                                <h3 class="m-2" style="font-size: large;"><b>Exercício de Função Comissionada / Gratificada</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_fcs_grats}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                <span class="d-flex flex-row justify-content-between align-items-center">
+                                    <h3 class="m-2" style="font-size: large;"><b>Exercício de Função Comissionada / Gratificada</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_fcs_grats}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></h3>
+                                    <div class="rounded justify-content-center bg-danger-subtle locked-page-icon" style="border: 2px solid red; width: 50px; display: flex;" hidden><i class="bi bi-lock" style="font-size: 26px;"></i></div>
+                                </span>
                                 <table class="m-1 mt-3 table-custom-border-2" style="width: 100%;" id="table-fcs-grats">
                                     <colgroup>
                                         <col style="width: 10%;">
@@ -973,12 +981,11 @@
                                 <h3 class="m-2" style="font-size: large;"><b>Atuação como Agente de Contratação</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title='{{tooltip_atuacao_agente_contratacao}}'><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
                                 <table class="m-1 mt-3 table-custom-border-2" style="width: 100%;" id="table-agente">
                                     <colgroup>
-                                        <col style="width: 16%;">
-                                        <col style="width: 16%;">
-                                        <col style="width: 16%;">
-                                        <col style="width: 16%;">
-                                        <col style="width: 16%;">
-                                        <col style="width: 16%;">
+                                        <col style="width: 20%;">
+                                        <col style="width: 20%;">
+                                        <col style="width: 20%;">
+                                        <col style="width: 20%;">
+                                        <col style="width: 20%;">
                                     </colgroup>
                                     <thead>
                                         <tr class="table-custom-border">
@@ -993,10 +1000,10 @@
                                                 <p class="m-1" style="text-align: center;">
                                                     {{
                                                         form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.data_inicio_atuacao_agente.label()
-                                                    }}
+                                                    }}<span style=" padding: 20px 0px 20px 10px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="Deve ser escolhido a data de início relevante àquela quantia de processos atuados no mês. A data de fim sempre será o último dia do mês. Deve possuir um mínimo de 15 dias de atuação no mês para a pontuação."><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span>
                                                 </p>
                                             </td>
-                                            <td class="table-custom-border" colspan="2">
+                                            <td class="table-custom-border">
                                                 <p class="m-1" style="text-align: center;">
                                                     {{
                                                         form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.data_fim_atuacao_agente.label()
@@ -1026,22 +1033,12 @@
                                                     )
                                                 }}
                                             </td>
-                                            <td class="table-custom-border">
+                                            <td class="table-custom-border" style="background-color: #dee2e6;">
                                                 {{
                                                     form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.data_fim_atuacao_agente(
-                                                        class="form-control",
-                                                        style="text-align: center;"
+                                                        readonly="readonly",
+                                                        hidden="True"
                                                     )
-                                                }}
-                                            </td>
-                                            <td class="table-custom-border text-center">
-                                                {{
-                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.sem_data_fim_atuacao_agente(
-                                                        class="form-check-input",
-                                                    )
-                                                }}
-                                                {{
-                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.sem_data_fim_atuacao_agente.label()
                                                 }}
                                             </td>
                                             <td class="table-custom-border">
@@ -1057,15 +1054,14 @@
                             </div>
                             <div class="side-custom-green-1" style="margin-right: 28px;">
                                 {#=============== Atuação como Gestor ou Fiscal de Contratos ou Convênios ===============#}
-                                <h3 class="m-2" style="font-size: large;"><b>Atuação como Gestor ou Fiscal de Contratos ou Convênios</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_atuacao_gestor_fiscal}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                <h3 class="m-2" style="font-size: large;"><b>Atuação como Gestor ou Fiscal de Contratos ou Convênios</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_atuacao_gestor_fiscal}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></h3>
                                 <table class="m-1 mt-3 table-custom-border-2" style="width: 100%;" id="table-gestor">
                                     <colgroup>
-                                        <col style="width: 16%;">
-                                        <col style="width: 16%;">
-                                        <col style="width: 16%;">
-                                        <col style="width: 16%;">
-                                        <col style="width: 16%;">
-                                        <col style="width: 16%;">
+                                        <col style="width: 20%;">
+                                        <col style="width: 20%;">
+                                        <col style="width: 20%;">
+                                        <col style="width: 20%;">
+                                        <col style="width: 20%;">
                                     </colgroup>
                                     <thead>
                                         <tr class="table-custom-border">
@@ -1080,10 +1076,10 @@
                                                 <p class="m-1" style="text-align: center;">
                                                     {{
                                                         form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.data_inicio_atuacao_gestor.label()
-                                                    }}
+                                                    }}<span style=" padding: 20px 0px 20px 10px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="Deve ser escolhido a data de início relevante àquela faixa. A data de fim sempre será o último dia do mês. Deve possuir um mínimo de 15 dias de atuação no mês para a pontuação."><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span>
                                                 </p>
                                             </td>
-                                            <td class="table-custom-border" colspan="2">
+                                            <td class="table-custom-border">
                                                 <p class="m-1" style="text-align: center;">
                                                     {{
                                                         form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.data_fim_atuacao_gestor.label()
@@ -1113,22 +1109,12 @@
                                                     )
                                                 }}
                                             </td>
-                                            <td class="table-custom-border">
+                                            <td class="table-custom-border" style="background-color: #dee2e6;">
                                                 {{
                                                     form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.data_fim_atuacao_gestor(
-                                                        class="form-control",
-                                                        style="text-align: center;"
+                                                        readonly="readonly",
+                                                        hidden="True"
                                                     )
-                                                }}
-                                            </td>
-                                            <td class="table-custom-border text-center">
-                                                {{
-                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.sem_data_fim_atuacao_gestor(
-                                                        class="form-check-input",
-                                                    )
-                                                }}
-                                                {{
-                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_gestor.sem_data_fim_atuacao_gestor.label()
                                                 }}
                                             </td>
                                             <td class="table-custom-border">
@@ -1326,7 +1312,10 @@
                             <section class="d-flex flex-column justify-content-center align-items-center" style="width: 100%;">
                                 <div class="side-custom-green-1" style="margin-top: 0; width: calc(100% - 28px); margin-right: 28px;">
                                     {#=============== Publicação de Artigos ou Pesquisas Científicos com ISSN ===============#}
-                                    <h3 class="m-2" style="font-size: large;"><b>Publicação de Artigos ou Pesquisas Científicos com ISSN</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_issn}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></span></h3>
+                                    <span class="d-flex flex-row justify-content-between align-items-center">
+                                        <h3 class="m-2" style="font-size: large;"><b>Publicação de Artigos ou Pesquisas Científicos com ISSN</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_issn}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></h3>
+                                        <div class="rounded justify-content-center bg-danger-subtle locked-page-icon" style="border: 2px solid red; width: 50px; display: flex;" hidden><i class="bi bi-lock" style="font-size: 26px;"></i></div>
+                                    </span>
                                     <table style="width: 100%;" class="m-1 mt-3 table-custom-border-2" id="table-issn">
                                         <colgroup>
                                             <col style="width: 40%;">

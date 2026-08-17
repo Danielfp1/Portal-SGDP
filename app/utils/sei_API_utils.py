@@ -506,3 +506,30 @@ def requisicao_listar_documentos_processo(idUnidade, processo):
     })
     json = response.json()
     return json
+
+def requisicao_enviar_email(idUnidade, processo, remetente, destinatario, assunto, mensagem):
+    """
+    Encaminha um email usando o servidor do sei.
+    Args:
+        idUnidade (int): ID da unidade onde o processo está localizado.
+        processo (str): Protocolo do processo a ser atribuído.
+        remetente (str): Email que está fazendo o encaminhamento e será usado para uma possivel resposta do destinatário.
+        destinatario (str): Email que será destinado a mensagem.
+        assunto (str): Assunto que será usado no email.
+        mensagem (str): Corpo da mensagem que será enviado.
+    Returns:
+        dict: Resposta da API com o resultado da atribuição.
+    """
+    
+    response = requests_session.post(f'{os.getenv('API_BASE_URL')}/api/sei_api/enviar_email', json={
+            "IdUnidade": str(idUnidade),
+            "ProtocoloProcedimento": processo,
+            "De": remetente,
+            "Para": destinatario,
+            "Assunto": assunto,
+            "Mensagem": mensagem,
+            "NivelAcesso": 0
+    })
+
+    json = response.json()
+    return json

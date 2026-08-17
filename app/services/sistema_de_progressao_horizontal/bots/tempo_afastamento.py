@@ -37,12 +37,27 @@ def calculo_tempo_afastamento():
     dados_progressao['data_ultima_progressao'] = pd.to_datetime(
         dados_progressao['data_ultima_progressao'], format='%d/%m/%Y', errors='coerce'
     )
+    # dados_progressao['data_analise'] = pd.to_datetime(
+    #     dados_progressao['data_analise'], format='%d/%m/%Y', errors='coerce'
+    # )
+
+    # df_vinculos = pd.read_sql("SELECT DISTINCT vinculo FROM ResultadoBuscarAfastamentos", engine)
+    # df_vinculos['vinculo'] = df_vinculos['vinculo'].astype(str).str.strip()
+
+    # Find this line in your service:
+    df_vinculos = pd.read_sql("SELECT DISTINCT vinculo FROM ResultadoBuscarAfastamentos", engine)
+    
+    # Replace the strip line with this safer cleaning method to remove .0:
+    df_vinculos['vinculo'] = df_vinculos['vinculo'].astype(str).str.replace(r'\.0$', '', regex=True).str.strip()
+
+    # Find this line in your service:
     dados_progressao['data_analise'] = pd.to_datetime(
         dados_progressao['data_analise'], format='%d/%m/%Y', errors='coerce'
     )
-
-    df_vinculos = pd.read_sql("SELECT DISTINCT vinculo FROM ResultadoBuscarAfastamentos", engine)
-    df_vinculos['vinculo'] = df_vinculos['vinculo'].astype(str).str.strip()
+    
+    # Add this line right below it to clean the other side of the merge:
+    dados_progressao['vinculo'] = dados_progressao['vinculo'].astype(str).str.replace(r'\.0$', '', regex=True).str.strip()
+    df_prog_full['vinculo'] = df_prog_full['vinculo'].astype(str).str.replace(r'\.0$', '', regex=True).str.strip()
 
     df_afastamentos = pd.DataFrame(columns=['vinculo', 'total_dias', 'proxima_data_progressao', 'ocorrencias'])
 

@@ -115,9 +115,11 @@
                     <thead class="">
                         <tr>
                             <th><p class="m-1" style="text-align: center;">Processo</p></th>
+                            <th><p class="m-1" style="text-align: center;">Nivel</p></th>
                             <th><p class="m-1" style="text-align: center;">Vínculo</p></th>
                             <th><p class="m-1" style="text-align: center;">CPF</p></th>
                             <th><p class="m-1" style="text-align: center;">Nome</p></th>
+                            <th><p class="m-1" style="text-align: center;">Pontos</p></th>
                             <th><p class="m-1" style="text-align: center;">Aceleradores</p></th>
                             <th><p class="m-1" style="text-align: center;">Status</p></th>
                             <th><p class="m-1" style="text-align: center;">Ações</p></th>
@@ -129,9 +131,11 @@
                                 <tr>
                                     <td hidden><p>{{ progressao["id_solicitacao"] }}</p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["processo"] }}</p></td>
+                                    <td><p class="m-1 text-nowrap text-center"><span class="badge bg-secondary">{{ progressao["nivel_atual"] }}</span><span class="mx-2 text-muted">→</span><span class="badge bg-success">{{ progressao["proximo_nivel"] }}</span></p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["vinculo"] }}</p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["cpf"] }}</p></td>
                                     <td><p class="m-1" style="text-align: left;">{{ progressao["nome"] }}</p></td>
+                                    <td><p class="m-1" style="text-align: center;">{{ progressao["pontos"] }}</p></td>
                                     <td class="text-nowrap">
 
                                         {% if "Aperfeiçoamento" in progressao["aceleradores"] %}
@@ -206,6 +210,16 @@
                                                         class="btn btn-sm btn-outline-success"
                                                         {% if not progressao["aceleradores_pronto"] %}disabled{% endif %}>
                                                         Gerar Documentação
+                                                    </button>
+                                                {% endif %}
+                                                {% if progressao["status"] == "AGUARDANDO ASSINATURAS - SERVIDOR" %}
+                                                    <button
+                                                        type="button"
+                                                        onclick="abrirModalAssinaturas({{progressao["id_solicitacao"]}},{{progressao["processo"]}})"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#modalAssinaturas"
+                                                        class="btn btn-sm btn-outline-warning">
+                                                        Confirmar Assinaturas
                                                     </button>
                                                 {% endif %}
                                             </span>
@@ -290,6 +304,8 @@
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_mensais_contratos_convenios/_modal_atuacoes_mensais_contratos_convenios.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_unicas/_modal_atuacoes_unicas.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_pdf_preview/_modal_pdf_preview.html' %}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_pdf_preview/_modal_pdf_preview.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_dados_servidor/_modal_dados_servidor.html' %}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_assinaturas/_modal_assinaturas.html' %}
 
 {% endblock %}

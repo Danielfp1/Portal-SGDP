@@ -22,9 +22,18 @@
         <input style="width: 142px;" type="date" class="form-control" id="dataAnalise" name="data_analise">
     </div>
   </div>
-  <div class="d-flex justify-content-center">
-      <button type="submit" class="btn bg-custom-green-1 mt-5 text-white" style="width: 300px;">Criar Planilha</button>
-  </div>
+
+    <div class="d-flex justify-content-center">
+        <button type="button" id="btn-submit-planilha" 
+                class="btn bg-custom-green-1 mt-5 text-white" 
+                style="width: 300px;" 
+                onclick="handleCriarPlanilha(event)">
+            Criar Planilha
+        </button>
+    </div>
+
+    <div id="status-atualizacao-geral" class="text-center mt-2 small"></div>
+  
 </form>
 
 <!-- NOVA SEÇÃO: BOTÕES DE RETIFICAÇÃO E DETALHES -->
@@ -163,5 +172,62 @@
         })
         .catch(err => { statusDiv.innerHTML = `<div class="alert alert-danger mt-2">${err.message}</div>`; button.disabled = false; });
     }
+
+    async function handleCriarPlanilha(event) {
+        const form = event.target.closest('form');
+        const btn = document.getElementById('btn-submit-planilha');
+        const statusDiv = document.getElementById('status-atualizacao-geral');
+        
+        // 1. Faz a pergunta ao usuário
+        const desejaAtualizar = confirm("Deseja atualizar o banco (Cargos e Referências) antes de gerar a planilha?");
+        
+        if (desejaAtualizar) {
+            // Bloqueia o botão e mostra carregamento
+            btn.disabled = true;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Atualizando Banco...';
+            statusDiv.innerHTML = '<span class="text-info fw-bold">Sincronizando dados com o RHNet...</span>';
+
+            try {
+                const response = await fetch("{{ url_for('sistema_de_progressao_horizontal.atualizar_banco_geral') }}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                const data = await response.json();
+                
+                if (!data.success) {
+                    alert("Erro ao atualizar banco: " + data.error);
+                    // Mesmo com erro, podemos perguntar se quer prosseguir ou parar
+                    if (!confirm("A atualização falhou. Deseja gerar a planilha com os dados antigos mesmo assim?")) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalText;
+                        statusDiv.innerHTML = '';
+                        return;
+                    }
+                } else {
+                    statusDiv.innerHTML = '<span class="text-success fw-bold">Banco atualizado! Gerando arquivo...</span>';
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Erro de comunicação com o servidor.");
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                return;
+            }
+        }
+
+        // 2. Envia o formulário original para baixar a planilha
+        // Se o usuário clicou em "Cancelar" na pergunta, ele cai direto aqui
+        form.submit();
+        
+        // Restaura o botão após um pequeno delay (tempo para o browser iniciar o download)
+        setTimeout(() => {
+            btn.disabled = false;
+            btn.innerHTML = "Criar Planilha";
+            if(statusDiv) statusDiv.innerHTML = '';
+        }, 3000);
+    }
+
 </script>
 {% endblock %}

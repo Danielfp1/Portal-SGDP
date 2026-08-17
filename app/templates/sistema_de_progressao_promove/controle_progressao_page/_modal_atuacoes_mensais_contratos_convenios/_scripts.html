@@ -253,6 +253,15 @@
                                     readonly
                                 >    
                             </td>
+                            <td>
+                                <input
+                                    type="number"
+                                    class="form-control form-control-sm text-center"
+                                    name="periodo_gestor_fiscal_${index}"
+                                    id="periodo_gestor_fiscal_atuacao_contratos_convenios_${index}"
+                                    value="${atuacao.periodo || ""}"
+                                >
+                            </td>
                             <td class="fw-semibold text-center align-middle">
                                  <div class="form-check form-switch d-flex justify-content-center">
                                     <input
@@ -268,7 +277,7 @@
                         </tr>
                         
                         <tr>
-                            <td colspan="6" class="p-0 border-0">
+                            <td colspan="7" class="p-0 border-0">
                                 <div class="collapse" id="processos-${atuacao.faixa}-${index}-gestor-fiscal">
                                     <div class="p-3 bg-light">
                                         <button type="button" class="btn btn-sm btn-success" onclick="addLinhaTabelaGestor(this)"><i class="bi bi-plus"></i></button>
@@ -290,16 +299,6 @@
                                                             title="A complexidade será classificada em 3 (três) níveis, de acordo com o objeto do contrato ou convênio: I - baixa: fornecimento contínuo de bens ou itens de pronta entrega, dos quais não decorram obrigações futuras; II - média: prestação de serviços contínuos sem dedicação exclusiva de mão de obra e locações de imóveis ou serviços não contínuos; e III - alta: prestação de serviços com dedicação exclusiva de mão de obra e obras e serviços de engenharia (conforme Instrução Normativa SEAD nº 7/2025, art. 3º, § 5º).">
                                                         </i>   
                                                     </th>
-                                                    <th class="fw-semibold text-center align-middle">
-                                                        Periodo
-                                                        <i
-                                                            class="bi bi-question-circle ms-1 text-primary"
-                                                            data-bs-toggle="tooltip"
-                                                            data-bs-placement="top"
-                                                            data-bs-html="true"
-                                                            title="A quantidade será classificada em três níveis: I - baixa: até 9 processos; II - média: de 10 a 19 processos; e III - alta: 20 ou mais processos (conforme Instrução Normativa SEAD nº 7/2025, art. 3º, § 6º)">
-                                                        </i>   
-                                                    </th>
                                                     <th class="fw-semibold text-center align-middle text-nowrap">Anexo</th>
                                                     <th></th>
                                                 </tr>
@@ -317,7 +316,15 @@
 
                                                     return`
                                                     <tr>
-                                                        <td class="text-center align-middle">${p.id}</td>
+                                                        <td class="text-center align-middle">
+                                                            <input
+                                                                name="ids_gestor_fiscal_${index}"
+                                                                id="ids_gestor_fiscal_atuacao_mensal_contratos_convenios_${p.id}"
+                                                                value="${p.id}"
+                                                                hidden
+                                                            >
+                                                            ${p.id}
+                                                        </td>
                                                         <td>
                                                             <input
                                                             type="text"
@@ -356,15 +363,6 @@
                                                                 <option value="">Selecione...</option>
                                                                 ${optionsNiveisComplexidade}
                                                             </select>
-                                                        </td>
-                                                        <td>
-                                                            <input
-                                                            type="number"
-                                                            class="form-control form-control-sm w-auto"
-                                                            name="periodo_gestor_fiscal_${index}"
-                                                            id="periodo_gestor_fiscal_atuacao_contratos_convenios_${p.id}"
-                                                            value="${p.periodo || ""}"
-                                                            >
                                                         </td>
                                                         <td>
                                                             <div class="input-group input-group-sm flex-nowrap">
@@ -480,12 +478,6 @@
                         <option value="">Selecione...</option>
                         ${optionsNiveisComplexidade}
                     </select>
-                </td>
-                <td>
-                    <input type="number" class="form-control form-control-sm w-auto"
-                        name="periodo_gestor_fiscal_${index}"
-                        id="periodo_gestor_fiscal_atuacao_contratos_convenios_${novoId}"
-                        required>
                 </td>
                 <td>
                     <div class="input-group input-group-sm flex-nowrap">

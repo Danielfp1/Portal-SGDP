@@ -128,10 +128,14 @@ def inserir_documento_service_sgdp(dados):
             # 2. Processa os links de eventos (89338003)
             text_with_events = processar_links_evento(corpo_html, id_procedimento)
 
+            # assunto_doc = f"""
+            #     <p class='Texto_Alinhado_Esquerda'>Assunto: Atendimento ao Ofício n° {numero_oficio} {evento_link_oficio}.</p>
+            #     <br>
+            #     <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E !  P R A Z O - 2 ( D O I S ) D I A S  Ú T E I S</b></span></p>
+            # """
+
             assunto_doc = f"""
                 <p class='Texto_Alinhado_Esquerda'>Assunto: Atendimento ao Ofício n° {numero_oficio} {evento_link_oficio}.</p>
-                <br>
-                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E !  P R A Z O - 2 ( D O I S ) D I A S  Ú T E I S</b></span></p>
             """
 
             data_documento = """
@@ -227,6 +231,36 @@ def inserir_documento_service_sgdp(dados):
                 <br>
                 <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Goiânia, data da assinatura eletrônica.</p>
                 <br>
+                <br>
+            """
+
+            format_assinaturas = f"""
+                <p class='Tabela_Texto_Centralizado'>HUDSON AMARAU DE OLIVEIRA</p>
+                <p class='Tabela_Texto_Centralizado'>Superintendente de Gestão e Desenvolvimento de Pessoas</p>
+                <br>
+            """
+
+        elif tipo_documento == "despacho_sgdp_5":
+            # Configurações Padrão para SGDP
+            if not numero_processo or not corpo_html:
+                return {"status": "error", "message": "Dados insuficientes para gerar o documento."}
+
+            # 1. Substitui a tag {numero_oficio} no corpo do texto
+            if numero_oficio:
+                corpo_html = corpo_html.replace("{numero_oficio}", str(numero_oficio))
+            
+            # 2. Processa os links de eventos (89338003)
+            text_with_events = processar_links_evento(corpo_html, id_procedimento)
+
+            assunto_doc = f"""
+                <p class='Texto_Alinhado_Esquerda'>Assunto: <b>Informações funcionais</b></p>
+                <br>
+                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E !  P R A Z O - 2 ( D O I S ) D I A S  Ú T E I S</b></span></p>
+            """
+
+            data_documento = """
+                <br>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Superintendência de Gestão e Desenvolvimento de Pessoas, da Secretaria de Estado a Educação, em Goiânia, <b>data da assinatura eletrônica.</b></p>
                 <br>
             """
 

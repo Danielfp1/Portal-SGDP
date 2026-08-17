@@ -196,7 +196,9 @@
         { value: 'corset_consta_penalidade', label: 'CONSTA Penalidade Disciplinar', class: 'text-danger fw-bold' },
         { value: 'corset_nada_consta_penalidade', label: 'NADA CONSTA Penalidade Disciplinar', class: 'text-success fw-bold' },
         { value: 'corset_consta_segundo', label: 'CONSTA (TAC)', class: 'text-danger fw-bold' },
-        { value: 'corset_nada_consta_segundo', label: 'NADA CONSTA (TAC)', class: 'text-success fw-bold' }
+        { value: 'corset_nada_consta_segundo', label: 'NADA CONSTA (TAC)', class: 'text-success fw-bold' },
+        { value: 'corset_consta_tad', label: 'CONSTA (TAD)', class: 'text-danger fw-bold' },
+        { value: 'corset_nada_consta_tad', label: 'NADA CONSTA (TAD)', class: 'text-success fw-bold' }
     ];
 
     // ============================================================================
@@ -5235,18 +5237,43 @@
         }
     }
 
+function setGerarDocumentoButtonLoading(isLoading) {
+        const btn = document.getElementById('btn_submit_geral');
+        if (!btn) return;
+
+        const spinner = btn.querySelector('.btn-submit-spinner');
+        const text = btn.querySelector('.btn-submit-text');
+
+        if (isLoading) {
+            btn.disabled = true;
+            btn.setAttribute('aria-busy', 'true');
+            if (spinner) spinner.classList.remove('d-none');
+            if (text) text.textContent = 'Gerando...';
+            return;
+        }
+
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        if (spinner) spinner.classList.add('d-none');
+        if (text) text.textContent = 'Gerar Documento';
+    }
+
     // Capturar dados no Submit
     const form = document.getElementById('modalCriarDocumentoForm');
     if (form) {
+        // Remover o click listener do botao para evitar conflito com o submit nativo do form
+        // A animacao de loading deve ocorrer no evento "submit" da tag <form>
+
         form.addEventListener('submit', function(e) {
             
             // =================================================================
             // 0. NOVA VALIDAÇÃO: VERIFICAR ALTERAÇÕES NÃO SALVAS NA CARGA HORÁRIA
             // =================================================================
             // Verifica se o objeto de alterações tem alguma chave (propriedade)
-            if (Object.keys(alteracoesCargaHoraria).length > 0) {
+            if (typeof alteracoesCargaHoraria !== 'undefined' && Object.keys(alteracoesCargaHoraria).length > 0) {
                 e.preventDefault(); // Impede o envio do formulário
                 e.stopPropagation(); // Para a propagação do evento
+                setGerarDocumentoButtonLoading(false);
 
                 // Tenta usar SweetAlert se estiver disponível, senão usa alert nativo
                 if (typeof Swal !== 'undefined') {
@@ -5277,7 +5304,7 @@
 
             // 1. IDENTIFICAÇÃO DO TIPO DE DOCUMENTO
             const selectPrincipal = document.getElementById('tipo_documento_selecao');
-            let tipoReal = selectPrincipal.value;
+            let tipoReal = selectPrincipal ? selectPrincipal.value : '';
 
             // Se a opção principal for o "Grupo", verificamos qual Radio Button está marcado
             if (tipoReal === 'grupo_carga_horaria') {
@@ -5302,12 +5329,13 @@
                 if (artigoSelect && artigoSelect.offsetParent !== null && artigoSelect.value === "") {
                     e.preventDefault();
                     e.stopPropagation();
+                    setGerarDocumentoButtonLoading(false);
                     
                     // Remove classe d-none do alerta
                     const alertArtigo = document.getElementById('alert_artigo_termo');
                     if(alertArtigo) alertArtigo.classList.remove('d-none');
                     
-                    alert('⚠️ ATENÇÃO: O campo "Tipo de Artigo" é obrigatório!');
+                    alert('ATENÇÃO: O campo "Tipo de Artigo" é obrigatório!');
                     artigoSelect.focus();
                     return false;
                 }
@@ -5321,7 +5349,8 @@
                     const qqInput = document.getElementById('qq_qtd_input');
                     if (!qqInput || !qqInput.value.trim()) {
                         e.preventDefault();
-                        alert('⚠️ Campo GRATIFICAÇÃO ADICIONAL (QQ) é obrigatório!');
+                        setGerarDocumentoButtonLoading(false);
+                        alert('Campo GRATIFICAÇÃO ADICIONAL (QQ) é obrigatório!');
                         if(qqInput) qqInput.focus();
                         return false;
                     }
@@ -5330,7 +5359,8 @@
                 // Validação B2: Confirmação
                 if (qqConfirmedFlag && qqConfirmedFlag.value !== "1") {
                     e.preventDefault();
-                    alert('⚠️ ATENÇÃO: Confirme o valor de QQ antes de gerar!');
+                    setGerarDocumentoButtonLoading(false);
+                    alert('ATENÇÃO: Confirme o valor de QQ antes de gerar!');
                     return false;
                 }
             }
@@ -5374,14 +5404,61 @@
                 }
             }
 
-// Garante que a planilha esteja atualizada antes do envio
-                if (tipoReal === 'planilha_carga_horaria' && typeof calcularTudoFinanceiro === 'function') {
-                    calcularTudoFinanceiro();
-                }
+            // Garante que a planilha esteja atualizada antes do envio
+            if (tipoReal === 'planilha_carga_horaria' && typeof calcularTudoFinanceiro === 'function') {
+                calcularTudoFinanceiro();
+            }
 
-                // SE NÃO FOR PLANILHA NEM TABELA, O FORMULÁRIO SEGUE NORMALMENTE AQUI
+            // Ativa o loading SE tudo passou
+            setGerarDocumentoButtonLoading(true);
+
+            // Permite o comportamento nativo de envio do form
             return true;
         });
+    }
+
+    /**
+     * Função Central de Validação (Artigo + QQ)
+     * Certifique-se de chamar essa função também no 'onchange' do Select de Artigo
+     */
+    function verificarLiberacaoBotaoGerar() {
+        const btnGerar = document.getElementById('btn_submit_geral');
+        if (!btnGerar) return;
+
+        let tipoReal = '';
+        const selectPrincipal = document.getElementById('tipo_documento_selecao');
+        if (selectPrincipal) {
+            tipoReal = selectPrincipal.value;
+            if (tipoReal === 'grupo_carga_horaria') {
+                const radioSelecionado = document.querySelector('input[name="subtipo_carga_horaria"]:checked');
+                if (radioSelecionado) tipoReal = radioSelecionado.value;
+            }
+        }
+
+        if (tipoReal === 'tabela_carga_horaria') {
+            btnGerar.classList.remove('d-none');
+            return; 
+        }
+
+        const selectArtigo = document.getElementById('tipo_artigo_termo_ciencia');
+        const temArtigo = selectArtigo && selectArtigo.value !== "";
+        
+        // Verifica QQ
+        const temRubricaQQ = document.getElementById('btn_acao_qq') !== null || 
+                            (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k.includes("GRATIFICAÇÃO ADICIONAL")));
+        const qqOk = !temRubricaQQ || (typeof isQQConfirmed !== 'undefined' && isQQConfirmed);
+
+        // NOVO: Verifica Incentivo Funcional
+        const temRubricaIncentivo = document.getElementById('btn_acao_incentivo') !== null || 
+                                   (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k === "GRATIFICAÇÃO DE INCENTIVO FUNCIONAL"));
+        const incentivoOk = !temRubricaIncentivo || (typeof isIncentivoConfirmed !== 'undefined' && isIncentivoConfirmed);
+
+        // O botão só aparece se TUDO estiver OK
+        if (temArtigo && qqOk && incentivoOk) {
+            btnGerar.classList.remove('d-none');
+        } else {
+            btnGerar.classList.add('d-none');
+        }
     }
 
     /**
@@ -5933,50 +6010,6 @@
         isQQConfirmed = false;
         // Bloqueia o botão "Gerar Documento" imediatamente
         verificarLiberacaoBotaoGerar();
-    }
-
-    /**
-     * Função Central de Validação (Artigo + QQ)
-     * Certifique-se de chamar essa função também no 'onchange' do Select de Artigo
-     */
-    function verificarLiberacaoBotaoGerar() {
-        const btnGerar = document.getElementById('btn_submit_geral');
-        if (!btnGerar) return;
-
-        let tipoReal = '';
-        const selectPrincipal = document.getElementById('tipo_documento_selecao');
-        if (selectPrincipal) {
-            tipoReal = selectPrincipal.value;
-            if (tipoReal === 'grupo_carga_horaria') {
-                const radioSelecionado = document.querySelector('input[name="subtipo_carga_horaria"]:checked');
-                if (radioSelecionado) tipoReal = radioSelecionado.value;
-            }
-        }
-
-        if (tipoReal === 'tabela_carga_horaria') {
-            btnGerar.classList.remove('d-none');
-            return; 
-        }
-
-        const selectArtigo = document.getElementById('tipo_artigo_termo_ciencia');
-        const temArtigo = selectArtigo && selectArtigo.value !== "";
-        
-        // Verifica QQ
-        const temRubricaQQ = document.getElementById('btn_acao_qq') !== null || 
-                            (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k.includes("GRATIFICAÇÃO ADICIONAL")));
-        const qqOk = !temRubricaQQ || (typeof isQQConfirmed !== 'undefined' && isQQConfirmed);
-
-        // NOVO: Verifica Incentivo Funcional
-        const temRubricaIncentivo = document.getElementById('btn_acao_incentivo') !== null || 
-                                   (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k === "GRATIFICAÇÃO DE INCENTIVO FUNCIONAL"));
-        const incentivoOk = !temRubricaIncentivo || (typeof isIncentivoConfirmed !== 'undefined' && isIncentivoConfirmed);
-
-        // O botão só aparece se TUDO estiver OK
-        if (temArtigo && qqOk && incentivoOk) {
-            btnGerar.classList.remove('d-none');
-        } else {
-            btnGerar.classList.add('d-none');
-        }
     }
 
     // ============================================================================

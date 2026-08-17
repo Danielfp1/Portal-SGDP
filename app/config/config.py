@@ -91,7 +91,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.1'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.6.8' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.6.9' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
@@ -107,9 +107,9 @@ def configure_flask(app) -> None:
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Progressão Promove'] = '0.0.1'
     app.config['Sistema de Atestados'] = '0.0.1'
-    app.config['Sistema de Documentos SEI'] = '0.0.6'
+    app.config['Sistema de Documentos SEI'] = '0.0.7'
     app.config['Sistema de Finanças'] = '1.0.2'
-    app.config['Sistema de Licença Prêmio'] = '0.0.2'
+    app.config['Sistema de Licença Prêmio'] = '0.1.0'
 
 def configure_blueprints(app) -> None:
     """
