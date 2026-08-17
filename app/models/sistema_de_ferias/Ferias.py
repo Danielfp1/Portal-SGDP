@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 
 class Ferias(db.Model):
     #  Define o nome da tabela no banco de dados
-    __tablename__ = "SGDP_SISTEMA_DE_FERIAS_FERIAS"
+    __tablename__ = "SGDP_SISTEMA_FERIAS_FERIAS"
     
 
     # Define as colunas da tabela
