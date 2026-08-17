@@ -166,6 +166,10 @@
                 const data_cadastro = this.getAttribute('data_cadastro');
                 const tempo_de_atestado = this.getAttribute('tempo_de_atestado');
                 const tipo_periodo = this.getAttribute('tipo_periodo');
+                const nome_profissional = this.getAttribute('nome_profissional');
+                const registro_profissional = this.getAttribute('registro_profissional');
+                const especialidade = this.getAttribute('especialidade');
+                const data_consulta = this.getAttribute('data_consulta');
                 const caminho_atestado = this.getAttribute('caminho_atestado');
                 const caminho_parentesco = this.getAttribute('caminho_parentesco');
                 const servidor_nome = this.getAttribute('servidor_nome');
@@ -183,6 +187,10 @@
                     data_cadastro,
                     tempo_de_atestado,
                     tipo_periodo,
+                    nome_profissional,
+                    registro_profissional,
+                    especialidade,
+                    data_consulta,
                     caminho_atestado,
                     caminho_parentesco,
                     servidor_nome,
@@ -280,6 +288,11 @@
                         document.getElementById('modal-data-cadastro').innerText = dados.data_cadastro;
                         document.getElementById('modal-tempo-de-atestado').innerText = dados.tempo_de_atestado || '0';
                         document.getElementById('modal-tipo-periodo').innerText = dados.tipo_periodo.includes('hora') ? (dados.tipo_periodo.includes('horas') ? 'Horas' : 'Hora') : (dados.tipo_periodo.includes('dias') ? 'Dias' : 'Dia');
+
+                        document.getElementById('modal-nome-profissional').innerText = dados.nome_profissional;
+                        document.getElementById('modal-registro-profissional').innerText = dados.registro_profissional;
+                        document.getElementById('modal-especialidade').innerText = dados.especialidade;
+                        document.getElementById('modal-data-consulta').innerText = dados.data_consulta;
 
                         document.getElementById('modal-link-atestado').href = url_atestado;
 

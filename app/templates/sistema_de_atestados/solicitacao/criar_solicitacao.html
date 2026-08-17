@@ -137,6 +137,36 @@
                 <div id="div_alerta"></div>
             </div>
 
+            <hr class="my-4 text-muted">
+
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6">
+                    <label for="nome_profissional" class="form-label fw-bold text-secondary">Nome do Profissional</label>
+                    <input type="text" id="nome_profissional" name="nome_profissional" class="form-control"
+                        placeholder="Ex: Dr. João Silva" required>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label for="registro_profissional" class="form-label fw-bold text-secondary">Registro no Conselho Regional (CRM, CRP, CRO...)</label>
+                    <input type="text" id="registro_profissional" name="registro_profissional" class="form-control"
+                        placeholder="Ex: 12345/GO" required>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label for="especialidade" class="form-label fw-bold text-secondary">Especialidade</label>
+                    <input type="text" id="especialidade" name="especialidade" class="form-control"
+                        placeholder="Ex: Clinico Geral, Ortopedista..." required>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label for="data_consulta" class="form-label fw-bold text-secondary">Data da Consulta</label>
+                    <input type="date" id="data_consulta" name="data_consulta" class="form-control" value="{{ hoje }}"
+                        max="{{ hoje }}" required>
+                </div>
+            </div>
+
+            <hr class="my-4 text-muted">
+
             <div class="row g-4 mb-4">
                 <div class="col-12 col-md-6">
                     <label class="form-label fw-bold text-secondary mb-2">Anexar Atestado</label>

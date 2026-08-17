@@ -283,60 +283,25 @@
 
                 e.preventDefault();
 
-
-                // ====================================================
-                // CAPTURA DOS DADOS DO BOTÃO
-                // ====================================================
-
-                const solicitacao_id =
-                    this.getAttribute('solicitacao_id');
-
-                const status =
-                    this.getAttribute('status');
-
-                const categoria =
-                    this.getAttribute('categoria');
-
-                const parentesco =
-                    this.getAttribute('parentesco');
-
-                const data_inicio =
-                    this.getAttribute('data_inicio');
-
-                const data_cadastro =
-                    this.getAttribute('data_cadastro');
-
-                const tempo_de_atestado =
-                    this.getAttribute('tempo_de_atestado');
-
-                const tipo_periodo =
-                    this.getAttribute('tipo_periodo');
-
-                const caminho_atestado =
-                    this.getAttribute('caminho_atestado');
-
-                const caminho_parentesco =
-                    this.getAttribute('caminho_parentesco');
-
-                const servidor_nome =
-                    this.getAttribute('servidor_nome');
-
-                const vinculos_num =
-                    this.getAttribute('vinculos_num');
-
-                const vinculos =
-                    this.getAttribute('vinculos');
-
-                const situacao_vinculos =
-                    this.getAttribute('situacao_vinculos');
-
-                const cpf =
-                    this.getAttribute('cpf');
-
-
-                // ====================================================
-                // MONTA URL
-                // ====================================================
+                const solicitacao_id = this.getAttribute('solicitacao_id');
+                const status = this.getAttribute('status');
+                const categoria = this.getAttribute('categoria');
+                const parentesco = this.getAttribute('parentesco');
+                const data_inicio = this.getAttribute('data_inicio');
+                const data_cadastro = this.getAttribute('data_cadastro');
+                const tempo_de_atestado = this.getAttribute('tempo_de_atestado');
+                const tipo_periodo = this.getAttribute('tipo_periodo');
+                const nome_profissional = this.getAttribute('nome_profissional');
+                const registro_profissional = this.getAttribute('registro_profissional');
+                const especialidade = this.getAttribute('especialidade');
+                const data_consulta  = this.getAttribute('data_consulta');
+                const caminho_atestado = this.getAttribute('caminho_atestado');
+                const caminho_parentesco = this.getAttribute('caminho_parentesco');
+                const servidor_nome = this.getAttribute('servidor_nome');
+                const vinculos_num = this.getAttribute('vinculos_num');
+                const vinculos = this.getAttribute('vinculos');
+                const situacao_vinculos = this.getAttribute('situacao_vinculos');
+                const cpf = this.getAttribute('cpf');
 
                 const queryString =
                     new URLSearchParams({
@@ -348,6 +313,10 @@
                         data_cadastro,
                         tempo_de_atestado,
                         tipo_periodo,
+                        nome_profissional,
+                        registro_profissional,
+                        especialidade,
+                        data_consulta,
                         caminho_atestado,
                         caminho_parentesco,
                         servidor_nome,
@@ -357,78 +326,28 @@
                         cpf
                     }).toString();
 
-
                 const url =
                     `${urlBase}?${queryString}`;
 
-
-                // ====================================================
-                // EVITA CLIQUES DUPLICADOS
-                // ====================================================
-
                 definirCarregandoBotao(this, true);
 
-
-                // ====================================================
-                // ABRE O MODAL IMEDIATAMENTE
-                // ====================================================
-                //
-                // Antes:
-                //
-                // clique
-                //   ↓
-                // fetch()
-                //   ↓
-                // resposta
-                //   ↓
-                // modal.show()
-                //
-                // Agora:
-                //
-                // clique
-                //   ↓
-                // modal.show()
-                //   ↓
-                // fetch()
-                //   ↓
-                // preenche os dados
-                //
-                // Isso evita que o usuário tenha a impressão de que
-                // o botão não funcionou enquanto o AJAX está carregando.
-                // ====================================================
-
-                if (modalVisualizar) {
-                    modalVisualizar.show();
-                }
-
-
-                // ====================================================
-                // REQUISIÇÃO AO BACKEND
-                // ====================================================
+                if (modalVisualizar) modalVisualizar.show();
 
                 fetch(url)
                     .then(response => {
-
                         if (!response.ok) {
                             throw new Error(
                                 `Erro HTTP ${response.status}`
                             );
                         }
-
                         return response.json();
                     })
 
                     .then(res => {
-
                         definirCarregandoBotao(
                             this,
                             false
                         );
-
-
-                        // ------------------------------------------------
-                        // ERRO RETORNADO PELO BACKEND
-                        // ------------------------------------------------
 
                         if (res.status === 'error') {
 
@@ -441,99 +360,44 @@
                             return;
                         }
 
-
-                        // ------------------------------------------------
-                        // DADOS
-                        // ------------------------------------------------
-
-                        const dados =
-                            res.dados_visualizar || {};
-
-                        const justificativas =
-                            res.justificativas || [];
-
-                        const url_atestado =
-                            res.url_atestado || '';
-
-                        const url_comprovante_de_parentesco =
-                            res.url_comprovante_de_parentesco || '';
-
+                        const dados = res.dados_visualizar || {};
+                        const justificativas = res.justificativas || [];
+                        const url_atestado = res.url_atestado || '';
+                        const url_comprovante_de_parentesco = res.url_comprovante_de_parentesco || '';
 
                         // =================================================
                         // SERVIDOR
                         // =================================================
 
-                        const divReciclada =
-                            document.getElementById(
-                                'div-reciclada'
-                            );
-
+                        const divReciclada = document.getElementById('div-reciclada');
 
                         if (divReciclada) {
 
-                            const spanTitulo =
-                                divReciclada.querySelector(
-                                    '#span-titulo'
-                                );
+                            const spanTitulo = divReciclada.querySelector('#span-titulo');
 
-                            const icone =
-                                divReciclada.querySelector('i');
+                            const icone = divReciclada.querySelector('i');
 
-                            const modalReciclado =
-                                divReciclada.querySelector(
-                                    '#modal-reciclado'
-                                );
+                            const modalReciclado = divReciclada.querySelector('#modal-reciclado');
 
 
-                            if (
-                                dados.servidor_nome &&
-                                dados.servidor_nome !== 'null'
-                            ) {
+                            if (dados.servidor_nome && dados.servidor_nome !== 'null') {
 
-                                if (spanTitulo) {
-                                    spanTitulo.innerText =
-                                        'SERVIDOR(A)';
-                                }
+                                if (spanTitulo) spanTitulo.innerText ='SERVIDOR(A)';
 
-                                if (icone) {
-                                    icone.className =
-                                        'bi bi-file-person text-primary me-2';
-                                }
+                                if (icone) icone.className = 'bi bi-file-person text-primary me-2';
 
-                                if (modalReciclado) {
-                                    modalReciclado.innerText =
-                                        dados.servidor_nome;
-                                }
+                                if (modalReciclado) modalReciclado.innerText = dados.servidor_nome;
 
-                            } else {
-
-                                if (modalReciclado) {
-                                    modalReciclado.innerText =
-                                        dados.status || '';
-                                }
-                            }
+                            } else if (modalReciclado) modalReciclado.innerText = dados.status || '';
                         }
-
 
                         // =================================================
                         // VÍNCULOS
                         // =================================================
 
-                        const listaVinculos =
-                            Array.isArray(dados.vinculos)
-                                ? dados.vinculos
-                                : (
-                                    dados.vinculos
-                                        ? [dados.vinculos]
-                                        : []
-                                );
+                        const listaVinculos = Array.isArray(dados.vinculos) ? dados.vinculos : (dados.vinculos ? [dados.vinculos] : []);
 
-
-                        const containerVinculos =
-                            document.getElementById(
-                                'container-vinculos'
-                            );
-
+                        const containerVinculos = document.getElementById('container-vinculos');
 
                         if (containerVinculos) {
 
@@ -551,10 +415,7 @@
                                         </div>
                                     `;
 
-                                    containerVinculos.insertAdjacentHTML(
-                                        'beforeend',
-                                        htmlVinculo
-                                    );
+                                    containerVinculos.insertAdjacentHTML('beforeend', htmlVinculo);
                                 });
 
                             } else {
@@ -568,236 +429,98 @@
                             }
                         }
 
-
                         // =================================================
                         // CATEGORIA
                         // =================================================
 
-                        const elementoCategoria =
-                            document.getElementById(
-                                'modal-categoria'
-                            );
-
+                        const elementoCategoria = document.getElementById('modal-categoria');
 
                         if (elementoCategoria) {
-
-                            if (
-                                dados.categoria ===
-                                'comparecimento'
-                            ) {
-
-                                elementoCategoria.innerText =
-                                    'Atestado de Comparecimento';
-
-                            } else if (
-                                dados.categoria ===
-                                'medico'
-                            ) {
-
-                                elementoCategoria.innerText =
-                                    'Atestado Médico';
-
-                            } else if (
-                                dados.categoria ===
-                                'acompanhamento'
-                            ) {
-
-                                elementoCategoria.innerText =
-                                    'Acompanhamento de Familiar';
-
-                            } else if (
-                                dados.categoria ===
-                                'ocorrencia'
-                            ) {
-
-                                elementoCategoria.innerText =
-                                    'Ocorrência';
-                            }
+                            if (dados.categoria === 'comparecimento') elementoCategoria.innerText = 'Atestado de Comparecimento';
+                            else if (dados.categoria === 'medico') elementoCategoria.innerText = 'Atestado Médico';
+                            else if (dados.categoria === 'acompanhamento') elementoCategoria.innerText = 'Acompanhamento de Familiar';
+                            else if (dados.categoria === 'ocorrencia') elementoCategoria.innerText = 'Ocorrência';
                         }
-
 
                         // =================================================
                         // PARENTESCO
                         // =================================================
 
-                        const containerParentesco =
-                            document.getElementById(
-                                'container-modal-parentesco'
-                            );
+                        const containerParentesco = document.getElementById('container-modal-parentesco');
 
+                        const containerComprovante = document.getElementById('container-arquivo-parentesco');
 
-                        const containerComprovante =
-                            document.getElementById(
-                                'container-arquivo-parentesco'
-                            );
+                        const linkComprovante = document.getElementById('modal-link-parentesco');
 
+                        if (dados.categoria && dados.categoria.toLowerCase() === 'acompanhamento' ) {
 
-                        const linkComprovante =
-                            document.getElementById(
-                                'modal-link-parentesco'
-                            );
-
-
-                        if (
-                            dados.categoria &&
-                            dados.categoria.toLowerCase() ===
-                                'acompanhamento'
-                        ) {
-
-                            const elementoParentesco =
-                                document.getElementById(
-                                    'modal-parentesco'
-                                );
-
+                            const elementoParentesco = document.getElementById('modal-parentesco');
 
                             if (elementoParentesco) {
 
-                                if (
-                                    dados.parentesco === 'pai'
-                                ) {
-
-                                    elementoParentesco.innerText =
-                                        'Mãe/Pai';
-
-                                } else if (
-                                    dados.parentesco === 'conjuge'
-                                ) {
-
-                                    elementoParentesco.innerText =
-                                        'Cônjuge';
-
-                                } else if (
-                                    dados.parentesco === 'filho'
-                                ) {
-
-                                    if (
-                                        dados.tipo_vinculo ===
-                                        'temporario'
-                                    ) {
-
-                                        elementoParentesco.innerText =
-                                            'Filho(a) menor de idade (até 6 anos)';
-
-                                    } else {
-
-                                        elementoParentesco.innerText =
-                                            'Filho(a) menor de idade';
-                                    }
+                                if (dados.parentesco === 'pai') elementoParentesco.innerText = 'Mãe/Pai';
+                                else if (dados.parentesco === 'conjuge') elementoParentesco.innerText = 'Cônjuge';
+                                else if (dados.parentesco === 'filho') {
+                                    if (dados.tipo_vinculo === 'temporario') elementoParentesco.innerText = 'Filho(a) menor de idade (até 6 anos)';
+                                    else elementoParentesco.innerText = 'Filho(a) menor de idade';
                                 }
                             }
 
 
-                            if (containerParentesco) {
-                                containerParentesco.classList.remove(
-                                    'd-none'
-                                );
-                            }
+                            if (containerParentesco) containerParentesco.classList.remove('d-none');
 
-
-                            if (linkComprovante) {
-                                linkComprovante.href =
-                                    url_comprovante_de_parentesco;
-                            }
-
+                            if (linkComprovante) linkComprovante.href = url_comprovante_de_parentesco;
 
                             if (containerComprovante) {
-
-                                containerComprovante.classList.remove(
-                                    'd-none'
-                                );
-
-                                containerComprovante.classList.add(
-                                    'd-flex'
-                                );
+                                containerComprovante.classList.remove('d-none');
+                                containerComprovante.classList.add('d-flex');
                             }
 
                         } else {
-
-                            if (containerParentesco) {
-                                containerParentesco.classList.add(
-                                    'd-none'
-                                );
-                            }
-
+                            if (containerParentesco) containerParentesco.classList.add('d-none');
 
                             if (containerComprovante) {
-
-                                containerComprovante.classList.add(
-                                    'd-none'
-                                );
-
-                                containerComprovante.classList.remove(
-                                    'd-flex'
-                                );
+                                containerComprovante.classList.add('d-none');
+                                containerComprovante.classList.remove('d-flex');
                             }
                         }
-
 
                         // =================================================
                         // DATA / DURAÇÃO
                         // =================================================
 
-                        const elementoDataInicio =
-                            document.getElementById(
-                                'modal-data-inicio'
-                            );
+                        const elementoDataInicio = document.getElementById('modal-data-inicio');
+                        if (elementoDataInicio) elementoDataInicio.innerText = dados.data_inicio || '';
 
-                        if (elementoDataInicio) {
-                            elementoDataInicio.innerText =
-                                dados.data_inicio || '';
+                        const elementoDataCadastro = document.getElementById('modal-data-cadastro');
+                        if (elementoDataCadastro) elementoDataCadastro.innerText = dados.data_cadastro || '';
+
+                        const elementoTempo =document.getElementById('modal-tempo-de-atestado');
+                        if (elementoTempo) elementoTempo.innerText = dados.tempo_de_atestado || '0';
+
+
+                        const elementoTipoPeriodo = document.getElementById('modal-tipo-periodo');
+                        if (elementoTipoPeriodo && dados.tipo_periodo) {
+
+                            const tipoPeriodo = dados.tipo_periodo.toLowerCase();
+                            elementoTipoPeriodo.innerText = tipoPeriodo.includes('hora') ? (tipoPeriodo.includes('horas') ? 'Horas' : 'Hora') : (tipoPeriodo.includes('dias') ? 'Dias' : 'Dia');
                         }
 
+                        // =================================================
+                        //  DADOS DO PROFISSIONAL DA SAÚDE
+                        // =================================================
 
-                        const elementoDataCadastro =
-                            document.getElementById(
-                                'modal-data-cadastro'
-                            );
+                        const nomeProfissional = document.getElementById('modal-nome-profissional');
+                        if (nomeProfissional) nomeProfissional.innerText = dados.nome_profissional;
 
-                        if (elementoDataCadastro) {
-                            elementoDataCadastro.innerText =
-                                dados.data_cadastro || '';
-                        }
+                        const registroProfissional = document.getElementById('modal-registro-profissional');
+                        if (registroProfissional) registroProfissional.innerText = dados.registro_profissional;
 
+                        const especialidade = document.getElementById('modal-especialidade');
+                        if (especialidade) especialidade.innerText = dados.especialidade;
 
-                        const elementoTempo =
-                            document.getElementById(
-                                'modal-tempo-de-atestado'
-                            );
-
-                        if (elementoTempo) {
-                            elementoTempo.innerText =
-                                dados.tempo_de_atestado || '0';
-                        }
-
-
-                        const elementoTipoPeriodo =
-                            document.getElementById(
-                                'modal-tipo-periodo'
-                            );
-
-
-                        if (
-                            elementoTipoPeriodo &&
-                            dados.tipo_periodo
-                        ) {
-
-                            const tipoPeriodo =
-                                dados.tipo_periodo.toLowerCase();
-
-
-                            elementoTipoPeriodo.innerText =
-                                tipoPeriodo.includes('hora')
-                                    ? (
-                                        tipoPeriodo.includes('horas')
-                                            ? 'Horas'
-                                            : 'Hora'
-                                    )
-                                    : (
-                                        tipoPeriodo.includes('dias')
-                                            ? 'Dias'
-                                            : 'Dia'
-                                    );
-                        }
+                        const dataConsulta = document.getElementById('modal-data-consulta');
+                        if (dataConsulta) dataConsulta.innerText = dados.data_consulta;
 
 
                         // =================================================
@@ -814,7 +537,6 @@
                             linkAtestado.href =
                                 url_atestado || '#';
                         }
-
 
                         // =================================================
                         // JUSTIFICATIVAS
