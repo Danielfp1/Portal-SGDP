@@ -1,0 +1,241 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+
+import pandas as pd
+import json
+import os
+# Imports de Terceiros
+from flask import Blueprint, flash, jsonify, make_response, redirect, request, url_for, render_template, session
+from pathlib import Path
+
+# Imports locais
+from app.utils.acessos_utils import acesso_requerido, login_requerido
+from app.utils.log_utils import registrar_log
+from app.utils.acessos_utils import get_nivel_acesso_usuario
+from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_financeiro, buscar_registros, liquidar_folha_service, liquidar_empenhos_service
+
+################################################################################################################################################################################################
+# Globais
+################################################################################################################################################################################################
+
+# Rota
+sistema_de_financas_blueprint = Blueprint('sistema_de_financas', __name__)
+
+# Caminhos planilhas
+CAMINHO_PLANILHA_DARE= Path(r"Z:\SPF\GOF\Dares Folha\ControleEmissãoDARE.xlsx")
+CAMINHO_PLANILHA_LIQUIDAR_FOLHA= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar Folha\ControleLiquidarFolha.xlsx")
+CAMINHO_PLANILHA_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar\ControleLiquidar.xlsx")
+
+
+################################################################################################################################################################################################
+# Rotas
+################################################################################################################################################################################################
+
+@sistema_de_financas_blueprint.route("/")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def menu():
+    try:
+        # Busca o nível de acesso do usuário para esse sistema
+        nivel_acesso = get_nivel_acesso_usuario("Sistema de Finanças")
+
+        # Renderiza a página
+        return render_template("sistema_de_financas/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
+    
+    except Exception as e:
+        return render_template("base/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
+    
+###################
+# Rotas Gerar Dare
+###################
+
+@sistema_de_financas_blueprint.route("/gerar_dare_reassarcimento",methods=["GET","POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def gerar_dare_ressarcimento_page():
+    
+    status_lista=[
+        "Pendente",
+        "Enviado",
+        "Todos"
+    ]
+
+    if request.method == "POST":
+
+        data_liq= request.form.get("data_vencimento_liquido")
+        data_dares= request.form.get("data_vencimento_dares")
+        query= request.form.get("filtro-busca")
+        status= request.form.get("filtro-status")
+        competencia= request.form.get("filtro-mes")    
+        diretorio = request.files.get("caminho_planilha_ressarcimento")
+
+        if not diretorio or diretorio.filename == "":
+            flash("Selecione um arquivo para importar.", "warning")
+            return render_template("sistema_de_financas/gerar_dare/gerar_dare_ressarcimento.html",registros=[], data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista)
+
+        diretorio = request.files.get("caminho_planilha_ressarcimento")
+
+        caminho_planilha = CAMINHO_PLANILHA_DARE
+
+        diretorio.save(caminho_planilha)
+
+
+        registros = buscar_registros(caminho_planilha, "", "Pendente", "")
+        session["caminho_planilha_ressarcimento"]= diretorio.filename
+        return render_template("sistema_de_financas/gerar_dare/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, nome_arq=diretorio.filename, status_lista=status_lista)
+
+    data_liq= request.args.get("data_vencimento_liquido")
+    data_dares= request.args.get("data_vencimento_dares")
+    query= request.args.get("filtro-busca")
+    status= request.args.get("filtro-status", "Pendente") 
+    competencia= request.args.get("filtro-mes")
+
+    registros = buscar_registros(CAMINHO_PLANILHA_DARE, query, status, competencia)
+
+    return render_template("sistema_de_financas/gerar_dare/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista)
+     
+
+@sistema_de_financas_blueprint.route("/gerar_dare_ress_automacao",methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def gerar_dare_ress_automacao():
+
+    ids_filtrados = request.form.getlist("buscar-ids")
+    print("IDS FILTRADOS:", ids_filtrados)
+
+    caminho_planilha = CAMINHO_PLANILHA_DARE
+
+    data_vencimento_liquido = request.form.get("data_vencimento_liquido")
+    data_vencimento_dares = request.form.get("data_vencimento_dares")
+
+    if not data_vencimento_liquido or not data_vencimento_dares:
+        flash("Preencher os campos de datas antes de gerar os dares!!!", "warning")
+        return redirect(url_for("sistema_de_financas.gerar_dare_ressarcimento_page"))
+
+    """
+        Bucas os ID (linhas) dos itens filtrados,
+        depois cria um lista de processos onde
+        pega apenas as informações das linhas filtradas
+    """
+
+    ids_filtrados= request.form.getlist("buscar-ids")
+    if not ids_filtrados:
+        flash("Nenhum processo foi selecionado para gerar dare","warning")
+        return redirect(url_for("sistema_de_financas.gerar_dare_ressarcimento_page"))
+
+    ids_filtrados= [int(id) for id in ids_filtrados]
+
+    df= pd.read_excel(caminho_planilha, "BASE")
+    df.columns= df.columns.str.strip()
+
+    # Lista de processos
+    processos=[]
+
+    for linha_excel in ids_filtrados:
+        # -2 pra pegar a linha correta no data frame 
+        row= df.iloc[linha_excel - 2]
+        servidor=row.to_dict()
+        servidor["id"]= linha_excel
+        processos.append(servidor)
+
+    resultado = gerar_dare_financeiro(data_vencimento_dares, data_vencimento_liquido, processos)
+
+    flash(resultado["message"], resultado["status"])
+
+    return redirect(url_for("sistema_de_financas.gerar_dare_ressarcimento_page"))
+
+
+###################
+# Rotas LIQUIDAR FOLHA
+###################
+
+@sistema_de_financas_blueprint.route("/liquidar_folha", methods=["GET","POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def liquidar_folha_page():
+    
+    empenhos= []
+
+    if request.method == "POST":
+        arquivo= request.files.get("caminho_planilha_liquidar_folha")
+
+        if not arquivo or arquivo.filename == "":
+            flash("Selecione um arquivo para importar!!!", "warning")
+            return render_template("sistema_de_financas/liquidar_folha/liquidar_folha.html", empenhos=empenhos)
+
+        arquivo.save(str(CAMINHO_PLANILHA_LIQUIDAR_FOLHA))
+        
+        df = pd.read_excel(CAMINHO_PLANILHA_LIQUIDAR_FOLHA, "BaseLiq")
+        df.columns = df.columns.str.strip()
+        df= df[df["Situação"].fillna("").str.lower() != "ok"]
+        empenhos = df.to_dict(orient="records")
+
+    return render_template("sistema_de_financas/liquidar_folha/liquidar_folha.html", empenhos=empenhos)
+
+
+@sistema_de_financas_blueprint.route("/liquidar_folha_automacao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def liquidar_folha_automacao():
+    
+    df= pd.read_excel(CAMINHO_PLANILHA_LIQUIDAR_FOLHA, "BaseLiq")
+    df.columns= df.columns.str.strip()
+    df= df[df["Situação"].fillna("").str.lower() != "ok"]
+    
+    empenhos= df.to_dict("records")
+    
+    liquidar_folha_service(empenhos)
+    flash("Liquidação concluída", "success")
+
+    return redirect(url_for("sistema_de_financas.liquidar_folha_page"))
+
+#######################
+# Rotas LIQUIDAR GERAL
+#######################
+
+@sistema_de_financas_blueprint.route("/liquidar", methods=["GET","POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def liquidar_page():
+
+    empenhos= []
+    
+    if request.method == "POST":
+        arquivo= request.files.get("caminho_planilha_liquidar")
+        
+        if not arquivo or arquivo.filename == "":
+            flash("Selecione um arquivo para importar!!!", "warning")
+            return render_template("sistema_de_financas/liquidar/liquidar.html", empenhos=empenhos)
+
+        # Substitui a planilha "Escondida" pela que acabou de ser importada pelo usuario
+        arquivo.save(str(CAMINHO_PLANILHA_LIQUIDAR))
+        
+        df= pd.read_excel(CAMINHO_PLANILHA_LIQUIDAR, "BASE")
+        df.columns= df.columns.str.strip()
+        df= df[df["Situação"].fillna("").str.lower() != "ok"]
+        empenhos= df.to_dict(orient="records")
+
+    return render_template("sistema_de_financas/liquidar/liquidar.html", empenhos=empenhos)
+
+
+@sistema_de_financas_blueprint.route("/liquidar_automacao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def liquidar_automacao():
+
+    # Chama a planilha "Escondida" para gerar a automação
+    df= pd.read_excel(CAMINHO_PLANILHA_LIQUIDAR, "BASE")
+    df.columns= df.columns.str.strip()
+    df= df[df["Situação"].fillna("").str.lower() != "ok"]
+
+    # Transforma a planilha em uma lista
+    empenhos= df.to_dict("records")
+
+    # Chama o service pra LIQUIDAR
+    liquidar_empenhos_service(empenhos)
+    flash("Liquidação concluída", "success")
+
+    return redirect(url_for("sistema_de_financas.liquidar_page"))

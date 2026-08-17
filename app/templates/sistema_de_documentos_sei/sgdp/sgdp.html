@@ -1,0 +1,247 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# --- ESTILOS CSS PERSONALIZADOS --- #}
+    <style>
+        /* Define a fonte Calibri e tamanho 15px para toda a tabela */
+        .tabela-customizada {
+            font-family: 'Calibri', sans-serif !important;
+            font-size: 15px !important;
+        }
+        
+        /* Garante que o cabeçalho também siga a regra */
+        .tabela-customizada th, .tabela-customizada td {
+            font-family: 'Calibri', sans-serif !important;
+            font-size: 15px !important;
+        }
+    </style>
+
+    {# ... Title ... #}
+    <h1 class="text-center fw-bold my-3">CADASTRO DE DOCUMENTOS SEI SGDP</h1>
+
+    {# --- CONTAINER FOR JS FILTER --- #}
+    <div id="smart-filter-container"></div>
+
+    {# --- SEARCH BAR (Keep hidden inputs for JS to read/update) --- #}
+    <form class="input-group my-3 gap-2" id="mainSearchForm" action="{{ url_for('sistema_de_documentos_sei.sgdp_page') }}" method="GET">
+
+        {# NOVO: FILTRO DE TIPO #}
+        <select class="form-select" name="filtro_tipo" id="jsFiltroTipo" style="max-width: 250px;">
+            <option value="">Todos os Tipos</option>
+            
+            <hr> {# Separador visual #}
+            
+            {% for tipo in tipos_disponiveis %}
+                {% if tipo %}
+                    <option value="{{ tipo }}" {{ 'selected' if filtro_tipo == tipo }}>
+                        {{ tipo|truncate(40) }}
+                    </option>
+                {% endif %}
+            {% endfor %}
+        </select>
+
+        <!-- Adicione isso junto aos seus outros botões de filtro na home.html -->
+        <a href="{{ url_for('sistema_de_documentos_sei.sgdp_page', query=query, filtro_ano=filtro_ano, filtro_mes=filtro_mes, filtro_dia=filtro_dia, filtro_novos=filtro_novos, filtro_tipo=filtro_tipo, filtro_sem_cpf='true') }}" 
+        class="btn btn-sm {% if filtro_sem_cpf == 'true' %}btn-danger{% else %}btn-outline-danger{% endif %} ms-2" 
+        title="Filtrar processos que ainda não possuem CPF registrado">
+            <i class="bi bi-person-x-fill"></i> Sem CPF
+        </a>
+
+        {# SWITCH NOVOS #}
+        <div class="input-group-text bg-white border-secondary">
+            <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="jsCheckNovos" name="filtro_novos" value="true" {% if filtro_novos == 'true' %}checked{% endif %}>
+                <label class="form-check-label small fw-bold text-danger" for="jsCheckNovos">Novos</label>
+            </div>
+        </div>
+
+        {# FILTROS DE DATA (Selects diretos) #}
+        <select id="jsFiltroAno" name="filtro_ano" class="form-select border-secondary" style="max-width: 110px;">
+            <option value="">Ano</option>
+        </select>
+
+        <select id="jsFiltroMes" name="filtro_mes" class="form-select border-secondary d-none" style="max-width: 110px;">
+            <option value="">Mês</option>
+        </select>
+
+        <select id="jsFiltroDia" name="filtro_dia" class="form-select border-secondary d-none" style="max-width: 90px;">
+            <option value="">Dia</option>
+        </select>
+
+        {# CAMPO DE BUSCA #}
+        <input type="text" class="form-control border-secondary" placeholder="Pesquisar Processo ou Interessado" name="query" value="{% if query %}{{ query }}{% endif %}">
+        
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">
+            <b class="bi bi-search"></b>
+        </button>
+        
+        {# BOTÃO LIMPAR (Aparece via JS) #}
+        <button id="jsBtnLimpar" type="button" class="btn btn-outline-secondary d-none" title="Limpar">
+            <b class="bi bi-x-lg"> Limpar</b>
+        </button>
+
+        {# ========================================== #}
+        {# NOVO: CONTADOR DE PROCESSOS (QUANTITATIVO) #}
+        {# ========================================== #}
+        <div class="d-flex align-items-center ms-auto px-3">
+            <span class="badge bg-light text-primary border border-primary fs-6 py-2">
+                {{ total|default(0) }} registro(s)
+            </span>
+        </div>
+
+        <button id="btnAtualizarSEI" 
+                type="submit" 
+                formaction="{{ url_for('sistema_de_documentos_sei.executar_atualizacao_sei') }}" 
+                formmethod="POST" 
+                class="btn btn-warning text-dark fw-bold" 
+                title="Atualizar Processos SEI">
+            <span id="spinnerBtn" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+            <b id="textoBtn" class="bi bi-arrow-repeat"> Atualizar Processos</b>
+        </button>
+
+        {# BOTÕES DE AÇÃO (Mantidos) #}
+        
+    </form>
+
+    {# Tabela de processos #}
+    <div class="table-responsive my-3">
+        <table class="table table-striped table-bordered tabela-customizada">
+            <thead class="container">
+                <tr class="row-cols-auto">
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Data Autuação</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Data Envio</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Unidade</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Tipo</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Processo</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Interessados</th>
+                    <!-- NOVA COLUNA DE CPF AQUI -->
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">CPF</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Marcadores</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Observação</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Ações</th>
+                </tr>
+            </thead>    
+
+            <tbody>
+                {% if processos|length == 0 %}
+                    <tr>
+                        <!-- Atualizado colspan para 10 -->
+                        <td colspan="10" class="text-center">Nenhum processo encontrado.</td>
+                    </tr>
+                {% else %}
+                    {% for processo in processos %}
+                            <tr class="linha-processo {% if processo.is_novo %}table-primary{% endif %}" 
+                                data-data-autuacao="{{ processo.data_autuacao }}"
+                                data-is-novo="{{ 'true' if processo.is_novo else 'false' }}">
+                                
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo.data_autuacao }}</td>
+                                
+                                {# --- LÓGICA DA DATA DE ENVIO (JINJA) --- #}
+                                {% set tem_data_manual = processo.data_envio_preenchida and processo.data_envio_preenchida != '' and processo.data_envio_preenchida != 'None' %}
+                                {% set data_envio_exibicao = processo.data_envio_preenchida if tem_data_manual else (processo.data_envio if processo.data_envio else '') %}
+                                {% set data_para_edicao = processo.data_envio_preenchida if tem_data_manual else '' %}
+                                {% set cor_data_envio = 'text-primary fw-bold' if tem_data_manual else 'text-muted' %}
+                                {% set title_tooltip = 'Data preenchida manualmente (Clique para editar)' if tem_data_manual else 'Data original do SEI (Clique para editar)' %}
+                                
+                                <td class="text-center align-middle py-0">
+                                    <div class="d-flex align-items-center justify-content-center">
+                                        <!-- O atributo data-original-sei guarda a data original para caso o usuário limpe o campo -->
+                                        <small id="span_data_envio_{{ processo.numero_processo }}" 
+                                               data-original-sei="{{ processo.data_envio if processo.data_envio else '' }}"
+                                               class="{{ cor_data_envio }}" 
+                                               title="{{ title_tooltip }}" 
+                                               style="cursor: pointer; transition: opacity 0.2s;"
+                                               onmouseover="this.style.opacity='0.7'"
+                                               onmouseout="this.style.opacity='1'"
+                                               onclick="editarDataEnvio('{{ processo.numero_processo }}', '{{ data_para_edicao }}')">
+                                            {{ data_envio_exibicao }}
+                                        </small>
+                                        <button type="button" class="btn btn-sm btn-link text-decoration-none ms-1 p-0" 
+                                                onclick="editarDataEnvio('{{ processo.numero_processo }}', '{{ data_para_edicao }}')" 
+                                                title="Editar Data de Envio">
+                                            <i class="bi bi-pencil-square text-secondary"></i>
+                                        </button>
+                                    </div>
+                                </td>
+
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo.sub_unidade }}</td>
+                                <td class="align-middle py-1" style="min-width: 100px;">{{ processo.descricao }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo.numero_processo }}</td>
+                                <td class="align-middle py-1" style="min-width: 200px;">{{ processo.interessados }}</td>
+                                
+                                <!-- NOVA CÉLULA: EXIBIÇÃO DO CPF NA TABELA -->
+                                <td class="text-center align-middle py-1">
+                                    {% if processo.cpf_registrado %}
+                                        <span class="badge bg-success" style="font-size: 0.85rem;">{{ processo.cpf_registrado }}</span>
+                                    {% else %}
+                                        <span class="text-muted small fst-italic"></span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="align-middle py-1" style="min-width: 150px;">{{ processo.marcadores }}</td>
+                                <td class="align-middle py-0">{{ processo.observacao }}</td>
+                                <!-- Procure o loop for processo in processos e altere o botão de ações -->
+                                <td class="text-center align-middle text-nowrap py-0">
+                                    <a href="{{ url_for('sistema_de_documentos_sei.gerar_documento_page', 
+                                                processo=processo.numero_processo, 
+                                                interessado=processo.interessados, 
+                                                unidade=processo.sub_unidade, 
+                                                cpf=processo.cpf_registrado) }}" 
+                                    class="btn px-3 py-1 btn-primary bg-custom-green-1 border-0" 
+                                    title="Gerar Documento">
+                                        <i class="bi bi-file-earmark-plus-fill"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    {# --- PAGINAÇÃO --- #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" 
+                   href="{{ url_for('sistema_de_documentos_sei.sgdp_page', 
+                            page=page-1, 
+                            query=query, 
+                            filtro_ano=filtro_ano, 
+                            filtro_mes=filtro_mes, 
+                            filtro_dia=filtro_dia, 
+                            filtro_novos=filtro_novos, 
+                            filtro_tipo=filtro_tipo) }}" 
+                   tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" 
+                   href="{{ url_for('sistema_de_documentos_sei.sgdp_page', 
+                            page=page+1, 
+                            query=query, 
+                            filtro_ano=filtro_ano, 
+                            filtro_mes=filtro_mes, 
+                            filtro_dia=filtro_dia, 
+                            filtro_novos=filtro_novos, 
+                            filtro_tipo=filtro_tipo) }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+
+    {# --- BOTÕES DE AÇÃO INFERIORES --- #}
+    <div class="position-relative mt-auto mb-3">
+        <a href="{{ url_for('sistema_de_documentos_sei.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_documentos_sei/sgdp/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
+
+    {# Scripts #}
+    {% include 'sistema_de_documentos_sei/sgdp/_scripts.html' %}
+    
+{% endblock %}

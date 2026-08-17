@@ -1,0 +1,33 @@
+"""Utilitarios para o modulo sistema_de_licenca_premio."""
+
+from __future__ import annotations
+
+
+def formatar_data_br(valor: object) -> str:
+    """
+    Formata data para o padrao brasileiro DD/MM/YYYY.
+
+    Regras:
+    - None ou vazio -> ""
+    - YYYY-MM-DD -> DD/MM/YYYY
+    - Qualquer outro formato -> mantem o valor como string
+    """
+    raw = str(valor or "").strip()
+    if not raw:
+        return ""
+
+    if len(raw) >= 10 and raw[4] == "-" and raw[7] == "-":
+        return f"{raw[8:10]}/{raw[5:7]}/{raw[0:4]}"
+
+    return raw
+
+
+def mascarar_cpf_sigla(valor: object) -> str:
+    """Formata apenas dígitos da Sigla (CPF no SEI) como 000.000.000-00, com zeros à esquerda."""
+    digits = "".join(c for c in str(valor or "") if c.isdigit())
+    if not digits:
+        return ""
+    if len(digits) > 11:
+        digits = digits[-11:]
+    digits = digits.zfill(11)
+    return f"{digits[0:3]}.{digits[3:6]}.{digits[6:9]}-{digits[9:11]}"

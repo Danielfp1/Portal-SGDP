@@ -1,0 +1,761 @@
+import os
+import re
+import base64
+import logging
+from pathlib import Path
+from flask import session
+
+
+from app.config.db import db
+from app.utils.sei_API_utils import requisicao_enviar_email, requisicao_enviar_processo
+from ....config.requests import requests_session
+from app.models.sistema_de_progressao_promove.Progressao import Progressao
+from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
+from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
+
+
+
+def buscar_lista_solicitados_service(servidor_cpf: str = "", servidor_vinculo: str = ""):
+    try:
+        if not servidor_cpf and not servidor_vinculo:
+            ...
+
+        response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/buscar_detalhes_servidor",
+                                        json={
+                                            "servidor_cpf": servidor_cpf,
+                                            "servidor_vinculo": servidor_vinculo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+        if response["status"] == "error":
+            return {"status": "error", "message": "Erro na busca de detalhes do servidor. Detalhes não consultados.", "data": "error"}
+
+    except Exception as e:
+        logging.error(f"Erro na busca de detalhes do servidor. Erro: {e}")
+        return {"status": "error", "message": "Erro na busca de detalhes do servidor. Detalhes não consultados.", "data": "error"}
+    else:
+        return response
+
+
+def buscar_progressoes_solicitadas(query: str, status: str, page: int):
+    """
+    Busca as solicitações cadastradas na regional do usuário
+    """
+
+    try:
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_progressoes_solicitadas?query={query}&status={status}&page={page}')
+
+        data = response.json()
+
+        return data
+    except Exception as e:
+        return {"message": f"Não foi possivel carregar as progressões. Problema no service - {str(e)}", "status": "error"}
+    
+
+def editar_aperfeicoamentos_service(id_progressao: int, tipos: list, modalidades: list, carga_horarias: list, instituicoes: list, acoes_educacionais: list, datas_conclusao: list, anexos: list, nome: str, ids_aceleradores: int):
+    """
+    Função utilizada para fazer a edição dos aperfeicoamentos cadastradas na simulação
+    """
+    try:
+        # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
+        aperfeicoamentos = []
+
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\APERFEICOAMENTOS"
+
+        for i in range(0, len(anexos)):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if anexos[i].filename:
+                arquivo = salvar_anexo(caminho, f"Aperfeicoamento. {i}-aperfeicoamentos-{ids_aceleradores[i]}", anexos[i])
+
+            aperfeicoamentos.append({
+                "id_acelerador": ids_aceleradores[i],
+                "tipo_capacitacao": tipos[i],
+                "modalidade": modalidades[i],
+                "acao_educacional": acoes_educacionais[i],
+                "instituicao": instituicoes[i],
+                "carga_horaria": carga_horarias[i],
+                "dt_conclusao": datas_conclusao[i],
+                "anexo": arquivo
+            })
+
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_aperfeicoamentos', headers={"Content-Type": "application/json"}, json={
+            "id_progressao": id_progressao,
+            "aperfeicoamentos": aperfeicoamentos
+        })
+        
+        # Busca a resposta da API
+        data = response.json()
+
+        return data
+    
+    except Exception as e:
+        
+        return {"message": f"Não foi possível editar os Aperfeiçoamentos. Problema no service (PORTAL) - {str(e)}", "status": "error"}
+
+
+def editar_titulos_service(id_progressao: int, tipos: list, nomes_titulos: list, carga_horarias: list, instituicoes: list, areas_de_conhecimento: list, relacoes_com_atribuicoes: list, usados: list, datas_conclusao: list, anexos: list, nome: str, ids_aceleradores: list):
+    """
+    Função utilizada para fazer a edição dos titulos cadastradas na solicitação
+    """
+    try:
+        # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
+        titulos = []
+
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\TITULOS"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\TITULOS"
+
+        for i in range(0, len(anexos)):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if anexos[i].filename:
+                arquivo = salvar_anexo(caminho, f"Titulo. {i}-titulacoes-{ids_aceleradores[i]}", anexos[i])
+
+            titulos.append({
+                "tipo_titulacao": tipos[i],
+                "nome_titulo": nomes_titulos[i],
+                "instituicao": instituicoes[i],
+                "area_conhecimento": areas_de_conhecimento[i],
+                "relacao_atribuicoes": relacoes_com_atribuicoes[i],
+                "carga_horaria": carga_horarias[i],
+                "dt_conclusao": datas_conclusao[i],
+                "usado": usados[i],
+                "anexo": arquivo
+            })
+
+        # Busca a resposta da API
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_titulos', headers={"Content-Type": "application/json"}, json={
+            "id_progressao": id_progressao,
+            "titulos": titulos
+        })
+        data = response.json()
+
+        return data
+    except Exception as e:
+        logging.error("Erro editar_titulos_service. Erro: %s", e)
+        return {"message": f"Não foi possível editar os titulos. Problema no service (PORTAL) - {str(e)}", "status": "error"}
+
+
+def incluir_documentos_service(dados_requisicao: dict) -> tuple:
+    try:
+        # ========================================================================================================================================
+        # Validação dos dados enviados
+        # ========================================================================================================================================
+        id_solicitacao = dados_requisicao.get("id_solicitacao")
+        nro_processo = dados_requisicao.get("nro_processo")
+        dados_servidor = dados_requisicao.get("servidor")
+        vinculo_servidor = dados_servidor.get("vinculo_servidor")
+        cpf_servidor = dados_servidor.get("cpf_servidor")
+        nome_servidor = dados_servidor.get("nome_servidor")
+
+        if not nro_processo or not vinculo_servidor or not cpf_servidor or not nome_servidor:
+            raise ValueError("Dados da requisição não enviados.")
+
+        validacao = int(nro_processo)
+        validacao = int(vinculo_servidor)
+        validacao = int(cpf_servidor.replace("-", "").replace(".", ""))
+        validacao = int(id_solicitacao)
+        del validacao
+
+        if len(nome_servidor) > 256:
+            raise ValueError("Nome do servidor excede o limite definido.")
+
+        # ========================================================================================================================================
+        # Busca os arquivos
+        # ========================================================================================================================================
+        # Busca o nível de acesso do usuário para saber em qual diretório estão os documentos
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+        if nivel_acesso != 1:
+            caminho_documentos = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome_servidor}"
+        else:    
+            caminho_documentos = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome_servidor}"
+        documentos = []
+
+        if os.path.exists(caminho_documentos) and os.path.isdir(caminho_documentos):
+            # Loopa todos os diretórios do servidor
+            for tipo_documento in os.listdir(caminho_documentos):
+                caminho_tipo_documento = os.path.join(caminho_documentos, tipo_documento)
+                documentos_salvos = []
+                # Loopa todos os arquivos do diretório
+                for doc in os.listdir(caminho_tipo_documento):
+                    caminho_doc_completo = os.path.join(caminho_tipo_documento, doc)
+                    if os.path.isfile(caminho_doc_completo):
+                        with open(caminho_doc_completo, "rb") as file:
+                            file_name = os.path.splitext(doc)[0]
+                            file_subtipo = re.search(r'-([^-]+)-\d+$', file_name).group(1) if re.search(r'-([^-]+)-\d+$', file_name) else None
+                            file_id_acelerador = re.search(r'-(\d+)\s*$', file_name).group(1)
+                            file_binary = file.read()
+                            encoded_binary = base64.b64encode(file_binary).decode('utf-8')
+
+                            documentos.append((tipo_documento, (doc, file_id_acelerador, file_subtipo, encoded_binary))) # Salva o arquivo em uma lista
+
+        if not documentos:
+            raise ValueError("Documentos para a requisição inválidos ou inexistentes.")
+
+        acesso_sistema = None
+        for acesso in session["acessos"]:
+            if acesso["sistema_id"] == 49:
+                acesso_sistema = acesso["nivel_acesso_id"]
+
+    except Exception as e:
+        logging.error("Erro incluir_documentos_service. Erro: %s", e)
+        return {"status": "error", "message": "Dados da requisição não enviados ou inválidos.", "data": "error"}, 500
+    else:
+        try:
+            payload = {
+                "id_solicitacao": id_solicitacao,
+                "nro_processo": nro_processo,
+                "vinculo_servidor": vinculo_servidor,
+                "cpf_servidor": cpf_servidor,
+                "nome_servidor": nome_servidor,
+                "documentos": documentos,
+                "acesso_sistema": acesso_sistema
+            }
+            response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/incluir_documentos_progressao",
+                                            json=payload,
+                                            timeout=600)
+            response = response.json()
+
+        except Exception as e:
+            logging.error("Erro incluir_documentos_service. Erro: %s", e)
+            return {"status": "error", "message": "Falha na inclusão de documentos no processo SEI.", "data": "error"}, 500
+        else:
+            return {"status": "success", "message": "Documentos incluídos com sucesso no processo SEI.", "data": response.get("data")}
+
+
+def editar_atuacoes_mensais_geral_service(id_progressao: int, nome: str, cargos_comissao: list, fcs_grat: list, funcoes_designadas: list, conselhos_comites: list, prioritarias: list):
+    """
+    Função que copia o arquivo para o diretório desejado e faz a edição dos dados cadastrados
+    """
+    try:
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_GERAL"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_GERAL"
+
+        # Cria listas vazias
+        lista_cargos_comissao = []
+        lista_fcs_grat = []
+        lista_funcoes_designadas = []
+        lista_conselho_comites = []
+        lista_prioritarias = []
+
+        for index, cargo in enumerate(cargos_comissao):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if cargo['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"Cargo. {index}-cargos_em_comissao-{cargo["id"]}", cargo['anexo'])
+
+            lista_cargos_comissao.append({
+                "id": cargo["id"],
+                "simbolo": cargo["simbolo"],
+                "portaria": cargo["portaria"],
+                "dt_inicio": cargo["data_inicio"],
+                "dt_fim": cargo["data_fim"],
+                "anexo": arquivo
+            })
+        
+        for index, fc_grat in enumerate(fcs_grat):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if fc_grat['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"FCs_GRATs. {index}-fcs_grats-{fc_grat["id"]}", fc_grat['anexo'])
+
+            lista_fcs_grat.append({
+                "id": fc_grat["id"],
+                "tipo": fc_grat["tipo"],
+                "valor": fc_grat["valor"],
+                "portaria": fc_grat["portaria"],
+                "dt_inicio": fc_grat["data_inicio"],
+                "dt_fim": fc_grat["data_fim"],
+                "anexo": arquivo
+            })
+
+        for index, funcao_designada in enumerate(funcoes_designadas):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if funcao_designada['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"Designada. {index}-funcoes_designada-{funcao_designada["id"]}", funcao_designada['anexo'])
+
+            lista_funcoes_designadas.append({
+                "id": funcao_designada["id"],
+                "valor": funcao_designada["valor"],
+                "portaria": funcao_designada["portaria"],
+                "dt_inicio": funcao_designada["data_inicio"],
+                "dt_fim": funcao_designada["data_fim"],
+                "anexo": arquivo
+            })
+
+        for index, conselho_comite in enumerate(conselhos_comites):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if conselho_comite['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"Conselho. {index}-atuacoes-{conselho_comite["id"]}", conselho_comite['anexo'])
+
+            lista_conselho_comites.append({
+                "id": conselho_comite["id"],
+                "tipo": conselho_comite["tipo"],
+                "objeto": conselho_comite["objeto"],
+                "portaria": conselho_comite["portaria"],
+                "dt_inicio": conselho_comite["data_inicio"],
+                "dt_fim": conselho_comite["data_fim"],
+                "anexo": arquivo
+            })
+
+        for index, prioritaria in enumerate(prioritarias):
+            arquivo = ""
+
+            # Verifica se está vindo algum arquivo para ser salvo
+            if prioritaria['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"Prioritaria. {index}-atuacoes-{prioritaria["id"]}", prioritaria['anexo'])
+
+            lista_prioritarias.append({
+                "id": prioritaria["id"],
+                "descricao": prioritaria["descricao"],
+                "portaria": prioritaria["portaria"],
+                "dt_inicio": prioritaria["data_inicio"],
+                "dt_fim": prioritaria["data_fim"],
+                "anexo": arquivo
+            })
+
+        payload = {
+            "id_progressao": id_progressao,
+            "atuacoes_mensais_geral": {
+                "cargo_em_comissao": lista_cargos_comissao,
+                "fcs_grats": lista_fcs_grat,
+                "funcao_designada": lista_funcoes_designadas,
+                "conselhos_comites": lista_conselho_comites,
+                "prioritarias": lista_prioritarias
+            }
+        }
+        
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_atuacoes_mensais_geral', headers={"Content-Type": "application/json"}, json=payload)
+        
+        # Busca a resposta da API
+        data = response.json()
+
+        return data
+    
+    except Exception as e:    
+        logging.error(f"Não foi possível alterar as atuações mensais - Erro: {str(e)}")
+        return {"message": f"Não foi possível alterar as atuações mensais - Problema no service (PORTAL) - {str(e)}", "status": "error"}
+    
+
+def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome: str, agentes_contratacao: list, gestor_fiscal: list):
+    """
+    
+    """
+    try:
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_CONTRATOS_CONVENIOS"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_MENSAIS_CONTRATOS_CONVENIOS"
+
+        # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
+        lista_agentes_contratacao = []
+        lista_gestor_fiscal = []
+
+        for atuacao in agentes_contratacao:
+            processos_agentes_contratacao = []
+
+            for index, processo in enumerate(atuacao['processos']):
+                arquivo = ""
+
+                # Verifica se está vindo algum arquivo para ser salvo
+                if processo['anexo'].filename:
+                    arquivo = salvar_anexo(caminho, f"Agente Contratação {atuacao["id"]}_{processo["id"]}. {index}-atuacoes-{atuacao["id"]}", processo['anexo'])
+
+                processos_agentes_contratacao.append({
+                    "processo": processo['processo'],
+                    "objeto": processo['objeto'],
+                    "portaria": processo['portaria'],
+                    "periodo": processo['periodo'],
+                    "anexo": arquivo
+                })
+
+            lista_agentes_contratacao.append({
+                "designado": atuacao['designado'],
+                "processos_atuados": processos_agentes_contratacao
+            })
+        
+        for atuacao in gestor_fiscal:
+            processos_gestores_fiscais = []
+            
+            for index, processo in enumerate(atuacao['processos']):
+                arquivo = ""
+
+                # Verifica se está vindo algum arquivo para ser salvo
+                if processo['anexo'].filename:
+                    arquivo = salvar_anexo(caminho, f"Gestor Fiscal {atuacao['id']}_{processo["id"]}. {index}-atuacoes-{atuacao["id"]}", processo['anexo'])
+
+                processos_gestores_fiscais.append({
+                    "id": index,
+                    "processo": processo['processo'],
+                    "objeto": processo['objeto'],
+                    "portaria": processo['portaria'],
+                    "nivel_complexidade": processo['nivel_complexidade'], 
+                    "anexo": arquivo
+                })
+
+            lista_gestor_fiscal.append({
+                "designado": atuacao['designado'],
+                "nivel_qtd": atuacao["nivel_qtd"],
+                "periodo": atuacao["periodo"],
+                "processos_atuados": processos_gestores_fiscais
+            })
+        
+        payload = {
+            "id_progressao": id_progressao,
+            "atuacoes_mensais_contratos_convenios": {
+                "agente_contratacao": lista_agentes_contratacao,
+                "gestor_fiscal": lista_gestor_fiscal
+            }
+        }  
+
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_atuacoes_mensais_contratos_convenios', headers={"Content-Type": "application/json"}, json=payload)
+            
+        # Busca a resposta da API
+        data = response.json()
+
+        return data
+
+    except Exception as e:
+
+        logging.error(f"Não foi possível editar atuações mensais dos contratos e convênios. {str(e)}")
+        return {"message": f"Não foi possivel editar atuaçãoes mensais dos contratos e convênios. Erro no service (PORTAL): {str(e)}", "status": "error"}
+
+
+def editar_atuacoes_unicas_service(id_progressao: int, nome: str, dados_issn: list, dados_isbn: list, dados_evento: list, dados_pc: list, dados_estagio: list):
+    """
+    Função que copia o arquivo para o diretório desejado e faz a edição dos dados cadastrados
+    """
+    try:
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+    
+        if nivel_acesso != 1:
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome}\ATUACOES_UNICAS"
+        else:    
+            caminho = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome}\ATUACOES_UNICAS"
+
+        # Cria uma lista vazia e define o caminho que será armazenado os comprovantes
+        lista_dados_issn = []
+        lista_dados_isbn = []
+        lista_dados_eventos = []
+        lista_dados_pc = []
+        lista_dados_estagio = []
+ 
+        for index, issn in enumerate(dados_issn):
+            arquivo = ""
+ 
+            # Verifica se está vindo algum arquivo para ser salvo
+            if issn['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"ISSN. {index}-publicacoes-{issn["id"]}", issn['anexo'])
+ 
+            lista_dados_issn.append({
+                "faixa": issn["faixa"],
+                "titulo": issn["titulo"],
+                "periodico": issn["periodico"],
+                "numero": issn["numero"],
+                "relacao": issn["relacao"],
+                "dt_publicacao": issn["data_da_publicacao"],
+                "anexo": arquivo
+            })
+       
+        for index, isbn in enumerate(dados_isbn):
+            arquivo = ""
+ 
+            # Verifica se está vindo algum arquivo para ser salvo
+            if isbn['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"ISBN. {index}-publicacoes-{isbn["id"]}", isbn['anexo'])
+ 
+            lista_dados_isbn.append({
+                "faixa": isbn["faixa"],
+                "titulo": isbn["titulo"],
+                "editora": isbn["editora"],
+                "numero": isbn["numero"],
+                "relacao": isbn["relacao"],
+                "dt_publicacao": isbn["data_da_publicacao"],
+                "anexo": arquivo
+            })
+ 
+        for index, evento in enumerate(dados_evento):
+            arquivo = ""
+ 
+            # Verifica se está vindo algum arquivo para ser salvo
+            if evento['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"Pub_evento. {index}-publicacoes-{evento["id"]}", evento['anexo'])
+ 
+            lista_dados_eventos.append({
+                "abrangencia": evento["abrangencia"],
+                "titulo": evento["titulo"],
+                "nome": evento["nome"],
+                "relacao": evento["relacao"],
+                "dt_aprovacao": evento["dt_aprovacao"],
+                "anexo": arquivo
+            })
+ 
+        for index, patente_cultivar in enumerate(dados_pc):
+            arquivo = ""
+ 
+            # Verifica se está vindo algum arquivo para ser salvo
+            if patente_cultivar['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"Cultivar. {index}-publicacoes-{patente_cultivar["id"]}", patente_cultivar['anexo'])
+ 
+            lista_dados_pc.append({
+                "faixa": patente_cultivar["faixa"],
+                "descricao": patente_cultivar["descricao"],
+                "orgao_registrador": patente_cultivar["orgao_registrador"],
+                "registro": patente_cultivar["registro"],
+                "relacao": patente_cultivar["relacao"],
+                "dt_registro": patente_cultivar["dt_registro"],
+                "anexo": arquivo
+            })
+ 
+        for index, estagio in enumerate(dados_estagio):
+            arquivo = ""
+ 
+            # Verifica se está vindo algum arquivo para ser salvo
+            if estagio['anexo'].filename:
+                arquivo = salvar_anexo(caminho, f"Estagio. {index}-atuacoes-{estagio["id"]}", estagio['anexo'])
+ 
+            lista_dados_estagio.append({
+                "titulo": estagio["titulo"],
+                "descricao": estagio["descricao"],
+                "edital": estagio["edital"],
+                "carga_horaria": estagio["carga_horaria"],
+                "dt_inicio": estagio["dt_inicio"],
+                "dt_fim": estagio["dt_termino"],
+                "duracao": estagio["duracao_meses"],
+                "anexo": arquivo
+            })
+ 
+        payload = {
+            "id_progressao": id_progressao,
+            "atuacoes_unicas": {
+                "publicacoes_issn": lista_dados_issn,
+                "publicacoes_isbn": lista_dados_isbn,
+                "publicacoes_eventos": lista_dados_eventos,
+                "publicacoes_patente_cultivar": lista_dados_pc,
+                "estagio_pos_doutoral": lista_dados_estagio
+            }
+        }
+       
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_atuacoes_unicas', headers={"Content-Type": "application/json"}, json=payload)
+       
+        # Busca a resposta da API
+        data = response.json()
+ 
+        return data
+   
+    except Exception as e:    
+        logging.error(f"Não foi possível alterar as atuações mensais - Erro: {str(e)}")
+        return {"message": f"Não foi possível alterar as atuações mensais - Problema no service (PORTAL) - {str(e)}", "status": "error"}
+
+
+def buscar_dados_aceleradores_service(id_progressao: int, acelerador: str):
+    """
+    Função que busca os dados que aparecem no modal de edição dos aceleradores
+    """
+
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_aceleradores?id_progressao={id_progressao}&acelerador={acelerador}', headers={"Content-Type": "application/json"})
+
+    return response.json()
+
+
+def salvar_anexo(caminho: str, prefix: str, fileObject):
+    """
+    Função que fica por conta de salvar os anexos no caminho informado
+    """
+    # Veririca se a pasta existe e cria caso necessário
+    pasta = Path(caminho)
+    pasta.mkdir(parents=True, exist_ok=True)
+
+    arquivo = f"{prefix}{Path(fileObject.filename).suffix}"
+    
+    # Deleta arquivos com o mesmo id e tipo
+    arquivos_caminho = [os.path.splitext(doc)[0] for doc in os.listdir(caminho)]
+    doc_id = re.match(r"(.+?)\.", prefix).group()
+    doc_tipo = re.search(r"\d+$", prefix).group()
+    for doc in arquivos_caminho:
+        if re.match(r"(.+?)\.", doc).group() == doc_id and re.search(r"\d+$", doc).group() == doc_tipo:
+            doc_caminho_completo = os.path.join(caminho, doc)
+            os.remove(doc_caminho_completo+".pdf")
+
+    # Cria uma cópia na pasta do servidor
+    fileObject.save(rf"{caminho}\{arquivo}")
+
+    return arquivo
+
+
+def buscar_dados_pessoais_service(id_progressao: int):
+    """
+    Service que busca os dados pessoais do servidor e da chefia para exibir no modal de edição
+    """
+    
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_pessoais?id_progressao={id_progressao}', headers={"Content-Type": "application/json"})
+    
+    return response.json()
+
+
+def salvar_dados_pessoais_service(dados: dict):
+    """
+    Service que salva os dados do servidor que foram inseridos no modal
+    """
+
+    # Faz a requisição para a api enviando os dados a serem salvos
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/editar_dados_pessoais', headers={"Content-Type": "application/json"}, json={"dados": dados})
+
+    return response
+
+def validar_comissao_service(progressao_id: int, avaliacoes: dict, acelerador: str):
+    """
+    Service que envia a análise feita pela comissão
+    """
+
+    # Faz a requisição para a api enviando os dados a serem salvos
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/validar_comissao', headers={"Content-Type": "application/json"}, json={"dados": {"progressao_id": progressao_id, "avaliacoes": avaliacoes, "acelerador": acelerador}})
+
+    return response
+
+def buscar_dados_chefia_service(cpf: str):
+    """
+    Service que busca os dados da chefia através do CPF informado
+    """
+
+    # Faz a requisição para a api enviando os dados a serem salvos
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_chefia?cpf={cpf}', headers={"Content-Type": "application/json"})
+
+    return response.json()
+
+def encaminhar_para_chefia_service(id_solicitacao: int, processo: int):
+    """
+    Envia um comunicado para a chefia via SEI, cria um usuário para a chefia caso necessário e encaminha o processo para a unidade pertinente.
+    """
+    try:
+        # Busca o nível de acesso do usuário para saber me qual unidade será gerado o email
+        nivel_acesso = session["nivel_acesso_atual"]["nivel"]
+
+        if nivel_acesso != 1 and nivel_acesso != 10:
+            unidade_id = 23850
+        else:
+            unidade_id = session['modulacao']['unidade']['mdl']
+
+        # Busca os dados pessoais do servidor
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_pessoais?id_progressao={id_solicitacao}', headers={"Content-Type": "application/json"})
+        dados = response.json()
+
+        if dados["status"] == "error":
+            return {"status": "error", "message": f"{dados["message"]} - Tente novamente."}
+
+        # Busca os dados da chefia
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_chefia?cpf={dados["dados_chefia"]["cpf_chefia"]}', headers={"Content-Type": "application/json"})
+        dados_chefia = response.json()
+
+        if dados_chefia["status"] == "error":
+            return {"status": "error", "message": f"{dados_chefia["message"]} - Tente novamente."}
+
+        dados_chefia = dados_chefia["dados"]
+
+        # Define as variáveis para fazer o encaminhamento
+        nome_chefia = dados["dados_chefia"]["nome_chefia"]
+        nome_servidor = dados["dados_servidor"]["nome_servidor"]
+        mdl_chefia = dados_chefia["mdl"]
+        unidade_chefia = dados_chefia["unidade"]
+        email_chefia = dados["dados_servidor"]["e_mail"]
+        cpf_chefia = dados_chefia['cpf']
+
+        # Concede acesso a chefia
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/conceder_acesso_chefia', headers={"Content-Type": "application/json"}, json={"cpf": cpf_chefia})
+        data = response.json()
+
+        if data['status'] == "error":
+            return {"message": f"{data['message']} - Tente novamente.", "status": "error"}
+
+        # Faz o encaminhamento do processo para a unidade da chefia
+        response = requisicao_enviar_processo(unidade_id, processo, [str(mdl_chefia)])
+        data = response.json()
+
+        if data['status'] == "error":
+            return {"message": f"Não foi possivel fazer o encaminhamento para a unidade: {dados_chefia["unidade"]} - Tente novamente.", "status": "error"}
+        
+        # Encaminha o email
+        email = encaminhar_email_chefia(processo, unidade_id, nome_chefia, nome_servidor, mdl_chefia, unidade_chefia, email_chefia)
+
+        if email['status'] == "error":
+            return {"message": f'{email["message"]} - Tente Novamente', "status": "error"}
+
+        # Faz a alteração do status do para análise da chefia
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/alterar_status_progressao', headers={"Content-Type": "application/json"}, json={"id_progressao": id_solicitacao, "status": "AGUARDANDO ANÁLISE - CHEFIA"})
+        data = response.json()
+        
+        if data["status"] == "error":
+            return {"message": f'{dados["message"]} - Contate o administrador!', "status": "error"}
+
+        return {"message": "Processo foi encaminhado para a chefia com sucesso!", "status": "success"}
+    except Exception as e:
+        return {"status": "error", "message": f"Não foi possível encaminhar para a chefia - {str(e)}"}
+    
+def encaminhar_email_chefia(processo: int, unidade_id: int, nome_chefia: str, nome_servidor: str, mdl_chefia: int, unidade_chefia: str, email_chefia: str):
+    """
+    Monta a mensagem do corpo do email e faz a requisição para a API 
+    """
+    try:
+        # Monta a mensagem do email
+        mensagem = f"""Prezado(a) {nome_chefia},
+
+            Informamos que o(a) servidor(a) {nome_servidor} solicitou progressão de nível, conforme processo nº {processo}.
+
+            Para que a solicitação tenha continuidade, é necessária a sua avaliação dos documentos anexados pelo(a) servidor(a). Seguem as instruções de acesso:
+
+            1. Acesse o portal SGDP através do link: https://sgdp.educacao.go.gov.br
+            2. Faça login com suas credenciais institucionais.
+            3. Acesse o sistema "Progressão Promove"
+            4. Pesquise pelo número do processo ({processo}) na área de consulta de processos.
+            5. Analise os documentos anexados pelo(a) servidor(a).
+            6. Realize a validação (aprovação ou reprovação) diretamente pelo sistema.
+
+            O processo será encaminhado para a unidade: {mdl_chefia} - {unidade_chefia}
+            Solicitamos que a análise seja realizada com a maior brevidade possível, a fim de evitar atrasos no andamento do processo.
+
+            Qualquer dúvida, estamos à disposição.
+
+            Atenciosamente,
+            Comissão Setorial de Evolução Funcional 
+        """
+        
+        # Faz o encaminhamento do email para a chefia
+        response = requisicao_enviar_email(unidade_id, int(processo), "csef@seduc.go.gov.br", email_chefia, "Nova análise te aguardando - PROMOVE", mensagem)
+
+        if response["status"] == "error":
+            return {"status": "error", "message": response["message"]}
+
+        return {"message": "O processo foi encaminhado para a chefia com successo.", "status": "success"}
+
+    except Exception as e:
+        return {"status": "error", "message": f"Não foi possivel enviar o email - {str(e)}"}

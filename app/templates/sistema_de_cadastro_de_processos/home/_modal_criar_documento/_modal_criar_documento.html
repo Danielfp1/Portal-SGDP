@@ -174,6 +174,7 @@
                                 <option value="grupo_carga_horaria">Carga Horária</option>
                                 <option value="retificacao_casa_civil">Ofício Retificação Casa Cívil</option>
                                 <option value="despacho_ch_cre" hidden>Despacho Carga Horária CRE</option>
+                                <option value="despacho_suplic">Despacho/SUPLIC</option>
                             </select>
                         </div>
                     </div>
@@ -481,22 +482,22 @@
                         <div class="row g-3">
                             <div class="col-md-4">
                                 <label class="form-label small fw-bold text-dark">Cargo</label>
-                                <input type="text" class="form-control" id="input_cargo_editavel" name="cargo_editavel">
+                                <input type="text" class="form-control" id="input_cargo_editavel" name="cargo_editavel" onchange="recalcularPeloCabecalho()">
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-bold text-dark">Classe</label>
-                                <input type="text" class="form-control" id="input_classe_editavel" name="classe_editada">
+                                <input type="text" class="form-control" id="input_classe_editavel" name="classe_editada" onchange="recalcularPeloCabecalho()">
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-bold text-dark">Tipo (Nível/Ref.)</label>
-                                <select class="form-select" id="select_tipo_nivel_ref" name="tipo_nivel_ref">
+                                <select class="form-select" id="select_tipo_nivel_ref" name="tipo_nivel_ref" onchange="recalcularPeloCabecalho()">
                                     <option value="NÍVEL">Nível</option>
                                     <option value="REFERÊNCIA">Referência</option>
                                 </select>
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label small fw-bold text-dark">Valor</label>
-                                <input type="text" class="form-control" id="input_nivel_ref_editavel" name="nivel_ref_editado">
+                                <input type="text" class="form-control" id="input_nivel_ref_editavel" name="nivel_ref_editado" onchange="recalcularPeloCabecalho()">
                             </div>
                         </div>
                     </div>
@@ -540,9 +541,11 @@
                             <div style="font-family: Calibri, sans-serif; font-size: 0.8rem; margin-top: 10px; text-align: center;">
                                 <span style="background-color: #cfe2ff; border: 1px solid #ccc; padding: 2px 6px; margin-right: 10px; display: inline-block;"><strong>LIP</strong></span> Licença por interesse particular &nbsp; &nbsp;
                                 <span style="background-color: #d1e7dd; border: 1px solid #ccc; padding: 2px 6px; margin-right: 10px; display: inline-block;"><strong>LAC</strong></span> Licença por afastamento de cônjuge &nbsp; &nbsp;
-                                <span style="background-color: #fff3cd; border: 1px solid #ccc; padding: 2px 6px; display: inline-block;"><strong>LPF</strong></span> Licença para acompanhamento de pessoa da família sem remuneração
+                                <span style="background-color: #fff3cd; border: 1px solid #ccc; padding: 2px 6px; margin-right: 10px; display: inline-block;"><strong>LPF</strong></span> Licença para acompanhamento de pessoa da família sem remuneração
                             </div>
-
+                            <div style="font-family: Calibri, sans-serif; font-size: 0.8rem; margin-top: 10px;">
+                            &emsp;&emsp;&emsp;&emsp;&ensp;&ensp;&ensp;<span style="background-color: #f8d7da; border: 1px solid #ccc; padding: 2px 6px; display: inline-block;"><strong>LAPOL</strong></span> Licença para Atividade Política sem Remuneração
+                            </div>
                             <!-- Botão Salvar Alterações -->
                             <div class="d-flex justify-content-end gap-2 mt-3">
                                 <button type="button" id="btn_salvar_ch" class="btn btn-success" onclick="salvarAlteracoesCargaHoraria()">
@@ -565,15 +568,18 @@
                         <h5 class="fw-bold mb-3 text-dark">Dados Ofício Retificação Casa Cívil</h5>
 
                         <div class="row mb-3">
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <label for="nome_secretario_casa_civil" class="form-label small fw-bold text-dark">Nome do Secretário</label>
-                                <!-- ADICIONADO: value="Bruno Belem" -->
-                                <input type="text" class="form-control" 
-                                    id="nome_secretario_casa_civil" 
-                                    name="nome_secretario_casa_civil" 
-                                    value="Bruno Belem" 
-                                    placeholder="Ex: Bruno Belem" 
-                                    oninput="carregarTextoRetificacaoCasaCivil()">
+                                <div class="input-group input-group-sm">
+                                    <input type="text" class="form-control" 
+                                        id="nome_secretario_casa_civil" 
+                                        name="nome_secretario_casa_civil" 
+                                        placeholder="Ex: Bruno Belem" 
+                                        oninput="carregarTextoRetificacaoCasaCivil()">
+                                    <button class="btn btn-outline-primary" type="button" onclick="salvarSecretarioPadrao()" title="Salvar como padrão">
+                                        <i class="bi bi-floppy"></i>
+                                    </button>
+                                </div>
                             </div>
                             <div class="col-md-3">
                                 <label for="num_evento_retificacao_1" class="form-label small fw-bold text-dark">N° Evento (1)</label>
@@ -606,6 +612,34 @@
                         </div>
                     </div>
                     <!-- FIM DO BLOCO RETIFICACAO -->
+
+                    <!-- ================================================= -->
+                    <!-- ÁREA ESPECÍFICA: DESPACHO/SUPLIC -->
+                    <!-- ================================================= -->
+                    <div id="form_despacho_suplic_container" class="d-none p-4 border rounded bg-light">
+                        <h5 class="fw-bold mb-3 text-dark">Dados Despacho SUPLIC</h5>
+
+                        <!-- Texto Introdutório DESPACHO SUPLIC-->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-end mb-1">
+                                <label class="form-label small label-dark">Texto Introdutório</label>
+                                <div>
+                                    <div class="btn-group btn-group-sm me-2" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')"><i class="bi bi-type-italic"></i></button>
+                                    </div>
+                                    {% if exibir_btn_edit_html %}
+                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoDespachoSuplic('despacho_suplic')">
+                                        <i class="bi bi-pencil-square"></i> Editar HTML
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div id="div_texto_despacho_suplic_intro" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_despacho_suplic_intro')"></div>
+                            <textarea class="d-none" id="texto_despacho_suplic_intro" name="texto_despacho_suplic_intro"></textarea>
+                        </div>
+                    </div> 
+                    <!-- FIM do bloco DESPACHO SUPLIC -->
 
                     <!-- ================================================= -->
                     <!-- ÁREA ESPECÍFICA: DESPACHO CH CRE -->
@@ -828,6 +862,12 @@
                                     </tbody>
                                 </table>
 
+                                <div class="d-flex justify-content-end mt-2">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="adicionarLinhaCalculoIntegral()">
+                                        <i class="bi bi-plus-circle-fill me-1"></i> Adicionar linha
+                                    </button>
+                                </div>
+
                                 <!-- MOVIDOS PARA FORA DA TABLE, MAS DENTRO DO CONTAINER -->
                                 <!-- ISSO GARANTE QUE ELES EXISTAM SEMPRE -->
                                 <input type="hidden" id="qq_is_editable" value="0">
@@ -877,8 +917,15 @@
 
                             <div id="rodape_primeira_pagina" class="p-4 border rounded bg-light" style="text-align: justify; hyphens: auto;">
                                 <p class="text-dark mb-2" style="font-size: 0.95rem;"><b>Observação:</b> Planilha demonstrativa dos cálculos para fins de fixação dos proventos.</p>
-                                <p class="text-muted mb-2" style="font-size: 0.95rem;">(i) Conforme disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, os valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>
-                                <p class="text-muted" style="font-size: 0.95rem;">(ii) O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, ou seja, os valores das cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380 em valores atuais.</p>
+                                
+                                <!-- IDs adicionados para controle -->
+                                <p id="nota_regra_i" class="text-muted mb-2" style="font-size: 0.95rem; display: none;">(i) Conforme disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, os valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>
+                                
+                                <p id="nota_regra_ii" class="text-muted mb-2" style="font-size: 0.95rem; display: none;">(ii) O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, ou seja, os valores das cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380 em valores atuais.</p>
+                                
+                                <p id="nota_regra_iii" class="text-muted mb-2" style="font-size: 0.95rem; display: none;">(iii) Conforme a lei 10.872, de 01 de julho de 1989, os valores das cargas horárias de 90h, 135h e 180h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>
+                                
+                                <p id="nota_regra_iv" class="text-muted mb-2" style="font-size: 0.95rem; display: none;">(iv) O cálculo da média da carga horária tem como base a lei 10.872, de 01 de julho de 1989, ou seja, os valores das cargas horárias exercidas antes de 31 de dezembro de 1991, correspondem a 1,111111 em valores atuais.</p>
                             </div>
 
                             <br>
@@ -958,7 +1005,7 @@
                             <input type="hidden" name="fin_letra" id="fin_letra">
                             <input type="hidden" name="qq_quantidade_final" id="qq_quantidade_final">
                             <!-- Input para guardar a média calculada -->
-                            <input type="hidden" id="media_carga_horaria">
+                            <input type="hidden" name="media_carga_horaria" id="media_carga_horaria">
                             <input type="hidden" name="salario_minimo" id="salario_minimo"> 
 
                         </div> <!-- Fim Conteúdo Planilha -->
@@ -969,7 +1016,8 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" id="btn_submit_geral" class="btn btn-primary bg-custom-green-1 border-0 d-none">
-                        Gerar Documento
+                        <span class="spinner-border spinner-border-sm me-2 d-none btn-submit-spinner" role="status" aria-hidden="true"></span>
+                        <span class="btn-submit-text">Gerar Documento</span>
                     </button>
                 </div>
             </form>

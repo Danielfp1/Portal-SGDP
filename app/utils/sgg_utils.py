@@ -431,7 +431,7 @@ def inserir_diferenciacao(driver: webdriver, diferenciacao: dict):
 
         # Acessa o setor
         try:
-            driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, f"//*[contains(text(),'{diferenciacao['setor']}')]/..").find_element(By.TAG_NAME, "a"))
+            driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, f"//*[contains(text(),'{diferenciacao['setor']}')]/..").find_elements(By.TAG_NAME, "a")[1])
         except:
             if diferenciacao['setor'] == 'SETOR 01- ADMINISTRATIVO':
                 driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, f"//*[contains(text(),'SETOR 01-  ADMINISTRATIVO')]/..").find_element(By.TAG_NAME, "a"))

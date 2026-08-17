@@ -53,16 +53,32 @@
             const mudancasSetores = [];
             trs.forEach(tr => {
                 const dadosLinha = {};
-                dadosLinha['Setor a ser alocado'] = tr.cells[7].querySelector('select').value;
-                dadosLinha['Código RH'] = tr.cells[0].textContent.trim();
-                dadosLinha['CPF'] = tr.cells[1].textContent.trim();
-                dadosLinha['CBO'] = tr.cells[2].textContent.trim();
-                dadosLinha['Cargo'] = tr.cells[3].textContent.trim();
-                dadosLinha['Função'] = tr.cells[4].textContent.trim();
-                dadosLinha['Funções'] = tr.cells[5].textContent.trim();
-                dadosLinha['Setor'] = tr.cells[6].textContent.trim();
+                dadosLinha['setor_a_ser_alocado'] = tr.cells[6].querySelector('select').value;
+                dadosLinha['codigo_rh'] = tr.cells[0].textContent.trim();
+                dadosLinha['cpf'] = tr.cells[1].textContent.trim();
+                dadosLinha['cargo'] = tr.cells[2].textContent.trim();
+                dadosLinha['funcoes'] = tr.cells[3].textContent.trim();
+                dadosLinha['id_setor'] = tr.cells[4].textContent.trim();
+                dadosLinha['setor'] = tr.cells[5].textContent.trim();
+                dadosLinha['id_funcionario'] = tr.cells[7].textContent.trim();
+                dadosLinha['id_cargo'] = tr.cells[8].textContent.trim();
+                dadosLinha['funcao'] = tr.cells[9].textContent.trim();
+                dadosLinha['cbo'] = tr.cells[10].textContent.trim();
                 mudancasSetores.push(dadosLinha);
             });
+
+            // const trw = document.querySelectorAll('tbody tr.table-warning');
+            // const servidores_editar = [];
+            // trw.forEach(tr => {
+                // const dataLinha = {};
+                // dataLinha["codigo_rh"] = tr.cells[0].textContent.trim();
+                // dataLinha["cpf"] = tr.cells[1].textContent.trim();
+                // dataLinha["id_empresa"] = "{{query}}"
+                // dataLinha["cargo"] = tr.cells[2].textContent.trim();
+                // dataLinha["funcoes"] = tr.cells[3].textContent.trim();
+                // dataLinha["setor"] = tr.cells[5].textContent.trim();
+                // servidores_editar.push(dataLinha);
+            // });
 
             // Se não houver mudanças, avisa o usuário e retorna
             if (mudancasSetores.length === 0) {
@@ -76,12 +92,12 @@
             }
 
             // Envia as mudanças para o servidor via fetch
-            const response = await fetch('{{ url_for("sistema_de_gestao_de_riscos.alocar_setores_page_alocar_setores") }}', {
+            const response = await fetch('{{ url_for("sistema_de_gestao_de_riscos.alocar_setores_page_alocar_setores_sgg") }}', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ mudancas: mudancasSetores, codigoEstabelecimento: '{{ query }}' }),
+                body: JSON.stringify({ mudancas: mudancasSetores, codigoEstabelecimento: '{{ query }}'}),
             });
             const result = await response.json();
 

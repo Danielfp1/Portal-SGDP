@@ -1,0 +1,418 @@
+<script>
+    // ==========================================
+    // FUNÇÃO PARA LANÇAR SOLICITAÇÕES NO RHNET
+    // ==========================================
+    function lancar_rhnet() {
+        const checkboxes = document.querySelectorAll('.check-solicitacao:checked');
+        const idsSelecionados = Array.from(checkboxes).map(cb => cb.value);
+
+        if (idsSelecionados.length === 0) {
+            alert('Selecione pelo menos uma solicitação para lançar no RHNet.');
+            return;
+        }
+
+        if (!confirm(`Deseja realmente lançar ${idsSelecionados.length} solicitação(ões) no RHNet?`)) {
+            return;
+        }
+
+        const btnLancar = document.getElementById('btn-lancar-rhnet');
+        btnLancar.disabled = true;
+        btnLancar.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Lançando...';
+
+        fetch("{{ url_for('sistema_de_atestados.lancar_rhnet') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ solicitacao_ids: idsSelecionados })
+        })
+        .then(response => response.json())
+        .then(data => {
+            btnLancar.disabled = false;
+            btnLancar.innerHTML = '<i class="bi bi-cloud-upload me-2"></i> Lançar no RHNet';
+
+            if (data.status === 'success') {
+                alert(data.message || 'Solicitações lançadas com sucesso!');
+                window.location.reload();
+            } else {
+                alert(data.message || 'Ocorreu um erro ao processar o lançamento.');
+            }
+        })
+        .catch(error => {
+            btnLancar.disabled = false;
+            btnLancar.innerHTML = '<i class="bi bi-cloud-upload me-2"></i> Lançar no RHNet';
+            console.error('Erro ao enviar para o RHNet:', error);
+            alert('Falha na comunicação com o servidor.');
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+
+        // ==========================================
+        // CONTROLE DE SELEÇÃO DE CHECKBOXES
+        // ==========================================
+        const checkTodos = document.getElementById('check-todos');
+        const checkboxes = document.querySelectorAll('.check-solicitacao');
+        const contador = document.getElementById('contador-selecionados');
+
+        function atualizarContador() {
+            const selecionados = document.querySelectorAll('.check-solicitacao:checked').length;
+            if (contador) contador.textContent = selecionados;
+        }
+
+        if (checkTodos) {
+            checkTodos.addEventListener('change', function () {
+                const linhasVisiveis = Array.from(document.querySelectorAll('table tbody tr'))
+                    .filter(tr => tr.style.display !== 'none');
+
+                linhasVisiveis.forEach(tr => {
+                    const cb = tr.querySelector('.check-solicitacao');
+                    if (cb) cb.checked = checkTodos.checked;
+                });
+                atualizarContador();
+            });
+        }
+
+        checkboxes.forEach(cb => {
+            cb.addEventListener('change', function () {
+                atualizarContador();
+                if (!this.checked && checkTodos) {
+                    checkTodos.checked = false;
+                }
+            });
+        });
+
+        // ==========================================
+        // 1. FILTRO DE TABELAS
+        // ==========================================
+        const linhasTabela = document.querySelectorAll('table tbody tr');
+
+        const selectVinculo = document.querySelector('select[name="vinculo"]');
+        const selectStatus = document.querySelector('select[name="status"]');
+        const inputInicio = document.getElementById('inicio');
+        const inputFim = document.getElementById('fim');
+
+        function filtrarTabela() {
+            const filtroVinculo = selectVinculo ? selectVinculo.value : '';
+            const filtroStatus = selectStatus ? selectStatus.value.toLowerCase() : '';
+
+            const dataInicio = inputInicio && inputInicio.value ? new Date(inputInicio.value + 'T00:00:00') : null;
+            const dataFim = inputFim && inputFim.value ? new Date(inputFim.value + 'T23:59:59') : null;
+
+            linhasTabela.forEach(linha => {
+                const botaoVisualizar = linha.querySelector('.btn-visualizar');
+                if (!botaoVisualizar) return;
+
+                const txtVinculosIds = botaoVisualizar.getAttribute('vinculos_num') || '';
+                
+                // Busca as células relativas dentro da própria linha
+                const celulaStatus = linha.querySelector('td[id^="td_status_"]');
+                const txtStatus = celulaStatus ? celulaStatus.innerText.trim().toLowerCase() : '';
+
+                // Busca a célula de data do atestado (terceira coluna - índice 2 devido ao checkbox)
+                const celulaData = linha.children[2];
+                const txtData = celulaData ? celulaData.innerText.trim() : '';
+                
+                const partesData = txtData.split('/');
+                const dataLinha = partesData.length === 3 ? new Date(partesData[2], partesData[1] - 1, partesData[0]) : null;
+
+                let atendeVinculo = true;
+                if (filtroVinculo) {
+                    atendeVinculo = txtVinculosIds.includes(filtroVinculo);
+                }
+
+                let atendeStatus = true;
+                if (filtroStatus) {
+                    atendeStatus = txtStatus.includes(filtroStatus);
+                }
+
+                let atendeData = true;
+                if (dataLinha) {
+                    if (dataInicio && dataLinha < dataInicio) atendeData = false;
+                    if (dataFim && dataLinha > dataFim) atendeData = false;
+                }
+
+                if (atendeVinculo && atendeStatus && atendeData) {
+                    linha.style.display = '';
+                } else {
+                    linha.style.display = 'none';
+                    const cb = linha.querySelector('.check-solicitacao');
+                    if (cb) cb.checked = false; // Desmarca ao ocultar pelo filtro
+                }
+            });
+            atualizarContador();
+        }
+
+        if (selectVinculo) selectVinculo.addEventListener('change', filtrarTabela);
+        if (selectStatus) selectStatus.addEventListener('change', filtrarTabela);
+        if (inputInicio) inputInicio.addEventListener('change', filtrarTabela);
+        if (inputFim) inputFim.addEventListener('change', filtrarTabela);
+
+        // ==========================================
+        // 2. MODAL DE VISUALIZAÇÃO DE SOLICITAÇÃO
+        // ==========================================
+        const botoesVisualizar = document.querySelectorAll('.btn-visualizar');
+        const urlBase = "{{ url_for('sistema_de_atestados.visualizar_solicitacao_modal') }}";
+
+        botoesVisualizar.forEach(botao => {
+            botao.addEventListener('click', function (e) {
+                e.preventDefault();
+
+                const solicitacao_id = this.getAttribute('solicitacao_id');
+                const status = this.getAttribute('status');
+                const categoria = this.getAttribute('categoria');
+                const parentesco = this.getAttribute('parentesco');
+                const data_inicio = this.getAttribute('data_inicio');
+                const data_cadastro = this.getAttribute('data_cadastro');
+                const tempo_de_atestado = this.getAttribute('tempo_de_atestado');
+                const tipo_periodo = this.getAttribute('tipo_periodo');
+                const caminho_atestado = this.getAttribute('caminho_atestado');
+                const caminho_parentesco = this.getAttribute('caminho_parentesco');
+                const servidor_nome = this.getAttribute('servidor_nome');
+                const vinculos_num = this.getAttribute('vinculos_num');
+                const vinculos = this.getAttribute('vinculos');
+                const situacao_vinculos = this.getAttribute('situacao_vinculos');
+                const cpf = this.getAttribute('cpf')
+
+                const queryString = new URLSearchParams({
+                    solicitacao_id,
+                    status,
+                    categoria,
+                    parentesco,
+                    data_inicio,
+                    data_cadastro,
+                    tempo_de_atestado,
+                    tipo_periodo,
+                    caminho_atestado,
+                    caminho_parentesco,
+                    servidor_nome,
+                    vinculos_num,
+                    vinculos,
+                    situacao_vinculos,
+                    cpf
+                }).toString();
+
+                const url = `${urlBase}?${queryString}`;
+                this.style.opacity = '0.5';
+
+                fetch(url)
+                    .then(response => response.json())
+                    .then(res => {
+                        this.style.opacity = '1';
+
+                        if (res.status === 'error') {
+                            alert(res.message);
+                            return;
+                        }
+
+                        const dados = res.dados_visualizar;
+                        const justificativas = res.justificativas;
+                        const url_atestado = res.url_atestado;
+                        const url_comprovante_de_parentesco = res.url_comprovante_de_parentesco;
+
+                        const divReciclada = document.getElementById('div-reciclada');
+
+                        if (divReciclada) {
+                            if (dados.servidor_nome != 'null') {
+                                divReciclada.querySelector('#span-titulo').innerText = 'SERVIDOR(A)';
+                                divReciclada.querySelector('i').className = 'bi bi-file-person text-primary me-2';
+                                divReciclada.querySelector('#modal-reciclado').innerText = dados.servidor_nome;
+                            } else {
+                                divReciclada.querySelector('#modal-reciclado').innerText = dados.status;
+                            }
+                        }
+
+                        const listaVinculos = Array.isArray(dados.vinculos) 
+                            ? dados.vinculos 
+                            : (dados.vinculos ? [dados.vinculos] : []);
+
+                        const containerVinculos = document.getElementById('container-vinculos');
+                        containerVinculos.innerHTML = ''; // Limpa os vínculos anteriores
+
+                        if (listaVinculos.length > 0) {
+                            listaVinculos.forEach(vinculo => {
+                                const htmlVinculo = `
+                                    <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                                        <i class="bi bi-person-badge text-primary me-2"></i>
+                                        <span>${vinculo}</span>
+                                    </div>
+                                `;
+                                containerVinculos.insertAdjacentHTML('beforeend', htmlVinculo);
+                            });
+                        } else {
+                            containerVinculos.innerHTML = `
+                                <div class="p-2 border rounded bg-light text-muted small">
+                                    <i class="bi bi-exclamation-circle me-2"></i>Nenhum vínculo informado
+                                </div>
+                            `;
+                        }
+
+                        if (dados.categoria === 'comparecimento') document.getElementById('modal-categoria').innerText = 'Atestado de Comparecimento';
+                        else if (dados.categoria === 'medico') document.getElementById('modal-categoria').innerText = 'Atestado Médico';
+                        else if (dados.categoria === 'acompanhamento') document.getElementById('modal-categoria').innerText = 'Acompanhamento de Familiar';
+                        else if (dados.categoria === 'ocorrencia') document.getElementById('modal-categoria').innerText = 'Ocorrência';
+
+                        const containerParentesco = document.getElementById('container-modal-parentesco');
+                        const containerComprovante = document.getElementById('container-arquivo-parentesco');
+                        const linkComprovante = document.getElementById('modal-link-parentesco');
+
+                        if (dados.categoria && dados.categoria.toLowerCase() === 'acompanhamento') {
+
+                            if (dados.parentesco === 'pai') document.getElementById('modal-parentesco').innerText = 'Mãe/Pai';
+                            else if (dados.parentesco === 'conjuge') document.getElementById('modal-parentesco').innerText = 'Cônjuge';
+                            else if (dados.parentesco === 'filho') {
+                                if (dados.tipo_vinculo === 'temporario') document.getElementById('modal-parentesco').innerText = 'Filho(a) menor de idade (até 6 anos)';
+                                else document.getElementById('modal-parentesco').innerText = 'Filho(a) menor de idade';
+                            }
+
+                            containerParentesco.classList.remove('d-none');
+
+                            linkComprovante.href = url_comprovante_de_parentesco;
+                            containerComprovante.classList.remove('d-none');
+                            containerComprovante.classList.add('d-flex');
+                        } else {
+                            containerParentesco.classList.add('d-none');
+                            containerComprovante.classList.add('d-none');
+                            containerComprovante.classList.remove('d-flex');
+                        }
+
+                        document.getElementById('modal-data-inicio').innerText = dados.data_inicio;
+                        document.getElementById('modal-data-cadastro').innerText = dados.data_cadastro;
+                        document.getElementById('modal-tempo-de-atestado').innerText = dados.tempo_de_atestado || '0';
+                        document.getElementById('modal-tipo-periodo').innerText = dados.tipo_periodo.includes('hora') ? (dados.tipo_periodo.includes('horas') ? 'Horas' : 'Hora') : (dados.tipo_periodo.includes('dias') ? 'Dias' : 'Dia');
+
+                        document.getElementById('modal-link-atestado').href = url_atestado;
+
+                        const containerJustificativas = document.getElementById('modal-lista-justificativas');
+                        containerJustificativas.innerHTML = '';
+
+                        if (justificativas && justificativas.length > 0) {
+                            justificativas.forEach((j, idx) => {
+                                const bordaDestaque = idx === 0 ? 'border-primary bg-white' : '';
+
+                                const htmlJustificativa = `
+                                    <div class="list-group-item list-group-item-light p-3 border rounded mb-2 ${bordaDestaque}">
+                                        <div class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
+                                            <span>
+                                                <strong>Autor:</strong> ${j.autor}
+                                            </span>
+                                            <span><i class="bi bi-clock-history"></i> ${j.atualizado_em}</span>
+                                        </div>
+                                        <p class="mb-0 text-dark small mt-2" style="white-space: pre-wrap;">${j.justificativa}</p>
+                                    </div>
+                                `;
+                                containerJustificativas.insertAdjacentHTML('beforeend', htmlJustificativa);
+                            });
+
+                        } else {
+                            containerJustificativas.innerHTML = `
+                                <div class="alert alert-light border text-center text-muted py-3">
+                                    <i class="bi bi-chat-left-x me-2"></i> Nenhuma justificativa registrada.
+                                </div>
+                            `;
+                        }
+
+                        const elementoModal = document.getElementById('modalVisualizarSolicitacao');
+                        const modalBootstrap = bootstrap.Modal.getOrCreateInstance(elementoModal);
+                        modalBootstrap.show();
+                    })
+                    .catch(error => {
+                        this.style.opacity = '1';
+                        console.error('Erro na requisição AJAX:', error);
+                        alert('Não foi possível carregar os detalhes da solicitação.');
+                    });
+            });
+        });
+
+        // ==========================================
+        // 3. ORDENAÇÃO DAS DUAS TABELAS
+        // ==========================================
+        const headers = document.querySelectorAll('table th.sortable');
+
+        headers.forEach(header => {
+            header.addEventListener('click', () => {
+                const table = header.closest('table');
+                const tbody = table.querySelector('tbody');
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+
+                const cellIndex = Array.from(header.parentNode.children).indexOf(header);
+
+                const isAscending = header.dataset.order === 'asc';
+                const direction = isAscending ? -1 : 1;
+
+                table.querySelectorAll('th.sortable').forEach(h => {
+                    h.dataset.order = '';
+                    const icon = h.querySelector('.sort-icon');
+                    if (icon) icon.innerHTML = '<i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i>';
+                });
+
+                header.dataset.order = isAscending ? 'desc' : 'asc';
+                const currentIcon = header.querySelector('.sort-icon');
+                if (currentIcon) {
+                    currentIcon.innerHTML = isAscending 
+                        ? '<i class="bi bi-chevron-down" style="font-size: 0.8rem;"></i>' 
+                        : '<i class="bi bi-chevron-up" style="font-size: 0.8rem;"></i>';
+                }
+
+                rows.sort((rowA, rowB) => {
+                    const cellA = rowA.children[cellIndex] ? rowA.children[cellIndex].innerText.trim() : '';
+                    const cellB = rowB.children[cellIndex] ? rowB.children[cellIndex].innerText.trim() : '';
+
+                    const dateRegex = /^(\d{2})\/(\d{2})\/(\d{4})/;
+                    if (dateRegex.test(cellA) && dateRegex.test(cellB)) {
+                        const parseDate = (str) => {
+                            const parts = str.split(' ');
+                            const dateParts = parts[0].split('/');
+                            const timeParts = parts[1] ? parts[1].split(':') : [0, 0];
+                            return new Date(dateParts[2], dateParts[1] - 1, dateParts[0], timeParts[0], timeParts[1]);
+                        };
+                        return (parseDate(cellA) - parseDate(cellB)) * direction;
+                    }
+
+                    const parseToHours = (str) => {
+                        const cleanStr = str.trim().toLowerCase();
+                        const num = parseFloat(cleanStr.replace(',', '.'));
+
+                        if (isNaN(num)) return null;
+                        if (cleanStr.includes('dia')) return num * 24;
+
+                        return num;
+                    };
+
+                    const numA = parseToHours(cellA);
+                    const numB = parseToHours(cellB);
+
+                    if (numA !== null && numB !== null) {
+                        return (numA - numB) * direction;
+                    }
+
+                    return cellA.localeCompare(cellB, 'pt-BR', { sensitivity: 'base' }) * direction;
+                });
+
+                tbody.append(...rows);
+            });
+        });
+
+        // ==========================================
+        // 4. MODAL DE PDF
+        // ==========================================
+        const modalPdfElement = document.getElementById("modalPdf");
+        if (modalPdfElement) {
+            const modalPdf = bootstrap.Modal.getOrCreateInstance(modalPdfElement);
+            const iframe = document.getElementById("iframePdf");
+            const titulo = document.getElementById("modal-pdf-title");
+
+            document.querySelectorAll(".btn-ver-pdf").forEach(botao => {
+                botao.addEventListener("click", function () {
+                    titulo.textContent = this.dataset.title;
+                    iframe.src = this.dataset.url;
+                    modalPdf.show();
+                });
+            });
+
+            modalPdfElement.addEventListener("hidden.bs.modal", () => {
+                iframe.src = "";
+            });
+        }
+    });
+</script>

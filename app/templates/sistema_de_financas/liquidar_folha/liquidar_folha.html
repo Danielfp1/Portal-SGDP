@@ -1,0 +1,145 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+    {% include 'sistema_de_financas/liquidar_folha/_estilizacao.html' %}
+    <div class="container-fluid px-4 py-4 pagina-liquidar">
+
+        <!-- CABEÇALHO -->
+        <div class="cabecalho-pagina mb-4">
+            
+            <div class="icone-pagina">
+                <i class="bi bi-receipt"></i>
+            </div>
+
+            <div>
+                <h1>Liquidar Empenhos Folha</h1>
+                <P>Importe a planilha e processe os empenhos pendentes</P>
+            </div>
+        </div>
+
+        <!-- CARD 1 -->
+        <div class="card card-financas mb-4">
+            <div class="card-body">
+
+                <div class="titulo-secao">
+                    <span class="numero-secao">1</span>
+                    <h2>Importação da planilha</h2>
+                </div>
+
+                <form method="POST" enctype="multipart/form-data" action="{{ url_for('sistema_de_financas.liquidar_folha_page') }}">
+                    
+                    <div class="row g-3 align-items-end linha-importacao">
+                        <div class="col-lg-8">
+                            <label for="arquivo" class="form-label">Planilha</label>
+                            <input type="file" class="form-control" id="caminho_planilha_liquidar_folha" name="caminho_planilha_liquidar_folha">
+                        </div>
+                        
+                        <div class="col-lg-2">
+                            <button type="submit" class="btn btn-verde w-100">
+                                <i class="bi bi-upload me-2"></i>
+                                Importar
+                            </button>
+                        </div> 
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- CARD 2 -->
+        <div class="card card-financas">
+            
+            <div class="card-body">
+                
+                <div class="titulo-secao">
+                    <span class="numero-secao">2</span>
+                    <h2>Empenhos</h2>
+                </div>    
+
+                <form method="POST" action="{{ url_for('sistema_de_financas.liquidar_folha_automacao') }}">
+                    
+                    <div class="bloco-tabela">
+                        
+                        <div class="topo-tabela">
+                            <span class="contador-registros">
+                                {{ empenhos|length }}
+                                {% if empenhos|length == 1 %}
+                                    registro encontrado
+                                {% else %}
+                                    registros encontrados
+                                {% endif %}        
+                            </span>
+                        </div>
+
+                        <div class="table-responsive tabela-scroll">
+                            
+                            <table class="table tabela-empenhos mb-0">
+                                
+                                <thead>
+                                    <tr>
+                                        <th>Sequencial</th>
+                                        <th>Empenho</th>
+                                        <th>Natureza</th>
+                                        <th>Formalidade Condicionada</th>
+                                        <th class="text-end">Soma</th>
+                                        <th>Tipo Doc</th>
+                                        <th>Doc Liquidação</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {% for empenho in empenhos %}
+                                    <tr>
+                                        <td>{{ empenho['Sequencial'] }}</td>
+                                        <td>{{ empenho['Empenho'] }}</td>
+                                        <td>{{ empenho['Natureza'] }}</td>
+                                        <td>{{ empenho['Formalidade Condicionada'] }}</td>
+                                        <td class="text-end">{{ "{:,.2f}".format(empenho['Soma de SomaARRED']).replace(",", "X").replace(".", ",").replace("X", ".") }}</td>
+                                        <td>{{ empenho['TipoDoc'] }}</td>
+                                        <td>{{ empenho['DocLiquidação'] }}</td>
+                                    </tr>
+
+                                    {%else%}
+                                    <tr>
+                                        <td colspan="7" class="text-center text-muted">
+                                            Nenhum empenho encontrado
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- RODAPÉ -->
+                        <div class="rodape-tabela">
+                            
+                            <div class="quantidade-registros">
+                                <i class="bi bi-check-circle"></i>
+                                <span> Empenhos: {{ empenhos|length }}</span>
+                            </div>
+
+                            <button type="submit" class="btn btn-liquidar" onclick="liquidarEmpenhos()" {% if not empenhos%}disabled{% endif %}>
+                                <i class="bi bi-check2-circle me-2"></i>
+                                Liquidar Empenhos
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+
+        async function liquidarEmpenhos() {
+            if(!await getCredentials('Expresso')){
+                return;
+            }
+
+            document.getElementById("form-gerar").submit();
+
+        }
+
+    </script>
+
+{% endblock %}  
+

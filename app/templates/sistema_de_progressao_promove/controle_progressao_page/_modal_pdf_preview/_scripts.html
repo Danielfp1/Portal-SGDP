@@ -1,0 +1,28 @@
+<script>
+    function abrirPreviewDocumento(acelerador, nome_servidor, nome_arquivo) {
+    
+        const url = `/sistema_de_progressao_promove/visualizar_documento?acelerador=${acelerador}&nome_servidor=${encodeURIComponent(nome_servidor)}&nome_arquivo=${encodeURIComponent(nome_arquivo)}`;
+
+        const iframe = document.getElementById("modal-preview-iframe");
+        const imagem = document.getElementById("modal-preview-image");
+
+        const extensao = nome_arquivo.split(".").pop().toLowerCase();
+
+        iframe.classList.add("d-none");
+        imagem.classList.add("d-none");
+
+        if (["jpg", "jpeg", "png", "gif", "webp"].includes(extensao)) {
+            imagem.src = url;
+            imagem.classList.remove("d-none");
+        } else {
+            iframe.src = url;
+            iframe.classList.remove("d-none");
+        }
+
+        const modal = bootstrap.Modal.getOrCreateInstance(
+            document.getElementById("modal_pdf_preview")
+        );
+
+        modal.show();
+    }
+</script>

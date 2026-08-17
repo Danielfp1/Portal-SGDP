@@ -1,0 +1,315 @@
+{% extends 'base/template/template.html' %}
+    
+{% block content %}
+    {% include 'sistema_de_financas/gerar_dare/_estilizacao.html' %}
+    <div class="container-fluid px-4 py-4 pagina-dare">
+        
+        <!-- Cabeçalho -->
+        <div class="cabecalho-pagina mb-4">
+            <div class="icone-pagina">
+                <i class="bi bi-file-earmark-text"></i>
+            </div>
+
+            <div>
+                <h1>Gerar DARE Ressarcimento</h1>
+                <p>
+                    Importe a planilha, filtre os processos e gere os DARE's 
+                </p>
+            </div>
+        </div>
+
+        <!-- CARD 1-->
+        <div class="card card-dare mb-4">
+            <div class="card-body">
+                <div class="titulo-secao">
+                    <span class="numero-secao">1</span>
+                    <h2>Importação e Vencimentos</h2>
+                </div>
+                <form method="POST" enctype="multipart/form-data" action="{{ url_for('sistema_de_financas.gerar_dare_ressarcimento_page') }}">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-lg-5">
+                            <label for="caminho_planilha_ressarcimento" class="form-label"> Planilha </label>
+                            <input type="file" class="form-control" id="caminho_planilha_ressarcimento" name="caminho_planilha_ressarcimento">
+                        </div>
+                        <div class="col-lg-2">
+                            <button type="submit" class="btn btn-verde w-100">
+                                <i class="bi bi-upload me-2"></i>
+                                Importar
+                            </button>
+                        </div>
+                        <div class="col-lg-2">
+                            <label for="data-vencimento-liquido" class="form-label">Vencimento líquido</label>
+                            <input type="text" class="form-control" id="data-vencimento-liquido" placeholder="dd/mm/aaaa" maxlength="10">
+                        </div>
+                        <div class="col-lg-2">
+                            <label for="data-vencimento-dares" class="form-label">Vencimento Dares</label>
+                            <input type="text" class="form-control" id="data-vencimento-dares" placeholder="dd/mm/aaaa" maxlength="10">
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- CARD 2-->
+        <div class="card card-dare">
+            <div class="card-body">
+                
+                <div class="titulo-secao">
+                    <span class="numero-secao">2</span>
+                    <h2>Processos</h2>
+                </div>
+
+                <!-- FILTROS -->
+                <form method="GET" action="{{ url_for('sistema_de_financas.gerar_dare_ressarcimento_page') }}" class="mb-4">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-lg-4">
+                            <label for="filtro-busca" class="form-label">Buscar</label>
+                            
+                            <div class="input-com-icone">
+                                <i class="bi bi-search"></i>
+                                <input type="text" class="form-control" id="filtro-busca" name="filtro-busca" value="{{ query or '' }}" placeholder="Processo, CPF ou Servidor">
+                            </div>
+                        </div>
+
+                        <div class="col-lg-2">
+                            <label for="filtro-status" class="form-label">Status</label>
+
+                            <select class="form-select" id="filtro-status" name="filtro-status">
+                                {% for opcao in status_lista %}
+                                <option value="{{ opcao }}" {% if status == opcao %}selected{% endif %}>
+                                    {{ opcao }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-lg-2">
+                            <label for="filtro-mes" class="form-label">Competência</label>
+                            <input type="text" class="form-control" id="filtro-mes" name="filtro-mes" value="{{ competencia or '' }}" placeholder="Mês/Ano">
+                        </div>
+
+                        <div class="col-lg-2">
+                            <button type="submit" class="btn btn-verde w-100">
+                                <i class="bi bi-funnel me-2"></i>
+                                Filtrar
+                            </button>
+                        </div>
+
+                        <div class="col-lg-2">
+                            <button type="button" class="btn btn-limpar w-100" onclick="limparFiltros()">
+                                <i class="bi bi-arrow-clockwise me-2"></i>
+                                Limpar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- FORM GERAR DARE -->
+                <form id="form-gerar" method="POST" action="{{ url_for('sistema_de_financas.gerar_dare_ress_automacao') }}">
+                    
+                    <!-- DATAS USADAS NO JS -->
+                    <input type="hidden" id="data_vencimento_liquido_hidden" name="data_vencimento_liquido">
+                    <input type="hidden" id="data_vencimento_dares_hidden" name="data_vencimento_dares">
+                    
+                    <div class="bloco-tabela">
+                        <div class="topo-tabela">
+                            <span class="contador-registros">
+                                {{ registros|length }}
+                                {% if registros|length == 1 %}
+                                    registro encontrado
+                                {% else %}
+                                    registros encontrados
+                                {% endif %}        
+                            </span>
+                        </div>
+
+                        <div class="table-responsive tabela-scroll">
+                            <table class="table tabela-processos mb-0">
+
+                                <thead>
+                                    <tr>
+                                        <th>Processo</th>
+                                        <th>Status</th>
+                                        <th>Nome</th>
+                                        <th>Mês</th>
+                                        <th>CPF</th>
+                                        <th class="text-end">Total Líquido</th>
+                                        <th class="text-end">Total Previdência</th>
+                                        <th class="text-end">Total 13º</th>
+                                        <th class="text-end">Total Outros</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {% for registro in registros %}
+                                    <tr data-id="{{ registro['id'] }}" 
+                                        data-processo="{{ registro['PROCESSO'] }}" 
+                                        data-status="{{ registro['Status'] }}"
+                                        data-servidor="{{ registro['SERVIDOR'] }}"
+                                        data-cpf="{{ registro['CPF'] }}"
+                                        data-mes="{{ registro['MÊS'] }}"
+                                    >
+                                        <td>{{ registro['PROCESSO'] }}</td>
+                                        <td>
+                                            {% set status_registro = registro['Status']|lower %}
+
+                                            {% if status_registro== 'pendente' %}
+                                                <span class="badge-status pendente">
+                                                    <span></span>
+                                                    Pendente
+                                                </span>
+                                            
+                                            {% elif status_registro == 'enviado' %}
+                                                <span class="badge-status enviado">
+                                                    <span></span>
+                                                    Enviado
+                                                </span>    
+                                            
+                                            {% else %}
+                                                <span class="badge-status">
+                                                    {{ registro['Status'] }}
+                                                </span>
+                                            {% endif %}    
+                                        </td>
+
+                                        <td>{{ registro['SERVIDOR'] }}</td>
+
+                                        <td>
+                                            {% if registro['MÊS'] %}
+                                                {{ registro['MÊS'].strftime('%m/%y') }}
+                                            {% else %}
+                                                -    
+                                            {% endif %}    
+                                        </td>
+                                            
+                                        <td>
+                                            {{ registro['CPF'] }}
+                                        </td>
+
+                                        <td class="text-end">
+                                            {{ "{:,.2f}".format(registro['TOTAL_LIQUIDO']).replace(",", "X").replace(".", ",").replace("X", ".") }}
+                                        </td>
+
+                                        <td class="text-end">
+                                            {{ "{:,.2f}".format(registro['TOTAL_PREV']).replace(",", "X").replace(".", ",").replace("X", ".") }}
+                                        </td>
+
+                                        <td class="text-end">
+                                            {{ "{:,.2f}".format(registro['TOTAL_13º']).replace(",", "X").replace(".", ",").replace("X", ".") }}
+                                        </td>
+
+                                        <td class="text-end">
+                                            {{ "{:,.2f}".format(registro['Total_Outros']).replace(",", "X").replace(".", ",").replace("X", ".") }}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="rodape-tabela">
+                            <i class="bi bi-check-circle"></i>
+                            <span>
+                                Processos: {{ registros|length }}
+                            </span>
+
+                            <button type="button" class="btn btn-gerar" onclick="gerarDare()" {% if not registros %}disabled{% endif %}>
+                                <i class="bi bi-gear me-2"></i>
+                                Gerar Dares
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS E FUNÇÕES GERAIS PARA O HTML-->
+    <script>
+        
+        document.getElementById("data-vencimento-dares").addEventListener("change", function(){
+            document.getElementById("data-venc-dare").value= this.value;
+        })
+
+        document.getElementById("data-vencimento-liquido").addEventListener("change", function(){
+            document.getElementById("data-venc-liq").value= this.value;
+        })
+        
+        async function gerarDare() {
+
+                    if (!await getCredentials("Expresso")) {
+                return;
+            }
+
+            const formGerar = document.getElementById("form-gerar");
+
+            // Remove IDs adicionados anteriormente
+            formGerar
+                .querySelectorAll('input[name="buscar-ids"]')
+                .forEach(input => input.remove());
+
+            // Busca somente as linhas de processos existentes na tabela
+            const linhas = document.querySelectorAll(
+                ".tabela-processos tbody tr[data-id]"
+            );
+
+            if (linhas.length === 0) {
+                alert("Nenhum processo foi selecionado para gerar DARE.");
+                return;
+            }
+
+            // Cria um input oculto para cada processo filtrado
+            linhas.forEach(linha => {
+                const inputId = document.createElement("input");
+
+                inputId.type = "hidden";
+                inputId.name = "buscar-ids";
+                inputId.value = linha.dataset.id;
+
+                formGerar.appendChild(inputId);
+            });
+
+            // Copia as datas para os campos enviados à rota
+            document.getElementById("data_vencimento_liquido_hidden").value = document.getElementById("data-vencimento-liquido").value;
+            document.getElementById("data_vencimento_dares_hidden").value = document.getElementById("data-vencimento-dares").value;
+
+            formGerar.submit();
+
+        }
+
+        // Função para limpar filtros da busca
+        function limparFiltros(){
+        
+            document.getElementById("filtro-busca").value= "";
+            document.getElementById("filtro-mes").value="";
+
+            window.location.href= "{{ url_for('sistema_de_financas.gerar_dare_ressarcimento_page') }}"
+
+        }
+
+        function aplicarMascaraData(idCampo) {
+            const campo = document.getElementById(idCampo);
+
+            campo.addEventListener("input", function () {
+                let valor = campo.value.replace(/\D/g, "");
+
+                if (valor.length > 2) {
+                    valor = valor.slice(0, 2) + "/" + valor.slice(2);
+                }
+
+                if (valor.length > 5) {
+                    valor = valor.slice(0, 5) + "/" + valor.slice(5, 9);
+                }
+
+                campo.value = valor;
+            });
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            aplicarMascaraData("data-vencimento-liquido");
+            aplicarMascaraData("data-vencimento-dares");
+        });
+
+    </script>
+
+{% endblock %}    

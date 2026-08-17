@@ -11,9 +11,8 @@ import sys
 import os
 
 # Imports de terceiros
-from sqlalchemy import or_, func, and_
+from sqlalchemy import or_, and_
 import pandas as pd
-from sqlalchemy.orm import aliased
 
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
 
@@ -200,7 +199,7 @@ def pre_analise(ano):
             continue
 
 
-def servidores_lap():
+def servidores_lap(ano):
     """
     Verifica quais são os servidores de LAP (licença Aprimoramento) e concede férias coletivas
     """
@@ -221,17 +220,19 @@ def servidores_lap():
     #         Ocorrencia.data_de_termino >= datetime(2025, 6, 30)   # termina depois ou em 01/07
     #     ).all()
     
-    vinculos = db.session.query(VinculosFeriasColetivas.vinculo_id)\
+    # vinculos = db.session.query(VinculosFeriasColetivas.vinculo_id).filter(VinculosFeriasColetivas.ano == ano)\
     
     ocorrencias = Ocorrencia.query\
-        .with_entities(Ocorrencia.tipo_de_ocorrencia, Ocorrencia.vinculo_id, Ocorrencia.data_de_inicio, Ocorrencia.data_de_termino)\
+        .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)\
+        .join(Servidor, Servidor.id == Vinculo.servidor_id)\
+        .with_entities(Ocorrencia.tipo_de_ocorrencia, Ocorrencia.vinculo_id, Ocorrencia.data_de_inicio, Ocorrencia.data_de_termino, Servidor.cpf, Vinculo.vinculo)\
         .filter(
             Ocorrencia.data_de_invalidacao.is_(None),
             Ocorrencia.tipo_de_ocorrencia.in_(licencas_aprimoramento),
             Ocorrencia.grupo_de_ocorrencia == "Afastamento",
-            Ocorrencia.data_de_termino >= datetime(2025, 6, 30)   # termina depois ou em 01/07
+            and_(Ocorrencia.data_de_termino >= datetime(2026, 6, 30),Ocorrencia.data_de_inicio <= datetime(2026, 7, 31))
         ).all()
-    
+
     total = len(ocorrencias)
     print(total)
 
@@ -248,14 +249,70 @@ def servidores_lap():
     #     print("Próximo servidor")
 
     # Convertendo para DataFrame
-    df = pd.DataFrame(ocorrencias, columns=["Ocorrência", "vinculo_id", "Data Inicio", "Data fim"])
+    df = pd.DataFrame(ocorrencias, columns=["Ocorrência", "vinculo_id", "Data Inicio", "Data fim", "CPF", "Vinculo"])
 
     # Exportando para Excel
-    caminho_arquivo = r"C:\Users\06343161171\Desktop\ferias_coletivas_andamento.xlsx"
+    caminho_arquivo = r"C:\Users\06343161171\Desktop\ferias_coletivas_andamento_2026.xlsx"
     df.to_excel(caminho_arquivo, index=False)
 
     print("Finalizou")
 
+def servidores_aposentados(ano):
+    """
+    Função utilizada para marcar quais servidores estão aposentados e estão pra análise das férias coletivas
+    """
+    
+    # Query de busca dos servidores aposentados com base no ano informado
+    query = f"""
+        SELECT 
+            sv.vinculo
+        FROM SGDP_SISTEMA_FERIAS_COLETIVAS_VINCULOS_FERIAS_COLETIVAS ferias
+        JOIN
+            SGDP_VINCULOS sv
+                ON
+            sv.id = ferias.vinculo_id
+        JOIN
+            ocorrencias_servidor os
+                ON
+            os.codigo_vinculo = sv.vinculo
+        WHERE
+            ferias.ano = {ano}
+                AND
+            os.dc_ocorrencia IN ('Aposentadoria Voluntária', 'Aposentadoria por Invalidez', 'Aposentadoria Compulsório', 'Aposentadoria Judicial', 'Aposentadoria')
+                AND
+            os.dt_final IS NULL
+    """
+    # Consulta no banco
+    ocorrencias = pd.read_sql(query, db.engine)
+
+    # Verifica se possui registros
+    if ocorrencias.empty:
+        logging.info("Não tem servidores aposentados para análise.")
+        return
+    
+    # Perocorre os registros alterando os status na tabela de analise
+    for i, row in ocorrencias.iterrows():
+        
+        analise_ferias = (
+            VinculosFeriasColetivas.query
+            .join(Vinculo, Vinculo.id == VinculosFeriasColetivas.vinculo_id)
+            .filter(
+                Vinculo.vinculo == str(row['vinculo']),
+                VinculosFeriasColetivas.ano == ano
+            )
+            .first()
+        )
+        
+        if analise_ferias:
+            analise_ferias.analise_inicial = 0
+            analise_ferias.analise_final = 0
+            analise_ferias.justificativa = "Servidor está aposentado."
+            analise_ferias.status = "ANALISADO"
+
+    db.session.commit()
+    logging.info("ACABOOOOU")
+    
+    
 if __name__ == "__main__":
 
     # Cria o contexto do app
@@ -263,5 +320,7 @@ if __name__ == "__main__":
 
     with app.app_context():
         
-        pre_analise(2026)
+        # pre_analise(2026)
+        servidores_aposentados(2026)
+        # servidores_lap(2026)
 

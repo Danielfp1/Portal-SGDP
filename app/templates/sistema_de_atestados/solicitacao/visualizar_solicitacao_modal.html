@@ -1,0 +1,446 @@
+<div class="modal fade" id="modalVisualizarSolicitacao" tabindex="-1" aria-labelledby="modalVisualizarSolicitacaoLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold text-primary-emphasis" id="modalVisualizarSolicitacaoLabel">
+                    <i class="bi bi-file-earmark-text me-2"></i>DETALHES DA SOLICITAÇÃO DE ATESTADO
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4">
+
+                <div class="row g-3 mb-3">
+
+                    <!-- div reciclada para exibir status da solicitação ou nome do servidor autor da solicitação -->
+                    <div class="col-12 col-md-6 order-1" id="div-reciclada">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1" id="span-titulo">Situação
+                            do Atestado</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-clipboard-check text-primary me-2"></i>
+                            <span id="modal-reciclado"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 order-2">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Categoria</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-tags text-primary me-2"></i>
+                            <span id="modal-categoria"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 order-3">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Vínculo(s)</span>
+                        <div id="container-vinculos" class="d-flex flex-column gap-2"></div>
+                    </div>
+
+                    <div class="col-12 col-md-6 order-4" id="container-modal-parentesco">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Parentesco</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-people text-primary me-2"></i>
+                            <span id="modal-parentesco"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-4 text-muted">
+
+                <div class="row g-3 mb-4">
+
+                    <div class="col-12 col-md-6 order-1">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Data de Cadastro</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-calendar3 text-primary me-2"></i>
+                            <span id="modal-data-cadastro"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 order-2">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Data do Atestado</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-calendar3 text-primary me-2"></i>
+                            <span id="modal-data-inicio"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 order-3">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-1">Período de Afastamento</span>
+                        <div class="p-2 border rounded bg-light fw-semibold text-dark">
+                            <i class="bi bi-hourglass-split text-primary me-2"></i>
+                            <span id="modal-tempo-de-atestado"></span> <span id="modal-tipo-periodo"
+                                class="text-muted fw-normal"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-4 text-muted">
+
+                <div class="row g-4 mb-4">
+                    <div class="col-12 col-md-6">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-2">Arquivo do
+                            Atestado</span>
+
+                        <div id="container-arquivo-atestado"
+                            class="d-flex align-items-center p-3 border rounded bg-white shadow-sm">
+                            <i class="bi bi-file-earmark-pdf-fill text-danger fs-2 me-3"></i>
+                            <div class="overflow-hidden me-2">
+                                <span class="d-block text-truncate fw-semibold small text-dark">atestado.pdf</span>
+                                <small class="text-muted d-block">Atestado</small>
+                            </div>
+                            <a href="{{ url_atestado }}" id="modal-link-atestado" data-title="Atestado"
+                                class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
+                                <i class="bi bi-eye"></i> Ver
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-2">&nbsp</span>
+                        <div id="container-arquivo-parentesco"
+                            class="d-flex align-items-center p-3 border rounded bg-white shadow-sm mb-2 d-none">
+                            <i class="bi bi-file-earmark-pdf-fill text-danger fs-2 me-3"></i>
+                            <div class="overflow-hidden me-2">
+                                <span
+                                    class="d-block text-truncate fw-semibold small text-dark">comprovante_de_parentesco.pdf</span>
+                                <small class="text-muted d-block">Comprovante de Parentesco</small>
+                            </div>
+                            <a href="{{ url_comprovante_de_parentesco }}" id="modal-link-parentesco"
+                                data-title="Comprovante de Parentesco"
+                                class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
+                                <i class="bi bi-eye"></i> Ver
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-12">
+                        <span class="d-block fw-bold text-secondary small text-uppercase mb-2">Histórico de
+                            Justificativas e Observações</span>
+                        <div id="modal-lista-justificativas" class="list-group">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Fechar</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalArquivo" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-arquivo-title"></h5>
+
+                <button type="button" class="btn-close" data-bs-dismiss="modal">
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <iframe id="iframeArquivo" width="100%" height="700" style="border:none">
+                </iframe>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-arrow-left me-2"></i>
+                    Voltar
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+
+        const modalSolicitacaoElement =
+            document.getElementById("modalVisualizarSolicitacao");
+
+        const modalPdfElement =
+            document.getElementById("modalArquivo");
+
+        const modalArquivoTitle =
+            document.getElementById("modal-arquivo-title");
+
+        const iframe =
+            document.getElementById("iframeArquivo");
+
+
+        // ============================================================
+        // MODAIS
+        // ============================================================
+
+        const modalSolicitacao =
+            modalSolicitacaoElement
+                ? bootstrap.Modal.getOrCreateInstance(
+                    modalSolicitacaoElement
+                )
+                : null;
+
+        const modalPdf =
+            modalPdfElement
+                ? bootstrap.Modal.getOrCreateInstance(
+                    modalPdfElement
+                )
+                : null;
+
+
+        // ============================================================
+        // DETECTA DISPOSITIVO MÓVEL
+        // ============================================================
+
+        function dispositivoMovel() {
+            return window.matchMedia(
+                "(max-width: 767.98px)"
+            ).matches;
+        }
+
+
+        // ============================================================
+        // CONFIGURA VISUALIZADOR DE PDF
+        // ============================================================
+
+        function configurarVisualizador(linkId) {
+
+            const link =
+                document.getElementById(linkId);
+
+            if (!link) {
+                return;
+            }
+
+
+            link.addEventListener("click", function (e) {
+
+                e.preventDefault();
+
+
+                const url = this.href;
+
+                const titulo =
+                    this.dataset.title || "Documento";
+
+
+                // ====================================================
+                // CELULAR
+                // ====================================================
+
+                if (dispositivoMovel()) {
+
+                    /*
+                     * No celular não utilizamos iframe/modal para PDF.
+                     *
+                     * Abrimos diretamente o documento em uma nova aba.
+                     * Assim o navegador pode utilizar seu próprio
+                     * visualizador de PDF.
+                     */
+
+                    const novaAba =
+                        window.open(
+                            url,
+                            "_blank"
+                        );
+
+
+                    /*
+                     * Caso o navegador bloqueie a nova aba,
+                     * fazemos a navegação diretamente.
+                     */
+
+                    if (!novaAba) {
+                        window.location.href = url;
+                    }
+
+
+                    return;
+                }
+
+
+                // ====================================================
+                // DESKTOP
+                // ====================================================
+
+                if (
+                    !modalSolicitacao ||
+                    !modalPdf
+                ) {
+                    return;
+                }
+
+
+                if (modalArquivoTitle) {
+                    modalArquivoTitle.textContent =
+                        titulo;
+                }
+
+
+                if (iframe) {
+                    iframe.src = url;
+                }
+
+
+                /*
+                 * O modal da solicitação precisa fechar antes de
+                 * abrir o modal do PDF.
+                 *
+                 * Isso evita dois modais Bootstrap ativos ao mesmo
+                 * tempo.
+                 */
+
+                function abrirPdf() {
+
+                    modalSolicitacaoElement.removeEventListener(
+                        "hidden.bs.modal",
+                        abrirPdf
+                    );
+
+                    modalPdf.show();
+                }
+
+
+                modalSolicitacaoElement.addEventListener(
+                    "hidden.bs.modal",
+                    abrirPdf
+                );
+
+
+                modalSolicitacao.hide();
+            });
+        }
+
+
+        // ============================================================
+        // LINKS DE PDF
+        // ============================================================
+
+        configurarVisualizador(
+            "modal-link-atestado"
+        );
+
+        configurarVisualizador(
+            "modal-link-parentesco"
+        );
+
+
+        // ============================================================
+        // FECHAMENTO DO MODAL PDF
+        // ============================================================
+
+        if (modalPdfElement) {
+
+            modalPdfElement.addEventListener(
+                "hidden.bs.modal",
+                () => {
+
+                    /*
+                     * Limpa o iframe para não manter o PDF anterior
+                     * carregado.
+                     */
+
+                    if (iframe) {
+                        iframe.src = "";
+                    }
+
+
+                    /*
+                     * Só reabre o modal da solicitação no desktop.
+                     *
+                     * No celular o modal PDF não é utilizado.
+                     */
+
+                    if (
+                        !dispositivoMovel() &&
+                        modalSolicitacao
+                    ) {
+                        modalSolicitacao.show();
+                    }
+                }
+            );
+        }
+
+
+        // ============================================================
+        // RESPONSIVIDADE DO MODAL DA SOLICITAÇÃO
+        // ============================================================
+
+        function ajustarModalSolicitacao() {
+
+            if (!modalSolicitacaoElement) {
+                return;
+            }
+
+
+            const dialog =
+                modalSolicitacaoElement.querySelector(
+                    ".modal-dialog"
+                );
+
+
+            const body =
+                modalSolicitacaoElement.querySelector(
+                    ".modal-body"
+                );
+
+
+            if (!dialog) {
+                return;
+            }
+
+
+            if (dispositivoMovel()) {
+
+                dialog.style.width = "auto";
+                dialog.style.maxWidth = "100%";
+                dialog.style.margin = "0.5rem";
+
+
+                if (body) {
+
+                    body.style.maxHeight =
+                        "calc(100vh - 120px)";
+
+                    body.style.overflowY =
+                        "auto";
+
+                    body.style.webkitOverflowScrolling =
+                        "touch";
+                }
+
+            } else {
+
+                dialog.style.width = "";
+                dialog.style.maxWidth = "";
+                dialog.style.margin = "";
+
+
+                if (body) {
+
+                    body.style.maxHeight = "";
+                    body.style.overflowY = "";
+                    body.style.webkitOverflowScrolling = "";
+                }
+            }
+        }
+
+
+        ajustarModalSolicitacao();
+
+
+        window.addEventListener(
+            "resize",
+            ajustarModalSolicitacao
+        );
+
+    });
+</script>

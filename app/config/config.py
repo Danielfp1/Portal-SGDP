@@ -53,7 +53,12 @@ from app.routes.sistema_de_fcs.sistema_de_fcs import sistema_de_fcs_e_grat_bluep
 from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
 from app.routes.sistema_de_consultas_de_pad.sistema_de_consultas_de_pad import sistema_de_consultas_de_pad_blueprint
 from app.routes.relatorio_de_ocorrencias.relatorio_de_ocorrencias import relatorio_de_ocorrencias_blueprint
+from app.routes.sistema_de_progressao_promove.sistema_de_progressao_promove import sistema_de_progressao_promove_blueprint
+from app.routes.sistema_de_licenca_premio.sistema_de_licenca_premio import sistema_de_licenca_premio_blueprint
+from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
+from app.routes.sistema_de_documentos_sei.sistema_de_documentos_sei import sistema_de_documentos_sei_blueprint
 
+from app.routes.sistema_de_financas.sistema_de_financas import sistema_de_financas_blueprint
 # =================================================================================================================================================================
 # Funções auxiliares
 # =================================================================================================================================================================
@@ -70,6 +75,7 @@ def configure_flask(app) -> None:
     app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')                  # Chave secreta para sessões
     app.template_folder = r'app\templates'                              # Define o diretório de templates
     app.static_folder = r'app\templates'                                # Define o diretório de arquivos estáticos
+    app.upload_folder = r'app\uploads'
 
     # Versão da aplicação
     app.config['Portal SGDP'] = '1.0.0'                                     
@@ -82,24 +88,28 @@ def configure_flask(app) -> None:
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Frequência'] = '2'
-    app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.6'
+    app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.1'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.4.8'
+    app.config['Sistema de Aposentadoria'] = '1.6.9' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
-    app.config['Sistema de Férias Coletivas'] = '1.10.0'
+    app.config['Sistema de Férias Coletivas'] = '1.10.2'
     app.config['Sistema de Buscar Modulações'] = '1.0.3'
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.0'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
     app.config['Sistema de Buscar Modulações PGE'] = '1.0.6'
     app.config['Sistema de Gestão de Riscos'] = '2'
-    app.config['Sistema de Empenhos'] = '1.0.1'
+    app.config['Sistema de Empenhos'] = '1.0.2'
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
-    app.config['Sistema de Relatórios de Ocorrências'] = '1.2.0'
-
+    app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
+    app.config['Sistema de Progressão Promove'] = '0.0.1'
+    app.config['Sistema de Atestados'] = '0.0.1'
+    app.config['Sistema de Documentos SEI'] = '0.0.7'
+    app.config['Sistema de Finanças'] = '1.0.2'
+    app.config['Sistema de Licença Prêmio'] = '0.1.0'
 
 def configure_blueprints(app) -> None:
     """
@@ -134,6 +144,11 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
     app.register_blueprint(sistema_de_consultas_de_pad_blueprint, url_prefix='/sistema_de_consultas_de_pad')
     app.register_blueprint(relatorio_de_ocorrencias_blueprint, url_prefix='/sistema_de_relatorios_de_ocorrencias')
+    app.register_blueprint(sistema_de_progressao_promove_blueprint, url_prefix='/sistema_de_progressao_promove')
+    app.register_blueprint(sistema_de_licenca_premio_blueprint, url_prefix='/sistema_de_licenca_premio')
+    app.register_blueprint(sistema_de_atestados_blueprint, url_prefix='/sistema_de_atestados')
+    app.register_blueprint(sistema_de_documentos_sei_blueprint, url_prefix='/sistema_de_documentos_sei')
+    app.register_blueprint(sistema_de_financas_blueprint, url_prefix='/sistema_de_financas')
 
 def configure_dotenv() -> dict:
     """
@@ -184,23 +199,35 @@ def configure_logging():
     if not os.path.exists('tmp'):
         os.makedirs('tmp')
 
+    logger = logging.getLogger()
+    logger.setLevel(logging.INFO)
+
+    ja_tem_file_handler = any(
+        isinstance(handler, logging.handlers.RotatingFileHandler)
+        for handler in logger.handlers
+    )
+
     # Verifica se o logger já está configurado
-    if not logging.getLogger().hasHandlers():
+    if not ja_tem_file_handler:
         
         # Configura o RotatingFileHandler para limitar o tamanho do log
         file_handler = logging.handlers.RotatingFileHandler('tmp/.log', encoding='utf-8')
         file_handler.setLevel(logging.INFO)
         file_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
-        
+        logger.addHandler(file_handler)
+
+    # Verifica se já existe um StreamHandler
+    ja_tem_console_handler = any(
+        isinstance(handler, logging.StreamHandler)
+        and not isinstance(handler, logging.handlers.RotatingFileHandler)
+        for handler in logger.handlers
+    )
+    
+    if not ja_tem_console_handler:
         # Configura o StreamHandler para log no console
         console_handler = logging.StreamHandler()
         console_handler.setLevel(logging.INFO)
         console_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
-
-        # Obtém o logger padrão do Python e adiciona os handlers
-        logger = logging.getLogger()
-        logger.setLevel(logging.INFO)
-        logger.addHandler(file_handler)
         logger.addHandler(console_handler)
 
 
@@ -303,6 +330,8 @@ def initialize_models():
     from app.models.base.CoordenacaoRegional import CoordenacaoRegional
     from app.models.base.Endereco import Endereco
     from app.models.base.Funcao import Funcao
+    from app.models.base.Ferias import Ferias
+    from app.models.base.FuncaoHistorico import FuncaoHistorico
     from app.models.base.Modulacao import Modulacao
     from app.models.base.Municipio import Municipio
     from app.models.base.Referencia import Referencia
@@ -313,6 +342,7 @@ def initialize_models():
     from app.models.base.Unidade import Unidade
     from app.models.base.UnidadeHistorico import UnidadeHistorico
     from app.models.base.Vinculo import Vinculo
+    from app.models.base.CargoComissao import CargoComissao
     from app.models.base.Formacao import Formacao
     from app.models.base.Log import Log
     from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia
@@ -390,6 +420,8 @@ def initialize_models():
     from app.models.sistema_de_contratos.inclusao.AutomacaoLog import AutomacaoLog
     from app.models.sistema_de_contratos.inclusao.DadoPessoal import DadoPessoal
     from app.models.sistema_de_licenca_premio.RankingLp import RankingLP
+    from app.models.sistema_de_licenca_premio.ProcessoLpStatus import ProcessoLpStatus
+    from app.models.sistema_de_licenca_premio.ProcessoLP import ProcessoLP
     from app.models.sistema_de_progressao_horizontal.DetalhesProgressaoHorizontal import DetalhesProgressaoHorizontal
     from app.models.sistema_de_cadastro_de_processos.TemplateDocumento import TemplateDocumento
     from app.models.sistema_de_cadastro_de_processos.TabelaDocumento import TabelaDocumento
@@ -400,6 +432,19 @@ def initialize_models():
     from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
     from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
     from app.models.sistema_de_cadastro_de_processos.LogDocumentosSEI import LogDocumentosSEI
+    from app.models.sistema_de_atestados.Auditoria import Auditoria
+    from app.models.sistema_de_atestados.Justificativa import Justificativa
+    from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
+    from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
+    from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
+    from app.models.base.UsuarioSei import UsuarioSei
+    from app.models.sistema_de_progressao_promove.Progressao import Progressao
+    from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
+    from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
+    from app.models.sistema_de_progressao_promove.ProcessoPromove import ProcessoPromove
+    from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
+    from app.models.sistema_de_acessos.SistemaDetalhado import SistemaCards
+    from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
 
 def configure_db(app) -> None:
     """

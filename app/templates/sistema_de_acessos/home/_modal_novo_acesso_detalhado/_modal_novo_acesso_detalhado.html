@@ -14,23 +14,30 @@
                         <div id="resultado-pessoas-detalhado" class="list-group shadow" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; z-index: 1050; max-height: 200px; overflow-y: auto;"></div>
                     </div>
 
-                    <label for="sistema_detalhado" class="form-label">Selecione o sistema.</label>
-                    <select class="form-select mb-4" id="sistema_detalhado" name="sistema_detalhado" required>
-                        <option value="" selected>Selecione o sistema.</option>
+                    <label for="sistema_detalhado" class="form-label">Selecione o sistema</label>
+                    <select class="form-select mb-4" id="sistema_detalhado" name="sistema_detalhado" onchange="select_cards_sistema()" required>
+                        <option value="" selected>Selecione o sistema</option>
                         {% for sistema in sistemas %}
                             <option value="{{ sistema.id }}">{{ sistema.nome }}</option>
                         {% endfor %}
                     </select>
 
-                    <label for="cartao_nome" class="form-label">Nome do Cartão/Dashboard.</label>
-                    <input type="text" class="form-control mb-4" id="cartao_nome" name="cartao_nome" placeholder="Ex: painel_contratos" required>
-                    <small class="text-muted d-block mt-1" style="margin-top: -20px; margin-bottom: 20px;">Digite o identificador exato do cartão que deseja liberar.</small>
+                    <label for="cards-sistema-select" class="form-label">Selecione o card</label>
+                    <select class="form-select mb-4" id="cards-sistema-select" name="cards-sistema-select" required>
+                        <option value="1" selected>Nenhum card encontrado</option>
+                    </select>
 
+                    <label for="permissao-detalhada-select" class="form-label">Selecione a ação.</label>
+                    <select class="form-select mb-4" id="permissao-detalhada-select" name="permissao-detalhada-select" required>
+                        <option value="1" selected>Conceder permissão</option>
+                        <option value="0">Remover permissão</option>
+                    </select>
                 </div>
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
-                    <button type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar Liberação</button>
+                    <button type="button" class="btn btn-primary border-0 login-button-hover" id="btn-atualizar-permissao-cards" onclick="atualizar_permissao_cards()">Atualizar permissão</button>
+                    <button type="button" class="btn btn-primary border-0 login-button-hover" id="btn-liberar-permissao-cards" onclick="liberar_permissao_cards()">Confirmar Liberação</button>
                 </div>
             </form>
         </div>

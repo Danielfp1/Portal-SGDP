@@ -538,8 +538,22 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
             "observacao": text
         }]
 
-    # Seleciona o vínculo
-    remove_implicit_wait_for(driver, click, driver, (By.XPATH, f'//*[text()="{vinculo}"]/../td[1]/input'), 5, 0.25, True, True) # click(driver, (By.XPATH, f'//*[text()="{vinculo}"]/../td[1]/input'))
+    try:
+        # Tenta selecionar o vínculo que está ATIVO (Adicionado o 'and' que faltava no XPath)
+        remove_implicit_wait_for(driver, click, driver, (By.XPATH, f'//tr[td[4][normalize-space(text())="{vinculo}"] and td[7][normalize-space(text())="Ativo"]]/td[1]/input'), 5, 0.25, True, True)
+        # remove_implicit_wait_for(driver, click, driver, (By.XPATH, f'//tr[td[4][normalize-space(text())="{vinculo}"]]/td[1]/input'), 5, 0.25, True, True)
+        # remove_implicit_wait_for(driver, click, driver, (By.XPATH, f'//*[text()="{vinculo}"]/../td[1]/input'), 5, 0.25, True, True)
+    except Exception:
+        # Se NÃO achar o vínculo ativo, printa o aviso e PULA todo o restante do código da função
+        print(f"Vínculo '{vinculo}' ativo não encontrado. Pulando execução.")
+        return [{
+            "periodo_aquisitivo": None,
+            "data_de_inicio": None,
+            "data_de_termino": None,
+            "numero_de_parcelas": None,
+            "gozos": [],
+            "observacao": f"Vínculo '{vinculo}' não está ativo ou não foi localizado."
+        }]
     click(driver, (By.NAME, 'Consultar'))
 
     #  Verifica os períodos
@@ -588,6 +602,13 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
 
         # Verifica se possui gozos
         if len(remove_implicit_wait_for(driver, tds_aquisitivo[0].find_elements, By.TAG_NAME, "div")) == 0:
+            aquisitivo["gozos"].append({
+                "periodo_gozo": None,
+                "data_de_inicio_gozo": None,
+                "data_de_termino_gozo": None,
+                "dias_de_gozo": None,
+                "status": None
+            })
             aquisitivos.append(aquisitivo)
             continue
 
@@ -599,8 +620,17 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
         # Extrai os dados do gozo de férias
         tabela_gozo = WebDriverWait(tr_aquisitivo, 10).until(EC.presence_of_element_located((By.XPATH, "//*[starts-with(@id, 'frmSolicitacaoFerias:tblPeriodos:') and contains(@id, '_data')]")))
         trs_gozo = tabela_gozo.find_elements(By.TAG_NAME, "tr")
+
         for tr_gozo in trs_gozo:
             tds_gozo = tr_gozo.find_elements(By.TAG_NAME, "td")
+           
+            try:
+            # Tenta converter o texto para o formato dd/mm/yyyy
+             datetime.strptime(tds_gozo[1].text.strip(), "%d/%m/%Y")
+            except ValueError:
+                # Se der erro (não for data ou estiver em outro formato), ignora esta linha e vai para o próximo tr
+                continue
+                
             aquisitivo["gozos"].append({
                 "periodo_gozo": tds_gozo[0].text,
                 "data_de_inicio_gozo": tds_gozo[1].text,

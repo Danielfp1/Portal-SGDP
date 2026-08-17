@@ -1,0 +1,556 @@
+<script>
+    // 1. VARIÁVEIS GLOBAIS E ESTADO
+    let MODELOS_DOCUMENTO_SGDP = {};
+    let DADOS_PGE = null;
+
+    document.addEventListener('DOMContentLoaded', async function() {
+        carregarTemplatesDoBanco();
+        
+        const inputCpf = document.getElementById('input_cpf_page');
+        const btnBuscarCpf = document.getElementById('btn_buscar_cpf_page');
+        const selectTipoDoc = document.getElementById('tipo_documento_selecao');
+
+        // Carga automática ao abrir
+        await buscarDadosPGE();
+
+        const cpfInicial = "{{ cpf }}";
+        if (!inputCpf.value && cpfInicial && cpfInicial !== 'None' && cpfInicial !== '') {
+            const formatado = formatCpf(cpfInicial);
+            inputCpf.value = formatado;
+            executarFluxoCore(formatado);
+        }
+
+        // Máscara de CPF
+        if (inputCpf) {
+            inputCpf.addEventListener('input', function(e) {
+                let v = e.target.value.replace(/\D/g, '');
+                if (v.length > 11) v = v.slice(0, 11);
+                if (v.length > 9) v = v.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, "$1.$2.$3-$4");
+                else if (v.length > 6) v = v.replace(/(\d{3})(\d{3})(\d{1,3})/, "$1.$2.$3");
+                else if (v.length > 3) v = v.replace(/(\d{3})(\d{1,3})/, "$1.$2");
+                e.target.value = v;
+                if (v.length === 14) executarFluxoCore(v);
+            });
+        }
+
+        if (btnBuscarCpf) {
+            btnBuscarCpf.onclick = () => {
+                const cpf = inputCpf.value;
+                if (cpf.replace(/\D/g, '').length === 11) executarFluxoCore(cpf);
+                else Swal.fire('Atenção', 'Digite o CPF completo.', 'warning');
+            };
+        }
+
+        if (selectTipoDoc) {
+            selectTipoDoc.addEventListener('change', async function() {
+                if (!DADOS_PGE) await buscarDadosPGE();
+                renderizarInputsVariaveis();
+                atualizarTextoDocumento();
+            });
+        }
+    });
+
+    // --- SEÇÃO 1: BUSCA DE DADOS PGE ---
+    async function buscarDadosPGE() {
+        try {
+            const resp = await fetch(`{{ url_for('sistema_de_documentos_sei.portal_buscar_dados_processo_sgdp') }}?processo_numero=${DADOS_INICIAIS.processo}`);
+            const data = await resp.json();
+            
+            if (data.status === 'success') {
+                DADOS_PGE = data.dados;
+                const inputCpf = document.getElementById('input_cpf_page');
+                if (inputCpf && DADOS_PGE.cpf_servidor) {
+                    const cpfFormatado = formatCpf(DADOS_PGE.cpf_servidor);
+                    inputCpf.value = cpfFormatado;
+                    executarFluxoCore(cpfFormatado);
+                }
+                const nomeDisplay = document.getElementById('display_nome_mainframe');
+                if (nomeDisplay && DADOS_PGE.nome_servidor) {
+                    nomeDisplay.innerText = DADOS_PGE.nome_servidor;
+                }
+            } else {
+                DADOS_PGE = {}; 
+            }
+        } catch (e) {
+            console.error("Erro PGE:", e);
+            DADOS_PGE = {};
+        }
+    }
+
+    // --- SEÇÃO 2: INPUTS DINÂMICOS POR MODELO ---
+    function renderizarInputsVariaveis() {
+        const tipo = document.getElementById('tipo_documento_selecao').value;
+        const container = document.getElementById('container_inputs_dinamicos');
+        const area = document.getElementById('area_inputs_variaveis');
+        
+        area.innerHTML = '';
+        container.classList.add('d-none');
+        if (!tipo) return;
+
+        const config = {
+            despacho_sgdp_1: ['NOME_SERVIDOR', 'EVENTO_DECISAO', 'AUTOS_JUDICIAIS', 'EVENTO_OFICIO', 'PERIODO', 'EVENTO_FICHA_ANUAL', 'LISTA_VINCULOS'],
+            despacho_sgdp_2: ['NOME_SERVIDOR', 'EVENTO_DECISAO', 'AUTOS_JUDICIAIS', 'PERIODO', 'EVENTO_OFICIO', 'CRE_SERVIDOR', 'LISTA_ENCAMINHAR'],
+            despacho_sgdp_3: ['NOME_SERVIDOR', 'EVENTO_OFICIO', 'EVENTO_DECISAO', 'AUTOS_JUDICIAIS', 'PERIODO', 'CARGO_SERVIDOR', 'LOTACAO_SERVIDOR'],
+            despacho_sgdp_4: ['NOME_SERVIDOR', 'EVENTO_DECISAO', 'AUTOS_JUDICIAIS', 'PERIODO', 'EVENTO_OFICIO'],
+            despacho_sgdp_5: ['NOME_SERVIDOR', 'EVENTO_DECISAO', 'AUTOS_JUDICIAIS', 'PERIODO', 'EVENTO_OFICIO', 'CRE_SERVIDOR', 'LISTA_ENCAMINHAR'],
+            ficha_financeira_anual: ['PERIODO'],
+            anexo_modulacao: ['PERIODO']
+        };
+
+        const campos = config[tipo] || [];
+        if (campos.length > 0) container.classList.remove('d-none');
+
+        campos.forEach(campo => {
+            const col = document.createElement('div');
+            col.className = campo.includes('LISTA') ? 'col-12 mt-2' : 'col-md-4 mb-2';
+            
+            let valor = "";
+            if (campo === 'NOME_SERVIDOR') {
+                valor = document.getElementById('display_nome_mainframe').innerText || DADOS_PGE?.nome_servidor || DADOS_INICIAIS.interessado;
+            } else if (campo === 'CARGO_SERVIDOR') {
+                const selectVinculo = document.getElementById('vinculo_interessado');
+                
+                // Verifica se existe o select e se há uma opção selecionada
+                if (selectVinculo && selectVinculo.selectedIndex !== -1) {
+                    const optionSelecionada = selectVinculo.options[selectVinculo.selectedIndex];
+                    const dataInfo = optionSelecionada.getAttribute('data-info');
+                    
+                    if (dataInfo) {
+                        try {
+                            const info = JSON.parse(dataInfo);
+                            // Extrai apenas a descrição do cargo do objeto original
+                            valor = info.cargo?.descricao || info.cargo || "";
+                        } catch (e) {
+                            console.error("Erro ao parsear cargo:", e);
+                        }
+                    }
+                }
+                
+                // Se ainda estiver vazio, tenta o fallback do PGE
+                if (!valor) valor = DADOS_PGE?.cargo_servidor || "";
+            } else if (campo === 'LOTACAO_SERVIDOR') {
+                valor = document.getElementById('display_lotacao').innerText !== '-' ? document.getElementById('display_lotacao').innerText : "";
+            } else if (campo === 'PERIODO') {
+                valor = DADOS_PGE?.periodo || "";
+            } else if (campo === 'CRE_SERVIDOR') {
+                const vCre = document.getElementById('display_cre').innerText;
+                valor = (vCre !== '-' && vCre !== '') ? vCre : "";
+            } else if (DADOS_PGE) {
+                if (campo === 'DECISAO_JUDICIAL' || campo === 'AUTOS_JUDICIAIS') valor = DADOS_PGE.autos_judiciais || "";
+                if (campo === 'EVENTO_DECISAO') valor = DADOS_PGE.evento_decisao_judicial || "";
+                if (campo === 'EVENTO_OFICIO') valor = DADOS_PGE.evento_oficio || "";
+                if (campo === 'EVENTO_FICHA_ANUAL') valor = DADOS_PGE.evento_ficha_anual || "";
+            }
+
+            if (campo === 'LISTA_VINCULOS') {
+                col.innerHTML = `<label class="small fw-bold text-primary">Lista de Vínculos (um por linha)</label>
+                    <textarea class="form-control form-control-sm var-input" data-var="LISTA_VINCULOS" rows="3" oninput="atualizarTextoDocumento()"></textarea>`;
+            } else if (campo === 'LISTA_ENCAMINHAR') {
+                col.innerHTML = `
+                    <label class="small fw-bold text-primary">Encaminhamento para CRE</label>
+                    <div class="mb-2">
+                        <button type="button" class="btn btn-sm btn-outline-success w-100" onclick="addEncaminhamento(1)">
+                            <i class="bi bi-plus-circle me-1"></i> Adicionar Texto Padrão (CRE)
+                        </button>
+                    </div>
+                    <textarea id="input_LISTA_ENCAMINHAR" class="form-control form-control-sm var-input" data-var="LISTA_ENCAMINHAR" rows="4" oninput="atualizarTextoDocumento()" placeholder="O texto aparecerá aqui..."></textarea>`;
+            } else {
+                const label = campo === 'CRE_SERVIDOR' ? 'CRE_SERVIDOR / Unidade Superior' : campo.replace('_', ' ');
+                const corLabel = campo === 'CRE_SERVIDOR' ? 'text-success' : '';
+                col.innerHTML = `<label class="small fw-bold ${corLabel}">${label}</label>
+                    <input type="text" class="form-control form-control-sm var-input" data-var="${campo}" value="${valor}" oninput="atualizarTextoDocumento()" id="${campo}">`;
+            }
+            area.appendChild(col);
+        });
+    }
+
+    function addEncaminhamento(opcao) {
+        const txt = document.getElementById('input_LISTA_ENCAMINHAR');
+        
+        // Inserimos as TAGS literais. 
+        // O motor de renderização (atualizarTextoDocumento) substituirá pelos valores reais em tempo real.
+        const textos = {
+            1: `{CRE} para apresentação de cópias do contrato de trabalho, diários de classe e registros de frequência referentes aos anos de {PERIODO}, devidamente assinados pela servidora e atestados pela chefia imediata, bem como demais informações relativas à carga horária exercida, com especificação dos horários de entrada e saída;`,
+        };
+
+        // Adiciona o texto ao que já existe (ou limpa e coloca o novo, conforme sua preferência)
+        txt.value = textos[opcao]; 
+        
+        // Dispara a atualização do preview
+        atualizarTextoDocumento();
+    }
+
+    // --- SEÇÃO 3: LÓGICA DO EDITOR (MOTOR DE RENDERIZAÇÃO) ---
+    function atualizarTextoDocumento() {
+        const tipo = document.getElementById('tipo_documento_selecao').value;
+        const editor = document.getElementById('div_editor_principal');
+        const containerEditor = document.getElementById('container_editor');
+        const sessaoVisual = document.getElementById('sessao_editor_visual');
+
+        if (!tipo) return;
+
+        if (tipo === 'ficha_financeira_anual' || tipo === 'anexo_modulacao') {
+            sessaoVisual.classList.add('d-none');
+            containerEditor.classList.remove('d-none');
+            return;
+        }
+
+        if (!MODELOS_DOCUMENTO_SGDP[tipo]) return;
+        sessaoVisual.classList.remove('d-none'); 
+
+        let texto = MODELOS_DOCUMENTO_SGDP[tipo];
+
+        // 1. Captura de valores atuais
+        const nomeServ = document.querySelector('[data-var="NOME_SERVIDOR"]')?.value || "";
+        const lotacaoServ = document.querySelector('[data-var="LOTACAO_SERVIDOR"]')?.value || "";
+        const cargoServ = document.querySelector('[data-var="CARGO_SERVIDOR"]')?.value || "";
+        const cpfServ = document.getElementById('input_cpf_page').value;
+        
+        // MAPEAMENTO: Pegamos o valor do input 'CRE_SERVIDOR' para a tag {CRE}
+        let valorCre = document.querySelector('[data-var="CRE_SERVIDOR"]')?.value;
+        if (valorCre === '-') valorCre = ""; 
+        
+        const valorPeriodo = document.querySelector('[data-var="PERIODO"]')?.value || "";
+
+        // 2. PASSO 1: Injetar as LISTAS (Textareas) no template
+        document.querySelectorAll('.var-input').forEach(input => {
+            const varName = input.getAttribute('data-var');
+            if (varName.includes('LISTA')) {
+                let val = input.value.split('\n').map(l => l.trim() ? `<p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">${l}</p>` : '').join('');
+                
+                // CORREÇÃO: Usar barra invertida dupla \{ e \}
+                const regexLista = new RegExp('\{' + varName + '\}', 'g');
+                texto = texto.replace(regexLista, val);
+            }
+        });
+
+        // 3. PASSO 2: Substituição GLOBAL de variáveis fixas (COM ESCAPE DE CHAVES)
+        // Como as listas já foram injetadas no Passo 1, este bloco vai limpar os {CRE} e {PERIODO} 
+        // que vieram tanto do template quanto dos botões de encaminhamento.
+        const replacements = {
+            "NOME_SERVIDOR": `<b>${nomeServ}</b>`,
+            "CPF_SERVIDOR": `<b>${cpfServ}</b>`,
+            "CPF": `<b>${cpfServ}</b>`,
+            "NUMERO_PROCESSO": `${DADOS_INICIAIS.processo}`,
+            "CARGO_SERVIDOR": cargoServ,
+            "LOTACAO_SERVIDOR": `${lotacaoServ}`,
+            "LOTAÇÃO_SERVIDOR": `${lotacaoServ}`,
+            "CRE": `<b>${valorCre}</b>`,
+            "PERIODO": `${valorPeriodo}`
+        };
+
+        for (let key in replacements) {
+            const regex = new RegExp('\{' + key + '\}', 'g');
+            texto = texto.replace(regex, replacements[key]);
+        }
+
+        // 4. PASSO 3: Outras variáveis dinâmicas residuais
+        document.querySelectorAll('.var-input').forEach(input => {
+            const varName = input.getAttribute('data-var');
+            const fixas = ['NOME_SERVIDOR', 'CARGO_SERVIDOR', 'LOTACAO_SERVIDOR', 'CRE_SERVIDOR', 'PERIODO'];
+            if (fixas.includes(varName) || varName.includes('LISTA')) return;
+
+            const regexDinamica = new RegExp('\{' + varName + '\}', 'g');
+            texto = texto.replace(regexDinamica, `${input.value}`);
+        });
+
+        editor.innerHTML = formatarParaEstiloSEI(texto);
+        containerEditor.classList.remove('d-none');
+    }
+
+    // --- SEÇÃO 4: EDITOR HTML (CORREÇÃO CRÍTICA) ---
+    function htmlParaTextoAmigavel(html) {
+        if (!html) return "";
+        let texto = html;
+        // Converte tags de parágrafo e quebra em \n para o textarea
+        texto = texto.replace(/<\/p>/gi, '\n').replace(/<p[^>]*>/gi, '').replace(/<br\s*\/?>/gi, '\n');
+        // Preserva apenas tags de formatação visual, removendo o resto
+        texto = texto.replace(/<(?!(\/?(b|i|u|strong|em)\b))[^>]+>/gi, '');
+        return texto.trim();
+    }
+
+    function textoAmigavelParaHtmlSei(texto) {
+        if (!texto) return "";
+        return texto.split('\n').map(linha => {
+            const conteudo = linha.trim();
+            if (conteudo === "") return '<br>';
+            return `<p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">${conteudo}</p>`;
+        }).join('');
+    }
+
+    function abrirModalEditorHTML() {
+        const tipo = document.getElementById('tipo_documento_selecao').value;
+        if (!tipo) {
+            Swal.fire('Atenção', 'Selecione um modelo primeiro.', 'warning');
+            return;
+        }
+        const textarea = document.getElementById('textarea_html_bruto');
+        
+        // FIX: Carrega o template BRUTO (com as chaves {VAR}) em vez do preview processado
+        textarea.value = htmlParaTextoAmigavel(MODELOS_DOCUMENTO_SGDP[tipo]);
+        
+        new bootstrap.Modal(document.getElementById('modalEditorCodigoHTML')).show();
+    }
+
+    async function salvarEdicaoHTMLBruto() {
+        const textarea = document.getElementById('textarea_html_bruto');
+        const tipo = document.getElementById('tipo_documento_selecao').value;
+
+        const htmlFinal = textoAmigavelParaHtmlSei(textarea.value);
+
+        try {
+            await fetch("{{ url_for('sistema_de_documentos_sei.save_template_declaracao') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tipo: tipo, texto: htmlFinal })
+            });
+            
+            // Atualiza o cache local com o novo template
+            MODELOS_DOCUMENTO_SGDP[tipo] = htmlFinal;
+            
+            bootstrap.Modal.getInstance(document.getElementById('modalEditorCodigoHTML')).hide();
+            
+            // RE-RENDERIZA o preview imediatamente com o novo template e os valores atuais dos inputs
+            atualizarTextoDocumento();
+            
+            Swal.fire({ icon: 'success', title: 'Template salvo', toast: true, position: 'top-end', timer: 2000, showConfirmButton: false });
+        } catch (e) { Swal.fire('Erro', 'Falha ao salvar', 'error'); }
+    }
+
+    // --- SEÇÃO 5: AUXILIARES (RH / MAINFRAME) ---
+    async function executarFluxoCore(cpfComMascara) {
+        const areaDados = document.getElementById('area_dados_interessado');
+        const selectVinculo = document.getElementById('vinculo_interessado');
+        const containerMainframe = document.getElementById('container_mainframe_vinculo');
+        const nomeDisplay = document.getElementById('display_nome_mainframe');
+
+        // Só limpa se o PGE não tiver preenchido nada
+        if (!DADOS_PGE?.nome_servidor && nomeDisplay) nomeDisplay.innerText = '';
+        
+        areaDados.classList.remove('d-none');
+        selectVinculo.innerHTML = '<option disabled selected>Buscando vínculos...</option>';
+        containerMainframe.innerHTML = '<div class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></div>';
+
+        try {
+            const resVinculos = await fetch("{{ url_for('sistema_de_documentos_sei.home_page_criar_processo_buscar_vinculos') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cpf: cpfComMascara })
+            });
+            const dataVinculos = await resVinculos.json();
+
+            if (dataVinculos.status === 'success') {
+                // --- CORREÇÃO AQUI: Chave correta vinda do Python ---
+                const nomeLocal = dataVinculos.nome_servidor_local;
+                if (nomeLocal && nomeLocal !== "NOME NÃO ENCONTRADO" && nomeDisplay) {
+                    // Só atualiza se o display estiver vazio ou for o placeholder de erro
+                    if (!nomeDisplay.innerText || nomeDisplay.innerText === "") {
+                        nomeDisplay.innerText = nomeLocal;
+                    }
+                }
+
+                if (dataVinculos.vinculos?.length > 0) {
+                    selectVinculo.disabled = false;
+                    selectVinculo.innerHTML = dataVinculos.vinculos.map(v => `<option value="${v.id}" data-info='${JSON.stringify(v)}'>${v.data_inicio || '-'} - ${v.cargo?.descricao || v.cargo || 'Cargo'} [${v.vinculo || '-'}]</option>`).join('');
+                    
+                    selectVinculo.onchange = async function() {
+                        const info = JSON.parse(this.options[this.selectedIndex].getAttribute('data-info'));
+                        const vId = info.id || info.vinculo;
+                        
+                        // Se o vínculo tem o nome do servidor, garantimos que ele apareça
+                        if (info.servidor?.nome && nomeDisplay && (!nomeDisplay.innerText || nomeDisplay.innerText === "")) {
+                            nomeDisplay.innerText = info.servidor.nome;
+                        }
+
+                        try {
+                            const resDet = await fetch("{{ url_for('sistema_de_documentos_sei.get_dados_vinculo_interessado') }}", {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ vinculo_id: vId, cpf: cpfComMascara })
+                            });
+                            const dataDet = await resDet.json();
+                            const det = dataDet.vinculo || dataDet;
+                            document.getElementById('display_cre').innerText = det.nome_cre || det.unidade_superior || '-';
+                            document.getElementById('display_lotacao').innerText = det.lotacao || '-';
+                            document.getElementById('display_tempo').innerText = det.tempo_servico || '-';
+                            document.getElementById('display_idade').innerText = det.idade || '-';
+                        } catch (e) {
+                            document.getElementById('display_cre').innerText = info.unidade_superior || 'N/A';
+                            document.getElementById('display_lotacao').innerText = info.lotacao || 'N/A';
+                        }
+                        
+                        fetchHistoricoMainframe(vId, cpfComMascara);
+                        renderizarInputsVariaveis();
+                        atualizarTextoDocumento();
+                    };
+                    selectVinculo.dispatchEvent(new Event('change'));
+                } else { throw new Error(); }
+            } else { throw new Error(); }
+        } catch (err) {
+            selectVinculo.innerHTML = '<option value="">Servidor Externo (Histórico Geral)</option>';
+            selectVinculo.disabled = true;
+            fetchHistoricoMainframe(null, cpfComMascara);
+        }
+    }
+
+    function fetchHistoricoMainframe(vinculoId, cpf) {
+        const container = document.getElementById('container_mainframe_vinculo');
+        // Removida a variável nomeDisplay daqui para não haver conflito de sobrescrita
+        
+        fetch("{{ url_for('sistema_de_documentos_sei.portal_get_dados_mainframe') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ vinculo_id: vinculoId, cpf: cpf })
+        })
+        .then(res => res.json())
+        .then(data => {
+            const historico = data.dados || [];
+            // Apenas renderiza a tabela. O nome já foi tratado no fluxo de Vínculos/PGE.
+            renderizarTabelaMainframe(historico);
+        })
+        .catch(err => {
+            container.innerHTML = '<p class="text-muted small italic">Erro ao carregar histórico.</p>';
+        });
+    }
+
+    function renderizarTabelaMainframe(lista) {
+        const container = document.getElementById('container_mainframe_vinculo');
+        if (!container) return;
+        if (lista.length === 0) { container.innerHTML = '<p class="text-muted small italic">Sem registros.</p>'; return; }
+        let html = `<div class="table-responsive"><table class="table table-sm table-bordered small mb-0">
+            <thead class="table-light"><tr><th>Matrícula</th><th>Início</th><th>Fim</th><th>Unidade</th><th>Função</th><th>CH Semanal</th><th>CH Mensal</th></tr></thead>
+            <tbody>`;
+        lista.forEach(item => {
+            html += `<tr><td>${item.matricula || '-'}</td><td>${item.data_inicio || '-'}</td><td>${item.data_fim || '-'}</td><td>${item.unidade || '-'}</td><td>${item.nome_funcao || '-'}</td><td>${item.carga_horaria_semanal || '-'}</td><td>${item.carga_horaria_mensal || '-'}</td></tr>`;
+        });
+        html += `</tbody></table></div>`;
+        container.innerHTML = html;
+    }
+
+    function formatCpf(cpf) {
+        const digits = String(cpf || '').replace(/\D/g, '');
+        if (digits.length !== 11) return String(cpf || '');
+        return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9, 11)}`;
+    }
+
+    function carregarTemplatesDoBanco() {
+        fetch("{{ url_for('sistema_de_documentos_sei.get_templates_declaracao') }}")
+            .then(res => res.json())
+            .then(data => {
+                if (Array.isArray(data)) { data.forEach(item => { MODELOS_DOCUMENTO_SGDP[item.tipo] = item.texto; }); }
+                else { MODELOS_DOCUMENTO_SGDP = data; }
+            });
+    }
+
+    function formatarParaEstiloSEI(html) {
+        if (!html || html.includes('<p')) return html;
+        return html.split('\n').map(linha => linha.trim() ? `<p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">${linha}</p>` : '<br>').join('');
+    }
+
+    function aplicarFormatacao(comando) {
+        document.execCommand(comando, false, null);
+        document.getElementById('div_editor_principal').focus();
+    }
+
+    // --- SEÇÃO 6: ENVIO FINAL PARA O SEI (CORRIGIDA) ---
+    async function finalizarEGerarNoSei() {
+        // Verifica se o Swal existe antes de tentar usar
+        if (typeof Swal === 'undefined') {
+            alert('Erro: Biblioteca SweetAlert2 não carregada. Adicione o script do CDN no seu HTML.');
+            return;
+        }
+
+        const editor = document.getElementById('div_editor_principal');
+        const tipoDoc = document.getElementById('tipo_documento_selecao').value;
+        const servidorCPF = document.getElementById('input_cpf_page').value;
+
+        const valueNome = document.querySelector('[data-var="NOME_SERVIDOR"]')?.value || ""
+        const valueDecisao = document.querySelector('[data-var="EVENTO_DECISAO"]')?.value || ""
+        const valueAutos = document.querySelector('[data-var="AUTOS_JUDICIAIS"]')?.value || ""
+        const valueOficio =  document.querySelector('[data-var="EVENTO_OFICIO"]')?.value || ""
+        const valuePeriodo = document.querySelector('[data-var="PERIODO"]')?.value || ""
+        const valueFicha = document.querySelector('[data-var="EVENTO_FICHA_ANUAL"]')?.value || ""
+        const valueCargo = document.querySelector('[data-var="CARGO_SERVIDOR"]')?.value || ""
+        const valueLotacao = document.querySelector('[data-var="LOTACAO_SERVIDOR"]')?.value || ""
+        const valueCRE = document.querySelector('[data-var="CRE"]')?.value || ""
+        
+        if (!tipoDoc) {
+            return Swal.fire('Atenção', 'Selecione um modelo de documento antes de gerar.', 'warning');
+        }
+
+        // const confirmacao = await Swal.fire({
+        //     title: 'Gerar documento no SEI?',
+        //     text: "O despacho será inserido no processo agora.",
+        //     icon: 'question',
+        //     showCancelButton: true,
+        //     confirmButtonText: 'Sim, gerar',
+        //     cancelButtonText: 'Revisar',
+        //     confirmButtonColor: '#198754'
+        // });
+
+        // if (!confirmacao.isConfirmed) return;
+
+        if (tipoDoc === 'ficha_financeira_anual') {
+            if (!await getCredentials('Expresso')) return;
+        } else if (tipoDoc === 'anexo_modulacao') {
+            if (!await getCredentials('Modulacao')) return;
+            if (!await getCredentials('Expresso')) return;
+        }
+
+        Swal.fire({
+            title: 'Processando...',
+            text: 'Enviando para o SEI, aguarde.',
+            allowOutsideClick: false,
+            didOpen: () => { Swal.showLoading(); }
+        });
+
+        try {
+            const payload = {
+                numero_processo: DADOS_INICIAIS.processo,
+                html_conteudo: editor.innerHTML,
+                tipo_documento: tipoDoc,
+                cpf_servidor: servidorCPF,
+                periodo: valuePeriodo,
+                nome_servidor: valueNome,
+                evento_decisao: valueDecisao,
+                autos_judiciais: valueAutos,
+                evento_oficio: valueOficio,
+                evento_ficha: valueFicha,
+                cargo_servidor: valueCargo,
+                lotacao_servidor: valueLotacao,
+                cre_servidor: valueCRE
+            };
+
+            // CORREÇÃO: Nome da rota ajustado para bater com o Python
+            const response = await fetch("{{ url_for('sistema_de_documentos_sei.home_page_criar_documento_sgdp') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const resultado = await response.json();
+
+            if (resultado.success === true || resultado.status === 'success') {
+                
+                // --- O PONTO CHAVE ESTÁ AQUI ---
+                // Atualiza os dados globais do processo para pegar o novo evento gerado
+                await buscarDadosPGE(); 
+                
+                // Re-renderiza os inputs para que, se o usuário mudar de modelo, 
+                // o campo EVENTO_FICHA_ANUAL já apareça preenchido
+                renderizarInputsVariaveis();
+
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'Sucesso!',
+                    text: resultado.message,
+                    confirmButtonText: 'OK'
+                });
+            } else {
+                throw new Error(resultado.message || "Erro desconhecido no servidor.");
+            }
+        } catch (error) {
+            Swal.fire('Erro ao Gerar', error.message, 'error');
+        }
+    }
+</script>

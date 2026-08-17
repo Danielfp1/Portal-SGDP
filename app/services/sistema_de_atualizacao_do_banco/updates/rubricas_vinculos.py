@@ -25,28 +25,47 @@ from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_upd
 # =================================================================================================================================================================
 
 
-def _obter_rubricas_banco():
-    """Obtém as rubricas do banco de dados."""
+# def _obter_rubricas_banco():
+#     """Obtém as rubricas do banco de dados."""
 
-    # Cria a query
-    query = (RubricaVinculo.query
-        .with_entities(
-            RubricaVinculo.id,
-            Referencia.mes,
-            Referencia.ano,
-            Vinculo.vinculo,
-            RubricaVinculo.rubrica_id,
-            RubricaVinculo.valor)
-        .join(Referencia, Referencia.id == RubricaVinculo.referencia_id)
-        .join(Vinculo, Vinculo.id == RubricaVinculo.vinculo_id)
-        .filter(Referencia.ano == datetime.now().year, Referencia.mes == datetime.now().month, Vinculo.vinculo.is_not(None)))
+#     # Cria a query
+#     query = (RubricaVinculo.query
+#         .with_entities(
+#             RubricaVinculo.id,
+#             Referencia.mes,
+#             Referencia.ano,
+#             Vinculo.vinculo,
+#             RubricaVinculo.rubrica_id,
+#             RubricaVinculo.valor)
+#         .join(Referencia, Referencia.id == RubricaVinculo.referencia_id)
+#         .join(Vinculo, Vinculo.id == RubricaVinculo.vinculo_id)
+#         .filter(Referencia.ano == datetime.now().year, Referencia.mes == datetime.now().month, Vinculo.vinculo.is_not(None)))
     
-    # Executa a query
-    df = pd.read_sql(query.statement, db.engine, dtype="str")
+#     # Executa a query
+#     df = pd.read_sql(query.statement, db.engine, dtype="str")
 
-    # Retorna o DataFrame
-    return df
+#     # Retorna o DataFrame
+#     return df
 
+def _obter_rubricas_banco():
+    """Obtém as rubricas do banco de dados apenas para a referência atual."""
+    hoje = datetime.now()
+    query = (RubricaVinculo.query
+             .with_entities(
+                 RubricaVinculo.id, 
+                 Referencia.mes, 
+                 Referencia.ano, 
+                 Vinculo.vinculo, 
+                 RubricaVinculo.rubrica_id, 
+                 RubricaVinculo.valor)
+             .join(Referencia, Referencia.id == RubricaVinculo.referencia_id)
+             .join(Vinculo, Vinculo.id == RubricaVinculo.vinculo_id)
+             .filter(
+                 Referencia.ano == str(hoje.year), 
+                 Referencia.mes == str(hoje.month).zfill(2), 
+                 Vinculo.vinculo.is_not(None)
+             ))
+    return pd.read_sql(query.statement, db.engine, dtype="str")
 
 def _obter_dados_datasource():
     """Obtém as rubricas extraídas do RHNet."""
@@ -124,33 +143,56 @@ def _atualizar_dados(diff: pd.DataFrame):
     db.session.commit()
 
 
-def _calcular_diferencas(df_banco, df_folha):
-    """Calcula as diferenças entre os DataFrames."""
+# def _calcular_diferencas(df_banco, df_folha):
+#     """Calcula as diferenças entre os DataFrames."""
 
-    # Verifica se há registros para comparar
+#     # Verifica se há registros para comparar
+#     if df_folha.empty:
+#         return pd.DataFrame()
+    
+#     # Verifica se a referência da folha está atualizada
+#     referencia = datetime.now()
+#     if df_folha["mes"][0] != str(referencia.month).zfill(2) or df_folha["ano"][0] != str(referencia.year).zfill(4):
+#         return pd.DataFrame()
+
+#     # Remove registros iguais
+#     diff = return_diff(df_banco, df_folha, ["mes", "ano", "vinculo", "rubrica_id", "valor"], ["banco", "folha"])
+
+#     # Retorna as diferenças
+#     diff = diff_to_return_updates(diff, ["mes", "ano", "vinculo", "rubrica_id"], ("banco", "folha"), ("_banco", "_folha"))
+
+#     # Substitui os valores nulos por None
+#     diff = diff.replace({pd.NA: None, '': None, '-': None, np.nan: None, 'nan': None})
+
+#     # Renomeia a coluna _merge para merge
+#     diff = diff.rename(columns={"_merge": "merge"})
+
+#     # Retorna as diferenças
+#     return diff
+
+def _calcular_diferencas(df_banco, df_folha):
+    """Calcula as diferenças garantindo que o Excel seja filtrado pela data atual."""
     if df_folha.empty:
         return pd.DataFrame()
+
+    hoje = datetime.now()
+    mes_atual = str(hoje.month).zfill(2)
+    ano_atual = str(hoje.year)
+
+    # CORREÇÃO CRÍTICA: Filtra o Excel para processar APENAS o mês/ano atual
+    # Isso impede que registros de 2025 no arquivo sejam tratados como "novos" em 2026
+    df_folha = df_folha[(df_folha["mes"] == mes_atual) & (df_folha["ano"] == ano_atual)].copy()
     
-    # Verifica se a referência da folha está atualizada
-    referencia = datetime.now()
-    if df_folha["mes"][0] != str(referencia.month).zfill(2) or df_folha["ano"][0] != str(referencia.year).zfill(4):
+    if df_folha.empty:
+        logging.warning(f"Nenhum dado encontrado no Excel para a referência {mes_atual}/{ano_atual}")
         return pd.DataFrame()
 
-    # Remove registros iguais
+    # Comparação exata entre Banco (Mês Atual) e Folha (Mês Atual)
     diff = return_diff(df_banco, df_folha, ["mes", "ano", "vinculo", "rubrica_id", "valor"], ["banco", "folha"])
-
-    # Retorna as diferenças
     diff = diff_to_return_updates(diff, ["mes", "ano", "vinculo", "rubrica_id"], ("banco", "folha"), ("_banco", "_folha"))
-
-    # Substitui os valores nulos por None
+    
     diff = diff.replace({pd.NA: None, '': None, '-': None, np.nan: None, 'nan': None})
-
-    # Renomeia a coluna _merge para merge
-    diff = diff.rename(columns={"_merge": "merge"})
-
-    # Retorna as diferenças
-    return diff
-
+    return diff.rename(columns={"_merge": "merge"})
 
 def _adicionar_novo_registro(row: pd.Series) -> RubricaVinculo:
     """
@@ -181,23 +223,39 @@ def _adicionar_novo_registro(row: pd.Series) -> RubricaVinculo:
         valor=row.valor_folha)
 
 
-def _atualizar_registro(row: pd.Series) -> None:
-    """
-    Atualiza um registro no banco de dados.
+# def _atualizar_registro(row: pd.Series) -> None:
+#     """
+#     Atualiza um registro no banco de dados.
 
-    Args:
-        row (pd.Series): Linha do DataFrame com os dados a serem atualizados.
-    """
+#     Args:
+#         row (pd.Series): Linha do DataFrame com os dados a serem atualizados.
+#     """
     
-    # Procura o registro no banco de dados
+#     # Procura o registro no banco de dados
+#     rubrica_vinculo = RubricaVinculo.query.get(row.id_banco)
+
+#     # Atualiza o registro
+#     rubrica_vinculo.referencia_id = Referencia.query.filter(Referencia.mes == row.mes and Referencia.ano == row.ano).first().id
+#     rubrica_vinculo.vinculo_id = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first().id
+#     rubrica_vinculo.rubrica_id = row.rubrica_id
+#     rubrica_vinculo.valor = row.valor_folha
+
+def _atualizar_registro(row: pd.Series) -> None:
+    """Atualiza um registro usando a sintaxe correta de filtro do SQLAlchemy."""
     rubrica_vinculo = RubricaVinculo.query.get(row.id_banco)
-
-    # Atualiza o registro
-    rubrica_vinculo.referencia_id = Referencia.query.filter(Referencia.mes == row.mes and Referencia.ano == row.ano).first().id
-    rubrica_vinculo.vinculo_id = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first().id
-    rubrica_vinculo.rubrica_id = row.rubrica_id
-    rubrica_vinculo.valor = row.valor_folha
-
+    
+    # CORREÇÃO: Use vírgula para múltiplos filtros (implica AND) ou a função and_
+    ref = Referencia.query.filter(
+        Referencia.mes == row.mes, 
+        Referencia.ano == row.ano
+    ).first()
+    
+    if ref:
+        rubrica_vinculo.referencia_id = ref.id
+        rubrica_vinculo.valor = row.valor_folha
+        # vinculo_id e rubrica_id geralmente não mudam em um update, 
+        # mas se precisar, mantenha as linhas abaixo:
+        # rubrica_vinculo.rubrica_id = row.rubrica_id
 
 def _remover_registro(row: pd.Series, df: pd.DataFrame) -> None:
     """

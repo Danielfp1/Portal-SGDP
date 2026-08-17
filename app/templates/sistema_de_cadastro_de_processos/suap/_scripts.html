@@ -21,6 +21,18 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
+    // Carrega os valores atuais (incluindo os novos blocos)
+    const config = obterConfiguracoesAtuais();
+    const urlParams = new URLSearchParams(window.location.search);
+    const blocoNaUrl = urlParams.get('blocoInterno');
+
+    // Se o bloco no localStorage for diferente do que está na URL, 
+    // recarrega para garantir que a lista mostre os dados corretos.
+    if (config.blocos.interno !== blocoNaUrl) {
+        urlParams.set('blocoInterno', config.blocos.interno);
+        window.location.search = urlParams.toString();
+    }
+
     function fetchVinculos(cpf, processo) {
         const vinculoCell = document.querySelector(`.vinculo-cell[data-processo="${processo}"]`);
         const aposentadoriaCell = document.querySelector(`.aposentadoria-cell[data-processo="${processo}"]`);
@@ -190,59 +202,180 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 /**
- * Abre o modal duplo e retorna uma Promise
+ * Verifica se já existem credenciais na sessão antes de abrir o modal
  */
+async function verificarCredenciaisSessao() {
+    try {
+        const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos.verificar_login_duplo') }}");
+        const data = await resp.json();
+        return data.logado; // Retorna true se SEI e Expresso estiverem na sessão
+    } catch (e) { return false; }
+}
+
 function abrirModalDuplo() {
-    return new Promise((resolve) => {
-        const modalElement = document.getElementById('modalLoginDuplo');
-        const meuModal = new bootstrap.Modal(modalElement);
+    return new Promise(async (resolve) => {
+        // 1. Tenta verificar se já está logado primeiro
+        const jaLogado = await verificarCredenciaisSessao();
+        if (jaLogado) {
+            resolve(true); 
+            return;
+        }
+
+        // 2. Se não estiver logado, abre o modal
+        const modalEl = document.getElementById('modalLoginDuplo');
+        const meuModal = new bootstrap.Modal(modalEl);
         meuModal.show();
 
-        // Se fechar o modal (X ou Cancelar)
-        modalElement.addEventListener('hidden.bs.modal', () => {
-            resolve(false);
-        }, { once: true });
+        modalEl.addEventListener('hidden.bs.modal', () => resolve(false), { once: true });
 
-        // Função que o botão "ACESSAR SISTEMAS" chama
         window.salvarCredenciaisDuplas = async () => {
-            const seiUser = document.getElementById('duploSEIUsuario').value;
-            const seiPass = document.getElementById('duploSEISenha').value;
-            const expUser = document.getElementById('duploExpressoUsuario').value;
-            const expPass = document.getElementById('duploExpressoSenha').value;
+            const payload = {
+                sei_user: document.getElementById('duploSEIUsuario').value,
+                sei_pass: document.getElementById('duploSEISenha').value,
+                exp_user: document.getElementById('duploExpressoUsuario').value,
+                exp_pass: document.getElementById('duploExpressoSenha').value
+            };
 
-            if (!seiUser || !seiPass || !expUser || !expPass) {
-                alert("Preencha as credenciais de ambos os sistemas para continuar.");
-                return;
+            if (!payload.sei_user || !payload.sei_pass || !payload.exp_user || !payload.exp_pass) {
+                alert("Preencha todos os campos."); return;
             }
 
-            try {
-                // Salva na sessão via Python
-                const respSei = await fetch('/set_login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ sistema: 'SEI', usuario: seiUser, senha: seiPass })
-                });
+            const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos.set_login_duplo') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
 
-                const respExp = await fetch('/set_login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ sistema: 'Expresso', usuario: expUser, senha: expPass })
-                });
-
-                if (respSei.ok && respExp.ok) {
-                    meuModal.hide();
-                    resolve(true);
-                } else {
-                    alert("Erro ao salvar credenciais no servidor.");
-                }
-            } catch (e) {
-                alert("Falha na comunicação com o servidor.");
+            if (resp.ok) {
+                meuModal.hide();
+                resolve(true);
             }
         };
     });
 }
 
-// FUNÇÃO DE AUTOMAÇÃO ATUALIZADA PARA O MODAL DA BASE
+const STORAGE_KEY_SUAP = 'suap_assinaturas_v2';
+
+/**
+ * Obtém as configurações atuais do localStorage ou usa os valores fixos de fábrica
+ */
+function obterConfiguracoesAtuais() {
+    const salvos = localStorage.getItem(STORAGE_KEY_SUAP);
+    const defaults = {
+        sgdp: {
+            nome: "Hudson Amarau de Oliveira",
+            cargo: "Superintendente de Gestão e Desenvolvimento de Pessoas"
+        },
+        gevan: {
+            nome: "Jaqueline Batista Lago",
+            cargo: "Gerente de Direitos e Vantagens"
+        },
+        // NOVOS DEFAULTS
+        blocos: {
+            interno: "1849351",
+            assinatura: "1853682",
+            despacho: "1855932"
+        }
+    };
+
+    if (salvos) {
+        const parsed = JSON.parse(salvos);
+        // Merge para garantir que se o usuário tiver uma versão antiga do storage, os novos campos apareçam
+        return { ...defaults, ...parsed, blocos: { ...defaults.blocos, ...parsed.blocos } };
+    }
+    return defaults;
+}
+
+/**
+ * Salva as alterações no localStorage para persistência
+ */
+function salvarNovosPadroes(dados) {
+    localStorage.setItem(STORAGE_KEY_SUAP, JSON.stringify(dados));
+}
+
+/**
+ * Abre o modal de assinatura e gerencia a persistência e a decisão de iniciar
+ */
+function abrirModalAssinatura() {
+    return new Promise((resolve) => {
+        const modalEl = document.getElementById('modalAssinatura');
+        const meuModal = new bootstrap.Modal(modalEl);
+        
+        // Carrega os valores atuais (incluindo os novos blocos)
+        const config = obterConfiguracoesAtuais();
+
+        document.getElementById('nomeSGDP').value = config.sgdp.nome;
+        document.getElementById('cargoSGDP').value = config.sgdp.cargo;
+        document.getElementById('nomeGEVAN').value = config.gevan.nome;
+        document.getElementById('cargoGEVAN').value = config.gevan.cargo;
+        
+        // Preenche os novos campos
+        document.getElementById('blocoInterno').value = config.blocos.interno;
+        document.getElementById('blocoAssinatura').value = config.blocos.assinatura;
+        document.getElementById('blocoDespacho').value = config.blocos.despacho;
+        
+        meuModal.show();
+
+        modalEl.addEventListener('hidden.bs.modal', () => resolve(null), { once: true });
+
+        // Função auxiliar para capturar os dados da tela
+        const capturarDados = () => {
+            return {
+                sgdp: {
+                    nome: document.getElementById('nomeSGDP').value,
+                    cargo: document.getElementById('cargoSGDP').value
+                },
+                gevan: {
+                    nome: document.getElementById('nomeGEVAN').value,
+                    cargo: document.getElementById('cargoGEVAN').value
+                },
+                // CAPTURA DOS NOVOS CAMPOS
+                blocos: {
+                    interno: document.getElementById('blocoInterno').value,
+                    assinatura: document.getElementById('blocoAssinatura').value,
+                    despacho: document.getElementById('blocoDespacho').value
+                }
+            };
+        };
+
+        // AÇÃO: APENAS SALVAR
+        document.getElementById('btnApenasSalvar').onclick = () => {
+            const dados = capturarDados();
+            salvarNovosPadroes(dados);
+
+            // REDIRECIONA para aplicar o novo bloco na listagem
+            const url = new URL(window.location.href);
+            url.searchParams.set('bloco_f', dados.blocos.interno);
+            window.location.href = url.href;
+
+            modalAviso('success', 'Sucesso', 'Configurações salvas como padrão!');
+            meuModal.hide();
+            resolve(null);
+        };
+
+        // AÇÃO: SALVAR E INICIAR
+        document.getElementById('btnConfirmarAssinatura').onclick = () => {
+            const dados = capturarDados();
+            
+            if (!dados.sgdp.nome || !dados.sgdp.cargo || !dados.gevan.nome || !dados.gevan.cargo || !dados.blocos.interno || !dados.blocos.assinatura || !dados.blocos.despacho) {
+                alert("Por favor, preencha todos os campos.");
+                return;
+            }
+
+            salvarNovosPadroes(dados);
+
+            // REDIRECIONA para aplicar o novo bloco na listagem
+            const url = new URL(window.location.href);
+            url.searchParams.set('bloco_f', dados.blocos.interno);
+            window.history.replaceState({}, '', url.href); // Atualiza a URL sem recarregar (opcional, mas limpo)
+
+            meuModal.hide();
+            resolve(dados);
+        };
+    });
+}
+
+// FUNÇÃO DE AUTOMAÇÃO ATUALIZADA
 async function executarAutomacao(botao, rota, nomeAutomacao) {
     const processo = botao.getAttribute('data-processo');
     const cpf = botao.dataset.cpf;
@@ -250,11 +383,15 @@ async function executarAutomacao(botao, rota, nomeAutomacao) {
     const iconeOriginal = botao.innerHTML;
 
     try {
-        // 1. Abre o modal duplo e espera o usuário preencher
-        const ok = await abrirModalDuplo();
-        if (!ok) return; // Se cancelou, para aqui.
+        // 1. Verifica/Abre Modal de Login Duplo
+        const loginOk = await abrirModalDuplo();
+        if (!loginOk) return;
 
-        // 2. Inicia a automação
+        // 2. Abre Modal de Assinatura (Agora com as duas opções separadas)
+        const dadosAssinatura = await abrirModalAssinatura();
+        if (!dadosAssinatura) return;
+
+        // 3. Inicia a automação
         travarPagina();
         botao.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
         botao.disabled = true;
@@ -262,7 +399,13 @@ async function executarAutomacao(botao, rota, nomeAutomacao) {
         const response = await fetch(rota, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ processo: processo, cpf: cpf, vinculo: vinculo })
+            body: JSON.stringify({ 
+                processo: botao.getAttribute('data-processo'),
+                cpf: botao.dataset.cpf,
+                vinculo: botao.dataset.vinculo,
+                // Enviamos as assinaturas configuradas (e agora salvas)
+                assinaturas: dadosAssinatura 
+            })
         });
 
         const data = await response.json();
@@ -289,4 +432,275 @@ function restaurarBotao(botao, iconeOriginal) {
     botao.innerHTML = iconeOriginal;
     botao.disabled = false;
 }
+
+/**
+ * Selecionar/Deselecionar todos os checkboxes
+ */
+function toggleSelectAll(source) {
+    const checkboxes = document.querySelectorAll('.row-checkbox');
+    checkboxes.forEach(cb => cb.checked = source.checked);
+    updateSelectedCount();
+}
+
+/**
+ * Atualiza o contador de selecionados e mostra/esconde o botão de lote
+ */
+function updateSelectedCount() {
+    const selected = document.querySelectorAll('.row-checkbox:checked').length;
+    const btnText = document.getElementById('btnLoteText');
+    const badge = document.getElementById('selectedCount'); // Se você ainda tiver o span do contador
+    
+    if (selected === 0) {
+        btnText.innerText = "Executar Todos";
+    } else {
+        btnText.innerText = `Executar Selecionados (${selected})`;
+    }
+}
+
+/**
+ * EXECUÇÃO EM LOTE
+ */
+async function executarAutomacaoLote() {
+    const selecionados = document.querySelectorAll('.row-checkbox:checked');
+    let payload = {};
+
+    // 1. Abre os modais de configuração APENAS UMA VEZ
+    const loginOk = await abrirModalDuplo();
+    if (!loginOk) return;
+
+    const dadosAssinatura = await abrirModalAssinatura();
+    if (!dadosAssinatura) return;
+
+    // 2. Define o Payload: Selecionados ou Todos (via Filtros)
+    if (selecionados.length > 0) {
+        // Modo: Apenas os marcados na página
+        const processos = Array.from(selecionados).map(cb => ({
+            processo: cb.dataset.processo,
+            cpf: cb.dataset.cpf,
+            vinculo: cb.dataset.vinculo
+        }));
+        payload = { mode: 'selected', processos: processos, assinaturas: dadosAssinatura };
+    } else {
+        // Modo: TODOS os processos que batem com o filtro atual da URL
+        const urlParams = new URLSearchParams(window.location.search);
+        payload = { 
+            mode: 'all', 
+            filters: {
+                query: urlParams.get('query'),
+                status: urlParams.getAll('status'),
+                mes: urlParams.get('mes'),
+                ano: urlParams.get('ano')
+            },
+            assinaturas: dadosAssinatura 
+        };
+    }
+
+    travarPagina();
+
+    try {
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.executar_automacao_apostilamento_lote_suap') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            modalAviso('success', 'Lote Finalizado', data.message);
+            // Opcional: recarregar a página para ver os status atualizados
+            setTimeout(() => window.location.reload(), 2000);
+        } else {
+            modalAviso('error', 'Erro no Lote', data.message);
+        }
+    } catch (error) {
+        modalAviso('error', 'Erro', 'Erro ao executar o lote.');
+    } finally {
+        destravarPagina();
+    }
+}
+
+async function concluirProcessoLote() {
+    // Abre o modal para configurar os blocos
+    const dadosBlocos = await abrirModalConcluirProcesso();
+    if (!dadosBlocos) return;
+
+    const botao = document.getElementById('btnConcluirLote');
+    const originalText = botao.innerHTML;
+    botao.disabled = true;
+    botao.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processando';
+
+    try {
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.concluir_processo_lote') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                id_bloco_apostila: dadosBlocos.blocoAssinatura,
+                id_bloco_despacho: dadosBlocos.blocoDespacho
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.status === 'success') {
+            modalAviso('success', 'Concluído', data.message);
+            setTimeout(() => window.location.reload(), 2000);
+        } else {
+            modalAviso('error', 'Falha', data.message || 'Erro ao concluir o processo.');
+        }
+    } catch (error) {
+        modalAviso('error', 'Erro', 'Erro de comunicação ao concluir o processo.');
+    } finally {
+        botao.disabled = false;
+        botao.innerHTML = originalText;
+    }
+}
+
+const STORAGE_KEY_CONCLUIR = 'concluir_processo_blocos_v1';
+
+/**
+ * Obtém as configurações atuais dos blocos para concluir processo
+ */
+function obterConfiguracoesConcluirProcesso() {
+    const salvos = localStorage.getItem(STORAGE_KEY_CONCLUIR);
+    const defaults = {
+        blocoAssinatura: "1853682",
+        blocoDespacho: "1855932"
+    };
+
+    if (salvos) {
+        return { ...defaults, ...JSON.parse(salvos) };
+    }
+    return defaults;
+}
+
+/**
+ * Salva as configurações dos blocos para concluir processo
+ */
+function salvarConfiguracoesConcluirProcesso(dados) {
+    localStorage.setItem(STORAGE_KEY_CONCLUIR, JSON.stringify(dados));
+}
+
+/**
+ * Abre o modal de configuração para concluir processo
+ */
+function abrirModalConcluirProcesso() {
+    return new Promise((resolve) => {
+        const modalEl = document.getElementById('modalConcluirProcesso');
+        const meuModal = new bootstrap.Modal(modalEl);
+        
+        // Carrega os valores atuais
+        const config = obterConfiguracoesConcluirProcesso();
+        document.getElementById('concluirBlocoAssinatura').value = config.blocoAssinatura;
+        document.getElementById('concluirBlocoDespacho').value = config.blocoDespacho;
+        
+        meuModal.show();
+
+        modalEl.addEventListener('hidden.bs.modal', () => resolve(null), { once: true });
+
+        // AÇÃO: APENAS SALVAR
+        document.getElementById('btnSalvarBlocosConcluir').onclick = () => {
+            const blocoAssinatura = document.getElementById('concluirBlocoAssinatura').value;
+            const blocoDespacho = document.getElementById('concluirBlocoDespacho').value;
+            
+            if (!blocoAssinatura || !blocoDespacho) {
+                alert("Por favor, preencha todos os campos.");
+                return;
+            }
+
+            salvarConfiguracoesConcluirProcesso({
+                blocoAssinatura: blocoAssinatura,
+                blocoDespacho: blocoDespacho
+            });
+            
+            modalAviso('success', 'Sucesso', 'Blocos salvos como padrão!');
+            meuModal.hide();
+            resolve(null);
+        };
+
+        // AÇÃO: SALVAR E EXECUTAR
+        document.getElementById('btnExecutarConcluir').onclick = () => {
+            const blocoAssinatura = document.getElementById('concluirBlocoAssinatura').value;
+            const blocoDespacho = document.getElementById('concluirBlocoDespacho').value;
+            
+            if (!blocoAssinatura || !blocoDespacho) {
+                alert("Por favor, preencha todos os campos.");
+                return;
+            }
+
+            salvarConfiguracoesConcluirProcesso({
+                blocoAssinatura: blocoAssinatura,
+                blocoDespacho: blocoDespacho
+            });
+            
+            meuModal.hide();
+            resolve({
+                blocoAssinatura: blocoAssinatura,
+                blocoDespacho: blocoDespacho
+            });
+        };
+    });
+}
+
+/**
+ * EXECUÇÃO EM LOTE - RETIFICADOS
+ */
+async function executarAutomacaoRetificadosLote() {
+    const selecionados = document.querySelectorAll('.row-checkbox:checked');
+    let payload = {};
+
+    // 1. Abre os modais de configuração APENAS UMA VEZ
+    const loginOk = await abrirModalDuplo();
+    if (!loginOk) return;
+
+    const dadosAssinatura = await abrirModalAssinatura();
+    if (!dadosAssinatura) return;
+
+    // 2. Define o Payload: Selecionados ou Todos (via Filtros)
+    if (selecionados.length > 0) {
+        const processos = Array.from(selecionados).map(cb => ({
+            processo: cb.dataset.processo,
+            cpf: cb.dataset.cpf,
+            vinculo: cb.dataset.vinculo
+        }));
+        payload = { mode: 'selected', processos: processos, assinaturas: dadosAssinatura };
+    } else {
+        const urlParams = new URLSearchParams(window.location.search);
+        payload = { 
+            mode: 'all', 
+            filters: {
+                query: urlParams.get('query'),
+                status: urlParams.getAll('status'),
+                mes: urlParams.get('mes'),
+                ano: urlParams.get('ano')
+            },
+            assinaturas: dadosAssinatura 
+        };
+    }
+
+    travarPagina();
+
+    try {
+        // Rota executar_automacao_apostilamentos_retificados_lote_suap
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.executar_automacao_apostilamentos_retificados_lote_suap') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            modalAviso('success', 'Lote Retificado Finalizado', data.message);
+            setTimeout(() => window.location.reload(), 2000);
+        } else {
+            modalAviso('error', 'Erro no Lote Retificado', data.message);
+        }
+    } catch (error) {
+        modalAviso('error', 'Erro', 'Erro ao executar o lote de retificados.');
+    } finally {
+        destravarPagina();
+    }
+}
+
 </script>

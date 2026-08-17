@@ -9,14 +9,15 @@
     .table-standard {
         table-layout: fixed;
     }
-    .table-standard th:nth-child(1), .table-standard td:nth-child(1) { width: 6%; } /* Processo */
-    .table-standard th:nth-child(2), .table-standard td:nth-child(2) { width: 6%; } /* CPF */
-    .table-standard th:nth-child(3), .table-standard td:nth-child(2) { width: 20%; } /* NOME */
-    .table-standard th:nth-child(4), .table-standard td:nth-child(3) { width: 20%; } /* Vínculo */
-    .table-standard th:nth-child(5), .table-standard td:nth-child(4) { width: 10%; } /* Tipo de Aposentadoria */
-    .table-standard th:nth-child(6), .table-standard td:nth-child(5) { width: 8%; } /* Assinatura */
-    .table-standard th:nth-child(7), .table-standard td:nth-child(6) { width: 4%; } /* Status */
-    .table-standard th:nth-child(8), .table-standard td:nth-child(7) { width: 10%; } /* Ações */
+    .table-standard th:nth-child(1), .table-standard td:nth-child(1) { width: 2%; }
+    .table-standard th:nth-child(2), .table-standard td:nth-child(2) { width: 7%; } /* Processo */
+    .table-standard th:nth-child(3), .table-standard td:nth-child(3) { width: 7%; } /* CPF */
+    .table-standard th:nth-child(4), .table-standard td:nth-child(4) { width: 20%; } /* NOME */
+    .table-standard th:nth-child(5), .table-standard td:nth-child(5) { width: 23%; } /* Vínculo */
+    .table-standard th:nth-child(6), .table-standard td:nth-child(6) { width: 10%; } /* Tipo de Aposentadoria */
+    .table-standard th:nth-child(7), .table-standard td:nth-child(7) { width: 8%; } /* Assinatura */
+    .table-standard th:nth-child(8), .table-standard td:nth-child(8) { width: 4%; } /* Status */
+    .table-standard th:nth-child(9), .table-standard td:nth-child(9) { width: 10%; } /* Ações */
 </style>
 
     <h1 class="text-center fw-bold my-3">MÓDULO SUAP</h1>
@@ -34,9 +35,11 @@
                 
                 <!-- 2. CENTRO: BARRA DE BUSCA -->
                 <div class="flex-grow-1 d-flex justify-content-center">
-                    <div style="width: 100%; max-width: 700px;">
+                    <div style="width: 100%; max-width: 900px;">
                         <form action="{{ url_for('sistema_de_cadastro_de_processos.suap_page', **request.args) }}" method="GET">
                             <div class="input-group input-group-sm w-100">
+
+                                <input type="hidden" name="bloco_f" value="{{ bloco_f or '' }}">
 
                                 <input type="text" id="inputFiltroTabela" class="form-control" name="query" placeholder="Filtrar Processo, Nome ou CPF..." autocomplete="off" value="{% if query %}{{ query }}{% endif %}">
                                 
@@ -49,15 +52,19 @@
                                     <i class="bi bi-x-lg"></i>
                                 </button>
 
-                                <select class="form-select" name="status" id="selectStatus" style="max-width: 150px;" onchange="this.form.submit()">
-                                </select>
-
-                                <!-- CORRIGIDO: Mostra apenas se realmente houver processo novo -->
-                                {% if tem_processo_novo %}
-                                <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white shadow-sm" id="btnCienciaTodos" title="Dar ciência em todos os processos novos desta referência">
-                                    <i class="bi bi-eye-fill me-1"></i> Ciência Todos ({{ processos_novos | length }})
+                                <!-- No card-header, altere o botão para: -->
+                                <button type="button" class="btn btn-primary btn-sm fw-bold shadow-sm" id="btnExecutarLote" onclick="executarAutomacaoLote()">
+                                    <i class="bi bi-play-all-fill me-1"></i> <span id="btnLoteText">Executar Todos</span>
                                 </button>
-                                {% endif %}
+
+                                <!-- NOVO BOTÃO DE LOTE RETIFICADOS -->
+                                <button type="button" class="btn btn-warning btn-sm fw-bold shadow-sm ms-1" id="btnExecutarRetificadosLote" onclick="executarAutomacaoRetificadosLote()">
+                                    <i class="bi bi-play-all-fill me-1"></i> Executar Retificados
+                                </button>
+
+                                <button type="button" class="btn btn-danger btn-sm fw-bold shadow-sm ms-1" id="btnConcluirLote" onclick="concluirProcessoLote()">
+                                    <i class="bi bi-check2-square me-1"></i> Concluir Processos
+                                </button>
 
                             </div>
                         </form>
@@ -74,6 +81,9 @@
                     <table class="table table-hover table-striped mb-0 align-middle table-standard table-sm">
                         <thead class="table-light">
                             <tr>
+                                <th class="text-center">
+                                    <input class="form-check-input" type="checkbox" id="selectAll" onclick="toggleSelectAll(this)">
+                                </th>
                                 <th>Processo</th>
                                 <th class="text-center">CPF</th>
                                 <th class="text-center">Nome</th>
@@ -88,6 +98,15 @@
                             {% for p in processos %}
                             <!-- CORREÇÃO DA COR DE FUNDO -->
                             <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo or p.status == 'novos' %}table-info{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
+                                
+                                <td class="text-center">
+                                    <input class="form-check-input row-checkbox" type="checkbox" 
+                                        data-processo="{{ p.processo }}" 
+                                        data-cpf="{{ p.cpf or '' }}" 
+                                        data-vinculo="{{ p.vinculo or '' }}"
+                                        onclick="updateSelectedCount()">
+                                </td>
+                                
                                 <td class="fw-bold text-dark">{{ p.processo }}</td>
                                 <td class="text-center">
                                     <input type="text" class="form-control form-control-sm cpf-input" value="{{ p.cpf or '' }}" data-processo="{{ p.processo }}" maxlength="14">
@@ -108,48 +127,41 @@
 
                                 <!-- STATUS COLUMN -->
                                 <td class="text-center">
-                                    {% if p.status == 'cadastrado' %}
-                                        <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Inativado</span>
-                                    {% elif p.status == 'ja_cadastrado' %}
-                                        <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle me-1"></i>Já Inativado</span>
-                                    {% elif p.status == 'data_termino_preenchida' %}
-                                        <span class="badge bg-info text-white"><i class="bi bi-calendar-check me-1"></i>Data OK</span>
-                                    {% else %}
+                                    {% if p.status == 'finalizados' or p.status == 'cadastrado' %}
+                                        <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Finalizado</span>
+                                    {% elif p.status == 'pendentes' %}
                                         <span class="badge bg-secondary">Pendente</span>
+                                    {% else %}
+                                        <span class="badge bg-info">{{ p.status }}</span>
                                     {% endif %}
                                 </td>
 
                                 <td class="text-center">
                                     <div class="d-flex justify-content-center gap-1">
-                                        <!-- 1. Edital CAPA -->
-                                        <button type="button" class="btn btn-sm btn-outline-primary py-0" 
-                                                title="Gerar Edital CAPA"
-                                                onclick="executarAutomacao(this, '{{ url_for('sistema_de_cadastro_de_processos.automacao_edital_capa') }}', 'Edital CAPA')"
+                                        <!-- 1. Apostilamento -->
+                                        <button type="button" 
+                                                class="btn btn-sm {% if p.status == 'finalizados' or p.status == 'cadastrado' %}btn-light text-muted{% else %}btn-outline-primary{% endif %} py-0 btn-automacao-individual" 
+                                                title="{% if p.status == 'finalizados' or p.status == 'cadastrado' %}Processo já finalizado{% else %}Gerar Documentos{% endif %}"
+                                                onclick="executarAutomacao(this, '{{ url_for('sistema_de_cadastro_de_processos.automacao_apostilamento') }}', 'Apostilamento')"
                                                 data-processo="{{ p.processo }}"
                                                 data-cpf="{{ p.cpf or '' }}"
-                                                data-vinculo="{{ p.vinculo or '' }}">
+                                                data-vinculo="{{ p.vinculo or '' }}"
+                                                {% if p.status == 'finalizados' or p.status == 'cadastrado' %}disabled{% endif %}>
                                             <i class="bi bi-file-earmark-pdf"></i>
                                         </button>
 
-                                        <!-- 2. Edital LISTA (Desabilitado por enquanto) -->
-                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" title="Edital LISTA" disabled>
-                                            <i class="bi bi-list-check"></i>
+                                        <!-- 2. Apostilamento Retificado -->
+                                        <button type="button" 
+                                                class="btn btn-sm {% if p.status == 'finalizados' or p.status == 'cadastrado' %}btn-light text-muted{% else %}btn-outline-warning{% endif %} py-0" 
+                                                title="Apostilamento Retificado"
+                                                onclick="executarAutomacao(this, '{{ url_for('sistema_de_cadastro_de_processos.automacao_apostilamento_retificado') }}', 'Apostilamento Retificado')"
+                                                data-processo="{{ p.processo }}"
+                                                data-cpf="{{ p.cpf or '' }}"
+                                                data-vinculo="{{ p.vinculo or '' }}"
+                                                {% if p.status == 'finalizados' or p.status == 'cadastrado' %}disabled{% endif %}>
+                                            <i class="bi bi-file-earmark-diff"></i>
                                         </button>
 
-                                        <!-- 3. Ficha Financeira (Desabilitado por enquanto) -->
-                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" title="Ficha Financeira" disabled>
-                                            <i class="bi bi-currency-dollar"></i>
-                                        </button>
-
-                                        <!-- 4. Apostila (Desabilitado por enquanto) -->
-                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" title="Apostila" disabled>
-                                            <i class="bi bi-journal-text"></i>
-                                        </button>
-
-                                        <!-- 5. Despacho (Desabilitado por enquanto) -->
-                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" title="Despacho" disabled>
-                                            <i class="bi bi-send"></i>
-                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -199,5 +211,9 @@
 {% include 'sistema_de_cadastro_de_processos/suap/_scripts.html' ignore missing %}
 
 {% include 'sistema_de_cadastro_de_processos/suap/_modais/_modal_duplo.html' ignore missing %}
+
+{% include 'sistema_de_cadastro_de_processos/suap/_modais/_modal_assinatura.html' ignore missing %}
+
+{% include 'sistema_de_cadastro_de_processos/suap/_modais/_modal_concluir_processo.html' ignore missing %}
 
 {% endblock %}

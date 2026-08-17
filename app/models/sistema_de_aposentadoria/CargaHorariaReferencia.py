@@ -39,7 +39,7 @@ class CargaHorariaReferencia(db.Model):
     cargo_id:                           Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_CARGOS.id'))
     letra:                              Mapped[Optional[str]] = mapped_column(String(1))
     vencimento:                         Mapped[Optional[float]] = mapped_column()
-    licenca:                            Mapped[Optional[str]] = mapped_column(String(3))
+    licenca:                            Mapped[Optional[str]] = mapped_column(String(5))
     atualizado_em:                      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
     criado_em:                          Mapped[datetime] = mapped_column(default=datetime.now)
 

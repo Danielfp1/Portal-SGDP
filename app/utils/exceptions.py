@@ -57,3 +57,34 @@ class ErroAnexarDocumento(Exception):
     """Usado para erros durante a captura de prints"""
     def __init__(self, mensagem="Erro ao anexar o documento no processo."):
         super().__init__(mensagem)
+
+class ErroAoGerarDareLiquido(Exception):
+    """Usado para erros durante a geração do dare no siofi"""
+    def __init__(self, mensagem="Erro ao gerar dare liquido."):
+        super().__init__(mensagem)
+
+class ErroGarantirReceitaAberta(Exception):
+    """Usado para erros durante a geração de dare no site economia"""
+    def __init__(self, mensagem="Erro ao anexar o documento no processo."):
+        super().__init__(mensagem)
+    
+class ErroRenomearPDF(Exception):
+    """Usado para erro no PDF's sistema GEROF"""
+    def __init__(self, mensagem="Erro ao renomear PDF"):
+        super().__init__(mensagem)
+
+class ErroPreencherContribuinte(Exception):
+    """Usado para erro ao tentar preencher a receita Contribuinte"""
+    def __init__(self, mensagem="Erro ao Preencher informações do Contribuinte"):
+        super().__init__(mensagem)
+
+class ErroGerarDaresEconomia(Exception):
+    """Usado para erro ao tentar gerar os dares no site da economia"""
+    def __init__(self, mensagem="Erro ao gerar dare economia"):
+        super().__init__(mensagem) 
+
+
+class ErroLiquidarEmpenho(Exception):
+    """Usado para erro ao tentar liquidar algum empenho no SIOF"""
+    def __init__(self, mensagem="Erro ao liquidar empenho"):
+        super().__init__(mensagem)

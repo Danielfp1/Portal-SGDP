@@ -76,48 +76,37 @@ def buscar_dados_do_servidor():
     Endpoint:
         POST /relatorio_de_ocorrencias/buscar_dados_do_servidor
 
-    Request JSON:
-        {
-            "cpf": "769.942.011-04"
-        }
+    Request JSON (CPF — primeiro caractere numérico):
+        {"termo": "769.942.011-04"}
 
-    Response JSON (200 - sucesso):
+    Request JSON (nome — primeiro caractere não numérico):
+        {"termo": "Maria Silva"}
+
+    Response JSON (200 - CPF):
         {
             "status": "success",
-            "dados_do_servidor": {
-                "cpf": "769.942.011-04",
-                "idade": 52,
-                "nome": "HUDSON AMARAU DE OLIVEIRA",
-                "sexo": "M"
-            },
-            "vinculos": [
-                {
-                    "vinculo_id": 26236,
-                    "vinculo_num": 244537,
-                    "data_inicio": "2004-02-20",
-                    "data_fim": null,
-                    "lotacao": "SUPERINTENDÊNCIA DE GESTÃO E DESENVOLVIMENTO DE PESSOAS",
-                    "cre": "CENTRALIZADA",
-                    "nome_cargo": "Professor - IV",
-                    "tipo_grupo_cargo": "Cargo Efetivo",
-                    "data_inicio_funcao": "2018-03-01",
-                    "funcao": "SUPERINTENDENTE",
-                    "tempo_de_servico": "22 anos e 1 meses"
-                }
-            ]
+            "dados_do_servidor": {...},
+            "vinculos": [...]
         }
 
-    Response JSON (200 - servidor não encontrado):
+    Response JSON (200 - CPF, servidor não encontrado):
         {
             "status": "success",
             "dados_do_servidor": [],
             "vinculos": []
         }
 
+    Response JSON (200 - nome):
+        {
+            "status": "success",
+            "tipo_busca": "nome",
+            "servidores": [{"nome": "...", "cpf": "..."}]
+        }
+
     Response JSON (400 - validação no Portal):
         {
             "status": "error",
-            "message": "CPF não informado."
+            "message": "Termo de busca não informado."
         }
 
     Response em caso de erro da API SGDP:
@@ -127,12 +116,12 @@ def buscar_dados_do_servidor():
     """
 
     payload = request.get_json() or {}
-    cpf = payload.get("cpf")
+    termo = (payload.get("termo") or "").strip()
 
-    if not cpf:
-        return jsonify({"status": "error", "message": "CPF não informado."}), 400
+    if not termo:
+        return jsonify({"status": "error", "message": "Termo de busca não informado."}), 400
     
-    response = buscar_dados_do_servidor_api(cpf)
+    response = buscar_dados_do_servidor_api(termo)
     return jsonify(response.json()), response.status_code
 
 

@@ -228,9 +228,11 @@ def gerar_pdf_ocorrencias(payload: dict) -> ResultadoGeracaoPdf:
         ocorrencias_por_grupo = {key: [] for key in GRUPOS_ORDEM}
         for ocorrencia in ocorrencias_filtradas:
             oid = _safe_int(ocorrencia.get("id"))
-            grupo = selected_map.get(oid) or ocorrencia.get("tipo_de_ocorrencia_grupo") or "outro"
+            grupo = selected_map.get(oid) or ocorrencia.get("tipo_de_ocorrencia_grupo") or "cessao"
+            if grupo in ("outro", "outros"):
+                grupo = "cessao"
             if grupo not in ocorrencias_por_grupo:
-                grupo = "outro"
+                grupo = "cessao"
             ocorrencias_por_grupo[grupo].append(ocorrencia)
 
     vinculos_resp = buscar_dados_do_servidor_api(cpf)

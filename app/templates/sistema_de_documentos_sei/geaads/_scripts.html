@@ -1,0 +1,71 @@
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const input = document.getElementById('inputQuery');
+    if (input) {
+        let debounceTimer;
+        input.addEventListener('input', function() {
+            clearTimeout(debounceTimer);
+            const valor = this.value.trim();
+            if (valor === '') {
+                debounceTimer = setTimeout(() => {
+                    const params = new URLSearchParams(window.location.search);
+                    const mes = params.get('ref_mes') || '{{ ref_mes }}';
+                    const ano = params.get('ref_ano') || '{{ ref_ano }}';
+                    window.location.href = `?page=1&ref_mes=${mes}&ref_ano=${ano}`;
+                }, 200);
+            } else {
+                debounceTimer = setTimeout(() => {
+                    const params = new URLSearchParams(window.location.search);
+                    const mes = params.get('ref_mes') || '{{ ref_mes }}';
+                    const ano = params.get('ref_ano') || '{{ ref_ano }}';
+                    window.location.href = `?query=${encodeURIComponent(valor)}&page=1&ref_mes=${mes}&ref_ano=${ano}`;
+                }, 400);
+            }
+        });
+    }
+
+    // Checkmark toggle via AJAX
+    document.querySelectorAll('.checkmark-item').forEach(cb => {
+        cb.addEventListener('change', function() {
+            const row = this.closest('tr');
+            this.checked ? row.classList.add('table-success') : row.classList.remove('table-success');
+
+            fetch('{{ url_for("sistema_de_documentos_sei.marcar_probatorio") }}', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    cpf: this.dataset.cpf,
+                    checkmarked: this.checked,
+                    nome: this.dataset.nome,
+                    vinculo: this.dataset.vinculo,
+                    data_inicio: this.dataset.dataInicio,
+                    data_fim: this.dataset.dataFim,
+                    cre: this.dataset.cre,
+                    municipio: this.dataset.municipio,
+                    data_efetivo_exercicio: this.dataset.efetivo,
+                    referencia: this.dataset.referencia,
+                    processo: this.dataset.processo
+                })
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.status !== 'success') {
+                    // Reverte o checkbox
+                    this.checked = !this.checked;
+                    row.classList.toggle('table-success');
+                    
+                    // Mostra mensagem de erro
+                    const mensagem = d.message || 'Erro ao desmarcar. Registro protegido.';
+                    alert(mensagem);
+                }
+            })
+            .catch(() => {
+                // Reverte o checkbox em caso de erro de conexão
+                this.checked = !this.checked;
+                row.classList.toggle('table-success');
+                alert('Erro de conexão ao salvar.');
+            });
+        });
+    });
+});
+</script>

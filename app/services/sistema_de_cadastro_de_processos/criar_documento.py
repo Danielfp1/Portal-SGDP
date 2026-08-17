@@ -612,7 +612,10 @@ def inserir_documento_service(
                         elif val_display == 'LAC':
                             bg_style = 'background-color:#d1e7dd;' 
                         elif val_display == 'LPF':
-                            bg_style = 'background-color:#fff3cd;' 
+                            bg_style = 'background-color:#fff3cd;'
+                        elif val_display == 'LAPOL':
+                            bg_style = 'background-color:#f8d7da;'
+                        
                             
                         html_table += f'<td style="{bg_style}">{val_display}</td>'
                     html_table += "</tr>"
@@ -627,6 +630,10 @@ def inserir_documento_service(
                     '<span style="background-color:#cfe2ff; border:1px solid #ccc; padding:0px 4px;"><b>LIP</b></span> Licença por interesse particular &nbsp; '
                     '<span style="background-color:#d1e7dd; border:1px solid #ccc; padding:0px 4px;"><b>LAC</b></span> Licença por afastamento de cônjuge &nbsp; '
                     '<span style="background-color:#fff3cd; border:1px solid #ccc; padding:0px 4px;"><b>LPF</b></span> Licença para acompanhamento de pessoa da família sem remuneração'
+                    '<br>'
+                    '</div>'
+                    '<div style="font-family:Calibri, sans-serif; font-size:9pt; margin-top:5px;">'
+                    '&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&ensp;&ensp;&ensp;<span style="background-color:#f8d7da; border:1px solid #ccc; padding:0px 4px;"><b>LAPOL</b></span> Licença para Atividade Política sem Remuneração'
                     '</div>'
                 )
                 
@@ -959,12 +966,38 @@ def inserir_documento_service(
 
                 style_obs = 'font-family: Calibri, sans-serif; font-size: 7pt;'
 
+                def usar_regra_iii(linhas):
+                    if not isinstance(linhas, list):
+                        return False
+
+                    for item in linhas:
+                        if not isinstance(item, dict):
+                            continue
+
+                        tipo_ajuste = str(item.get('tipo_ajuste', '')).strip().lower()
+                        if tipo_ajuste == 'iii':
+                            return True
+
+                        try:
+                            carga_original = float(item.get('carga_horaria_original', 0))
+                        except (TypeError, ValueError):
+                            continue
+
+                        if carga_original in {90, 108, 135, 180, 130}:
+                            return True
+
+                    return False
+
+                usou_regra_iii = usar_regra_iii(linhas_memoria)
+
                 # 6. OBSERVAÇÕES
                 html_obs = f"""
                 <div style="{style_obs}">
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;Observação:</strong> Planilha demonstrativa dos cálculos para fins de fixação dos proventos.</p>
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(i)</strong> Conforme disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, os valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(ii)</strong> O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, ou seja, os valores das cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380 em valores atuais.</p>
+                    {f'<p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(iii)</strong> Conforme a lei 10.872, de 01 de julho de 1989, os valores das cargas horárias de 90h, 135h e 180h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>' if usou_regra_iii else ''}
+                    {f'<p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(iv)</strong> O cálculo da média da carga horária tem como base a lei 10.872, de 01 de julho de 1989, ou seja, os valores das cargas horárias exercidas antes de 31 de dezembro de 1991, correspondem a 1,111111 em valores atuais.</p>' if usou_regra_iii else ''}
                 </div>
                 """
 
@@ -1195,7 +1228,53 @@ def inserir_documento_service(
             except Exception as e:
                 return {"status": "error", "message": f"Erro na geração da planilha: {str(e)}"}
 
+        # ==============================================================================
+        # LÓGICA ESPECÍFICA: DESPACHO p/ CORSET ou SUAP
+        # ==============================================================================
+        elif tipo_documento == 'despacho_suplic':
 
+            id_unidade_sei = "12479"
+            assunto = "Aposentadoria"
+
+            html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>" if texto_intro_processado else ""
+            serie_documento = "291"
+            corpo_texto = f"""
+                {html_intro}
+            """
+
+            rodape = f"""
+                <br>
+                <br>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p>
+                <br>
+                <br>
+                <br>
+                <p class='Texto_Centralizado'><i><strong>{nome_analista}</strong></i></p><p class='Texto_Centralizado'><i>Analista de Processos</i></p>
+                <br>
+                <br>
+                <p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>
+            """
+
+            assunto_urgente = f"""
+                <p class='Texto_Justificado'>Assunto: Aposentadoria.</p>
+                <br>
+                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E</b></span></p>
+            """
+
+            payload = {
+                "IdUnidade": str(id_unidade_sei),
+                "Documento": {
+                    "Interessados": [{"Nome": nome_servidor}],
+                    "IdProcedimento": str(numero_processo),
+                    "Tipo": "G", "IdSerie": serie_documento, "NivelAcesso": "0",
+                    "ConteudoSecoes": [
+                        {"Nome": "Endereçamento-assunto", "Conteudo": assunto_urgente},
+                        {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+                        {"Nome": "Data do Documento", "Conteudo": ''},
+                        {"Nome": "Nome e cargo/função do servidor", "Conteudo": rodape}
+                    ]
+                }
+            }
 
         # ==============================================================================
         # 4. ENVIO PARA API

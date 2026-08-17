@@ -1,0 +1,78 @@
+<!-- app\templates\sistema_de_licenca_premio\cadastrar_ocorrencia_gefop\_modal_analisar_ocorrencia_gefop\_modal_analisar_ocorrencia_gefop.html -->
+<div class="modal fade" id="modalAnalisarOcorrencia" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white py-2">
+                <h5 class="modal-title fs-6 fw-bold"><i class="bi bi-search me-2"></i>Análise de Histórico e Ocorrências</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <!-- Dados do Servidor (Readonly) -->
+                <div class="p-3 border rounded bg-light mb-4 shadow-sm">
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold mb-0">Vínculo Selecionado</label>
+                            <input type="text" class="form-control form-control-sm fw-bold text-primary bg-white" id="analise_vinculo_texto" readonly>
+                            <input type="hidden" id="vinculo_interessado">
+                        </div>
+                        
+                        <div class="row g-3 mt-2">
+                            <div class="col-md-7">
+                                <small class="text-muted d-block">Unidade Superior</small>
+                                <span id="analise_cre" class="fw-bold text-dark">-</span>
+                            </div>
+                            <div class="col-md-5">
+                                <small class="text-muted d-block">Tempo de Cargo</small>
+                                <span id="analise_lotacao" class="fw-bold text-dark">-</span>
+                            </div>
+                            <div class="col-md-7">
+                                <small class="text-muted d-block">Lotação</small>
+                                <span id="analise_tempo" class="fw-bold text-dark text-break">-</span>
+                            </div>
+                            <div class="col-md-5">
+                                <small class="text-muted d-block">Idade</small>
+                                <span id="analise_idade" class="fw-bold text-dark">-</span>
+                            </div>
+                        </div>
+                    
+                    </div>
+                </div>
+
+                <div id="analise_container_dash" class="mb-3"></div>
+                <div id="analise_container_rhnet" class="mb-3"></div>
+                <!-- Divisão das Manuais -->
+                <div id="analise_container_manuais_access" class="mb-3"></div>
+                <div id="analise_container_manuais_gevan" class="mb-3"></div>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Garante que o modal de PDF fique acima de qualquer outro modal (padrão é 1055) */
+    #modalVisualizarPdf {
+        z-index: 1070 !important;
+    }
+    /* Garante que o fundo escuro do segundo modal também suba de nível */
+    #modalVisualizarPdf.show ~ .modal-backdrop.show {
+        z-index: 1065 !important;
+    }
+</style>
+
+<!-- Modal para Visualizar PDF -->
+<div class="modal fade" id="modalVisualizarPdf" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered" style="height: 90vh;">
+        <div class="modal-content h-100">
+            <div class="modal-header bg-danger text-white py-2">
+                <h5 class="modal-title fs-6"><i class="bi bi-file-pdf me-2"></i>Visualização de Documento</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0 h-100">
+                <iframe id="framePdfGevan" src="" width="100%" height="100%" style="border: none;"></iframe>
+            </div>
+        </div>
+    </div>
+</div>

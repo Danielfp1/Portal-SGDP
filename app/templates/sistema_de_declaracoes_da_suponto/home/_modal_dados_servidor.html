@@ -1,0 +1,175 @@
+<style>
+    .btn.bg-azul-escuro {
+        background-color: var(--cp-blue-dark);
+        border-color: var(--cp-blue-dark);
+        color: #fff;
+        transition: background-color .3s ease, border-color .3s ease;
+    }
+
+    .btn.bg-azul-escuro:hover:not(:disabled) {
+        background-color: #1f3a5f;
+        border-color: #1f3a5f;
+    }
+
+    .btn.bg-azul-escuro:disabled {
+        background-color: #1f3a5f;
+        border-color: #1f3a5f;
+        color: #fff;
+        opacity: 0.65;
+    }
+</style>
+
+<div class="modal fade modal-xl" data-bs-backdrop="static" id="modalDadosServidor" tabindex="-1" aria-labelledby="modalDadosServidor" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen-xl-down modal-xl">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 14px; overflow: hidden;">
+
+            <div class="modal-header text-white border-0 py-4 px-4" style="background: linear-gradient(135deg, #006b5c 0%, #006b5c 100%);">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-white bg-opacity-10" style="width: 48px; height: 48px;">
+                        <i class="bi bi-file-earmark-text fs-4"></i>
+                    </div>
+                    <div>
+                        <h1 class="fw-bold mb-0" style="font-size: 1.35rem;">Gerar Documentos SEI</h1>
+                        <p class="mb-0 small text-white-50">Confirme os dados abaixo antes de gerar a documentação</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            
+            <div class="modal-body px-4 py-4" style="background-color: #f7f9fb;">
+                <form class="mt-1 mb-1" id="form_edit_aperfeicoamento" action="{{ url_for('sistema_de_progressao_promove.salvar_dados_pessoais_servidor') }}" method="POST" enctype="multipart/form-data">
+                    <input type="text" class="form-control" id="progressao_id_dados_pessoais" name="progressao_id_dados_pessoais" hidden readonly>
+                    <input type="text" class="form-control" id="status_dados_pessoais" name="status_dados_pessoais" hidden readonly>
+                    <input type="text" class="form-control" id="query_dados_pessoais" name="query_dados_pessoais" hidden readonly>
+                    <input type="text" class="form-control" id="page_dados_pessoais" name="page_dados_pessoais" hidden readonly>
+                    <input type="text" class="form-control" id="processo_dados_pessoais" name="processo_dados_pessoais" hidden readonly>
+                    
+                    <div class="bg-white rounded-3 shadow-sm p-4 mb-4 border-start border-4" style="border-color: #003B5C !important;">
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <i class="bi bi-person-badge fs-5" style="color: #003B5C;"></i>
+                            <h4 class="fw-bold mb-0" style="color: #003B5C;">Dados do Servidor</h4>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-lg-5">
+                                <label for="editNomeServidor" class="form-label fw-semibold small text-uppercase text-muted">Nome Completo</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+                                    <input type="text" class="form-control campo-obrigatorio" id="editNomeServidor" name="editNomeServidor">
+                                </div>
+                            </div>
+                            <div class="col-lg-3">
+                                <label for="editCpfServidor" class="form-label fw-semibold small text-uppercase text-muted">CPF</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-card-text"></i></span>
+                                    <input type="text" class="form-control campo-obrigatorio" id="editCpfServidor" name="editCpfServidor">
+                                </div>
+                            </div>
+                            <div class="col-lg-2">
+                                <label for="editVinculoServidor" class="form-label fw-semibold small text-uppercase text-muted">Vínculo</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-person-badge-fill"></i></span>
+                                    <input type="text" class="form-control campo-obrigatorio" id="editVinculoServidor" name="editVinculoServidor">
+                                </div>
+                            </div>
+                            <div class="col-lg-2">
+                                <label for="editNivelServidor" class="form-label fw-semibold small text-uppercase text-muted">Nível Atual</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-bar-chart-steps"></i></span>
+                                    <input type="text" class="form-control campo-obrigatorio" id="editNivelServidor" name="editNivelServidor">
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <label for="editOrgaoOrigem" class="form-label fw-semibold small text-uppercase text-muted">Órgão de Origem</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-building"></i></span>
+                                    <input type="text" class="form-control campo-obrigatorio" id="editOrgaoOrigem" name="editOrgaoOrigem" readonly>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <label for="editOrgaoLotacao" class="form-label fw-semibold small text-uppercase text-muted">Órgão de Lotação</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-building-check"></i></span>
+                                    <input type="text" class="form-control campo-obrigatorio" id="editOrgaoLotacao" name="editOrgaoLotacao">
+                                </div>
+                            </div>
+                            <div class="col-lg-12">
+                                <label for="editUnidadeLotacao" class="form-label fw-semibold small text-uppercase text-muted">Unidade de Lotação</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-diagram-3"></i></span>
+                                    <input type="text" class="form-control campo-obrigatorio" id="editUnidadeLotacao" name="editUnidadeLotacao">
+                                </div>
+                            </div>
+                            <div class="col-lg-3">
+                                <label for="editTelefoneServidor" class="form-label fw-semibold small text-uppercase text-muted">Telefone</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-telephone"></i></span>
+                                    <input type="text" class="form-control campo-obrigatorio" id="editTelefoneServidor" name="editTelefoneServidor">
+                                </div>
+                            </div>
+                            <div class="col-lg-9">
+                                <label for="editEmailServidor" class="form-label fw-semibold small text-uppercase text-muted">Email</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
+                                    <input type="email" class="form-control campo-obrigatorio" id="editEmailServidor" name="editEmailServidor">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-3 shadow-sm p-4 mb-2 border-start border-4" style="border-color: #003B5C !important;">
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <i class="bi bi-person-workspace fs-5" style="color: #003B5C;"></i>
+                            <h4 class="fw-bold mb-0" style="color: #003B5C;">Dados da Chefia</h4>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-lg-6">
+                                <label for="editNomeChefia" class="form-label fw-semibold small text-uppercase text-muted">Nome Completo</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+                                    <input type="text" class="form-control campo-obrigatorio" id="editNomeChefia" name="editNomeChefia">
+                                </div>
+                            </div>
+                            <div class="col-lg-3">
+                                <label for="editCpfChefia" class="form-label fw-semibold small text-uppercase text-muted">CPF</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-card-text"></i></span>
+                                    <input type="text" class="form-control campo-obrigatorio" id="editCpfChefia" name="editCpfChefia">
+                                </div>
+                            </div>
+                            <div class="col-lg-3">
+                                <label for="editTelefoneChefia" class="form-label fw-semibold small text-uppercase text-muted">Telefone</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-telephone"></i></span>
+                                    <input type="text" class="form-control campo-obrigatorio" id="editTelefoneChefia" name="editTelefoneChefia">
+                                </div>
+                            </div>
+                            <div class="col-lg-12">
+                                <label for="editEmailChefia" class="form-label fw-semibold small text-uppercase text-muted">Email</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
+                                    <input type="email" class="form-control campo-obrigatorio" id="editEmailChefia" name="editEmailChefia">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-0 px-0 pt-4 pb-0">
+                        <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
+                            <i class="bi bi-x-lg me-1"></i> Cancelar
+                        </button>
+                        <button type="button" id="btnSalvarDados" class="btn bg-azul-escuro px-4 text-white" onclick="salvarDados()" disabled>
+                            <i class="bi bi bi-floppy me-1"></i> Salvar
+                        </button>
+                        <button type="button" id="btnGerarDocumentos" class="btn btn-success px-4 text-white" onclick="incluirDocumentos()" disabled>
+                            <i class="bi bi-file-earmark-arrow-down me-1"></i> Gerar Documentos
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_dados_servidor/_scripts.html' %}

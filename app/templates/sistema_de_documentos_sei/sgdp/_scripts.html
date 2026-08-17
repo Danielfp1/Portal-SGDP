@@ -1,0 +1,155 @@
+<script>
+    function setDeleteItem(id) {
+        document.getElementById('processo_id_remocao').value = id;
+    }
+
+    // Variáveis Globais
+    const DADOS_FILTROS_SERVER = {{ filtros_disponiveis | tojson | default('{}') }};
+    console.log("Filtros:", DADOS_FILTROS_SERVER);
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const mainForm = document.getElementById('mainSearchForm'); 
+        if (!mainForm) return;
+
+        // 1. SPINNER
+        const spinnerOverlay = document.createElement('div');
+        spinnerOverlay.id = 'global-loading-spinner';
+        spinnerOverlay.className = 'd-none position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center';
+        spinnerOverlay.style.zIndex = '9999';
+        spinnerOverlay.style.backgroundColor = 'rgba(255, 255, 255, 0.8)';
+        spinnerOverlay.innerHTML = `<div class="text-center"><div class="spinner-border text-primary" style="width: 3rem; height: 3rem;"></div></div>`;
+        document.body.appendChild(spinnerOverlay);
+        function showLoading() { spinnerOverlay.classList.remove('d-none'); }
+
+        // 2. REFERÊNCIAS
+        const selectTipo = document.getElementById('jsFiltroTipo');
+        const selectAno = document.getElementById('jsFiltroAno');
+        const selectMes = document.getElementById('jsFiltroMes');
+        const selectDia = document.getElementById('jsFiltroDia');
+        const checkNovos = document.getElementById('jsCheckNovos');
+        const btnLimpar = document.getElementById('jsBtnLimpar');
+        const inputQuery = mainForm.querySelector('input[name="query"]');
+
+        // 3. RECUPERAR VALORES ATUAIS (Para marcar selected)
+        const urlParams = new URLSearchParams(window.location.search);
+        const currentUnidade = urlParams.get('filtro_unidade') || '';
+        const currentAno = urlParams.get('filtro_ano') || '';
+        const currentMes = urlParams.get('filtro_mes') || '';
+        const currentDia = urlParams.get('filtro_dia') || '';
+        const currentTipo = urlParams.get('filtro_tipo') || '';
+        const currentNovos = urlParams.get('filtro_novos') === 'true';
+        const currentSemCPF = urlParams.get('filtro_sem_cpf') === 'true' || urlParams.has('filtro_sem_cpf');
+        
+        if (checkNovos) {
+            checkNovos.checked = currentNovos;
+        }
+        
+        // 4. POPULAR SELECTS
+        const years = Object.keys(DADOS_FILTROS_SERVER).sort((a, b) => b - a);
+        
+        // Anos
+        selectAno.innerHTML = '<option value="">Ano</option>' + 
+            years.map(y => `<option value="${y}" ${y === currentAno ? 'selected' : ''}>${y}</option>`).join('');
+
+        // Meses (se ano selecionado)
+        if (currentAno && DADOS_FILTROS_SERVER[currentAno]) {
+            const months = Object.keys(DADOS_FILTROS_SERVER[currentAno]).sort((a, b) => a - b);
+            const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+            
+            selectMes.innerHTML = '<option value="">Mês</option>' + 
+                months.map(m => {
+                    const label = monthNames[parseInt(m)-1] || m;
+                    return `<option value="${m}" ${m === currentMes ? 'selected' : ''}>${label}</option>`;
+                }).join('');
+            selectMes.classList.remove('d-none');
+
+            // Dias (se mês selecionado)
+            if (currentMes && DADOS_FILTROS_SERVER[currentAno][currentMes]) {
+                const days = DADOS_FILTROS_SERVER[currentAno][currentMes].sort((a, b) => a - b);
+                selectDia.innerHTML = '<option value="">Dia</option>' + 
+                    days.map(d => `<option value="${d}" ${d.toString() === currentDia ? 'selected' : ''}>${d}</option>`).join('');
+                selectDia.classList.remove('d-none');
+            }
+        }
+
+        // 5. VISIBILIDADE DO BOTÃO LIMPAR (CORRIGIDO AQUI)
+        // Adicionado o 'currentUnidade' e o 'currentTipo' na verificação
+        if (currentAno || currentMes || currentDia || currentTipo || currentNovos || inputQuery.value || currentUnidade || currentSemCPF) {
+            btnLimpar.classList.remove('d-none');
+        }
+
+        // Listener para o filtro NOVOS
+        if (checkNovos) {
+            checkNovos.addEventListener('change', function() {
+                showLoading();
+                mainForm.submit();
+            });
+        }
+
+        // Listener para o filtro de Tipo
+        if (selectTipo) {
+            selectTipo.addEventListener('change', function() {
+                // Se o usuário selecionou "Sem CPF", podemos marcar o hidden input filtro_sem_cpf
+                const hiddenSemCpf = mainForm.querySelector('input[name="filtro_sem_cpf"]');
+                
+                if (this.value === 'sem_cpf') {
+                    if (hiddenSemCpf) hiddenSemCpf.value = 'true';
+                } else {
+                    if (hiddenSemCpf) hiddenSemCpf.value = '';
+                }
+
+                showLoading();
+                mainForm.submit();
+            });
+        }
+
+        // No botão Limpar, adicione a limpeza de todos os filtros
+        btnLimpar.addEventListener('click', function() {
+            if (selectTipo) selectTipo.value = "";
+            if (checkNovos) checkNovos.checked = false;
+            if (selectAno) selectAno.value = "";
+            if (selectMes) selectMes.value = "";
+            if (selectDia) selectDia.value = "";
+            if (inputQuery) inputQuery.value = "";
+
+            const hiddenSemCpf = mainForm.querySelector('input[name="filtro_sem_cpf"]');
+            if (hiddenSemCpf) hiddenSemCpf.value = '';
+
+            const hiddenUnidade = mainForm.querySelector('input[name="filtro_unidade"]');
+            if (hiddenUnidade) hiddenUnidade.value = '';
+
+            showLoading();
+            mainForm.submit();
+        });
+    });
+
+document.getElementById('btnAtualizarSEI')?.addEventListener('click', function(e) {
+    const btn = this;
+    const spinner = document.getElementById('spinnerBtn');
+    const texto = document.getElementById('textoBtn');
+
+    // 1. Mostra o spinner e remove o ícone original
+    spinner.classList.remove('d-none');
+    texto.classList.remove('bi-arrow-repeat');
+    
+    // 2. Desativa o botão para evitar cliques repetidos
+    // Usamos um pequeno timeout para garantir que o formulário seja enviado antes do 'disabled' travar o submit
+    setTimeout(() => {
+        btn.disabled = true;
+    }, 10);
+
+    // 3. Opcional: Alerta visual de longa espera (já que envolve Selenium)
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            title: 'Atualizando Processos...',
+            text: 'O sistema está sincronizando com o SEI. Isso pode levar alguns minutos.',
+            allowOutsideClick: false,
+            showConfirmButton: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+    }
+});
+
+</script>

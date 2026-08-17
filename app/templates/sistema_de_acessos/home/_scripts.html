@@ -1,4 +1,31 @@
 <script>
+    async function chamar_rota(url = "", method = "", data = {}) {
+        let response;
+
+        if (method !== "GET") {
+            response = await fetch(url, {
+                method: method,
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(data),
+                }
+            );
+        }
+        else if (method === "GET") {
+            const params = new URLSearchParams(data).toString();
+            response = await fetch(`${url}?${params}`, {
+                method: 'GET',
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
+        }
+
+    const json = await response.json();
+    return json;
+    }
+
     /* Função para setar o ID do agendamento selecionado */
     function setDeleteItem(id) {
         document.getElementById('remocao_acesso_id').value = id;
@@ -30,5 +57,59 @@
         document.getElementById('cpf').value = '';
         document.getElementById('sistema').value = '';
         document.getElementById('nivel_acesso').value = '';
+    }
+
+    function liberar_permissao_cards() {
+        const element_select_sistema = document.getElementById("sistema_detalhado");
+        const dados_requisicao = {
+            cpf_servidor: document.getElementById("cpf_detalhado").value.trim(),
+            sistema_id: element_select_sistema.value.trim(),
+            sistema_nome: element_select_sistema.options[element_select_sistema.selectedIndex].text.trim(),
+            cartao_id: document.getElementById("cards-sistema-select").value.trim(),
+            permissao: document.getElementById("permissao-detalhada-select").value.trim()
+        }
+        chamar_rota("/sistema_de_acessos/sistema_de_acessos_detalhado", "POST", {dados_requisicao})
+            .then(response => {
+                window.location.replace(response.redirect_url);
+            });
+    };
+
+    function atualizar_permissao_cards() {
+        const element_select_sistema = document.getElementById("sistema_detalhado");
+        const dados_requisicao = {
+            cpf_servidor: document.getElementById("cpf_detalhado").value.trim(),
+            sistema_id: element_select_sistema.value.trim(),
+            sistema_nome: element_select_sistema.options[element_select_sistema.selectedIndex].text.trim(),
+            cartao_id: document.getElementById("cards-sistema-select").value.trim(),
+            permissao: document.getElementById("permissao-detalhada-select").value.trim()
+        }
+        chamar_rota("/sistema_de_acessos/sistema_de_acessos_detalhado", "PUT", {dados_requisicao})
+            .then(response => {
+                window.location.replace(response.redirect_url);
+            });
+    };
+
+    function select_cards_sistema() {
+        const element_select_sistema = document.getElementById("sistema_detalhado");
+        const sistema_id = element_select_sistema.value;
+
+        chamar_rota("/sistema_de_acessos/sistema_de_acessos_detalhado", "GET", {sistema_id})
+            .then(response => {
+                if (response.status === "success" && response.data.length > 0) {
+                    const element_select_cards = document.getElementById("cards-sistema-select");
+                    if (element_select_cards.options.length > 0) {
+                        element_select_cards.remove(0);
+                    }
+                    const sistema_cards = response.data;
+
+                    sistema_cards.forEach(card => {
+                        console.log(card)
+                        const o = document.createElement("option");
+                        o.value = card.id;
+                        o.text = card.descricao;
+                        element_select_cards.add(o);
+                    });
+                }
+        });
     }
 </script>
