@@ -1,7 +1,7 @@
 <script>
     async function abrirModalAperfeicoamentos(id_solicitacao){
         // Faz a requisição para a API
-        const response = await fetch(`/sistema_de_progressao_promove/editar_aperfeicoamentos?id_solicitacao=${id_solicitacao}`,{
+        const response = await fetch(`/sistema_de_progressao_promove/editar_aperfeicoamentos?id_solicitacao=${id_solicitacao}&acelerador=Aperfeiçoamento`,{
             method: "GET",
             headers: {
                 "Content-Type": "application/json"
@@ -22,9 +22,11 @@
             document.getElementById("editNome").value = data['dados']['nome']
             document.getElementById("editCpf").value = data['dados']['cpf']
             document.getElementById("editVinculo").value = data['dados']['vinculo']
-            document.getElementById("editCargo").value = data['dados']['cargo']
-            document.getElementById("editLotacao").value = data['dados']['lotacao']
             document.getElementById("progressao_id").value = data['dados']['progressao_id']
+            document.getElementById("status_aperfeicoamentos").value = "{{ request.args.get('status', "") }}"
+            document.getElementById("query_aperfeicoamentos").value = "{{ request.args.get('query', "") }}"
+            document.getElementById("page_aperfeicoamentos").value = {{ request.args.get('page', 1) }}
+            document.getElementById("pontuacaoAperfeicoamentos").innerText = data['dados']['pontuacao'] + " pts"
             
             const tbody = document.querySelector("#tabelaAperfeicoamentos tbody")
             tbody.innerHTML=""
@@ -50,16 +52,17 @@
                 "Seminário",
                 "Simpósio",
                 "Treinamento",
-                "Viagem de estudo ou workshop"
+                "Viagem de estudo",
+                "Workshop"
             ]
 
-            tbody.innerHTML = data["dados"]["aperfeicoamentos"].map((aperfeicoamento, index) => {
+            tbody.innerHTML = data["dados"]["aceleradores"].map((aperfeicoamento, index) => {
                 
                 // Cria as options do alinhamento 
                 const optionsTipos = tipos.map(tipo => `
                     <option
                         value="${tipo}"
-                        ${aperfeicoamento.tipo === tipo ? "selected" : ""}
+                        ${aperfeicoamento.tipo_capacitacao === tipo ? "selected" : ""}
                     >
                         ${tipo}
                     </option>
@@ -143,7 +146,7 @@
                                 class="form-control form-control-sm w-5"
                                 name="data_conclusao[]"
                                 id="data_conclusao_${index}"
-                                value="${aperfeicoamento.data_conclusao || ""}"
+                                value="${aperfeicoamento.dt_conclusao || ""}"
                                 required
                             >
                         </td>

@@ -22,9 +22,11 @@
             document.getElementById("editNomeMensaisGeral").value = data['dados']['nome']
             document.getElementById("editCpfMensaisGeral").value = data['dados']['cpf']
             document.getElementById("editVinculoMensaisGeral").value = data['dados']['vinculo']
-            document.getElementById("editCargoMensaisGeral").value = data['dados']['cargo']
-            document.getElementById("editLotacaoMensaisGeral").value = data['dados']['lotacao']
             document.getElementById("progressao_id_mensais_geral").value = data['dados']['progressao_id']
+            document.getElementById("status_mensais_geral").value = "{{ request.args.get('status', "") }}"
+            document.getElementById("query_mensais_geral").value = "{{ request.args.get('query', "") }}"
+            document.getElementById("page_mensais_geral").value = {{ request.args.get('page', 1) }}
+            document.getElementById("pontuacaoMensaisGeral").innerText = data['dados']['pontuacao'] + " pts"
             
             const tbodyCargosComissionados = document.querySelector("#tabelaAtuacoesMensaisGeraisCargosComissionados tbody")
             const tbodyFuncoesComissionadasGratificadas = document.querySelector("#tabelaAtuacoesMensaisGeraisFuncoesComissionadasGratificadas tbody")
@@ -49,7 +51,7 @@
                             <td hidden>
                                 <input
                                     id="id_acelerador_${index}"
-                                    name="id[]"
+                                    name="id_cargo_comissao[]"
                                     value="${atuacao.id}"
                                 >
                             </td>
@@ -131,11 +133,11 @@
                 .join("")
             }
             
-            if (data["dados"]["aceleradores"]["fc_grat"].length === 0 ){
+            if (data["dados"]["aceleradores"]["fcs_grats"].length === 0 ){
                 tbodyFuncoesComissionadasGratificadas.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
             } else {
 
-                tbodyFuncoesComissionadasGratificadas.innerHTML = data["dados"]["aceleradores"]['fc_grat'].map((atuacao, index) => {
+                tbodyFuncoesComissionadasGratificadas.innerHTML = data["dados"]["aceleradores"]['fcs_grats'].map((atuacao, index) => {
                     const tiposFuncoes = [
                         "Funcão Comissionada",
                         "Função Gratificada"
@@ -153,14 +155,12 @@
                     return`
                         <tr>
                             <td>
-                                <td hidden>
-                                    <input
-                                        id="id_acelerador_${index}"
-                                        name="id[]"
-                                        value="${atuacao.id}"
-                                    >
-                                </td>
-
+                                <input
+                                    id="id_acelerador_${index}"
+                                    name="id_fc_grat[]"
+                                    value="${atuacao.id}"
+                                    hidden
+                                >
                                 <select
                                     class="form-select form-select-sm"
                                     name="tipo_fc_grat[]"
@@ -251,7 +251,7 @@
             }
 
             if (data["dados"]["aceleradores"]["funcao_designada"].length === 0 ){
-                tbodyFuncoesDesignadas.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+                tbodyFuncoesDesignadas.innerHTML = `<td colspan="5"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
             } else {
 
                 tbodyFuncoesDesignadas.innerHTML = data["dados"]["aceleradores"]['funcao_designada'].map((atuacao, index) => {
@@ -261,7 +261,7 @@
                             <td hidden>
                                 <input
                                     id="id_acelerador_${index}"
-                                    name="id[]"
+                                    name="id_designada[]"
                                     value="${atuacao.id}"
                                 >
                             </td>
@@ -368,19 +368,17 @@
                     return`
                         <tr>
                             <td>
-                            <td hidden>
                                 <input
                                     id="id_acelerador_${index}"
-                                    name="id[]"
+                                    name="id_conselhos_comites[]"
                                     value="${atuacao.id}"
+                                    hidden
                                 >
-                            </td>
-
                                 <select
                                     class="form-select form-select-sm"
-                                    name="tipo_conselho_comite[]"
+                                    name="tipo_conselhos_comites[]"
                                     style="min-width: 150px;"
-                                    id="tipo_atuacao_mensal_conselho_comite_${index}"
+                                    id="tipo_atuacao_mensal_conselhos_comites_${index}"
                                     required
                                 >
                                     <option value="">Selecione..</option>
@@ -393,8 +391,8 @@
                                 <input
                                 type="text"
                                 class="form-control form-control-sm w-auto"
-                                name="objeto_conselho_comite[]"
-                                id="objeto_atuacao_mensal_conselho_comite_${index}"
+                                name="objeto_conselhos_comites[]"
+                                id="objeto_atuacao_mensal_conselhos_comites_${index}"
                                 value="${atuacao.objeto || ""}"
                                 required
                                 >
@@ -404,8 +402,8 @@
                                 <input
                                 type="text"
                                 class="form-control form-control-sm w-auto"
-                                name="portaria_conselho_comite[]"
-                                id="portaria_atuacao_mensal_conselho_comite_${index}"
+                                name="portaria_conselhos_comites[]"
+                                id="portaria_atuacao_mensal_conselhos_comites_${index}"
                                 value="${atuacao.portaria || ""}"
                                 required
                                 >
@@ -415,8 +413,8 @@
                                 <input
                                 type="date"
                                 class="form-control form-control-sm w-5"
-                                name="data_inicio_conselho_comite[]"
-                                id="data_inicio_atuacao_mensal_conselho_comite_${index}"
+                                name="data_inicio_conselhos_comites[]"
+                                id="data_inicio_atuacao_mensal_conselhos_comites_${index}"
                                 value="${atuacao.dt_inicio || ""}"
                                 required
                                 >
@@ -426,8 +424,8 @@
                                 <input
                                 type="date"
                                 class="form-control form-control-sm w-5"
-                                name="data_fim_conselho_comite[]"
-                                id="data_fim_atuacao_mensal_conselho_comite_${index}"
+                                name="data_fim_conselhos_comites[]"
+                                id="data_fim_atuacao_mensal_conselhos_comites_${index}"
                                 value="${atuacao.dt_fim || ""}"
                                 >
                             </td>
@@ -451,7 +449,7 @@
                                         type="file"
                                         class="form-control form-control-sm"
                                         style="min-width: 250px;"
-                                        name="anexo_conselho_comite[]"
+                                        name="anexo_conselhos_comites[]"
                                         accept=".pdf"
                                     >
                                 </div>
@@ -464,27 +462,26 @@
             }
 
             if (data["dados"]["aceleradores"]["prioritarias"].length === 0){
-                tbodyPrioritarias.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+                tbodyPrioritarias.innerHTML = `<td colspan="5"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
             } else {
 
                 tbodyPrioritarias.innerHTML = data["dados"]["aceleradores"]["prioritarias"].map((atuacao, index) => {
                     
                     return`
                         <tr>
-                            <td hidden>
+                            <td>
                                 <input
                                     id="id_acelerador_${index}"
-                                    name="id[]"
+                                    name="id_prioritarias[]"
                                     value="${atuacao.id}"
+                                    hidden
                                 >
-                            </td>
-
-                            <td>
+                    
                                 <input
                                 type="text"
                                 class="form-control form-control-sm w-auto"
-                                name="descricao_prioritaria[]"
-                                id="descricao_atuacao_mensal_prioritaria_${index}"
+                                name="descricao_prioritarias[]"
+                                id="descricao_atuacao_mensal_prioritarias_${index}"
                                 value="${atuacao.descricao || ""}"
                                 required
                                 >
@@ -494,8 +491,8 @@
                                 <input
                                 type="text"
                                 class="form-control form-control-sm w-auto"
-                                name="portaria_prioritaria[]"
-                                id="portaria_atuacao_mensal_prioritaria_${index}"
+                                name="portaria_prioritarias[]"
+                                id="portaria_atuacao_mensal_prioritarias_${index}"
                                 value="${atuacao.portaria || ""}"
                                 required
                                 >
@@ -505,8 +502,8 @@
                                 <input
                                 type="date"
                                 class="form-control form-control-sm w-5"
-                                name="data_inicio_prioritaria[]"
-                                id="data_inicio_atuacao_mensal_prioritaria_${index}"
+                                name="data_inicio_prioritarias[]"
+                                id="data_inicio_atuacao_mensal_prioritarias_${index}"
                                 value="${atuacao.dt_inicio || ""}"
                                 required
                                 >
@@ -516,8 +513,8 @@
                                 <input
                                 type="date"
                                 class="form-control form-control-sm w-5"
-                                name="data_fim_prioritaria[]"
-                                id="data_fim_atuacao_mensal_prioritaria_${index}"
+                                name="data_fim_prioritarias[]"
+                                id="data_fim_atuacao_mensal_prioritarias_${index}"
                                 value="${atuacao.dt_fim || ""}"
                                 >
                             </td>
@@ -541,7 +538,7 @@
                                         type="file"
                                         class="form-control form-control-sm"
                                         style="min-width: 250px;"
-                                        name="anexo_prioritaria[]"
+                                        name="anexo_prioritarias[]"
                                         accept=".pdf"
                                     >
                                 </div>

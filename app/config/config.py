@@ -105,7 +105,7 @@ def configure_flask(app) -> None:
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
-    app.config['Sistema de Progressão Promove'] = '0.0.1'
+    app.config['Sistema de Progressão Promove'] = '1.0.0'
     app.config['Sistema de Atestados'] = '0.0.1'
     app.config['Sistema de Documentos SEI'] = '0.0.7'
     app.config['Sistema de Finanças'] = '1.0.2'
