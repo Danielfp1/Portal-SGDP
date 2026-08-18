@@ -687,7 +687,7 @@ def encaminhar_para_chefia_service(id_solicitacao: int, processo: int):
         nome_servidor = dados["dados_servidor"]["nome_servidor"]
         mdl_chefia = dados_chefia["mdl"]
         unidade_chefia = dados_chefia["unidade"]
-        email_chefia = dados["dados_servidor"]["e_mail"]
+        email_chefia = dados["dados_chefia"]["e_mail"]
         cpf_chefia = dados_chefia['cpf']
 
         # Concede acesso a chefia
