@@ -549,6 +549,12 @@ def validar_ocorrencia_vinculo_service(data):
         json=data
     )
 
+def marcar_sem_ocorrencias_service(data):
+    return requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/marcar_sem_ocorrencias", # Removido o _service do final
+        json=data
+    )
+
 ################################################################################################################################################################################################
 # Helpers
 ################################################################################################################################################################################################
