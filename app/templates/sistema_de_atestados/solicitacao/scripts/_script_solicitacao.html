@@ -45,95 +45,94 @@
             const inputArquivoParentesco = document.getElementById('arquivoParentesco');
             const labelFilho = document.querySelector('label[for="filho"]');
 
+            // Busca no select de tipo de período a opção "Dias"
+            const tipoPeriodo = document.getElementById('tipo_periodo');
+            const opcaoDias = tipoPeriodo ? tipoPeriodo.querySelector('option[value="dias"]') : null;
+
             // Se o usuário marcar um vínculo, esconde o aviso de erro de validação
             if (vinculosSelecionados.length > 0 && erroVinculo) {
                 erroVinculo.style.setProperty('display', 'none', 'important');
             }
         
-            // Exibe as opções de parentesco quando a categoria "Acompanhamento de Familiar" é selecionada
-            if (categoriaSelecionada && categoriaSelecionada.value === 'acompanhamento') {
-                radioParentesco.style.display = "block";
-                inputPai.required = true;
+            const possuiVinculoTemporario = Array.from(vinculosSelecionados).some(vinculo => {
+                return vinculo.getAttribute('data-tipo') === 'temporario';
+            });
+
+            const isAcompanhamento = categoriaSelecionada && categoriaSelecionada.value === 'acompanhamento';
             
+            if (isAcompanhamento) {
+                radioParentesco.style.display = "block";
                 containerAnexoParentesco.style.display = "block";
                 inputArquivoParentesco.required = true;
             
-            } else {
-                radioParentesco.style.display = "none";
-            
-                containerAnexoParentesco.style.display = "none";
-                inputArquivoParentesco.required = false;
-                inputArquivoParentesco.value = "";
-            
-                document.getElementById('upload-text-parentesco').textContent = "Selecionar um arquivo";
-                document.getElementById('upload-box-parentesco').style.borderColor = '#dee2e6';
-                document.getElementById('upload-box-parentesco').style.backgroundColor = '';
-            
-                inputsParentesco.forEach(input => {
-                    input.checked = false;
-                    input.disabled = true;
-                    input.required = false;
-                });
-            
-                // Restaura o texto padrão do label caso a categoria mude
-                if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";
-            
-                if (inputPai.parentElement) inputPai.parentElement.classList.remove('disabled-radio');
-                if (inputConjuge.parentElement) inputConjuge.parentElement.classList.remove('disabled-radio');
-                return;
-            }
-        
-            // Define quais tipos de parentesco estão ativos de acordo com o tipo de vínculo
-            if (vinculosSelecionados.length > 0) {
-            
-                // Verifica se pelo menos 1 vínculo selecionado é do tipo "temporario"
-                const possuiVinculoTemporario = Array.from(vinculosSelecionados).some(vinculo => {
-                    return vinculo.getAttribute('data-tipo') === 'temporario';
-                });
-            
                 // Se tiver pelo menos um vínculo temporário, aplica as restrições
                 if (possuiVinculoTemporario) {
-                
+                    // Vínculo temporário em acompanhamento: Apenas filho até 6 anos
                     inputPai.disabled = true;
                     inputPai.checked = false;
                     inputPai.required = false;
-                    inputPai.parentElement.classList.add('disabled-radio');
+                    if (inputPai.parentElement) inputPai.parentElement.classList.add('disabled-radio');
                 
                     inputConjuge.disabled = true;
                     inputConjuge.checked = false;
                     inputConjuge.required = false;
-                    inputConjuge.parentElement.classList.add('disabled-radio');
+                    if (inputConjuge.parentElement) inputConjuge.parentElement.classList.add('disabled-radio');
                 
                     inputFilho.disabled = false;
                     inputFilho.required = true;
-                    inputFilho.parentElement.classList.remove('disabled-radio');
+                    if (inputFilho.parentElement) inputFilho.parentElement.classList.remove('disabled-radio');
                 
-                    // Altera o texto para o caso de vínculo temporário
                     if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade (até 6 anos)";
-                
                 } else {
+                    // Vínculo efetivo em acompanhamento: Libera todas as opções
                     inputsParentesco.forEach(input => {
                         input.disabled = false;
-                        input.required = false;
-                        input.parentElement.classList.remove('disabled-radio');
+                        if (input.parentElement) input.parentElement.classList.remove('disabled-radio');
                     });
                 
-                    // Aplica required em apenas 1 elemento.
-                    inputPai.required = true;
-                
-                    // Restaura o texto padrão caso não haja nenhum vínculo temporário
+                    inputPai.required = true; // Aplica required no grupo
                     if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";
                 }
+            
             } else {
+                // Se NÃO for "Acompanhamento", oculta o bloco de parentesco e reseta campos
+                radioParentesco.style.display = "none";
+                containerAnexoParentesco.style.display = "none";
+                inputArquivoParentesco.required = false;
+                inputArquivoParentesco.value = "";
+            
+                const uploadText = document.getElementById('upload-text-parentesco');
+                const uploadBox = document.getElementById('upload-box-parentesco');
+                if (uploadText) uploadText.textContent = "Selecionar um arquivo";
+                if (uploadBox) {
+                    uploadBox.style.borderColor = '#dee2e6';
+                    uploadBox.style.backgroundColor = '';
+                }
+            
                 inputsParentesco.forEach(input => {
-                    input.disabled = true;
                     input.checked = false;
+                    input.disabled = true;
                     input.required = false;
-                    input.parentElement.classList.add('disabled-radio');
+                    if (input.parentElement) input.parentElement.classList.add('disabled-radio');
                 });
             
-                // Restaura o texto padrão caso nenhum vínculo esteja selecionado
                 if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";
+            }
+            // Oculta "Dias" se o vínculo for TEMPORÁRIO e a categoria for ACOMPANHAMENTO
+            if (possuiVinculoTemporario && isAcompanhamento) {
+                if (tipoPeriodo.value === 'dias') {
+                    tipoPeriodo.value = 'horas'; // Força seleção para horas
+                }
+                if (opcaoDias) {
+                    opcaoDias.disabled = true;
+                    opcaoDias.hidden = true;
+                }
+            } else {
+                // Caso contrário, devolve a opção "Dias" para a tela
+                if (opcaoDias) {
+                    opcaoDias.disabled = false;
+                    opcaoDias.hidden = false;
+                }
             }
         }
 
