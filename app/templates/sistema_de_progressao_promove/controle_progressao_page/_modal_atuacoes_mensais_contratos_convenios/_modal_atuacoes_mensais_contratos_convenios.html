@@ -1,40 +1,78 @@
+<style>
+    .card-teal {
+        background-color: var(--cp-teal);
+    }
+</style>
+
 <div class="modal fade modal-xl" data-bs-backdrop="static" id="modalEditarAtuacoesMensaisContratosConvenios" tabindex="-1" aria-labelledby="modalEditarAtuacoesMensaisContratosConvenios" aria-hidden="true">
     <div class="modal-dialog modal-fullscreen-xl-down modal-xl">
         <div class="modal-content">
-            <div class="modal-header bg-info text-white">
-                <h1 class="text-center fw-bold my-3">EDITAR ATUAÇÕES MENSAIS - CONTRATOS E CONVÊNIOS</h1>
+            <div class="modal-header text-white card-teal py-3 gap-3">
+                <div class="d-flex align-items-center justify-content-center rounded-circle bg-white bg-opacity-10" style="width: 48px; height: 48px;">
+                    <i class="bi bi-file-earmark-text-fill fs-4"></i>
+                </div>
+
+                <div>
+                    <h4 class="fw-bold mb-0">Editar Atuações Mensais - Contratos e Convênios</h4>
+                    <small class="text-white-50">Atualize os dados das atuações mensais</small>
+                </div>
+
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body">
+ 
+            <div class="modal-body" style="background-color: #f7f9fb;">
                 <form class="mt-2 mb-2 px-3" id="form_edit_mensais_geral" action="{{ url_for('sistema_de_progressao_promove.editar_atuacoes_mensais_contratos_convenios') }}" method="POST" enctype="multipart/form-data">
-                    <h4 class="form-label mt-2">Dados Servidor</h4>
-                    <div class="row g-2 mt-2">
-                        <div class="col-lg-5">
-                            <label for="editNomeMensaisContratosConvenios" class="form-label fw-bold">Nome</label>
-                            <input type="text" class="form-control" id="editNomeMensaisContratosConvenios" name="editNomeMensaisContratosConvenios" readonly>
-                            <input type="text" class="form-control" id="progressao_id_mensais_contratos_convenios" name="progressao_id_mensais_contratos_convenios" hidden readonly>
-                            <input type="text" class="form-control" id="status_mensais_contratos_convenios" name="status_mensais_contratos_convenios" hidden readonly>
-                            <input type="text" class="form-control" id="query_mensais_contratos_convenios" name="query_mensais_contratos_convenios" hidden readonly>
-                            <input type="text" class="form-control" id="page_mensais_contratos_convenios" name="page_mensais_contratos_convenios" hidden readonly>
+                    
+                    <input type="text" class="form-control" id="progressao_id_mensais_contratos_convenios" name="progressao_id_mensais_contratos_convenios" hidden readonly>
+                    <input type="text" class="form-control" id="status_mensais_contratos_convenios" name="status_mensais_contratos_convenios" hidden readonly>
+                    <input type="text" class="form-control" id="query_mensais_contratos_convenios" name="query_mensais_contratos_convenios" hidden readonly>
+                    <input type="text" class="form-control" id="page_mensais_contratos_convenios" name="page_mensais_contratos_convenios" hidden readonly>
+                    
+                    <div class="bg-white rounded-3 shadow-sm p-4 mb-4 border-start border-4" style="border-color: #0f766e !important;">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h5 class="fw-bold mb-0">
+                                <i class="bi bi-person-badge me-2"></i>
+                                Dados Pessoais
+                            </h5>
+                            <span class="badge card-teal fs-6 px-3 py-2 rounded-pill" id="pontuacaoMensaisContratosConvenios">
+                                0 pts
+                            </span>
                         </div>
-                        <div class="col-lg-2">
-                            <label for="editCpfMensaisContratosConvenios" class="form-label fw-bold">Cpf</label>
-                            <input type="text" class="form-control" id="editCpfMensaisContratosConvenios" readonly>
-                        </div>
-                        <div class="col-lg-2">
-                            <label for="editVinculoMensaisContratosConvenios" class="form-label fw-bold">Vinculo</label>
-                            <input type="text" class="form-control" id="editVinculoMensaisContratosConvenios" readonly>
-                        </div>
-                        <div class="col-lg-5">
-                            <label for="editCargoMensaisContratosConvenios" class="form-label fw-bold">Cargo</label>
-                            <input type="text" class="form-control" id="editCargoMensaisContratosConvenios" name="editCargoMensaisContratosConvenios">
-                        </div>
-                        <div class="col-lg-7">
-                            <label for="editLotacaoMensaisContratosConvenios" class="form-label fw-bold">Lotação</label>
-                            <input type="text" class="form-control" id="editLotacaoMensaisContratosConvenios" name="editLotacaoMensaisContratosConvenios">
+
+                        <div class="row g-2 mt-2">
+                            <div class="col-lg-6">
+                                <label for="editNomeMensaisContratosConvenios" class="form-label fw-semibold small text-uppercase text-muted">Nome</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+                                    <input type="text" class="form-control" id="editNomeMensaisContratosConvenios" name="editNomeMensaisContratosConvenios" readonly>
+                                </div>
+                            </div>
+                            <div class="col-lg-3">
+                                <label for="editCpfMensaisContratosConvenios" class="form-label fw-semibold small text-uppercase text-muted">CPF</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-card-text"></i></span>
+                                    <input type="text" class="form-control" id="editCpfMensaisContratosConvenios" name="editCpfMensaisContratosConvenios">
+                                </div>
+                            </div>
+                            <div class="col-lg-3">
+                                <label for="editVinculoMensaisContratosConvenios" class="form-label fw-semibold small text-uppercase text-muted">Vinculo</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-person-badge-fill"></i></span>
+                                    <input type="text" class="form-control" id="editVinculoMensaisContratosConvenios" readonly>
+                                </div>
+                            </div>
                         </div>
                     </div>
- 
-                    <h5 class="form-label mt-5">Exercício de agente de contratação (atuação entre a data de designação do servidor até a homologação do edital):</h4>
+                    
+                    <div class="mt-4 mb-3">
+                        <div>
+                            <h5 class="fw-bold mb-0">
+                                <i class="bi bi-1-square-fill me-2"></i>
+                                Exercício de agente de contratação:
+                            </h5>
+                            <small class="fw-bold">Atuação entre a data de designação do servidor até a homologação do edital</small>
+                        </div>
+                    </div>
                     <div class="table-responsive" style="max-height: 450px;">
                         <table class="table table-striped table-bordered table-sm small mb-0" id="tabelaAtuacoesMensaisContratosConveniosAgente">
                             <thead class="container">
@@ -43,14 +81,40 @@
                                     <td class="fw-semibold text-center align-middle text-nowrap">Faixa</td>
                                     <td class="fw-semibold text-center align-middle">Data Inicio</td>
                                     <td class="fw-semibold text-center align-middle text-nowrap">Data Fim</td>
-                                    <td class="fw-semibold text-center align-middle">Designado com FCRG ou GRG da Redecon?</td>
+                                    <td class="fw-semibold text-center align-middle text-nowrap">
+                                        Periodo
+                                        <i
+                                            class="bi bi-question-circle ms-1 text-primary"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            data-bs-html="true"
+                                            title="Quantidade de dias de efetiva atuação do servidor como agente de contratação no mês.">
+                                        </i>
+                                    </td>
+                                    <td class="fw-semibold text-center align-middle">
+                                        Designado com FCRG ou GRG da Redecon?
+                                        <i
+                                            class="bi bi-question-circle ms-1 text-primary"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            data-bs-html="true"
+                                            title="Não é permitida a acumulação de pontos entre Exercício de Função Comissionada ou Gratificada e Exercício de Agente de Contratação, de Gestor ou de Fiscal de Contratos ou Convênios, para os casos que envolverem designações de funções comissionadas ou gratificadas da Rede de Contratações. Não é permitida a atuação simultânea no mesmo tipo de assunção de responsabilidade, e será atribuída a maior pontuação, quando for o caso, exceto, a acumulação de até 2 (duas) atuações de Agente de Contratação, de Gestor ou de Fiscal de Contratos ou Convênios e até 2 (duas) atuações de Conselho, Comitê, Câmara Técnica, Comissão ou Grupo de Trabalho, sendo, nestes casos, atribuídas as maiores pontuações para cada tipo.">
+                                        </i>
+                                    </td>
                                 </tr>
                             </thead>
                             <tbody></tbody>
                         </table>
                     </div>
 
-                    <h5 class="form-label mt-5">Exercício de gestor ou fiscal de contratos ou convênios (atuação entre a data de designação do servidor, a partir da assinatura do contrato ou convênio até o fim de sua vigência):</h4>
+                    <div class="mt-5 mb-3">
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-2-square-fill me-2"></i>
+                            Exercício de gestor ou fiscal de contratos ou convênios:
+                        </h5>
+                        <small class="fw-bold">Atuação entre a data de designação do servidor, a partir da assinatura do contrato ou convênio até o fim de sua vigência</small>
+                    </div>
+    
                     <div class="table-responsive" style="max-height: 450px;">
                         <table class="table table-striped table-bordered table-sm small mb-0" id="tabelaAtuacoesMensaisContratosConveniosGestorFiscal">
                             <thead class="container">
@@ -59,8 +123,36 @@
                                     <td class="fw-semibold text-center align-middle">Faixa</td>
                                     <td class="fw-semibold text-center align-middle text-nowrap">Data Inicio</td>
                                     <td class="fw-semibold text-center align-middle text-nowrap">Data Fim</td>
-                                    <td class="fw-semibold text-center align-middle text-nowrap">Nível de Qtd.</td>
-                                    <td class="fw-semibold text-center align-middle">Designado com FCRG ou GRG da Redecon?</td>
+                                    <td class="fw-semibold text-center align-middle">
+                                        Nível de Qtd.
+                                        <i
+                                            class="bi bi-question-circle ms-1 text-primary"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            data-bs-html="true"
+                                            title="A quantidade será classificada em três níveis: I - baixa: até 9 processos; II - média: de 10 a 19 processos; e III - alta: 20 ou mais processos (conforme Instrução Normativa SEAD nº 7/2025, art. 3º, § 6º)">
+                                        </i>
+                                    </td>
+                                    <td class="fw-semibold text-center align-middle">
+                                        Periodo
+                                        <i
+                                            class="bi bi-question-circle ms-1 text-primary"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            data-bs-html="true"
+                                            title="Quantidade de dias de efetiva atuação do servidor como agente de contratação no mês. Serão computadas as atuações mensais por período igual ou superior a 15 (quinze) dias.">
+                                        </i>   
+                                    </td>
+                                    <td class="fw-semibold text-center align-middle">
+                                        Designado com FCRG ou GRG da Redecon?
+                                        <i
+                                            class="bi bi-question-circle ms-1 text-primary"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            data-bs-html="true"
+                                            title="Não é permitida a acumulação de pontos entre Exercício de Função Comissionada ou Gratificada e Exercício de Agente de Contratação, de Gestor ou de Fiscal de Contratos ou Convênios, para os casos que envolverem designações de funções comissionadas ou gratificadas da Rede de Contratações. Não é permitida a atuação simultânea no mesmo tipo de assunção de responsabilidade, e será atribuída a maior pontuação, quando for o caso, exceto, a acumulação de até 2 (duas) atuações de Agente de Contratação, de Gestor ou de Fiscal de Contratos ou Convênios e até 2 (duas) atuações de Conselho, Comitê, Câmara Técnica, Comissão ou Grupo de Trabalho, sendo, nestes casos, atribuídas as maiores pontuações para cada tipo.">
+                                        </i>
+                                    </td>
                                 </tr>
                             </thead>
                             <tbody></tbody>
