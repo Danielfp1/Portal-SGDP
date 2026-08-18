@@ -723,14 +723,21 @@
                                     style="table-layout: fixed; width: 100%; border-color: #000 !important;">
                                     
                                     <colgroup>
-                                        <col style="width: 40%;"> <!-- Ano/Período -->
-                                        <col style="width: 20%;"> <!-- Meses -->
-                                        <col style="width: 15%;"> <!-- CH -->
-                                        <col style="width: 25%;"> <!-- Total -->
+                                        <col style="width: 30%;"> <!-- Ano/Período -->
+                                        <col style="width: 22%;"> <!-- CH -->
+                                        <col style="width: 22%;"> <!-- CH Equiv -->
+                                        <col style="width: 11%;"> <!-- Meses -->
+                                        <col style="width: 15%;"> <!-- Total -->
                                     </colgroup>
 
-                                    <thead class="d-none">
-                                        <tr><th></th><th></th><th></th><th></th></tr>
+                                    <thead class="table-light fw-bold text-center align-middle border-dark">
+                                        <tr>
+                                            <th class="text-start ps-3">SOMATÓRIA DA CARGA HORÁRIA GLOBAL</th>
+                                            <th>Carga Horária</th>
+                                            <th>Carga Horária Equivalente</th>
+                                            <th>Quantidade</th>
+                                            <th class="text-end pe-3">Total</th>
+                                        </tr>
                                     </thead>
                                     
                                     <tbody id="tbody_calculo_editavel" class="border-bottom-0"></tbody>
@@ -738,8 +745,8 @@
                                     <tfoot class="table-light fw-bold border-dark border-top-0">
                                         <tr>
                                             <!-- Coluna 1: Título (40%) -->
-                                            <td class="text-start text-uppercase ps-3 align-middle">
-                                                SOMATÓRIA DA CARGA HORÁRIA GLOBAL
+                                            <td class="text-center align-middle">
+                                                -
                                             </td>
                                             
                                             <!-- Coluna 2: CH (20%) - SEM TOTAL, APENAS TRAÇO -->
@@ -747,20 +754,24 @@
                                                 -
                                             </td>
 
+                                            <td class="text-center align-middle">
+                                                -
+                                            </td>                                            
+
                                             <!-- Coluna 3: Total de Meses (15%) - ID MOVIDO PARA CÁ -->
                                             <td class="text-center align-middle" id="footer_total_meses">
                                                 0
                                             </td>
 
                                             <!-- Coluna 4: Total de Horas (25%) -->
-                                            <td class="text-center pe-3 align-middle" id="footer_total_horas">
+                                            <td class="text-center align-middle" id="footer_total_horas">
                                                 0
                                             </td>
                                         </tr>
                                         
                                         <!-- Linha da Média (Mantida igual) -->
                                         <tr>
-                                            <td colspan="3" class="text-center text-primary ps-3 align-middle">
+                                            <td colspan="4" class="text-center text-primary ps-3 align-middle">
                                                 MÉDIA DA CARGA HORÁRIA DO PERÍODO LABORADO
                                                 <div class="fw-normal text-muted" style="font-size: 0.85em; margin-top: 2px;">
                                                     (somatório da carga horária dividido pelo total de meses)

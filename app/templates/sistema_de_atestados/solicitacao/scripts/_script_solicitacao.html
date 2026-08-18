@@ -352,42 +352,50 @@
                                     <div class="row g-2 justify-content-center">
                                         <div class="col-12 col-md-4">
                                             <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
-                                                <div class="card-body p-3">
+                                                <div class="card-body p-3 d-flex flex-column">
                                                     <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                                                        <i class="bi bi-file-earmark-medical text-primary me-1"></i> Número de atestados
+                                                        <i class="bi bi-file-earmark-medical text-primary me-1"></i>Número de atestados
                                                     </h6>
-                                                    <div class="d-flex justify-content-between align-items-center">
-                                                        <span class="text-secondary small">No ano:</span>
-                                                        <span class="badge ${classeAtestadosAno} fw-bold">${quantidadeAtestadosAno}/18</span>
-                                                        <span class="text-secondary small">No mês:</span>
-                                                        <span class="badge ${classeAtestadosMes} fw-bold">${quantidadeAtestadosMes}/3</span>
+                                                    <div class="d-flex justify-content-between align-items-center mt-auto">
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <span class="text-secondary small">No ano:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosAno}</span>
+                                                        </div>
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <span class="text-secondary small">No mês:</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosMes}</span>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
                                         <div class="col-12 col-md-4">
                                             <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
-                                                <div class="card-body p-3">
+                                                <div class="card-body p-3 d-flex flex-column">
                                                     <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                                                        <i class="bi bi-calendar-check text-success me-1"></i> Dias Abonados
+                                                        <i class="bi bi-calendar-check text-success me-1"></i>Limite de Dias Abonados
                                                     </h6>
-                                                    <div class="d-flex justify-content-between align-items-center" style="margin: auto;">
-                                                        <span class="text-secondary small">No ano:</span>
-                                                        <span class="badge ${classeDiasAno} fw-bold">${quantidadeDiasAnos}/18</span>
-                                                        <span class="text-secondary small">No mês:</span>
-                                                        <span class="badge ${classeDiasMes} fw-bold">${quantidadeDiasMes}/3</span>
+                                                    <div class="d-flex justify-content-between align-items-center mt-auto">
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <span class="text-secondary small">No ano:</span>
+                                                            <span class="badge ${classeDiasAno} fw-bold">${quantidadeDiasAnos}/18</span>
+                                                        </div>
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <span class="text-secondary small">No mês:</span>
+                                                            <span class="badge ${classeDiasMes} fw-bold">${quantidadeDiasMes}/3</span>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
                                         <div class="col-12 col-md-4">
                                             <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
-                                                <div class="card-body p-3">
+                                                <div class="card-body p-3 d-flex flex-column">
                                                     <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                                                        <i class="bi bi-people text-info me-1"></i> Acompanhamento
+                                                        <i class="bi bi-people text-info me-1"></i>Limite de acompanhamentos
                                                     </h6>
-                                                    <div class="d-flex justify-content-between align-items-center">
-                                                        <span class="text-secondary small">Acompanhamento familiar:</span>
+                                                    <div class="d-flex justify-content-between align-items-center mt-auto">
+                                                        <span class="text-secondary small">Limite anual de dias:</span>
                                                         <span class="badge ${classeAcompanhamento} fw-bold">${quantidadeAtestadosAcompanhamento}/1</span>
                                                     </div>
                                                 </div>
@@ -399,42 +407,48 @@
                         `;
                     } else {
                         textoBloco = `
-                            <div class="d-inline-block" style="margin-bottom: 1rem;">
-                                <div class="card h-100 border border-light-subtle shadow-sm bg-body-tertiary">
-                                    <div class="card-body p-3">
-                                        <div class="d-flex justify-content-between align-items-center mb-2">
-                                            <h6 class="card-subtitle text-muted fw-bold text-uppercase m-0" style="font-size: 0.9rem; letter-spacing: 0.5px;">
-                                                <i class="bi bi-person text-primary me-1"></i> ${cargoDescricao}
-                                            </h6>
-                                            <span class="badge bg-info-subtle text-muted border border-secondary-subtle fw-bold" style="font-size: 0.85rem;">
-                                                <i class="bi bi-calendar3 me-1"></i> ${dataReferencia}
-                                            </span>
-                                        </div>
-                                        <div class="d-inline-flex flex-wrap g-2 justify-content-start">
-                                            <div style="width: 260px; margin: 4px;">
-                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
-                                                    <div class="card-body p-3">
-                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                                                            <i class="bi bi-file-earmark-medical text-primary me-1"></i> Número de atestados
-                                                        </h6>
-                                                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="card h-100 border border-light-subtle shadow-sm bg-body-tertiary" style="margin-bottom: 1rem;">
+                                <div class="card-body p-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <h6 class="card-subtitle text-muted fw-bold text-uppercase m-0" style="font-size: 0.9rem; letter-spacing: 0.5px;">
+                                            <i class="bi bi-person text-primary me-1"></i> ${cargoDescricao}
+                                        </h6>
+                                        <span class="badge bg-info-subtle text-muted border border-secondary-subtle fw-bold" style="font-size: 0.85rem;">
+                                            <i class="bi bi-calendar3 me-1"></i> ${dataReferencia}
+                                        </span>
+                                    </div>
+                                    <div class="row g-2 justify-content-center">
+                                        <div class="col-12 col-md-4">
+                                            <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                <div class="card-body p-3 d-flex flex-column">
+                                                    <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                        <i class="bi bi-file-earmark-medical text-primary me-1"></i>Número de atestados
+                                                    </h6>
+                                                    <div class="d-flex justify-content-between align-items-center mt-auto">
+                                                        <div class="d-flex align-items-center gap-2">
                                                             <span class="text-secondary small">No ano:</span>
-                                                            <span class="badge ${classeAtestadosAno} fw-bold">${quantidadeAtestadosAno}/18</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosAno}</span>
+                                                        </div>
+                                                        <div class="d-flex align-items-center gap-2">
                                                             <span class="text-secondary small">No mês:</span>
-                                                            <span class="badge ${classeAtestadosMes} fw-bold">${quantidadeAtestadosMes}/3</span>
+                                                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">${quantidadeAtestadosMes}</span>
                                                         </div>
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div style="width: 260px; margin: 4px;">
-                                                <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
-                                                    <div class="card-body p-3">
-                                                        <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                                                            <i class="bi bi-calendar-check text-success me-1"></i> Dias Abonados
-                                                        </h6>
-                                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
+                                                <div class="card-body p-3 d-flex flex-column">
+                                                    <h6 class="card-subtitle mb-2 text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                                                        <i class="bi bi-calendar-check text-success me-1"></i>Limite de Dias Abonados
+                                                    </h6>
+                                                    <div class="d-flex justify-content-between align-items-center mt-auto">
+                                                        <div class="d-flex align-items-center gap-2">
                                                             <span class="text-secondary small">No ano:</span>
                                                             <span class="badge ${classeDiasAno} fw-bold">${quantidadeDiasAnos}/18</span>
+                                                        </div>
+                                                        <div class="d-flex align-items-center gap-2">
                                                             <span class="text-secondary small">No mês:</span>
                                                             <span class="badge ${classeDiasMes} fw-bold">${quantidadeDiasMes}/3</span>
                                                         </div>

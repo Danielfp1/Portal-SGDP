@@ -6458,27 +6458,16 @@ function setGerarDocumentoButtonLoading(isLoading) {
                     let chParaCalculo = chOriginal;
                     let tipoAjuste = "";
 
-                    // --- REGRA NOVA (iii): Até 1991 ---
+                    // --- REGRA NOVA (iii): Até 1991 --- 100, 150
                     if (numAno <= 1991) {
-                        if ([90, 108, 135, 180].some(v => Math.abs(chOriginal - v) < 0.1)) {
+                        
+                        // 1. REGRA GERAL: Aplica para todos, EXCETO se a carga horária for 100 ou 150
+                        if (!(Math.abs(chOriginal - 100) < 0.1 || Math.abs(chOriginal - 150) < 0.1)) {
                             chParaCalculo = (Math.abs(chOriginal - 108) < 0.1) ? 100 : chOriginal * (200 / 180);
                             tipoAjuste = "iii";
-                            usouRegraIII = true; // Rastreia uso da regra III
+                            usouRegraIII = true; 
                         }
-
-                        if ([130].some(v => Math.abs(chOriginal - v) < 0.1)) {
-                            chParaCalculo = (Math.abs(chOriginal - 108) < 0.1) ? 100 : 150;
-                            tipoAjuste = "iii";
-                            usouRegraIII = true
-                        }
-
-                        if ([105, 157.5, 210].some(v => Math.abs(chOriginal - v) < 0.1)) {
-                            chParaCalculo = chOriginal * (200 / 210);
-                            tipoAjuste = "i";
-                            usouRegraI = true; // Rastreia uso da regra I
-                        }
-
-                    } 
+                    }
                     // --- REGRA ANTIGA (i): Pós 1991 ---
                     else {
                         if ([105, 157.5, 210].some(v => Math.abs(chOriginal - v) < 0.1)) {
@@ -6497,7 +6486,7 @@ function setGerarDocumentoButtonLoading(isLoading) {
             });
         });
 
-        // ... (Renderização do tbody permanece igual ao seu código) ...
+        // Renderização do tbody
         const tbody = document.getElementById('tbody_calculo_editavel');
         tbody.innerHTML = '';
         let totalMeses = 0;
@@ -6521,6 +6510,12 @@ function setGerarDocumentoButtonLoading(isLoading) {
 
             const tr = document.createElement('tr');
             const chDisplay = item.original.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+
+            const chCalculadaDisplay = item.calculada.toLocaleString('pt-BR', { 
+                minimumFractionDigits: 2, 
+                maximumFractionDigits: 2 
+            });
+
             const totalDisplay = subtotalLinha.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             
             let classeAjuste = item.tipoAjuste ? "text-primary fw-bold" : "";
@@ -6531,8 +6526,11 @@ function setGerarDocumentoButtonLoading(isLoading) {
             tr.innerHTML = `
                 <td class="text-start ps-3 text-muted small fst-italic align-middle">CARGA HORÁRIA X QUANTIDADE DE MESES:</td>
                 <td class="text-center ${classeAjuste} align-middle">${chDisplay} ${indicadorAjuste}</td>
+                <td class="text-center align-middle fw-bold ${item.tipoAjuste ? 'text-muted' : 'text-muted'}">
+                    ${chCalculadaDisplay}
+                </td>
                 <td class="text-center align-middle">${item.meses}</td>
-                <td class="text-end pe-3 fw-bold align-middle cell-total">${totalDisplay}</td>
+                <td class="text-center fw-bold align-middle cell-total">${totalDisplay}</td>
             `;
             tbody.appendChild(tr);
         });
