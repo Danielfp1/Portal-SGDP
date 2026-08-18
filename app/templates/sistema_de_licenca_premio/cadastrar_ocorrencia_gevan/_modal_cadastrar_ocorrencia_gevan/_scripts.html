@@ -836,6 +836,36 @@ document.getElementById('btnExecutarGerarDeferimento').addEventListener('click',
     }
 });
 
+// 6 Botão Sem Ocorrências
+document.getElementById('btnSemOcorrencias').addEventListener('click', async function() {
+    const vinculoId = document.getElementById('vinculo_interessado').value;
+    
+    if (!confirm("Confirma que este servidor não possui ocorrências manuais a serem lançadas?")) return;
+
+    try {
+        if (typeof travarPagina === 'function') travarPagina();
+        
+        // Rota no Portal que chamará a API
+        const response = await fetch("{{ url_for('sistema_de_licenca_premio.marcar_sem_ocorrencias') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ vinculo_id: vinculoId })
+        });
+
+        const res = await response.json();
+        if (res.status === 'success') {
+            alert("Vínculo validado com sucesso!");
+            window.location.reload();
+        } else {
+            throw new Error(res.message);
+        }
+    } catch (e) {
+        alert("Erro: " + e.message);
+    } finally {
+        if (typeof destravarPagina === 'function') destravarPagina();
+    }
+});
+
 function toggleInvalidadas() {
     const mostrar = document.getElementById('switchMostrarInvalidadas').checked;
     const linhas = document.querySelectorAll('.linha-invalidada');
