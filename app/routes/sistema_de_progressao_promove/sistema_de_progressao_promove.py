@@ -562,25 +562,25 @@ def editar_atuacoes_mensais_contratos_convenios():
             for i in range(0, len(faixas_agente_contratacao)):
 
                 designados_agente_contratacao = request.form.get(f"designado_agente_contratacao_{i}", default=False)
+                periodo_agente_contratacao = request.form.get(f"periodo_agente_contratacao_{i}")
                 ids_agente_contratacao_processos = request.form.getlist(f"ids_agente_contratacao_{i}")
                 processo_agente_contratacao = request.form.getlist(f"processo_agente_contratacao_{i}")
                 objeto_agente_contratacao = request.form.getlist(f"objeto_agente_contratacao_{i}")
                 portaria_agente_contratacao = request.form.getlist(f"portaria_agente_contratacao_{i}")
-                periodo_agente_contratacao = request.form.getlist(f"periodo_agente_contratacao_{i}")
                 anexo_agente_contratacao = request.files.getlist(f"anexo_agente_contratacao_{i}")
 
                 agente_contratacao.append({
                     "id": ids_agente_contratacao[i],
                     "designado": "" if not designados_agente_contratacao else "checked",
+                    "periodo": periodo_agente_contratacao,
                     "processos": [
                         {
                             "id": id,
                             "processo": processo,
                             "objeto": objeto,
                             "portaria": portaria,
-                            "periodo": periodo,
                             "anexo": anexo
-                        }for id, processo, objeto, portaria, periodo, anexo in zip(ids_agente_contratacao_processos, processo_agente_contratacao, objeto_agente_contratacao, portaria_agente_contratacao, periodo_agente_contratacao, anexo_agente_contratacao)
+                        }for id, processo, objeto, portaria, anexo in zip(ids_agente_contratacao_processos, processo_agente_contratacao, objeto_agente_contratacao, portaria_agente_contratacao, anexo_agente_contratacao)
                     ]}
                 )
 

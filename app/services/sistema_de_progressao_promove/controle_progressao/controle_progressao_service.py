@@ -394,12 +394,12 @@ def editar_atuacoes_mensais_contratos_convenios_service(id_progressao: int, nome
                     "processo": processo['processo'],
                     "objeto": processo['objeto'],
                     "portaria": processo['portaria'],
-                    "periodo": processo['periodo'],
                     "anexo": arquivo
                 })
 
             lista_agentes_contratacao.append({
                 "designado": atuacao['designado'],
+                "periodo": atuacao['periodo'],
                 "processos_atuados": processos_agentes_contratacao
             })
         

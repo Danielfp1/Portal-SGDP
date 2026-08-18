@@ -35,7 +35,7 @@
             tbodyGestorFiscal.innerHTML=""
             
             if (data["dados"]["aceleradores"]["agente_contratacao"].length === 0 ){
-                tbodyAgenteContratacao.innerHTML = `<td colspan="5"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+                tbodyAgenteContratacao.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
             } else {
                 tbodyAgenteContratacao.innerHTML = data["dados"]["aceleradores"]["agente_contratacao"].map((atuacao, index) => {
                     
@@ -72,6 +72,15 @@
                             </td>
                             <td class="fw-semibold text-center align-middle">${formatarData(atuacao.dt_inicio)}</td>
                             <td class="fw-semibold text-center align-middle">${formatarData(atuacao.dt_fim)}</td>
+                            <td>
+                                <input
+                                    type="number"
+                                    class="form-control form-control-sm text-center"
+                                    name="periodo_agente_contratacao_${index}"
+                                    id="periodo_agente_contratacao_atuacao_contratos_convenios_${index}"
+                                    value="${atuacao.periodo || ""}"
+                                >
+                            </td>
                             <td class="fw-semibold text-center align-middle">
                                 <div class="form-check form-switch d-flex justify-content-center">
                                     <input
@@ -87,7 +96,7 @@
                         </tr>
 
                         <tr>
-                            <td colspan="5" class="p-0 border-0">
+                            <td colspan="6" class="p-0 border-0">
                                 <div class="collapse" id="processos-${atuacao.faixa}-${index}">
                                     <div class="p-3 bg-light">
                                         <table class="table table-sm table-bordered table-striped mt-2 mb-0">
@@ -97,16 +106,6 @@
                                                     <th class="fw-semibold text-center align-middle">Processo SEI</th>
                                                     <th class="fw-semibold text-center align-middle">Objeto</th>
                                                     <th class="fw-semibold text-center align-middle">Portaria</th>
-                                                    <th class="fw-semibold text-center align-middle">
-                                                        Periodo
-                                                        <i
-                                                            class="bi bi-question-circle ms-1 text-primary"
-                                                            data-bs-toggle="tooltip"
-                                                            data-bs-placement="top"
-                                                            data-bs-html="true"
-                                                            title="Quantidade de dias de efetiva atuação do servidor como agente de contratação no mês.">
-                                                        </i>   
-                                                    </th>
                                                     <th class="fw-semibold text-center align-middle text-nowrap">Anexo</th>
                                                 </tr>
                                             </thead>
@@ -153,16 +152,6 @@
                                                             >
                                                         </td>
                                                         <td>
-                                                            <input
-                                                            type="number"
-                                                            class="form-control form-control-sm w-auto"
-                                                            name="periodo_agente_contratacao_${index}"
-                                                            id="periodo_agente_contratacao_atuacao_contratos_convenios_${p.id}"
-                                                            value="${p.periodo || ""}"
-                                                            required
-                                                            >
-                                                        </td>
-                                                        <td>
                                                             <div class="input-group input-group-sm flex-nowrap">
                                                                 ${
                                                                     p.anexo
@@ -201,7 +190,7 @@
             }
             
             if (data["dados"]["aceleradores"]["gestor_fiscal"].length === 0 ){
-                tbodyGestorFiscal.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+                tbodyGestorFiscal.innerHTML = `<td colspan="7"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
             } else {
                 const niveisQuantidade = [
                     "I",
