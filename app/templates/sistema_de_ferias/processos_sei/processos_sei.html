@@ -1,0 +1,38 @@
+{% extends 'base/template/template.html' %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ferias/processos_sei/styles.css') }}">
+{% endblock %}
+{% block content %}
+<div class="panel">
+ 
+      <div class="toolbar"> 
+        <div class="search-wrap align-center">
+          <input type="text" id="searchInput" placeholder="Buscar por processo, servidor ou CPF">
+          <button class="search-btn" id="searchBtn" aria-label="Buscar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+ 
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>id</th>
+              <th>processo</th>
+              <th>servidor</th>
+              <th>Data da solicitação</th>
+              <th>ações</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+ 
+      <p class="empty-state" id="emptyState" hidden>Nenhum resultado encontrado para esta busca.</p>
+ 
+    </div>
+{% endblock %}
