@@ -445,7 +445,7 @@ def initialize_models():
     from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
     from app.models.sistema_de_acessos.SistemaDetalhado import SistemaCards
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
-    from app.models.sistema_de_ferias.Ferias import Ferias
+    from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
 
 def configure_db(app) -> None:
     """
