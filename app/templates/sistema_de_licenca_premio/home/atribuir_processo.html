@@ -278,8 +278,52 @@
         text-align: center;
     }
 
-    /* Botão de cópia do número do processo */
+    /* Botão abrir processo no SEI */
 
+    .lp-processo-abrir-sei {
+        appearance: none;
+        -webkit-appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        margin: 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        max-width: 100%;
+        font: inherit;
+        font-variant-numeric: tabular-nums;
+        color: var(--bs-primary);
+        text-decoration: underline;
+        text-underline-offset: 0.12em;
+        cursor: pointer;
+        text-align: center;
+        line-height: 1.35;
+        word-break: break-all;
+    }
+
+    .lp-processo-abrir-sei:hover {
+        color: var(--bs-link-hover-color, #0a58ca);
+    }
+
+    .lp-processo-abrir-sei:focus-visible {
+        outline: 2px solid var(--bs-primary);
+        outline-offset: 2px;
+        border-radius: 0.125rem;
+    }
+
+    .lp-processo-abrir-sei:disabled {
+        opacity: 0.65;
+        cursor: wait;
+    }
+
+    .lp-processo-abrir-sei-ico {
+        flex-shrink: 0;
+        font-size: 0.95em;
+    }
+
+    /* Toast de copiado
     .lp-processo-copiar {
         appearance: none;
         -webkit-appearance: none;
@@ -317,8 +361,6 @@
         flex-shrink: 0;
         font-size: 0.95em;
     }
-
-    /* Toast "Copiado" */
 
     .lp-toast-copiado-wrap {
         position: fixed;
@@ -361,19 +403,64 @@
             transform: scaleX(0);
         }
     }
+    */
+
+    .lp-processo-sync-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.35);
+        pointer-events: auto;
+    }
+
+    .lp-processo-sync-overlay-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        background: var(--bs-body-bg, #fff);
+        border: 1px solid var(--bs-border-color, #dee2e6);
+        border-radius: 0.5rem;
+        padding: 1.5rem 2rem;
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        max-width: min(90vw, 22rem);
+    }
 
 </style>
 {% endblock %}
 
 {% block content %}
 
-<div id="lp-processo-boot" data-url-listar="{{ url_listar }}" hidden></div>
+<div id="lp-processo-boot"
+     data-url-listar="{{ url_listar }}"
+     data-url-sync="{{ url_sync }}"
+     data-url-atribuir="{{ url_atribuir }}"
+     data-url-link-processo="{{ url_link_processo }}"
+     hidden></div>
+
+<div id="lp-processo-sync-overlay" class="lp-processo-sync-overlay d-none" role="alertdialog" aria-modal="true" aria-labelledby="lp-processo-sync-overlay-msg" aria-busy="true">
+    <div class="lp-processo-sync-overlay-panel">
+        <span class="spinner-border text-primary" role="status" aria-hidden="true"></span>
+        <p id="lp-processo-sync-overlay-msg" class="mb-0 mt-3 fw-semibold">Por favor, aguarde...</p>
+        <p id="lp-processo-sync-overlay-detalhe" class="mb-0 mt-1 small text-muted">Atualizando processos do SEI.</p>
+    </div>
+</div>
 
 <div class="lp-processo-outer">
     <div class="lp-processo-layout">
         <div class="lp-processo-inner">
 
             <h2 class="text-center my-3">Atribuir Processo</h2>
+
+            <div class="d-flex justify-content-center mb-3">
+                <button type="button" class="btn btn-sm btn-outline-primary" id="lp-processo-btn-sync">
+                    <span class="lp-sync-label">Atualizar do SEI</span>
+                    <span class="spinner-border spinner-border-sm d-none ms-1" id="lp-processo-sync-spinner" role="status" aria-hidden="true"></span>
+                </button>
+            </div>
 
             <div id="lp-processo-alerta-erro" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
 
@@ -464,12 +551,14 @@
     </div>
 </div>
 
+<!-- Toast de copiado
 <div id="lp-toast-copiado-wrap" class="lp-toast-copiado-wrap" aria-live="polite">
     <div id="lp-toast-copiado" class="toast text-bg-success border-0 shadow" role="status" aria-atomic="true" data-bs-autohide="true" data-bs-delay="1200">
         <div class="toast-body py-1 px-3">Número Copiado</div>
         <div id="lp-toast-copiado-progress" class="lp-toast-copiado-progress" aria-hidden="true"></div>
     </div>
 </div>
+-->
 
 <template id="tpl-lp-linha">
     <tr>
@@ -493,11 +582,26 @@
         var urlListar = boot ?
             (boot.getAttribute('data-url-listar') || '') :
             '';
+        var urlSync = boot ?
+            (boot.getAttribute('data-url-sync') || '') :
+            '';
+        var urlAtribuir = boot ?
+            (boot.getAttribute('data-url-atribuir') || '') :
+            '';
+        var urlLinkProcesso = boot ?
+            (boot.getAttribute('data-url-link-processo') || '') :
+            '';
 
         var btnPrev = document.getElementById('lp-processo-btn-anterior');
         var btnNext = document.getElementById('lp-processo-btn-proximo');
 
         var alerta = document.getElementById('lp-processo-alerta-erro');
+        var btnSync = document.getElementById('lp-processo-btn-sync');
+        var syncSpinner = document.getElementById('lp-processo-sync-spinner');
+        var syncOverlay = document.getElementById('lp-processo-sync-overlay');
+        var syncOverlayMsg = document.getElementById('lp-processo-sync-overlay-msg');
+        var syncOverlayDetalhe = document.getElementById('lp-processo-sync-overlay-detalhe');
+        var syncEmAndamento = false;
         var resumo = document.getElementById('lp-processo-resumo');
         var nav = document.getElementById('lp-processo-nav');
 
@@ -516,95 +620,176 @@
 
         if (!urlListar || !tbody) return;
 
-        var toastCopiadoEl = document.getElementById('lp-toast-copiado');
-        var toastCopiadoProgressEl = document.getElementById('lp-toast-copiado-progress');
-        var toastCopiadoWrapEl = document.getElementById('lp-toast-copiado-wrap');
-        var TOAST_DELAY_MS = toastCopiadoEl ?
-            (parseInt(toastCopiadoEl.getAttribute('data-bs-delay'), 10) || 1200) : 1200;
-
-        if (toastCopiadoEl) {
-            toastCopiadoEl.addEventListener('hidden.bs.toast', function() {
-                if (toastCopiadoProgressEl) {
-                    toastCopiadoProgressEl.classList.remove('is-animating');
-                }
-            });
+        if (syncOverlay && syncOverlay.parentElement !== document.body) {
+            document.body.appendChild(syncOverlay);
         }
 
-        function animarBarraToast() {
-            if (!toastCopiadoProgressEl) return;
-            toastCopiadoProgressEl.style.setProperty('--lp-toast-delay', TOAST_DELAY_MS + 'ms');
-            toastCopiadoProgressEl.classList.remove('is-animating');
-            void toastCopiadoProgressEl.offsetWidth;
-            toastCopiadoProgressEl.classList.add('is-animating');
-        }
+        function mostrarOverlaySync(mensagem, detalhe) {
 
-        function posicionarToast(ev) {
-            if (!toastCopiadoWrapEl) return;
-            var pad = 12;
-            var estW = 120;
-            var estH = 40;
-            var vw = document.documentElement.clientWidth || window.innerWidth;
-            var vh = document.documentElement.clientHeight || window.innerHeight;
-            var x = ev.clientX + pad;
-            var y = ev.clientY + pad;
-            if (x + estW > vw - 8) x = Math.max(8, ev.clientX - estW - pad);
-            if (y + estH > vh - 8) y = Math.max(8, ev.clientY - estH - pad);
-            toastCopiadoWrapEl.style.left = x + 'px';
-            toastCopiadoWrapEl.style.top = y + 'px';
-        }
-
-        function mostrarToastCopiado(ev) {
-            if (!toastCopiadoEl || typeof bootstrap === 'undefined' || !bootstrap.Toast) return;
-            posicionarToast(ev);
-            animarBarraToast();
-            bootstrap.Toast.getOrCreateInstance(toastCopiadoEl, {
-                delay: TOAST_DELAY_MS
-            }).show();
-        }
-
-        function copiarTexto(texto, onDone) {
-            if (!texto) return;
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(texto).then(onDone).catch(function() {
-                    copiarFallback(texto);
-                    onDone();
-                });
-                return;
+            if (syncOverlayMsg && mensagem) {
+                syncOverlayMsg.textContent = mensagem;
             }
-            copiarFallback(texto);
-            onDone();
+
+            if (syncOverlayDetalhe && detalhe) {
+                syncOverlayDetalhe.textContent = detalhe;
+            }
+
+            if (syncOverlay) {
+                syncOverlay.classList.remove('d-none');
+            }
+
+            if (typeof travarPagina === 'function') {
+                travarPagina();
+                document.body.classList.remove('opacity-50');
+            }
         }
 
-        function copiarFallback(texto) {
-            var ta = document.createElement('textarea');
-            ta.value = texto;
-            ta.setAttribute('readonly', '');
-            ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-            } catch (e) {}
-            document.body.removeChild(ta);
+        function ocultarOverlaySync() {
+
+            if (syncOverlay) {
+                syncOverlay.classList.add('d-none');
+            }
+
+            if (typeof destravarPagina === 'function') {
+                destravarPagina();
+            }
+        }
+
+        // Toast de copiado
+        // var toastCopiadoEl = document.getElementById('lp-toast-copiado');
+        // var toastCopiadoProgressEl = document.getElementById('lp-toast-copiado-progress');
+        // var toastCopiadoWrapEl = document.getElementById('lp-toast-copiado-wrap');
+        // var TOAST_DELAY_MS = toastCopiadoEl ?
+        //     (parseInt(toastCopiadoEl.getAttribute('data-bs-delay'), 10) || 1200) : 1200;
+        //
+        // if (toastCopiadoEl) {
+        //     toastCopiadoEl.addEventListener('hidden.bs.toast', function() {
+        //         if (toastCopiadoProgressEl) {
+        //             toastCopiadoProgressEl.classList.remove('is-animating');
+        //         }
+        //     });
+        // }
+        //
+        // function animarBarraToast() {
+        //     if (!toastCopiadoProgressEl) return;
+        //     toastCopiadoProgressEl.style.setProperty('--lp-toast-delay', TOAST_DELAY_MS + 'ms');
+        //     toastCopiadoProgressEl.classList.remove('is-animating');
+        //     void toastCopiadoProgressEl.offsetWidth;
+        //     toastCopiadoProgressEl.classList.add('is-animating');
+        // }
+        //
+        // function posicionarToast(ev) {
+        //     if (!toastCopiadoWrapEl) return;
+        //     var pad = 12;
+        //     var estW = 120;
+        //     var estH = 40;
+        //     var vw = document.documentElement.clientWidth || window.innerWidth;
+        //     var vh = document.documentElement.clientHeight || window.innerHeight;
+        //     var x = ev.clientX + pad;
+        //     var y = ev.clientY + pad;
+        //     if (x + estW > vw - 8) x = Math.max(8, ev.clientX - estW - pad);
+        //     if (y + estH > vh - 8) y = Math.max(8, ev.clientY - estH - pad);
+        //     toastCopiadoWrapEl.style.left = x + 'px';
+        //     toastCopiadoWrapEl.style.top = y + 'px';
+        // }
+        //
+        // function mostrarToastCopiado(ev) {
+        //     if (!toastCopiadoEl || typeof bootstrap === 'undefined' || !bootstrap.Toast) return;
+        //     posicionarToast(ev);
+        //     animarBarraToast();
+        //     bootstrap.Toast.getOrCreateInstance(toastCopiadoEl, {
+        //         delay: TOAST_DELAY_MS
+        //     }).show();
+        // }
+        //
+        // function copiarTexto(texto, onDone) {
+        //     if (!texto) return;
+        //     if (navigator.clipboard && navigator.clipboard.writeText) {
+        //         navigator.clipboard.writeText(texto).then(onDone).catch(function() {
+        //             copiarFallback(texto);
+        //             onDone();
+        //         });
+        //         return;
+        //     }
+        //     copiarFallback(texto);
+        //     onDone();
+        // }
+        //
+        // function copiarFallback(texto) {
+        //     var ta = document.createElement('textarea');
+        //     ta.value = texto;
+        //     ta.setAttribute('readonly', '');
+        //     ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+        //     document.body.appendChild(ta);
+        //     ta.select();
+        //     try {
+        //         document.execCommand('copy');
+        //     } catch (e) {}
+        //     document.body.removeChild(ta);
+        // }
+
+        function abrirProcessoNoSEI(nroProcesso, btn) {
+            if (!urlLinkProcesso || !nroProcesso) return;
+            if (btn) btn.disabled = true;
+
+            fetch(urlLinkProcesso, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: nroProcesso })
+            })
+            .then(function(resp) {
+                return resp.json().then(function(data) {
+                    return { ok: resp.ok, data: data };
+                });
+            })
+            .then(function(result) {
+                var data = result.data || {};
+                if (data.status === 'success' && data.link) {
+                    window.open(data.link, '_blank');
+                    return;
+                }
+                window.location.reload();
+            })
+            .catch(function() {
+                window.location.reload();
+            })
+            .finally(function() {
+                if (btn) btn.disabled = false;
+            });
         }
 
         tbody.addEventListener('click', function(ev) {
 
-            var btnCopiar = ev.target.closest('.lp-processo-copiar');
+            var btnAbrirSei = ev.target.closest('.lp-processo-abrir-sei');
 
-            if (btnCopiar && tbody.contains(btnCopiar)) {
-                var enc = btnCopiar.getAttribute('data-numero-enc') || '';
-                var numero = '';
+            if (btnAbrirSei && tbody.contains(btnAbrirSei) && !btnAbrirSei.disabled) {
+                var encSei = btnAbrirSei.getAttribute('data-numero-enc') || '';
+                var numeroSei = '';
                 try {
-                    numero = decodeURIComponent(enc);
+                    numeroSei = decodeURIComponent(encSei);
                 } catch (e) {
-                    numero = enc;
+                    numeroSei = encSei;
                 }
-                copiarTexto(numero, function() {
-                    mostrarToastCopiado(ev);
-                });
+                abrirProcessoNoSEI(numeroSei, btnAbrirSei);
                 return;
             }
+
+            // Toast de copiado
+            // var btnCopiar = ev.target.closest('.lp-processo-copiar');
+            //
+            // if (btnCopiar && tbody.contains(btnCopiar)) {
+            //     var enc = btnCopiar.getAttribute('data-numero-enc') || '';
+            //     var numero = '';
+            //     try {
+            //         numero = decodeURIComponent(enc);
+            //     } catch (e) {
+            //         numero = enc;
+            //     }
+            //     copiarTexto(numero, function() {
+            //         mostrarToastCopiado(ev);
+            //     });
+            //     return;
+            // }
 
             var btnEditarAtrib = ev.target.closest('.lp-atribuir-editar');
 
@@ -624,10 +809,56 @@
                 var row = okBtn.closest('tr');
                 var sel = row ? row.querySelector('.lp-atribuir-select') : null;
                 var val = sel ? String(sel.value || '').trim() : '';
+                var enc = okBtn.dataset.numeroEnc || '';
+                var numero = '';
 
-                if (!val) {
+                try {
+                    numero = decodeURIComponent(enc);
+                } catch (e) {
+                    numero = enc;
+                }
+
+                if (!val || !numero) {
                     return;
                 }
+
+                if (!urlAtribuir) {
+                    setErro('URL de atribuição não configurada.');
+                    return;
+                }
+
+                okBtn.disabled = true;
+                if (sel) sel.disabled = true;
+                limparErro();
+
+                fetch(urlAtribuir, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        processo: numero,
+                        analista_id: parseInt(val, 10)
+                    })
+                })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data };
+                    });
+                })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (data.reload) {
+                        window.location.reload();
+                        return;
+                    }
+                    setErro(
+                        data.message || 'Falha ao atribuir processo.'
+                    );
+                    okBtn.disabled = false;
+                    if (sel) sel.disabled = false;
+                })
+                .catch(function() {
+                    window.location.reload();
+                });
                 return;
             }
         });
@@ -893,11 +1124,11 @@
             tdAtrib.appendChild(wrap);
         }
 
-        function idSeiAtribuicao(u) {
-            if (!u || u.id_sei == null) {
+        function usuarioIdAtribuicao(u) {
+            if (!u || u.usuario_id == null || String(u.usuario_id).trim() === '') {
                 return '';
             }
-            return String(u.id_sei).trim();
+            return String(u.usuario_id).trim();
         }
 
         function nivelPermitidoParaAtribuicao(u) {
@@ -949,9 +1180,10 @@
                 var grupo = document.createElement('optgroup');
                 grupo.label = labelGrupo;
                 lista.forEach(function(u) {
-                    var idSei = idSeiAtribuicao(u);
-                    var opt = new Option(String(u.nome).trim(), idSei);
-                    if (!idSei) {
+                    var usuarioId = usuarioIdAtribuicao(u);
+                    var idSei = (u.id_sei != null) ? String(u.id_sei).trim() : '';
+                    var opt = new Option(String(u.nome).trim(), usuarioId);
+                    if (!usuarioId || !idSei) {
                         opt.disabled = true;
                     }
                     grupo.appendChild(opt);
@@ -1017,18 +1249,18 @@
                 // Assunto
                 tds[2].textContent = r.assunto != null ? String(r.assunto) : '';
 
-                // Processo (botão copiar ou traço)
+                // Processo (abre no SEI ou traço)
                 var procRaw = r.processo != null ? String(r.processo) : '';
                 if (procRaw) {
                     var btnProc = document.createElement('button');
                     btnProc.type = 'button';
-                    btnProc.className = 'lp-processo-copiar';
-                    btnProc.title = 'Copiar número do processo';
-                    btnProc.setAttribute('aria-label', 'Copiar número do processo');
+                    btnProc.className = 'lp-processo-abrir-sei';
+                    btnProc.title = 'Abrir processo no SEI';
+                    btnProc.setAttribute('aria-label', 'Abrir processo no SEI');
                     btnProc.dataset.numeroEnc = encodeURIComponent(procRaw);
                     btnProc.textContent = procRaw;
                     var ico = document.createElement('i');
-                    ico.className = 'bi bi-copy lp-processo-copiar-ico';
+                    ico.className = 'bi bi-box-arrow-up-right lp-processo-abrir-sei-ico';
                     ico.setAttribute('aria-hidden', 'true');
                     btnProc.appendChild(ico);
                     tds[3].appendChild(btnProc);
@@ -1202,7 +1434,7 @@
 
             var filtros = filtrosListagem();
 
-            fetch(urlListar, {
+            return fetch(urlListar, {
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: {
@@ -1290,6 +1522,29 @@
 
         if (inputBuscaProcesso) {
 
+            inputBuscaProcesso.addEventListener('paste', function(ev) {
+
+                ev.preventDefault();
+
+                var clipboard = ev.clipboardData || window.clipboardData;
+                var colado = clipboard ? clipboard.getData('text') : '';
+                var digitosColados = String(colado).replace(/\D/g, '');
+
+                var start = inputBuscaProcesso.selectionStart || 0;
+                var end = inputBuscaProcesso.selectionEnd || 0;
+                var atual = inputBuscaProcesso.value || '';
+                var novo = soDigitosBusca(
+                    atual.substring(0, start) + digitosColados + atual.substring(end)
+                );
+
+                inputBuscaProcesso.value = novo;
+
+                var posCursor = Math.min(start + digitosColados.length, novo.length);
+                inputBuscaProcesso.setSelectionRange(posCursor, posCursor);
+
+                agendarRecarregarPorBusca();
+            });
+
             inputBuscaProcesso.addEventListener('input', function() {
 
                 aplicarSoDigitosNoCampoBusca();
@@ -1323,6 +1578,50 @@
 
                 aplicarSoDigitosNoCampoBusca();
                 recarregarDoServidor();
+            });
+        }
+
+        if (btnSync && urlSync) {
+            btnSync.addEventListener('click', function() {
+
+                if (syncEmAndamento) return;
+
+                syncEmAndamento = true;
+                var vaiReload = false;
+                mostrarOverlaySync('Por favor, aguarde...', 'Atualizando processos do SEI.');
+
+                if (syncSpinner) syncSpinner.classList.remove('d-none');
+                btnSync.disabled = true;
+
+                fetch(urlSync, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data };
+                    });
+                })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (data.reload) {
+                        vaiReload = true;
+                        window.location.reload();
+                    }
+                })
+                .catch(function() {
+                    vaiReload = true;
+                    window.location.reload();
+                })
+                .finally(function() {
+                    if (!vaiReload) {
+                        ocultarOverlaySync();
+                        if (syncSpinner) syncSpinner.classList.add('d-none');
+                        btnSync.disabled = false;
+                        syncEmAndamento = false;
+                    }
+                });
             });
         }
 
