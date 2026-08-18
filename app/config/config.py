@@ -57,6 +57,7 @@ from app.routes.sistema_de_progressao_promove.sistema_de_progressao_promove impo
 from app.routes.sistema_de_licenca_premio.sistema_de_licenca_premio import sistema_de_licenca_premio_blueprint
 from app.routes.sistema_de_atestados.sistema_de_atestados import sistema_de_atestados_blueprint
 from app.routes.sistema_de_documentos_sei.sistema_de_documentos_sei import sistema_de_documentos_sei_blueprint
+from app.routes.sistema_de_ferias.sistema_de_ferias import sistema_de_ferias_blueprint
 
 from app.routes.sistema_de_financas.sistema_de_financas import sistema_de_financas_blueprint
 # =================================================================================================================================================================
@@ -80,7 +81,7 @@ def configure_flask(app) -> None:
     # Versão da aplicação
     app.config['Portal SGDP'] = '1.0.0'                                     
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
-    app.config['Sistema de Férias'] = '0.1.0'
+    app.config['Sistema de Férias'] = '0.0.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
@@ -127,6 +128,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_gratificacao_de_formacao_avancada_blueprint, url_prefix='/sistema_de_gratificacao_de_formacao_avancada')
     app.register_blueprint(sistema_de_declaracoes_da_suponto_blueprint, url_prefix='/sistema_de_declaracoes_da_suponto')
     app.register_blueprint(sistema_de_ressarcimentos_blueprint, url_prefix='/sistema_de_ressarcimentos')
+    app.register_blueprint(sistema_de_ferias_blueprint, url_prefix='/sistema_de_ferias')
     app.register_blueprint(sistema_de_ferias_coletivas_blueprint, url_prefix='/sistema_de_ferias_coletivas')
     app.register_blueprint(sistema_de_atualizacao_do_banco_blueprint, url_prefix='/sistema_de_atualizacao_do_banco')
     app.register_blueprint(sistema_de_acessos_blueprint, url_prefix='/sistema_de_acessos')
@@ -149,6 +151,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_atestados_blueprint, url_prefix='/sistema_de_atestados')
     app.register_blueprint(sistema_de_documentos_sei_blueprint, url_prefix='/sistema_de_documentos_sei')
     app.register_blueprint(sistema_de_financas_blueprint, url_prefix='/sistema_de_financas')
+    
 
 def configure_dotenv() -> dict:
     """
@@ -445,7 +448,7 @@ def initialize_models():
     from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
     from app.models.sistema_de_acessos.SistemaDetalhado import SistemaCards
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
-    from app.models.sistema_de_ferias.Ferias import Ferias
+    from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
 
 def configure_db(app) -> None:
     """

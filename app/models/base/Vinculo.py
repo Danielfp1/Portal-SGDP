@@ -50,7 +50,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
     from app.models.base.CargoComissao import CargoComissao
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
-    from app.models.sistema_de_ferias.Ferias import Ferias
+    from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -127,7 +127,7 @@ class Vinculo(db.Model):
     cargas_horarias_referencias:  Mapped[List["CargaHorariaReferencia"]] = db.relationship("CargaHorariaReferencia", back_populates='vinculo')
     processo_goiasprev:           Mapped["ProcessosGoiasprev"] = db.relationship("ProcessosGoiasprev", back_populates='vinculo', uselist=False)
     sei_interessados:             Mapped["RegistroInteressados"] = db.relationship("RegistroInteressados", back_populates='vinculo', foreign_keys='RegistroInteressados.vinculo_id')
-    ferias:                       Mapped[List["Ferias"]] = db.relationship("Ferias", back_populates='vinculo')
+    ferias_solicitadas:           Mapped[List["SolicitacaoFerias"]] = db.relationship("SolicitacaoFerias", back_populates='vinculo')
 
 # =================================================================================================================================================================
 # Métodos da classe

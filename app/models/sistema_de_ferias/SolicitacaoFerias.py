@@ -22,10 +22,10 @@ if TYPE_CHECKING:
     from app.models.sistema_de_acessos.Usuario import Usuario
 
 # =================================================================================================================================================================
-# Model de VinculosFeriasColetivas
+# Model de Solicitação de Férias
 # =================================================================================================================================================================
 
-class Ferias(db.Model):
+class SolicitacaoFerias(db.Model):
     #  Define o nome da tabela no banco de dados
     __tablename__ = "SGDP_SISTEMA_FERIAS_FERIAS"
     
@@ -50,5 +50,5 @@ class Ferias(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    vinculo:           Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='ferias')
-    usuario:           Mapped["Usuario"] = db.relationship("Usuario", back_populates='ferias')
+    vinculo:           Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='ferias_solicitadas')
+    usuario:           Mapped["Usuario"] = db.relationship("Usuario", back_populates='ferias_cadastradas')
