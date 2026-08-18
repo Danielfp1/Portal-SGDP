@@ -93,6 +93,56 @@
         background-color: #198754 !important;
         border-color: #198754 !important;
     }
+
+    /* Configuração do container do tooltip para status indeferido */
+    .tooltip-indeferido {
+        cursor: pointer;
+        position: relative;
+        display: inline-block;
+    }
+
+    /* Cria o balão oculto usando o conteúdo do data-tooltip */
+    .tooltip-indeferido::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 130%;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #333;
+        color: #fff;
+        padding: 6px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease-in-out;
+        z-index: 100;
+        box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Cria a setinha do balão */
+    .tooltip-indeferido::before {
+        content: "";
+        position: absolute;
+        bottom: 125%;
+        margin-bottom: -10px;
+        left: 50%;
+        transform: translateX(-50%);
+        border-width: 5px;
+        border-style: solid;
+        border-color: #333 transparent transparent transparent;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease-in-out;
+        z-index: 101;
+    }
+
+    /* Mostra o balão e a seta no HOVER */
+    .tooltip-indeferido:hover::after,
+    .tooltip-indeferido:hover::before {
+        opacity: 1;
+    }
 </style>
 
 <div class="container my-4">
@@ -200,16 +250,22 @@
                                 'Indeferido': 'bg-danger text-white',
                                 'Devolvido': 'bg-warning text-dark'
                             }.get(linha.status, 'bg-light text-dark border') %}
-                        
-                            <span class="badge {{ status_class }} px-2 py-1.5 fs-7 fw-normal">
-                                {% if linha.status == "Aguardando" %}
-                                    Aguardando<br>Lançamento
-                                {% elif linha.status == "Analise" %}
-                                    Em Análise
-                                {% else %}
+
+                            {% if linha.status == "Indeferido" %}
+                                <span class="badge {{ status_class }} px-2 py-1.5 fs-7 fw-normal tooltip-indeferido" data-tooltip="{{ linha.justificativas[0].justificativa }}">
                                     {{ linha.status }}
-                                {% endif %}
-                            </span>
+                                </span>
+                            {% else %}
+                                <span class="badge {{ status_class }} px-2 py-1.5 fs-7 fw-normal">
+                                    {% if linha.status == "Aguardando" %}
+                                        Aguardando<br>Lançamento
+                                    {% elif linha.status == "Analise" %}
+                                        Em Análise
+                                    {% else %}
+                                        {{ linha.status }}
+                                    {% endif %}
+                                </span>
+                            {% endif %}
                         </td>
                         <td class="text-center text-nowrap">
                             <button
@@ -319,7 +375,7 @@
     </div>
 
     <h4 class="fw-bold text-secondary mb-3 mt-3">Lançados no RHNet</h4>
-    <div class="card shadow-sm mb-4">
+    <div class="card shadow-sm">
         <div class="table-responsive">
             <table class="table table-hover table-zebra align-middle mb-0" id="tabela-ocorrencias">
                 <thead class="table-light">
@@ -327,18 +383,18 @@
                         <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
                             Data de Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 11%; cursor: pointer;">
-                            Data da Ocorrência<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
+                            Data do Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
                             Vínculo(s)<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
-                            Tipo de Solicitação<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                            Tipo de Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Duração<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Horas Abonadas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 7%; cursor: pointer;">
+                        <th class="text-center text-secondary py-3 sortable" style="width: 5%; cursor: pointer;">
                             Status<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                         <th class="text-center text-secondary py-3" style="width: 10%;">Ações</th>
@@ -353,7 +409,15 @@
                         <td class="text-center">
                             {{ linha.vinculos | join(' / <br>') | safe }}
                         </td>
-                        <td class="text-center">Ocorrência</td>
+                        <td class="text-center">
+                            {% if linha.categoria == 'comparecimento' %}
+                            Atestado de Comparecimento
+                            {% elif linha.categoria == 'medico' %}
+                            Atestado Médico
+                            {% elif linha.categoria == 'acompanhamento' %}
+                            Acompanhamento de Familiar
+                            {% endif %}
+                        </td>
                         <td class="text-center">{{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</td>
                         <td class="text-center td-status">
                             <span class="badge bg-light text-dark border px-2 py-1.5 fs-7 fw-normal">
@@ -392,9 +456,8 @@
                                 class="btn btn-sm btn-primary me-1 d-inline-flex align-items-center justify-content-center"
                                 title="Editar solicitação"
                                 style="width: 34px; height: 31px;"
-                                href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, tempo_de_atestado=linha.tempo_de_atestado, tipo_periodo=linha.tipo_periodo, vinculos_id=linha.vinculos_id) }}">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}"
-                                    alt="Editar" style="width: 16px; height: 16px;">
+                                href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, fora_do_prazo=linha.entrega_fora_do_prazo, data_cadastro=linha.data_cadastro, tempo_de_atestado=linha.tempo_de_atestado, tipo_periodo=linha.tipo_periodo, nome_profissional=linha.nome_profissional, registro_profissional=linha.registro_profissional, especialidade=linha.especialidade, data_consulta=linha.data_consulta, vinculos_id=linha.vinculos_id) }}">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
                             </a>
                             {% endif %}
 
@@ -407,8 +470,7 @@
                                 data-bs-target="#modalDeletar{{ linha['id'] }}"
                                 style="width: 34px; height: 31px;"
                             >
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}"
-                                    alt="Deletar" style="width: 16px; height: 16px;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                             </button>
 
                             <div class="modal fade" id="modalDeletar{{ linha['id'] }}" tabindex="-1" aria-hidden="true">
@@ -419,10 +481,10 @@
                                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                         </div>
                                         <div class="modal-body text-start">
-                                            <p>Deseja mesmo deletar essa ocorrência?</p>
+                                            <p>Deseja mesmo deletar essa solicitação?</p>
                                             <hr>
                                             <p class="mb-1"><strong>Data Início:</strong> {{ linha.data_inicio }}</p>
-                                            <p class="mb-0"><strong>Duração:</strong> {{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</p>
+                                            <p class="mb-0"><strong>Horas abonadas:</strong> {{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</p>
                                         </div>
                                         <div class="modal-footer">
                                             <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
@@ -640,11 +702,22 @@
                             <button
                                 type="button"
                                 class="btn btn-sm btn-outline-danger btn-ver-pdf me-1"
-                                title="Visualizar Documento"
+                                title="Visualizar Atestado"
                                 data-url="{{ url_for('sistema_de_atestados.visualizar_atestado', cpf=linha.cpf, solicitacao_id=linha.id) }}"
-                                data-title="Documento da Ocorrência">
+                                data-title="Atestado">
                                 <i class="bi bi-file-earmark-pdf"></i>
                             </button>
+                        
+                            {% if linha.parentesco %}
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-danger btn-ver-pdf"
+                                title="Visualizar Comprovante de Parentesco"
+                                data-url="{{ url_for('sistema_de_atestados.visualizar_comprovante_de_parentesco', cpf=linha.cpf, solicitacao_id=linha.id) }}"
+                                data-title="Comprovante de Parentesco">
+                                <i class="bi bi-people"></i>
+                            </button>
+                            {% endif %}
                         </td>
                     </tr>
                     {% endfor %}
