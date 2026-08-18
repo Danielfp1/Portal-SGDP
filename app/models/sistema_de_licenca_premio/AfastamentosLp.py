@@ -42,8 +42,8 @@ class AfastamentosLp(db.Model):
     caminho_pdf:                Mapped[Optional[str]] = mapped_column(String(255))
     detalhes:                   Mapped[Optional[dict]] = mapped_column(db.JSON) # Dados da consulta interna da ocorrência.
     usuario_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id"))
-    atualizado_em:              Mapped[Optional[datetime]] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[Optional[datetime]] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 
 # =================================================================================================================================================================
