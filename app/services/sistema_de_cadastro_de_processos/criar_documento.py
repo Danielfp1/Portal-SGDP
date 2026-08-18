@@ -798,13 +798,23 @@ def inserir_documento_service(
                 """
 
                 # 2. TABELA 1: MEMÓRIA DE CÁLCULO
+                # html_memoria = f"""
+                # <table border="1" style="{style_table} text-align:center;">
+                #     <tr style="{style_th}">
+                #         <th width="40%">DESCRIÇÃO</th>
+                #         <th width="20%">CH</th>
+                #         <th width="15%">MESES</th>
+                #         <th width="25%">TOTAL</th>
+                #     </tr>
+                # """
                 html_memoria = f"""
                 <table border="1" style="{style_table} text-align:center;">
                     <tr style="{style_th}">
-                        <th width="40%">DESCRIÇÃO</th>
-                        <th width="20%">CH</th>
-                        <th width="15%">MESES</th>
-                        <th width="25%">TOTAL</th>
+                        <th width="35%">SOMATÓRIA DA CARGA HORÁRIA GLOBAL</th>
+                        <th width="15%">Carga Horária</th>
+                        <th width="20%">Carga Horária Equivalente</th>
+                        <th width="10%">Quantidade</th>
+                        <th width="20%">Total</th>
                     </tr>
                 """
                 for row in linhas_memoria:
@@ -813,20 +823,33 @@ def inserir_documento_service(
                     qtd_meses = row.get('qtd_meses', 0)
                     total_linha = row.get('total', 0)
                     
-                    ch_display = f"{float(ch_original):.2f}".replace('.', ',')
-                    style_ch = ""
+                    # Formata a CH Original
+                    ch_original_display = f"{float(ch_original):.2f}".replace('.', ',')
+                    
+                    # Formata a CH Equivalente
+                    ch_calc_display = f"{float(ch_calculada):.2f}".replace('.', ',')
+                    
+                    # Estilo condicional se houve ajuste
+                    style_ch_original = ""
                     if abs(float(ch_original) - float(ch_calculada)) > 0.1:
-                        style_ch = "font-weight:bold;"
-                        ch_display += "<sup> (i)</sup>"
-
+                        style_ch_original = "font-weight:bold; color: #000;"
+                        
+                        # Verifica qual regra foi aplicada baseada no dicionário frontend
+                        tipo_ajuste = str(row.get('tipo_ajuste', '')).strip().lower()
+                        if tipo_ajuste == 'iii':
+                            ch_original_display += "<sup> (iii)</sup>"
+                        else:
+                            ch_original_display += "<sup> (i)</sup>"
+                    
                     total_display = fmt_total_horas(total_linha)
 
                     html_memoria += f"""
                     <tr>
                         <td style="text-align:left; padding-left:10px; font-style:italic; {style_td}">CARGA HORÁRIA X QUANTIDADE DE MESES:</td>
-                        <td style="{style_ch} {style_td}">{ch_display}</td>
+                        <td style="{style_ch_original} {style_td}">{ch_original_display}</td>
+                        <td style="font-weight:bold; {style_td}">{ch_calc_display}</td>
                         <td style="{style_td}">{qtd_meses}</td>
-                        <td style="{style_td}">{total_display}</td>
+                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}">{total_display}</td>
                     </tr>
                     """
                 
@@ -835,18 +858,19 @@ def inserir_documento_service(
 
                 html_memoria += f"""
                     <tr style="font-weight:bold; background-color:#f9f9f9;">
-                        <td style="text-align:left; padding-left:10px; {style_td}">SOMATÓRIA DA CARGA HORÁRIA GLOBAL</td>
+                        <td style="text-align:left; padding-left:10px; {style_td}">-</td>
+                        <td style="{style_td}">-</td>
                         <td style="{style_td}">-</td>
                         <td style="{style_td}">{total_meses_acumulados}</td>
-                        <td style="{style_td}">{total_geral_display}</td>
+                        <td style="text-align:right; padding-right:10px; {style_td}">{total_geral_display}</td>
                     </tr>
                     <tr style="font-weight:bold;">
-                        <td colspan="3" style="text-align:center; {style_td}">MÉDIA DA CARGA HORÁRIA DO PERÍODO LABORADO
+                        <td colspan="4" style="text-align:center; {style_td}">MÉDIA DA CARGA HORÁRIA DO PERÍODO LABORADO
                             <div style="font-weight:normal; font-size: 0.85em; margin-top: 2px;">
                                 (somatório da carga horária dividido pelo total de meses)
                             </div>
                         </td>
-                        <td style="{style_td}">{media_final_display}</td>
+                        <td style="text-align:right; padding-right:10px; {style_td}">{media_final_display}</td>
                     </tr>
                 </table>
                 <br>
@@ -1300,9 +1324,33 @@ def inserir_documento_service(
                     else: msg_bloco = f", mas erro ao incluir no bloco: {response_bloco.text}"
                 except Exception as e_bloco: msg_bloco = f", mas erro ao incluir no bloco: {str(e_bloco)}"
 
+            # Lógica de atualização do evento LP (Apenas para certidão que NÃO é de aposentadoria)
+            if tipo_documento == "certidao_corset" and tipo_certidao != "aposentadoria":
+                
+                # A lógica: Se o usuário tem ocorrências, "CONSTA" vai aparecer. 
+                # Porém "NADA CONSTA" também contém a palavra "CONSTA".
+                # Para evitar falsos positivos, removemos todas as instâncias exatas de "NADA CONSTA". 
+                # Se ainda sobrar a palavra "CONSTA", significa que ele tem pelo menos 1 ocorrência registrada.
+                texto_verificacao = html_status.upper().replace("NADA CONSTA", "")
+                
+                if "CONSTA" in texto_verificacao:
+                    status_processo = "3" # Com ocorrência
+                else:
+                    status_processo = "4" # Limpo (Todos foram NADA CONSTA)
+                    
+                response_log = requests_session.post(
+                    f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/registar_evento_criado",
+                    json={
+                        "numero_processo": numero_processo, 
+                        "documento_gerado": documento_gerado, 
+                        "status_processo": status_processo
+                    } 
+                )
+
             return {"status": "success", "message": f"Documento {documento_gerado} criado com sucesso{msg_bloco}!"}
         else:
             return {"status": "error", "message": data_resp.get("message", "Erro desconhecido ao criar documento")}
+
 
     except Exception as e:
         print(f"Erro no service: {e}")

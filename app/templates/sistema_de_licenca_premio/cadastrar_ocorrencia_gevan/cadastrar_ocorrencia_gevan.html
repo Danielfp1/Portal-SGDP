@@ -218,10 +218,12 @@
                         </td>
                         <td class="small font-monospace text-center">{{ row.processo }}</td>
                         <td class="text-center">
-                            {# Botão habilitado apenas se for MEU lock (ou livre) E tiver PDF assinado #}
+                            {# A flag row.sem_ocorrencias vem do Passo 7 da API (True se verificado == 2) #}
+                            {% set habilitar_acoes = (row.tem_pdf_assinado or row.sem_ocorrencias) and not row.is_locked %}
+
                             <button class="btn btn-sm btn-success py-0 btn-verificar-gevan"
                                     id="btn_acoes_{{ row.vinculo_id }}"
-                                    {{ 'disabled' if row.is_locked or not row.tem_pdf_assinado }}
+                                    {{ 'disabled' if not habilitar_acoes }}
                                     title="{{ 'Sendo analisado por ' ~ row.lock_user_name if row.is_locked else 'Enviar para GEFOP' }}"
                                     data-vinculo-id="{{ row.vinculo_id }}"
                                     data-nome="{{ row.nome }}">

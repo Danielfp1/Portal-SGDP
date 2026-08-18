@@ -31,7 +31,8 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     gerenciar_lock,
     get_ocorrencias_validadas_vinculo_service,
     validar_ocorrencia_vinculo_service,
-    editar_ocorrencia_manual_gevan_service
+    editar_ocorrencia_manual_gevan_service,
+    marcar_sem_ocorrencias_service
 )
 from app.services.sistema_de_licenca_premio.cadastrar_ocorrencia_lp_rhnet import cadastrar_ocorrencia_lp_rhnet_service
 
@@ -466,6 +467,25 @@ def editar_ocorrencia_manual_gevan():
     except Exception as e:
         # Se o erro 'oc' aparecer aqui no log, é porque ele falhou dentro do loop
         print(f"Erro no processamento: {str(e)}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+# Sem Ocorrências
+@sistema_de_licenca_premio_blueprint.route("/marcar_sem_ocorrencias", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Analista")
+def marcar_sem_ocorrencias():
+    try:
+        data = request.get_json()
+
+        # Chama a API
+        response = marcar_sem_ocorrencias_service(data)
+        
+        try:
+            return jsonify(response.json()), response.status_code
+        except Exception as e:
+            return jsonify({"status": "error", "message": "Erro na resposta da API"}), 500
+            
+    except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
 # Página GEFOP
