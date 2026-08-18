@@ -65,13 +65,20 @@ def processos_sei_page():
     try:
         data =  buscar_processos_sei()
 
+        if data["status"] != "success":
+            flash(data["message"], "error")
+            return redirect(url_for("sistema_de_ferias.home_page", **request.args))
+        
         return render_template(
             "sistema_de_ferias/processos_sei/processos_sei.html",
-            data=data
+            processos=data["processos"],
+            quantidade=data["quantidade"],
         )
 
     except Exception as e:
+        
         flash("Erro na rota principal.", "error")
         logging.error('Erro ao buscar os dados das férias coletivas: ' + str(e) + '\n' + traceback.format_exc())
-        return redirect(url_for("sistema_de_ferias.home_page", **request.args))
+    
+    return redirect(url_for("sistema_de_ferias.home_page", **request.args))
     
