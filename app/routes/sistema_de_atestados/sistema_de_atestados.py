@@ -356,12 +356,27 @@ def solicitacao_page():
             return redirect(url_for("sistema_de_atestados.home_page", **request.args))
 
         todas_solicitacoes = dados.get("data", [])
+        
+        for s in todas_solicitacoes:
+            data_justificativa = buscar_justificativas(int(s['id']))
+
+            if data_justificativa["status"] == "error":
+                logging.error(
+                    f"{data_justificativa['message']} - {data_justificativa['traceback']}"
+                )
+                flash(data_justificativa["message"], data_justificativa["status"])
+                return redirect(
+                    url_for("sistema_de_atestados.solicitacao_page", **request.args)
+                )
+
+            justificativas = data_justificativa.get("data")
+            s["justificativas"] = justificativas
 
         solicitacoes_gerais = [
-            s for s in todas_solicitacoes if s.get("categoria") != "ocorrencia"
+            s for s in todas_solicitacoes if s["status"] != "RHNet"
         ]
         solicitacoes_ocorrencias = [
-            s for s in todas_solicitacoes if s.get("categoria") == "ocorrencia"
+            s for s in todas_solicitacoes if s["status"] == "RHNet"
         ]
 
         return render_template(
