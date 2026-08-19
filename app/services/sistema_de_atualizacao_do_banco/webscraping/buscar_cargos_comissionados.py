@@ -30,6 +30,7 @@ from selenium.common.exceptions import NoSuchElementException, UnexpectedAlertPr
 
 from app.config.db import db
 from app.utils.selenium_utils import (
+    alert_is_present,
     iniciar_chrome,
     switch_to_window,
     switch_to_frame,
@@ -436,6 +437,34 @@ def aguardar_popup_de_detalhe(driver, timeout: float = 10) -> bool:
         return False
 
 
+def aguardar_popup_ou_tratar_alerta(driver, timeout: float = 10) -> tuple[str, str | None]:
+    """
+    Após clicar Detalhar, espera popup ou trata alerta do RHNet (ex.: Diploma legal).
+    Retorna (status, texto_alerta): status em popup | alerta | timeout.
+    """
+    def _esperar() -> tuple[str, str | None]:
+        deadline = time.perf_counter() + timeout
+        while time.perf_counter() < deadline:
+            if alert_is_present(driver):
+                texto = detectar_e_aceitar_alerta(driver) or ""
+                if "Diploma legal" in texto:
+                    logging.warning("Alerta Diploma legal bloqueou abertura do detalhe: %s", texto)
+                return "alerta", texto or None
+            try:
+                if len(driver.window_handles) > 1:
+                    return "popup", None
+            except UnexpectedAlertPresentException:
+                texto = detectar_e_aceitar_alerta(driver) or ""
+                return "alerta", texto or None
+            time.sleep(0.2)
+        return "timeout", None
+
+    try:
+        return remove_implicit_wait_for(driver, _esperar)
+    except Exception:
+        return "timeout", None
+
+
 def aceitar_alertas(driver, limite: int = 10) -> None:
     for _ in range(limite):
         try:
@@ -486,6 +515,7 @@ def fechar_detalhe_e_voltar(driver, janela_lista: str) -> None:
                 pass
 
     driver.switch_to.window(janela_lista)
+    aceitar_alertas(driver)
     driver.switch_to.default_content()
     switch_to_frame(driver, (By.NAME, "principal"))
     limpar_filtro_grid(driver)
@@ -502,20 +532,26 @@ def montar_data_de_campos(dia: str, mes: str, ano: str) -> str | None:
     return None
 
 
-def aguardar_formulario(driver, campos: list[str], timeout: int = 10) -> bool:
-    """Espera qualquer um dos campos do formulário aparecer antes de ler."""
+def aguardar_formulario(driver, campos: list[str], timeout: int = 10) -> tuple[bool, str | None]:
+    """Espera qualquer um dos campos do formulário; trata alertas intermitentes do RHNet."""
     seletor = ", ".join(f'[name="{c}"]' for c in campos)
 
-    def _esperar():
-        # WebDriverWait não deve rodar com implicit wait ativo: cada poll do
-        # find_element esperaria o implicit wait inteiro antes de repolar.
-        try:
-            WebDriverWait(driver, timeout, poll_frequency=0.2).until(
-                EC.presence_of_element_located((By.CSS_SELECTOR, seletor))
-            )
-            return True
-        except Exception:
-            return False
+    def _esperar() -> tuple[bool, str | None]:
+        deadline = time.perf_counter() + timeout
+        while time.perf_counter() < deadline:
+            if alert_is_present(driver):
+                texto = detectar_e_aceitar_alerta(driver) or ""
+                if "Diploma legal" in texto:
+                    logging.warning("Alerta Diploma legal ao aguardar formulário: %s", texto)
+                return False, texto or None
+            try:
+                if driver.find_elements(By.CSS_SELECTOR, seletor):
+                    return True, None
+            except UnexpectedAlertPresentException:
+                texto = detectar_e_aceitar_alerta(driver) or ""
+                return False, texto or None
+            time.sleep(0.2)
+        return False, None
 
     return remove_implicit_wait_for(driver, _esperar)
 
@@ -543,16 +579,16 @@ def ler_valor_do_select(driver, name: str) -> str:
         return ""
 
 
-def abrir_detalhe_na_grid(driver, identificador: str) -> bool:
+def abrir_detalhe_na_grid(driver, identificador: str) -> tuple[str, str | None]:
     """
     Filtra a grid pelo identificador, seleciona a linha e clica Detalhar — o mesmo
     caminho que um usuário faria manualmente para investidura ou exoneração.
-    Retorna True se o popup de detalhe abriu.
+    Retorna (status, texto_alerta): popup | alerta | timeout.
     """
     filtrar_grid_por_identificador(driver, identificador)
     selecionar_linha_na_grid(driver, identificador)
     clicar_detalhar(driver, identificador)
-    return aguardar_popup_de_detalhe(driver)
+    return aguardar_popup_ou_tratar_alerta(driver)
 
 
 def extrair_dados_investidura(driver, identificador: str, janela_lista: str) -> dict:
@@ -564,17 +600,24 @@ def extrair_dados_investidura(driver, identificador: str, janela_lista: str) -> 
     resultado = {"status": "erro", "detalhes": None, "erro": None}
 
     try:
-        popup_abriu = abrir_detalhe_na_grid(driver, id_str)
+        status_abertura, texto_alerta = abrir_detalhe_na_grid(driver, id_str)
 
-        if not popup_abriu:
-            # Sem popup não há como ler os campos: provavelmente o clique não
-            # atingiu o botão certo ou a seleção da linha não registrou a tempo.
+        if status_abertura == "alerta":
+            resultado["erro"] = f"Alerta RHNet ao abrir detalhe: {texto_alerta or 'desconhecido'}"
+            return resultado
+
+        if status_abertura != "popup":
             resultado["erro"] = "Popup de detalhe não abriu"
             return resultado
 
         switch_to_window(driver, -1)
         aceitar_alertas(driver)
-        aguardar_formulario(driver, CAMPOS_INVESTIDURA)
+        form_ok, texto_alerta = aguardar_formulario(driver, CAMPOS_INVESTIDURA)
+        if not form_ok:
+            resultado["erro"] = (
+                f"Alerta RHNet ao carregar detalhe: {texto_alerta or 'formulário indisponível'}"
+            )
+            return resultado
 
         campos = ler_campos_do_formulario(driver, CAMPOS_INVESTIDURA)
         campos["data_inicio_detalhe"] = montar_data_de_campos(
@@ -618,15 +661,24 @@ def extrair_dados_exoneracao(driver, identificador: str, janela_lista: str) -> d
     resultado = {"status": "erro", "detalhes": None, "erro": None}
 
     try:
-        popup_abriu = abrir_detalhe_na_grid(driver, id_str)
+        status_abertura, texto_alerta = abrir_detalhe_na_grid(driver, id_str)
 
-        if not popup_abriu:
+        if status_abertura == "alerta":
+            resultado["erro"] = f"Alerta RHNet ao abrir detalhe: {texto_alerta or 'desconhecido'}"
+            return resultado
+
+        if status_abertura != "popup":
             resultado["erro"] = "Popup de detalhe não abriu"
             return resultado
 
         switch_to_window(driver, -1)
         aceitar_alertas(driver)
-        aguardar_formulario(driver, CAMPOS_EXONERACAO)
+        form_ok, texto_alerta = aguardar_formulario(driver, CAMPOS_EXONERACAO)
+        if not form_ok:
+            resultado["erro"] = (
+                f"Alerta RHNet ao carregar detalhe: {texto_alerta or 'formulário indisponível'}"
+            )
+            return resultado
 
         campos = ler_campos_do_formulario(driver, CAMPOS_EXONERACAO)
         campos["vinculo_vaga_value"] = ler_valor_do_select(driver, "vinculo")
@@ -696,10 +748,29 @@ def processar_ocorrencias_servidor(driver, grupo: dict) -> list[dict]:
         identificador = ocorrencia["identificador"]
         categoria = ocorrencia["categoria"]
 
-        if categoria == "investidura":
-            detalhe = extrair_dados_investidura(driver, identificador, janela_lista)
-        else:
-            detalhe = extrair_dados_exoneracao(driver, identificador, janela_lista)
+        try:
+            if categoria == "investidura":
+                detalhe = extrair_dados_investidura(driver, identificador, janela_lista)
+            else:
+                detalhe = extrair_dados_exoneracao(driver, identificador, janela_lista)
+        except UnexpectedAlertPresentException as e:
+            texto = detectar_e_aceitar_alerta(driver) or getattr(e, "alert_text", str(e))
+            if texto and "Diploma legal" in texto:
+                logging.warning(
+                    "Alerta Diploma legal na ocorrência %s (cpf=%s vinculo=%s): %s",
+                    identificador, cpf, vinculo, texto,
+                )
+            try:
+                fechar_detalhe_e_voltar(driver, janela_lista)
+            except Exception:
+                logging.warning(
+                    "Falha ao restaurar grid após alerta na ocorrência %s", identificador
+                )
+            detalhe = {
+                "status": "erro",
+                "detalhes": None,
+                "erro": f"Alerta RHNet: {texto or 'desconhecido'}",
+            }
 
         resultados.append({**ocorrencia, **detalhe})
 
