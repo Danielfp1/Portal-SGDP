@@ -26,10 +26,14 @@
 
                 <form method="POST" enctype="multipart/form-data" action="{{ url_for('sistema_de_financas.liquidar_page') }}">
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> 737ad522 (feat (sistema_financas atualização liquidar))
                     <div class="linha-importacao">
 
                         <div class="campo-planilha">
                             <input type="file"class="form-control" id="caminho_planilha_liquidar" name="caminho_planilha_liquidar" accept=".xlsx,.xls">
+<<<<<<< HEAD
                         </div>
 
                         <div class="acoes-importacao">
@@ -47,14 +51,24 @@
                         <div class="col-lg-8">
                             <label for="caminho_planilha_liquidar" class="form-label">Planilha</label>
                             <input type="file" class="form-control" id="caminho_planilha_liquidar" name="caminho_planilha_liquidar">
+=======
+>>>>>>> 737ad522 (feat (sistema_financas atualização liquidar))
                         </div>
 
-                        <div class="col-lg-2">
-                            <button type="submit" class="btn btn-verde btn-importar w-100">
-                                <i class="bi bi-upload me-2"></i>
+                        <div class="acoes-importacao">
+                            <button type="submit" class="btn btn-verde btn-importar">
+                                <i class="bi bi-upload"></i>
                                 Importar
                             </button>
+<<<<<<< HEAD
 >>>>>>> cfe4bde5 ((fix) correção sistema de liquidação)
+=======
+
+                            <a href="{{ url_for('sistema_de_financas.baixar_modelo_liquidar') }}" class="btn btn-modelo" title="Baixar planilha modelo">
+                                <i class="bi bi-file-earmark-arrow-down"></i>
+                                Baixar modelo
+                            </a>
+>>>>>>> 737ad522 (feat (sistema_financas atualização liquidar))
                         </div>
                     </div>
                 </form>
