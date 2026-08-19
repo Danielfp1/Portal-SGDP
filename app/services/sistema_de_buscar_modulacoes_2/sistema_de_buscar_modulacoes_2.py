@@ -24,7 +24,7 @@ from app.utils.expresso_utils import realizar_login as realizar_login_expresso
 from app.utils.mdl_utils import realizar_login as realizar_login_mdl
 from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.file_utils import limpar_diretorio, juntar_pdfs_2, contar_arquivos_2
-from app.utils.expresso_utils import realizar_login_portal_antigo
+from app.services.sistema_de_documentos_sei.sgdp.bot_mdl import realizar_login_portal_antigo
 
 ################################################################################################################################################################################################
 # Serviços
@@ -207,12 +207,12 @@ def baixar_modulacoes(vinculos: list):
 
                     # Aguarda 1.5 segundos ANTES de clicar para evitar que o 
                     # servidor gere dois arquivos no mesmo segundo e trave o arquivo
-                    time.sleep(1.5) 
+                    time.sleep(0.5) 
                     
                     click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
                     
                     # 1. Aguarda tempo para o servidor responder (download ou erro)
-                    time.sleep(2)
+                    time.sleep(1)
                     
                     # 2. Verifica se a tela amarela de erro do ASP.NET foi carregada
                     # (Expandi o XPath para cobrir essa mensagem de arquivo em uso também por segurança)
@@ -221,7 +221,7 @@ def baixar_modulacoes(vinculos: list):
                     if erros_servidor:
                         print(f"WARN: Erro interno do sistema ao gerar PDF para {data_str}. Recuperando sessão...")
                         driver.back() # Retorna para a tela de consulta
-                        time.sleep(2) # Aguarda o DOM recarregar
+                        time.sleep(1) # Aguarda o DOM recarregar
                         continue 
                     
                     # 3. Se não deu erro, computa o PDF na fila de download
