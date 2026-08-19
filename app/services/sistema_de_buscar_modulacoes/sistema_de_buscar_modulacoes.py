@@ -24,7 +24,7 @@ from app.utils.expresso_utils import realizar_login as realizar_login_expresso
 from app.utils.mdl_utils import realizar_login as realizar_login_mdl
 from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.file_utils import limpar_diretorio, juntar_pdfs, contar_arquivos
-from app.utils.expresso_utils import realizar_login_portal_antigo
+from app.services.sistema_de_documentos_sei.sgdp.bot_mdl import realizar_login_portal_antigo
 
 ################################################################################################################################################################################################
 # Serviços
@@ -201,19 +201,19 @@ def baixar_modulacoes(vinculos: list):
 
             try:
                 # 1. Respiro para evitar que o servidor trave o arquivo (Race Condition)
-                time.sleep(1.5)
+                time.sleep(0.5)
                 
                 # Clica para exportar
                 click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
                 
                 # 2. Aguarda a resposta do servidor e verifica a tela de erro ASP.NET
-                time.sleep(2)
+                time.sleep(1)
                 erros_servidor = driver.find_elements(By.XPATH, "//*[contains(text(), 'Server Error in') or contains(text(), 'Nullable object must have a value') or contains(text(), 'being used by another process')]")
                 
                 if erros_servidor:
                     print(f"WARN: Erro do servidor ASP.NET detectado para {data}. Recuperando sessão...")
                     driver.back()
-                    time.sleep(2)
+                    time.sleep(1)
                     continue # Pula para o próximo intervalo sem incrementar o contador
 
                 # 3. Só incrementa se o clique passou sem erros do servidor e sem modais
