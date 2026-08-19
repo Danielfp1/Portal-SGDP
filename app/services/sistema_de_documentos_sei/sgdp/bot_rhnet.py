@@ -27,8 +27,8 @@ from app.services.sistema_de_documentos_sei.sgdp.bot_mdl import realizar_login_p
 def automate_RHnet(cpf_number, driver=None, periodo=None, download_folder=None):
     """Automates RHnet, downloads files to a temp dir, and returns its path."""
     try:
-        # if not realizar_login_rhn(driver):
-        if not realizar_login_portal_antigo(driver):
+        if not realizar_login_rhn(driver):
+        # if not realizar_login_portal_antigo(driver):
             logging.error("Login to RHnet failed.")
             return None, None, None, None, None
         

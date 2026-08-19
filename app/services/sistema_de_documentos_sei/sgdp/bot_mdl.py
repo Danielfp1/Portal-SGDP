@@ -154,8 +154,8 @@ def consultar_vinculos_rhnet(cpf: str, driver) -> list:
     flag_multiplas_inclusoes = False
 
     # Inicia o driver
-    realizar_login_portal_antigo(driver)
-    # realizar_login_expresso(driver)
+    # realizar_login_portal_antigo(driver)
+    realizar_login_expresso(driver)
     WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[text()="RHNet"]'))).click()
 
     # Consulta de vínculos
