@@ -30,6 +30,53 @@
         background-color: #f1f3f5 !important;
         border-color: #0d6efd !important;
     }
+    
+    .bi-info-circle-fill {
+        cursor: pointer;
+        transition: color 0.2s ease-in-out;
+    }
+
+    .bi-info-circle-fill:hover {
+        color: #0d6efd !important;
+    }
+
+    .tooltip-categoria {
+        cursor: pointer;
+        position: relative;
+        display: inline-block;
+    }
+
+    /* Balão de texto */
+    .tooltip-categoria::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 130%;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #212529;
+        color: #fff;
+        padding: 10px 14px;
+        border-radius: 6px;
+
+        /* Tamanho e formatação do texto */
+        font-size: 14px;
+        line-height: 1.4;
+        font-weight: normal;
+        text-align: left;
+        white-space: normal;
+        width: 280px;
+
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease-in-out;
+        z-index: 1000;
+        box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .tooltip-categoria:hover::after,
+    .tooltip-categoria:hover::before {
+        opacity: 1;
+    }
 </style>
 
 <div class="container my-5" style="max-width: 900px;">
@@ -74,39 +121,38 @@
 
                 <div class="col-12 col-md-6">
                     <div class="mb-4">
-                        <label class="form-label d-block fw-bold text-secondary mb-2">Selecione a Categoria do
-                            Atestado</label>
+                        <label class="form-label d-block fw-bold text-secondary mb-2">
+                            Selecione a Categoria do Atestado
+                        </label>
 
-                        <div class="form-check form-check-inline">
-                            {% if dados_editar.categoria == 'comparecimento' %}
-                            <input class="form-check-input" type="radio" id="comparecimento" name="categoria"
-                                value="comparecimento" required checked>
-                            {% else %}
-                            <input class="form-check-input" type="radio" id="comparecimento" name="categoria"
-                                value="comparecimento" required>
-                            {% endif %}
-                            <label class="form-check-label" for="comparecimento">Atestado de Comparecimento</label>
+                        <div class="form-check form-check-inline me-3">
+                            <input class="form-check-input" type="radio" id="comparecimento" name="categoria" value="comparecimento" required {% if dados_editar.categoria == 'comparecimento' %} checked {% endif %}>
+                            <label class="form-check-label" for="comparecimento">
+                                Atestado de Comparecimento
+                                <span class="tooltip-categoria" data-tooltip="Comprova que o servidor esteve em consulta, exame ou procedimento por algumas horas, sem gerar afastamento por dias.">
+                                    <i class="bi bi-info-circle-fill text-muted ms-1"></i>
+                                </span>
+                            </label>
                         </div>
 
-                        <div class="form-check form-check-inline">
-                            {% if dados_editar.categoria == 'medico' %}
-                            <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico"
-                                checked>
-                            {% else %}
-                            <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico">
-                            {% endif %}
-                            <label class="form-check-label" for="medico">Atestado Médico</label>
+                        <div class="form-check form-check-inline me-3">
+                            <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico" {% if dados_editar.categoria == 'medico' %} checked {% endif %}>
+                            <label class="form-check-label" for="medico">
+                                Atestado Médico
+                                <span class="tooltip-categoria" data-tooltip="Documento emitido por médico ou dentista justificando o afastamento do próprio servidor por motivo de saúde.">
+                                    <i class="bi bi-info-circle-fill text-muted ms-1"></i>
+                                </span>
+                            </label>
                         </div>
 
-                        <div class="form-check form-check-inline">
-                            {% if dados_editar.categoria == 'acompanhamento' %}
-                            <input class="form-check-input" type="radio" id="acompanhamento" name="categoria"
-                                value="acompanhamento" checked>
-                            {% else %}
-                            <input class="form-check-input" type="radio" id="acompanhamento" name="categoria"
-                                value="acompanhamento">
-                            {% endif %}
-                            <label class="form-check-label" for="acompanhamento">Acompanhamento de Familiar</label>
+                        <div class="form-check form-check-inline me-3">
+                            <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento" {% if dados_editar.categoria == 'acompanhamento' %} checked {% endif %}>
+                            <label class="form-check-label" for="acompanhamento">
+                                Acompanhamento de Familiar
+                                <span class="tooltip-categoria" data-tooltip="Justifica a ausência do servidor para acompanhar dependente legal (pais, cônjuge ou filhos menores) em atendimento médico.">
+                                    <i class="bi bi-info-circle-fill text-muted ms-1"></i>
+                                </span>
+                            </label>
                         </div>
                     </div>
 
@@ -114,36 +160,18 @@
                         <label class="form-label d-block fw-bold text-secondary mb-2">Grau de Parentesco</label>
 
                         <div class="form-check">
-                            {% if dados_editar.parentesco == 'pai' %}
-                            <input class="form-check-input" type="radio" id="pai" name="parentesco" value="pai" checked>
-                            {% else %}
-                            <input class="form-check-input" type="radio" id="pai" name="parentesco" value="pai">
-                            {% endif %}
-                            <label class="form-check-label" for="pai">
-                                Mãe/Pai
-                            </label>
+                            <input class="form-check-input" type="radio" id="pai" name="parentesco" value="pai" {% if dados_editar.parentesco == 'pai' %} checked {% endif %}>                            
+                            <label class="form-check-label" for="pai">Mãe/Pai</label>
                         </div>
+
                         <div class="form-check">
-                            {% if dados_editar.parentesco == 'conjuge' %}
-                            <input class="form-check-input" type="radio" id="conjuge" name="parentesco" value="conjuge"
-                                checked>
-                            {% else %}
-                            <input class="form-check-input" type="radio" id="conjuge" name="parentesco" value="conjuge">
-                            {% endif %}
-                            <label class="form-check-label" for="conjuge">
-                                Cônjuge
-                            </label>
+                            <input class="form-check-input" type="radio" id="conjuge" name="parentesco" value="conjuge" {% if dados_editar.parentesco == 'conjuge' %} checked {% endif %}>
+                            <label class="form-check-label" for="conjuge">Cônjuge</label>
                         </div>
+
                         <div class="form-check">
-                            {% if dados_editar.parentesco == 'filho' %}
-                            <input class="form-check-input" type="radio" id="filho" name="parentesco" value="filho"
-                                checked>
-                            {% else %}
-                            <input class="form-check-input" type="radio" id="filho" name="parentesco" value="filho">
-                            {% endif %}
-                            <label class="form-check-label" for="filho">
-                                Filho(a) menor de idade
-                            </label>
+                            <input class="form-check-input" type="radio" id="filho" name="parentesco" value="filho" {% if dados_editar.parentesco == 'filho' %} checked {% endif %}>
+                            <label class="form-check-label" for="filho">Filho(a) menor de idade</label>
                         </div>
                     </div>
                 </div>
@@ -210,8 +238,7 @@
 
                 <div class="col-12 col-md-6">
                     <label for="data_consulta" class="form-label fw-bold text-secondary">Data da Consulta</label>
-                    <input type="date" id="data_consulta" name="data_consulta" class="form-control" value="{{ dados_editar.data_consulta }}"
-                        max="{{ hoje }}" required>
+                    <input type="date" id="data_consulta" name="data_consulta" class="form-control" value="{{ dados_editar.data_consulta }}" max="{{ hoje }}" required />
                 </div>
             </div>
 
