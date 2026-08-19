@@ -19,6 +19,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
 from selenium.common.exceptions import StaleElementReferenceException, ElementClickInterceptedException, UnexpectedAlertPresentException
 import socketio
+from selenium.common.exceptions import TimeoutException
 
 # Imports locais
 from app.utils.selenium_utils import clear, select_option, wait_for_staleness_or_timeout, send_keys, click, click_on_invisible_element, switch_to_frame, find, iniciar_chrome
@@ -83,7 +84,7 @@ def realizar_login_expresso(driver: webdriver, exception: bool = True, socket: b
     # Retorna False se o login falhou
     return False
 
-def realizar_login_portal_antigo(driver: webdriver, exception: bool = True, socket: bool = True, goias_prev: bool = False) -> bool:
+def realizar_login_portal_antigo(driver, exception: bool = True, socket: bool = True, goias_prev: bool = False) -> bool:
     """
     Realiza o login no sistema Expresso.
 
@@ -110,24 +111,29 @@ def realizar_login_portal_antigo(driver: webdriver, exception: bool = True, sock
     # Clica no botão de login
     click(driver, (By.NAME, 'submit'))
 
-    # # Verifica se o login foi realizado com sucesso
-    # WebDriverWait(driver, 5).until(EC.any_of(
-    #     EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e senha e tente novamente."]')),
-    #     EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]'))))
+    # ---------------------------------------------------------
+    # NOVO: Tratamento do Modal Intermitente de Boas-Vindas
+    # ---------------------------------------------------------
+    try:
+        # Aguarda até 3 segundos para ver se o botão "Pular" aparece
+        pular_btn = WebDriverWait(driver, 3).until(
+            EC.element_to_be_clickable((By.XPATH, "//a[contains(@class, 'introjs-skipbutton')]"))
+        )
+        pular_btn.click()
+    except TimeoutException:
+        # Se o botão não aparecer no tempo determinado, apenas ignora e segue a vida
+        pass
+    # ---------------------------------------------------------
 
     # Verifica se o login foi realizado com sucesso
     if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
-
         # Retorna True se o login foi realizado com sucesso
         return True
     
     # Envia mensagem de erro para o frontend de acordo com a flag socket
     if socket:
+        # Assumindo que 'socketio' está importado ou acessível no seu contexto real
         socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
-
-    # # Se o login falhou, lança exceção
-    # if exception:
-    #     raise Exception("Erro ao realizar login no sistema Expresso.")
     
     # Retorna False se o login falhou
     return False
