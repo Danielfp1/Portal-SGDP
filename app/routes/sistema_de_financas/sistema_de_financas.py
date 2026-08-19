@@ -15,7 +15,7 @@ from pathlib import Path
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
 from app.utils.acessos_utils import get_nivel_acesso_usuario
-from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_financeiro, buscar_registros, liquidar_folha_service, liquidar_empenhos_service, service_buscar_rascop, service_baixar_rascops, service_enviar_rascop
+from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_financeiro, buscar_registros, liquidar_folha_service, liquidar_empenhos_service
 
 ################################################################################################################################################################################################
 # Globais
