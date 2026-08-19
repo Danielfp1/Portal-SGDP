@@ -105,6 +105,9 @@ def inserir_documento_service_sgdp(dados):
         evento_decisao = dados.get("evento_decisao")
         evento_ficha = dados.get("evento_ficha")
 
+        id_marcador = dados.get("id_marcador")
+        num_bloco_assinatura = dados.get("num_bloco_assinatura")
+
         id_unidade_sei = "15916" # ID da Unidade SGDP no SEI
         id_serie_despacho = "291" # ID da Série Despacho
 
@@ -292,13 +295,42 @@ def inserir_documento_service_sgdp(dados):
         url_api = "https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento"
         response = requests_session.post(url_api, json=payload, timeout=30)
 
-        if response.status_code == 200:
+        if response.status_code == 200:            
             data_resp = response.json()
             if data_resp.get("status") == "success" or "DocumentoFormatado" in data_resp:
                 #doc_numero = data_resp.get("DocumentoFormatado") or data_resp.get("data", {}).get("DocumentoFormatado")
 
                 evento = data_resp["data"].get("DocumentoFormatado")
                 link_acesso = data_resp["data"].get("LinkAcesso")
+
+            # Inserir Marcador
+            if id_marcador == "117867":
+
+                payload_marcador = {
+                        "IdUnidade": "15916",
+                        "Definicoes": [
+                            {
+                            "ProtocoloProcedimento": str(numero_processo),
+                            "IdMarcador": id_marcador,
+                            "Texto": "Aguardando assinatura Hudson"
+                            }
+                        ]
+                    }
+
+                url_api = "https://sgdp.educacao.go.gov.br/api/sei_api/definir_marcador"
+                response = requests_session.post(url_api, json=payload_marcador, timeout=30)
+
+            # Inserir no Bloco de Assinatura
+            if num_bloco_assinatura:
+
+                payload_bloco = {
+                    "IdUnidade": "15916",
+                    "IdBloco": str(num_bloco_assinatura),
+                    "ProtocoloDocumento": evento
+                }
+
+                url_api = "https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco"
+                response = requests_session.post(url_api, json=payload_bloco, timeout=30)
 
             servidor_id = session["servidor"]["id"]
 
