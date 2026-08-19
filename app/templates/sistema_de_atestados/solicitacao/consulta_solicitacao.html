@@ -246,6 +246,7 @@
                             {% set status_class = {
                                 'Solicitado': 'bg-success text-white',
                                 'Analise': 'bg-primary text-white',
+                                'Folha': 'bg-primary text-white',
                                 'Aguardando': 'bg-secondary text-white',
                                 'Indeferido': 'bg-danger text-white',
                                 'Devolvido': 'bg-warning text-dark'
@@ -261,6 +262,8 @@
                                         Aguardando<br>Lançamento
                                     {% elif linha.status == "Analise" %}
                                         Em Análise
+                                    {% elif linha.status == "Folha" %}
+                                        Análise da Folha
                                     {% else %}
                                         {{ linha.status }}
                                     {% endif %}
