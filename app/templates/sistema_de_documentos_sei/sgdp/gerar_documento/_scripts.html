@@ -3,7 +3,10 @@
     let MODELOS_DOCUMENTO_SGDP = {};
     let DADOS_PGE = null;
 
+    let DADOS_MAINFRAME_ATUAL = [];
+
     document.addEventListener('DOMContentLoaded', async function() {
+        carregarPreferenciasSEI();
         carregarTemplatesDoBanco();
         
         const inputCpf = document.getElementById('input_cpf_page');
@@ -134,7 +137,15 @@
                 valor = DADOS_PGE?.periodo || "";
             } else if (campo === 'CRE_SERVIDOR') {
                 const vCre = document.getElementById('display_cre').innerText;
-                valor = (vCre !== '-' && vCre !== '') ? vCre : "";
+                const textoPadrao = "Coordenação Regional de Educação de ";
+                
+                if (vCre !== '-' && vCre !== '') {
+                    // Se o sistema já trouxe algo, verifica se já tem o prefixo. Se não, concatena.
+                    valor = vCre.toUpperCase().includes('COORDENAÇÃO') ? vCre : textoPadrao + vCre;
+                } else {
+                    // Valor padrão se não houver nada no mainframe/banco
+                    valor = textoPadrao; 
+                }
             } else if (DADOS_PGE) {
                 if (campo === 'DECISAO_JUDICIAL' || campo === 'AUTOS_JUDICIAIS') valor = DADOS_PGE.autos_judiciais || "";
                 if (campo === 'EVENTO_DECISAO') valor = DADOS_PGE.evento_decisao_judicial || "";
@@ -157,12 +168,39 @@
             } else {
                 const label = campo === 'CRE_SERVIDOR' ? 'CRE_SERVIDOR / Unidade Superior' : campo.replace('_', ' ');
                 const corLabel = campo === 'CRE_SERVIDOR' ? 'text-success' : '';
+                
+                let onInputStr = 'oninput="atualizarTextoDocumento()"';
+                let feedbackHTML = '';
+                
+                // Adiciona a validação e o aviso visual especificamente para a CRE
+                if (campo === 'CRE_SERVIDOR') {
+                    onInputStr = 'oninput="validarCre(this); atualizarTextoDocumento()"';
+                    feedbackHTML = `<div class="invalid-feedback fw-bold" style="font-size: 0.7rem;"><i class="bi bi-exclamation-triangle-fill"></i> Digite a regional (Ex: Goiânia).</div>`;
+                }
+
                 col.innerHTML = `<label class="small fw-bold ${corLabel}">${label}</label>
-                    <input type="text" class="form-control form-control-sm var-input" data-var="${campo}" value="${valor}" oninput="atualizarTextoDocumento()" id="${campo}">`;
+                    <input type="text" class="form-control form-control-sm var-input" data-var="${campo}" value="${valor}" ${onInputStr} id="${campo}">
+                    ${feedbackHTML}`;
             }
             area.appendChild(col);
         });
+        // CHAME A VALIDAÇÃO CRE
+        const inputCre = document.getElementById('CRE_SERVIDOR');
+        if (inputCre) validarCre(inputCre);
+
     }
+
+    function validarCre(input) {
+            const textoPadrao = "Coordenação Regional de Educação de ";
+            
+            // Remove espaços extras para comparar. 
+            // Se o usuário não digitou nada além do padrão (ou apagou o padrão), ativa o alerta vermelho.
+            if (input.value.trim() === textoPadrao.trim() || input.value.trim().length <= textoPadrao.trim().length) {
+                input.classList.add('is-invalid');
+            } else {
+                input.classList.remove('is-invalid');
+            }
+        }
 
     function addEncaminhamento(opcao) {
         const txt = document.getElementById('input_LISTA_ENCAMINHAR');
@@ -393,9 +431,8 @@
         }
     }
 
-    function fetchHistoricoMainframe(vinculoId, cpf) {
+function fetchHistoricoMainframe(vinculoId, cpf) {
         const container = document.getElementById('container_mainframe_vinculo');
-        // Removida a variável nomeDisplay daqui para não haver conflito de sobrescrita
         
         fetch("{{ url_for('sistema_de_documentos_sei.portal_get_dados_mainframe') }}", {
             method: 'POST',
@@ -405,26 +442,141 @@
         .then(res => res.json())
         .then(data => {
             const historico = data.dados || [];
-            // Apenas renderiza a tabela. O nome já foi tratado no fluxo de Vínculos/PGE.
+            DADOS_MAINFRAME_ATUAL = historico; // Salva globalmente para o PDF
             renderizarTabelaMainframe(historico);
         })
         .catch(err => {
             container.innerHTML = '<p class="text-muted small italic">Erro ao carregar histórico.</p>';
+            DADOS_MAINFRAME_ATUAL = [];
         });
     }
 
     function renderizarTabelaMainframe(lista) {
         const container = document.getElementById('container_mainframe_vinculo');
         if (!container) return;
-        if (lista.length === 0) { container.innerHTML = '<p class="text-muted small italic">Sem registros.</p>'; return; }
-        let html = `<div class="table-responsive"><table class="table table-sm table-bordered small mb-0">
-            <thead class="table-light"><tr><th>Matrícula</th><th>Início</th><th>Fim</th><th>Unidade</th><th>Função</th><th>CH Semanal</th><th>CH Mensal</th></tr></thead>
-            <tbody>`;
+        
+        if (lista.length === 0) { 
+            container.innerHTML = '<p class="text-muted small italic">Sem registros.</p>'; 
+            return; 
+        }
+        
+        // Adicionado o botão de Exportar PDF no topo da tabela
+        let html = `
+            <div class="d-flex justify-content-end mb-2">
+                <button type="button" class="btn btn-sm btn-outline-danger fw-bold" onclick="exportarPdfMainframe()">
+                    <i class="bi bi-file-earmark-pdf-fill me-1"></i> Exportar .pdf
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered small mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Matrícula</th>
+                            <th>Início</th>
+                            <th>Fim</th>
+                            <th>Unidade</th>
+                            <th>Função</th>
+                            <th>CH Semanal</th>
+                            <th>CH Mensal</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+                    
         lista.forEach(item => {
-            html += `<tr><td>${item.matricula || '-'}</td><td>${item.data_inicio || '-'}</td><td>${item.data_fim || '-'}</td><td>${item.unidade || '-'}</td><td>${item.nome_funcao || '-'}</td><td>${item.carga_horaria_semanal || '-'}</td><td>${item.carga_horaria_mensal || '-'}</td></tr>`;
+            html += `<tr>
+                <td>${item.matricula || '-'}</td>
+                <td>${item.data_inicio || '-'}</td>
+                <td>${item.data_fim || '-'}</td>
+                <td>${item.unidade || '-'}</td>
+                <td>${item.nome_funcao || '-'}</td>
+                <td>${item.carga_horaria_semanal || '-'}</td>
+                <td>${item.carga_horaria_mensal || '-'}</td>
+            </tr>`;
         });
+        
         html += `</tbody></table></div>`;
         container.innerHTML = html;
+    }
+
+    // NOVA FUNÇÃO: Gera o PDF 
+    function exportarPdfMainframe() {
+        if (!DADOS_MAINFRAME_ATUAL || DADOS_MAINFRAME_ATUAL.length === 0) {
+            Swal.fire('Atenção', 'Não há dados disponíveis para exportação.', 'warning');
+            return;
+        }
+
+        // Inicializa o jsPDF em modo 'landscape' (paisagem) devido ao grande número de colunas
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('landscape'); 
+
+        const nomeServidor = DADOS_MAINFRAME_ATUAL[0].nome || 'SERVIDOR';
+        const cpfServidor = DADOS_MAINFRAME_ATUAL[0].cpf || '';
+
+        // Cabeçalho do PDF
+        doc.setFontSize(14);
+        doc.text('Relatório de Histórico Funcional - Mainframe', 14, 15);
+        doc.setFontSize(10);
+        doc.text(`Nome: ${nomeServidor} | CPF: ${cpfServidor}`, 14, 22);
+
+        // Define as colunas solicitadas baseadas na planilha
+        const colunas = [
+            "NOME_FUNCAO", 
+            "NOME_PESSOA", 
+            "NOME_SITFUNCIONAL_DPD", 
+            "NOME_UNIDADE", 
+            "NUMR_CPF", 
+            "CODG_FUNCAO", 
+            "CODG_ORGAO_LOT", 
+            "CODG_UNIDADE", 
+            "DATA_ADMISSAO", 
+            "DATA_ATUAL_HIST", 
+            "DATA_ATUAL_MOD"
+        ];
+
+        // Mapeia os dados do JSON para um array de arrays (formato exigido pelo autoTable)
+        const linhas = DADOS_MAINFRAME_ATUAL.map(row => [
+            row.nome_funcao,
+            row.nome,
+            row.situacao_funcional,
+            row.unidade,
+            row.cpf,
+            row.cod_funcao,
+            row.codg_orgao_lot,
+            row.codg_unidade,
+            row.data_admissao,
+            row.data_atual_hist,
+            row.data_atual_mod
+        ]);
+
+        // Desenha a tabela no PDF
+        doc.autoTable({
+            head: [colunas],
+            body: linhas,
+            startY: 28,
+            theme: 'grid', // NOVO: Adiciona as bordas da tabela
+            styles: { 
+                fontSize: 6, 
+                cellPadding: 1.5, // Leve aumento para não colar a letra na borda
+                overflow: 'linebreak',
+                lineColor: [180, 180, 180], // Cor da borda cinza suave
+                lineWidth: 0.1
+            },
+            headStyles: { 
+                fillColor: [60, 179, 113], // Verde estilo cabeçalho da planilha
+                textColor: 255,
+                halign: 'center',
+                valign: 'middle' // Centraliza o título no meio da célula
+            },
+            columnStyles: {
+                // NOVO: Ajuste manual da largura das colunas
+                // O índice é baseado na ordem do array 'colunas'
+                2: { cellWidth: 32 }, // Reduz a coluna NOME_SITFUNCIONAL_DPD
+                3: { cellWidth: 38 }, // Aumenta a coluna NOME_UNIDADE
+            }
+        });
+
+        // Dispara o download
+        doc.save(`Historico_Mainframe_${cpfServidor}.pdf`);
     }
 
     function formatCpf(cpf) {
@@ -462,6 +614,15 @@
 
         const editor = document.getElementById('div_editor_principal');
         const tipoDoc = document.getElementById('tipo_documento_selecao').value;
+        if (!tipoDoc) {
+            return Swal.fire('Atenção', 'Selecione um modelo de documento antes de gerar.', 'warning');
+        }
+
+        const invalidos = document.querySelectorAll('.is-invalid');
+        if (invalidos.length > 0) {
+            return Swal.fire('Atenção', 'Preencha corretamente o nome da Coordenação Regional antes de gerar o documento.', 'warning');
+        }
+
         const servidorCPF = document.getElementById('input_cpf_page').value;
 
         const valueNome = document.querySelector('[data-var="NOME_SERVIDOR"]')?.value || ""
@@ -474,9 +635,8 @@
         const valueLotacao = document.querySelector('[data-var="LOTACAO_SERVIDOR"]')?.value || ""
         const valueCRE = document.querySelector('[data-var="CRE"]')?.value || ""
         
-        if (!tipoDoc) {
-            return Swal.fire('Atenção', 'Selecione um modelo de documento antes de gerar.', 'warning');
-        }
+        const valueMarcador = document.getElementById('id_marcador').value;
+        const valueBlocoAssinatura = document.getElementById('num_bloco_assinatura').value;
 
         // const confirmacao = await Swal.fire({
         //     title: 'Gerar documento no SEI?',
@@ -518,7 +678,10 @@
                 evento_ficha: valueFicha,
                 cargo_servidor: valueCargo,
                 lotacao_servidor: valueLotacao,
-                cre_servidor: valueCRE
+                cre_servidor: valueCRE,
+                // NOVOS CAMPOS ADICIONADOS AO PAYLOAD:
+                id_marcador: valueMarcador,
+                num_bloco_assinatura: valueBlocoAssinatura
             };
 
             // CORREÇÃO: Nome da rota ajustado para bater com o Python
@@ -553,4 +716,49 @@
             Swal.fire('Erro ao Gerar', error.message, 'error');
         }
     }
+
+// --- FUNÇÕES DE PREFERÊNCIA DO USUÁRIO ---
+    function salvarMarcadorSEI() {
+        const marcador = document.getElementById('id_marcador').value;
+        localStorage.setItem('preferencia_marcador_sgdp', marcador);
+    }
+
+    function salvarBlocoPadrao() {
+        const blocoAss = document.getElementById('num_bloco_assinatura').value;
+        
+        if (!blocoAss || blocoAss.trim() === '') {
+            Swal.fire('Atenção', 'Digite um número de bloco antes de salvar.', 'warning');
+            return;
+        }
+
+        localStorage.setItem('preferencia_bloco_assinatura_sgdp', blocoAss);
+        
+        // Alerta tipo Toast (pequeno e que some sozinho) confirmando a ação
+        Swal.fire({
+            icon: 'success',
+            title: 'Bloco Padrão Salvo!',
+            text: `O bloco ${blocoAss} será carregado automaticamente nas próximas vezes.`,
+            toast: true,
+            position: 'top-end',
+            timer: 4000,
+            showConfirmButton: false
+        });
+    }
+
+    function carregarPreferenciasSEI() {
+        const marcador = localStorage.getItem('preferencia_marcador_sgdp');
+        const blocoAss = localStorage.getItem('preferencia_bloco_assinatura_sgdp');
+        
+        // Define "Aguardando assinatura Hudson" (117867) como default se nada estiver salvo
+        const selectMarcador = document.getElementById('id_marcador');
+        if (selectMarcador) {
+            selectMarcador.value = (marcador !== null) ? marcador : "117867"; 
+        }
+
+        // Carrega o bloco se houver algum salvo
+        if (blocoAss) {
+            document.getElementById('num_bloco_assinatura').value = blocoAss;
+        }
+    }
+
 </script>

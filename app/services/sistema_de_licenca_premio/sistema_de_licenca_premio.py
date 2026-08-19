@@ -217,12 +217,11 @@ def cadastrar_ocorrencia_manual_gevan_service(data):
         json=data
     )
 
-def editar_ocorrencia_manual_gevan_service(data):
+def excluir_ocorrencia_manual_gevan_service(data):
     return requests_session.post(
-        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/editar_ocorrencia_gevan_manual",
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/excluir_ocorrencia_gevan_manual",
         json=data
     )
-
 
 def enviar_servidor_gefop_service(data):
     return requests_session.post(
