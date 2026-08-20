@@ -24,6 +24,7 @@ from app.utils.expresso_utils import realizar_login as realizar_login_expresso
 from app.utils.mdl_utils import realizar_login as realizar_login_mdl
 from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.file_utils import limpar_diretorio, juntar_pdfs_2, contar_arquivos_2
+from app.services.sistema_de_documentos_sei.sgdp.bot_mdl import realizar_login_portal_antigo
 
 ################################################################################################################################################################################################
 # Serviços
@@ -45,6 +46,7 @@ def consultar_vinculos_rhnet(cpf: str) -> list:
 
     # Inicia o driver
     driver = iniciar_chrome()
+    # realizar_login_portal_antigo(driver)
     realizar_login_expresso(driver)
     WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[text()="RHNet"]'))).click()
 
@@ -199,9 +201,31 @@ def baixar_modulacoes(vinculos: list):
                         # print(f"INFO: modulação encontrada para data {data_str}. Tentando gerar PDF.")
                         pass
                     
-                    click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
-                    pdfs_a_serem_baixados += 1
+                    # click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
+                    # pdfs_a_serem_baixados += 1
                     # print(f"SUCCESS: PDF para {data_str} solicitado. Total esperado: {pdfs_a_serem_baixados}")
+
+                    # Aguarda 1.5 segundos ANTES de clicar para evitar que o 
+                    # servidor gere dois arquivos no mesmo segundo e trave o arquivo
+                    time.sleep(0.5) 
+                    
+                    click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
+                    
+                    # 1. Aguarda tempo para o servidor responder (download ou erro)
+                    time.sleep(1)
+                    
+                    # 2. Verifica se a tela amarela de erro do ASP.NET foi carregada
+                    # (Expandi o XPath para cobrir essa mensagem de arquivo em uso também por segurança)
+                    erros_servidor = driver.find_elements(By.XPATH, "//*[contains(text(), 'Server Error in') or contains(text(), 'Nullable object must have a value') or contains(text(), 'being used by another process')]")
+                    
+                    if erros_servidor:
+                        print(f"WARN: Erro interno do sistema ao gerar PDF para {data_str}. Recuperando sessão...")
+                        driver.back() # Retorna para a tela de consulta
+                        time.sleep(1) # Aguarda o DOM recarregar
+                        continue 
+                    
+                    # 3. Se não deu erro, computa o PDF na fila de download
+                    pdfs_a_serem_baixados += 1
 
                 except ElementClickInterceptedException:
                     print(f"WARN: Click interceptado em {data_str}, provavelmente por um modal de 'sem dados'. Tentando fechar e continuar.")
@@ -245,7 +269,7 @@ def baixar_modulacoes(vinculos: list):
         else:
             print(f"ERROR: Falha ao juntar os PDFs para {sanitized_cpf}.")
             return ""
-            
+ 
     except UnexpectedAlertPresentException as e_alert:
         print(f"ERROR: Alerta inesperado: {e_alert.alert_text if hasattr(e_alert, 'alert_text') else e_alert}")
         if driver:

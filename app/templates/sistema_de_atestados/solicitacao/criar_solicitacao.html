@@ -30,6 +30,53 @@
         background-color: #f1f3f5 !important;
         border-color: #0d6efd !important;
     }
+
+    .bi-info-circle-fill {
+        cursor: pointer;
+        transition: color 0.2s ease-in-out;
+    }
+
+    .bi-info-circle-fill:hover {
+        color: #0d6efd !important;
+    }
+
+    .tooltip-categoria {
+        cursor: pointer;
+        position: relative;
+        display: inline-block;
+    }
+
+    /* Balão de texto */
+    .tooltip-categoria::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 130%;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #212529;
+        color: #fff;
+        padding: 10px 14px;
+        border-radius: 6px;
+
+        /* Tamanho e formatação do texto */
+        font-size: 14px;
+        line-height: 1.4;
+        font-weight: normal;
+        text-align: left;
+        white-space: normal;
+        width: 280px;
+
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease-in-out;
+        z-index: 1000;
+        box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .tooltip-categoria:hover::after,
+    .tooltip-categoria:hover::before {
+        opacity: 1;
+    }
 </style>
 
 <div class="container my-5" style="max-width: 900px;">
@@ -65,24 +112,38 @@
 
                 <div class="col-12 col-md-6">
                     <div class="mb-4">
-                        <label class="form-label d-block fw-bold text-secondary mb-2">Selecione a Categoria do
-                            Atestado</label>
-
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" id="comparecimento" name="categoria"
-                                value="comparecimento" required>
-                            <label class="form-check-label" for="comparecimento">Atestado de Comparecimento</label>
+                        <label class="form-label d-block fw-bold text-secondary mb-2">
+                            Selecione a Categoria do Atestado
+                        </label>
+                    
+                        <div class="form-check form-check-inline me-3">
+                            <input class="form-check-input" type="radio" id="comparecimento" name="categoria" value="comparecimento" required>
+                            <label class="form-check-label" for="comparecimento">
+                                Atestado de Comparecimento
+                                <span class="tooltip-categoria" data-tooltip="Comprova que o servidor esteve em consulta, exame ou procedimento por algumas horas, sem gerar afastamento por dias.">
+                                    <i class="bi bi-info-circle-fill text-muted ms-1"></i>
+                                </span>
+                            </label>
                         </div>
-
-                        <div class="form-check form-check-inline">
+                    
+                        <div class="form-check form-check-inline me-3">
                             <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico">
-                            <label class="form-check-label" for="medico">Atestado Médico</label>
+                            <label class="form-check-label" for="medico">
+                                Atestado Médico
+                                <span class="tooltip-categoria" data-tooltip="Documento emitido por médico ou dentista justificando o afastamento do próprio servidor por motivo de saúde.">
+                                    <i class="bi bi-info-circle-fill text-muted ms-1"></i>
+                                </span>
+                            </label>
                         </div>
-
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" id="acompanhamento" name="categoria"
-                                value="acompanhamento">
-                            <label class="form-check-label" for="acompanhamento">Acompanhamento de Familiar</label>
+                    
+                        <div class="form-check form-check-inline me-3">
+                            <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento">
+                            <label class="form-check-label" for="acompanhamento">
+                                Acompanhamento de Familiar
+                                <span class="tooltip-categoria" data-tooltip="Justifica a ausência do servidor para acompanhar dependente legal (pais, cônjuge ou filhos menores) em atendimento médico.">
+                                    <i class="bi bi-info-circle-fill text-muted ms-1"></i>
+                                </span>
+                            </label>
                         </div>
                     </div>
 
@@ -147,7 +208,7 @@
                 </div>
 
                 <div class="col-12 col-md-6">
-                    <label for="registro_profissional" class="form-label fw-bold text-secondary">Registro no Conselho Regional (CRM, CRP, CRO...)</label>
+                    <label for="registro_profissional" class="form-label fw-bold text-secondary">Registro no Conselho Regional (CRM, CRO...)</label>
                     <input type="text" id="registro_profissional" name="registro_profissional" class="form-control"
                         placeholder="Ex: 12345/GO" required>
                 </div>

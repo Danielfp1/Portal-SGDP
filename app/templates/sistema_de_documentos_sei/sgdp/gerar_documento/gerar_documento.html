@@ -1,6 +1,10 @@
 {% extends 'base/template/template.html' %}
 
 {% block content %}
+<!-- Bibliotecas para gerar PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <style>
     /* Efeito de "Folha de Papel" para o Editor */
@@ -180,6 +184,29 @@
                     <div id="area_inputs_variaveis" class="row g-3">
                         <!-- Inputs gerados via JS -->
                         <textarea type="hidden" id="input_LISTA_ENCAMINHAR" class="form-control form-control-sm var-input" data-var="LISTA_ENCAMINHAR" rows="4" oninput="atualizarTextoDocumento()"></textarea>`;
+                    </div>
+                </div>
+
+                <div id="container_marcadores" class="bg-white p-3 rounded-4 border mb-4 shadow-sm">
+                    <h6 class="fw-bold text-secondary mb-3"><i class="bi bi-tags me-2"></i>Opções de Encaminhamento SEI</h6>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="id_marcador" class="form-label fw-bold small text-primary">Marcador SEI</label>
+                            <select class="form-select form-select-sm border-primary" id="id_marcador" name="id_marcador" onchange="salvarMarcadorSEI()">
+                                <option value="">Nenhum</option>
+                                <option value="117867">Aguardando assinatura Hudson</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="num_bloco_assinatura" class="form-label fw-bold small text-secondary">Bloco de Assinatura Padrão</label>
+                            <div class="input-group input-group-sm">
+                                <input type="text" class="form-control" id="num_bloco_assinatura" name="num_bloco_assinatura" placeholder="Ex: 486360" maxlength="8">
+                                <button class="btn btn-outline-success" type="button" onclick="salvarBlocoPadrao()" title="Salvar este número como padrão">
+                                    <i class="bi bi-save me-1"></i> Salvar Padrão
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

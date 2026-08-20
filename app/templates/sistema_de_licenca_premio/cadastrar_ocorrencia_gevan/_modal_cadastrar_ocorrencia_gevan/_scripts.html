@@ -409,7 +409,7 @@ function removeOcorrenciaRow(rowId) {
     validarCamposGerarDeferimento();
 }
 
-// 1. VALIDAÇÃO SIMPLIFICADA (Apenas o Processo SEI agora)
+// 1. VALIDAÇÃO DINÂMICA (Com Alertas Visuais)
 function validarCamposGerarDeferimento() {
     const btn = document.getElementById('btnExecutarGerarDeferimento');
     const rows = document.querySelectorAll('.ocorrencia-row');
@@ -417,10 +417,13 @@ function validarCamposGerarDeferimento() {
 
     if (rows.length === 0) {
         valid = false;
+        btn.innerHTML = '<i class="bi bi-cloud-upload-fill me-1"></i>Salvar Ocorrências';
+        btn.classList.replace('btn-danger', 'btn-primary');
     } else {
         rows.forEach(row => {
             const inputs = row.querySelectorAll('input[required], select[required]');
             const fileInput = row.querySelector('.input-pdf-individual');
+            const pdfFeedback = fileInput.nextElementSibling; // Captura a div de aviso embaixo do input
             
             // Captura os estados da linha
             const idExistente = row.getAttribute('data-id-existente'); 
@@ -430,30 +433,52 @@ function validarCamposGerarDeferimento() {
             inputs.forEach(i => {
                 if (!i.value || i.value.trim() === '') {
                     valid = false;
+                    i.classList.add('is-invalid'); // Adiciona borda VERMELHA de erro
+                } else {
+                    i.classList.remove('is-invalid'); // Remove a borda se estiver preenchido
                 }
             });
 
-            // 2. Lógica Refinada do PDF:
-            // O PDF é OBRIGATÓRIO se:
-            // - É uma ocorrência nova (idExistente é null ou vazio)
-            // - OU é uma ocorrência do Access (tem ID, mas não tinha PDF antes)
+            // 2. Lógica Refinada do PDF com Alerta Visual
             const ehNova = (!idExistente || idExistente === 'null' || idExistente === '');
             const ehAccess = (idExistente && !jaPossuiPdf);
 
             if (ehNova || ehAccess) {
                 if (fileInput.files.length === 0) {
                     valid = false;
+                    fileInput.classList.add('is-invalid'); // Borda vermelha no input de arquivo
+                    if(pdfFeedback) {
+                        pdfFeedback.innerHTML = '<span class="text-danger fw-bold"><i class="bi bi-exclamation-triangle-fill"></i> Falta o PDF!</span>';
+                    }
+                } else {
+                    fileInput.classList.remove('is-invalid');
+                    if(pdfFeedback) {
+                        pdfFeedback.innerHTML = '<span class="text-success fw-bold"><i class="bi bi-file-check"></i> PDF Anexado</span>';
+                    }
                 }
+            } else {
+                // Caso GEVAN já tenha PDF, removemos qualquer alerta residual
+                fileInput.classList.remove('is-invalid');
             }
-            
-            // Se for GEVAN (idExistente && jaPossuiPdf), valid continua true 
-            // mesmo que fileInput.files.length seja 0.
         });
     }
 
+    // 3. Controle e Feedback do Botão de Salvar
     btn.disabled = !valid;
-    btn.style.opacity = valid ? "1" : "0.6";
-    btn.style.cursor = valid ? "pointer" : "not-allowed";
+    
+    if (!valid && rows.length > 0) {
+        // Se for inválido E tiver linhas, avisa o usuário do porquê
+        btn.style.opacity = "0.8";
+        btn.style.cursor = "not-allowed";
+        btn.classList.replace('btn-primary', 'btn-danger'); // Muda a cor do botão para perigo
+        btn.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>Preencha os campos em vermelho';
+    } else if (valid && rows.length > 0) {
+        // Se estiver tudo OK, volta o botão ao normal
+        btn.style.opacity = "1";
+        btn.style.cursor = "pointer";
+        btn.classList.replace('btn-danger', 'btn-primary');
+        btn.innerHTML = '<i class="bi bi-cloud-upload-fill me-1"></i>Salvar Ocorrências';
+    }
 }
 
 // 1. FUNÇÃO PARA ABRIR PDF (Caso queira visualizar o que já foi assinado)
@@ -585,10 +610,10 @@ function renderizarTabelasOcorrencias(dados) {
                     </thead>
                     <tbody>
                         ${lista.map(oc => {
-                            // --- CORREÇÃO: DEFINIÇÃO DO OBJETO SEGURO ---
+                            // --- DEFINIÇÃO DO OBJETO SEGURO ---
                             const ocSeguro = btoa(unescape(encodeURIComponent(JSON.stringify(oc))));
                             
-                            const clLinha = oc.is_invalidado ? "linha-invalidada d-none-invalidada table-danger opacity-50" : (oc.caminho_pdf ? "table-success" : "");
+                            const clLinha = oc.is_invalidado ? "linha-invalidada d-none table-danger opacity-50" : (oc.caminho_pdf ? "table-success" : "");
                             const statusTxt = oc.is_invalidado ? "Invalidado" : (oc.is_manual ? "Manual" : oc.status_uso);
                             const badgeCl = oc.is_invalidado ? "bg-danger" : (oc.caminho_pdf ? "bg-success" : "bg-secondary");
                             const iconeInvalidado = oc.is_invalidado ? '<i class="bi bi-x-circle-fill text-danger me-1"></i>' : '';
@@ -622,10 +647,15 @@ function renderizarTabelasOcorrencias(dados) {
                                                     <i class="bi bi-plus-lg"></i>
                                                 </button>
                                             ` : (oc.caminho_pdf && !oc.is_invalidado) ? `
-                                                <!-- Botão para registros do GEVAN (Editar) -->
-                                                <button class="btn btn-sm btn-warning py-0" onclick="preencherParaEdicao('${ocSeguro}')" title="Editar Ocorrência">
-                                                    <i class="bi bi-pencil-fill text-white"></i>
-                                                </button>
+                                                <!-- Botões para registros do GEVAN (Editar e Excluir) -->
+                                                <div class="d-flex justify-content-center gap-1">
+                                                    <button class="btn btn-sm btn-warning py-0" onclick="preencherParaEdicao('${ocSeguro}')" title="Editar Ocorrência">
+                                                        <i class="bi bi-pencil-fill text-white"></i>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-danger py-0" onclick="excluirOcorrenciaGevan('${oc.id}')" title="Excluir Ocorrência">
+                                                        <i class="bi bi-trash-fill text-white"></i>
+                                                    </button>
+                                                </div>
                                             ` : '<span class="text-muted">-</span>'}
                                         </td>
                                     ` : ''}
@@ -645,6 +675,36 @@ function renderizarTabelasOcorrencias(dados) {
 
     cAccess.innerHTML = criarTabela("Afastamentos Cadastrados Manualmente (Access)", manuaisAccess, "secondary", "bi-pencil-square", true, true);
     cGevan.innerHTML = criarTabela("Afastamentos Cadastrados Manualmente (GEVAN)", manuaisGevan, "success", "bi-patch-check-fill", true, true);
+}
+
+async function excluirOcorrenciaGevan(id) {
+    if (!confirm("Tem certeza que deseja EXCLUIR esta ocorrência? Esta ação não pode ser desfeita.")) {
+        return;
+    }
+    
+    try {
+        if (typeof travarPagina === 'function') travarPagina();
+        
+        // Ajuste a URL abaixo de acordo com o Blueprint do seu portal
+        const response = await fetch("{{ url_for('sistema_de_licenca_premio.excluir_ocorrencia_manual_gevan') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id })
+        });
+        
+        const res = await response.json();
+        
+        if (res.status === 'success') {
+            alert("Ocorrência excluída com sucesso!");
+            window.location.reload();
+        } else {
+            throw new Error(res.message);
+        }
+    } catch (e) {
+        alert("Erro ao excluir: " + e.message);
+    } finally {
+        if (typeof destravarPagina === 'function') destravarPagina();
+    }
 }
 
 // 4. INICIALIZAÇÃO
@@ -867,14 +927,17 @@ document.getElementById('btnSemOcorrencias').addEventListener('click', async fun
 });
 
 function toggleInvalidadas() {
-    const mostrar = document.getElementById('switchMostrarInvalidadas').checked;
+    const switchEl = document.getElementById('switchMostrarInvalidadas');
+    if (!switchEl) return;
+    
+    const mostrar = switchEl.checked;
     const linhas = document.querySelectorAll('.linha-invalidada');
     
     linhas.forEach(linha => {
         if (mostrar) {
-            linha.classList.remove('d-none-invalidada');
+            linha.classList.remove('d-none'); // Exibe a linha
         } else {
-            linha.classList.add('d-none-invalidada');
+            linha.classList.add('d-none'); // Oculta a linha
         }
     });
 }

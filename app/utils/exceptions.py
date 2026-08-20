@@ -88,3 +88,8 @@ class ErroLiquidarEmpenho(Exception):
     """Usado para erro ao tentar liquidar algum empenho no SIOF"""
     def __init__(self, mensagem="Erro ao liquidar empenho"):
         super().__init__(mensagem)
+
+class ErroEnviarRascop(Exception):
+    """Usado para erro quando tentar gerar e enviar o Rascunho de OP para o SEI"""
+    def __init__(self, mensagem="Erro ao enviar rascunho de op"):
+        super().__init__(mensagem)

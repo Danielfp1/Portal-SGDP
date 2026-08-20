@@ -24,6 +24,7 @@ from app.utils.expresso_utils import realizar_login as realizar_login_expresso
 from app.utils.mdl_utils import realizar_login as realizar_login_mdl
 from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.file_utils import limpar_diretorio, juntar_pdfs, contar_arquivos
+from app.services.sistema_de_documentos_sei.sgdp.bot_mdl import realizar_login_portal_antigo
 
 ################################################################################################################################################################################################
 # Serviços
@@ -47,6 +48,8 @@ def consultar_vinculos_rhnet(cpf: str) -> list:
     # Inicia o driver
     driver = iniciar_chrome()
     realizar_login_expresso(driver)
+    # realizar_login_portal_antigo(driver)
+
     WebDriverWait(driver, 20).until(EC.element_to_be_clickable((By.XPATH, '//*[text()="RHNet"]'))).click()
 
     # Consulta de vínculos
@@ -175,12 +178,8 @@ def baixar_modulacoes(vinculos: list):
             data_inicio += timedelta(days=180)
 
         for intervalo in intervalos:
-
             # Periodo utilizado nos calculos
             data = intervalo[0].strftime('%d/%m/%Y')
-        
-            # Incrementa o contador de modulações
-            num_modulacoes += 1
 
             # Seleciona o vínculo
             select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=vinculo['vinculo'])
@@ -190,29 +189,66 @@ def baixar_modulacoes(vinculos: list):
                 try:
                     WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
                     break
-                except StaleElementReferenceException as e:
+                except StaleElementReferenceException:
                     pass
+            
             clear(driver, (By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00'))
             send_keys(driver, (By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00'), data)
             
-            # Clica no botão de consultar e exporta modulação
+            # Clica no botão de consultar
             click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
-            try:
-                click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
-            
-            # Tenta fechar modal de erro e pesquisar novamente
-            except ElementClickInterceptedException:
-                click(driver, (By.XPATH, '//*[@id="painelMensagem"]/div/div/input'))
-                select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=vinculo['vinculo'])
-                data_modulacao = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
-                data_modulacao.clear()
-                data_modulacao.send_keys(data)
-                click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
-                click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
+            time.sleep(1) # Aguarda a tabela carregar ou o modal aparecer
 
-    # Aguarda todos os PDFs serem baixados
-    while contar_arquivos(download_dir) < num_modulacoes:
+            try:
+                # 1. Respiro para evitar que o servidor trave o arquivo (Race Condition)
+                time.sleep(0.5)
+                
+                # Clica para exportar
+                click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
+                
+                # 2. Aguarda a resposta do servidor e verifica a tela de erro ASP.NET
+                time.sleep(1)
+                erros_servidor = driver.find_elements(By.XPATH, "//*[contains(text(), 'Server Error in') or contains(text(), 'Nullable object must have a value') or contains(text(), 'being used by another process')]")
+                
+                if erros_servidor:
+                    print(f"WARN: Erro do servidor ASP.NET detectado para {data}. Recuperando sessão...")
+                    driver.back()
+                    time.sleep(1)
+                    continue # Pula para o próximo intervalo sem incrementar o contador
+
+                # 3. Só incrementa se o clique passou sem erros do servidor e sem modais
+                num_modulacoes += 1
+
+            except ElementClickInterceptedException:
+                # Se o clique foi interceptado, geralmente é o modal de "Nenhuma lotação/resumo encontrada"
+                try:
+                    click(driver, (By.XPATH, '//*[@id="painelMensagem"]/div/div/input'))
+                except Exception:
+                    pass
+                # Apenas continua para o próximo mês. NÃO incrementa o contador.
+                continue
+                
+            except Exception as e:
+                print(f"Erro inesperado em {data}: {e}")
+                continue
+
+    # --- Lógica de Download com Timeout de Segurança ---
+    if num_modulacoes == 0:
+        return ""
+
+    timeout_start = time.time()
+    timeout_seconds = num_modulacoes * 25
+
+    while True:
+        num_baixados = contar_arquivos(download_dir)
+        if num_baixados >= num_modulacoes:
+            break
+        if time.time() - timeout_start > timeout_seconds:
+            print(f"WARN: Timeout no download. Esperados: {num_modulacoes}, Baixados: {num_baixados}")
+            break
         time.sleep(1)
+
+    time.sleep(2) # Pausa de segurança final antes de juntar
 
     # Junta os PDFs
     output_file = os.path.join(download_dir, vinculos[0]['cpf'] + ".pdf")
@@ -220,3 +256,50 @@ def baixar_modulacoes(vinculos: list):
 
     # Retorna o nome do arquivo
     return output_file
+
+    #     for intervalo in intervalos:
+
+    #         # Periodo utilizado nos calculos
+    #         data = intervalo[0].strftime('%d/%m/%Y')
+        
+    #         # Incrementa o contador de modulações
+    #         num_modulacoes += 1
+
+    #         # Seleciona o vínculo
+    #         select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=vinculo['vinculo'])
+
+    #         # Muda a data da modulação
+    #         while True:
+    #             try:
+    #                 WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
+    #                 break
+    #             except StaleElementReferenceException as e:
+    #                 pass
+    #         clear(driver, (By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00'))
+    #         send_keys(driver, (By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00'), data)
+            
+    #         # Clica no botão de consultar e exporta modulação
+    #         click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
+    #         try:
+    #             click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
+            
+    #         # Tenta fechar modal de erro e pesquisar novamente
+    #         except ElementClickInterceptedException:
+    #             click(driver, (By.XPATH, '//*[@id="painelMensagem"]/div/div/input'))
+    #             select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=vinculo['vinculo'])
+    #             data_modulacao = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
+    #             data_modulacao.clear()
+    #             data_modulacao.send_keys(data)
+    #             click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
+    #             click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
+
+    # # Aguarda todos os PDFs serem baixados
+    # while contar_arquivos(download_dir) < num_modulacoes:
+    #     time.sleep(1)
+
+    # # Junta os PDFs
+    # output_file = os.path.join(download_dir, vinculos[0]['cpf'] + ".pdf")
+    # juntar_pdfs(download_dir, output_file)
+
+    # # Retorna o nome do arquivo
+    # return output_file

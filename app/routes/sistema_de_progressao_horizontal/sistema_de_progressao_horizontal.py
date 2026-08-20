@@ -660,3 +660,23 @@ def run_atualizar_impedidos_process(app):
                 'total': 0,
                 'error': str(e)
             }
+
+@sistema_de_progressao_horizontal_blueprint.route("/atualizar_historico_progressoes", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
+def atualizar_historico_progressoes():
+    try:
+        # Faz a chamada para a API
+        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_de_progressao_horizontal/atualizar_historico_progressoes")
+        data = response.json()
+        
+        if response.status_code == 200:
+            return jsonify({
+                "success": True,
+                "message": f"Sincronização concluída! {data.get('sucesso', 0)} registros processados."
+            }), 200
+        else:
+            return jsonify({"success": False, "error": data.get('error', 'Erro na API')}), 500
+            
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
