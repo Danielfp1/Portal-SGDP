@@ -641,25 +641,35 @@
                 tr.classList.remove("bg-danger-subtle");
             }
             else {
-                situacao.textContent = "Não Incluso";
-                btn.textContent = "Incluir";
-                btn.classList.remove("btn-danger");
-                btn.classList.add("bg-custom-green-1");
-                tr.classList.add("bg-danger-subtle");
+                // situacao.textContent = "Não Incluso";
+                // btn.textContent = "Incluir";
+                // btn.classList.remove("btn-danger");
+                // btn.classList.add("bg-custom-green-1");
+                // tr.classList.add("bg-danger-subtle");
+                tr.remove();
             }
         }
         else if (event.target.matches(".btn-incluir-titulacoes-db")) {
-            var btn = event.target;
-            var tr = btn.closest("tr");
-            var situacao = tr.querySelector(".formacoes-encontradas-row");
+            const table = document.getElementById("table-titulacoes");
+            const rowCount = table.tBodies[0] ? table.tBodies[0].rows.length : 0;
 
-            var dt_conclusao = tr.cells[2].firstChild.value.trim();
-            var tipo_titulacao = tr.cells[3].firstChild.value.trim();
+            if (rowCount > 0) {
+                show_custom_alert("Apenas uma titulação acadêmica pode ser incluída nessa etapa para as validações. Poderá ser validada uma titulação acadêmica por ano civil, com o interstício mínimo de doze meses entre uma e outra validação.", "Erro");
+                return;
+            }
+            else {
+                var btn = event.target;
+                var tr = btn.closest("tr");
+                var situacao = tr.querySelector(".formacoes-encontradas-row");
 
-            document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-data_validacao_titulacoes").value = dt_conclusao
-            document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-tipo_titulacoes").value = tipo_titulacao
-            document.getElementById("btn-incluir-titulacoes").click();
-            tr.hidden = true;
+                var dt_conclusao = tr.cells[2].firstChild.value.trim();
+                var tipo_titulacao = tr.cells[3].firstChild.value.trim();
+
+                document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-data_validacao_titulacoes").value = dt_conclusao
+                document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-tipo_titulacoes").value = tipo_titulacao
+                document.getElementById("btn-incluir-titulacoes").click();
+                tr.hidden = true;
+            }
         }
         else if (event.target.matches(".btn-incluir-aperfeicoamentos-db")) {
             var btn = event.target;
@@ -726,17 +736,26 @@
     // EventListener Incluir Titulações Acadêmicas
     const btn_incluir_titulacoes = document.getElementById("btn-incluir-titulacoes");
     btn_incluir_titulacoes.addEventListener("click", () => {
-        const element_data_validacao = document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-data_validacao_titulacoes");
-        const element_tipo_titulacao = document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-tipo_titulacoes");
-        const element_tabela = document.getElementById("table-titulacoes");
+        const table = document.getElementById("table-titulacoes");
+        const rowCount = table.tBodies[0] ? table.tBodies[0].rows.length : 0;
 
-        const campos = [element_data_validacao, element_tipo_titulacao];
-        var validacao = validar_campos(campos);
-        if (validacao === false) {
+        if (rowCount > 0) {
+            show_custom_alert("Apenas uma titulação acadêmica pode ser incluída nessa etapa para as validações. Poderá ser validada uma titulação acadêmica por ano civil, com o interstício mínimo de doze meses entre uma e outra validação.", "Erro");
             return;
         }
+        else {
+            const element_data_validacao = document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-data_validacao_titulacoes");
+            const element_tipo_titulacao = document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-tipo_titulacoes");
+            const element_tabela = document.getElementById("table-titulacoes");
 
-        incluir_remover_tabela(element_tabela, campos);
+            const campos = [element_data_validacao, element_tipo_titulacao];
+            var validacao = validar_campos(campos);
+            if (validacao === false) {
+                return;
+            }
+
+            incluir_remover_tabela(element_tabela, campos);
+        }
     });
 
     // EventListener Incluir Cargo em Comissão
