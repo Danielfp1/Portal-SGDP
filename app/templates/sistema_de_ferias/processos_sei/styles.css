@@ -328,7 +328,12 @@ justify-content:center;
 }
 .modal-close-icon:hover{ background:#E5E7EE; }
 
-.modal-body{ padding: 20px 22px; }
+.modal-body{ 
+  padding: 20px 22px; 
+  overflow-y:auto;
+  flex: 1;
+  min-height: 0;
+}
 
 .detail-row{
 display:flex;
@@ -362,9 +367,223 @@ transition: background .15s ease;
 }
 .btn-fechar:hover{ background:#000; }
 
-@media (max-width: 640px){
-.toolbar{ flex-direction:column; align-items:stretch; }
-.search-wrap{ max-width:none; }
-.page-header h1{ font-size:20px; letter-spacing:3px; }
-.panel{ padding:16px; }
+/* Custom Modal Overlay */
+.custom-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 20, 35, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease;
+  z-index: 9999; /* Garante prioridade na camada de visualização */
+}
+
+.custom-modal-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.custom-modal {
+  background: #fff;
+  width: 100%;
+  max-width: 980px; /* Largura maior para formato bem retangular */
+  max-height: 90vh; /* Limita a altura a 90% da tela */
+  display: flex !important; /* Força flexbox para fix do Bootstrap */
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 30px 70px -15px rgba(0,0,0,0.35);
+  transform: translateY(10px) scale(.98);
+  transition: transform .18s ease;
+  overflow: hidden;
+}
+
+.custom-modal-overlay.open .custom-modal {
+  transform: translateY(0) scale(1);
+}
+
+/* Estilos dos campos internos */
+.form-group {
+  margin-bottom: 14px;
+}
+
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.form-control-custom {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 14px;
+  background: #F7F8FB;
+  outline: none;
+  transition: border-color .15s ease;
+}
+
+.form-control-custom:focus {
+  border-color: var(--accent);
+  background: #fff;
+}
+
+.btn-salvar {
+  background: var(--accent);
+  margin-left: 8px;
+}
+.btn-salvar:hover {
+  background: var(--accent-dark);
+}
+
+/* Modal de Cadastro customizado estilo wireframe */
+.custom-modal.modal-lg {
+  max-width: 1100px;
+  width: 95%;
+}
+
+.modal-header h2 {
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-primary);
+}
+
+/* Form Layout */
+.form-row {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.row-cpf {
+  grid-template-columns: 280px;
+}
+
+.grid-2-1 {
+  grid-template-columns: 2fr 1fr;
+}
+
+.input-with-btn {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-buscar-cpf {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.btn-buscar-cpf:hover {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.btn-buscar-cpf svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Split em duas colunas */
+.form-grid-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 10px;
+}
+
+.split-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Estilo para Períodos (Aquisitivo / Gozo) */
+.section-block {
+  background: #F7F8FB;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
+.section-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.periodo-inputs {
+  display: flex;
+  gap: 12px;
+}
+
+.inline-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.inline-field label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.textarea-custom {
+  resize: vertical;
+  min-height: 96px;
+}
+
+/* Responsividade para telas menores */
+@media (max-width: 720px) {
+    .row-cpf {
+        grid-template-columns: 1fr;
+    }
+    .grid-2-1 {
+        grid-template-columns: 1fr;
+    }
+    .form-grid-split {
+        grid-template-columns: 1fr;
+    }
+    .periodo-inputs {
+        flex-direction: column;
+    }
+
+    .toolbar{ 
+        flex-direction:column; align-items:stretch; 
+    }
+    .search-wrap{ 
+        max-width:none; 
+    }
+    .page-header h1{ 
+        font-size:20px; letter-spacing:3px; 
+    }
+    .panel{ 
+        padding:16px; 
+    }
 }

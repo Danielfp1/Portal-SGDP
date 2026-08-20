@@ -1,0 +1,23 @@
+<script>
+async function buscarServidorNoModal() {
+    const cpfInput = document.getElementById('input_cpf').value;
+
+    try {
+        const response = await fetch(`/buscar_dados_pelo_cpf?cpf=${encodeURIComponent(cpfInput)}`);
+        const data = await response.json();
+
+        if (data.status === 'success') {
+            // Preenche os campos do modal com os dados retornados
+            document.getElementById('input_nome').value = data.dados_servidor.nome;
+            document.getElementById('input_matricula').value = data.dados_servidor.matricula;
+            document.getElementById('input_cargo').value = data.dados_servidor.cargo;
+            document.getElementById('input_lotacao').value = data.dados_servidor.lotacao;
+        } else {
+            alert(data.message); // Exibe mensagem de erro ("Servidor não encontrado", etc)
+        }
+    } catch (error) {
+        console.error('Erro na requisição:', error);
+        alert('Erro ao conectar com o servidor.');
+    }
+}
+</script>

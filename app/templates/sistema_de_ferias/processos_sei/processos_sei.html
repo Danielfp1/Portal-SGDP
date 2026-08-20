@@ -4,45 +4,65 @@
 {% endblock %}
 {% block content %}
 <div class="panel">
- 
-      <div class="toolbar"> 
-        <div class="search-wrap align-center">
-          <input type="text" id="searchInput" placeholder="Buscar por processo, servidor ou CPF">
-          <button class="search-btn" id="searchBtn" aria-label="Buscar">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="7"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </button>
-        </div>
-      </div>
- 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>processo</th>
-              <th>servidor</th>
-              <th>Data da solicitação</th>
-              <th>ações</th>
-            </tr>
-          </thead>
-          <tbody id="tableBody">
-            {% for processo in processos %}
-              <tr>
-                <td>{{ processo.processo }}</td>
-                <td>{{ processo.interessado }}</td>
-                <td>{{ processo.data }}</td>
-                <td>
-                  <button class="btn btn-primary" onclick="cadastrarSolicitacao('{{ processo.processo }}')">Cadastrar</button>
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
- 
-      <p class="empty-state" id="emptyState" hidden>Nenhum resultado encontrado para esta busca.</p>
- 
+  <div class="toolbar"> 
+    <div class="search-wrap align-center">
+      <input type="text" id="searchInput" placeholder="Buscar por processo, servidor ou CPF">
+      <button class="search-btn" id="searchBtn" aria-label="Buscar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
     </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>processo</th>
+          <th>servidor</th>
+          <th>Data da solicitação</th>
+          <th>ações</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        {% for processo in processos %}
+          <tr>
+            <td>{{ processo.processo }}</td>
+            <td>{{ processo.interessado }}</td>
+            <td>{{ processo.data }}</td>
+            <td>
+              <button class="btn btn-primary" onclick="cadastrarSolicitacao('{{ processo.processo }}', '{{ servidor.cpf }}', '{{ servidor.nome }}', '{{ servidor.vinculo }}', '{{ servidor.lotacao }}', '{{ servidor.cargo }}')">Cadastrar</button>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="empty-state" id="emptyState" hidden>Nenhum resultado encontrado para esta busca.</p>
+
+</div>
+
+{% include 'sistema_de_ferias/processos_sei/modal_cadastro/modal_cadastro.html' %}
+
+<script>
+  function cadastrarSolicitacao(numeroProcesso, cpf = '', servidor = '', vinculo = '', lotacao = '', cargo = '') {
+  // Preenche os campos caso já tenha os dados da linha da tabela
+  document.getElementById('inputProcesso').value = numeroProcesso;
+  if (servidor) document.getElementById('inputNome').value = servidor;
+  if (cpf) document.getElementById('inputCpf').value = cpf;
+  if (vinculo) document.getElementById('inputVinculo').value = vinculo;
+  if (lotacao) document.getElementById('inputLotacao').value = lotacao;
+  if (cargo) document.getElementById('inputCargo').value = cargo;
+
+  // Abre o modal
+  document.getElementById('modalCadastroOverlay').classList.add('open');
+}
+
+function fecharModal() {
+  document.getElementById('modalCadastroOverlay').classList.remove('open');
+}
+</script>
 {% endblock %}
