@@ -478,7 +478,11 @@
         // Faz o cálculo do Total de Dias baseado nas datas fornecidas
         if (campos[0].value && campos[1].value) {
             // document.getElementById("requisitos_obrigatorios_section-afastamentos-total_dias_afastamento").value = 
-            var [data_inicio, data_fim] = converter_datas_element(campos[0], campos[1]);
+            var [y, m, d] = campos[0].value.split("-");
+            var data_inicio = new Date(y, m - 1, d);
+            var [y, m, d] = campos[1].value.split("-");
+            var data_fim = new Date(y, m - 1, d);
+
             var total_dias = ((data_fim - data_inicio) / (1000 * 60 * 60 * 24)) + 1;
 
             document.getElementById("requisitos_obrigatorios_section-afastamentos-total_dias_afastamento").value = total_dias;
@@ -522,7 +526,7 @@
     }
 
     // Helper Incluir / Remover da linha (row)
-    function incluir_remover_tabela(element_tabela, element_campos) {
+    function incluir_remover_tabela(element_tabela, element_campos, afastamentos = false) {
         var tr = document.createElement("tr");
         var tbody = element_tabela.tBodies[0];
 
@@ -544,9 +548,17 @@
             }
             if ((`${campo.name}`.includes("data_inicio") || `${campo.name}`.includes("data_fim") || `${campo.name}`.includes("data_validacao")) && !`${campo.name}`.includes("sem_data_fim")) {
                 try{
-                    td.textContent = converter_datas_element(campo)[0].toLocaleDateString("pt-BR");
+                    if (!afastamentos) {
+                        td.textContent = converter_datas_element(campo)[0].toLocaleDateString("pt-BR");
+                    }
+                    else {
+                        var [y, m, d] = campo.value.split("-");
+                        var _value_dt = new Date(y, m - 1, d);
+                        td.textContent = _value_dt.toLocaleDateString("pt-BR");
+                    }
                 }
-                catch {
+                catch (error) {
+                    console.log(error);
                     if (`${campo.name}` === "requisitos_obrigatorios_section-afastamentos-data_fim_afastamento") {
                         td.textContent = valor;
                     }
@@ -691,7 +703,7 @@
             return false;
         }
 
-        incluir_remover_tabela(element_tabela, campos);
+        incluir_remover_tabela(element_tabela, campos, true);
     });
     
     // EventListener Incluir Aperfeiçoamentos
