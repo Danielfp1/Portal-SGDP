@@ -272,29 +272,6 @@ def cadastrar_cessao_service(data):
             "sucesso": False,
             "erro": str(e)
         }
-        
-
-# def salvar_alteracao_cessao_service(data):
-    
-#     try:
-        
-#         response = requests.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/salvar_alteracao_cessao', 
-#                                 #  headers={"Content-Type": "application/json"},
-#                                  json=data, timeout=30)
-        
-#         resultado = response.json()
-        
-#         if response.status_code != 200:
-#             return {
-#                 "sucesso": False,
-#                 "status_code": response.status_code,
-#                 "erro": resultado.get("message", "Erro ao salvar alterações.")
-#             }
-#     except exceptions as e:
-#         return {"sucesso":False, "message": str(e), "traceback": traceback.format_exc()}
-    
-#     return  
-
 
 # =================================================================================================================================================================
 # BUSCAR DADOS RESSARCIMENTO
@@ -343,7 +320,7 @@ def buscar_dados_ressarcimento_service(id):
 # =================================================================================================================================================================
 # BUSCAR DADOS CESSÃO
 # =================================================================================================================================================================
-
+#Busca os dados do cadastro
 def buscar_dados_cessao_service(id):
     
     """
@@ -379,6 +356,67 @@ def buscar_dados_cessao_service(id):
 
     except Exception as e:
         return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+        
+# Consulta cessao para o modal de consultar       
+def consultar_cessao_modal_service(id_cessao):
+    """
+    Busca os dados de uma cessão para exibição no modal.
+    """
+
+    try:
+
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_dados_cessao_modal/',
+            params={"id_cessao": id_cessao},
+            headers={"Content-Type": "application/json"},
+            timeout=30
+        )
+
+        if not response.ok:
+            return {
+                "sucesso": False,
+                "status_code": response.status_code,
+                "erro": response.text
+            }
+
+        return {
+            "sucesso": True,
+            "dados": response.json()
+        }
+
+    except Exception as e:
+
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+        
+def salvar_alteracao_cessao_service(data):
+    
+    try:
+        
+        response = requests_session.patch(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/salvar_alteracao_modal',
+            json=data,
+            headers={"Content-Type": "application/json"},
+            timeout=30
+        )
+        
+        if not response.ok:
+            return{
+                "sucesso": False,
+                "status_code": response.status_code,
+                "erro": response.text
+            }
+            
+        return{
+            "sucesso": True,
+            "dados": response.json()
+        }
+    except Exception as e:
+        return{
             "sucesso": False,
             "erro": str(e)
         }
@@ -894,7 +932,7 @@ def relatorio_cessoes_service():
             "erro": str(e)
         }
         
-def atualizar_dados_ressarcimento_service(cpf, vinculo,dados):
+def atualizar_dados_ressarcimento_service(cpf, vinculo, dados):
     
     """ Atualiza dados digitado pelo usuario
     status:
@@ -1457,3 +1495,36 @@ def gerar_pdf_planilha_ressarcimentos_service(dados):
             "erro": str(e)
 
         }
+        
+        
+def salvar_vinculo_service(vinculos):
+    
+    try:
+        
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/salvar_vinculo_route',
+                                         headers= {"Content-Type": "application/json"},
+                                         json= {"vinculos": vinculos},
+                                         timeout = 30)
+        
+        
+        #Tratar erro http
+        if not response.ok:
+            return {
+                "sucesso": False,
+                "status_code": response.status_code,
+                "erro": response.text
+            }
+        
+        return{
+            "sucesso": True,
+            "dados": response.json()
+        }
+                
+    except Exception as e:
+        return{
+            "sucesso": False,
+            "erro": str(e)
+        }
+    
+    except exceptions as e:
+        return
