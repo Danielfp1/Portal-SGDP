@@ -95,8 +95,8 @@ def configure_flask(app) -> None:
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
-    app.config['Sistema de Buscar Modulações'] = '1.0.3'
-    app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.0'
+    app.config['Sistema de Buscar Modulações'] = '1.0.6'
+    app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.3'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
     app.config['Sistema de Buscar Modulações PGE'] = '1.0.6'
     app.config['Sistema de Gestão de Riscos'] = '2'
@@ -107,9 +107,11 @@ def configure_flask(app) -> None:
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Progressão Promove'] = '1.0.0'
     app.config['Sistema de Atestados'] = '0.0.1'
-    app.config['Sistema de Documentos SEI'] = '0.0.7'
-    app.config['Sistema de Finanças'] = '1.0.2'
-    app.config['Sistema de Licença Prêmio'] = '0.1.1'
+    app.config['Sistema de Documentos SEI'] = '0.1.0'
+    app.config['Sistema de Finanças'] = '1.0.3'
+    app.config['Sistema de Documentos SEI'] = '0.1.1'
+    app.config['Sistema de Finanças'] = '1.0.3'
+    app.config['Sistema de Licença Prêmio'] = '0.1.2'
 
 def configure_blueprints(app) -> None:
     """
@@ -445,7 +447,8 @@ def initialize_models():
     from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
     from app.models.sistema_de_acessos.SistemaDetalhado import SistemaCards
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
-    from app.models.sistema_de_ferias.Ferias import Ferias
+    from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
+    from app.models.sistema_de_progressao_horizontal.HistoricoProgressaoHorizontal import HistoricoProgressaoHorizontal
 
 def configure_db(app) -> None:
     """

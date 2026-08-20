@@ -49,8 +49,8 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     gerenciar_lock,
     get_ocorrencias_validadas_vinculo_service,
     validar_ocorrencia_vinculo_service,
-    editar_ocorrencia_manual_gevan_service,
-    marcar_sem_ocorrencias_service
+    marcar_sem_ocorrencias_service,
+    excluir_ocorrencia_manual_gevan_service
 )
 from app.services.sistema_de_licenca_premio.cadastrar_ocorrencia_lp_rhnet import cadastrar_ocorrencia_lp_rhnet_service
 
@@ -702,57 +702,28 @@ def controle_lock_vinculo():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
-@sistema_de_licenca_premio_blueprint.route("/editar_ocorrencia_manual_gevan", methods=["POST"])
+@sistema_de_licenca_premio_blueprint.route("/excluir_ocorrencia_manual_gevan", methods=["POST"])
 @login_requerido()
-def editar_ocorrencia_manual_gevan():
+def excluir_ocorrencia_manual_gevan():
     try:
-        vinculo_id = request.form.get("vinculo_id")
-        ocorrencias_json = request.form.get("ocorrencias")
+        data = request.get_json()
+        ocorrencia_id = data.get("id")
         usuario_id = session.get("usuario", {}).get("id")
 
-        if not vinculo_id or not ocorrencias_json:
-            return jsonify({"status": "error", "message": "Dados incompletos"}), 400
+        if not ocorrencia_id:
+            return jsonify({"status": "error", "message": "ID da ocorrência não fornecido"}), 400
 
-        ocorrencias = json.loads(ocorrencias_json)
-        
-        pasta_vinculo = os.path.join(BASE_PATH_PDFS, str(vinculo_id))
-        if not os.path.exists(pasta_vinculo):
-            os.makedirs(pasta_vinculo)
-
-        # O LOOP DEVE ENVOLVER TODA A LÓGICA DE ARQUIVO
-        for oc in ocorrencias:
-            idx = oc.get('temp_index') # Aqui oc é definido pelo loop
-            
-            # Buscamos o arquivo usando o índice que veio do JS
-            chave_arquivo = f'arquivo_pdf_{idx}'
-            arquivo = request.files.get(chave_arquivo)
-            
-            if arquivo:
-                nome_seguro = secure_filename(arquivo.filename)
-                timestamp = datetime.now().strftime('%Y%m%d%H%M%S%f')
-                nome_final = f"{timestamp}_{nome_seguro}"
-                caminho_final_no_z = os.path.join(pasta_vinculo, nome_final)
-                
-                arquivo.save(caminho_final_no_z)
-                
-                # Injetamos o caminho no dicionário da ocorrência atual
-                oc['caminho_pdf_individual'] = caminho_final_no_z
-            else:
-                oc['caminho_pdf_individual'] = None
-
-        # Agora enviamos a lista 'ocorrencias' (que já contém os caminhos injetados) para a API
         payload = {
-            "vinculo_id": vinculo_id,
-            "ocorrencias": ocorrencias,
+            "id": ocorrencia_id,
             "usuario_id": usuario_id
         }
         
-        response = editar_ocorrencia_manual_gevan_service(payload)
+        # Dispara o service que faz o request para a sua API
+        response = excluir_ocorrencia_manual_gevan_service(payload) 
         return jsonify(response.json()), response.status_code
 
     except Exception as e:
-        # Se o erro 'oc' aparecer aqui no log, é porque ele falhou dentro do loop
-        print(f"Erro no processamento: {str(e)}")
+        print(f"Erro ao excluir ocorrência: {str(e)}")
         return jsonify({"status": "error", "message": str(e)}), 500
 
 # Sem Ocorrências
