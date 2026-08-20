@@ -30,6 +30,13 @@ function addOcorrenciaRow(dadosPrevios = null) {
     const tbody = document.getElementById('tbody_ocorrencias_manuais');
     const rowId = Date.now();
     
+    // ====================================================================
+    // NOVO: Descobre se é Professor lendo o texto do cabeçalho do modal
+    // ====================================================================
+    const textoCargo = document.getElementById('display_cargo_funcao_interessado')?.textContent || '';
+    const isProfessor = textoCargo.toUpperCase().includes('PROFESSOR');
+    // ====================================================================
+    
     // Função corrigida para aceitar ISO (YYYY-MM-DD) ou BR (DD/MM/YYYY)
     const formatarParaInput = (data) => {
         if (!data) return '';
@@ -259,20 +266,29 @@ function addOcorrenciaRow(dadosPrevios = null) {
                     <option value="Afastamento para Exercício de Mandato Eletivo Sem Opção pela Remuneração do Cargo Efetivo" ${dadosPrevios?.tipo.includes('Afastamento para Exercício de Mandato Eletivo Sem Opção pela Remuneração do Cargo Efetivo') ? 'selected' : ''}>5 - Afastamento para Exercício de Mandato Eletivo Sem Opção pela Remuneração do Cargo Efetivo</option>
                     <option value="Licença para Atividade Política com Remuneração" ${dadosPrevios?.tipo.includes('Licença para Atividade Política com Remuneração') ? 'selected' : ''}>50 - Licença para Atividade Política com Remuneração</option>
                     <option value="Licença para Atividade Política sem Remuneração" ${dadosPrevios?.tipo.includes('Licença para Atividade Política sem Remuneração') ? 'selected' : ''}>51 - Licença para Atividade Política sem Remuneração</option>
-                    <option value="Licença para Tratar de Interesses Particulares Lei 10.460" ${dadosPrevios?.tipo.includes('Licença para Tratar de Interesses Particulares Lei 10.460') ? 'selected' : ''}>59 - Licença para Tratar de Interesses Particulares Lei 10.460</option>
                     <option value="Licença por Motivo de Afastamento do Cônjuge" ${dadosPrevios?.tipo.includes('Licença por Motivo de Afastamento do Cônjuge') ? 'selected' : ''}>61 - Licença por Motivo de Afastamento do Cônjuge</option>
                     <option value="Licença-Prêmio" ${dadosPrevios?.tipo.includes('Licença-Prêmio') ? 'selected' : ''}>65 - Licença-Prêmio</option>
                     <option value="Licença para Tratamento de Saúde" ${dadosPrevios?.tipo.includes('Licença para Tratamento de Saúde') ? 'selected' : ''}>284 - Licença para Tratamento de Saúde</option>
                     <option value="Licença por Motivo de Doença em Pessoa da Família com Remuneração" ${dadosPrevios?.tipo.includes('Licença por Motivo de Doença em Pessoa da Família com Remuneração') ? 'selected' : ''}>285 - Licença por Motivo de Doença em Pessoa da Família com Remuneração</option>
-                    <option value="Prorrogação de Licença por Motivo de Doença em Pessoa da Família sem Remuneração" ${dadosPrevios?.tipo.includes('	Prorrogação de Licença por Motivo de Doença em Pessoa da Família sem Remuneração') ? 'selected' : ''}>286 - Prorrogação de Licença por Motivo de Doença em Pessoa da Família sem Remuneração</option>
-                    <option value="Licença para Tratar de Interesses Particulares Lei 13.909" ${dadosPrevios?.tipo.includes('Licença para Tratar de Interesses Particulares Lei 13.909') ? 'selected' : ''}>349 - Licença para Tratar de Interesses Particulares Lei 13.909</option> 
+                    <option value="Prorrogação de Licença por Motivo de Doença em Pessoa da Família sem Remuneração" ${dadosPrevios?.tipo.includes('Prorrogação de Licença por Motivo de Doença em Pessoa da Família sem Remuneração') ? 'selected' : ''}>286 - Prorrogação de Licença por Motivo de Doença em Pessoa da Família sem Remuneração</option>
+                    
+                    ${isProfessor ? 
+                        `<option value="Licença para Tratar de Interesses Particulares Lei 13.909" ${dadosPrevios?.tipo.includes('Licença para Tratar de Interesses Particulares Lei 13.909') ? 'selected' : ''}>349 - Licença para Tratar de Interesses Particulares Lei 13.909</option>`
+                        : ''
+                    }
+                    
                     <option value="Averbação de Tempo de Serviço Público para Concessão de Gratificação Adicional por Tempo de Serviço" ${dadosPrevios?.tipo.includes('Averbação de Tempo de Serviço Público para Concessão de Gratificação Adicional por Tempo de Serviço') ? 'selected' : ''}>355 - Averbação de Tempo de Serviço Público para Concessão de Gratificação Adicional por Tempo de Serviço</option>
                     <option value="Licença para Aprimoramento Profissional e Participação em Curso de Pós-Graduação - Lei 13.909" ${dadosPrevios?.tipo.includes('Licença para Aprimoramento Profissional e Participação em Curso de Pós-Graduação - Lei 13.909') ? 'selected' : ''}>865 - Licença para Aprimoramento Profissional e Participação em Curso de Pós-Graduação - Lei 13.909</option>
                     <option value="Disposição de Servidor sem Ônus para Origem Órgãos e Entidades do Poder Executivo" ${dadosPrevios?.tipo.includes('Disposição de Servidor sem Ônus para Origem Órgãos e Entidades do Poder Executivo') ? 'selected' : ''}>1114 - Disposição de Servidor sem Ônus para Origem Órgãos e Entidades do Poder Executivo</option>
-                    <option value="Licença para Tratar de Interesses Particulares" ${dadosPrevios?.tipo.includes('Licença para Tratar de Interesses Particulares') ? 'selected' : ''}>1124 - Licença para Tratar de Interesses Particulares</option>
-                    <option value="Prorrogação de Licença por Motivo de Doença em Pessoa da Família com Remuneração" ${dadosPrevios?.tipo.includes('Licença para Tratamento de Saúde Decisão Judicial') ? 'selected' : ''}>1135 - Prorrogação de Licença por Motivo de Doença em Pessoa da Família com Remuneração</option>
+                    
+                    ${!isProfessor ? 
+                        `<option value="Licença para Tratar de Interesses Particulares" ${dadosPrevios?.tipo.includes('Licença para Tratar de Interesses Particulares') ? 'selected' : ''}>1124 - Licença para Tratar de Interesses Particulares</option>`
+                        : ''
+                    }
+
+                    <option value="Prorrogação de Licença por Motivo de Doença em Pessoa da Família com Remuneração" ${dadosPrevios?.tipo.includes('Prorrogação de Licença por Motivo de Doença em Pessoa da Família com Remuneração') ? 'selected' : ''}>1135 - Prorrogação de Licença por Motivo de Doença em Pessoa da Família com Remuneração</option>
                     <option value="Licença para Tratamento de Saúde Decisão Judicial" ${dadosPrevios?.tipo.includes('Licença para Tratamento de Saúde Decisão Judicial') ? 'selected' : ''}>1163 - Licença para Tratamento de Saúde Decisão Judicial</option>
-                    </select>
+                </select>
                 <input type="text" 
                     list="list_orgaos_${rowId}" 
                     class="form-control form-control-sm input-orgao-destino mt-1 ${d.orgao_destino ? '' : 'd-none'}" 
