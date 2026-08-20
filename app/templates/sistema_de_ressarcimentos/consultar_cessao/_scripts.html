@@ -1,16 +1,72 @@
 <script>
 
- // ESCURECER A PAGINA
+function formatarData(data) {
+
+    if (!data) {
+        return "-";
+    }
+
+    const dataObj = new Date(data);
+    if (isNaN(dataObj.getTime())) {
+        return "-";
+    }
+
+    return dataObj.toLocaleDateString("pt-BR", {timeZone: "UTC"});
+}
+
+
+// NOME → TODAS MAIÚSCULAS
+function formatarUppercase(valor) {
+
+    if (!valor) {
+        return "-";
+    }
+
+    return valor.toString().toUpperCase();
+}
+
+
+// CARGO → PRIMEIRA LETRA DAS PALAVRAS MAIÚSCULA
+// EXCETO: de, da, do, das, dos, du, a, e, i, o, u
+function formatarCargo(valor) {
+
+    if (!valor) {
+        return "-";
+    }
+
+    const palavrasIgnoradas = ["de","da", "do", "das", "dos", "du", "a", "e", "i", "o", "u"];
+    return valor
+        .toString()
+        .toLowerCase()
+        .split(/\s+/)
+        .map((palavra, index) => {
+
+            // Primeira palavra sempre começa com maiúscula
+            if (index === 0) {
+                return palavra.charAt(0).toUpperCase() + palavra.slice(1);
+            }
+
+            // Palavras que devem permanecer minúsculas
+            if (palavrasIgnoradas.includes(palavra)) {
+                return palavra;
+            }
+
+            // Demais palavras → primeira letra maiúscula
+            return palavra.charAt(0).toUpperCase() + palavra.slice(1);
+
+        })
+        .join(" ");
+}
+
+// ESCURECER A PAGINA
 document.addEventListener("DOMContentLoaded", function () {
 
     const toggleTheme = document.getElementById("toggleTheme");
-
     toggleTheme.addEventListener("click", function () {
 
         document.body.classList.toggle("dark-mode");
 
         const icon = toggleTheme.querySelector("i");
-
         if(document.body.classList.contains("dark-mode")){
             icon.classList.remove("bi-moon");
             icon.classList.add("bi-sun");
@@ -20,6 +76,395 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
     });
+
+});
+
+
+
+// ABRIR O MODAL JA COM OS DADOS DO SERVIDOR QUE FOI CLICADO PREENCHIDO, PEGO PELO PROCESSO
+document.addEventListener("DOMContentLoaded", function () {
+
+    document.querySelectorAll(".linha-servidor").forEach(linha => {
+        linha.addEventListener("click", function (event) {
+
+            // Não abrir o modal ao clicar no input de vínculo
+            if (event.target.closest(".input-vinculo")) {
+                return;
+            }
+
+            // Não abrir o modal ao clicar nos botões de ação
+            if (event.target.closest(".coluna-acoes")) {
+                return;
+            }
+
+            // PEGAR ID DA CESSÃO
+            const idCessao = linha.dataset.id;
+            console.log("ID da cessão:", idCessao);
+
+            // BUSCAR OS DADOS
+            fetch(`/sistema_de_ressarcimentos/consultar_cessao_modal/${idCessao}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(
+                            `Erro HTTP: ${response.status}`
+                        );
+                    }
+
+                    return response.json();
+
+                })
+
+                .then(data => {
+
+                    console.log("Dados recebidos:", data);
+
+                    // Os dados da cessão estão dentro de data.data
+                    const cessao = data.data;
+                    console.log("Dados da cessão:", cessao);
+
+                    //TIPO DE CESSAO
+                    document.getElementById("modalTipoCessao").textContent = cessao.tipo_cessao
+
+                    // DADOS DO SERVIDOR
+                    document.getElementById("modalCpf").textContent = cessao.cpf || "-";
+                    document.getElementById("modalNome").textContent = formatarUppercase(cessao.nome) || "-";
+                    document.getElementById("modalVinculo").textContent =cessao.vinculo || "-";
+                    document.getElementById("modalCargoOrigem").textContent = formatarCargo(cessao.cargo) || "-";
+                    document.getElementById("modalLotacaoOrigem").textContent =cessao.lotacao || "-";
+
+                    // DADOS DA CESSÃO
+                    document.getElementById("modalNumProcesso").textContent =cessao.processo_cessao || "-";
+                    document.getElementById("modalModalidade").textContent =cessao.onus || "-";
+                    document.getElementById("modalVinculoCessao").textContent =cessao.vinculo || "-";
+                    document.getElementById("modalCessionario").textContent =cessao.cessionario || "-";
+                    document.getElementById("modalCedente").textContent =cessao.origem || "-";
+                    document.getElementById("modalCargoCessao").textContent =formatarCargo(cessao.cargo_cadastro) || "-";
+                    document.getElementById("modalLotacaoCessao").textContent=formatarUppercase(cessao.lotacao_cadastro) || "-";
+
+                    // DOCUMENTOS ATO
+                    document.getElementById("modalTipoAto").textContent =cessao.ato || "-"
+                    document.getElementById("modalNumeroAto").textContent =cessao.ato_numero || "-"
+                    document.getElementById("modalDataAto").textContent =formatarData(cessao.ato_data);
+
+                    // RETORNO
+                    document.getElementById("modalTipoAtoRetorno").textContent =cessao.ato_retorno || "-"
+                    document.getElementById("modalNumeroAtoRetorno").textContent =cessao.numero_ato_retorno || "-"
+                    document.getElementById("modalDataAtoRetorno").textContent =formatarData(cessao.data_retorno) || "-"
+                    document.getElementById("modalProcessoRetorno").textContent=cessao.processo_retorno || "-"
+
+                    document.getElementById("modalNumeroDiario").textContent =cessao.numero_diario_oficial || "-"
+                    document.getElementById("modalDataDiario").textContent =formatarData(cessao.data_diario_oficial);
+                    document.getElementById("modalObservacao").textContent =cessao.observacao_diario_oficial || "-"
+
+                    document.getElementById("modalNumCasaCivil").textContent =cessao.numero_casa_civil || "-"
+                    document.getElementById("modalDataCasaCivil").textContent =formatarData(cessao.data_casa_civil)
+                    
+                    // DATAS
+                    document.getElementById("modalDataInicio").textContent =formatarData(cessao.data_inicio_cessao);
+                    document.getElementById("modalDataFim").textContent =formatarData(cessao.data_fim_cessao);
+
+                    // ABRIR MODAL
+                    const modalElemento = document.getElementById("modalVisualizarConsulta");
+
+                    // GUARDAR ID DA CESSÃO NO MODAL
+                    modalElemento.dataset.cessaoId = idCessao;
+                    modalElemento.dataset.cpf = cessao.cpf || "";
+                    modalElemento.dataset.vinculo = cessao.vinculo || "";
+                    modalElemento.dataset.tipo_cessao = cessao.tipo_cessao || "";
+
+                    console.log("ID da cessão armazenado no modal:", modalElemento.dataset.cessaoId);
+                    console.log("CPF:", modalElemento.dataset.cpf);
+                    console.log("Vínculo:", modalElemento.dataset.vinculo);
+
+                    const modal = new bootstrap.Modal(modalElemento);
+                    modal.show();
+
+                })
+                .catch(error => {console.error("Erro ao carregar cessão:", error);
+            });
+        });
+
+    });
+
+});
+
+// BOTÕES
+const btnEditar = document.getElementById("btnEditar");
+const btnCancelar = document.getElementById("btnCancelar");
+const btnSalvar = document.getElementById("btnSalvar");
+
+
+// FUNÇÃO PARA CONVERTER DATA
+// DD/MM/YYYY -> YYYY-MM-DD
+function converterDataParaInput(valor) {
+
+    if (!valor || valor === "-") {
+        return "";
+    }
+
+    // Já está no formato YYYY-MM-DD
+    if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+        return valor;
+    }
+
+    // Está no formato DD/MM/YYYY
+    const partes = valor.split("/");
+
+    if (partes.length === 3) {
+
+        const dia = partes[0];
+        const mes = partes[1];
+        const ano = partes[2];
+
+        return `${ano}-${mes}-${dia}`;
+    }
+
+    return "";
+}
+
+// EDITAR
+btnEditar.addEventListener("click", function () {
+
+    console.log("Modo edição ativado");
+
+    valoresOriginaisEdicao = {};
+
+    document.querySelectorAll('[data-edit="true"]').forEach(campo => {
+
+        const infoCaixa = campo.closest(".info-caixa");
+        if (!infoCaixa) {
+            return;
+        }
+
+        const visualizacao = infoCaixa.querySelector("strong");
+        if (!visualizacao) {
+            return;
+        }
+
+        // GUARDAR VALOR ORIGINAL
+
+        valoresOriginaisEdicao[campo.id] = {
+            valor: visualizacao.textContent.trim(),
+            valorCampo: campo.value
+        };
+
+        const valorAtual = visualizacao.textContent.trim();
+
+        // INPUT DATE
+        if (campo.type === "date") {
+
+            campo.value = converterDataParaInput(valorAtual);
+
+        }
+
+        // SELECT
+        else if (campo.tagName === "SELECT") {
+            campo.value = valorAtual;
+        }
+
+        // INPUT / TEXTAREA
+        else {campo.value = valorAtual === "-" ? "" : valorAtual;}
+
+        // LIBERAR CAMPO
+        campo.disabled = false;
+        campo.readOnly = false;
+
+        // TROCAR VISUALIZAÇÃO PELA EDIÇÃO
+        visualizacao.classList.add("d-none");
+        campo.classList.remove("d-none");
+
+    });
+
+    // BOTÕES
+    btnEditar.classList.add("d-none");
+    btnCancelar.classList.remove("d-none");
+    btnSalvar.classList.remove("d-none");
+
+});
+
+// CANCELAR
+btnCancelar.addEventListener("click", function () {
+
+    console.log("Edição cancelada");
+    document.querySelectorAll('[data-edit="true"]').forEach(campo => {
+
+        const infoCaixa = campo.closest(".info-caixa");
+
+        if (!infoCaixa) {return;}
+
+        const visualizacao = infoCaixa.querySelector("strong");
+        if (!visualizacao) {return;}
+
+
+        
+        // RECUPERAR VALOR ORIGINAL
+        const original = valoresOriginaisEdicao[campo.id];
+        if (original) {
+
+            // Restaurar o valor do campo
+            campo.value = original.valorCampo;
+
+            // Restaurar o texto que estava sendo exibido
+            visualizacao.textContent = original.valor || "-";
+        }
+
+        // ESCONDER CAMPO DE EDIÇÃO
+        campo.classList.add("d-none");
+
+        // MOSTRAR NOVAMENTE A VISUALIZAÇÃO
+        visualizacao.classList.remove("d-none");
+
+        // BLOQUEAR NOVAMENTE O CAMPO
+        campo.disabled = true;
+        campo.readOnly = true;
+
+    });
+
+    // LIMPAR SNAPSHOT
+    valoresOriginaisEdicao = {};
+
+    // BOTÕES
+    btnEditar.classList.remove("d-none");
+    btnCancelar.classList.add("d-none");
+    btnSalvar.classList.add("d-none");
+
+});
+
+// SALVAR
+btnSalvar.addEventListener("click", async function () {
+
+    console.log("Salvar clicado");
+
+    // CONFIRMAÇÃO
+    const confirmar = confirm("Certeza que deseja salvar os campos alterados?");
+
+    // Usuário clicou em Cancelar
+    if (!confirmar) {console.log("Salvamento cancelado pelo usuário.");
+        return;
+    }
+
+    // PEGAR ID DA CESSÃO
+    const modal = document.getElementById("modalVisualizarConsulta");
+
+    const cessaoId = modal.dataset.cessaoId;
+    const cpf = modal.dataset.cpf;
+    const tipo_cessao = modal.dataset.tipo_cessao
+
+    console.log("ID da cessão para salvar:", cessaoId);
+    console.log("CPF:", cpf);
+    console.log("Tipo de cessão:", tipo_cessao);
+
+
+    if (!cessaoId) {
+
+        console.error("ID da cessão não encontrado.");
+        alert("Não foi possível identificar a cessão.");
+        return;
+    }
+
+    // MONTAR DADOS
+    const dados = {
+        id_cessao: cessaoId,
+        cpf: cpf,
+        tipo_cessao: tipo_cessao     
+    };
+
+    // PEGAR SOMENTE OS CAMPOS QUE ESTÃO SENDO EDITADOS
+    document.querySelectorAll('[data-edit="true"]').forEach(campo => {
+
+        const nome = campo.dataset.field;
+        if (!nome) {return;}
+
+        dados[nome] = campo.value || null;
+
+    });
+
+    console.log("Dados para salvar:", dados);
+    // ========================================================
+    // ENVIAR PARA O FRONT
+    try {
+
+        console.log("Dados para salvar:", dados);
+
+        const resposta = await fetch("/sistema_de_ressarcimentos/salvar_alteracao",
+            {method: "PATCH",
+             headers: {"Content-Type": "application/json"},
+             body: JSON.stringify(dados)
+            }
+        );
+
+        const resultado = await resposta.json();
+        console.log("Resposta da API:", resultado);
+
+        // ERRO
+        if (!resposta.ok) {
+
+            console.error(resultado);
+            alert(resultado.message || "Não foi possível salvar a alteração.");
+
+            return;
+        }
+
+        // SUCESSO
+        console.log("Cessão alterada com sucesso.");
+
+        // ATUALIZAR VISUALIZAÇÃO
+        document.querySelectorAll('[data-edit="true"]').forEach(campo => {
+
+            const infoCaixa = campo.closest(".info-caixa");
+            if (!infoCaixa) {
+                return;
+            }
+
+            const visualizacao = infoCaixa.querySelector("strong");
+
+            if (!visualizacao) {
+                return;
+            }
+
+            // DATA
+            if (campo.type === "date") {
+
+                if (campo.value) {
+
+                    const [ano, mes, dia] = campo.value.split("-");
+
+                    visualizacao.textContent =
+                        `${dia}/${mes}/${ano}`;
+
+                } else {visualizacao.textContent = "-";}
+
+            }
+
+            // SELECT
+            else if (campo.tagName === "SELECT") {
+
+                const opcao = campo.options[campo.selectedIndex];
+                visualizacao.textContent = opcao && opcao.value? opcao.textContent: "-";
+
+            }
+
+            // INPUT / TEXTAREA
+            else {
+                visualizacao.textContent =campo.value.trim() || "-";
+            }
+
+            // VOLTAR PARA VISUALIZAÇÃO
+            campo.classList.add("d-none");
+            visualizacao.classList.remove("d-none");
+
+        });
+
+        // BOTÕES
+        btnEditar.classList.remove("d-none");
+        btnCancelar.classList.add("d-none");
+        btnSalvar.classList.add("d-none");
+
+    } catch (erro) {
+        console.error("Erro ao salvar:", erro);
+        alert("Erro ao comunicar com o servidor.");
+
+    }
 
 });
 
@@ -43,5 +488,62 @@ function finalizarCessao(idCessao) {
     })
     .catch(err => console.error(err));
 }
+
+function salvarVinculo() {
+
+    const vinculos = [];
+
+    document.querySelectorAll(".input-vinculo").forEach(input => {
+
+        if (input.value.trim() !== "") {
+
+            vinculos.push({
+                processo_id: input.id.replace("vinculo_", ""),
+                vinculo: input.value.trim()
+            });
+
+        }
+    });
+
+    if (vinculos.length === 0) {
+        alert("Nenhum vínculo foi informado.");
+        return;
+    }
+
+    fetch("/sistema_de_ressarcimentos/salvar_vinculo", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({vinculos: vinculos})
+    })
+    .then(response => response.json())
+    .then(data => {
+
+        alert(data.message);
+
+        if (data.status === "success") {
+            location.reload();
+        }
+
+    })
+    .catch(erro => {
+
+        console.error("Erro ao salvar vínculo(s):", erro);
+
+        alert("Erro ao salvar vínculo(s).");
+    });
+}
+document.querySelector(".btn-salvar-vinculos").addEventListener("click", salvarVinculo);
+
+
+
+
+document.getElementById("btnEditar").addEventListener("click", function () {
+    // liberar campos do modal
+});
+
+
+document.getElementById("btnSalvar").addEventListener("click", function () {
+    // validar e salvar alterações
+});
 
 </script>

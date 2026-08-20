@@ -51,8 +51,10 @@ from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_c
     nomes_disponiveis_cpf_service,
     buscar_servidores_ressarcidos_service,
     planilha_ressarcimentos_service,
-    gerar_pdf_planilha_ressarcimentos_service
-    # salvar_alteracao_cessao_service,
+    gerar_pdf_planilha_ressarcimentos_service,
+    consultar_cessao_modal_service,
+    salvar_alteracao_cessao_service,
+    salvar_vinculo_service,
 )
 
 
@@ -152,7 +154,7 @@ def buscar_dados_servidor(cpf):
 @sistema_de_ressarcimentos_blueprint.route("/cadastrar_cessao", methods=['POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-def cadastrar_cessao():
+def cadastrar_cessao_route():
     
     """
     Realiza o cadastro de uma nova cessão.
@@ -203,36 +205,6 @@ def cadastrar_cessao():
             "status": "error",
             "message": "Erro interno no servidor"
         }), 500
-
-# @sistema_de_ressarcimentos_blueprint.route("/salvar_alteracao_cadastro", methods=['POST'])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")  
-# def salvar_alteracao_cessao():
-    
-#     try:
-    
-#         data = request.get_json()
-        
-#         resultado = salvar_alteracao_cessao_service(data)
-        
-#         if not resultado["sucesso"]: #nesse caso o service ou o back precisa retornar sucesso se ele retornar sucesso não vai dar erro
-            
-#             logging.error(
-#                 f"{resultado.get('message')} - "
-#                 f"{resultado.get('traceback')}"
-#             )
-            
-#             return jsonify({
-#                 "status": "error",
-#                 "message": resultado.get("message")}), 400
-            
-#         registrar_log("info", f"Alterou a cessão do vinculo: {data.get('vinculo')}")
-#         return jsonify(resultado["dados"]), 200
-
-#     except Exception as e:
-        
-#         logging.error('Erro ao salvar alteração da cessão: ' + str(e) + '\n' + traceback.format_exc())
- 
 
 
 @sistema_de_ressarcimentos_blueprint.route("/buscar_dados_ressarcimento/<string:id>")
@@ -339,6 +311,71 @@ def buscar_dados_cessao(id):
             "message": "Erro interno no servidor"
         }), 500
 
+@sistema_de_ressarcimentos_blueprint.route("/consultar_cessao_modal/<int:id_cessao>", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def consultar_cessao_modal(id_cessao):
+
+    try:
+
+        resultado = consultar_cessao_modal_service(id_cessao)
+
+        if not resultado["sucesso"]:
+            return jsonify({
+                "status": "error",
+                "message": resultado.get("erro")
+            }), resultado.get("status_code", 500)
+
+        return jsonify(resultado["dados"]), 200
+
+    except Exception as e:
+
+        logging.exception(
+            "Erro ao buscar dados da cessão para o modal"
+        )
+
+        return jsonify({
+            "status": "error",
+            "message": str(e)
+        }), 500
+        
+@sistema_de_ressarcimentos_blueprint.route("/salvar_alteracao", methods=["PATCH"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def salvar_alteracao_cessao_route():
+    try:
+        
+        data = request.get_json()
+        
+        id_cessao = data.get("id_cessao")
+        
+        if not id_cessao:
+            
+            return jsonify({
+                "status": "error",
+                "message": "ID da cessão não informado"
+            }), 400
+            
+        resultado = salvar_alteracao_cessao_service(data)
+        
+        if not resultado["sucesso"]:
+            return jsonify({
+                "status": "error",
+                "message": resultado.get("error")
+            }), resultado.get("status_code", 500)
+            
+        return jsonify({
+            "status": "success",
+            "message": "Cessão alterada com sucesso."
+        }), 200
+        
+    except Exception as e:
+        
+        logging.exception("Erro ao salvar dados!")
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao salvar dados."
+        }), 500
 
 @sistema_de_ressarcimentos_blueprint.route("/consultar_cessoes", methods=['GET', 'POST'])
 @login_requerido()
@@ -937,3 +974,23 @@ def planilha_ressarcimentos_page():
     except Exception as e:
         logging.exception("Erro ao gerar planilha de ressarcimentos")
         return str(e), 500
+
+@sistema_de_ressarcimentos_blueprint.route("/salvar_vinculo", methods=['POST'])
+@login_requerido()
+def salvar_vinculo_route():
+    
+    try:
+    
+        data = request.get_json()
+        
+        vinculos = data.get("vinculos", [])
+        print(vinculos)
+        
+        resultado = salvar_vinculo_service(vinculos)
+        
+        return resultado
+    except Exception as e:
+        return{
+            "success": False,
+            "messagem":Exception
+        }

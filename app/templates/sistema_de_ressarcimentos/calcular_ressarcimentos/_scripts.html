@@ -43,11 +43,96 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     selectAno.disabled = false;
-    // selectNome.disabled = true;
-    // inputCpf.disabled = true;
-    // selectVinculo.disabled = true;
 
-    // inputRessarcimento.disabled = true;
+    // FUNÇÕES AUXILIARES
+    function atualizarCorSelect(select) {
+        const valor = select.value;
+
+        select.classList.remove("border-danger", "border-success", "border-dark");
+
+        if (valor === "PENDENTE") {
+            select.classList.add("border-danger");
+        } else if (valor === "RESSARCIDO") {
+            select.classList.add("border-success");
+        } else {
+            select.classList.add("border-dark");
+        }
+    }
+
+    function dataMaiorQueHoje(dataStr){
+
+        if(!dataStr) return false;
+
+        const [dia, mes, ano] = dataStr.split("/").map(Number);
+
+        const data = new Date(ano, mes -1, dia);
+        const hoje = new Date();
+
+        hoje.setHours(0,0,0,0);
+
+        return data > hoje;
+
+    }
+
+    function dataValida(dataStr) {
+        if (!dataStr) return false;
+
+        const [dia, mes, ano] = dataStr.split("/").map(Number);
+
+        if (!dia || !mes || !ano) return false;
+
+        const data = new Date(ano, mes - 1, dia);
+
+        return (
+            data.getFullYear() === ano &&
+            data.getMonth() === mes - 1 &&
+            data.getDate() === dia
+        );
+    }
+
+
+    function aplicarMascaraData(inputData){
+
+        inputData.addEventListener("input", function () {
+
+            let valor = this.value.replace(/\D/g, "");
+
+            if (valor.length > 8) {
+                valor = valor.substring(0, 8);
+            }
+
+            if (valor.length >= 5) {
+
+                valor = valor.replace(
+                    /(\d{2})(\d{2})(\d{0,4})/,
+                    "$1/$2/$3"
+                );
+            } else if (valor.length >= 3){
+
+                valor = valor.replace(
+                    /(\d{2})(\d{0,2})/,
+                    "$1/$2"
+                );
+            }
+            this.value = valor;
+
+            // Quando preencher a data completa
+            if (valor.length === 10){
+                const linha = this.closest(".linha-ressarcimento");
+
+                if (!linha) return;
+
+                const selectStatus = linha.querySelector(".status");
+
+                if (!selectStatus) return
+
+                selectStatus.value = "RESSARCIDO";
+
+                atualizarCorStatus(selectStatus);
+            }
+        });
+
+    }
 
 
     // UTILITARIOS
@@ -89,19 +174,6 @@ document.addEventListener("DOMContentLoaded", function () {
         return `${dia}/${mes}/${ano}`;
     }
 
-    // converter a datado formator de yyyy-MM-dd para dd/MM/yyyy
-    // function formatarData(data) {
-    //     if (!data) return "";
-
-    //     const d = new Date(data);
-
-    //     const dia = String(d.getDate()).padStart(2, "0");
-    //     const mes = String(d.getMonth() + 1).padStart(2, "0");
-    //     const ano = d.getFullYear();
-
-    //     return `${dia}/${mes}/${ano}`;
-    // }
-
     function normalizarAto(valor) {
         if (!valor) return "";
 
@@ -111,8 +183,6 @@ document.addEventListener("DOMContentLoaded", function () {
             .replace(/[\u0300-\u036f]/g, "") // remove acentos
             .trim();
     }
-
-
 
     // ARMAZENAMENTO LOCAL (dados vindos da API)
     let nomesAnos = [];
@@ -139,17 +209,11 @@ document.addEventListener("DOMContentLoaded", function () {
         const lista = document.getElementById("listaAnos");
 
         lista.innerHTML = "";
-
-
         const anosSet = new Set();
-
-
         nomesAnos.forEach(item => {
 
             Object.keys(item.anos).forEach(ano => {
-
                 anosSet.add(ano);
-
             });
 
         });
@@ -160,29 +224,13 @@ document.addEventListener("DOMContentLoaded", function () {
             .forEach(ano => {
 
                 const option = document.createElement("option");
-
                 option.value = ano;
-
                 option.textContent = ano;
-
                 lista.appendChild(option);
 
             });
 
     }
-    // function preencherSelectAno() {
-    //     selectAno.innerHTML = '<option value="">Selecione o ano</option>';
-    //     let anosSet = new Set();
-    //     nomesAnos.forEach(item => Object.keys(item.anos).forEach(ano => anosSet.add(ano)));
-
-    //     Array.from(anosSet).sort().forEach(ano => {
-    //         const option = document.createElement("option");
-    //         option.value = ano;
-    //         option.textContent = ano;
-    //         selectAno.appendChild(option);
-    //     });
-    // }
-
 
      // preencher nomes filtrando pelo ano
     function preencherSelectNome(filtroAno) {
@@ -199,10 +247,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         // PARA TESTAR A ROLAGEM DO SELECIONE NOME
-        // for (let i = 1; i <= 100; i++) {
-        //     nomesSet.add("Servidor Teste " + String(i).padStart(3, "0"));
-        // }
-
         Array.from(nomesSet)
             .sort((a, b) => a.localeCompare(b, 'pt-BR')) //MELHOR ORDENAÇÃO)
             .forEach(nome => {
@@ -266,17 +310,14 @@ document.addEventListener("DOMContentLoaded", function () {
     function aplicarResultado(resultado) {
 
         const ano = Object.keys(resultado.anos).sort().pop();
-
         selectAno.value = ano;
 
         preencherSelectNome(ano);
-
         selectNome.value = resultado.nome;
 
         preencherVinculos(resultado.nome, ano);
 
         const vinculo = resultado.anos[ano]?.[0];
-
         if (vinculo) {preencherCampos(vinculo);
             window.vinculoSelecionadoObj = vinculo;
         }
@@ -289,11 +330,9 @@ document.addEventListener("DOMContentLoaded", function () {
         const ano = selectAno.value;
 
         selectVinculo.innerHTML = '<option value="">Selecione o vínculo</option>';
-
         limparCampos();
 
         if (!nome || !ano) return;
-
         preencherVinculos(nome, ano);});
 
 
@@ -394,20 +433,6 @@ document.addEventListener("DOMContentLoaded", function () {
         // inputCpf.disabled = false;
         inputRessarcimento.disabled = false;
 
-        // // remover readonly caso exista
-        // inputCpf.readOnly = false;
-        // inputCargo.readOnly = false;
-        // inputLotacao.readOnly = false
-        // inputDataInicio.readOnly = false;
-        // inputDataFim.readOnly = false;
-        // inputProcesso.readOnly = false;
-        // inputRessarcimento.readOnly = false;
-        // inputOrigem.readOnly = false;
-        // inputPortaria.readOnly = false;
-        // inputCessionario.readOnly = false;
-        // selectAto.disabled = false;
-        // inputObservacao.readOnly = false;
-
         inputCpf.value = vinculo.cpf || "";
         inputCargo.value = vinculo.cargo || "";
         inputLotacao.value = vinculo.lotacao || "";
@@ -484,110 +509,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
-// ===============================
-// FUNÇÕES AUXILIARES
-// ===============================
-function atualizarCorSelect(select) {
-    const valor = select.value;
-
-    select.classList.remove("border-danger", "border-success", "border-dark");
-
-    if (valor === "PENDENTE") {
-        select.classList.add("border-danger");
-    } else if (valor === "RESSARCIDO") {
-        select.classList.add("border-success");
-    } else {
-        select.classList.add("border-dark");
-    }
-}
-
-function dataMaiorQueHoje(dataStr){
-
-    if(!dataStr) return false;
-
-    const [dia, mes, ano] = dataStr.split("/").map(Number);
-
-    const data = new Date(ano, mes -1, dia);
-    const hoje = new Date();
-
-    hoje.setHours(0,0,0,0);
-
-    return data > hoje;
-
-}
-
-function dataValida(dataStr) {
-    if (!dataStr) return false;
-
-    const [dia, mes, ano] = dataStr.split("/").map(Number);
-
-    if (!dia || !mes || !ano) return false;
-
-    const data = new Date(ano, mes - 1, dia);
-
-    return (
-        data.getFullYear() === ano &&
-        data.getMonth() === mes - 1 &&
-        data.getDate() === dia
-    );
-}
 
 
-function aplicarMascaraData(inputData){
-
-    inputData.addEventListener("input", function () {
-
-        let valor = this.value.replace(/\D/g, "");
-
-        if (valor.length > 8) {
-            valor = valor.substring(0, 8);
-        }
-
-        if (valor.length >= 5) {
-
-            valor = valor.replace(
-                /(\d{2})(\d{2})(\d{0,4})/,
-                "$1/$2/$3"
-            );
-        } else if (valor.length >= 3){
-
-            valor = valor.replace(
-                /(\d{2})(\d{0,2})/,
-                "$1/$2"
-            );
-        }
-        this.value = valor;
-
-        // Quando preencher a data completa
-        if (valor.length === 10){
-            const linha = this.closest(".linha-ressarcimento");
-
-            if (!linha) return;
-
-            const selectStatus = linha.querySelector(".status");
-
-            if (!selectStatus) return
-
-            selectStatus.value = "RESSARCIDO";
-
-            atualizarCorStatus(selectStatus);
-        }
-    });
-
-}
-
-
-
-
-// ===============================
-// CARREGAR RUBRICAS
-// ===============================
+/*CARREGAR RUBRICAS*/
 btnCalcular.addEventListener("click", carregarRubricas);
 
-//////////////////////////////////////////////////////////////////////////////////
+
 // CARREGAR RUBRICAS PARA CALCULO
 async function carregarRubricas() {
-    alert("Entrou na função");
     try {
 
         const vinculo_selecionado = document.getElementById("selectVinculo");
@@ -613,15 +542,6 @@ async function carregarRubricas() {
         });
 
         const resultado_api = await response.json();
-
-        // console.log("Resultado completo:");
-        // console.log(resultado_api);
-
-        // console.log("Dados:");
-        // console.log(resultado_api.dados);
-
-        // console.log("É array?");
-        // console.log(Array.isArray(resultado_api.dados));
 
         if (!response.ok) {
             console.error(resultado_api);
@@ -754,9 +674,8 @@ async function carregarRubricas() {
     }
 }
 
-// ===============================
-// SALVAR
-// ===============================
+
+/*SALVAR*/
 document.getElementById("btnSalvarDados").addEventListener("click", salvarAtualizacoes);
 
     async function salvarAtualizacoes() {
@@ -823,7 +742,6 @@ document.getElementById("btnSalvarDados").addEventListener("click", salvarAtuali
                 }
 
                 dados.push({
-
                     id: id,
                     mes: mes,
                     ano: ano,
@@ -880,11 +798,6 @@ document.getElementById("btnSalvarDados").addEventListener("click", salvarAtuali
 
 
 
-
-
-
-
-/////////////////////////////////////////////////////////////////////////////////
 // MOSTRAR PROVENTOS
 document.getElementById("btnRelatorioProventos").addEventListener("click", () => {
     window.tipoRelatorio = "proventos";
@@ -927,14 +840,14 @@ function mostrarProventos(dados){
 }
 
 
-///////////////////////////////////////////////////////////////////////////////////
+
 //BOTÃO DESCONTOS
 document.getElementById("btnRelatorioDescontos").addEventListener("click", () => {
     window.tipoRelatorio = "descontos";
     gerarPdf("descontos");
 });
 
-///////////////////////////////////////////////////////////////////////////////////
+
 // MOSTRAR DESCONTOS
 function mostrarDescontos(dados){
 
@@ -1018,27 +931,20 @@ function mostrarDescontos(dados){
     }
 
 
-    /* =========================================================
-    ALTERAÇÃO MANUAL DO STATUS
-    ========================================================= */
+    /*ALTERAÇÃO MANUAL DO STATUS */
     document.addEventListener('change', function (event) {
 
         if (!event.target.classList.contains('status')) return;
-
         atualizarCorStatus(event.target);
 
     });
 
 
-    /* =========================================================
-    MONTAGEM DO PAYLOAD (ENVIO PARA BACKEND / PDF / API)
-    - NÃO ALTERAR NOMES (contrato com banco já existente)
-    ========================================================= */
+    /* MONTAGEM DO PAYLOAD (ENVIO PARA BACKEND / PDF / API)
+    - NÃO ALTERAR NOMES (contrato com banco já existente) */
     function montarPayload(tipo) {
 
-        /* =========================
-        DADOS DO FORMULÁRIO
-        ========================= */
+        /*DADOS DO FORMULÁRIO */
         const nome = document.getElementById("selectNome").value;
         const cpf = document.getElementById("inputCpf").value;
         const vinculo = getVinculoSelecionado().vinculo;
@@ -1054,22 +960,19 @@ function mostrarDescontos(dados){
         const diario_oficial = document.getElementById("visualizarNumProcesso").value;
 
 
-        /* =========================
-        DADOS DO RELATÓRIO (já calculados anteriormente)
-        ========================= */
+        /*DADOS DO RELATÓRIO (já calculados anteriormente) */
         const dados = window.relatorio_proventos_descontos || [];
 
 
-        /* =========================
-        VARIÁVEIS DE SAÍDA
-        ========================= */
+
+        /*VARIÁVEIS DE SAÍDA*/
+   
         let valores = [];
         let total_geral = 0;
 
 
-        /* =========================================================
-        TIPO: PROVENTOS
-        ========================================================= */
+
+        /*TIPO: PROVENTOS*/
         if (tipo === "proventos") {
 
             valores = dados.map(item => ({
@@ -1163,7 +1066,7 @@ function mostrarDescontos(dados){
     }
 
 
-    ///////////////////////////////////////////////////////////////////////////////////
+
     //GERAR PDF
     async function gerarPdf(tipo) {
 
@@ -1336,12 +1239,14 @@ function mostrarDescontos(dados){
             new bootstrap.Modal(modalEl).show();
         }
     });
-
-    
-
 });
 
 </script>
+
+
+
+
+
 
 <script>
 const btn = document.getElementById("toggleTheme");

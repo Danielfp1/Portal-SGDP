@@ -94,8 +94,94 @@ td:first-child, th:first-child {
 }
 
 .tables-container {
-    display: flex;
+    display: grid;
+    grid-template-columns: 2.1fr 1.9fr 1.0fr 1.9fr 0.9fr;
     gap: 10px;
+    align-items: start;
+}
+
+.tables-container table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-top: 10px;
+}
+
+.tables-container th,
+.tables-container td {
+    border: 1px solid #000;
+    padding: 5px 3px;
+    font-size: 10px;
+    height: 24px;
+    box-sizing: border-box;
+}
+
+.tables-container th {
+    background: #f2f2f2;
+    text-align: center;
+    font-weight: bold;
+}
+
+.tables-container td {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.tables-container td:first-child,
+.tables-container th:first-child {
+    text-align: center;
+}
+
+/* Mantém os cabeçalhos com a mesma altura */
+.tables-container thead tr:first-child th {
+    height: 24px;
+}
+
+.tables-container thead tr:nth-child(2) th {
+    height: 32px;
+    vertical-align: middle;
+}
+
+/* Larguras das colunas de cada tabela */
+
+/* PROVENTOS */
+.tables-container table:nth-child(1) th:nth-child(1),
+.tables-container table:nth-child(1) td:nth-child(1) {
+    width: 23%;
+}
+
+.tables-container table:nth-child(1) th:nth-child(n+2),
+.tables-container table:nth-child(1) td:nth-child(n+2) {
+    width: 19.25%;
+}
+
+/* PREVIDÊNCIA */
+.tables-container table:nth-child(2) th,
+.tables-container table:nth-child(2) td {
+    width: 20%;
+}
+
+/* IRRF */
+.tables-container table:nth-child(3) th,
+.tables-container table:nth-child(3) td {
+    width: 33.33%;
+}
+
+/* DESCONTOS DIVERSOS */
+.tables-container table:nth-child(4) th,
+.tables-container table:nth-child(4) td {
+    width: 20%;
+}
+
+/* TOTAL MÊS */
+.tables-container table:nth-child(5) th,
+.tables-container table:nth-child(5) td {
+    width: 100%;
+}
+
+.total-mes {
+    font-weight: bold;
+    color: #1b4f72;
 }
 
 .total-geral {
@@ -295,13 +381,18 @@ td:first-child, th:first-child {
 <!-- TOTAL MÊS -->
 <table>
     <thead>
-        <tr><th>Total Mês</th></tr>
+        <tr>
+            <th colspan="1"></thcolspan>TOTAL MÊS</th>
+        </tr>
+        <tr>
+            <th>Total Mês</th>
+        </tr>
     </thead>
 
     <tbody>
         {% for item in valores %}
         <tr>
-            <td style="font-weight:bold; color:#1b4f72;">
+            <td class="total-mes">
                 {{ moeda(item.total_mes) }}
             </td>
         </tr>
