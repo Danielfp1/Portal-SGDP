@@ -1137,7 +1137,7 @@ def analisar_solicitacao_page():
 
                 lista_resultados_verificacao.append(
                     verificar_limite_atestados(
-                        None,
+                        dados["solicitacao_id"][0],
                         vinculo,
                         data_formatada,
                         dados["tempo_de_atestado"][0],
@@ -1354,7 +1354,7 @@ def analisar_solicitacao_folha_page():
 
                 lista_resultados_verificacao.append(
                     verificar_limite_atestados(
-                        None,
+                        dados["solicitacao_id"][0],
                         vinculo,
                         data_formatada,
                         dados["tempo_de_atestado"][0],

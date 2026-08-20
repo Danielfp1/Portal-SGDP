@@ -135,6 +135,26 @@
                     </td>
                 </tr>
 
+                <!-- Atualizar Histórico de Progressões -->
+                <tr>
+                    <td>
+                        <h5 class="mb-0">Atualizar Histórico</h5>
+                        <small class="text-muted">Analisa as ocorrências e cria um histórico cronológico de progressões.</small>
+                    </td>
+                    <td id="atualizar_historico_progressoes-count">
+                        {{ counts.atualizar_historico_progressoes or '0' }}
+                    </td>
+                    <td>
+                        <button type="button" class="btn bg-custom-green-1 text-white w-100" 
+                                data-bot-name="atualizar_historico_progressoes"
+                                data-route="{{ url_for('sistema_de_progressao_horizontal.atualizar_historico_progressoes') }}"
+                                onclick="executeBot(this, event)">
+                            Executar
+                        </button>
+                        <div id="atualizar_historico_progressoes-status" class="mt-2 small"></div>
+                    </td>
+                </tr>
+
             </tbody>
         </table>
     </div>

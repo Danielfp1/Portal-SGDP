@@ -11,14 +11,6 @@
 
     /* CABEÇALHO */
 
-    .linha-importacao{
-        max-width: 1050px;
-    }
-
-    .btn-importar{
-        min-width: 180px;
-    }
-
     input[type="file"].form-control::file-selector-button{
         height: 44px;
         margin-right: 14px;
@@ -281,6 +273,79 @@
         font-weight: 600;
     }
 
+    /* IMPORTAÇÃO */
+
+    .linha-importacao{
+        width: 100%;
+        max-width: 1050px;
+
+        display: flex;
+        align-items: flex-end;
+        gap: 14px;
+    }
+
+    .campo-planilha{
+        flex: 1;
+        min-width: 0;
+    }
+
+    .acoes-importacao{
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+    }
+
+    .btn-importar, .btn-modelo{
+        width: 180px;
+        min-width: 180px;
+        height: 46px;
+
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+
+        margin: 0;
+        padding: 0 18px;
+
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    .btn-importar{
+        border: 1px solid #087466;
+        background-color: #087466;
+        color: #ffffff;
+    }
+
+    .btn-importar:hover{
+        border-color: #066156;
+        background-color: #066156;
+        color: #ffffff;
+    }
+
+    .btn-modelo{
+        border: 1px solid #087466;
+        background-color: #ffffff;
+        color: #087466;
+    }
+
+    .btn-modelo:hover{
+        border-color: #066156;
+        background-color: #eaf6f3;
+        color: #066156;
+    }
+
+    .btn-importar i,
+    .btn-modelo i{
+        margin: 0;
+        font-size: 16px;
+    }
+
     .tabela-empenhos th:nth-child(1),
     .tabela-empenhos td:nth-child(1) {
         width: 8%;
@@ -320,5 +385,35 @@
     .tabela-empenhos td:nth-child(8) {
         width: 31%;
     }
+
+    @media(max-width: 1100px){
+        
+        .linha-importacao{
+            flex-wrap: wrap;
+        }
+
+        .campo-planilha{
+            flex-basis: 100%;
+        }
+
+        .acoes-importacao{
+            width: 100%;
+        }
+
+    }
+
+    @media(max-width: 600px){
+
+        .acoes-importacao{
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .btn-importar,
+        .btn-modelo{
+            width: 100%;
+            min-width: 0;
+        }
+    } 
 
 </style>
