@@ -12,7 +12,7 @@ import locale
 import ast
 from pathlib import Path
 
-BASE_PATH = Path("/mnt/heman/Dev")
+BASE_PATH = Path("/mnt/heman/Prod")
 
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session, send_file
