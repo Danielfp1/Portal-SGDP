@@ -1,0 +1,119 @@
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ferias/processos_sei/styles.css') }}">
+{% endblock %}
+<div class="custom-modal-overlay" id="modalCadastroOverlay">
+  <div class="custom-modal modal-lg">
+    
+    <!-- Cabeçalho -->
+    <div class="modal-header">
+      <h2>CADASTRO DE FÉRIAS</h2>
+      <button type="button" class="modal-close-icon" onclick="fecharModal()">&times;</button>
+    </div>
+
+    <form id="formCadastroProcesso" method="POST" action="">
+      <div class="modal-body">
+        
+        <!-- Linha 1: CPF + Botão de Busca -->
+        <div class="form-row row-cpf">
+          <div class="form-group">
+            <label for="inputCpf" class="form-label">CPF:</label>
+            <div class="input-with-btn">
+              <input type="text" id="inputCpf" name="cpf" class="form-control-custom" placeholder="000.000.000-00">
+              <button type="button" class="btn-buscar-cpf" id="btnBuscarCpf" title="Buscar Servidor">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Linha 2: Nome + Vínculo -->
+        <div class="form-row grid-2-1">
+          <div class="form-group">
+            <label for="inputNome" class="form-label">NOME:</label>
+            <input type="text" id="inputNome" name="nome" class="form-control-custom">
+          </div>
+          <div class="form-group">
+            <label for="inputVinculo" class="form-label">VÍNCULO:</label>
+            <input type="text" id="inputVinculo" name="vinculo" class="form-control-custom">
+          </div>
+        </div>
+
+        <!-- Linha 3: Lotação + Cargo -->
+        <div class="form-row grid-2-1">
+          <div class="form-group">
+            <label for="inputLotacao" class="form-label">LOTAÇÃO:</label>
+            <input type="text" id="inputLotacao" name="lotacao" class="form-control-custom">
+          </div>
+          <div class="form-group">
+            <label for="inputCargo" class="form-label">CARGO:</label>
+            <input type="text" id="inputCargo" name="cargo" class="form-control-custom">
+          </div>
+        </div>
+
+        <!-- Bloco Dividido em 2 Colunas (Aquisitivo / Gozo / Informação / Parcela / Processo) -->
+        <div class="form-grid-split">
+          
+          <!-- Coluna Esquerda -->
+          <div class="split-col">
+            <div class="section-block">
+              <span class="section-title">PERÍODO AQUISITIVO:</span>
+              <div class="periodo-inputs">
+                <div class="inline-field">
+                  <label for="paInicio">INÍCIO</label>
+                  <input type="date" id="paInicio" name="pa_inicio" class="form-control-custom">
+                </div>
+                <div class="inline-field">
+                  <label for="paFim">FIM</label>
+                  <input type="date" id="paFim" name="pa_fim" class="form-control-custom">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="inputInformacao" class="form-label">INFORMAÇÃO:</label>
+              <textarea id="inputInformacao" name="informacao" rows="4" class="form-control-custom textarea-custom"></textarea>
+            </div>
+          </div>
+
+          <!-- Coluna Direita -->
+          <div class="split-col">
+            <div class="section-block">
+              <span class="section-title">PERÍODO GOZO:</span>
+              <div class="periodo-inputs">
+                <div class="inline-field">
+                  <label for="pgInicio">INÍCIO</label>
+                  <input type="date" id="pgInicio" name="pg_inicio" class="form-control-custom">
+                </div>
+                <div class="inline-field">
+                  <label for="pgFim">FIM</label>
+                  <input type="date" id="pgFim" name="pg_fim" class="form-control-custom">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="inputParcela" class="form-label">PARCELA:</label>
+              <input type="text" id="inputParcela" name="parcela" class="form-control-custom">
+            </div>
+
+            <div class="form-group">
+              <label for="inputProcesso" class="form-label">PROCESSO:</label>
+              <input type="text" id="inputProcesso" name="processo" class="form-control-custom">
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Rodapé com Ações -->
+      <div class="modal-footer">
+        <button type="button" class="btn-fechar" onclick="fecharModal()">CANCELAR</button>
+        <button type="submit" class="btn-fechar btn-salvar">CADASTRAR</button>
+      </div>
+    </form>
+  </div>
+</div>

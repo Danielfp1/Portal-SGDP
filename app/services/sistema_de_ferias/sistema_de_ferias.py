@@ -11,10 +11,15 @@ from urllib import response
 
 # Imports de terceiros
 from flask import flash, redirect, request, url_for, render_template, session, jsonify
-from sqlalchemy import cast, Date, func
+from sqlalchemy import cast, Date, desc, func
 
 # Imports locais
+from app.config.db import db
 from app.config.requests import requests_session
+from app.models.base.Cargo import Cargo
+from app.models.base.Ferias import Ferias
+from app.models.base.Servidor import Servidor
+from app.models.base.Unidade import Unidade
 from app.models.base.Vinculo import Vinculo
 from app.models.base.ProcessosSEI import ProcessosSEI
 from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
@@ -45,3 +50,50 @@ def buscar_processos_sei():
     ]
     
     return {"processos": processo, "quantidade": len(processo), "status": "success", "message": "Processos buscados com sucesso."}
+
+def buscar_dados_pelo_cpf():
+    """
+    Service que faz a busca dos dados do servidor pelo CPF
+    """
+    try:
+        # if not cpf:
+        #     return {"status": "error", "message": "CPF não foi informado."}
+
+        # # Busca o vínculo no banco de dados pelo CPF recebido
+        # vinculos = Vinculo.query.join(Servidor).filter(Servidor.cpf == cpf).all()
+        
+        # if not vinculos:
+        #     return {"status": "error", "message": "Servidor não encontrado."}
+        
+        resultados = (
+                db.session.query(
+                    Vinculo.vinculo.label("vinculo"),
+                    Servidor.cpf.label("cpf"),
+                    Servidor.nome.label("nome"),
+                    Cargo.descricao.label("cargo"),
+                    Unidade.nome_folha.label("lotacao"),
+                    Ferias.inicio_aquisitivo.label("inicio_aquisitivo"),
+                    Ferias.fim_aquisitivo.label("fim_aquisitivo"),
+                    Ferias.inicio_gozo.label("inicio_gozo"),
+                    Ferias.fim_gozo.label("fim_gozo"),
+                    Ferias.parcela.label("parcela"),
+                )
+                .join(Servidor, Vinculo.servidor_id == Servidor.id)
+                .join(Cargo, Vinculo.cargo_id == Cargo.id)
+                .join(Ferias, Vinculo.id == Ferias.vinculo_id)
+                .join(Unidade, Vinculo.unidade_id == Unidade.id)
+                .order_by(desc(Ferias.fim_aquisitivo))
+                .all()
+            )
+        
+        data = {"servidores": [dict(row._mapping) for row in resultados]}
+        
+        return {
+            "status": "success",
+            "message": "Dados do servidor encontrados com sucesso.",
+            "dados_servidor": data,
+        }
+    
+    except Exception as e:
+        logging.error(f"Erro ao buscar dados do servidor pelo CPF: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro interno ao buscar dados do servidor."}
