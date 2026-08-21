@@ -145,6 +145,12 @@ def fill_form_and_select_option(driver, cpf_number, periodo, download_folder):
         data_ini_value = "1900"
         data_fim_value = str(datetime.now().year)
 
+    send_keys(driver, (By.NAME, "frCadastro:txtCpf"), cpf_number) # Não foi possível utilizar send_keys aqui por algum motivo estranho do sistema
+    click(driver, (By.XPATH, "//*[text()='Consultar CPF']"))
+
+    if not click(driver, (By.XPATH, '//tbody[@id="frCadastro:tbpessoasFisicas_data"]/tr'), exception=False):
+        return False
+    
     # Preenche os dados da consulta
     driver.execute_script(f"""
         var element = arguments[0];
@@ -160,11 +166,6 @@ def fill_form_and_select_option(driver, cpf_number, periodo, download_folder):
         var event = new Event('input', {{ bubbles: true }});
         element.dispatchEvent(event);
     """, driver.find_element(By.NAME, "frCadastro:anoFim"))
-
-    send_keys(driver, (By.NAME, "frCadastro:txtCpf"), cpf_number) # Não foi possível utilizar send_keys aqui por algum motivo estranho do sistema
-    click(driver, (By.XPATH, "//*[text()='Consultar CPF']"))
-    if not click(driver, (By.XPATH, '//tbody[@id="frCadastro:tbpessoasFisicas_data"]/tr'), exception=False):
-        return False
 
     click(driver, (By.XPATH, "//*[text()='Gerar Relatório']"))
 
