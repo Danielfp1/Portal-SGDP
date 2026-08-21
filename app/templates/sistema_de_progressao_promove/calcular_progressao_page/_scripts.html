@@ -243,7 +243,7 @@
                     id: index,
                     selecione: celula[0]?.textContent.trim(),
                     dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
-                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
+                    dt_fim_calc: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -260,7 +260,7 @@
                     id: index,
                     selecione: celula[0]?.textContent.trim(),
                     dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
-                    dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
+                    dt_fim_calc: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
                     situacao: celula[5]?.textContent.trim()
                 };
@@ -478,7 +478,11 @@
         // Faz o cálculo do Total de Dias baseado nas datas fornecidas
         if (campos[0].value && campos[1].value) {
             // document.getElementById("requisitos_obrigatorios_section-afastamentos-total_dias_afastamento").value = 
-            var [data_inicio, data_fim] = converter_datas_element(campos[0], campos[1]);
+            var [y, m, d] = campos[0].value.split("-");
+            var data_inicio = new Date(y, m - 1, d);
+            var [y, m, d] = campos[1].value.split("-");
+            var data_fim = new Date(y, m - 1, d);
+
             var total_dias = ((data_fim - data_inicio) / (1000 * 60 * 60 * 24)) + 1;
 
             document.getElementById("requisitos_obrigatorios_section-afastamentos-total_dias_afastamento").value = total_dias;
@@ -522,7 +526,7 @@
     }
 
     // Helper Incluir / Remover da linha (row)
-    function incluir_remover_tabela(element_tabela, element_campos) {
+    function incluir_remover_tabela(element_tabela, element_campos, afastamentos = false) {
         var tr = document.createElement("tr");
         var tbody = element_tabela.tBodies[0];
 
@@ -544,9 +548,17 @@
             }
             if ((`${campo.name}`.includes("data_inicio") || `${campo.name}`.includes("data_fim") || `${campo.name}`.includes("data_validacao")) && !`${campo.name}`.includes("sem_data_fim")) {
                 try{
-                    td.textContent = converter_datas_element(campo)[0].toLocaleDateString("pt-BR");
+                    if (!afastamentos) {
+                        td.textContent = converter_datas_element(campo)[0].toLocaleDateString("pt-BR");
+                    }
+                    else {
+                        var [y, m, d] = campo.value.split("-");
+                        var _value_dt = new Date(y, m - 1, d);
+                        td.textContent = _value_dt.toLocaleDateString("pt-BR");
+                    }
                 }
-                catch {
+                catch (error) {
+                    console.log(error);
                     if (`${campo.name}` === "requisitos_obrigatorios_section-afastamentos-data_fim_afastamento") {
                         td.textContent = valor;
                     }
@@ -629,25 +641,35 @@
                 tr.classList.remove("bg-danger-subtle");
             }
             else {
-                situacao.textContent = "Não Incluso";
-                btn.textContent = "Incluir";
-                btn.classList.remove("btn-danger");
-                btn.classList.add("bg-custom-green-1");
-                tr.classList.add("bg-danger-subtle");
+                // situacao.textContent = "Não Incluso";
+                // btn.textContent = "Incluir";
+                // btn.classList.remove("btn-danger");
+                // btn.classList.add("bg-custom-green-1");
+                // tr.classList.add("bg-danger-subtle");
+                tr.remove();
             }
         }
         else if (event.target.matches(".btn-incluir-titulacoes-db")) {
-            var btn = event.target;
-            var tr = btn.closest("tr");
-            var situacao = tr.querySelector(".formacoes-encontradas-row");
+            const table = document.getElementById("table-titulacoes");
+            const rowCount = table.tBodies[0] ? table.tBodies[0].rows.length : 0;
 
-            var dt_conclusao = tr.cells[2].firstChild.value.trim();
-            var tipo_titulacao = tr.cells[3].firstChild.value.trim();
+            if (rowCount > 0) {
+                show_custom_alert("Apenas uma titulação acadêmica pode ser incluída nessa etapa para as validações. Poderá ser validada uma titulação acadêmica por ano civil, com o interstício mínimo de doze meses entre uma e outra validação.", "Erro");
+                return;
+            }
+            else {
+                var btn = event.target;
+                var tr = btn.closest("tr");
+                var situacao = tr.querySelector(".formacoes-encontradas-row");
 
-            document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-data_validacao_titulacoes").value = dt_conclusao
-            document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-tipo_titulacoes").value = tipo_titulacao
-            document.getElementById("btn-incluir-titulacoes").click();
-            tr.hidden = true;
+                var dt_conclusao = tr.cells[2].firstChild.value.trim();
+                var tipo_titulacao = tr.cells[3].firstChild.value.trim();
+
+                document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-data_validacao_titulacoes").value = dt_conclusao
+                document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-tipo_titulacoes").value = tipo_titulacao
+                document.getElementById("btn-incluir-titulacoes").click();
+                tr.hidden = true;
+            }
         }
         else if (event.target.matches(".btn-incluir-aperfeicoamentos-db")) {
             var btn = event.target;
@@ -691,7 +713,7 @@
             return false;
         }
 
-        incluir_remover_tabela(element_tabela, campos);
+        incluir_remover_tabela(element_tabela, campos, true);
     });
     
     // EventListener Incluir Aperfeiçoamentos
@@ -714,17 +736,26 @@
     // EventListener Incluir Titulações Acadêmicas
     const btn_incluir_titulacoes = document.getElementById("btn-incluir-titulacoes");
     btn_incluir_titulacoes.addEventListener("click", () => {
-        const element_data_validacao = document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-data_validacao_titulacoes");
-        const element_tipo_titulacao = document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-tipo_titulacoes");
-        const element_tabela = document.getElementById("table-titulacoes");
+        const table = document.getElementById("table-titulacoes");
+        const rowCount = table.tBodies[0] ? table.tBodies[0].rows.length : 0;
 
-        const campos = [element_data_validacao, element_tipo_titulacao];
-        var validacao = validar_campos(campos);
-        if (validacao === false) {
+        if (rowCount > 0) {
+            show_custom_alert("Apenas uma titulação acadêmica pode ser incluída nessa etapa para as validações. Poderá ser validada uma titulação acadêmica por ano civil, com o interstício mínimo de doze meses entre uma e outra validação.", "Erro");
             return;
         }
+        else {
+            const element_data_validacao = document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-data_validacao_titulacoes");
+            const element_tipo_titulacao = document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-tipo_titulacoes");
+            const element_tabela = document.getElementById("table-titulacoes");
 
-        incluir_remover_tabela(element_tabela, campos);
+            const campos = [element_data_validacao, element_tipo_titulacao];
+            var validacao = validar_campos(campos);
+            if (validacao === false) {
+                return;
+            }
+
+            incluir_remover_tabela(element_tabela, campos);
+        }
     });
 
     // EventListener Incluir Cargo em Comissão
