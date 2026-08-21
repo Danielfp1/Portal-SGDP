@@ -115,9 +115,11 @@
                     <thead class="">
                         <tr>
                             <th><p class="m-1" style="text-align: center;">Processo</p></th>
+                            <th><p class="m-1" style="text-align: center;">Nivel</p></th>
                             <th><p class="m-1" style="text-align: center;">Vínculo</p></th>
                             <th><p class="m-1" style="text-align: center;">CPF</p></th>
                             <th><p class="m-1" style="text-align: center;">Nome</p></th>
+                            <th><p class="m-1" style="text-align: center;">Pontos</p></th>
                             <th><p class="m-1" style="text-align: center;">Aceleradores</p></th>
                             <th><p class="m-1" style="text-align: center;">Status</p></th>
                             <th><p class="m-1" style="text-align: center;">Ações</p></th>
@@ -129,16 +131,16 @@
                                 <tr>
                                     <td hidden><p>{{ progressao["id_solicitacao"] }}</p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["processo"] }}</p></td>
+                                    <td><p class="m-1 text-nowrap text-center"><span class="badge bg-secondary">{{ progressao["nivel_atual"] }}</span><span class="mx-2 text-muted">→</span><span class="badge bg-success">{{ progressao["proximo_nivel"] }}</span></p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["vinculo"] }}</p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["cpf"] }}</p></td>
                                     <td><p class="m-1" style="text-align: left;">{{ progressao["nome"] }}</p></td>
+                                    <td><p class="m-1" style="text-align: center;">{{ progressao["pontos"] }}</p></td>
                                     <td class="text-nowrap">
 
                                         {% if "Aperfeiçoamento" in progressao["aceleradores"] %}
                                             <button
                                                 class="btn btn-sm accel-btn accel-aperfeicoamento"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#modalEditarAperfeicoamentos"
                                                 title="Aperfeiçoamento" 
                                                 disabled>
                                                 <i class="bi bi-award-fill"></i>
@@ -149,7 +151,7 @@
                                             <button
                                                 class="btn btn-sm accel-btn accel-atuacoes-unicas"
                                                 data-bs-toggle="modal"
-                                                data-bs-target="#modalEditarAtuacoesUnicas"
+                                                data-bs-target="#modalValidarAtuacoesUnicas"
                                                 onclick="abrirModalAtuacoesUnicas({{ progressao['id_solicitacao'] }})"
                                                 title="Atuações Únicas">
                                                 <i class="bi bi-person-check-fill"></i>
@@ -159,9 +161,6 @@
                                         {% if "Mensais - Contratos" in progressao["aceleradores"] %}
                                             <button
                                                 class="btn btn-sm accel-btn accel-mensais-contratos"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#modalEditarAtuacoesMensaisContratosConvenios"
-                                                onclick="abrirModalAtuacoesMensaisContratosConvenios({{ progressao['id_solicitacao'] }})"
                                                 title="Atuações Mensais - Contratos ou Convênios"
                                                 disabled>
                                                 <i class="bi bi-file-earmark-text-fill"></i>
@@ -171,9 +170,6 @@
                                         {% if "Mensais - Geral" in progressao["aceleradores"] %}
                                             <button
                                                 class="btn btn-sm accel-btn accel-mensais-geral"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#modalEditarAtuacoesMensaisGeral"
-                                                onclick="abrirModalAtuacoesMensaisGerais({{ progressao['id_solicitacao'] }})"
                                                 title="Atuações Mensais - Geral"
                                                 disabled>
                                                 <i class="bi bi-calendar-check-fill"></i>
@@ -215,7 +211,7 @@
                             {% endfor %}
                         {% else %}
                         <tr>
-                            <td colspan="7"><p class="m-1 d-flex flex-row justify-content-center">Nenhuma solicitação encontrada</p></td>
+                            <td colspan="9"><p class="m-1 d-flex flex-row justify-content-center">Nenhuma solicitação encontrada</p></td>
                         </tr>
                         {% endif %}
                     </tbody>
@@ -230,10 +226,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_progressao_promove.controle_progressao_page', status=status, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_progressao_promove.analise_comissao_page', status=status, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_progressao_promove.controle_progressao_page', status=status, query=query, page=page+1) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_progressao_promove.analise_comissao_page', status=status, query=query, page=page+1) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>
@@ -285,6 +281,7 @@
 
     {# modais #}
     {% include 'sistema_de_progressao_promove/analise_comissao_page/_modal_titulos/_modal_titulos.html' %}
+    {% include 'sistema_de_progressao_promove/analise_comissao_page/_modal_atuacoes_unicas/_modal_atuacoes_unicas.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_pdf_preview/_modal_pdf_preview.html' %}
 
 {% endblock %}
