@@ -905,7 +905,7 @@ def validar_comissao():
     try:
         # Busca os dados vindo da requisição
         data = request.get_json()
-        avaliacoes = data["titulos"]
+        avaliacoes = data["avaliacoes"]
         progressao_id = data["progressao_id"]
         acelerador = data["acelerador"]
 
