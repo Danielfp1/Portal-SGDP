@@ -31,7 +31,8 @@ if TYPE_CHECKING:
     from app.models.base.Formacao import Formacao
     from app.models.base.UsuarioSei import UsuarioSei
     from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
-    from app.models.sistema_de_ferias.processosFerias import ProcessosFerias
+    from app.models.sistema_de_ferias.ProcessosFerias import ProcessosFerias
+
 # =================================================================================================================================================================
 # Model de Servidor
 # =================================================================================================================================================================
@@ -69,6 +70,7 @@ class Servidor(db.Model, UserMixin):
     usuarios_sei:      Mapped[List["UsuarioSei"]] = db.relationship("UsuarioSei", back_populates='servidor')
     processo_pge:      Mapped[List["ProcessosPGE"]] = db.relationship("ProcessosPGE", back_populates='servidor')
     processos_ferias:   Mapped[List["ProcessosFerias"]] = db.relationship("ProcessosFerias", back_populates='servidor')
+
 # =================================================================================================================================================================
 # Métodos da classe
 # =================================================================================================================================================================

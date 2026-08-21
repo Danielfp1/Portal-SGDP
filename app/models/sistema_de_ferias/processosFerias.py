@@ -33,10 +33,8 @@ class ProcessosFerias(db.Model):
     id:                                 Mapped[int]  =  mapped_column(primary_key=True)
     processo:                           Mapped[str]  =  mapped_column(String(15)) # Número de processo relacionado ao pedido de férias.
     servidor_id:                        Mapped[int]  =  mapped_column(db.ForeignKey("SGDP_SERVIDORES.id")) # Indica a qual servidor id o pedido está relacionado.
-    ferias_id:                          Mapped[int]  =  mapped_column(db.ForeignKey("SGDP_FERIAS.id")) # Indica a qual férias id o pedido está relacionado.
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
     servidor:           Mapped["Servidor"] = db.relationship("Servidor", back_populates='processos_ferias')
-    ferias:             Mapped["Ferias"] = db.relationship("Ferias", back_populates='processos_ferias')
