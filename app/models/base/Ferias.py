@@ -18,6 +18,7 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.base.Vinculo import Vinculo
+    from app.models.sistema_de_ferias.processosFerias import ProcessosFerias
 
 # =================================================================================================================================================================
 # Model de Férias
@@ -43,3 +44,4 @@ class Ferias(db.Model):
 # =================================================================================================================================================================
 
     vinculo:                 Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='ferias')
+    processos_ferias:        Mapped["ProcessosFerias"] = db.relationship("ProcessosFerias", back_populates='ferias')
