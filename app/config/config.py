@@ -316,6 +316,7 @@ def start_app(app):
 def initialize_models():
     """
     Função para inicializar os modelos do banco de dados.
+    
     """
     from app.models.sistema_de_acessos.Acesso import Acesso
     from app.models.sistema_de_agendamentos.Agendamento import Agendamento
@@ -447,7 +448,7 @@ def initialize_models():
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
     from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
     from app.models.sistema_de_progressao_horizontal.HistoricoProgressaoHorizontal import HistoricoProgressaoHorizontal
-    from app.models.sistema_de_ferias.processosFerias import ProcessosFerias
+    from app.models.sistema_de_ferias.ProcessosFerias import ProcessosFerias
 
 def configure_db(app) -> None:
     """
