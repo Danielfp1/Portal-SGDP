@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from app.models.base.CargoComissao import CargoComissao
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
     from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
+    from app.models.sistema_de_ferias.ProcessoFerias import ProcessoFerias
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -112,22 +113,23 @@ class Vinculo(db.Model):
     vinculo_geaads:                     Mapped["HistoricoGeaads"] = db.relationship("HistoricoGeaads", back_populates="vinculo")
     locks_lp:                           Mapped[List["LocksLP"]] = db.relationship("LocksLP", back_populates='vinculo')                    
     
-    processos:                    Mapped[List["CadastroProcesso"]] = db.relationship("CadastroProcesso", back_populates='vinculo')
-    dados_cessao_vinculo:         Mapped["CessaoVinculos"] = db.relationship("CessaoVinculos", back_populates='vinculo')
-    ocorrencias:                  Mapped[List["Ocorrencia"]] = db.relationship("Ocorrencia", back_populates='vinculo')
-    vinculos_ferias_coletivas:    Mapped[List["VinculosFeriasColetivas"]] = db.relationship("VinculosFeriasColetivas", back_populates='vinculo')
-    inclusao:                     Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vinculo', foreign_keys="Inclusao.vinculo_id")
-    inclusoes_substituicao:       Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates="vinculo_substituicao", foreign_keys='Inclusao.substituicao_vinculo_id')
-    fcs_servidores:               Mapped[List["FCsServidor"]] = db.relationship("FCsServidor", back_populates='vinculo', foreign_keys="FCsServidor.vinculo_id")
-    fcs_substituicao:             Mapped[List["FCsServidor"]] = db.relationship("FCsServidor", back_populates="substituicao_vinculo", foreign_keys="FCsServidor.substituicao_vinculo_id")
-    afastamentos_lp:              Mapped[List["AfastamentosLp"]] = db.relationship("AfastamentosLp", back_populates='vinculo')
-    quinquenios_lp:               Mapped[List["Quinquenios"]] = db.relationship("Quinquenios", back_populates="vinculo")
-    registros_lp:                 Mapped[List["RegistrosCalculoLp"]] = db.relationship("RegistrosCalculoLp", back_populates="vinculo_id_calculo")
-    ranking_lp:                   Mapped["RankingLP"] = db.relationship("RankingLP", back_populates="vinculo")
-    cargas_horarias_referencias:  Mapped[List["CargaHorariaReferencia"]] = db.relationship("CargaHorariaReferencia", back_populates='vinculo')
-    processo_goiasprev:           Mapped["ProcessosGoiasprev"] = db.relationship("ProcessosGoiasprev", back_populates='vinculo', uselist=False)
-    sei_interessados:             Mapped["RegistroInteressados"] = db.relationship("RegistroInteressados", back_populates='vinculo', foreign_keys='RegistroInteressados.vinculo_id')
-    ferias_solicitadas:           Mapped[List["SolicitacaoFerias"]] = db.relationship("SolicitacaoFerias", back_populates='vinculo')
+    processos:                          Mapped[List["CadastroProcesso"]] = db.relationship("CadastroProcesso", back_populates='vinculo')
+    dados_cessao_vinculo:               Mapped["CessaoVinculos"] = db.relationship("CessaoVinculos", back_populates='vinculo')
+    ocorrencias:                        Mapped[List["Ocorrencia"]] = db.relationship("Ocorrencia", back_populates='vinculo')
+    vinculos_ferias_coletivas:          Mapped[List["VinculosFeriasColetivas"]] = db.relationship("VinculosFeriasColetivas", back_populates='vinculo')
+    inclusao:                           Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vinculo', foreign_keys="Inclusao.vinculo_id")
+    inclusoes_substituicao:             Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates="vinculo_substituicao", foreign_keys='Inclusao.substituicao_vinculo_id')
+    fcs_servidores:                     Mapped[List["FCsServidor"]] = db.relationship("FCsServidor", back_populates='vinculo', foreign_keys="FCsServidor.vinculo_id")
+    fcs_substituicao:                   Mapped[List["FCsServidor"]] = db.relationship("FCsServidor", back_populates="substituicao_vinculo", foreign_keys="FCsServidor.substituicao_vinculo_id")
+    afastamentos_lp:                    Mapped[List["AfastamentosLp"]] = db.relationship("AfastamentosLp", back_populates='vinculo')
+    quinquenios_lp:                     Mapped[List["Quinquenios"]] = db.relationship("Quinquenios", back_populates="vinculo")
+    registros_lp:                       Mapped[List["RegistrosCalculoLp"]] = db.relationship("RegistrosCalculoLp", back_populates="vinculo_id_calculo")
+    ranking_lp:                         Mapped["RankingLP"] = db.relationship("RankingLP", back_populates="vinculo")
+    cargas_horarias_referencias:        Mapped[List["CargaHorariaReferencia"]] = db.relationship("CargaHorariaReferencia", back_populates='vinculo')
+    processo_goiasprev:                 Mapped["ProcessosGoiasprev"] = db.relationship("ProcessosGoiasprev", back_populates='vinculo', uselist=False)
+    sei_interessados:                   Mapped["RegistroInteressados"] = db.relationship("RegistroInteressados", back_populates='vinculo', foreign_keys='RegistroInteressados.vinculo_id')
+    ferias_solicitadas:                 Mapped[List["SolicitacaoFerias"]] = db.relationship("SolicitacaoFerias", back_populates='vinculo')
+    processo_ferias:                    Mapped["ProcessoFerias"] = db.relationship("ProcessoFerias", back_populates='vinculo')
 
 # =================================================================================================================================================================
 # Métodos da classe
