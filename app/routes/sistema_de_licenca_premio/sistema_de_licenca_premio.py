@@ -36,6 +36,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_quinquenios_calculo_service,
     gerar_ficha_de_analise_pdf_bytes,
     gerar_preview_pdf_local_bytes,
+    gerar_preview_pdf_modulacao_gemos_bytes,
     incluir_afastamento_lp_manual_calculo_service,
     listar_processos_atribuicao_service,
     atribuir_processo_lp_portal_service,
@@ -107,6 +108,14 @@ def ficha_de_analise_page():
         vinculo=vinculo,
         vinculo_id=vinculo_id,
     )
+
+
+@sistema_de_licenca_premio_blueprint.route("/modulacao_gemos", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+def modulacao_gemos_page():
+    """Página de pré-visualização do PDF de modulação GEMOS (mock)."""
+    return render_template("sistema_de_licenca_premio/home/pagina_modulacao_gemos.html")
 
 
 @sistema_de_licenca_premio_blueprint.route("/calculo", methods=["GET"])
@@ -392,6 +401,22 @@ def preview_pdf_local_arquivo():
         download_name="preview_ficha_de_analise.pdf",
     )
     response.headers["Content-Disposition"] = 'inline; filename="preview_ficha_de_analise.pdf"'
+    return response
+
+
+@sistema_de_licenca_premio_blueprint.route("/preview_pdf_modulacao_gemos", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+def preview_pdf_modulacao_gemos():
+    """Devolve o PDF de teste da modulação GEMOS para uso com ``fetch``."""
+    pdf_bytes = gerar_preview_pdf_modulacao_gemos_bytes()
+    response = send_file(
+        BytesIO(pdf_bytes),
+        mimetype="application/pdf",
+        as_attachment=False,
+        download_name="preview_modulacao_gemos.pdf",
+    )
+    response.headers["Content-Disposition"] = 'inline; filename="preview_modulacao_gemos.pdf"'
     return response
 
 

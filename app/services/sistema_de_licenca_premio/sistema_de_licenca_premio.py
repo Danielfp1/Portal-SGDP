@@ -22,7 +22,11 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 # Imports locais
 from app.config.requests import requests_session
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
-from app.services.sistema_de_licenca_premio.pdf_builder import build_ficha_de_analise_pdf
+from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_modulacao_gemos import mock as mock_modulacao_gemos
+from app.services.sistema_de_licenca_premio.pdf_builder import (
+    build_ficha_de_analise_pdf,
+    build_modulacao_gemos_pdf,
+)
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
 
 
@@ -36,6 +40,11 @@ def gerar_preview_pdf_local_bytes(tamanho: str) -> bytes:
     tamanho = (tamanho or "m").strip().lower()
     preview_data = mock.get(tamanho, mock["m"])
     return build_ficha_de_analise_pdf(preview_data)
+
+
+def gerar_preview_pdf_modulacao_gemos_bytes() -> bytes:
+    """Gera bytes do PDF de teste da modulação GEMOS (mock da servidora de referência)."""
+    return build_modulacao_gemos_pdf(mock_modulacao_gemos)
 
 
 def listar_processos_atribuicao_service(
