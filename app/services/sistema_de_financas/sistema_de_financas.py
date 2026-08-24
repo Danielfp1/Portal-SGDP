@@ -8,7 +8,7 @@ import pandas as pd
 import os
 from time import sleep
 from pathlib import Path
-# Imports de terceiros
+# Imports de terceiros 
 from flask import flash, redirect, request, url_for, render_template, session, jsonify
 from selenium.webdriver.common.by import By
 
@@ -277,90 +277,90 @@ def liquidar_empenhos_service(empenhos):
 # Services Rascunho de OP
 #===========================================
 
-# def service_buscar_rascop(processo):
+def service_buscar_rascop(processo):
 
-#     driver_rascop= None
+    driver_rascop= None
 
-#     try:
-#         driver_rascop= iniciar_chrome()
-#         driver_rascop.maximize_window()
+    try:
+        driver_rascop= iniciar_chrome()
+        driver_rascop.maximize_window()
 
-#         # Por enquanto usando senha do matheus
-#         realizar_login_with_credentials(driver_rascop, "matheuslemes", "matheus25")
-#         driver_rascop.switch_to.default_content()
-#         click(driver_rascop, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-#         sleep(15)
-#         click(driver_rascop, (By.XPATH, '//*[text()="Ex.Financeira"]'))
-#         click(driver_rascop, (By.XPATH, '//*[text()="Consultas"]'))
-#         click(driver_rascop, (By.XPATH, '//*[text()="Rascunho de OP"]')) 
+        # Por enquanto usando senha do matheus
+        realizar_login_with_credentials(driver_rascop, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
+        driver_rascop.switch_to.default_content()
+        click(driver_rascop, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
+        sleep(15)
+        click(driver_rascop, (By.XPATH, '//*[text()="Ex.Financeira"]'))
+        click(driver_rascop, (By.XPATH, '//*[text()="Consultas"]'))
+        click(driver_rascop, (By.XPATH, '//*[text()="Rascunho de OP"]')) 
 
-#         # Trocar o frame
-#         driver_rascop.switch_to.default_content()
-#         switch_to_frame(driver_rascop, (By.NAME, "principal"))
+        # Trocar o frame
+        driver_rascop.switch_to.default_content()
+        switch_to_frame(driver_rascop, (By.NAME, "principal"))
 
-#         click(driver_rascop, (By.NAME, "txtOrgao"))
-#         send_keys(driver_rascop, (By.NAME, "txtOrgao"), "2401")
-#         click(driver_rascop, (By.XPATH, '//input[@value="Consultar"]'))
+        click(driver_rascop, (By.NAME, "txtOrgao"))
+        send_keys(driver_rascop, (By.NAME, "txtOrgao"), "2401")
+        click(driver_rascop, (By.XPATH, '//input[@value="Consultar"]'))
 
-#         try:
-#             rascunhos= buscar_rascunhos_processos(driver_rascop, processo)
-#             print(rascunhos)
-#             return rascunhos
+        try:
+            rascunhos= buscar_rascunhos_processos(driver_rascop, processo)
+            print(rascunhos)
+            return rascunhos
 
-#         except Exception as e:
-#             raise Exception(f"erro ao encontrar rascunhos: {str(e)}")
+        except Exception as e:
+            raise Exception(f"erro ao encontrar rascunhos: {str(e)}")
 
-#     finally:
-#         if driver_rascop:
-#             driver_rascop.quit()
+    finally:
+        if driver_rascop:
+            driver_rascop.quit()
 
 
-# def service_baixar_rascops(rascunhos):
+def service_baixar_rascops(rascunhos):
 
-#     driver_rascop= None
-#     try:
-#         driver_rascop= iniciar_chrome()
-#         driver_rascop.maximize_window()
+    driver_rascop= None
+    try:
+        driver_rascop= iniciar_chrome()
+        driver_rascop.maximize_window()
 
-#         realizar_login_with_credentials(driver_rascop, "matheuslemes", "matheus25")
-#         sleep(2)
+        realizar_login_with_credentials(driver_rascop, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
+        sleep(2)
 
-#         driver_rascop.switch_to.default_content()
-#         click(driver_rascop, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-#         sleep(15)
+        driver_rascop.switch_to.default_content()
+        click(driver_rascop, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
+        sleep(15)
 
-#         click(driver_rascop, (By.XPATH, '//*[text()="Ex.Financeira"]'))
-#         click(driver_rascop, (By.XPATH, '//*[text()="Consultas"]'))
-#         click(driver_rascop, (By.XPATH, '//*[text()="Rascunho de OP"]'))
-#         driver_rascop.switch_to.default_content()
-#         switch_to_frame(driver_rascop, (By.NAME, "principal"))
-#         click(driver_rascop, (By.NAME, "txtOrgao"))
-#         send_keys(driver_rascop, (By.NAME, "txtOrgao"), "2401")
-#         click(driver_rascop, (By.XPATH, '//input[@value="Consultar"]'))
+        click(driver_rascop, (By.XPATH, '//*[text()="Ex.Financeira"]'))
+        click(driver_rascop, (By.XPATH, '//*[text()="Consultas"]'))
+        click(driver_rascop, (By.XPATH, '//*[text()="Rascunho de OP"]'))
+        driver_rascop.switch_to.default_content()
+        switch_to_frame(driver_rascop, (By.NAME, "principal"))
+        click(driver_rascop, (By.NAME, "txtOrgao"))
+        send_keys(driver_rascop, (By.NAME, "txtOrgao"), "2401")
+        click(driver_rascop, (By.XPATH, '//input[@value="Consultar"]'))
 
-#         # Percorre os rascunhos vindo da rota
-#         for rascunho in rascunhos:
-#             baixar_rascunho(driver_rascop, rascunho)
+        # Percorre os rascunhos vindo da rota
+        for rascunho in rascunhos:
+            baixar_rascunho(driver_rascop, rascunho)
 
-#     finally:
-#         if driver_rascop:
-#             driver_rascop.quit()
+    finally:
+        if driver_rascop:
+            driver_rascop.quit()
 
-# def service_enviar_rascop(rascunhos):
+def service_enviar_rascop(rascunhos):
 
-#     resultados= []
+    resultados= []
 
-#     for rascunho in rascunhos:
-#         try:
-#             resultado= enviar_rascunho_sei(rascunho)
-#             resultados.append(resultado)
+    for rascunho in rascunhos:
+        try:
+            resultado= enviar_rascunho_sei(rascunho)
+            resultados.append(resultado)
 
-#         except Exception as erro:
-#             resultados.append({
-#                 "status": "error",
-#                 "rascunho": rascunho.get("Rascunho"),
-#                 "processo": rascunho.get("Processo"),
-#                 "message": str(erro)
-#             })
+        except Exception as erro:
+            resultados.append({
+                "status": "error",
+                "rascunho": rascunho.get("Rascunho"),
+                "processo": rascunho.get("Processo"),
+                "message": str(erro)
+            })
 
-#     return resultados
+    return resultados
