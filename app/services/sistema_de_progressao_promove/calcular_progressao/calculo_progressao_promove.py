@@ -696,12 +696,15 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
         pontuacao_item = 0
         dt_inicio_pontos = converter_dt_str_date(data=dt_inicio_pontos)
         for index, item in enumerate(lista):
-            if not item["dt_fim"] and item["sem_dt_fim"] == "Marcado Sem Data Fim":
+            if (not item.get("dt_fim") or not item.get("dt_fim_calc")) and item.get("sem_dt_fim") == "Marcado Sem Data Fim":
                 # Busca as datas
                 dt_inicio_item = validar_datas(item["dt_inicio"])
                 dt_inicio_ajustado = validar_dt_inicio(dt_inicio_item=dt_inicio_item, tipo_validacao=tipo_validacao)
                 dt_fim_item = validar_datas()
-                lista[index]["dt_fim"] = datetime.strftime(dt_fim_item, "%Y-%m-%d")
+                if "dt_fim_calc" in item.keys():
+                    lista[index]["dt_fim_calc"] = datetime.strftime(dt_fim_item, "%Y-%m-%d")
+                else:
+                    lista[index]["dt_fim"] = datetime.strftime(dt_fim_item, "%Y-%m-%d")
 
                 # Desconta os afastamentos registrados
                 dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_ajustado, dt_fim_item=dt_fim_item, afastamentos=afastamentos, item=item)
@@ -717,11 +720,11 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                 item["dt_inicio_considerada"] = str(dt_inicio_ajustado)
                 pontuacao_item = round(pontuacao_item + pontuacao_total_item, 4)
 
-            elif not item["sem_dt_fim"] and item["dt_fim"]:
+            elif not item.get("sem_dt_fim") and (item.get("dt_fim") or item.get("dt_fim_calc")):
                 # Busca as datas
                 dt_inicio_item = validar_datas(item["dt_inicio"])
                 dt_inicio_ajustado = validar_dt_inicio(dt_inicio_item=dt_inicio_item, tipo_validacao=tipo_validacao)
-                dt_fim_item = validar_datas(item["dt_fim"])
+                dt_fim_item = validar_datas(item["dt_fim_calc"]) if item.get("dt_fim_calc") else validar_datas(item["dt_fim"])
 
                 # Desconta os afastamentos registrados
                 dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_ajustado, dt_fim_item=dt_fim_item, afastamentos=afastamentos, item=item)
@@ -762,7 +765,10 @@ def calcular_pontuacao_unica(mapping: dict = {}, lista: list = [], keyword: str 
                 # item["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
                 # continue
 
-            _pontuacao = round(mapping[item[keyword]] * float(item["qt"]), 4)
+            if item.get("faixa") == "Capítulo de livro":
+                _pontuacao = mapping[item[keyword]]
+            else:
+                _pontuacao = round(mapping[item[keyword]] * float(item["qt"]), 4)
             item["pontuacao"] = _pontuacao
             pontuacao_item = round(pontuacao_item + _pontuacao, 4)
 

@@ -30,18 +30,6 @@
             const tbody = document.querySelector("#tabelaTitulos tbody")
             tbody.innerHTML=""
 
-            const tipos = [
-                "Graduação de nível superior",
-                "Especialização",
-                "Mestrado",
-                "Doutorado"
-            ]
-
-            const usados = [
-                "Não utilizado previamente",
-                "Utilizado previamente"
-            ]
-
             tbody.innerHTML = data["dados"]["aceleradores"].map((titulo, index) => {
                 
                 return`
@@ -202,7 +190,7 @@
             return; 
         }
 
-        enviarParaBackendTitulos(payload, "Titulação Acadêmica", "modalValidarTitulos");
+        enviarValidacoes(payload, "Titulação Acadêmica", "modalValidarTitulos");
     });
     
 </script>

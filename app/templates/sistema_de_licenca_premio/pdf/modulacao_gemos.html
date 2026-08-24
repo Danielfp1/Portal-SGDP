@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <title>Relatório de Modulação do Servidor</title>
+    <style>
+        @page {
+            size: A4 landscape;
+        }
+
+        html,
+        body {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 7.5pt;
+            color: #000;
+        }
+
+        /* ── Título ── */
+        .titulo {
+            text-align: center;
+            font-size: 11pt;
+            font-weight: bold;
+            margin: 0 0 6pt;
+        }
+
+        :root {
+            --cor-secao: #155E75;
+            --cor-th: #155E75;
+            --cor-th-destaque: #f89a9a;
+            --cor-linha-par: #99D5C9;
+            --cor-linha-impar: #FFFFFF;
+            --cor-borda: #82a19b;
+            --cor-rhnet: #0D9488;
+            --cor-seduc: #26a5cc;
+            --cor-barra-qtd: #0D9488;
+        }
+
+        /* ── Cabeçalho de seção ── */
+        .secao {
+            background: var(--cor-secao);
+            color: #fff;
+            font-weight: bold;
+            font-size: 8pt;
+            padding: 3pt 5pt;
+            margin-top: 7pt;
+        }
+
+        /* ── DADOS DO SERVIDOR ── */
+        .dados-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .dados-table td {
+            border: 0.4pt solid #fff;
+            padding: 1.5pt 5pt;
+            font-size: 7.5pt;
+            background: var(--cor-linha-impar);
+            vertical-align: middle;
+        }
+
+        .rotulo {
+            font-weight: bold;
+        }
+
+        /* ── Tabelas gerais ── */
+        .tabela {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .tabela th {
+            background: #f7f7f7;
+            /* ou a cor que quiser */
+            color: #000;
+            font-weight: bold;
+            font-size: 6.5pt;
+            padding: 2pt 2pt;
+            border: 0.4pt solid var(--cor-borda);
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .tabela th.th-red {
+            background: var(--cor-th-destaque);
+        }
+
+        .tabela td {
+            font-size: 7pt;
+            padding: 2pt 3pt;
+            border: 0.4pt solid var(--cor-borda);
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .tabela tbody tr:nth-child(odd) td {
+            background: var(--cor-linha-impar);
+        }
+
+        .tabela tbody tr:nth-child(even) td {
+            background: var(--cor-linha-par);
+        }
+
+        /* ── Total de Aulas ── */
+        .total-aulas {
+            text-align: right;
+            font-weight: bold;
+            font-size: 8pt;
+            padding: 2pt 5pt;
+            border: 0.4pt solid var(--cor-borda);
+            background: var(--cor-linha-impar);
+        }
+
+        /* ── Barra Quantidade ── */
+        .qtd-bar {
+            background: var(--cor-barra-qtd);
+            color: #fff;
+            font-weight: bold;
+            font-size: 8pt;
+            padding: 3pt 5pt;
+            margin-top: 5pt;
+        }
+
+        /* ── COMPARATIVO ── */
+        .rhnet-row td {
+            background: var(--cor-rhnet) !important;
+            color: #fff;
+        }
+
+        .seduc-row td {
+            background: var(--cor-seduc) !important;
+            color: #fff;
+        }
+
+        /* ── Legenda ── */
+        .legenda {
+            display: flex;
+            align-items: center;
+            gap: 8pt;
+            margin-top: 4pt;
+            font-size: 7.5pt;
+        }
+
+        .legenda-item {
+            display: flex;
+            align-items: center;
+            gap: 3pt;
+        }
+
+        .legenda-box {
+            width: 9pt;
+            height: 9pt;
+            display: inline-block;
+        }
+
+        .legenda-rhnet {
+            background: var(--cor-rhnet);
+        }
+
+        .legenda-seduc {
+            background: var(--cor-seduc);
+        }
+
+        thead {
+            display: table-header-group;
+        }
+
+        tr {
+            break-inside: avoid-page;
+            page-break-inside: avoid;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="titulo">Relatório de Modulação do Servidor</div>
+
+    {% set escolaridade = dados.escolaridade or {} %}
+    {% set curso = (escolaridade.cursos or [{}])[0] %}
+
+    {# ── DADOS DO SERVIDOR ── #}
+    <div class="secao">DADOS DO SERVIDOR</div>
+    <table class="dados-table">
+        <tr>
+            <td style="width:30%;"><span class="rotulo">CPF:</span> {{ dados.CPF }}</td>
+            <td colspan="3"><span class="rotulo">Nome:</span> {{ dados.NOME }}</td>
+        </tr>
+        <tr>
+            <td><span class="rotulo">Cargo:</span> {{ dados.cargo_formatado }}</td>
+            <td style="width:18%;"><span class="rotulo">Vínculo:</span> {{ dados.VINCULO_SEGPLAN }}</td>
+            <td style="width:20%;"><span class="rotulo">Início:</span> {{ dados.DATA_INICIO_CARGO }}</td>
+            <td style="width:14%;"><span class="rotulo">Fim:</span> {{ dados.DATA_FIM_CARGO or "" }}</td>
+        </tr>
+        <tr>
+            <td><span class="rotulo">Curso:</span> {{ curso.curso or "" }}</td>
+            <td><span class="rotulo">Instituição:</span> {{ curso.instituicao or "" }}</td>
+            <td><span class="rotulo">Grau:</span> {{ curso.grau or "" }}</td>
+            <td><span class="rotulo">Situação:</span> {{ curso.situacao or "" }}</td>
+        </tr>
+    </table>
+
+    {# ── AFASTAMENTO/OCORRÊNCIA ── #}
+    <div class="secao">AFASTAMENTO/OCORRÊNCIA</div>
+    <table class="tabela">
+        <thead>
+            <tr>
+                <th style="width:8%;">Origem</th>
+                <th style="text-align:left;">Ocorrência</th>
+                <th style="width:11%;">Início</th>
+                <th style="width:11%;">Fim</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if dados.afastamentos %}
+            {% for item in dados.afastamentos %}
+            <tr>
+                <td>{{ item.origem }}</td>
+                <td style="text-align:left;">{{ item.ocorrencia }}</td>
+                <td>{{ item.inicio }}</td>
+                <td>{{ item.fim }}</td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+                <td colspan="4" style="text-align:left;font-style:italic;color:#555;">Nenhum afastamento encontrado.</td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+
+    {# ── LOTAÇÃO ── #}
+    <div class="secao">LOTAÇÃO</div>
+    <table class="tabela">
+        <thead>
+            <tr>
+                <th style="width:9%;">Unidade</th>
+                <th style="text-align:left;">Lotação</th>
+                <th style="width:11%;">Tipo de Unidade</th>
+                <th style="width:11%;">Tipo de Lotação</th>
+                <th style="width:7%;">Tipologia</th>
+                <th style="width:9%;">Data Inicial</th>
+                <th style="width:9%;">Data Final</th>
+                <th style="width:9%;" class="th-red">Data da Modulação</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in dados.lotacoes or [] %}
+            <tr>
+                <td>{{ item.CODIGO_MEC }}</td>
+                <td style="text-align:left;">{{ item.LOTACAO }}</td>
+                <td>{{ item.unidade_tipo }}</td>
+                <td>{{ item.tipo_lotacao }}</td>
+                <td>{{ item.porte_tipo }}</td>
+                <td>{{ item.data_inicial }}</td>
+                <td>{{ item.data_final }}</td>
+                <td>{{ item.data_modulacao }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {# ── MODULAÇÃO ── #}
+    <div class="secao">MODULAÇÃO</div>
+    <table class="tabela">
+        <thead>
+            <tr>
+                <th style="width:7%;">Unidade</th>
+                <th style="width:5%;">Função</th>
+                <th style="width:5%;">Curso</th>
+                <th style="width:7%;">Série</th>
+                <th style="width:5%;">Turma</th>
+                <th style="width:6%;">Tipo Turma</th>
+                <th style="width:5%;">Turno</th>
+                <th style="width:7%;">Disciplina</th>
+                <th style="width:4%;">C.H.</th>
+                <th style="width:6%;">Tipo C.H.</th>
+                <th style="width:8%;">Substituição</th>
+                <th style="width:7%;">Início</th>
+                <th style="width:7%;">Fim</th>
+                <th style="width:7%;" class="th-red">Data da Modulação</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in dados.regencias or [] %}
+            <tr>
+                <td>{{ item.CODIGO_MEC }}</td>
+                <td>{{ item.CODIGO_FUNCAO }}</td>
+                <td>{{ item.FUNCAO }}</td>
+                <td>{{ item.SERIE }}</td>
+                <td>{{ item.TURMA }}</td>
+                <td>{{ item.nm_tipo_carga_horaria }}</td>
+                <td>{{ item.TURNO }}</td>
+                <td>{{ item.DISCIPLINA }}</td>
+                <td>{{ item.CH_SERVIDOR }}</td>
+                <td>{{ item.nm_tipo_funcao }}</td>
+                <td>{{ item.SUBSTITUICAO }}</td>
+                <td>{{ item.DATA_INICIO }}</td>
+                <td>{{ item.DATA_TERMINO }}</td>
+                <td>{{ item.NM_TABELA_MODULACAO }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="14" class="total-aulas">Total de Aulas: {{ dados.total_aulas }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    {# ── REAGRUPAMENTO (opcional) ── #}
+    {% if dados.reagrupamentos %}
+    <div class="secao">REGÊNCIAS REAGRUPAMENTO/ATENDIMENTO INDIVIDUALIZADO</div>
+    <table class="tabela">
+        <thead>
+            <tr>
+                <th style="width:7%;">Unidade</th>
+                <th style="width:5%;">Função</th>
+                <th style="width:5%;">Curso</th>
+                <th style="width:7%;">Série</th>
+                <th>Turma</th>
+                <th style="width:6%;">Tipo Turma</th>
+                <th style="width:5%;">Turno</th>
+                <th style="width:7%;">Semestre</th>
+                <th style="width:4%;">C.H.</th>
+                <th style="width:6%;">Tipo C.H.</th>
+                <th style="width:8%;">Substituição</th>
+                <th style="width:7%;">Início</th>
+                <th style="width:7%;">Fim</th>
+                <th style="width:7%;" class="th-red">Data da Modulação</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in dados.reagrupamentos %}
+            <tr>
+                <td>{{ item.CODIGO_MEC }}</td>
+                <td>{{ item.CODIGO_FUNCAO }}</td>
+                <td>{{ item.FUNCAO }}</td>
+                <td>{{ item.SERIE }}</td>
+                <td>{{ item.TURMA }}</td>
+                <td>{{ item.nm_tipo_carga_horaria }}</td>
+                <td>{{ item.TURNO }}</td>
+                <td>{{ item.semestre }}</td>
+                <td>{{ item.CH_SERVIDOR }}</td>
+                <td>{{ item.nm_tipo_funcao }}</td>
+                <td>{{ item.SUBSTITUICAO }}</td>
+                <td>{{ item.DATA_INICIO }}</td>
+                <td>{{ item.DATA_TERMINO }}</td>
+                <td>{{ item.NM_TABELA_MODULACAO }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="14" class="total-aulas">Total de Aulas: {{ dados.total_aulas_reagrupamento }}</td>
+            </tr>
+        </tfoot>
+    </table>
+    {% endif %}
+
+    {# ── Quantidade de Aulas Gratificação ── #}
+    <div class="qtd-bar">Quantidade de Aulas Gratificação Regência: {{ dados.qtd_aulas_gratificacao_regencia }}</div>
+
+    {# ── RESUMO DA MODULAÇÃO ── #}
+    <div class="secao">RESUMO DA MODULAÇÃO</div>
+    <table class="tabela">
+        <thead>
+            <tr>
+                <th>Modulação</th>
+                <th>Tipo</th>
+                <th>Matutino</th>
+                <th>Vespertino</th>
+                <th>Noturno</th>
+                <th>Integral</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in dados.resumo or [] %}
+            <tr>
+                <td style="text-align:left;">{{ item.modulacao }}</td>
+                <td>{{ item.tipo }}</td>
+                <td>{{ item.matutino }}</td>
+                <td>{{ item.vespertino }}</td>
+                <td>{{ item.noturno }}</td>
+                <td>{{ item.integral }}</td>
+                <td>{{ item.total }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {# ── COMPARATIVO ── #}
+    <div class="secao">COMPARATIVO</div>
+    <table class="tabela">
+        <thead>
+            <tr>
+                <th>Lotação</th>
+                <th>CH Mensal</th>
+                <th>Subst.</th>
+                <th>Ad. Noturno</th>
+                <th>GDPI</th>
+                <th>REG.</th>
+                <th>GRAT. CP.</th>
+                <th>FC Fixa</th>
+                <th>FC Variável</th>
+                <th>FC Média</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in dados.comparativo or [] %}
+            <tr class="{{ 'rhnet-row' if loop.first else 'seduc-row' }}">
+                <td>{{ item.LOTACAO }}</td>
+                <td>{{ item.ch_mensal }}</td>
+                <td>{{ item.subst }}</td>
+                <td>{{ item.ad_noturno }}</td>
+                <td>{{ item.gdpi }}</td>
+                <td>{{ item.reg }}</td>
+                <td>{{ item.grat_cp }}</td>
+                <td>{{ item.fc_f }}</td>
+                <td>{{ item.fc_v }}</td>
+                <td>{{ item.fc_m }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="legenda">
+        <span>Legenda:</span>
+        <span class="legenda-item"><span class="legenda-box legenda-rhnet"></span> RHNET</span>
+        <span class="legenda-item"><span class="legenda-box legenda-seduc"></span> SEDUC</span>
+    </div>
+</body>
+
+</html>

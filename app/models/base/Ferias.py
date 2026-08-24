@@ -18,6 +18,7 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.base.Vinculo import Vinculo
+    from app.models.sistema_de_ferias.processosFerias import ProcessosFerias
 
 # =================================================================================================================================================================
 # Model de Férias

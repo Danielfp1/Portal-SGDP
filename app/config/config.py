@@ -88,7 +88,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Frequência'] = '2'
-    app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.1'
+    app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
     app.config['Sistema de Aposentadoria'] = '1.7.0' # Sistema de Cadastro de Processos
@@ -105,11 +105,10 @@ def configure_flask(app) -> None:
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
-    app.config['Sistema de Progressão Promove'] = '1.0.2'
+    app.config['Sistema de Progressão Promove'] = '1.0.3'
     app.config['Sistema de Atestados'] = '0.0.1'
-    app.config['Sistema de Documentos SEI'] = '0.1.0'
     app.config['Sistema de Finanças'] = '1.0.2'
-    app.config['Sistema de Documentos SEI'] = '0.1.1'
+    app.config['Sistema de Documentos SEI'] = '0.1.2'
     app.config['Sistema de Finanças'] = '1.0.3'
     app.config['Sistema de Licença Prêmio'] = '0.1.3'
 
@@ -318,6 +317,7 @@ def start_app(app):
 def initialize_models():
     """
     Função para inicializar os modelos do banco de dados.
+    
     """
     from app.models.sistema_de_acessos.Acesso import Acesso
     from app.models.sistema_de_agendamentos.Agendamento import Agendamento
@@ -449,6 +449,7 @@ def initialize_models():
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
     from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
     from app.models.sistema_de_progressao_horizontal.HistoricoProgressaoHorizontal import HistoricoProgressaoHorizontal
+    from app.models.sistema_de_ferias.ProcessosFerias import ProcessosFerias
 
 def configure_db(app) -> None:
     """

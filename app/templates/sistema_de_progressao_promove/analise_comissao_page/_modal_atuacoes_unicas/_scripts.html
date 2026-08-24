@@ -1,0 +1,640 @@
+<script>
+    async function abrirModalAtuacoesUnicas(id_solicitacao){
+        // Faz a requisição para a API
+        const response = await fetch(`/sistema_de_progressao_promove/editar_atuacoes_unicas?id_solicitacao=${id_solicitacao}&acelerador=Atuações+Únicas`,{
+            method: "GET",
+            headers: {
+                "Content-Type": "application/json"
+            }
+        });
+ 
+        // Verifica se a requisição foi bem sucedida
+        if(!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+ 
+        // Pega os dados da resposta
+        const data = await response.json();
+ 
+        if(data['status'] == "success"){
+           
+            // Preenche os campos
+            document.getElementById("editNomeAtuacoesUnicas").value = data['dados']['nome']
+            document.getElementById("editCpfAtuacoesUnicas").value = data['dados']['cpf']
+            document.getElementById("editVinculoAtuacoesUnicas").value = data['dados']['vinculo']
+            document.getElementById("progressao_id_atuacoes_unicas").value = data['dados']['progressao_id']
+            document.getElementById("status_atuacoes_unicas").value = "{{ request.args.get('status', "") }}"
+            document.getElementById("query_atuacoes_unicas").value = "{{ request.args.get('query', "") }}"
+            document.getElementById("page_atuacoes_unicas").value = {{ request.args.get('page', 1) }}
+            document.getElementById("pontuacaoAtuacoesUnicas").innerText = data['dados']['pontuacao'] + " pts"
+           
+            const tbodyISSN = document.querySelector("#tabelaAtuacoesUnicasISSN tbody")
+            const tbodyISBN = document.querySelector("#tabelaAtuacoesUnicasISBN tbody")
+            const tbodyEventos = document.querySelector("#tabelaAtuacoesUnicasEventos tbody")
+            const tbodyPatentes = document.querySelector("#tabelaAtuacoesPatentes tbody")
+            const tbodyEstagioPosDoutoral = document.querySelector("#tabelaAtuacoesUnicasEstagioPosDoutoral tbody")
+ 
+            tbodyISSN.innerHTML=""
+            tbodyISBN.innerHTML=""
+            tbodyEventos.innerHTML=""
+            tbodyPatentes.innerHTML=""
+            tbodyEstagioPosDoutoral.innerHTML=""
+ 
+            if (data["dados"]["aceleradores"]['publicacoes_issn'].length === 0 ){
+                tbodyISSN.innerHTML = `<td colspan="7"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+            } else {
+ 
+                tbodyISSN.innerHTML = data["dados"]["aceleradores"]['publicacoes_issn'].map((atuacao, index) => {
+                    return`
+                        <tr data-issn-id="${atuacao.id}">
+                            <td class="align-middle">
+                                <div class="d-flex justify-content-center align-items-center h-100">
+                                    <button
+                                    type="button"
+                                    class="btn btn-sm bg-azul-escuro align-middle"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#issn-${atuacao.id}">
+                                        <i class="bi bi-chevron-down"></i>
+                                    </button>
+                                </div>
+                            </td>
+                            
+                            <td class="fw-semibold text-center align-middle text-nowrap">
+                                ${atuacao.id + 1}
+                            </td>
+                            
+                            <td class="text-center align-middle text-nowrap">
+                                <a href="#" onclick="abrirDocumentoNoSEI(${atuacao.form_origem_servidor}); return false;">${atuacao.form_origem_servidor}</a>
+                            </td>
+                            
+                            <td class="fw-semibold text-center align-middle">
+                                ${atuacao.validacao_chefia ? "Aprovado" : "Negado - " + atuacao.justificativa_chefia}
+                            </td>
+                            
+                            <td class="text-center align-middle text-nowrap">
+                                <a href="#" onclick="abrirDocumentoNoSEI(${atuacao.form_origem_chefia}); return false;">${atuacao.form_origem_chefia}</a>
+                            </td>
+
+                            <td class="align-middle">
+                                <div class="d-flex justify-content-center align-items-center h-100">
+                                    <div class="btn-group btn-group-sm toggle-manifestacao" role="group">
+                                        <input type="radio" class="btn-check" name="validacao_issn_csef_${atuacao.id}" id="val_issn_${atuacao.id + 1}" value="validado" autocomplete="off" ${atuacao.validacao_csef === "validado" ? "checked" : ""}>
+                                        <label class="btn btn-outline-success" for="val_issn_${atuacao.id + 1}">Validado</label>
+
+                                        <input type="radio" class="btn-check" name="validacao_issn_csef_${atuacao.id}" id="inval_issn_${atuacao.id + 1}" value="invalidado" autocomplete="off" ${atuacao.validacao_csef === "invalidado" ? "checked" : ""}>
+                                        <label class="btn btn-outline-danger" for="inval_issn_${atuacao.id + 1}">Invalidado</label>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td class="text-center align-middle text-nowrap">
+                                <textarea class="form-control justificativa-issn" name="justificativa_issn[]" placeholder="Insira sua justificativa em caso de negativa.">${atuacao.justificativa_csef}</textarea>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td colspan="7" class="p-0 border-1">
+                                <div class="collapse" id="issn-${atuacao.id}">
+                                    <div class="p-3 bg-light">
+                                        <div class="row gy-2">
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Tipo de Publicação</small>
+                                                <span>${atuacao.tipo ?? '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Título da Obra</small>
+                                                <span>${atuacao.titulo ?? '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Nome do periódico</small>
+                                                <span>${atuacao.periodico ?? '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">ISSN</small>
+                                                <span>${atuacao.numero ?? '-'}h</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Relação com Atribuição</small>
+                                                <span>${atuacao.relacao ?? '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Data de Publicação</small>
+                                                <span>${atuacao.dt_publicacao ? new Date(atuacao.dt_publicacao).toLocaleDateString('pt-BR') : '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <button
+                                                    type="button"
+                                                    class="btn bg-azul-escuro btn-sm"
+                                                    onclick="abrirPreviewDocumento('TITULOS', '${data['dados']['nome']}', '${atuacao.anexo}')"
+                                                >
+                                                    Ver Comprovante
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    `
+                })
+                .join("")
+            }
+           
+            if (data["dados"]["aceleradores"]['publicacoes_isbn'].length === 0 ){
+                tbodyISBN.innerHTML = `<td colspan="7"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+            } else {
+ 
+                    tbodyISBN.innerHTML = data["dados"]["aceleradores"]['publicacoes_isbn'].map((atuacao, index) => {
+                    const tiposFuncoes = [
+                        "Organizador de livro",
+                        "Capítulo de livro",
+                        "Livro completo",
+                    ]
+ 
+                    const optionsTiposFuncoes = tiposFuncoes.map(tipo => {
+                        // Verifica se o texto do JSON contém a palavra-chave do array
+                        const isSelected = atuacao.faixa && atuacao.faixa.includes(tipo) ? "selected" : "";
+ 
+                        return `
+                            <option
+                                value="${tipo}"
+                                ${isSelected}
+                            >
+                                ${tipo}
+                            </option>
+                        `;
+                    }).join("");    
+ 
+                    return`
+                        <tr data-isbn-id="${atuacao.id}">
+                            <td class="align-middle">
+                                <div class="d-flex justify-content-center align-items-center h-100">
+                                    <button
+                                    type="button"
+                                    class="btn btn-sm bg-azul-escuro align-middle"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#isbn-${atuacao.id}">
+                                        <i class="bi bi-chevron-down"></i>
+                                    </button>
+                                </div>
+                            </td>
+                            
+                            <td class="fw-semibold text-center align-middle text-nowrap">
+                                ${atuacao.id + 1}
+                            </td>
+                            
+                            <td class="text-center align-middle text-nowrap">
+                                <a href="#" onclick="abrirDocumentoNoSEI(${atuacao.form_origem_servidor}); return false;">${atuacao.form_origem_servidor}</a>
+                            </td>
+                            
+                            <td class="fw-semibold text-center align-middle">
+                                ${atuacao.validacao_chefia ? "Aprovado" : "Negado - " + atuacao.justificativa_chefia}
+                            </td>
+                            
+                            <td class="text-center align-middle text-nowrap">
+                                <a href="#" onclick="abrirDocumentoNoSEI(${atuacao.form_origem_chefia}); return false;">${atuacao.form_origem_chefia}</a>
+                            </td>
+
+                            <td class="align-middle">
+                                <div class="d-flex justify-content-center align-items-center h-100">
+                                    <div class="btn-group btn-group-sm toggle-manifestacao" role="group">
+                                        <input type="radio" class="btn-check" name="validacao_isbn_csef_${atuacao.id}" id="val_isbn_${atuacao.id + 1}" value="validado" autocomplete="off" ${atuacao.validacao_csef === "validado" ? "checked" : ""}>
+                                        <label class="btn btn-outline-success" for="val_isbn_${atuacao.id + 1}">Validado</label>
+
+                                        <input type="radio" class="btn-check" name="validacao_isbn_csef_${atuacao.id}" id="inval_isbn_${atuacao.id + 1}" value="invalidado" autocomplete="off" ${atuacao.validacao_csef === "invalidado" ? "checked" : ""}>
+                                        <label class="btn btn-outline-danger" for="inval_isbn_${atuacao.id + 1}">Invalidado</label>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td class="text-center align-middle text-nowrap">
+                                <textarea class="form-control justificativa-isbn" name="justificativa_isbn[]" placeholder="Insira sua justificativa em caso de negativa.">${atuacao.justificativa_csef}</textarea>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td colspan="7" class="p-0 border-1">
+                                <div class="collapse" id="isbn-${atuacao.id}">
+                                    <div class="p-3 bg-light">
+                                        <div class="row gy-2">
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Tipo de Publicação</small>
+                                                <span>${atuacao.tipo ?? '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Título da Obra</small>
+                                                <span>${atuacao.titulo ?? '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Nome do periódico</small>
+                                                <span>${atuacao.editora ?? '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">ISBN</small>
+                                                <span>${atuacao.numero ?? '-'}h</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Relação com Atribuição</small>
+                                                <span>${atuacao.relacao ?? '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Data de Publicação</small>
+                                                <span>${atuacao.dt_publicacao ? new Date(atuacao.dt_publicacao).toLocaleDateString('pt-BR') : '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <button
+                                                    type="button"
+                                                    class="btn bg-azul-escuro btn-sm"
+                                                    onclick="abrirPreviewDocumento('TITULOS', '${data['dados']['nome']}', '${atuacao.anexo}')"
+                                                >
+                                                    Ver Comprovante
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    `
+                })
+                .join("")
+            }
+ 
+            if (data["dados"]["aceleradores"]["publicacoes_eventos"].length === 0 ){
+                tbodyEventos.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+            } else {
+ 
+                tbodyEventos.innerHTML = data["dados"]["aceleradores"]['publicacoes_eventos'].map((atuacao, index) => {
+                   
+                    return`
+                        <tr data-publicacoes_eventos-id="${atuacao.id}">
+                            <td class="align-middle">
+                                <div class="d-flex justify-content-center align-items-center h-100">
+                                    <button
+                                    type="button"
+                                    class="btn btn-sm bg-azul-escuro align-middle"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#publicacoes_eventos-${atuacao.id}">
+                                        <i class="bi bi-chevron-down"></i>
+                                    </button>
+                                </div>
+                            </td>
+                            
+                            <td class="fw-semibold text-center align-middle text-nowrap">
+                                ${atuacao.id + 1}
+                            </td>
+                            
+                            <td class="text-center align-middle text-nowrap">
+                                <a href="#" onclick="abrirDocumentoNoSEI(${atuacao.form_origem_servidor}); return false;">${atuacao.form_origem_servidor}</a>
+                            </td>
+                            
+                            <td class="fw-semibold text-center align-middle">
+                                ${atuacao.validacao_chefia ? "Aprovado" : "Negado - " + atuacao.justificativa_chefia}
+                            </td>
+                            
+                            <td class="text-center align-middle text-nowrap">
+                                <a href="#" onclick="abrirDocumentoNoSEI(${atuacao.form_origem_chefia}); return false;">${atuacao.form_origem_chefia}</a>
+                            </td>
+
+                            <td class="align-middle">
+                                <div class="d-flex justify-content-center align-items-center h-100">
+                                    <div class="btn-group btn-group-sm toggle-manifestacao" role="group">
+                                        <input type="radio" class="btn-check" name="validacao_publicacoes_eventos_csef_${atuacao.id}" id="val_publicacoes_eventos_${atuacao.id + 1}" value="validado" autocomplete="off" ${atuacao.validacao_csef === "validado" ? "checked" : ""}>
+                                        <label class="btn btn-outline-success" for="val_publicacoes_eventos_${atuacao.id + 1}">Validado</label>
+
+                                        <input type="radio" class="btn-check" name="validacao_publicacoes_eventos_csef_${atuacao.id}" id="inval_publicacoes_eventos_${atuacao.id + 1}" value="invalidado" autocomplete="off" ${atuacao.validacao_csef === "invalidado" ? "checked" : ""}>
+                                        <label class="btn btn-outline-danger" for="inval_publicacoes_eventos_${atuacao.id + 1}">Invalidado</label>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td class="text-center align-middle text-nowrap">
+                                <textarea class="form-control justificativa-publicacoes_eventos" name="justificativa_publicacoes_eventos[]" placeholder="Insira sua justificativa em caso de negativa.">${atuacao.justificativa_csef}</textarea>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td colspan="7" class="p-0 border-1">
+                                <div class="collapse" id="publicacoes_eventos-${atuacao.id}">
+                                    <div class="p-3 bg-light">
+                                        <div class="row gy-2">
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Abrangência</small>
+                                                <span>${atuacao.abrangencia ?? '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Título da obra</small>
+                                                <span>${atuacao.titulo ?? '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Nome do evento</small>
+                                                <span>${atuacao.nome ?? '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Relação com atribuição</small>
+                                                <span>${atuacao.relacao ?? '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <small class="text-muted d-block">Data de aprovção</small>
+                                                <span>${atuacao.dt_aprovacao ? new Date(atuacao.dt_aprovacao).toLocaleDateString('pt-BR') : '-'}</span>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <button
+                                                    type="button"
+                                                    class="btn bg-azul-escuro btn-sm"
+                                                    onclick="abrirPreviewDocumento('TITULOS', '${data['dados']['nome']}', '${atuacao.anexo}')"
+                                                >
+                                                    Ver Comprovante
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    `
+                })
+                .join("")
+            }
+ 
+            if (data["dados"]["aceleradores"]["publicacoes_patente_cultivar"].length === 0){
+                tbodyPatentes.innerHTML = `<td colspan="7"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+            } else {
+                const tiposRegistro = [
+                    "Registro de patente",
+                    "Registro de cultivar"
+                ]
+ 
+                tbodyPatentes.innerHTML = data["dados"]["aceleradores"]["publicacoes_patente_cultivar"].map((atuacao, index) => {
+                   
+                    // Cria as options do alinhamento
+                    const optionsTiposRegistros = tiposRegistro.map(tipo => {
+                        // Verifica se o texto do JSON contém a palavra-chave do array
+                        const isSelected = atuacao.faixa.includes(tipo) ? "selected" : "";
+ 
+                        return `
+                            <option
+                                value="${tipo}"
+                                ${isSelected}
+                            >
+                                ${tipo}
+                            </option>
+                        `;
+                    }).join("");
+                   
+                    return`
+                        <tr>
+                            <td hidden>
+                                <input
+                                    id="id_acelerador_${index}"
+                                    name="id_cultivar[]"
+                                    value="${atuacao.id}"
+                                    hidden
+                                >
+                            </td>
+                            <td>
+                                <select
+                                    class="form-select form-select-sm"
+                                    name="tipo_pc[]"
+                                    style="min-width: 150px;"
+                                    id="tipo_pc_${index}"
+                                    required
+                                >
+                                    <option value="">Selecione..</option>
+                                    ${optionsTiposRegistros}
+                                </select>
+                            </td>
+ 
+                           
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="descricao_pc[]"
+                                id="descricao_pc_${index}"
+                                value="${atuacao.descricao || ""}"
+                                required
+                                >
+                            </td>
+                           
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="orgao_registrador_pc[]"
+                                id="orgao_registrador_pc_${index}"
+                                value="${atuacao.orgao_registrador || ""}"
+                                required
+                                >
+                            </td>
+ 
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="numero_registro_pc[]"
+                                id="numero_registro_pc_${index}"
+                                value="${atuacao.registro || ""}"
+                                required
+                                >
+                            </td>
+                           
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="relacao_pc[]"
+                                id="relacao_pc_${index}"
+                                value="${atuacao.relacao || ""}"
+                                required
+                                >
+                            </td>
+                           
+                            <td>
+                                <input
+                                type="date"
+                                class="form-control form-control-sm w-5"
+                                name="data_registro_pc[]"
+                                id="data_registro_pc_${index}"
+                                value="${atuacao.dt_registro || ""}"
+                                >
+                            </td>
+ 
+                            <td>
+                                <div class="input-group input-group-sm flex-nowrap">
+                                    ${
+                                        atuacao.anexo
+                                            ? `
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-outline-primary btn-sm"
+                                                    onclick="abrirPreviewDocumento('ATUACOES_UNICAS', '${data['dados']['nome']}', '${atuacao.anexo}')"
+                                                >
+                                                    Ver
+                                                </button>
+                                            `
+                                            : ""
+                                    }
+                                    <input
+                                        type="file"
+                                        class="form-control form-control-sm"
+                                        style="min-width: 250px;"
+                                        name="anexo_pc[]"
+                                        accept=".pdf"
+                                    >
+                                </div>
+                            </td>
+ 
+                        </tr>
+                    `
+                })
+                .join("")
+            }
+ 
+            if (data["dados"]["aceleradores"]["estagio_pos_doutoral"].length === 0){
+                tbodyEstagioPosDoutoral.innerHTML = `<td colspan="8"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+            } else {
+ 
+                tbodyEstagioPosDoutoral.innerHTML = data["dados"]["aceleradores"]["estagio_pos_doutoral"].map((atuacao, index) => {
+                   
+                    return`
+                        <tr>
+                            <td hidden>
+                                <input
+                                    id="id_acelerador_${index}"
+                                    name="id_doutoral[]"
+                                    value="${atuacao.id}"
+                                    hidden
+                                >
+                            </td>
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="titulo_estagio[]"
+                                id="titulo_estagio_${index}"
+                                value="${atuacao.titulo || ""}"
+                                required
+                                >
+                            </td>
+                           
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="descricao_estagio[]"
+                                id="descricao_estagio_${index}"
+                                value="${atuacao.descricao || ""}"
+                                required
+                                >
+                            </td>
+                           
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="edital_estagio[]"
+                                id="edital_estagio_${index}"
+                                value="${atuacao.edital || ""}"
+                                required
+                                >
+                            </td>
+ 
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-5"
+                                name="carga_horaria_estagio[]"
+                                id="carga_horaria_estagio_${index}"
+                                value="${atuacao.carga_horaria || ""}"
+                                required
+                                >
+                            </td>
+                           
+                            <td>
+                                <input
+                                type="date"
+                                class="form-control form-control-sm w-5"
+                                name="data_de_inicio[]"
+                                id="data_de_inicio_${index}"
+                                value="${atuacao.dt_inicio || ""}"
+                                >
+                            </td>
+ 
+                            <td>
+                                <input
+                                type="date"
+                                class="form-control form-control-sm w-5"
+                                name="data_de_termino[]"
+                                id="data_de_termino_${index}"
+                                value="${atuacao.dt_fim || ""}"
+                                >
+                            </td>
+ 
+                            <td>
+                                <input
+                                type="text"
+                                class="form-control form-control-sm w-auto"
+                                name="duracao_meses_estagio[]"
+                                id="duracao_meses_estagio_${index}"
+                                value="${atuacao.duracao || ""}"
+                                required
+                                >
+                            </td>
+ 
+                            <td>
+                                <div class="input-group input-group-sm flex-nowrap">
+                                    ${
+                                        atuacao.anexo
+                                            ? `
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-outline-primary btn-sm"
+                                                    onclick="abrirPreviewDocumento('ATUACOES_UNICAS', '${data['dados']['nome']}', '${atuacao.anexo}')"
+                                                >
+                                                    Ver
+                                                </button>
+                                            `
+                                            : ""
+                                    }
+                                    <input
+                                        type="file"
+                                        class="form-control form-control-sm"
+                                        style="min-width: 250px;"
+                                        name="anexo_estagio[]"
+                                        accept=".pdf"
+                                    >
+                                </div>
+                            </td>
+ 
+                        </tr>
+                    `
+                })
+                .join("")
+            }
+        }else{
+            modalAviso("error", "Erro ao editar atuacao", data['message']);
+            location.reload();
+        }
+    }
+ 
+   
+</script>
+ 

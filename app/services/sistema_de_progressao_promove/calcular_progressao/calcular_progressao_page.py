@@ -1,4 +1,5 @@
 import os
+import time
 import logging
 import asyncio
 import calendar
@@ -346,6 +347,7 @@ def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
                 if tentativa < 8:
                     logging.error(f"Erro Service: gerar_requisicao_progressao_service. Erro: Falha na busca dos dados necessários para a geração de requisição do servidor. Tentativa: {tentativa + 1}")
                     tentativa = tentativa + 1
+                    time.sleep(0.25) # Permitir o deacklock passar
                 else:
                     logging.error(f"Erro Service: gerar_requisicao_progressao_service. Erro: Falha na busca dos dados necessários para a geração de requisição do servidor. Tentativa: {tentativa + 1}. Erro: {e}")
                     return {"status": "error", "message": "Dados necessários para a geração da requisição insuficientes.", "data": "error"}
@@ -369,6 +371,7 @@ def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
         for acesso in session["acessos"]:
             if acesso["sistema_id"] == 49:
                 acesso_sistema = int(acesso["nivel_acesso_id"])
+                break
         response = gerar_progressao_requisitada_db(dados_form=dados_form, dados_banco=dados_banco, logs=_logs, acesso_sistema=acesso_sistema)
 
         return response
