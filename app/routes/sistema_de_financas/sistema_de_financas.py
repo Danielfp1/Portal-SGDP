@@ -257,134 +257,161 @@ def baixar_modelo_liquidar():
 ################################
 # Rotas Rascunho de OP
 ################################
-# @sistema_de_financas_blueprint.route("/enviar_documentos_sei", methods=["GET","POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
-# def enviar_documentos_sei_page():
+@sistema_de_financas_blueprint.route("/enviar_documentos_sei", methods=["GET","POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def enviar_documentos_sei_page():
 
-#     # Recupera os rascunhos adicionados anteriormente
-#     registros= session.get("rascunhos_sei", [])
+    # Recupera os rascunhos adicionados anteriormente
+    registros= session.get("rascunhos_sei", [])
 
-#     if request.method == "POST":
-#         # Pega o número do processo no campo
-#         processo= request.form.get("processo")
+    if request.method == "POST":
+        # Pega o número do processo no campo
+        processo= request.form.get("processo")
 
-#         # Recebeu o processo
-#         if processo:
-#             processo= processo.strip()
-#             print("PROCESSO RECEBIDO:", processo)
+        # Recebeu o processo
+        if processo:
+            processo= processo.strip()
+            print("PROCESSO RECEBIDO:", processo)
 
-#         try:
-#             # Chama o service
-#             # Consua o SIOF e retorna a lista dos Rascunhos para aquele processo
-#             rascunhos_encontrados= service_buscar_rascop(processo)
-#             print("RASCUNHOS RETORNADOS PELO SERVICE:")
-#             print(rascunhos_encontrados)  
+        try:
+            # Chama o service
+            # Consua o SIOF e retorna a lista dos Rascunhos para aquele processo
+            rascunhos_encontrados= service_buscar_rascop(processo)
+            print("RASCUNHOS RETORNADOS PELO SERVICE:")
+            print(rascunhos_encontrados)  
 
-#             if not rascunhos_encontrados:
-#                 flash(f"Nenhum rascunho encontrado para o processo: {processo}", "warning")
+            if not rascunhos_encontrados:
+                flash(f"Nenhum rascunho encontrado para o processo: {processo}", "warning")
 
-#                 return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
+                return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
 
-#             # Junta os rascunhos encontrados aos que ja foram adicionados à lista
-#             registros.extend(rascunhos_encontrados)
+            # Junta os rascunhos encontrados aos que ja foram adicionados à lista
+            registros.extend(rascunhos_encontrados)
 
-#             # Atualiza a sessão para manter salvo os rascunhos
-#             session["rascunhos_sei"]= registros
-#             flash(f"{len(rascunhos_encontrados)} rascunho(s) encontrados para o processo", "success")
+            # Atualiza a sessão para manter salvo os rascunhos
+            session["rascunhos_sei"]= registros
+            flash(f"{len(rascunhos_encontrados)} rascunho(s) encontrados para o processo", "success")
 
-#         except Exception as e:
-#             print("ERRO AO BUSCAR RASCUNHOS:", e)
-#             flash(f"Erro au buscar rascunhos para o processo {processo}: {str(e)}", "danger")
+        except Exception as e:
+            print("ERRO AO BUSCAR RASCUNHOS:", e)
+            flash(f"Erro au buscar rascunhos para o processo {processo}: {str(e)}", "danger")
+         # evita que o form seja enviado novamente apos atualizar
+        return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
 
-#          # evita que o form seja enviado novamente apos atualizar
-#         return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
-
-#     return render_template("sistema_de_financas/enviar_documentos_sei/enviar_documentos_sei.html", registros=registros)
-
-
-# @sistema_de_financas_blueprint.route("/enviar_documentos_sei/baixar", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
-# def baixar_rascop():
-#     # Buscar os rascunhos que estão atualmente
-#     rascunhos= session.get("rascunhos_sei", [])
-
-#     if not rascunhos:
-#         flash("Nenhum rascunho foi adicionado para download.", "warning")
-#         return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
-
-#     try:
-#         print(f"INICIANDO DOWNLOAD DE {len(rascunhos)} RASCUNHO(S)")
-#         # Envia a lista de rascunho para o service:
-#         service_baixar_rascops(rascunhos)
-
-#         for rascunho in rascunhos:
-#             rascunho["Baixado"]= True
-
-#         session["rascunhos_sei"]= rascunhos
-#         flash(f"{len(rascunhos)} rascunho(s) baixado(s) com sucesso.", "success")
-
-#     except Exception as e:
-#         print("ERRO AO BAIXAR RASCUNHOS:", str(e))
-#         flash(f"Erro ao baixar os rascunhos: {str(e)}", "danger")
-
-#     return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
-
-# @sistema_de_financas_blueprint.route("/enviar_documentos_sei/enviar", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
-# def enviar_rascop():
-
-#     rascunhos= session.get("rascunhos_sei", [])
-
-#     if not rascunhos:
-#         flash("Nenhum rascunho foi adicionara para ser enviado!", "warning")
-#         return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
-
-#     # Verifica se tem algum rascunho sem ser baixado
-#     if any(not rascunho.get("Baixado") for rascunho in rascunhos):
-#         flash("Existem rascunhos que ainda não foram baixados.", "warning")
-#         return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
-
-#     # Envia os rascunhos para enviar
-#     resultados= service_enviar_rascop(rascunhos)
-#     print("\nRESULTADO DOS ENVIOS:")
-#     for resultado in resultados:
-#         print(resultado)
-
-#     rascunhos_enviados={
-#         str(resultado["rascunho"])
-#         for resultado in resultados
-#         if resultado["status"] == "success"
-#     }
-
-#     for numero_rascunho in rascunhos_enviados:
-#         caminho_pdf=(rf"Z:\SPF\GOF\Automações Gerof\ControleEnviarRascop\rascunhos baixados\{numero_rascunho}.pdf")
-
-#         if os.path.exists(caminho_pdf):
-#             os.remove(caminho_pdf)
-#             print(f"PDF Removido:{caminho_pdf}")
+    return render_template("sistema_de_financas/enviar_documentos_sei/enviar_documentos_sei.html",rascunhos=registros)
 
 
-#     # Guarda os rascunhos que não foram enviados para recarregar nas pagina
-#     rascunhos_restantes= [
-#         rascunhos 
-#         for rascunho in rascunhos
-#         if str(rascunho["Rascunho"]) not in rascunhos_enviados
-#     ]
+@sistema_de_financas_blueprint.route("/enviar_documentos_sei/baixar", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def baixar_rascop():
+    # Buscar os rascunhos que estão atualmente
+    rascunhos= session.get("rascunhos_sei", [])
 
-#     # Atualiza a sessão
-#     session["rascunhos_sei"]= rascunhos_restantes
+    if not rascunhos:
+        flash("Nenhum rascunho foi adicionado para download.", "warning")
+        return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
+
+    try:
+        print(f"INICIANDO DOWNLOAD DE {len(rascunhos)} RASCUNHO(S)")
+        # Envia a lista de rascunho para o service:
+        service_baixar_rascops(rascunhos)
+
+        for rascunho in rascunhos:
+            rascunho["Baixado"]= True
+
+        session["rascunhos_sei"]= rascunhos
+        flash(f"{len(rascunhos)} rascunho(s) baixado(s) com sucesso.", "success")
+
+    except Exception as e:
+        print("ERRO AO BAIXAR RASCUNHOS:", str(e))
+        flash(f"Erro ao baixar os rascunhos: {str(e)}", "danger")
+
+    return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
+
+@sistema_de_financas_blueprint.route("/enviar_documentos_sei/enviar", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def enviar_rascop():
+
+    rascunhos= session.get("rascunhos_sei", [])
+
+    if not rascunhos:
+        flash("Nenhum rascunho foi adicionara para ser enviado!", "warning")
+        return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
+
+    # Verifica se tem algum rascunho sem ser baixado
+    if any(not rascunho.get("Baixado") for rascunho in rascunhos):
+        flash("Existem rascunhos que ainda não foram baixados.", "warning")
+        return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
+
+    # Envia os rascunhos para enviar
+    resultados= service_enviar_rascop(rascunhos)
+    print("\nRESULTADO DOS ENVIOS:")
+    for resultado in resultados:
+        print(resultado)
+
+    rascunhos_enviados={
+        str(resultado["rascunho"])
+        for resultado in resultados
+        if resultado["status"] == "success"
+    }
+
+    for numero_rascunho in rascunhos_enviados:
+        caminho_pdf=(rf"Z:\SPF\GOF\Automações Gerof\ControleEnviarRascop\rascunhos baixados\{numero_rascunho}.pdf")
+
+        if os.path.exists(caminho_pdf):
+            os.remove(caminho_pdf)
+            print(f"PDF Removido:{caminho_pdf}")
+
+
+    # Guarda os rascunhos que não foram enviados para recarregar nas pagina
+    rascunhos_restantes= [
+        rascunhos 
+        for rascunho in rascunhos
+        if str(rascunho["Rascunho"]) not in rascunhos_enviados
+    ]
+
+    # Atualiza a sessão
+    session["rascunhos_sei"]= rascunhos_restantes
     
-#     flash(f"{len(rascunhos)} rascunho(s) enviado(s) com sucesso.", "success")
-#     return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
+    flash(f"{len(rascunhos)} rascunho(s) enviado(s) com sucesso.", "success")
+    return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
 
 
-# # ROTA LIMPAR LISTA
-# @sistema_de_financas_blueprint.route("/enviar_documentos_sei/limpar", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
-# def limpar_rascunhos_sei():
-#     session.pop("rascunhos_sei", None)
-#     return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
+# ROTA LIMPAR LISTA
+@sistema_de_financas_blueprint.route("/enviar_documentos_sei/limpar", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def limpar_rascunhos_sei():
+
+    # Recupera os rascunhos salvo na sessão
+    rascunhos= session.get("rascunhos_sei", [])
+
+    # Busca o rascunho especifico para remover apenas ele
+    numero_rascunho= request.form.get("rascunho")
+
+    #-----------------------------
+    # Remover apenas 1 rascunho
+    #-----------------------------
+    if numero_rascunho:
+
+        rascunhos_restantes= [
+            rascunho
+            for rascunho in rascunhos
+            if str(rascunho["Rascunho"]) != str(numero_rascunho)
+        ]
+
+        # Atualiza a sessão mantendo os demais
+        session["rascunhos_sei"]= rascunhos_restantes
+        session.modified= True
+
+    #-----------------------------
+    # Limpar a lista
+    #-----------------------------
+
+    else:
+        session.pop("rascunhos_sei", None)
+
+    return redirect(url_for("sistema_de_financas.enviar_documentos_sei_page"))
