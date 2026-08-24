@@ -70,7 +70,7 @@ logger = logging.getLogger("migracao")
 # Se True, o script faz todo o processamento (lê, limpa, converte, busca IDs) mas
 # NÃO grava nada no SQL Server — só mostra quantas linhas seriam inseridas.
 # Ótimo para conferir antes de rodar de verdade.
-SIMULACAO = True
+SIMULACAO = False
 
 # -------------------------------------------------------------------------------------------------------------------------------------------------------------
 # 1.2) Conexão com o banco
@@ -302,47 +302,45 @@ CONFIGURACOES_TABELAS: List[TabelaConfig] = [
     # ------------------------------------------------------------------------------------------------------------------------------------------------------
     TabelaConfig(
         nome_tabela="SGDP_SISTEMA_FERIAS_PROCESSOS_FERIAS",
-        arquivo_excel=r"C:\Users\04252235154\Desktop\processos_ferias.xlsx",
+        arquivo_excel=r"C:\Users\04252235154\Desktop\PROCESSOS_FERIAS_CENTRALIZADA.xlsx",
         aba=0,
 
         mapeamento_colunas={
                     "PROCESSO":                "processo",
                     "VINCULO":                 "vinculo",
-                    "CPF SERVIDOR":            "cpf",
                     "CÓDIGO LOTAÇÃO":          "codigo_lotacao",
                     "LOTAÇÃO":                 "lotacao",
-                    "CÓDIGO BLOCO":            "codigo_bloco",
+                    "CODIGO BLOCO":            "codigo_bloco",
                     "NOME BLOCO":              "nome_bloco",
                 },
         
         tipos_colunas={
             "processo":             "texto",
             "vinculo":              "texto",
-            "cpf":                  "texto",
             "codigo_lotacao":       "texto",
             "lotacao":              "texto",
             "codigo_bloco":         "texto",
             "nome_bloco":           "texto"
         },
 
-        # Aqui está a parte pedida: acha o servidor_id no SQL Server usando o CPF
+        # Busca QUERY para inserir os dados relacionados no banco. Exemplo: CPF ---> Servidor_ID ou Vinculo ---> Vinculo_ID
         # que veio do Excel, ANTES de inserir o registro.
         buscas_relacionamento=[
             BuscaRelacionamento(
-                coluna_origem="cpf",              # coluna no DataFrame (já convertida/normalizada)
-                coluna_destino="servidor_id",      # coluna que vai receber o ID encontrado
-                tabela_busca="SGDP_SERVIDORES",    # tabela onde procurar
-                coluna_chave_busca="cpf",          # coluna de CPF em SGDP_SERVIDORES (confirme o nome)
-                coluna_valor_busca="id",           # coluna de ID em SGDP_SERVIDORES
+                coluna_origem="vinculo",                # Nome da coluna no DataFrame (renomeada pelo mapeamento_colunas) que contém o valor usado para buscar
+                coluna_destino="vinculo_id",            # Nome da coluna de destino que vai receber o resultado da busca
+                tabela_busca="SGDP_VINCULOS",           # tabela onde a busca será feita
+                coluna_chave_busca="vinculo",           # coluna dessa tabela usada como CHAVE de busca
+                coluna_valor_busca="id",                # coluna dessa tabela cujo valor será devolvido
                 normalizador=lambda v: re.sub(r"\D", "", str(v)) if pd.notna(v) else v,
-                remover_coluna_origem=True,        # não grava "cpf" na tabela de processos de férias
-                obrigatorio=True,                  # sem servidor encontrado, descarta a linha (reportado no resumo)
+                remover_coluna_origem=True,             # não grava o valor da coluna_origem no banco, só usa para achar o ID
+                obrigatorio=True,                       # sem servidor encontrado, descarta a linha (reportado no resumo)
             ),
         ],
 
         valores_fixos={},
 
-        colunas_obrigatorias=["Processos", "servidor_id"],
+        colunas_obrigatorias=["Processos", "vinculo_id"],
 
         colunas_chave_duplicidade=["Processos"],  # evita duplicar o mesmo processo se rodar 2x
 
