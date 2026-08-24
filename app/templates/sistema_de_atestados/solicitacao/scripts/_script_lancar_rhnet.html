@@ -166,6 +166,7 @@
                 const data_cadastro = this.getAttribute('data_cadastro');
                 const tempo_de_atestado = this.getAttribute('tempo_de_atestado');
                 const tipo_periodo = this.getAttribute('tipo_periodo');
+                const criado_em = this.getAttribute('criado_em');
                 const nome_profissional = this.getAttribute('nome_profissional');
                 const registro_profissional = this.getAttribute('registro_profissional');
                 const especialidade = this.getAttribute('especialidade');
@@ -187,6 +188,7 @@
                     data_cadastro,
                     tempo_de_atestado,
                     tipo_periodo,
+                    criado_em,
                     nome_profissional,
                     registro_profissional,
                     especialidade,
@@ -324,6 +326,16 @@
                                 </div>
                             `;
                         }
+
+                        const containerCriadoEm = document.getElementById('modal-criado-em');
+
+                        containerCriadoEm.innerHTML = `
+                            <div class="d-flex list-group-item justify-content-center list-group-item-light p-3 border rounded mb-2">
+                                <span class="mb-0 text-dark small">
+                                    <i class="bi bi-clock-history"></i> Atestado submetido em ${dados.criado_em}.
+                                </span>
+                            </div>
+                        `;
 
                         const elementoModal = document.getElementById('modalVisualizarSolicitacao');
                         const modalBootstrap = bootstrap.Modal.getOrCreateInstance(elementoModal);

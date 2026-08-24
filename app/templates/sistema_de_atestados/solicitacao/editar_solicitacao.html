@@ -72,27 +72,27 @@
                 <!-- Vínculos -->
                 <div class="col-12 col-md-6">
                     <label class="form-label d-block fw-bold text-secondary mb-2">Selecione o(s) Vínculo(s)</label>
-                    <div class="bg-light p-3 rounded border">
-                        {% for vinculo in vinculos_usuario %}
-                        <div class="form-check mb-2">
-                            {% if vinculo.vinculo_id|string in dados_editar.vinculos_id %}
-                            <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}"
-                                value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}" disabled
-                                checked>
-                            <input type="hidden" name="vinculo[]" value="{{ vinculo['vinculo_id'] }}">
+                    {% for vinculo in vinculos_usuario %}
+                        <div class="bg-light p-3 rounded border mb-2">
+                            <div class="form-check mb-2">
+                                {% if vinculo.vinculo_id|string in dados_editar.vinculos_id %}
+                                <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}"
+                                    value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}" disabled
+                                    checked>
+                                <input type="hidden" name="vinculo[]" value="{{ vinculo['vinculo_id'] }}">
 
-                            {% else %}
-                            <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}"
-                                value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}" disabled>
+                                {% else %}
+                                <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}"
+                                    value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}" disabled>
 
-                            {% endif %}
+                                {% endif %}
 
-                            <label class="form-check-label" for="vinculo_{{ loop.index }}">
-                                <strong>{{ vinculo['vinculo_usuario'] }}</strong> - {{ vinculo['cargo_descricao'] }}
-                            </label>
+                                <label class="form-check-label" for="vinculo_{{ loop.index }}">
+                                    <strong>{{ vinculo['vinculo_usuario'] }}</strong> - {{ vinculo['cargo_descricao'] }}
+                                </label>
+                            </div>
                         </div>
-                        {% endfor %}
-                    </div>
+                    {% endfor %}
                     <div class="invalid-feedback d-block" id="erro-vinculo" style="display: none;">
                         Selecione pelo menos um vínculo.
                     </div>
@@ -108,28 +108,34 @@
                         </label>
 
                         <div class="d-flex flex-column gap-2">
-                            <div class="form-check categoria-option">
-                                <input class="form-check-input" type="radio" id="comparecimento" name="categoria" value="comparecimento" required {% if dados_editar.categoria == 'comparecimento' %} checked {% endif %}>
-                                <label class="form-check-label w-100" for="comparecimento">
-                                    <strong class="d-block text-dark">Atestado de Comparecimento</strong>
-                                    <span class="tooltip-text">Consulta, exame ou procedimento por horas (sem afastamento por dias).</span>
-                                </label>
+                            <div class="form-check ps-4 categoria-option">
+                                <div class="ms-2">
+                                    <input class="form-check-input" type="radio" id="comparecimento" name="categoria" value="comparecimento" required {% if dados_editar.categoria == 'comparecimento' %} checked {% endif %}>
+                                    <label class="form-check-label w-100" for="comparecimento">
+                                        <strong class="d-block text-dark">Atestado de Comparecimento</strong>
+                                        <span class="tooltip-text">Consulta, exame ou procedimento por horas (sem afastamento por dias).</span>
+                                    </label>
+                                </div>
                             </div>
 
-                            <div class="form-check categoria-option">
-                                <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico" {% if dados_editar.categoria == 'medico' %} checked {% endif %}>
-                                <label class="form-check-label w-100" for="medico">
-                                    <strong class="d-block text-dark">Atestado Médico</strong>
-                                    <span class="tooltip-text">Afastamento do próprio servidor por motivo de saúde.</span>
-                                </label>
+                            <div class="form-check ps-4 categoria-option">
+                                <div class="ms-2">
+                                    <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico" {% if dados_editar.categoria == 'medico' %} checked {% endif %}>
+                                    <label class="form-check-label w-100" for="medico">
+                                        <strong class="d-block text-dark">Atestado Médico</strong>
+                                        <span class="tooltip-text">Afastamento do próprio servidor por motivo de saúde.</span>
+                                    </label>
+                                </div>
                             </div>
 
-                            <div class="form-check categoria-option">
-                                <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento" {% if dados_editar.categoria == 'acompanhamento' %} checked {% endif %}>
-                                <label class="form-check-label w-100" for="acompanhamento">
-                                    <strong class="d-block text-dark">Acompanhamento de Familiar</strong>
-                                    <span class="tooltip-text">Acompanhar dependente legal (pais, cônjuge ou filhos menores).</span>
-                                </label>
+                            <div class="form-check ps-4 categoria-option">
+                                <div class="ms-2">
+                                    <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento" {% if dados_editar.categoria == 'acompanhamento' %} checked {% endif %}>
+                                    <label class="form-check-label w-100" for="acompanhamento">
+                                        <strong class="d-block text-dark">Acompanhamento de Familiar</strong>
+                                        <span class="tooltip-text">Acompanhar dependente legal (pais, cônjuge ou filhos menores).</span>
+                                    </label>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -363,6 +369,10 @@
                             <p class="mb-0 text-dark small" style="white-space: pre-wrap;">Sem justificativas ou observações.</p>
                         </div>
                         {% endif %}
+
+                        <div class="d-flex justify-content-center list-group-item-light p-3 border rounded mb-2">
+                            <span class="mb-0 text-dark small" style="white-space: pre-wrap;"><i class="bi bi-clock-history"></i> Atestado submetido em {{ dados_editar.criado_em }}.</span>
+                        </div>
                     </div>
                 </div>
             </div>

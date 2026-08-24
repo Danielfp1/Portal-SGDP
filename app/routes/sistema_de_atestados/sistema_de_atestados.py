@@ -14,6 +14,31 @@ from pathlib import Path
 
 BASE_PATH = Path("/mnt/heman/Dev")
 
+DIAS_SEMANA = {
+    "Monday": "Segunda-feira",
+    "Tuesday": "Terça-feira",
+    "Wednesday": "Quarta-feira",
+    "Thursday": "Quinta-feira",
+    "Friday": "Sexta-feira",
+    "Saturday": "Sábado",
+    "Sunday": "Domingo",
+}
+
+MESES = {
+    "January": "Janeiro",
+    "February": "Fevereiro",
+    "March": "Março",
+    "April": "Abril",
+    "May": "Maio",
+    "June": "Junho",
+    "July": "Julho",
+    "August": "Agosto",
+    "September": "Setembro",
+    "October": "Outubro",
+    "November": "Novembro",
+    "December": "Dezembro",
+}
+
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session, send_file
 
@@ -336,7 +361,7 @@ def solicitacao_page():
 
     try:
         hoje = date.today()
-
+        
         # Busca os vínculos do usuário para o select
         data = buscar_vinculos_usuario(session["usuario"]["servidor_id"])
 
@@ -346,7 +371,12 @@ def solicitacao_page():
             return redirect(url_for("sistema_de_atestados.home_page", **request.args))
 
         vinculos_usuario = data.get("data")
-
+        
+        nome = session["servidor"]["nome"]
+        
+        for vinculo in vinculos_usuario:
+            vinculo["nome_servidor"] = nome
+            
         # Busca solicitações do usuário
         dados = buscar_solicitacao(session["usuario"]["servidor_id"])
 
@@ -690,31 +720,6 @@ def editar_solicitacao_page():
             justificativas = data_justificativa.get("data")
 
             # Locale do 'atualizado_em' das justificativas
-            DIAS_SEMANA = {
-                "Monday": "Segunda-feira",
-                "Tuesday": "Terça-feira",
-                "Wednesday": "Quarta-feira",
-                "Thursday": "Quinta-feira",
-                "Friday": "Sexta-feira",
-                "Saturday": "Sábado",
-                "Sunday": "Domingo",
-            }
-
-            MESES = {
-                "January": "Janeiro",
-                "February": "Fevereiro",
-                "March": "Março",
-                "April": "Abril",
-                "May": "Maio",
-                "June": "Junho",
-                "July": "Julho",
-                "August": "Agosto",
-                "September": "Setembro",
-                "October": "Outubro",
-                "November": "Novembro",
-                "December": "Dezembro",
-            }
-
             for justificativa in justificativas:
 
                 justificativa["autor"] = justificativa["autor"].title()
@@ -961,31 +966,6 @@ def visualizar_solicitacao_modal():
         justificativas = data_justificativa.get("data", [])
 
         # Locale do 'atualizado_em' das justificativas
-        DIAS_SEMANA = {
-            "Monday": "Segunda-feira",
-            "Tuesday": "Terça-feira",
-            "Wednesday": "Quarta-feira",
-            "Thursday": "Quinta-feira",
-            "Friday": "Sexta-feira",
-            "Saturday": "Sábado",
-            "Sunday": "Domingo",
-        }
-
-        MESES = {
-            "January": "Janeiro",
-            "February": "Fevereiro",
-            "March": "Março",
-            "April": "Abril",
-            "May": "Maio",
-            "June": "Junho",
-            "July": "Julho",
-            "August": "Agosto",
-            "September": "Setembro",
-            "October": "Outubro",
-            "November": "Novembro",
-            "December": "Dezembro",
-        }
-
         for justificativa in justificativas:
 
             justificativa["autor"] = justificativa["autor"].title()
@@ -1180,31 +1160,6 @@ def analisar_solicitacao_page():
             justificativas = data_justificativa.get("data")
 
             # Locale do 'atualizado_em' das justificativas
-            DIAS_SEMANA = {
-                "Monday": "Segunda-feira",
-                "Tuesday": "Terça-feira",
-                "Wednesday": "Quarta-feira",
-                "Thursday": "Quinta-feira",
-                "Friday": "Sexta-feira",
-                "Saturday": "Sábado",
-                "Sunday": "Domingo",
-            }
-
-            MESES = {
-                "January": "Janeiro",
-                "February": "Fevereiro",
-                "March": "Março",
-                "April": "Abril",
-                "May": "Maio",
-                "June": "Junho",
-                "July": "Julho",
-                "August": "Agosto",
-                "September": "Setembro",
-                "October": "Outubro",
-                "November": "Novembro",
-                "December": "Dezembro",
-            }
-
             for justificativa in justificativas:
 
                 justificativa["autor"] = justificativa["autor"].title()
@@ -1397,31 +1352,6 @@ def analisar_solicitacao_folha_page():
             justificativas = data_justificativa.get("data")
 
             # Locale do 'atualizado_em' das justificativas
-            DIAS_SEMANA = {
-                "Monday": "Segunda-feira",
-                "Tuesday": "Terça-feira",
-                "Wednesday": "Quarta-feira",
-                "Thursday": "Quinta-feira",
-                "Friday": "Sexta-feira",
-                "Saturday": "Sábado",
-                "Sunday": "Domingo",
-            }
-
-            MESES = {
-                "January": "Janeiro",
-                "February": "Fevereiro",
-                "March": "Março",
-                "April": "Abril",
-                "May": "Maio",
-                "June": "Junho",
-                "July": "Julho",
-                "August": "Agosto",
-                "September": "Setembro",
-                "October": "Outubro",
-                "November": "Novembro",
-                "December": "Dezembro",
-            }
-
             for justificativa in justificativas:
 
                 justificativa["autor"] = justificativa["autor"].title()
