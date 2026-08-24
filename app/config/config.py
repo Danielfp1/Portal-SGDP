@@ -130,6 +130,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_declaracoes_da_suponto_blueprint, url_prefix='/sistema_de_declaracoes_da_suponto')
     app.register_blueprint(sistema_de_ressarcimentos_blueprint, url_prefix='/sistema_de_ressarcimentos')
     app.register_blueprint(sistema_de_ferias_blueprint, url_prefix='/sistema_de_ferias')
+    app.register_blueprint(sistema_de_ferias_blueprint, url_prefix='/sistema_de_ferias')
     app.register_blueprint(sistema_de_ferias_coletivas_blueprint, url_prefix='/sistema_de_ferias_coletivas')
     app.register_blueprint(sistema_de_atualizacao_do_banco_blueprint, url_prefix='/sistema_de_atualizacao_do_banco')
     app.register_blueprint(sistema_de_acessos_blueprint, url_prefix='/sistema_de_acessos')
