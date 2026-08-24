@@ -14,7 +14,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.config.db import db
 from app.models.base.Modulacao import Modulacao
 from app.models.sistema_de_documentos_sei.HistoricoGeaads import HistoricoGeaads
-from app.models.sistema_de_ferias.ProcessosFerias import ProcessosFerias
 
 # =================================================================================================================================================================
 # Type para o mapping de colunas
@@ -129,7 +128,6 @@ class Vinculo(db.Model):
     processo_goiasprev:                 Mapped["ProcessosGoiasprev"] = db.relationship("ProcessosGoiasprev", back_populates='vinculo', uselist=False)
     sei_interessados:                   Mapped["RegistroInteressados"] = db.relationship("RegistroInteressados", back_populates='vinculo', foreign_keys='RegistroInteressados.vinculo_id')
     ferias_solicitadas:                 Mapped[List["SolicitacaoFerias"]] = db.relationship("SolicitacaoFerias", back_populates='vinculo')
-    processos_ferias:                   Mapped[List["ProcessosFerias"]] = db.relationship("ProcessosFerias", back_populates='vinculo')
 
 # =================================================================================================================================================================
 # Métodos da classe
