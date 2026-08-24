@@ -214,37 +214,28 @@ CONFIGURACOES_TABELAS: List[TabelaConfig] = [
     # com o que realmente sai do Access.
     # ------------------------------------------------------------------------------------------------------------------------------------------------------
     TabelaConfig(
-        nome_tabela="SGDP_PROCESSOS_SEI",
-        arquivo_excel=r"C:\Users\SEU_USUARIO\Documents\migracao\processos_sei.xlsx",
+        nome_tabela="SGDP_SISTAEMA_FERIAS_PROCESSOS_FERIAS",
+        arquivo_excel=r"C:\Users\04252235154\Desktop\processos_ferias.xlsx",
         aba=0,
 
         mapeamento_colunas={
-            "Data":                    "data",
-            "Unidade":                 "unidade",
-            "Processo":                "processo",
-            "CPF":                     "cpf"
+            "PROCESSO":                "processo",
+            "VINCULO":                 "vinculo",
+            "CPF SERVIDOR":            "CPF",
+            "CÓDIGO LOTAÇÃO":          "codigo_lotacao",
+            "LOTAÇÃO":                 "lotacao",
+            "CÓDIGO BLOCO":            "codigo_bloco",
+            "NOME BLOCO":              "bloco",
         },
 
         tipos_colunas={
-            "data":                "data",
-            "unidade":             "texto",
-            "processo":            "texto",
-            "atribuicao":          "texto",
-            "anotacao":            "texto",
-            "tipo":                "texto",
-            "especificacao":       "texto",
-            "prioridade":          "texto",
-            "interessados":        "texto",
-            "observacao":          "texto",
-            "controle_de_prazo":   "texto",
-            "para_devolver":       "texto",
-            "aguardando_retorno":  "texto",
-            "ultima_movimentacao": "inteiro",
-            "marcadores":          "texto",
-            "data_autuacao":       "data",
-            "data_envio":          "data",
-            "unidade_envio":       "texto",
-            "situacao":            "texto",
+            "processo":             "texto",
+            "vinculo":              "texto",
+            "CPF":                  "texto",
+            "codigo_lotacao":       "texto",
+            "lotacao":              "texto",
+            "codigo_bloco":         "texto",
+            "nome_bloco":           "texto"
         },
 
         # colunas que não existem no Excel, preenchidas na hora da migração

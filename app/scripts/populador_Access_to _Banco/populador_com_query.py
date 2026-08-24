@@ -306,13 +306,23 @@ CONFIGURACOES_TABELAS: List[TabelaConfig] = [
         aba=0,
 
         mapeamento_colunas={
-            "PROCESSO": "Processos",  # coluna final -> confira o nome real no SQL Server
-            "CPF SERVIDOR":      "cpf",        # coluna de APOIO só para achar o servidor_id (é removida depois)
-        },
-
+                    "PROCESSO":                "processo",
+                    "VINCULO":                 "vinculo",
+                    "CPF SERVIDOR":            "cpf",
+                    "CÓDIGO LOTAÇÃO":          "codigo_lotacao",
+                    "LOTAÇÃO":                 "lotacao",
+                    "CÓDIGO BLOCO":            "codigo_bloco",
+                    "NOME BLOCO":              "nome_bloco",
+                },
+        
         tipos_colunas={
-            "Processos": "texto",
-            "cpf":       "texto",       # usa o conversor "cpf" para tirar pontuação antes da busca
+            "processo":             "texto",
+            "vinculo":              "texto",
+            "cpf":                  "texto",
+            "codigo_lotacao":       "texto",
+            "lotacao":              "texto",
+            "codigo_bloco":         "texto",
+            "nome_bloco":           "texto"
         },
 
         # Aqui está a parte pedida: acha o servidor_id no SQL Server usando o CPF

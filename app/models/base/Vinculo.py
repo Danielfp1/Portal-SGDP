@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from app.models.base.CargoComissao import CargoComissao
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
     from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
+    from app.models.sistema_de_ferias.ProcessoFerias import ProcessoFerias
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -128,6 +129,7 @@ class Vinculo(db.Model):
     processo_goiasprev:                 Mapped["ProcessosGoiasprev"] = db.relationship("ProcessosGoiasprev", back_populates='vinculo', uselist=False)
     sei_interessados:                   Mapped["RegistroInteressados"] = db.relationship("RegistroInteressados", back_populates='vinculo', foreign_keys='RegistroInteressados.vinculo_id')
     ferias_solicitadas:                 Mapped[List["SolicitacaoFerias"]] = db.relationship("SolicitacaoFerias", back_populates='vinculo')
+    processo_ferias:                    Mapped["ProcessoFerias"] = db.relationship("ProcessoFerias", back_populates='vinculo')
 
 # =================================================================================================================================================================
 # Métodos da classe
