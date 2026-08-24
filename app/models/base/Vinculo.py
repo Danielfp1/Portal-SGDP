@@ -14,7 +14,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.config.db import db
 from app.models.base.Modulacao import Modulacao
 from app.models.sistema_de_documentos_sei.HistoricoGeaads import HistoricoGeaads
-from app.models.sistema_de_ferias.ProcessosFerias import ProcessosFerias
 
 # =================================================================================================================================================================
 # Type para o mapping de colunas
