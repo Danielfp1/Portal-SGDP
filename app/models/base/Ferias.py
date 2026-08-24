@@ -44,4 +44,3 @@ class Ferias(db.Model):
 # =================================================================================================================================================================
 
     vinculo:                 Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='ferias')
-    processos_ferias:        Mapped["ProcessosFerias"] = db.relationship("ProcessosFerias", back_populates='ferias')
