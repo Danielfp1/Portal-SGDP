@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 # Model de ProcessoLpStatus
 # =================================================================================================================================================================
 
-# Seed previsto (migration futura): Atribuido, Analise CORSET, Consta PAD, Analise GEMORF,
+# Seed previsto (migration futura): Atribuido, Analise CORSET, Consta PAD, Analise GEMOS,
 # Cálculo, Analise Secretária, Indeferido, Despacho Concessório, RH NET, Despacho conclusivo, Finalizado.
 
 

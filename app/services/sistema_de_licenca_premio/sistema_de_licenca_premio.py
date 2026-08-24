@@ -22,7 +22,11 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 # Imports locais
 from app.config.requests import requests_session
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
-from app.services.sistema_de_licenca_premio.pdf_builder import build_ficha_de_analise_pdf
+from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_modulacao_gemos import mock as mock_modulacao_gemos
+from app.services.sistema_de_licenca_premio.pdf_builder import (
+    build_ficha_de_analise_pdf,
+    build_modulacao_gemos_pdf,
+)
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
 
 
@@ -36,6 +40,11 @@ def gerar_preview_pdf_local_bytes(tamanho: str) -> bytes:
     tamanho = (tamanho or "m").strip().lower()
     preview_data = mock.get(tamanho, mock["m"])
     return build_ficha_de_analise_pdf(preview_data)
+
+
+def gerar_preview_pdf_modulacao_gemos_bytes() -> bytes:
+    """Gera bytes do PDF de teste da modulação GEMOS (mock da servidora de referência)."""
+    return build_modulacao_gemos_pdf(mock_modulacao_gemos)
 
 
 def listar_processos_atribuicao_service(
@@ -70,15 +79,204 @@ def listar_processos_atribuicao_service(
     return response.json() or {}
 
 
+def atribuir_processo_lp_portal_service(processo: str, analista_id: int | str) -> Dict[str, Any]:
+    """
+    Encaminha atribuição LP (SOAP SEI + ProcessoLP) para a API SGDP.
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/atribuir_processo",
+        json={
+            "processo": (processo or "").strip(),
+            "analista_id": analista_id,
+        },
+        timeout=120,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault("message", f"Falha ao atribuir processo (HTTP {response.status_code}).")
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "success"}
+
+
 def buscar_processos_atribuidos_a_mim_service() -> Dict[str, Any]:
     """
-    Encaminha a chamada para a API SGDP (BFF) e retorna os processos SEI
-    atribuídos ao usuário logado na unidade LP.
+    Encaminha a chamada para a API SGDP (BFF) e retorna os processos LP
+    atribuídos ao usuário logado (SGDP_SISTEMA_LP_PROCESSOS.analista_id).
     """
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/processos_atribuidos_a_mim",
         json={},
         timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao buscar processos atribuídos (HTTP {response.status_code}).",
+        )
+        return dados
+    return dados or {"status": "success", "total": 0, "rows": []}
+
+
+def get_link_processo_lp_service(processo: str) -> Dict[str, Any]:
+    """
+    Encaminha a consulta do LinkAcesso do processo SEI para a API SGDP (BFF LP).
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/get_link_processo",
+        json={"processo": processo},
+        timeout=30,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao obter link do processo (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def get_link_documento_lp_service(protocolo_documento: str) -> Dict[str, Any]:
+    """
+    Encaminha a consulta do LinkAcesso de um documento SEI para a API SGDP (BFF LP).
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/get_link_documento",
+        json={"protocolo_documento": protocolo_documento},
+        timeout=30,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao obter link do documento (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def validar_evento_documento_lp_service(
+    processo: str,
+    evento: str,
+    evento_referencia: str | None = None,
+) -> Dict[str, Any]:
+    """
+    Encaminha validação de evento SEI no processo para a API SGDP (BFF LP).
+    """
+    payload = {"processo": processo, "evento": evento}
+    if evento_referencia:
+        payload["evento_referencia"] = evento_referencia
+
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/validar_evento_documento",
+        json=payload,
+        timeout=30,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao validar evento (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def verificar_encaminhar_processo_lp_service(processo: str) -> Dict[str, Any]:
+    """
+    Encaminha verificação de assinatura do despacho SUPLIC para a API SGDP (BFF LP).
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/verificar_encaminhar_processo",
+        json={"processo": processo},
+        timeout=30,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao verificar encaminhamento (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def salvar_dados_despacho_lp_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Encaminha a persistência dos dados do modal Gerar despacho para a API SGDP.
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/salvar_dados_despacho",
+        json=payload or {},
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao salvar dados do despacho (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def sync_processos_sei_lp_service() -> Dict[str, Any]:
+    """
+    Encaminha sync read-only da unidade SUPLIC (LP) para a API SGDP.
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/sync_processos_sei",
+        json={},
+        timeout=300,
     )
     response.raise_for_status()
     return response.json() or {}
@@ -111,6 +309,100 @@ def buscar_dados_do_servidor_service(vinculo_id: int | str) -> Dict[str, Any]:
 
     return resposta
 
+
+def _vinculo_id_int(vinculo_id: int | str) -> int:
+    if vinculo_id in (None, "", 0):
+        raise ValueError("vinculo_id não informado")
+    try:
+        return int(vinculo_id)
+    except (TypeError, ValueError) as error:
+        raise ValueError("vinculo_id deve ser numérico") from error
+
+
+def buscar_quinquenios_calculo_service(vinculo_id: int | str) -> Dict[str, Any]:
+    """Encaminha a busca de quinquênios para a API SGDP."""
+    vinculo_id_int = _vinculo_id_int(vinculo_id)
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_quinquenios",
+        json={"vinculo_id": vinculo_id_int},
+        timeout=60,
+    )
+    response.raise_for_status()
+    return response.json() or {}
+
+
+def buscar_lp_usufruidas_calculo_service(vinculo_id: int | str) -> Dict[str, Any]:
+    """Encaminha a busca de LP usufruídas para a API SGDP."""
+    vinculo_id_int = _vinculo_id_int(vinculo_id)
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_usufruidas",
+        json={"vinculos_id": [vinculo_id_int]},
+        timeout=60,
+    )
+    try:
+        dados = response.json()
+    except ValueError:
+        dados = None
+
+    if response.status_code >= 400:
+        if isinstance(dados, dict):
+            dados.setdefault("status", "error")
+            dados.setdefault("message", "Erro ao buscar LP usufruídas.")
+            return dados
+        return {
+            "status": "error",
+            "message": f"Erro ao buscar LP usufruídas (HTTP {response.status_code}).",
+        }
+
+    # A API pode devolver lista pura ou envelope com status
+    if isinstance(dados, list):
+        return {"status": "success", "data": dados}
+    return dados or {"status": "success", "data": []}
+
+
+def buscar_afastamentos_lp_calculo_service(vinculo_id: int | str) -> Dict[str, Any]:
+    """Encaminha a busca de afastamentos LP (novo) para a API SGDP, sem filtro de datas."""
+    vinculo_id_int = _vinculo_id_int(vinculo_id)
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_afastamentos_lp_novo",
+        json={"vinculo_id": vinculo_id_int},
+        timeout=60,
+    )
+    response.raise_for_status()
+    return response.json() or {}
+
+
+def incluir_afastamento_lp_manual_calculo_service(
+    vinculo_id: int | str,
+    data_de_inicio: str,
+    data_de_termino: str,
+) -> Dict[str, Any]:
+    """
+    Encaminha a inclusão manual de Licença-Prêmio para a API SGDP.
+
+    Returns:
+        Dict com status da API. Em erro de validação, inclui a chave
+        ``http_status`` com o código HTTP retornado pela API.
+    """
+    vinculo_id_int = _vinculo_id_int(vinculo_id)
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/incluir_afastamento_lp_manual",
+        json={
+            "vinculo_id": vinculo_id_int,
+            "data_de_inicio": data_de_inicio,
+            "data_de_termino": data_de_termino,
+        },
+        timeout=60,
+    )
+    dados = response.json() if response.content else {}
+    if response.status_code >= 400:
+        if not isinstance(dados, dict):
+            dados = {"status": "error", "message": "Falha ao incluir registro."}
+        dados.setdefault("status", "error")
+        dados.setdefault("message", "Falha ao incluir registro.")
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "success"}
 
 def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int | str) -> bytes:
     """
