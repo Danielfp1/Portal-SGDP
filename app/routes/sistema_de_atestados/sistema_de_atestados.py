@@ -361,7 +361,7 @@ def solicitacao_page():
 
     try:
         hoje = date.today()
-
+        
         # Busca os vínculos do usuário para o select
         data = buscar_vinculos_usuario(session["usuario"]["servidor_id"])
 
