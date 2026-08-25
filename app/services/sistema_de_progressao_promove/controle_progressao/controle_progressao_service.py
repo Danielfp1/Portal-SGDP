@@ -703,6 +703,13 @@ def encaminhar_para_chefia_service(id_solicitacao: int, processo: int):
 
         if data['status'] == "error":
             return {"message": f"Não foi possivel fazer o encaminhamento para a unidade: {dados_chefia["unidade"]} - Tente novamente.", "status": "error"}
+
+        # Guarda a unidade que foi encaminhada
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/salvar_unidade_encaminhada', headers={"Content-Type": "application/json"}, json={"id_progressao": id_solicitacao, "unidade": mdl_chefia})
+        data = response.json()
+
+        if data['status'] == "error":
+            return {"message": f"Não foi possivel salvar unidade de encaminhamento: {dados_chefia["unidade"]} - Tente novamente.", "status": "error"}
         
         # Encaminha o email
         email = encaminhar_email_chefia(processo, unidade_id, nome_chefia, nome_servidor, mdl_chefia, unidade_chefia, email_chefia)
