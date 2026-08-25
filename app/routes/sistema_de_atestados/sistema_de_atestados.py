@@ -8,13 +8,11 @@ import traceback
 from datetime import date, datetime
 import unicodedata
 from holidays import Brazil
-<<<<<<< HEAD
-<<<<<<< HEAD
 import locale
 import ast
 from pathlib import Path
 
-BASE_PATH = Path("/mnt/heman/Dev")
+BASE_PATH = Path("/mnt/heman/Prod")
 
 DIAS_SEMANA = {
     "Monday": "Segunda-feira",
@@ -59,42 +57,8 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     buscar_solicitacao,
     buscar_chefia_unidade,
     buscar_vinculos_usuario,
-<<<<<<< HEAD
-<<<<<<< HEAD
     cadastrar_solicitacao,
     buscar_justificativas,
-<<<<<<< HEAD
-<<<<<<< HEAD
-    verificar_limite_atestados,
-    editar_solicitacao,
-    deletar_solicitacao,
-    buscar_solicitacao_analise,
-    analisar_solicitacao,
-    buscar_aguardando_lancamento,
-    verificar_arquivos,
-    visualizar_arquivo
-=======
-    cadastrar_solicitacao
->>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
-=======
-    cadastrar_solicitacao,
-<<<<<<< HEAD
-    buscar_justificativas
->>>>>>> 6357308d (feat(Sistema de Atestados): busca de justificativas da solicitação)
-=======
-    buscar_justificativas,
-    verifica_limite_atestados
->>>>>>> c16cb91b (feat(Sistema de Atestados): verificação de limites de atestados anuais e mensais por vínculo.)
-=======
-    verifica_limite_atestados,
-<<<<<<< HEAD
-    editar_solicitacao
->>>>>>> 0b15d4f1 (feat(Sistema de Atestados): implementação de edição de solicitações.)
-=======
-    editar_solicitacao,
-    deletar_solicitacao
->>>>>>> 21e93cc3 (feat(Sistema de Atestados): Implementado opção para deletar solicitações que ainda não foram analisadas.)
-=======
     verificar_limite_atestados,
     editar_solicitacao,
     deletar_solicitacao,
@@ -397,7 +361,7 @@ def solicitacao_page():
 
     try:
         hoje = date.today()
-        
+
         # Busca os vínculos do usuário para o select
         data = buscar_vinculos_usuario(session["usuario"]["servidor_id"])
 
@@ -459,9 +423,6 @@ def solicitacao_page():
         logging.error(f'Erro ao buscar os dados das solicitações de atestado: {str(e)}\n{traceback.format_exc()}')
         return redirect(url_for('sistema_de_atestados.home_page', **request.args))
     
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
 @sistema_de_atestados_blueprint.route('/ajax_buscar_chefe_unidade', methods=['GET'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
@@ -517,76 +478,6 @@ def ajax_verificar_limite_atestados():
 
     return jsonify(resultado_verificacao)
 
-=======
-@sistema_de_atestados_blueprint.route('/ajax_solicitacao', methods=['GET'])
-=======
-@sistema_de_atestados_blueprint.route('/ajax_busca_chefe_unidade', methods=['GET'])
->>>>>>> c16cb91b (feat(Sistema de Atestados): verificação de limites de atestados anuais e mensais por vínculo.)
-=======
-@sistema_de_atestados_blueprint.route('/ajax_buscar_chefe_unidade', methods=['GET'])
->>>>>>> ff908efd (feat(Sistema de Atestados): Correções para novas colunas tempo_de_atestado e tipo_periodo na tabela SGDP_SISTEMA_DE_ATESTADOS_SOLICITACOES.)
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
-def ajax_buscar_chefe_unidade():
-    """
-    Rota para receber requisições assíncronas das páginas de criação e edição de solicitação.
-    Retorna o chefe da unidade de cada vínculo passado na requisição.
-    """
-
-    vinculo = request.args.get("vinculo", default=None, type=str)
-
-    chefia_unidade = buscar_chefia_unidade(vinculo)
-
-    if chefia_unidade["status"] == "error":
-        logging.error(f"{chefia_unidade['message']} - {chefia_unidade['traceback']}")
-        flash(chefia_unidade["message"], chefia_unidade["status"])
-        return redirect(
-            url_for("sistema_de_atestados.solicitacao_page", **request.args)
-        )
-
-    return jsonify(chefia_unidade)
-
-<<<<<<< HEAD
-<<<<<<< HEAD
->>>>>>> 93a7726c (feat(Sistema de Atestados): ajuste ajax e implementação da tela de edição de solicitações)
-=======
-@sistema_de_atestados_blueprint.route('/ajax_verifica_limite_atestados', methods=['GET'])
-=======
-@sistema_de_atestados_blueprint.route('/ajax_verificar_limite_atestados', methods=['GET'])
->>>>>>> ff908efd (feat(Sistema de Atestados): Correções para novas colunas tempo_de_atestado e tipo_periodo na tabela SGDP_SISTEMA_DE_ATESTADOS_SOLICITACOES.)
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
-def ajax_verificar_limite_atestados():
-    """
-    Rota para receber requisições assíncronas das páginas de criação e edição de solicitação.
-    Retorna se o vínculo selecionado está dentro do limite de atestados.
-    """
-
-    solicitacaoId = request.args.get("solicitacao_id", default=None, type=str)
-    if solicitacaoId == "":
-        solicitacaoId = None
-    vinculo = request.args.get("vinculo", default=None, type=str)
-    data = request.args.get("data", default=None, type=str)
-    duracaoPeriodo = request.args.get("duracao_periodo", default="0", type=str)
-    if duracaoPeriodo == "":
-        duracaoPeriodo = "0"
-    tipoPeriodo = request.args.get("tipo_periodo", default=None, type=str)
-    categoria_atestado = request.args.get("categoria_atestado", default=None, type=str)
-
-    resultado_verificacao = verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo, categoria_atestado)
-
-    if resultado_verificacao["status"] == "error":
-        logging.error(
-            f"{resultado_verificacao['message']} - {resultado_verificacao['traceback']}"
-        )
-        flash(resultado_verificacao["message"], resultado_verificacao["status"])
-        return redirect(
-            url_for("sistema_de_atestados.solicitacao_page", **request.args)
-        )
-
-    return jsonify(resultado_verificacao)
-
->>>>>>> c16cb91b (feat(Sistema de Atestados): verificação de limites de atestados anuais e mensais por vínculo.)
 @sistema_de_atestados_blueprint.route('/criar_solicitacao', methods=['GET', 'POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
@@ -678,15 +569,7 @@ def criar_solicitacao_page():
             else:
                 entrega_fora_do_prazo = False
 
-<<<<<<< HEAD
-<<<<<<< HEAD
             solicitacoes_agrupadas = {}
-=======
-            unidades_agrupadas = {}
->>>>>>> 4bc2944d (feat(Sistema de Atestados): Cadastro de nova solicitação)
-=======
-            solicitacoes_agrupadas = {}
->>>>>>> 93d0c1ff (feat(Sistema de Atestados): correção de busca de atestados com mais de um vínculo)
 
             for vinculo_id in vinculos:
                 info_chefia = buscar_chefia_unidade(vinculo_id)
@@ -783,8 +666,6 @@ def visualizar_comprovante_de_parentesco(cpf, solicitacao_id):
 def editar_solicitacao_page():
     """
     Rota para a página de edição de solicitação de atestado.
-<<<<<<< HEAD
-=======
 
     Returns:
         render_template: Template HTML da página de edição de solicitação.
@@ -1139,7 +1020,6 @@ def visualizar_solicitacao_modal():
 
 
 @sistema_de_atestados_blueprint.route('/deletar_solicitacao', methods=['POST'])
->>>>>>> 21e93cc3 (feat(Sistema de Atestados): Implementado opção para deletar solicitações que ainda não foram analisadas.)
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário")
 def deletar_solicitacao_page():

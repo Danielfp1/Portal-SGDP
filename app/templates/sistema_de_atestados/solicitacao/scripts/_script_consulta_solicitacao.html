@@ -101,13 +101,10 @@
                     linha.querySelector('td[id^="td_status_"]') ||
                     linha.children[5];
 
-                console.log('celulaStatus: ', celulaStatus)
-
                 const txtStatus =
                     celulaStatus
                         ? celulaStatus.innerText.trim().toLowerCase()
                         : '';
-                console.log('txtStatus: ', txtStatus)
 
 
                 // ----------------------------------------------------
@@ -144,7 +141,6 @@
                 let atendeVinculo = true;
 
                 if (filtroVinculo) {
-                    console.log('filtroVinculo == atendeVinculo')
                     atendeVinculo =
                         txtVinculosIds.includes(filtroVinculo);
                 }

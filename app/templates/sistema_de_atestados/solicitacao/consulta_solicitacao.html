@@ -183,7 +183,6 @@
         </div>
 
         <div class="col-12 col-sm-6 col-md-3">
->>>>>>> 93a7726c (feat(Sistema de Atestados): ajuste ajax e implementação da tela de edição de solicitações)
             <label class="form-label small fw-bold text-muted mb-1">Vínculo</label>
             <select class="form-select" name="vinculo">
                 <option value="" selected>Filtrar por vínculo</option>
@@ -207,9 +206,6 @@
             </select>
         </div>
 
-        <div class="col-12 col-sm-6 col-md-4">
-            <label class="form-label small fw-bold text-muted mb-1">Filtrar data de início</label>
-=======
         <div class="col-12 col-sm-6 col-md-4">
             <label class="form-label small fw-bold text-muted mb-1">Filtrar data de início</label>
             <div class="input-group">
@@ -394,30 +390,31 @@
                     </div>
                     <small class="text-muted text-nowrap data-inicio-mobile"><i class="bi bi-calendar3 me-1"></i>{{ linha.data_inicio }}</small>
                 </div>
-            
+
                 <p class="small text-muted mb-2">
                     <strong>Vínculo:</strong> {{ linha.vinculos | join(' / ') }}
                 </p>
-            
+
                 {% if linha.status == "Indeferido" and linha.justificativas %}
                 <div class="alert alert-danger p-2 small mb-2">
                     <strong>Motivo do Indeferimento:</strong> {{ linha.justificativas[0].justificativa }}
                 </div>
                 {% endif %}
-            
+
                 <div class="collapse mt-2 pt-2 border-top" id="detalhesMobile{{ linha.id }}">
                     <div class="row g-2 small text-secondary mb-3">
                         <div class="col-6"><strong>Data Cadastro:</strong> {{ linha.data_cadastro }}</div>
                         <div class="col-6"><strong>Abono:</strong> {{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</div>
                     </div>
                 </div>
-            
+
                 <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
                     <button class="btn btn-link btn-sm p-0 text-decoration-none text-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#detalhesMobile{{ linha.id }}" aria-expanded="false">
                         <i class="bi bi-chevron-down me-1"></i> Ver detalhes
                     </button>
-                
+
                     <div class="d-flex flex-column align-items-end gap-2">
+                        <!-- Linha Superior: Visualizar, Editar e Deletar -->
                         <div class="btn-group">
                             <button
                                 type="button"
@@ -446,6 +443,7 @@
                             </button>
                         </div>
                     
+                        <!-- Linha Inferior: Botões de PDF -->
                         <div class="btn-group">
                             <button type="button" class="btn btn-sm btn-outline-danger btn-ver-pdf" title="Atestado PDF" data-url="{{ url_for('sistema_de_atestados.visualizar_atestado', cpf=linha.cpf, solicitacao_id=linha.id) }}" data-title="Atestado">
                                 <i class="bi bi-file-earmark-pdf me-1"></i>
