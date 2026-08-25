@@ -434,6 +434,67 @@
         return new Date(dateObj.getTime());
     }
 
+    // Verifica se as datas pertecem ao mesmo mês/ano
+    function mesmo_periodo(date1, date2) {
+        return (
+            date1.getFullYear() === date2.getFullYear() &&
+            date1.getMonth() === date2.getMonth()
+        );
+    }
+
+    function logDatePeriods(startDate, endDate) {
+        var all_periods = [];
+
+        // Helper to format a Date object to DD/MM/YYYY
+        const formatDate = (date) => {
+            const d = String(date.getDate()).padStart(2, '0');
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const y = date.getFullYear();
+            return `${y}-${m}-${d}`;
+        };
+
+        // Clone start date to use as a mutable iterator (stripping time for clean comparison)
+        let current = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+        const endLimit = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+
+        // Safety check: if start date is after end date, return empty array
+        if (current > endLimit) return all_periods;
+
+        while (current <= endLimit) {
+            const year = current.getFullYear();
+            const month = current.getMonth();
+
+            // Determine period start for the current iteration
+            let periodStart;
+            const isFirstMonth = (year === startDate.getFullYear() && month === startDate.getMonth());
+    
+            if (isFirstMonth) {
+                periodStart = startDate; // Use original Date 1 for the first line
+            } else {
+                periodStart = new Date(year, month, 1); // First day of the month
+            }
+
+            // Determine period end for the current iteration
+            let periodEnd;
+            const lastDayOfMonth = new Date(year, month + 1, 0); // Last day of current month
+            const isLastMonth = (year === endLimit.getFullYear() && month === endLimit.getMonth());
+
+            if (isLastMonth) {
+                periodEnd = endDate; // Use original Date 2 if it's the final month
+            } else {
+                periodEnd = lastDayOfMonth; // Otherwise use the actual end of the month
+            }
+
+            // Push the formatted pair into the array
+            all_periods.push([formatDate(periodStart), formatDate(periodEnd)]);
+
+            // Move iterator safely to the 1st day of the next month
+            current = new Date(year, month + 1, 1);
+        }
+
+        return all_periods;
+    }
+
     // Retorna o último dia do mês
     function get_ultimo_dia_mes(dateObj) {
         return new Date(dateObj.getFullYear(), dateObj.getMonth() + 1, 0);
@@ -834,20 +895,51 @@
         const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_agente-faixa_atuacao_agente");
         const element_data_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_agente-data_inicio_atuacao_agente");
         const element_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_agente-data_fim_atuacao_agente");
-        const dia_fim = get_ultimo_dia_mes(converter_datas_element(element_data_inicio)[0]);
-        const year = dia_fim.getFullYear();
-        const month = String(dia_fim.getMonth() + 1).padStart(2, '0');
-        const day = String(dia_fim.getDate()).padStart(2, '0');
-        element_data_fim.value = `${year}-${month}-${day}`
         const element_tabela = document.getElementById("table-agente");
 
-        const campos = [element_faixa, element_data_inicio, element_data_fim];
-        var validacao = validar_campos([element_faixa, element_data_inicio, element_data_fim]);
-        if (validacao === false) {
-            return;
-        }
 
-        incluir_remover_tabela(element_tabela, campos);
+        if (!element_data_fim.value) {
+            const dia_fim = get_ultimo_dia_mes(converter_datas_element(element_data_inicio)[0]);
+            const year = dia_fim.getFullYear();
+            const month = String(dia_fim.getMonth() + 1).padStart(2, '0');
+            const day = String(dia_fim.getDate()).padStart(2, '0');
+            element_data_fim.value = `${year}-${month}-${day}`
+
+            const campos = [element_faixa, element_data_inicio, element_data_fim];
+            incluir_remover_tabela(element_tabela, campos);
+        }
+        else {
+            const dia_inicio = converter_datas_element(element_data_inicio)[0];
+            const dia_fim = converter_datas_element(element_data_fim)[0];
+
+            if(mesmo_periodo(dia_inicio, dia_fim)) {
+                const campos = [element_faixa, element_data_inicio, element_data_fim];
+                var validacao = validar_campos([element_faixa, element_data_inicio, element_data_fim]);
+                if (validacao === false) {
+                    return;
+                }
+
+                incluir_remover_tabela(element_tabela, campos);
+            }
+            else {
+                const all_periods = logDatePeriods(dia_inicio, dia_fim);
+                let faixa = element_faixa.value.trim();
+
+                all_periods.forEach((period) => {
+                    element_faixa.value = faixa
+                    element_data_inicio.value = period[0];
+                    element_data_fim.value = period[1];
+
+                    const campos = [element_faixa, element_data_inicio, element_data_fim];
+                    var validacao = validar_campos([element_faixa, element_data_inicio, element_data_fim]);
+                    if (validacao === false) {
+                        return;
+                    }
+
+                    incluir_remover_tabela(element_tabela, campos);
+                })
+            }
+        }
     });
 
     // EventListener Incluir Gestor ou Fiscal de Contratos ou Convênios
@@ -856,20 +948,51 @@
         const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_gestor-faixa_atuacao_gestor");
         const element_data_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_gestor-data_inicio_atuacao_gestor");
         const element_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_gestor-data_fim_atuacao_gestor");
-        const dia_fim = get_ultimo_dia_mes(converter_datas_element(element_data_inicio)[0]);
-        const year = dia_fim.getFullYear();
-        const month = String(dia_fim.getMonth() + 1).padStart(2, '0');
-        const day = String(dia_fim.getDate()).padStart(2, '0');
-        element_data_fim.value = `${year}-${month}-${day}`
         const element_tabela = document.getElementById("table-gestor");
 
-        const campos = [element_faixa, element_data_inicio, element_data_fim];
-        var validacao = validar_campos([element_faixa, element_data_inicio, element_data_fim]);
-        if (validacao === false) {
-            return;
-        }
 
-        incluir_remover_tabela(element_tabela, campos);
+        if (!element_data_fim.value) {
+            const dia_fim = get_ultimo_dia_mes(converter_datas_element(element_data_inicio)[0]);
+            const year = dia_fim.getFullYear();
+            const month = String(dia_fim.getMonth() + 1).padStart(2, '0');
+            const day = String(dia_fim.getDate()).padStart(2, '0');
+            element_data_fim.value = `${year}-${month}-${day}`
+
+            const campos = [element_faixa, element_data_inicio, element_data_fim];
+            incluir_remover_tabela(element_tabela, campos);
+        }
+        else {
+            const dia_inicio = converter_datas_element(element_data_inicio)[0];
+            const dia_fim = converter_datas_element(element_data_fim)[0];
+
+            if(mesmo_periodo(dia_inicio, dia_fim)) {
+                const campos = [element_faixa, element_data_inicio, element_data_fim];
+                var validacao = validar_campos([element_faixa, element_data_inicio, element_data_fim]);
+                if (validacao === false) {
+                    return;
+                }
+
+                incluir_remover_tabela(element_tabela, campos);
+            }
+            else {
+                const all_periods = logDatePeriods(dia_inicio, dia_fim);
+                let faixa = element_faixa.value.trim();
+
+                all_periods.forEach((period) => {
+                    element_faixa.value = faixa
+                    element_data_inicio.value = period[0];
+                    element_data_fim.value = period[1];
+
+                    const campos = [element_faixa, element_data_inicio, element_data_fim];
+                    var validacao = validar_campos([element_faixa, element_data_inicio, element_data_fim]);
+                    if (validacao === false) {
+                        return;
+                    }
+
+                    incluir_remover_tabela(element_tabela, campos);
+                })
+            }
+        }
     });
 
     // EventListener Incluir Atuação em Conselho, Comitê, Câmara Técnica, Comissão ou Grupo de Trabalho

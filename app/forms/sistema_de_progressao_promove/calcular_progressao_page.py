@@ -325,7 +325,7 @@ class Atuacao_gestor(FlaskForm):
         ]
     )
     data_inicio_atuacao_gestor = DateField(
-        label="Mês de referência",
+        label="Data de ínicio",
         format="%d-%m-%Y",
         render_kw={
             "aria-label": "Digite a data de início de atuação como agente de contratação executado pelo servidor."
@@ -367,7 +367,7 @@ class Atuacao_agente(FlaskForm):
         ]
     )
     data_inicio_atuacao_agente = DateField(
-        label="Mês de referência",
+        label="Data de ínicio",
         format="%d-%m-%Y",
         render_kw={
             "aria-label": "Digite a data de início de atuação como agente de contratação executado pelo servidor."
