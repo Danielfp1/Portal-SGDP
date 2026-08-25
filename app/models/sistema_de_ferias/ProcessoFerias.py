@@ -35,7 +35,7 @@ class ProcessoFerias(db.Model):
     vinculo_id:                         Mapped[str]  =  mapped_column(db.ForeignKey("SGDP_VINCULOS.id")) # Número do vínculo do servidor relacionado ao pedido de férias.
     codigo_lotacao:                     Mapped[str]  =  mapped_column(String(255)) # Código da lotação do servidor relacionado ao pedido de férias.
     lotacao:                            Mapped[str]  =  mapped_column(String(255)) # Número da lotação do servidor relacionado ao pedido de férias.
-    codigo_bloco:                       Mapped[str]  =  mapped_column(String(255)) # Código do bloco do servidor relacionado ao pedido de férias.
+    codigo_bloco:                       Mapped[Optional[str]]  =  mapped_column(String(255)) # Código do bloco do servidor relacionado ao pedido de férias.
     bloco:                              Mapped[str]  =  mapped_column(String(255)) # Número do bloco do servidor relacionado ao pedido de férias.
 
 # =================================================================================================================================================================
