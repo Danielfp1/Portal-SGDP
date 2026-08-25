@@ -26,11 +26,18 @@ from app.services.sistema_de_documentos_sei.sgdp.bot_mdl import realizar_login_p
 
 def automate_RHnet(cpf_number, driver=None, periodo=None, download_folder=None):
     """Automates RHnet, downloads files to a temp dir, and returns its path."""
+    # 1. INITIALIZE VARIABLES HERE to prevent UnboundLocalError
+    download_folder_extracted = None
+    filename = None
+    ano_ini = None
+    ano_fim = None
+    
     try:
         if not realizar_login_rhn(driver):
         # if not realizar_login_portal_antigo(driver):
             logging.error("Login to RHnet failed.")
-            return None, None, None, None, None
+            # CORREÇÃO: 4 Nones
+            return None, None, None, None
         
         click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
         
@@ -38,26 +45,33 @@ def automate_RHnet(cpf_number, driver=None, periodo=None, download_folder=None):
 
         if not navigate_to_consultar_ficha_financeira(driver):
             logging.error("Navigation to 'Consultar Ficha Financeira' failed.")
-            return None
+            # CORREÇÃO: 4 Nones
+            return None, None, None, None
             
         download_folder_extracted, filename, ano_ini, ano_fim = fill_form_and_select_option(driver, cpf_number, periodo=periodo, download_folder=download_folder)
+        
         if not download_folder_extracted:
             logging.error("Form filling and option selection failed.")
-            return None
+            # CORREÇÃO: 4 Nones
+            return None, None, None, None
         
         # if not save_document_pages(driver, download_folder):
         #     logging.error("Failed to save Ficha Financeira pages.")
-        #     return None, None, None, None, None
+        #     return None, None, None, None
 
     except Exception as e:
         logging.error(f"An unexpected error occurred during RHnet automation: {e}")
         if download_folder_extracted and os.path.exists(download_folder_extracted):
             shutil.rmtree(download_folder_extracted)
             logging.info(f"Cleaned up temp directory {download_folder_extracted} after unexpected error.")
-        return None
+        
+        # CORREÇÃO: 4 Nones
+        return None, None, None, None
+        
     finally:
         print("End RHNet exec")
-            
+        
+    # RETORNO FINAL: Garantindo que as 4 variáveis sejam retornadas no sucesso
     return download_folder_extracted, filename, ano_ini, ano_fim
 
 def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
@@ -149,55 +163,82 @@ def fill_form_and_select_option(driver, cpf_number, periodo, download_folder):
     click(driver, (By.XPATH, "//*[text()='Consultar CPF']"))
 
     if not click(driver, (By.XPATH, '//tbody[@id="frCadastro:tbpessoasFisicas_data"]/tr'), exception=False):
-        return False
-    
-    # Preenche os dados da consulta
-    driver.execute_script(f"""
-        var element = arguments[0];
-        element.value = '{data_ini_value}';
-        var event = new Event('input', {{ bubbles: true }});
-        element.dispatchEvent(event);
-    """, driver.find_element(By.NAME, "frCadastro:anoIni"))
+        # 2. RETURN 4 NONEs instead of a single False
+        return None, None, None, None
 
-    # Ano Final
-    driver.execute_script(f"""
-        var element = arguments[0];
-        element.value = '{data_fim_value}';
-        var event = new Event('input', {{ bubbles: true }});
-        element.dispatchEvent(event);
-    """, driver.find_element(By.NAME, "frCadastro:anoFim"))
+    # =========================================================================
+    # 1. Dá um tempo para o modal fechar e o AJAX reconstruir a página principal
+    # =========================================================================
+    time.sleep(2)
+
+    # Se houver troca de frames (como você tentou no seu except), ative a linha abaixo:
+    # driver.switch_to.default_content() 
+    # driver.switch_to.frame("principal")
+
+    # =========================================================================
+    # 2. Preenchimento 100% via JavaScript (Evita o StaleElementReferenceException)
+    # Aqui, o JS procura o elemento e preenche imediatamente. O Python não guarda referências.
+    # =========================================================================
+    try:
+        driver.execute_script(f"""
+            var element = document.getElementsByName('frCadastro:anoIni')[0];
+            if (element) {{
+                element.value = '{data_ini_value}';
+                element.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                element.dispatchEvent(new Event('change', {{ bubbles: true }}));
+            }} else {{
+                console.error("Campo anoIni não encontrado");
+            }}
+        """)
+
+        driver.execute_script(f"""
+            var element = document.getElementsByName('frCadastro:anoFim')[0];
+            if (element) {{
+                element.value = '{data_fim_value}';
+                element.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                element.dispatchEvent(new Event('change', {{ bubbles: true }}));
+            }} else {{
+                console.error("Campo anoFim não encontrado");
+            }}
+        """)
+        
+    except Exception as e:
+        logging.error(f"Erro ao injetar valores de ano via JavaScript: {e}")
+        return None, None, None, None
+
+    # Pausa rápida para o sistema reconhecer os inputs antes de clicar em Gerar
+    time.sleep(1)
 
     click(driver, (By.XPATH, "//*[text()='Gerar Relatório']"))
 
     while True:
-        # Aguarda o download finalizar        
         time.sleep(1)
         files = [f for f in os.listdir(download_folder) if f.endswith(".pdf")]
         
         if len(files) == 1:
             break
         
-        # Se baixar mais de um arquivo, limpa e tenta novamente
         elif len(files) > 1:
             for f in files:
                 os.remove(os.path.join(download_folder, f))
             click(driver, (By.XPATH, "//*[text()='Gerar Relatório']"))
             
-        # Verifica erro de validação no sistema
         elif len(driver.find_elements(By.XPATH, "//*[text()='* Adicione um ou mais cpfs válidos a LISTA DE CPFs!']")) > 0:
-            return False
+            # 3. RETURN 4 NONEs instead of a single False
+            return None, None, None, None
 
     filename = f"ficha_financeira_anual_{cpf_number}_{data_ini_value}_{data_fim_value}.pdf"
     old_path = os.path.join(download_folder, files[0])
     new_path = os.path.join(download_folder, filename)
     
-    # Renomeia o arquivo
     os.rename(old_path, new_path)
     
-    # Verifica se o arquivo foi renomeado com sucesso
     if os.path.exists(new_path):
         logging.info(f"Arquivo renomeado para: {new_path}")
         return new_path, filename, data_ini_value, data_fim_value
+        
+    # Safety fallback if rename fails
+    return None, None, None, None
     
 def save_document_pages(driver, download_dir):
     """Saves each document page as a PDF to the specified directory."""
