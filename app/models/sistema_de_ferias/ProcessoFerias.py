@@ -18,13 +18,13 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.base.Ferias import Ferias
-    from app.models.base.Servidor import Servidor
+    from app.models.base.Vinculo import Vinculo
+    
 # =================================================================================================================================================================
 # Model de Solicitação de Férias
 # =================================================================================================================================================================
 
-class ProcessosFerias(db.Model):
+class ProcessoFerias(db.Model):
     #  Define o nome da tabela no banco de dados
     __tablename__ = "SGDP_SISTEMA_FERIAS_PROCESSOS_FERIAS"
     
@@ -42,4 +42,4 @@ class ProcessosFerias(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    servidor:           Mapped["Servidor"] = db.relationship("Servidor", back_populates='processos_ferias')
+    vinculo:           Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='processo_ferias')

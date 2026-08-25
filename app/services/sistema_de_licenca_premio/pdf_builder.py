@@ -1,14 +1,15 @@
-"""Builder de PDF da ficha de analise (template HTML -> PDF)."""
+"""Builder de PDF da ficha de analise e da modulacao GEMOS (template HTML -> PDF)."""
 
 from __future__ import annotations
 
 import logging
+import re
 from datetime import date, datetime, timedelta
 from typing import Any, Iterable
 
 from dateutil.relativedelta import relativedelta
 from flask import render_template
-from playwright.sync_api import Playwright, sync_playwright
+from playwright.sync_api import sync_playwright
 
 from app.services.sistema_de_licenca_premio.utils import formatar_data_br
 
@@ -162,9 +163,85 @@ def _aplicar_calculos_de_tempo(payload: dict[str, Any]) -> None:
         )
 
 
+_CLASSES_PROFESSOR = {1: "I", 2: "II", 3: "III", 4: "IV"}
+_NIVEIS_ASSISTENTE = {5: "A", 6: "B", 7: "C", 8: "D"}
+_RE_CLASSE_P = re.compile(
+    r"(?:p[\s\-]?|professor[\s\-]*)(iv|iii|ii|i)\b",
+    re.IGNORECASE,
+)
+
+
+def _classe_romana_no_nome(cargo_nome: str) -> str | None:
+    """Extrai I–IV de nomes como P-IV ou Professor - III."""
+    match = _RE_CLASSE_P.search((cargo_nome or "").strip())
+    if not match:
+        return None
+    romano = match.group(1).upper()
+    if romano in {"I", "II", "III", "IV"}:
+        return romano
+    return None
+
+
+def formatar_cargo_modulacao_gemos(
+    cargo_id: Any,
+    cargo_nome: str | None,
+    nivel_salarial: str | None,
+) -> str:
+    """
+    Monta o texto do cargo no Relatório de Modulação.
+
+    P-I a P-IV (ids 1–4 ou nome): Professor, Classe {I–IV}. Nível {nivel_salarial}.
+    Assistente (ids 5–8): Professor, Nível {A–D}, Referência {nivel_salarial}.
+    Demais: {cargo}, Referência {nivel_salarial}.
+    """
+    nivel = (str(nivel_salarial).strip() if nivel_salarial not in (None, "") else "")
+    cargo_id_int: int | None
+    try:
+        cargo_id_int = int(cargo_id) if cargo_id not in (None, "") else None
+    except (TypeError, ValueError):
+        cargo_id_int = None
+
+    classe = _CLASSES_PROFESSOR.get(cargo_id_int) if cargo_id_int is not None else None
+    if classe is None:
+        classe = _classe_romana_no_nome(cargo_nome or "")
+
+    if classe:
+        return f"Professor, Classe {classe}. Nível {nivel}".strip()
+
+    if cargo_id_int in _NIVEIS_ASSISTENTE:
+        letra = _NIVEIS_ASSISTENTE[cargo_id_int]
+        return f"Professor, Nível {letra}, Referência {nivel}".strip()
+
+    descricao = (cargo_nome or "Cargo").strip() or "Cargo"
+    return f"{descricao}, Referência {nivel}".strip()
+
+
 # =================================================================================================================================================================
 # Builder principal
 # =================================================================================================================================================================
+
+
+def _html_para_pdf(html: str, mensagem_erro: str) -> bytes:
+    """Converte HTML em PDF A4 via Playwright."""
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            context = browser.new_context()
+            page = context.new_page()
+
+            page.set_content(html, wait_until="networkidle")
+            pdf_bytes = page.pdf(
+                format="A4",
+                print_background=True,
+                prefer_css_page_size=True,
+            )
+
+            context.close()
+            browser.close()
+            return pdf_bytes
+    except Exception as error:
+        logging.exception(mensagem_erro)
+        raise RuntimeError(mensagem_erro) from error
 
 
 def build_ficha_de_analise_pdf(dados: dict[str, Any] | None) -> bytes:
@@ -185,23 +262,60 @@ def build_ficha_de_analise_pdf(dados: dict[str, Any] | None) -> bytes:
         dados=payload,
         formatar_data_br=formatar_data_br,
     )
+    return _html_para_pdf(html, "Nao foi possivel gerar o PDF da ficha de analise.")
+
+
+def build_modulacao_gemos_pdf(dados: dict[str, Any] | None) -> bytes:
+    """
+    Converte o template HTML da modulação GEMOS em PDF.
+
+    O rodapé (Gerado em / Usuário / Página N) é injetado via Playwright
+    display_header_footer porque @page @bottom-left não é suportado pelo Chromium.
+    """
+    payload = dict(dados or {})
+    payload["cargo_formatado"] = formatar_cargo_modulacao_gemos(
+        payload.get("cargo_id"),
+        payload.get("CARGO"),
+        payload.get("nivel_salarial"),
+    )
+    if not payload.get("gerado_em"):
+        payload["gerado_em"] = datetime.now().strftime("%d/%m/%Y às %H:%M")
+
+    gerado_em = payload["gerado_em"]
+    usuario = payload.get("usuario") or ""
+
+    footer_template = (
+        '<div style="font-family:Arial,Helvetica,sans-serif;font-size:7pt;'
+        "width:100%;padding:0 8mm;box-sizing:border-box;"
+        'display:flex;justify-content:space-between;align-items:center;">'
+        f"<span>Gerado em {gerado_em} &nbsp;&nbsp;&nbsp; Usu&#225;rio: {usuario}</span>"
+        '<span>P&#225;gina <span class="pageNumber"></span></span>'
+        "</div>"
+    )
+
+    html = render_template(
+        "sistema_de_licenca_premio/pdf/modulacao_gemos.html",
+        dados=payload,
+    )
 
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
             context = browser.new_context()
             page = context.new_page()
-
             page.set_content(html, wait_until="networkidle")
             pdf_bytes = page.pdf(
                 format="A4",
+                landscape=True,
                 print_background=True,
-                prefer_css_page_size=True,
+                display_header_footer=True,
+                header_template="<div></div>",
+                footer_template=footer_template,
+                margin={"top": "12mm", "right": "8mm", "bottom": "15mm", "left": "8mm"},
             )
-
             context.close()
             browser.close()
             return pdf_bytes
     except Exception as error:
-        logging.exception("Erro ao gerar PDF da ficha de analise.")
-        raise RuntimeError("Nao foi possivel gerar o PDF da ficha de analise.") from error
+        logging.exception("Nao foi possivel gerar o PDF de modulacao GEMOS.")
+        raise RuntimeError("Nao foi possivel gerar o PDF de modulacao GEMOS.") from error

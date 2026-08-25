@@ -91,7 +91,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.7.0' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.7.1' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
@@ -448,7 +448,7 @@ def initialize_models():
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
     from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
     from app.models.sistema_de_progressao_horizontal.HistoricoProgressaoHorizontal import HistoricoProgressaoHorizontal
-    from app.models.sistema_de_ferias.ProcessosFerias import ProcessosFerias
+    from app.models.sistema_de_ferias.ProcessoFerias import ProcessoFerias
 
 def configure_db(app) -> None:
     """
