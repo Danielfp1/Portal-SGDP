@@ -56,42 +56,19 @@
 
         const linhasTabela = document.querySelectorAll('table tbody tr');
 
-        const selectVinculo =
-            document.querySelector('select[name="vinculo"]');
-
-        const selectStatus =
-            document.querySelector('select[name="status"]');
-
-        const inputInicio =
-            document.getElementById('inicio');
-
-        const inputFim =
-            document.getElementById('fim');
-
-
+        const selectVinculo = document.querySelector('select[name="vinculo"]');
+        const selectStatus  = document.querySelector('select[name="status"]');
+        const inputInicio   = document.getElementById('inicio');
+        const inputFim      = document.getElementById('fim');
+        
         function filtrarTabela() {
-
-            const filtroVinculo =
-                selectVinculo ? selectVinculo.value : '';
-
-            const filtroStatus =
-                selectStatus
-                    ? selectStatus.value.toLowerCase()
-                    : '';
-
-
-            const dataInicio =
-                inputInicio && inputInicio.value
-                    ? new Date(inputInicio.value + 'T00:00:00')
-                    : null;
-
-
-            const dataFim =
-                inputFim && inputFim.value
-                    ? new Date(inputFim.value + 'T23:59:59')
-                    : null;
-
-
+            const filtroVinculo = selectVinculo ? selectVinculo.value : '';
+            const filtroStatus  = selectStatus ? selectStatus.value.toLowerCase() : '';
+            const dataInicio = inputInicio && inputInicio.value ? new Date(inputInicio.value + 'T00:00:00') : null;
+            const dataFim = inputFim && inputFim.value ? new Date(inputFim.value + 'T23:59:59') : null;
+            
+            console.log('filtroStatus: ', filtroStatus)
+            // Seleciona as linhas da tabela
             linhasTabela.forEach(linha => {
 
                 const botaoVisualizar =
@@ -124,10 +101,13 @@
                     linha.querySelector('td[id^="td_status_"]') ||
                     linha.children[5];
 
+                console.log('celulaStatus: ', celulaStatus)
+
                 const txtStatus =
                     celulaStatus
                         ? celulaStatus.innerText.trim().toLowerCase()
                         : '';
+                console.log('txtStatus: ', txtStatus)
 
 
                 // ----------------------------------------------------
@@ -164,6 +144,7 @@
                 let atendeVinculo = true;
 
                 if (filtroVinculo) {
+                    console.log('filtroVinculo == atendeVinculo')
                     atendeVinculo =
                         txtVinculosIds.includes(filtroVinculo);
                 }
@@ -220,39 +201,72 @@
                 }
 
             });
+
+            const elementosParaFiltrar = document.querySelectorAll('.card-mobile-item');
+        
+            elementosParaFiltrar.forEach(elemento => {
+            
+                // 1. VÍNCULO
+                const botaoVisualizar = elemento.querySelector('.btn-visualizar');
+                const txtVinculosIds = botaoVisualizar 
+                    ? (botaoVisualizar.getAttribute('vinculos_num') || '')
+                    : (elemento.getAttribute('data-vinculos') || '');
+            
+                // 2. STATUS
+                let txtStatus = '';
+                const celulaStatus = elemento.querySelector('.td-status-desktop') || elemento.querySelector('.td-status-mobile');
+
+                if (celulaStatus) {
+                    txtStatus = celulaStatus.innerText.trim().toLowerCase();
+                } else if (elemento.children[5]) {
+                    txtStatus = elemento.children[5].innerText.trim().toLowerCase();
+                }
+            
+                // 3. DATA DE INÍCIO
+                let txtData = '';
+                const elDataMobile = elemento.querySelector('.data-inicio-mobile');
+                
+                if (elDataMobile) {
+                    txtData = elDataMobile.innerText.trim();
+                } else if (elemento.children[1]) {
+                    txtData = elemento.children[1].innerText.trim();
+                }
+            
+                const partesData = txtData.split('/');
+                const dataLinha = partesData.length === 3
+                    ? new Date(partesData[2], partesData[1] - 1, partesData[0])
+                    : null;
+            
+                // VALIDAÇÃO DOS FILTROS
+                let atendeVinculo = true;
+                if (filtroVinculo) {
+                    atendeVinculo = txtVinculosIds.includes(filtroVinculo);
+                }
+            
+                let atendeStatus = true;
+                if (filtroStatus) {
+                    atendeStatus = txtStatus.includes(filtroStatus);
+                }
+            
+                let atendeData = true;
+                if (dataLinha) {
+                    if (dataInicio && dataLinha < dataInicio) atendeData = false;
+                    if (dataFim && dataLinha > dataFim) atendeData = false;
+                }
+            
+                // EXIBIÇÃO / OCULTAÇÃO
+                if (atendeVinculo && atendeStatus && atendeData) {
+                    elemento.style.display = '';
+                } else {
+                    elemento.style.display = 'none';
+                }
+            });
         }
-
-
-        if (selectVinculo) {
-            selectVinculo.addEventListener(
-                'change',
-                filtrarTabela
-            );
-        }
-
-
-        if (selectStatus) {
-            selectStatus.addEventListener(
-                'change',
-                filtrarTabela
-            );
-        }
-
-
-        if (inputInicio) {
-            inputInicio.addEventListener(
-                'change',
-                filtrarTabela
-            );
-        }
-
-
-        if (inputFim) {
-            inputFim.addEventListener(
-                'change',
-                filtrarTabela
-            );
-        }
+    
+        if (selectVinculo) selectVinculo.addEventListener('change', filtrarTabela);
+        if (selectStatus)  selectStatus.addEventListener('change', filtrarTabela);
+        if (inputInicio)   inputInicio.addEventListener('change', filtrarTabela);
+        if (inputFim)      inputFim.addEventListener('change', filtrarTabela);
 
 
         // ============================================================
@@ -291,10 +305,11 @@
                 const data_cadastro = this.getAttribute('data_cadastro');
                 const tempo_de_atestado = this.getAttribute('tempo_de_atestado');
                 const tipo_periodo = this.getAttribute('tipo_periodo');
+                const criado_em = this.getAttribute('criado_em');
                 const nome_profissional = this.getAttribute('nome_profissional');
                 const registro_profissional = this.getAttribute('registro_profissional');
                 const especialidade = this.getAttribute('especialidade');
-                const data_consulta  = this.getAttribute('data_consulta');
+                const data_consulta = this.getAttribute('data_consulta');
                 const caminho_atestado = this.getAttribute('caminho_atestado');
                 const caminho_parentesco = this.getAttribute('caminho_parentesco');
                 const servidor_nome = this.getAttribute('servidor_nome');
@@ -313,6 +328,7 @@
                         data_cadastro,
                         tempo_de_atestado,
                         tipo_periodo,
+                        criado_em,
                         nome_profissional,
                         registro_profissional,
                         especialidade,
@@ -527,45 +543,25 @@
                         // LINK DO ATESTADO
                         // =================================================
 
-                        const linkAtestado =
-                            document.getElementById(
-                                'modal-link-atestado'
-                            );
-
-
-                        if (linkAtestado) {
-                            linkAtestado.href =
-                                url_atestado || '#';
-                        }
+                        const linkAtestado = document.getElementById('modal-link-atestado');
+                        if (linkAtestado) linkAtestado.href = url_atestado || '#';
 
                         // =================================================
                         // JUSTIFICATIVAS
                         // =================================================
 
-                        const containerJustificativas =
-                            document.getElementById(
-                                'modal-lista-justificativas'
-                            );
-
+                        const containerJustificativas = document.getElementById('modal-lista-justificativas');
 
                         if (containerJustificativas) {
 
                             containerJustificativas.innerHTML = '';
 
-
-                            if (
-                                justificativas &&
-                                justificativas.length > 0
-                            ) {
+                            if (justificativas && justificativas.length > 0) {
 
                                 justificativas.forEach(
                                     (j, idx) => {
 
-                                        const bordaDestaque =
-                                            idx === 0
-                                                ? 'border-primary bg-white'
-                                                : '';
-
+                                        const bordaDestaque = idx === 0 ? 'border-primary bg-white' : '';
 
                                         const htmlJustificativa = `
                                             <div class="list-group-item list-group-item-light p-3 border rounded mb-2 ${bordaDestaque}">
@@ -573,18 +569,13 @@
                                                     <span>
                                                         <strong>Autor:</strong> ${j.autor}
                                                     </span>
-                                                    <span><i class="bi bi-clock-history"></i>${j.atualizado_em}</span>
+                                                    <span><i class="bi bi-clock-history"></i> ${j.atualizado_em}</span>
                                                 </div>
                                                 <p class="mb-0 text-dark small mt-2" style="white-space: pre-wrap;">${j.justificativa}</p>
                                             </div>
                                         `;
 
-
-                                        containerJustificativas
-                                            .insertAdjacentHTML(
-                                                'beforeend',
-                                                htmlJustificativa
-                                            );
+                                        containerJustificativas.insertAdjacentHTML('beforeend', htmlJustificativa);
                                     }
                                 );
 
@@ -598,6 +589,20 @@
                                 `;
                             }
                         }
+
+                        // =================================================
+                        // DATA DE CADASTRO DA SOLICITAÇÃO
+                        // =================================================
+
+                        const containerCriadoEm = document.getElementById('modal-criado-em');
+
+                        containerCriadoEm.innerHTML = `
+                            <div class="d-flex list-group-item justify-content-center list-group-item-light p-3 border rounded mb-2">
+                                <span class="mb-0 text-dark small">
+                                    <i class="bi bi-clock-history"></i> Atestado submetido em ${dados.criado_em}.
+                                </span>
+                            </div>
+                        `;
 
                     })
 

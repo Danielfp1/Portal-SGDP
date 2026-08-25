@@ -65,24 +65,24 @@
             <table class="table table-hover table-zebra align-middle mb-0" id="tabela-atestados">
                 <thead class="table-light">
                     <tr>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 8%; cursor: pointer;">Data de
-                            Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand"
-                                    style="font-size: 1.2rem;"></i></span></th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 8%; cursor: pointer;">Data do
-                            Atestado<span class="sort-icon"><i class="bi bi-chevron-expand"
-                                    style="font-size: 1.2rem;"></i></span></th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 8%; cursor: pointer;">
+                            Data de Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 8%; cursor: pointer;">
+                            Data do Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
-                            Servidor<span class="sort-icon"><i class="bi bi-chevron-expand"
-                                    style="font-size: 1.2rem;"></i></span></th>
+                            Servidor<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
-                            Vínculo(s)<span class="sort-icon"><i class="bi bi-chevron-expand"
-                                    style="font-size: 1.2rem;"></i></span></th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Tipo
-                            de Atestado<span class="sort-icon"><i class="bi bi-chevron-expand"
-                                    style="font-size: 1.2rem;"></i></span></th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 8%; cursor: pointer;">Horas
-                            Abonadas<span class="sort-icon"><i class="bi bi-chevron-expand"
-                                    style="font-size: 1.2rem;"></i></span></th>
+                            Vínculo(s)<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
+                            Tipo de Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 8%; cursor: pointer;">
+                            Horas Abonadas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
                         <th class="text-center text-secondary py-3" style="width: 5%;">Ações</th>
                         <th class="text-center text-secondary py-3" style="width: 5%;">Arquivos</th>
                     </tr>
@@ -120,6 +120,7 @@
                                 data_cadastro="{{ linha.data_cadastro}}"
                                 tempo_de_atestado="{{ linha.tempo_de_atestado }}"
                                 tipo_periodo="{{ linha.tipo_periodo }}"
+                                criado_em="{{ linha.criado_em }}"
                                 nome_profissional="{{ linha.nome_profissional }}"
                                 registro_profissional="{{ linha.registro_profissional }}"
                                 especialidade="{{ linha.especialidade }}"
@@ -150,6 +151,7 @@
                                         entrega_fora_do_prazo=linha.entrega_fora_do_prazo,
                                         tempo_de_atestado=linha.tempo_de_atestado,
                                         tipo_periodo=linha.tipo_periodo,
+                                        criado_em=linha.criado_em,
                                         nome_profissional=linha.nome_profissional,
                                         registro_profissional=linha.registro_profissional,
                                         especialidade=linha.especialidade,
