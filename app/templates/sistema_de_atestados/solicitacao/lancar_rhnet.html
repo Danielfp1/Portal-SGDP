@@ -118,7 +118,7 @@
                         <td class="text-center text-nowrap" id="td_acoes_{{ loop.index }}">
                             <button
                                 type="button" 
-                                class="btn-visualizar btn btn-sm btn-success me-1 d-inline-flex align-items-center justify-content-center"
+                                class="btn-visualizar btn btn-sm btn-success d-inline-flex align-items-center justify-content-center"
                                 title="Visualizar solicitação"
                                 solicitacao_id="{{ linha.id }}"
                                 status="{{ linha.status }}"
@@ -148,7 +148,7 @@
                         <td class="text-center">
                             <button
                                 type="button"
-                                class="btn btn-sm btn-outline-danger btn-ver-pdf me-1"
+                                class="btn-ver-pdf btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center"
                                 title="Visualizar Atestado"
                                 data-url="{{ url_for(
                                     'sistema_de_atestados.visualizar_atestado',
@@ -162,7 +162,7 @@
                             {% if linha.parentesco %}
                             <button
                                 type="button"
-                                class="btn btn-sm btn-outline-danger btn-ver-pdf"
+                                class="btn-ver-pdf btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center"
                                 title="Visualizar Comprovante de Parentesco"
                                 data-url="{{ url_for(
                                     'sistema_de_atestados.visualizar_comprovante_de_parentesco',
