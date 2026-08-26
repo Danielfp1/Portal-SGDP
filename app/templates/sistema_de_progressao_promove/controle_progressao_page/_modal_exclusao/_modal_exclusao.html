@@ -1,0 +1,171 @@
+<div class="modal fade" data-bs-backdrop="static" id="modalExclusao" aria-labelledby="modalExclusao" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-exclusao-content">
+
+      <div class="modal-header modal-exclusao-header">
+        <div>
+          <span class="modal-exclusao-eyebrow">EXCLUSÃO DE PROGRESSÃO</span>
+          <h5 class="modal-title" id="labelProcessoExclusao">Confirmar exclusão</h5>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+
+      <form action="{{ url_for('sistema_de_progressao_promove.calcular_progressao', **request.args) }}" method="POST">
+        <div class="modal-body modal-exclusao-body">
+
+          <p id="textoModalExclusao" class="modal-exclusao-texto"></p>
+
+          <div class="exclusao-card">
+            <div class="exclusao-card-linha exclusao-card-topo">
+              <div>
+                <span class="exclusao-label">Servidor</span>
+                <span class="exclusao-valor exclusao-valor-destaque" id="nomeServidorExclusao">—</span>
+              </div>
+              <span class="exclusao-status" id="statusExclusao">—</span>
+            </div>
+
+            <div class="exclusao-grid">
+              <div class="exclusao-item">
+                <span class="exclusao-label">Processo</span>
+                <span class="exclusao-valor" id="processoExclusao">—</span>
+              </div>
+              <div class="exclusao-item">
+                <span class="exclusao-label">Pontuação</span>
+                <span class="exclusao-valor" id="pontuacaoExclusao">—</span>
+              </div>
+              <div class="exclusao-item">
+                <span class="exclusao-label">Nível atual</span>
+                <span class="exclusao-valor" id="nivelAtualExclusao">—</span>
+              </div>
+              <div class="exclusao-item">
+                <span class="exclusao-label">Nível a progredir</span>
+                <span class="exclusao-valor exclusao-valor-progride" id="nivelProgredirExclusao">—</span>
+              </div>
+            </div>
+          </div>
+
+          <input type="text" id="inputProcessoExclusao" name="inputProcessoExclusao" hidden>
+          <input type="text" id="idSolicitacaoExclusao" name="idSolicitacaoExclusao" hidden>
+        </div>
+
+        <div class="modal-footer modal-exclusao-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
+          <button type="submit" class="btn btn-danger" id="btnExclusaoProcessoModal">EXCLUIR PROGRESSÃO</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+  .modal-exclusao-content {
+    border-radius: 14px;
+    border: none;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,.25);
+  }
+
+  .modal-exclusao-header {
+    background: linear-gradient(135deg, #4e110d, #7f1414);
+    color: #fff;
+    border-bottom: none;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .modal-exclusao-eyebrow {
+    display: block;
+    font-size: .7rem;
+    letter-spacing: .08em;
+    font-weight: 600;
+    opacity: .75;
+    margin-bottom: .15rem;
+  }
+
+  .modal-exclusao-header .modal-title {
+    color: #fff;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .modal-exclusao-body {
+    padding: 1.5rem;
+    background: #f7f9fc;
+  }
+
+  .modal-exclusao-texto {
+    color: #4a5568;
+    margin-bottom: 1rem;
+  }
+
+  .exclusao-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+  }
+
+  .exclusao-card-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: .85rem;
+    margin-bottom: .85rem;
+    border-bottom: 1px dashed #e2e8f0;
+  }
+
+  .exclusao-label {
+    display: block;
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #94a3b8;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .exclusao-valor {
+    display: block;
+    font-size: .95rem;
+    color: #1a202c;
+    font-weight: 500;
+  }
+
+  .exclusao-valor-destaque {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--promove-azul-escuro, #0d2b4e);
+  }
+
+  .exclusao-valor-progride {
+    color: #15803d;
+    font-weight: 700;
+  }
+
+  .exclusao-status {
+    font-size: .75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: .3rem .7rem;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e;
+    white-space: nowrap;
+  }
+
+  .exclusao-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .9rem 1.2rem;
+  }
+
+  .modal-exclusao-footer {
+    border-top: 1px solid #e2e8f0;
+    background: #f7f9fc;
+    padding: 1rem 1.5rem;
+  }
+</style>
+
+{% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_exclusao/_scripts.html' %}

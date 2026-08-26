@@ -1,5 +1,15 @@
 <script>
-    async function abrirModalAtuacoesUnicas(id_solicitacao){
+    async function abrirModalAtuacoesUnicas(id_solicitacao, status){
+
+        // Esconde ou mostra o botão de acordo com o status
+        const buttonEditar = document.getElementById("btnEditarMensaisGerais")
+
+        if (status == "AGUARDANDO DOCUMENTAÇÃO"){
+            buttonEditar.hidden = false
+        } else{
+            buttonEditar.hidden = true
+        }
+
         // Faz a requisição para a API
         const response = await fetch(`/sistema_de_progressao_promove/editar_atuacoes_unicas?id_solicitacao=${id_solicitacao}&acelerador=Atuações+Únicas`,{
             method: "GET",
