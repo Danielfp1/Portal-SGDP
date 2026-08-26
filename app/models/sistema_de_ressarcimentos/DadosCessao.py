@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, List
 
 # Imports de terceiros
-from sqlalchemy import String
+from sqlalchemy import String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -33,8 +33,8 @@ class DadosCessao(db.Model):
     tipo_cessao:                    Mapped[str] = mapped_column(String(15)) # Tipo do processo (entrada ou saída (ressarcimeto ou requerimento)).
   
     # PERÍODO DA CESSÃO
-    data_inicio_cessao:             Mapped[datetime] = mapped_column(default=datetime.now) # Data de inicio da cessão
-    data_fim_cessao:                Mapped[datetime] = mapped_column(nullable=True) # Data fim da cessão
+    data_inicio_cessao:             Mapped[date] = mapped_column() # Data de inicio da cessão
+    data_fim_cessao:                Mapped[date] = mapped_column() # Data fim da cessão
     
     # ÓRGÃOS ENVOLVIDOS
     origem:                         Mapped[str] = mapped_column(String(255)) # Órgão de origem do servidor
@@ -44,25 +44,25 @@ class DadosCessao(db.Model):
     # ATO DE CESSÃO
     ato:                            Mapped[str] = mapped_column(String(20)) # Tipo do documento (ato)
     ato_numero:                     Mapped[str] = mapped_column(String(50)) # Número do documento (ato)
-    ato_data:                       Mapped[datetime] = mapped_column() # Data de realização do documento (ato)
+    ato_data:                       Mapped[date] = mapped_column() # Data de realização do documento (ato)
     
     processo_cessao:                Mapped[str] = mapped_column(String(15)) # Número do processo da sessão
     processo_ressarcimento:         Mapped[str] = mapped_column(String(15), nullable=True) # Número do processo da situação de pagamento do ressarcimento
     
     # DIÁRIO OFICIAL
     numero_diario_oficial:          Mapped[str] = mapped_column(String(50)) # Número do diário oficial
-    data_diario_oficial:            Mapped[datetime] = mapped_column() # Data do diário oficial
-    observacao_diario_oficial:      Mapped[str] = mapped_column(String(255), nullable=True) # Observação geral do diário oficial
+    data_diario_oficial:            Mapped[date] = mapped_column() # Data do diário oficial
+    observacao_diario_oficial:      Mapped[str] = mapped_column(Text, nullable=True) # Observação geral do diário oficial
     
     # RETORNO
     numero_ato_retorno:             Mapped[str] = mapped_column(String(255), nullable=True) # Número do ato
     ato_retorno:                    Mapped[str] = mapped_column(String(255), nullable=True) # Tipo de documento (retorno)
-    data_retorno:                   Mapped[datetime] = mapped_column(nullable=True) # Data do retorno
+    data_retorno:                   Mapped[date] = mapped_column(nullable=True) # Data do retorno
     processo_retorno:               Mapped[str] = mapped_column(String(255), nullable=True) # Número do processo de retorno
     
     # CASA CIVIL
     numero_casa_civil:              Mapped[str] = mapped_column(String(50), nullable=True) # Número de ofício da casa cívil
-    data_casa_civil:                Mapped[datetime] = mapped_column(nullable=True) # Data casa cívil
+    data_casa_civil:                Mapped[date] = mapped_column(nullable=True) # Data casa cívil
     
     # DADOS FUNCIONAIS
     cargo_cadastro:                 Mapped[str] = mapped_column(String(100), nullable=True) # Cargo do servidor de entrada

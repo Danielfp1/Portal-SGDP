@@ -55,6 +55,7 @@ from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_c
     consultar_cessao_modal_service,
     salvar_alteracao_cessao_service,
     salvar_vinculo_service,
+    autocomplete_service
 )
 
 
@@ -246,6 +247,18 @@ def buscar_dados_ressarcimento(id):
             "status": "error",
             "message": "Erro interno no servidor"
         }), 500
+        
+def autocomplete():
+
+    termo = request.args.get("q", "").strip()
+    tipo = request.args.get("tipo", "").strip()
+
+    resultado = autocomplete_service(
+        termo=termo,
+        tipo=tipo
+    )
+
+    return jsonify(resultado)
 
 
 @sistema_de_ressarcimentos_blueprint.route("/consultar_cessao_visualizar/<id_cessao>", methods=['GET', "POST"])

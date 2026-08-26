@@ -173,6 +173,23 @@ def buscar_dados_servidor_service(cpf, tipo_cessao):
             "sucesso": False,
             "erro": str(e)
         }
+        
+def autocomplete_service(termo: str, tipo: str):
+
+    params = {
+        "q": termo,
+        "tipo": tipo
+    }
+
+    response = requests.get(
+        f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/autocomplete',
+        params=params,
+        timeout=5
+    )
+
+    response.raise_for_status()
+
+    return response.json()
 
 
 # =================================================================================================================================================================
