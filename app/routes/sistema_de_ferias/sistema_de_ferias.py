@@ -15,7 +15,7 @@ from flask import Blueprint, flash, jsonify, make_response, redirect, request, u
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
 from app.utils.acessos_utils import get_nivel_acesso_usuario
-from app.services.sistema_de_ferias.sistema_de_ferias import buscar_processos_sei, buscar_dados_pelo_cpf
+from app.services.sistema_de_ferias.sistema_de_ferias import buscar_processos_sei, buscar_dados_ferias_por_processo_service
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -87,20 +87,19 @@ def processos_sei_page():
     
     return redirect(url_for("sistema_de_ferias.home_page"))
 
-@sistema_de_ferias_blueprint.route("/buscar_dados_pelo_cpf", methods=["GET", "POST"])
+@sistema_de_ferias_blueprint.route("/buscar_dados_servidor_por_processo", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def buscar_dados_pelo_cpf_route():
+def buscar_dados_ferias_por_processo():
     """
-    Endpoint para buscar dados do servidor via AJAX/Fetch para popular o modal.
-    - /buscar_dados_pelo_cpf?cpf=... (GET)
+    Endpoint para buscar dados do servidor atraves do processo informado.
     """
     try:
-        # Pega o parâmetro 'cpf' enviado na URL pelo fetch/AJAX
-        cpf = "190.392.551-72"
+        
+        processo = request.args.get("processo")
         
         # Executa o service
-        resultado = buscar_dados_pelo_cpf(cpf)
+        resultado = buscar_dados_ferias_por_processo_service(processo)
         
         # Retorna a resposta em formato JSON para o JavaScript
         if resultado["status"] != "success":

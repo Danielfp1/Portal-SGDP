@@ -33,7 +33,7 @@
             <td>{{ processo.interessado }}</td>
             <td>{{ processo.data }}</td>
             <td>
-              <button class="btn btn-primary" onclick="cadastrarSolicitacao('{{ processo.processo }}', '{{ servidor.cpf }}', '{{ servidor.nome }}', '{{ servidor.vinculo }}', '{{ servidor.lotacao }}', '{{ servidor.cargo }}')">Cadastrar</button>
+              <button class="btn btn-primary" onclick="abrirModalCadastro('{{ processo.processo }}')">Cadastrar</button>
             </td>
           </tr>
         {% endfor %}
@@ -46,23 +46,3 @@
 </div>
 
 {% include 'sistema_de_ferias/processos_sei/modal_cadastro/modal_cadastro.html' %}
-
-<script>
-  function cadastrarSolicitacao(numeroProcesso, cpf = '', servidor = '', vinculo = '', lotacao = '', cargo = '') {
-  // Preenche os campos caso já tenha os dados da linha da tabela
-  document.getElementById('inputProcesso').value = numeroProcesso;
-  if (servidor) document.getElementById('inputNome').value = servidor;
-  if (cpf) document.getElementById('inputCpf').value = cpf;
-  if (vinculo) document.getElementById('inputVinculo').value = vinculo;
-  if (lotacao) document.getElementById('inputLotacao').value = lotacao;
-  if (cargo) document.getElementById('inputCargo').value = cargo;
-
-  // Abre o modal
-  document.getElementById('modalCadastroOverlay').classList.add('open');
-}
-
-function fecharModal() {
-  document.getElementById('modalCadastroOverlay').classList.remove('open');
-}
-</script>
-{% endblock %}
