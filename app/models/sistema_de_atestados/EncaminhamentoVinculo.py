@@ -17,7 +17,6 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.base.Unidade import Unidade
     from app.models.base.Vinculo import Vinculo
     from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
 
