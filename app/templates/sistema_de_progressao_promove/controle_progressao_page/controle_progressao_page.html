@@ -222,6 +222,14 @@
                                                         Confirmar Assinaturas
                                                     </button>
                                                 {% endif %}
+                                                <button
+                                                    type="button"
+                                                    onclick="abrirModalExclusao({{progressao["id_solicitacao"]}}, {{progressao["processo"]}}, '{{ progressao["nome"] }}', '{{ progressao["status"] }}', {{ progressao["pontos"] }}, '{{ progressao["nivel_atual"] }}', '{{ progressao["proximo_nivel"] }}')"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalExclusao"
+                                                    class="btn btn-sm btn-outline-danger">
+                                                    <i class="bi bi-calendar-check-fill"></i>
+                                                </button>
                                             </span>
                                         </p>
                                     </td>
@@ -304,8 +312,8 @@
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_mensais_contratos_convenios/_modal_atuacoes_mensais_contratos_convenios.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_unicas/_modal_atuacoes_unicas.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_pdf_preview/_modal_pdf_preview.html' %}
-    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_pdf_preview/_modal_pdf_preview.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_dados_servidor/_modal_dados_servidor.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_assinaturas/_modal_assinaturas.html' %}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_exclusao/_modal_exclusao.html' %}
 
 {% endblock %}

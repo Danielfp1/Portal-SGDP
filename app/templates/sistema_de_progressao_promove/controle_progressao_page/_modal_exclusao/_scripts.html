@@ -1,0 +1,25 @@
+<script>
+    function abrirModalExclusao(id, processo, nome, status, pontuacao, nivelAtual, nivelProgredir){
+        limparCampos()
+
+        document.getElementById("nomeServidorExclusao").innerText = nome;
+        document.getElementById("statusExclusao").innerText = status;
+        document.getElementById("processoExclusao").innerText = processo;
+        document.getElementById("pontuacaoExclusao").innerText = pontuacao;
+        document.getElementById("nivelAtualExclusao").innerText = nivelAtual;
+        document.getElementById("nivelProgredirExclusao").innerText = nivelProgredir;
+        document.getElementById("inputProcessoExclusao").value = processo;
+        document.getElementById("idSolicitacaoExclusao").value = id;
+    }
+
+    function limparCampos(){
+        document.getElementById("nomeServidorExclusao").innerText = "-";
+        document.getElementById("statusExclusao").innerText = "-";
+        document.getElementById("processoExclusao").innerText = "-";
+        document.getElementById("pontuacaoExclusao").innerText = "-";
+        document.getElementById("nivelAtualExclusao").innerText = "-";
+        document.getElementById("nivelProgredirExclusao").innerText = "-";
+        document.getElementById("inputProcessoExclusao").value = "";
+        document.getElementById("idSolicitacaoExclusao").value = "";
+    }
+</script>
