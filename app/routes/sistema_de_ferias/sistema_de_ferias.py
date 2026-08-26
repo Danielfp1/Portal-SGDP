@@ -65,10 +65,6 @@ def processos_sei_page():
     try:
         data =  buscar_processos_sei()
 
-        cpf = "190.392.551-72"
-        
-        resultado = buscar_dados_pelo_cpf(cpf)
-
         if data["status"] != "success":
             flash(data["message"], "error")
             return redirect(url_for("sistema_de_ferias.home_page", **request.args))
@@ -76,7 +72,6 @@ def processos_sei_page():
         return render_template(
             "sistema_de_ferias/processos_sei/processos_sei.html",
             processos=data["processos"],
-            servidor=resultado["dados_servidor"]["servidores"][1] if resultado["dados_servidor"]["servidores"] else None,
             quantidade=data["quantidade"],
         )
 
