@@ -29,7 +29,7 @@ from app.utils.multiprocessing_utils import split_ordered_data
 # Variáveis globais
 # ==================================================================================================================================================================
 
-num_processos = 5
+num_processos = 8
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -50,18 +50,26 @@ def buscar_registros_db():
     global num_processos
 
     resultado = db.session.execute(text("""
-    SELECT
-        SGDP_VINCULOS.ID,
-        SGDP_VINCULOS.VINCULO,
-        SGDP_SERVIDORES.CPF
+    SELECT DISTINCT
+    SGDP_VINCULOS.ID,
+    SGDP_VINCULOS.VINCULO,
+    SGDP_SERVIDORES.CPF
     FROM SGDP_VINCULOS
-    JOIN SGDP_SERVIDORES ON SGDP_SERVIDORES.ID = SGDP_VINCULOS.SERVIDOR_ID
-    LEFT JOIN SGDP_FERIAS ON SGDP_FERIAS.VINCULO_ID = SGDP_VINCULOS.ID 
+    JOIN SGDP_SERVIDORES
+        ON SGDP_SERVIDORES.ID = SGDP_VINCULOS.SERVIDOR_ID
+    LEFT JOIN SGDP_FERIAS
+        ON SGDP_FERIAS.VINCULO_ID = SGDP_VINCULOS.ID
     WHERE SGDP_VINCULOS.VINCULO IS NOT NULL
-    AND SGDP_FERIAS.ID IS NULL
-    AND (SGDP_VINCULOS.DATA_FIM > :data_atual OR SGDP_VINCULOS.DATA_FIM IS NULL)
-    AND (SGDP_FERIAS.ATUALIZADO_EM IS NULL OR SGDP_FERIAS.ATUALIZADO_EM < :dia_anterior)
-    """),{"data_atual": datetime.now().date(), "dia_anterior": datetime.now().date() - pd.Timedelta(days=2)}
+    AND (
+            SGDP_VINCULOS.DATA_FIM > CAST(GETDATE() AS DATE)
+            OR SGDP_VINCULOS.DATA_FIM IS NULL
+        )
+    AND (
+            SGDP_FERIAS.ATUALIZADO_EM IS NULL
+            OR SGDP_FERIAS.ATUALIZADO_EM < DATEADD(DAY, -2, CAST(GETDATE() AS DATE))
+        )
+    ORDER BY CPF ASC;
+    """)
     )
     
     rows = resultado.fetchall()
@@ -146,7 +154,8 @@ def atualizar_db(result):
                     existe_gozo.fim_aquisitivo = formatar_data(periodo.get("data_de_termino"))
                     existe_gozo.inicio_gozo = formatar_data(gozo.get("data_de_inicio_gozo"))
                     existe_gozo.fim_gozo = formatar_data(gozo.get("data_de_termino_gozo"))  
-                    existe_gozo.parcela = periodo.get("numero_de_parcelas")
+                    existe_gozo.parcela = gozo.get("periodo_gozo") or 0
+                    existe_gozo.dias = gozo.get("dias_de_gozo")
                     existe_gozo.atualizado_em = datetime.now()
                     
                 else:
@@ -157,7 +166,8 @@ def atualizar_db(result):
                         fim_aquisitivo=formatar_data(periodo.get("data_de_termino")),
                         inicio_gozo=formatar_data(gozo.get("data_de_inicio_gozo")),
                         fim_gozo=formatar_data(gozo.get("data_de_termino_gozo")),
-                        parcela=periodo.get("numero_de_parcelas")
+                        parcela=gozo.get("periodo_gozo") or 0,
+                        dias=gozo.get("dias_de_gozo")
                     )
                     
                     db.session.add(ferias)
