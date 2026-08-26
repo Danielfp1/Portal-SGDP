@@ -4,7 +4,7 @@
 
 # Imports padrões
 from datetime import date, datetime
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING
 
 # Imports de terceiros
 from sqlalchemy import String
