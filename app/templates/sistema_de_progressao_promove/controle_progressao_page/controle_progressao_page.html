@@ -90,6 +90,14 @@
             color: var(--cp-plum);
             border-color: var(--cp-plum-border);
         }
+
+        .status-badge {
+            font-size: .68rem;
+            white-space: normal;
+            line-height: 1.25;
+            padding: .4em .6em;
+            display: inline-block;
+        }
     </style>
 
     <h1 class="text-center fw-bold my-3">CONSULTAR PROGRESSOES SOLICITADAS</h1>
@@ -193,8 +201,12 @@
                                             </button>
                                         {% endif %}
                                     </td>
-                                    <td><p class="m-1" style="text-align: center;">{{ progressao["status"] }}</p></td>
-                                    <td>
+                                    <td class="text-center" style="max-width: 130px;">
+                                        <span class="badge bg-secondary bg-opacity-75 fw-normal status-badge">
+                                            {{ progressao["status"] }}
+                                        </span>
+                                    </td>
+                                    <td class="text-nowrap">
                                         <p class="m-1" style="text-align: center;">
                                             <span
                                                 {% if not progressao["aceleradores_pronto"] %}
@@ -228,7 +240,7 @@
                                                     data-bs-toggle="modal"
                                                     data-bs-target="#modalExclusao"
                                                     class="btn btn-sm btn-outline-danger">
-                                                    <i class="bi bi-calendar-check-fill"></i>
+                                                    <i class="bi bi-trash3-fill"></i>
                                                 </button>
                                             </span>
                                         </p>
