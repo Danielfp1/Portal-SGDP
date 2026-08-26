@@ -1,23 +1,171 @@
 <div class="modal fade" data-bs-backdrop="static" id="modalAssinaturas" aria-labelledby="modalAssinaturas" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="labelProcessoAssinar"></h5>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-assinar-content">
+
+      <div class="modal-header modal-assinar-header">
+        <div>
+          <span class="modal-assinar-eyebrow">ENCAMINHAMENTO PARA ASSINATURA</span>
+          <h5 class="modal-title" id="labelProcessoAssinar">Confirmar encaminhamento</h5>
         </div>
-        <form action="{{ url_for('sistema_de_progressao_promove.assinar_documentos_servidor', **request.args) }}" method="POST">
-          <div class="modal-body">
-              <p id="textoModalAssinar"></p>
-              <input type="text" class="form-control" id="inputProcessoAssinar" name="inputProcessoAssinar" hidden>
-              <input type="text" class="form-control" id="idSolicitacaoAssinar" name="idSolicitacaoAssinar" hidden>
-          </div>
-          
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
-            <button type="submit" class="btn btn-primary" id="btnAssinarProcessoModal">ENCAMINHAR PARA CHEFIA</button>
-          </div>
-        </form>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
       </div>
+
+      <form action="{{ url_for('sistema_de_progressao_promove.assinar_documentos_servidor', **request.args) }}" method="POST">
+        <div class="modal-body modal-assinar-body">
+
+          <p id="textoModalAssinar" class="modal-assinar-texto"></p>
+
+          <div class="assinar-card">
+            <div class="assinar-card-linha assinar-card-topo">
+              <div>
+                <span class="assinar-label">Servidor</span>
+                <span class="assinar-valor assinar-valor-destaque" id="nomeServidorAssinar">—</span>
+              </div>
+              <span class="assinar-status" id="statusAssinar">—</span>
+            </div>
+
+            <div class="assinar-grid">
+              <div class="assinar-item">
+                <span class="assinar-label">Processo</span>
+                <span class="assinar-valor" id="processoAssinar">—</span>
+              </div>
+              <div class="assinar-item">
+                <span class="assinar-label">Pontuação</span>
+                <span class="assinar-valor" id="pontuacaoAssinar">—</span>
+              </div>
+              <div class="assinar-item">
+                <span class="assinar-label">Nível atual</span>
+                <span class="assinar-valor" id="nivelAtualAssinar">—</span>
+              </div>
+              <div class="assinar-item">
+                <span class="assinar-label">Nível a progredir</span>
+                <span class="assinar-valor assinar-valor-progride" id="nivelProgredirAssinar">—</span>
+              </div>
+            </div>
+          </div>
+
+          <input type="text" id="inputProcessoAssinar" name="inputProcessoAssinar" hidden>
+          <input type="text" id="idSolicitacaoAssinar" name="idSolicitacaoAssinar" hidden>
+        </div>
+
+        <div class="modal-footer modal-assinar-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
+          <button type="submit" class="btn btn-primary" id="btnAssinarProcessoModal">ENCAMINHAR PARA CHEFIA</button>
+        </div>
+      </form>
     </div>
   </div>
+</div>
+
+<style>
+  .modal-assinar-content {
+    border-radius: 14px;
+    border: none;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,.25);
+  }
+
+  .modal-assinar-header {
+    background: linear-gradient(135deg, var(--promove-azul-escuro, #0d2b4e), var(--promove-azul, #14487f));
+    color: #fff;
+    border-bottom: none;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .modal-assinar-eyebrow {
+    display: block;
+    font-size: .7rem;
+    letter-spacing: .08em;
+    font-weight: 600;
+    opacity: .75;
+    margin-bottom: .15rem;
+  }
+
+  .modal-assinar-header .modal-title {
+    color: #fff;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .modal-assinar-body {
+    padding: 1.5rem;
+    background: #f7f9fc;
+  }
+
+  .modal-assinar-texto {
+    color: #4a5568;
+    margin-bottom: 1rem;
+  }
+
+  .assinar-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+  }
+
+  .assinar-card-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: .85rem;
+    margin-bottom: .85rem;
+    border-bottom: 1px dashed #e2e8f0;
+  }
+
+  .assinar-label {
+    display: block;
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #94a3b8;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .assinar-valor {
+    display: block;
+    font-size: .95rem;
+    color: #1a202c;
+    font-weight: 500;
+  }
+
+  .assinar-valor-destaque {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--promove-azul-escuro, #0d2b4e);
+  }
+
+  .assinar-valor-progride {
+    color: #15803d;
+    font-weight: 700;
+  }
+
+  .assinar-status {
+    font-size: .75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: .3rem .7rem;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e;
+    white-space: nowrap;
+  }
+
+  .assinar-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .9rem 1.2rem;
+  }
+
+  .modal-assinar-footer {
+    border-top: 1px solid #e2e8f0;
+    background: #f7f9fc;
+    padding: 1rem 1.5rem;
+  }
+</style>
 
 {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_assinaturas/_scripts.html' %}

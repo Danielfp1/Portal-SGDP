@@ -215,7 +215,7 @@
                                                 {% if progressao["status"] == "AGUARDANDO ASSINATURAS - SERVIDOR" %}
                                                     <button
                                                         type="button"
-                                                        onclick="abrirModalAssinaturas({{progressao["id_solicitacao"]}},{{progressao["processo"]}})"
+                                                        onclick="abrirModalAssinaturas({{progressao["id_solicitacao"]}}, {{progressao["processo"]}}, '{{ progressao["nome"] }}', '{{ progressao["status"] }}', {{ progressao["pontos"] }}, '{{ progressao["nivel_atual"] }}', '{{ progressao["proximo_nivel"] }}')"
                                                         data-bs-toggle="modal"
                                                         data-bs-target="#modalAssinaturas"
                                                         class="btn btn-sm btn-outline-warning">
