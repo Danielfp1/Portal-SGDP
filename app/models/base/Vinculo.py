@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_cadastro_de_processos.RegistroInteressados import RegistroInteressados
     from app.models.sistema_de_progressao_promove.ProcessoPromove import ProcessoPromove
     from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
+    from app.models.sistema_de_atestados.EncaminhamentoVinculo import EncaminhamentoVinculo
     from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
     from app.models.base.CargoComissao import CargoComissao
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
@@ -108,6 +109,7 @@ class Vinculo(db.Model):
     processo_pregressao_promove:        Mapped["ProcessoPromove"] = db.relationship("ProcessoPromove", back_populates="vinculo")
     vinculo_solicitacoes:               Mapped[List["SolicitacaoVinculo"]] = db.relationship("SolicitacaoVinculo", back_populates="vinculo")
     encaminhamento:                     Mapped["Encaminhamento"] = db.relationship("Encaminhamento", back_populates="vinculo_chefia")
+    vinculo_encaminhamentos:            Mapped[List["EncaminhamentoVinculo"]] = db.relationship("EncaminhamentoVinculo", back_populates="vinculo")
     cargos_comissoes:                   Mapped[List["CargoComissao"]] = db.relationship("CargoComissao", back_populates="vinculo")
     ferias:                             Mapped[List["Ferias"]] = db.relationship("Ferias", back_populates="vinculo")
     vinculo_geaads:                     Mapped["HistoricoGeaads"] = db.relationship("HistoricoGeaads", back_populates="vinculo")
