@@ -189,30 +189,54 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
             if vinculo and cre:
                 # Inicializamos um contador para rastrear sucessos
                 documentos_sucesso = 0
+                
+                # Deixamos apenas os 2 tipos principais para o loop rodar apenas 2 vezes
                 tipos_documentos = ["Consolidado", "Parecer"]
                 
                 try:
-                    diretorio_pareceres = r"Z:\SUPGDP\GEADE\Estágio Probatório - 2023 a 2027\Pareceres conclusivos assinados - junho 26"
-                    pasta_cre = _encontrar_pasta_cre(diretorio_pareceres, cre)
+                    # diretorio_pareceres = r"Z:\SUPGDP\GEADE\Estágio Probatório - 2023 a 2027\Pareceres Conclusivos - agosto 2026"
+                    # pasta_cre = _encontrar_pasta_cre(diretorio_pareceres, cre)
                     
-                    if pasta_cre:
-                        arquivos = os.listdir(pasta_cre)
+                    # if pasta_cre:
+                    #     arquivos = os.listdir(pasta_cre)
                         
+                    pasta_vinculo = rf"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Documentos SEI\geaads\pareceres\{vinculo_id}"
+                    
+                    if os.path.exists(pasta_vinculo):
+                        arquivos = os.listdir(pasta_vinculo)
+
                         for tipo in tipos_documentos:
                             arquivo_encontrado = None
-
-                            str_vinculo = str(vinculo)
+                            str_vinculo = str(vinculo).replace('.0', '').strip()
 
                             for arquivo in arquivos:
-                                if tipo.upper() in arquivo.upper() and f" {str_vinculo} " in arquivo:
-                                    arquivo_encontrado = arquivo
-                                    break
+                                arq_upper = arquivo.upper()
+                                
+                                # Lógica flexível: Se o tipo procurado for "Consolidado", aceita as duas variações no nome do arquivo
+                                if tipo == "Consolidado":
+                                    if ("CONSOLIDADO" in arq_upper or "CONSOLIDAÇÃO" in arq_upper or "CONSOLIDACAO" in arq_upper) and str_vinculo in arquivo:
+                                        arquivo_encontrado = arquivo
+                                        break
+                                # Para o Parecer, segue a regra normal
+                                else:
+                                    if tipo.upper() in arq_upper and str_vinculo in arquivo:
+                                        arquivo_encontrado = arquivo
+                                        break
                             
                             if arquivo_encontrado:
-                                caminho_arquivo = os.path.join(pasta_cre, arquivo_encontrado)
+                                # caminho_arquivo = os.path.join(pasta_cre, arquivo_encontrado)
+                                caminho_arquivo = os.path.join(pasta_vinculo, arquivo_encontrado)
                                 with open(caminho_arquivo, "rb") as f:
                                     file_content = f.read()
                                 base64_string = base64.b64encode(file_content).decode("utf-8")
+
+                                # =========================================================================================
+                                # SANITIZAÇÃO DO NOME DO ARQUIVO PARA O SEI
+                                # Troca travessões por hifens normais, remove acentos e caracteres especiais indesejados
+                                # =========================================================================================
+                                nome_limpo = arquivo_encontrado.replace('–', '-').replace('—', '-')
+                                nome_sem_acentos = ''.join(c for c in unicodedata.normalize('NFD', nome_limpo) if unicodedata.category(c) != 'Mn')
+                                nome_arquivo_seguro = re.sub(r'[^a-zA-Z0-9 \.\-_]', '', nome_sem_acentos)
                                 
                                 id_serie = "739" if tipo == "Consolidado" else "13785"
                                 nome_arvore = "Final" if tipo == "Consolidado" else ""
@@ -229,7 +253,7 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
                                         "NivelAcesso": 0,
                                         "IdHipoteseLegal": "",
                                         "Remetente": {"Nome": "PSGDP"},
-                                        "NomeArquivo": arquivo_encontrado,
+                                        "NomeArquivo": nome_arquivo_seguro,  # <--- Passando o nome sanitizado aqui
                                         "Conteudo": base64_string
                                     }
                                 }
@@ -242,7 +266,6 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
                                 if response_doc.status_code == 200:
                                     dados_doc = response_doc.json()
                                     if dados_doc.get("status") == "success":
-                                        # Incrementa o contador apenas em caso de sucesso real na API
                                         documentos_sucesso += 1
                                         
                                         evento_doc = dados_doc.get("data", {}).get("DocumentoFormatado")
@@ -268,8 +291,8 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
                             else:
                                 logging.warning(f"{tipo} não encontrado para o servidor {nome_servidor}")
                     
-                    # SÓ ATUALIZA O STATUS SE OS 2 DOCUMENTOS FORAM ENVIADOS COM SUCESSO
-                    if documentos_sucesso == len(tipos_documentos):
+                    # Como padronizamos para apenas 2 tipos (Consolidado e Parecer), a checagem exata fica confiável:
+                    if documentos_sucesso == 2:
                         requests_session.post(
                             f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/atualizar_status_processos",
                             json={
@@ -279,7 +302,7 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
                         )
                         logging.info(f"Status atualizado para processo_geaads: {nome_servidor}")
                     else:
-                        logging.warning(f"Status NÃO atualizado. Apenas {documentos_sucesso}/{len(tipos_documentos)} documentos processados para {nome_servidor}")
+                        logging.warning(f"Status NÃO atualizado. Apenas {documentos_sucesso}/2 documentos processados para {nome_servidor}")
 
                 except Exception as e:
                     logging.error(f"Erro ao processar pareceres: {e}")
@@ -400,6 +423,11 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
             # =========================================================
             html_assinaturas = f"""
                 <p class="Texto_Centralizado"">
+                    {assinatura_supervisora}<br>
+                    {cargo_supervisora}
+                </p>
+                <br>
+                <p class="Texto_Centralizado"">
                     {nome_gerente}<br>
                     {cargo_gerente}
                 </p>
@@ -515,55 +543,146 @@ def _remover_acentos(texto):
     return "".join(c for c in unicodedata.normalize('NFD', texto)
                    if unicodedata.category(c) != 'Mn').upper()
 
+# def _encontrar_pasta_cre(diretorio_base, nome_cre):
+#     try:
+#         if not os.path.exists(diretorio_base):
+#             logging.error(f"Diretório base não encontrado: {diretorio_base}")
+#             return None
+
+#         # 1. Mapeamento de Exceções (Abreviações do Banco -> Nome na Pasta)
+#         # Adicione aqui novos casos conforme surgirem
+#         excecoes = {
+#             "SÃO M. ARAGUAIA": "SAO MIGUEL DO ARAGUAIA",
+#             "SÃO L. M. BELOS": "SAO LUIS DE MONTES BELOS",
+#             "M. BELOS": "MONTES BELOS",
+#             "AP. DE GOIÂNIA": "APARECIDA DE GOIANIA",
+#             "PIRACANJUBA": "PIRACANJUBA"
+#         }
+
+#         nome_original_upper = nome_cre.strip().upper()
+        
+#         # Limpeza inicial do prefixo
+#         nome_limpo = nome_original_upper.replace("CRE-", "").replace("CRE ", "").strip()
+
+#         # Verifica se o nome limpo está nas exceções
+#         if nome_limpo in excecoes:
+#             nome_busca = _remover_acentos(excecoes[nome_limpo])
+#         else:
+#             nome_busca = _remover_acentos(nome_limpo)
+
+#         logging.info(f"Buscando CRE: '{nome_cre}' -> Alvo: '{nome_busca}'")
+
+#         pastas = [d for d in os.listdir(diretorio_base) if os.path.isdir(os.path.join(diretorio_base, d))]
+        
+#         # 2. Tentativa 1: Match exato (após normalização)
+#         for pasta in pastas:
+#             pasta_norm = _remover_acentos(pasta).replace("CRE ", "").strip()
+#             if nome_busca == pasta_norm:
+#                 logging.info(f"Match exato encontrado: {pasta}")
+#                 return os.path.join(diretorio_base, pasta)
+
+#         # 3. Tentativa 2: Match de contenção (mais rigoroso)
+#         # Verifica se o nome da busca está contido na pasta ou vice-versa
+#         for pasta in pastas:
+#             pasta_norm = _remover_acentos(pasta)
+#             if nome_busca in pasta_norm or pasta_norm in nome_busca:
+#                 # Evita match genérico de "SÃO" pegando a pasta errada
+#                 if "SAO" in nome_busca and len(nome_busca.split()) < 2:
+#                      continue # Pula se for apenas "SÃO" para evitar erro
+                
+#                 logging.info(f"Match por contenção encontrado: {pasta}")
+#                 return os.path.join(diretorio_base, pasta)
+
+#         logging.warning(f"Nenhuma pasta encontrada para CRE: '{nome_cre}'")
+#         return None
+
+#     except Exception as e:
+#         logging.error(f"Erro ao buscar pasta CRE: {e}")
+#         return None
+
+def _limpar_nome_cre(texto):
+    """
+    Remove acentos, padroniza para maiúsculo e tira prefixos genéricos 'CRE'
+    """
+    if not texto: return ""
+    # Remove acentos
+    texto = ''.join(c for c in unicodedata.normalize('NFD', texto) if unicodedata.category(c) != 'Mn')
+    texto = texto.upper().strip()
+    
+    # Remove "CRE-" ou "CRE " apenas no início da string
+    texto = re.sub(r'^CRE[- ]+', '', texto).strip()
+    return texto
+
+def _remover_sufixo_goias(texto):
+    """
+    Remove os sufixos ' DE GOIAS' para padronizar a comparação da cidade raiz
+    """
+    return re.sub(r'\s+DE\s+GOIAS$', '', texto).strip()
+
 def _encontrar_pasta_cre(diretorio_base, nome_cre):
     try:
         if not os.path.exists(diretorio_base):
             logging.error(f"Diretório base não encontrado: {diretorio_base}")
             return None
 
-        # 1. Mapeamento de Exceções (Abreviações do Banco -> Nome na Pasta)
-        # Adicione aqui novos casos conforme surgirem
+        # 1. Normalização e Mapeamento de Exceções
+        nome_limpo = _limpar_nome_cre(nome_cre)
+        
+        # Mapeamento do nome limpo (sem acentos) do banco para o nome limpo esperado da pasta
         excecoes = {
-            "SÃO M. ARAGUAIA": "SAO MIGUEL DO ARAGUAIA",
-            "SÃO L. M. BELOS": "SAO LUIS DE MONTES BELOS",
+            "SAO M. ARAGUAIA": "SAO MIGUEL DO ARAGUAIA",
+            "SAO L. M. BELOS": "SAO LUIZ DE MONTES BELOS",
             "M. BELOS": "MONTES BELOS",
-            "AP. DE GOIÂNIA": "APARECIDA DE GOIANIA",
-            "PIRACANJUBA": "PIRACANJUBA"
+            "AP. DE GOIANIA": "APARECIDA DE GOIANIA",
+            "PIRACANJUBA": "PIRACANJUBA",
+            "PALMEIRAS": "PALMEIRAS DE GOIAS",
+            "PLANALTINA": "PLANALTINA DE GOIAS"
         }
 
-        nome_original_upper = nome_cre.strip().upper()
+        nome_busca = excecoes.get(nome_limpo, nome_limpo)
         
-        # Limpeza inicial do prefixo
-        nome_limpo = nome_original_upper.replace("CRE-", "").replace("CRE ", "").strip()
+        # Cria uma versão curta da busca ignorando "DE GOIAS"
+        nome_busca_raiz = _remover_sufixo_goias(nome_busca)
 
-        # Verifica se o nome limpo está nas exceções
-        if nome_limpo in excecoes:
-            nome_busca = _remover_acentos(excecoes[nome_limpo])
-        else:
-            nome_busca = _remover_acentos(nome_limpo)
-
-        logging.info(f"Buscando CRE: '{nome_cre}' -> Alvo: '{nome_busca}'")
+        logging.info(f"Buscando CRE: '{nome_cre}' -> Alvo: '{nome_busca}' (Raiz: '{nome_busca_raiz}')")
 
         pastas = [d for d in os.listdir(diretorio_base) if os.path.isdir(os.path.join(diretorio_base, d))]
         
-        # 2. Tentativa 1: Match exato (após normalização)
+        # =========================================================================
+        # TENTATIVA 1: Match Exato (Mais seguro)
+        # =========================================================================
         for pasta in pastas:
-            pasta_norm = _remover_acentos(pasta).replace("CRE ", "").strip()
+            pasta_norm = _limpar_nome_cre(pasta)
             if nome_busca == pasta_norm:
                 logging.info(f"Match exato encontrado: {pasta}")
                 return os.path.join(diretorio_base, pasta)
 
-        # 3. Tentativa 2: Match de contenção (mais rigoroso)
-        # Verifica se o nome da busca está contido na pasta ou vice-versa
+        # =========================================================================
+        # TENTATIVA 2: Match pela Raiz (Ignorando "DE GOIÁS")
+        # Resolve: "CRE-SANTA HELENA" vs "CRE Santa Helena de Goiás"
+        # =========================================================================
         for pasta in pastas:
-            pasta_norm = _remover_acentos(pasta)
-            if nome_busca in pasta_norm or pasta_norm in nome_busca:
-                # Evita match genérico de "SÃO" pegando a pasta errada
-                if "SAO" in nome_busca and len(nome_busca.split()) < 2:
-                     continue # Pula se for apenas "SÃO" para evitar erro
-                
-                logging.info(f"Match por contenção encontrado: {pasta}")
+            pasta_norm = _limpar_nome_cre(pasta)
+            pasta_raiz = _remover_sufixo_goias(pasta_norm)
+            
+            if nome_busca_raiz == pasta_raiz:
+                logging.info(f"Match pela raiz (ignorando sufixos) encontrado: {pasta}")
                 return os.path.join(diretorio_base, pasta)
+
+        # =========================================================================
+        # TENTATIVA 3: Match Seguro de Substring (Startswith)
+        # Ao invés de `in`, usamos `startswith` para evitar que "GOIAS" dê match 
+        # acidental dentro da pasta "AGUAS LINDAS DE GOIAS"
+        # =========================================================================
+        for pasta in pastas:
+            pasta_norm = _limpar_nome_cre(pasta)
+            pasta_raiz = _remover_sufixo_goias(pasta_norm)
+            
+            if pasta_raiz.startswith(nome_busca_raiz) or nome_busca_raiz.startswith(pasta_raiz):
+                # Trava de segurança extra para evitar matches com palavras muito curtas
+                if len(nome_busca_raiz) > 3 and nome_busca_raiz not in ["SAO", "CRE", "DE"]:
+                    logging.info(f"Match parcial seguro encontrado: {pasta}")
+                    return os.path.join(diretorio_base, pasta)
 
         logging.warning(f"Nenhuma pasta encontrada para CRE: '{nome_cre}'")
         return None
@@ -674,11 +793,21 @@ def gerar_portaria_oficio(processo_gerado, nome_servidor=None, cpf_servidor=None
 
     response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_assinatura)
 
+    # Gerar Ofício
+
     # Log no banco
     requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/atualizar_status_processos",
         json={
             "vinculo_id": vinculo_id,
             "novo_status": "concluido"
+        }
+    )
+
+    # Adicionar referência
+    requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/inserir_referencia_conclusao",
+        json={
+            "vinculo_id": vinculo_id
         }
     )

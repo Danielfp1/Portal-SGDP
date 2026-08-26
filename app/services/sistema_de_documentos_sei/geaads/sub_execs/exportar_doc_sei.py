@@ -78,7 +78,7 @@ def extrair_documentos_sei(driver, process_number, status, vinculo_id):
 
             data_efetivo_exercicio, frase_efetivo_exercicio = _exportar_efetivo_exercicio(driver)
             
-            if status == "pendente":
+            if status == "pendente":    
                 caminho_termo = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Documentos SEI\geaads\termo_efetivo"
                 resultado_termo = _exportar_pdf_documento(driver, caminho_termo, tipo_documento="termo_efetivo")
             
