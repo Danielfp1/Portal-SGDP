@@ -51,7 +51,7 @@ def buscar_processos_sei():
     
     return {"processos": processo, "quantidade": len(processo), "status": "success", "message": "Processos buscados com sucesso."}
 
-def buscar_dados_pelo_cpf():
+# def buscar_dados_pelo_cpf():
     """
     Service que faz a busca dos dados do servidor pelo CPF
     """
@@ -97,3 +97,24 @@ def buscar_dados_pelo_cpf():
     except Exception as e:
         logging.error(f"Erro ao buscar dados do servidor pelo CPF: {e}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro interno ao buscar dados do servidor."}
+    
+def buscar_dados_pelo_cpf(cpf):
+    """ 
+    Busca as ocorrências das férias coletivas por id do vinculo
+    """
+    try:
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_dados_pelo_cpf/",
+            params={"cpf": cpf},
+        )
+    
+        response.raise_for_status()
+        # Armazena os dados da resposta
+        data = response.json()
+        
+        # Return the parsed data
+        return data
+    
+    except Exception as e:
+        logging.error(f"Erro ao buscar ocorrências por vínculo: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar dados do modal."}, 500

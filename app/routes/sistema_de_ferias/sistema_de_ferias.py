@@ -65,9 +65,9 @@ def processos_sei_page():
     try:
         data =  buscar_processos_sei()
 
-        # cpf = ""
+        cpf = "190.392.551-72"
         
-        resultado = buscar_dados_pelo_cpf()
+        resultado = buscar_dados_pelo_cpf(cpf)
 
         if data["status"] != "success":
             flash(data["message"], "error")
@@ -87,7 +87,7 @@ def processos_sei_page():
     
     return redirect(url_for("sistema_de_ferias.home_page"))
 
-@sistema_de_ferias_blueprint.route("/buscar_dados_pelo_cpf", methods=["GET"])
+@sistema_de_ferias_blueprint.route("/buscar_dados_pelo_cpf", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def buscar_dados_pelo_cpf_route():
@@ -97,7 +97,7 @@ def buscar_dados_pelo_cpf_route():
     """
     try:
         # Pega o parâmetro 'cpf' enviado na URL pelo fetch/AJAX
-        cpf = request.args.get("cpf")
+        cpf = "190.392.551-72"
         
         # Executa o service
         resultado = buscar_dados_pelo_cpf(cpf)
@@ -111,3 +111,4 @@ def buscar_dados_pelo_cpf_route():
     except Exception as e:
         logging.error("Erro ao buscar os dados do servidor: " + str(e) + '\n' + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+    
