@@ -765,7 +765,10 @@ def calcular_pontuacao_unica(mapping: dict = {}, lista: list = [], keyword: str 
                 # item["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
                 # continue
 
-            _pontuacao = round(mapping[item[keyword]] * float(item["qt"]), 4)
+            if item.get("faixa") == "Capítulo de livro":
+                _pontuacao = mapping[item[keyword]]
+            else:
+                _pontuacao = round(mapping[item[keyword]] * float(item["qt"]), 4)
             item["pontuacao"] = _pontuacao
             pontuacao_item = round(pontuacao_item + _pontuacao, 4)
 

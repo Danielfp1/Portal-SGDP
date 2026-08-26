@@ -1,5 +1,5 @@
 <script>
-    async function enviarParaBackendTitulos(payload, acelerador, modal_id) {
+    async function enviarValidacoes(payload, acelerador, modal_id) {
         const progressaoId = document.getElementById('progressao_id_titulos').value;
 
         try {
@@ -9,7 +9,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     progressao_id: progressaoId,
-                    titulos: payload,
+                    avaliacoes: payload,
                     acelerador: acelerador
                 })
             });
