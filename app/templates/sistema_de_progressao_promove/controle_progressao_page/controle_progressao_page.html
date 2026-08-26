@@ -151,7 +151,7 @@
                                                 class="btn btn-sm accel-btn accel-aperfeicoamento"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarAperfeicoamentos"
-                                                onclick="abrirModalAperfeicoamentos({{ progressao['id_solicitacao'] }})"
+                                                onclick="abrirModalAperfeicoamentos({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
                                                 title="Aperfeiçoamento">
                                                 <i class="bi bi-award-fill"></i>
                                             </button>
@@ -162,7 +162,7 @@
                                                 class="btn btn-sm accel-btn accel-atuacoes-unicas"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarAtuacoesUnicas"
-                                                onclick="abrirModalAtuacoesUnicas({{ progressao['id_solicitacao'] }})"
+                                                onclick="abrirModalAtuacoesUnicas({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
                                                 title="Atuações Únicas">
                                                 <i class="bi bi-person-check-fill"></i>
                                             </button>
@@ -173,7 +173,7 @@
                                                 class="btn btn-sm accel-btn accel-mensais-contratos"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarAtuacoesMensaisContratosConvenios"
-                                                onclick="abrirModalAtuacoesMensaisContratosConvenios({{ progressao['id_solicitacao'] }})"
+                                                onclick="abrirModalAtuacoesMensaisContratosConvenios({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
                                                 title="Atuações Mensais - Contratos ou Convênios">
                                                 <i class="bi bi-file-earmark-text-fill"></i>
                                             </button>
@@ -184,7 +184,7 @@
                                                 class="btn btn-sm accel-btn accel-mensais-geral"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarAtuacoesMensaisGeral"
-                                                onclick="abrirModalAtuacoesMensaisGerais({{ progressao['id_solicitacao'] }})"
+                                                onclick="abrirModalAtuacoesMensaisGerais({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
                                                 title="Atuações Mensais - Geral">
                                                 <i class="bi bi-calendar-check-fill"></i>
                                             </button>
@@ -195,7 +195,7 @@
                                                 class="btn btn-sm accel-btn accel-titulacao"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarTitulos"
-                                                onclick="abrirModalTitulos({{ progressao['id_solicitacao'] }})"
+                                                onclick="abrirModalTitulos({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
                                                 title="Titulação Acadêmica">
                                                 <i class="bi bi-mortarboard-fill"></i>
                                             </button>
