@@ -168,27 +168,145 @@ function textoInstitucional(texto) {
 // ======================================
 function textoCargo(texto) {
 
+    const minusculas = [
+        "da",
+        "de",
+        "di",
+        "do",
+        "du"
+    ];
+
     return texto
-        .split("-")
-        .map((parte, indice) => {
+        .replace(/\s{2,}/g, " ")
+        .trimStart()
+        .toLowerCase()
+        .split(" ")
+        .map((palavra, indice) => {
 
-            parte = parte.trimStart();
+            if (!palavra) return "";
 
-            // Antes do primeiro hífen:
-            if (indice === 0) {
-                return parte.replace(/\S+/g, palavra =>
-                    palavra.charAt(0).toUpperCase() +
-                    palavra.slice(1).toLowerCase()
-                );
+            if (
+                indice > 0 &&
+                minusculas.includes(palavra)
+            ) {
+                return palavra;
             }
 
-            // Depois do hífen:
-            return parte.toUpperCase();
+            return palavra.charAt(0).toUpperCase() + palavra.slice(1);
 
         })
-        .join(" - ");
+        .join(" ");
+}
+
+function criarAutocomplete({
+    input,
+    url,
+    formatarInput,
+    minCaracteres = 2
+}) {
+
+    if (!input) return;
+
+    let timeout = null;
+
+    const container = document.createElement("div");
+
+    container.className = "autocomplete-container";
+
+    input.parentElement.style.position = "relative";
+
+    input.parentElement.appendChild(container);
+
+    input.addEventListener("input", function () {
+
+        const valor = formatarInput
+            ? formatarInput(this.value)
+            : this.value;
+
+        this.value = valor;
+
+        clearTimeout(timeout);
+
+        container.innerHTML = "";
+
+        if (valor.trim().length < minCaracteres) {
+            return;
+        }
+
+        timeout = setTimeout(async () => {
+
+            try {
+
+                const response = await fetch(
+                    `${url}?q=${encodeURIComponent(valor.trim())}`
+                );
+
+                if (!response.ok) {
+                    throw new Error("Erro ao buscar sugestões.");
+                }
+
+                const dados = await response.json();
+
+                container.innerHTML = "";
+
+                if (!dados.length) {
+                    return;
+                }
+
+                dados.forEach(item => {
+
+                    const opcao = document.createElement("button");
+
+                    opcao.type = "button";
+                    opcao.className = "autocomplete-opcao";
+
+                    opcao.textContent = item;
+
+                    opcao.addEventListener("click", function () {
+
+                        input.value = item;
+
+                        container.innerHTML = "";
+
+                        input.dispatchEvent(
+                            new Event("change", {
+                                bubbles: true
+                            })
+                        );
+
+                    });
+
+                    container.appendChild(opcao);
+
+                });
+
+            } catch (error) {
+
+                console.error(
+                    "Erro ao buscar autocomplete:",
+                    error
+                );
+
+            }
+
+        }, 300);
+
+    });
+
+
+    document.addEventListener("click", function (event) {
+
+        if (!input.parentElement.contains(event.target)) {
+            container.innerHTML = "";
+        }
+
+    });
 
 }
+
+
+
+
 
 // FUNÇÃO QUE COLETA DADOS DO FORMULARIO E PREENCHE O MODAL
 function gerarDocumento() {
@@ -352,7 +470,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Cedente e Cessionário
     [inputCedente, inputCessionario].forEach(campo => {
         campo.addEventListener("input", function () {
-            this.value = textoInstitucional(this.value);
+            this.value = textoMaiusculo(this.value);
         });
     });
 
@@ -361,6 +479,30 @@ document.addEventListener("DOMContentLoaded", function () {
         campo.addEventListener("input", function () {
             this.value = textoCargo(this.value);
         });
+    });
+
+    // ======================================
+    // AUTOCOMPLETE - CARGO DA CESSÃO
+    // ======================================
+    criarAutocomplete({
+        input: inputCargoCessao,
+        url: "/sistema_de_ressarcimentos/autocomplete",
+        tipo: "cargo",
+        formatarInput: textoCargo
+    });
+
+    criarAutocomplete({
+        input: inputCessionario,
+        url: "/sistema_de_ressarcimentos/autocomplete",
+        tipo: "cessionario",
+        formatarInput: textoMaiusculo
+    });
+
+    criarAutocomplete({
+        input: inputCedente,
+        url: "/sistema_de_ressarcimentos/autocomplete",
+        tipo: "cedente",
+        formatarInput: textoMaiusculo
     });
 
 
@@ -447,7 +589,7 @@ document.addEventListener("DOMContentLoaded", function () {
             inputVinculo.hidden = false;
 
             // MODALIDADE
-            selectModalidadePagamento.value = "Ressarcimento";
+            selectModalidadePagamento.value = "RESSARCIMENTO";
 
         
 
@@ -471,7 +613,7 @@ document.addEventListener("DOMContentLoaded", function () {
             inputVinculo.hidden = true;
 
             const selectModalidadePagamento = document.getElementById("selectModalidadePagamento");
-            selectModalidadePagamento.value = "Requisitante"
+            selectModalidadePagamento.value = "REQUISITANTE"
             
         }
 

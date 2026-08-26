@@ -483,11 +483,60 @@ function finalizarCessao(idCessao) {
     })
     .then(res => res.json())
     .then(data => {
-        console.log(data);
-        location.reload();
+
+        console.log("Resposta:", data);
+
+        if (data.status === "success") {
+
+            // Atualiza somente a linha
+            atualizarLinhaCessao(idCessao, data);
+
+        } else {
+
+            alert(data.message || "Erro ao finalizar cessão.");
+
+        }
     })
-    .catch(err => console.error(err));
+    .catch(err => {
+        console.error("Erro ao finalizar cessão:", err);
+        alert("Erro ao comunicar com o servidor.");
+    });
 }
+
+// .then(res => res.json())
+//     .then(data => {
+//         console.log(data);
+//         location.reload();
+//     })
+//     .catch(err => console.error(err));
+// }
+
+function atualizarVinculosNaTabela(vinculos) {
+
+    vinculos.forEach(item => {
+
+        const input = document.getElementById(
+            `vinculo_${item.processo_id}`
+        );
+
+        if (!input) {
+            return;
+        }
+
+        const td = input.closest(".coluna-vinculo");
+
+        if (!td) {
+            return;
+        }
+
+        // Substitui o input pelo vínculo salvo
+        td.textContent = item.vinculo;
+
+        // Mantém o alinhamento
+        td.classList.add("text-center");
+    });
+}
+
 
 function salvarVinculo() {
 
@@ -515,27 +564,62 @@ function salvarVinculo() {
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({vinculos: vinculos})
     })
-    .then(response => response.json())
+    .then(response => {
+
+        if (!response.ok) {
+            throw new Error(`Erro HTTP: ${response.status}`);
+        }
+
+        return response.json();
+    })
     .then(data => {
 
-        alert(data.message);
+        console.log("Resposta:", data);
 
         if (data.status === "success") {
-            location.reload();
+
+            // Atualiza somente as células alteradas
+            atualizarVinculosNaTabela(vinculos);
+
+            alert(data.message);
+
+        } else {
+
+            alert(
+                data.message ||
+                "Não foi possível salvar o(s) vínculo(s)."
+            );
         }
 
     })
     .catch(erro => {
 
-        console.error("Erro ao salvar vínculo(s):", erro);
+        console.error(
+            "Erro ao salvar vínculo(s):",
+            erro
+        );
 
         alert("Erro ao salvar vínculo(s).");
+
     });
 }
+    // .then(data => {
+
+    //     alert(data.message);
+
+    //     if (data.status === "success") {
+    //         location.reload();
+    //     }
+
+    // })
+//     .catch(erro => {
+
+//         console.error("Erro ao salvar vínculo(s):", erro);
+
+//         alert("Erro ao salvar vínculo(s).");
+//     });
+// }
 document.querySelector(".btn-salvar-vinculos").addEventListener("click", salvarVinculo);
-
-
-
 
 document.getElementById("btnEditar").addEventListener("click", function () {
     // liberar campos do modal
