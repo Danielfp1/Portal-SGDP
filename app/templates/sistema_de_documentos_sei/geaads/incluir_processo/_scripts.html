@@ -1,5 +1,5 @@
 <script>
-const botoesLoteIds = ['btnGerarLote1', 'btnGerarLote2', 'btnGerarLote3', 'btnGerarLote4'];
+const botoesLoteIds = ['btnGerarLote1', 'btnGerarLote2', 'btnGerarLote4', 'btnGerarLote5'];
 document.addEventListener('DOMContentLoaded', function () {
     aplicarMascaras();
     vincularEventos();
@@ -55,7 +55,7 @@ function vincularEventos() {
     botoesLoteIds.forEach(id => {
         const btn = document.getElementById(id);
         if (btn) {
-            if (id === 'btnGerarLote3') {
+            if (id === 'btnGerarLote4') {
                 btn.addEventListener('click', () => {
                     const modalEl = document.getElementById('modalAssinaturas');
                     const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
@@ -99,7 +99,7 @@ function vincularEventos() {
             const modalBus = bootstrap.Modal.getInstance(modalEl);
             if (modalBus) modalBus.hide();
             
-            dispararLote({ currentTarget: document.getElementById('btnGerarLote3') });
+            dispararLote({ currentTarget: document.getElementById('btnGerarLote4') });
         });
     }
 
@@ -115,17 +115,17 @@ async function dispararLote(event) {
     const mapaLote = {
         'btnGerarLote1': 'pendente',
         'btnGerarLote2': 'exportar_excel',
-        'btnGerarLote3': 'exportado_excel',
-        'btnGerarLote4': 'doc_supvf'
+        'btnGerarLote4': 'exportado_excel',
+        'btnGerarLote5': 'doc_supvf'
     };
     
     const tipo_lote = mapaLote[botaoAtivo.id];
     const ref_mes = document.querySelector('select[name="ref_mes"]').value;
     const ref_ano = document.querySelector('select[name="ref_ano"]').value;
 
-    // Coleta dados das assinaturas se for o botão 3
+    // Coleta dados das assinaturas se for o botão 4
     let assinaturas = null;
-    if (botaoAtivo.id === 'btnGerarLote3') {
+    if (botaoAtivo.id === 'btnGerarLote4') {
         assinaturas = {
             assinatura_supervisora: document.getElementById('assinatura_supervisora').value,
             cargo_supervisora: document.getElementById('cargo_supervisora').value,
@@ -322,57 +322,6 @@ async function editarDataEfetivo(event) {
     }
 }
 
-async function gerarProcedimentoIndividual(event) {
-    const botao = event.currentTarget;
-    const linha = botao.closest('tr');
-    if (!linha) {
-        exibirMensagem('Não foi possível localizar o registro do procedimento.', 'danger');
-        return;
-    }
-
-    const vinculoId = botao.getAttribute('data-vinculo-id') || botao.dataset.vinculoId;
-    if (!vinculoId) {
-        exibirMensagem('Vínculo não identificado para gerar o procedimento.', 'danger');
-        return;
-    }
-
-    const url = "{{ url_for('sistema_de_documentos_sei.gerar_procedimento_docs_geaads') }}";
-    const textoOriginal = botao.innerHTML;
-    botao.disabled = true;
-    botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Gerando...';
-
-    try {
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest'
-            },
-            body: JSON.stringify({ vinculo_id: vinculoId })
-        });
-
-        if (!response.ok) {
-            const erro = await response.json().catch(function () {
-                return { mensagem: 'Erro ao gerar procedimento individual.' };
-            });
-            throw new Error(erro.mensagem || 'Erro ao gerar procedimento individual.');
-        }
-
-        const dados = await response.json();
-        exibirMensagem(dados.mensagem || 'Procedimento gerado com sucesso.', 'success');
-
-        if (dados.redirecionar) {
-            window.location.href = dados.redirecionar;
-        }
-    } catch (error) {
-        console.error('Erro em gerarProcedimentoIndividual:', error);
-        exibirMensagem(error.message || 'Falha ao gerar procedimento individual.', 'danger');
-    } finally {
-        botao.disabled = false;
-        botao.innerHTML = textoOriginal;
-    }
-}
-
 function exibirMensagem(mensagem, tipo) {
     const tipoClasse = tipo || 'info';
     let container = document.getElementById('mensagem-container');
@@ -401,4 +350,125 @@ function exibirMensagem(mensagem, tipo) {
         }
     }, 5000);
 }
+
+async function enviarExcelPortarias(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    // Reseta o input para permitir enviar o mesmo arquivo novamente, se necessário
+    event.target.value = ''; 
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+        if (typeof travarPagina === 'function') travarPagina(); // Trava a tela (se você usar essa função)
+        
+        // Altere a rota abaixo para o blueprint correto do seu sistema
+        const response = await fetch('/sistema_de_documentos_sei/importar_portarias_excel', {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            alert(`Sucesso! ${data.atualizados} registros foram atualizados com o número da portaria.`);
+            window.location.reload(); // Recarrega a página para atualizar a tabela
+        } else {
+            alert(`Erro ao importar arquivo: ${data.error}`);
+        }
+    } catch (error) {
+        alert("Erro na comunicação com o servidor: " + error.message);
+    } finally {
+        if (typeof destravarPagina === 'function') destravarPagina();
+    }
+}
+
+async function uploadPdfGeaads(vinculoId, tipo) {
+    const fileInput = document.getElementById(`file_${tipo.toLowerCase()}_${vinculoId}`);
+    const btn = document.getElementById(`btn_${tipo.toLowerCase()}_${vinculoId}`);
+    const file = fileInput.files[0];
+    
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('vinculo_id', vinculoId);
+    formData.append('tipo', tipo); // 'Parecer' ou 'Consolidado'
+    formData.append('arquivo', file);
+
+    const textoOriginal = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+    try {
+        const response = await fetch("{{ url_for('sistema_de_documentos_sei.upload_pareceres_geaads') }}", {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.status === 'success') {
+            // Sucesso! Muda a cor do botão para verde indicando que foi salvo
+            btn.classList.replace('btn-outline-danger', 'btn-success');
+            btn.classList.replace('btn-outline-primary', 'btn-success');
+            btn.classList.add('text-white');
+            btn.innerHTML = `<i class="bi bi-check-circle"></i> ${tipo}`;
+            if (typeof exibirMensagem === "function") exibirMensagem(`${tipo} anexado com sucesso!`, 'success');
+        } else {
+            throw new Error(data.message || 'Erro ao salvar arquivo.');
+        }
+    } catch (error) {
+        console.error("Erro no upload:", error);
+        btn.innerHTML = textoOriginal;
+        if (typeof exibirMensagem === "function") exibirMensagem(error.message, 'danger');
+    } finally {
+        btn.disabled = false;
+        fileInput.value = ''; // Limpa o input para permitir enviar de novo se precisar
+    }
+}
+
+// --- FUNÇÕES DE DRAG AND DROP ---
+function handleDragOver(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    // Dá um feedback visual reduzindo a opacidade para indicar que pode soltar
+    event.currentTarget.classList.add('opacity-50'); 
+}
+
+function handleDragLeave(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    // Remove o feedback visual
+    event.currentTarget.classList.remove('opacity-50');
+}
+
+function handleDrop(event, vinculoId, tipo) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.classList.remove('opacity-50');
+    
+    const files = event.dataTransfer.files;
+    
+    if (files && files.length > 0) {
+        const file = files[0];
+        
+        // Valida se é PDF
+        if (file.type !== "application/pdf") {
+            if (typeof exibirMensagem === "function") exibirMensagem("Por favor, envie apenas arquivos PDF.", 'warning');
+            return;
+        }
+        
+        // Simula a seleção do arquivo no input invisível
+        const fileInput = document.getElementById(`file_${tipo.toLowerCase()}_${vinculoId}`);
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        fileInput.files = dataTransfer.files;
+        
+        // Aciona a mesma função de upload já existente
+        uploadPdfGeaads(vinculoId, tipo);
+    }
+}
+
 </script>
