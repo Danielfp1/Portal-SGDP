@@ -82,7 +82,7 @@ def processos_sei_page():
     
     return redirect(url_for("sistema_de_ferias.home_page"))
 
-@sistema_de_ferias_blueprint.route("/buscar_dados_servidor_por_processo", methods=["GET"])
+@sistema_de_ferias_blueprint.route("/buscar_dados_ferias_por_processo", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def buscar_dados_ferias_por_processo():

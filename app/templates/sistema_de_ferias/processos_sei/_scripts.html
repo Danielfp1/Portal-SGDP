@@ -1,0 +1,122 @@
+<script>
+
+let processoAtual = null; // guarda o processo carregado no modal no momento
+
+/**
+ * Converte uma data vinda do backend (ISO "YYYY-MM-DD" ou RFC 1123,
+ * formato que o Flask usa por padrão para serializar objetos date/datetime)
+ * para o formato aceito por <input type="date">.
+ */
+function formatarDataParaInput(valor) {
+    if (!valor) return '';
+    const data = new Date(valor);
+    if (isNaN(data.getTime())) return '';
+    const ano = data.getUTCFullYear();
+    const mes = String(data.getUTCMonth() + 1).padStart(2, '0');
+    const dia = String(data.getUTCDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
+}
+
+function limparFormularioCadastro() {
+    const form = document.getElementById('formCadastroProcesso');
+    if (form) form.reset();
+}
+
+function abrirModal() {
+    const overlay = document.getElementById('modalCadastroOverlay');
+    if (overlay) overlay.classList.add('open');
+}
+
+function fecharModal() {
+    const overlay = document.getElementById('modalCadastroOverlay');
+    if (overlay) overlay.classList.remove('open');
+    limparFormularioCadastro();
+    processoAtual = null;
+}
+
+function preencherModal(servidor, processo) {
+    document.getElementById('inputCpf').value = servidor.cpf ?? '';
+    document.getElementById('inputNome').value = servidor.nome ?? '';
+    document.getElementById('inputVinculo').value = servidor.vinculo ?? '';
+    document.getElementById('inputLotacao').value = servidor.lotacao ?? '';
+    document.getElementById('inputCargo').value = servidor.cargo ?? '';
+    document.getElementById('paInicio').value = formatarDataParaInput(servidor.inicio_aquisitivo);
+    document.getElementById('paFim').value = formatarDataParaInput(servidor.fim_aquisitivo);
+    document.getElementById('pgInicio').value = formatarDataParaInput(servidor.inicio_gozo);
+    document.getElementById('pgFim').value = formatarDataParaInput(servidor.fim_gozo);
+    document.getElementById('inputParcela').value = servidor.parcela ?? '';
+    document.getElementById('inputProcesso').value = processo ?? '';
+    document.getElementById('inputInformacao').value = '';
+}
+
+async function abrirModalCadastro(processo) {
+
+    const overlay = document.getElementById('modalCadastroOverlay');
+    if (!overlay) {
+        console.error('Modal de cadastro não encontrado no DOM (#modalCadastroOverlay).');
+        alert('Não foi possível abrir o formulário de cadastro. Recarregue a página e tente novamente.');
+        return;
+    }
+
+    if (!processo) {
+        alert('Processo não identificado. Recarregue a página e tente novamente.');
+        return;
+    }
+
+    processoAtual = processo;
+    limparFormularioCadastro();
+
+    try {
+        const response = await fetch(`/sistema_de_ferias/buscar_dados_ferias_por_processo?processo=${encodeURIComponent(processo)}`, {
+            method: 'GET'
+        });
+
+        let data = null;
+        try {
+            data = await response.json();
+        } catch (parseError) {
+            data = null; // resposta vazia ou não-JSON (ex: redirecionamento de login)
+        }
+
+        if (!response.ok) {
+            const mensagem = (data && data.message)
+                ? data.message
+                : `Não foi possível buscar os dados do processo (erro ${response.status}).`;
+            alert(mensagem);
+            return;
+        }
+
+        if (!data || data.status !== 'success') {
+            alert((data && data.message) || 'Erro ao buscar os dados do processo.');
+            return;
+        }
+
+        const servidores = (data.dados_servidor && data.dados_servidor.servidores) || [];
+
+        if (servidores.length === 0) {
+            alert('Nenhum dado de férias encontrado para este processo.');
+            return;
+        }
+
+        // Usa o vínculo mais recente retornado (a consulta já vem ordenada por fim_aquisitivo desc)
+        preencherModal(servidores[0], processo);
+        abrirModal();
+
+    } catch (error) {
+        console.error('Erro na requisição de dados do processo:', error);
+        alert('Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('formCadastroProcesso');
+    if (form) {
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            // Ainda não existe rota/service de gravação (POST) nos arquivos analisados.
+            // Este é o ponto onde essa chamada entraria, reaproveitando o mesmo padrão
+            // Portal -> Service -> Rota -> API usado na busca.
+        });
+    }
+});
+</script>
