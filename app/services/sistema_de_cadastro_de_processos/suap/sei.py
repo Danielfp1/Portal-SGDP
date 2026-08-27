@@ -324,11 +324,11 @@ def bold_selected_words(text):
 
 def extract_data_from_sei(driver, process_number):
     try:
-        if not realizar_login(driver, exception=False, socket=False):
-            raise Exception('Login falhou no SEI. Verifique suas credenciais.')
+        # if not realizar_login(driver, exception=False, socket=False):
+        #     raise Exception('Login falhou no SEI. Verifique suas credenciais.')
         
-        # if not realizar_login_sei(driver, exception=False, socket=False):
-            # raise Exception('Login falhou no SEI. Verifique suas credenciais.')
+        if not realizar_login_sei(driver, exception=False, socket=False):
+            raise Exception('Login falhou no SEI. Verifique suas credenciais.')
         
         verificar_por_aviso(driver)
 
