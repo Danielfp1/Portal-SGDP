@@ -46,6 +46,8 @@ class HistoricoGeaads(db.Model):
     status:                         Mapped[Optional[str]] = mapped_column(String(255)) # Status do processo para fluxo do sistema.
     caminho_parecer:                Mapped[Optional[str]] = mapped_column(String(255)) # Caminho do parecer do processo.
     caminho_consolidado:            Mapped[Optional[str]] = mapped_column(String(255)) # Caminho do consolidado do processo.
+    frase_termo_efetivo:            Mapped[Optional[str]] = mapped_column(String(255)) # Frase do consolidado do processo.
+    frase_termo_posse:              Mapped[Optional[str]] = mapped_column(String(255)) # Caminho do consolidado do processo.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

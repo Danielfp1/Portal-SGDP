@@ -559,7 +559,8 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
     #  Verifica os períodos
     click(driver, (By.XPATH, '//*[text()="Manter Programação de Férias - NOVO"]'))
     switch_to_window(driver, 1)
-
+    #driver.maximize_window()
+    
     # Verifica por erro
     if len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, "//*[contains(text(),'Nenhum período aquisitivo encontrado.')]")) > 0:
 
@@ -587,6 +588,7 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
     tbody_aquisitivo = driver.find_element(By.ID, "frmSolicitacaoFerias:tblPeriodos_data")
     trs_aquisitivo = tbody_aquisitivo.find_elements(By.TAG_NAME, "tr")
     aquisitivos = []
+    
     for tr_aquisitivo in trs_aquisitivo:
 
         # Extrai o período aquisitivo
@@ -610,6 +612,9 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
                 "status": None
             })
             aquisitivos.append(aquisitivo)
+
+            #Scroll para baixo a cada 4 coletas para evitar bugs
+            driver.execute_script("window.scrollBy(0, 18);")
             continue
 
         # Abre a tabela de gozo de ferias
@@ -646,6 +651,10 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
 
         # Adiciona os dados a lista
         aquisitivos.append(aquisitivo)
+        
+        driver.execute_script("window.scrollBy(0, 18);")
+        time.sleep(0.5)
+
 
     # Retorna para a janela anterior
     driver.close()

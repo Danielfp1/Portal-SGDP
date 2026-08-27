@@ -18,7 +18,6 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.base.Vinculo import Vinculo
-    from app.models.sistema_de_ferias.processosFerias import ProcessosFerias
 
 # =================================================================================================================================================================
 # Model de Férias
@@ -36,6 +35,7 @@ class Ferias(db.Model):
     inicio_gozo:                Mapped[date] = mapped_column(nullable=True) # Início do período de gozo do servidor.
     fim_gozo:                   Mapped[date] = mapped_column(nullable=True) # Fim do período de gozo do servidor.
     parcela:                    Mapped[int] = mapped_column() # # Coluna que referência qual a parcela de gozo das férias.
+    dias:                       Mapped[int] = mapped_column(nullable=True)
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
