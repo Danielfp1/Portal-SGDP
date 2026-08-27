@@ -19,6 +19,8 @@ def executar_lote(processos, assinaturas):
     try:
         # Iniciamos o driver UMA VEZ para o lote todo
         driver = start_new_driver_session()
+
+        
         
         for proc in processos:
             processo = proc.get('processo')
