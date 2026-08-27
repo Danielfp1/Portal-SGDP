@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 # =================================================================================================================================================================
 
 class Encaminhamento(db.Model):
-    # Nome da tabela no banco dados
+    # Nome da tabela no banco de dados
     __tablename__ = "SGDP_SISTEMA_ATESTADOS_ENCAMINHAMENTOS"
 
     # Colunas da tabela
