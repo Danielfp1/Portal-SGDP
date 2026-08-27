@@ -2,6 +2,14 @@
     function abrirModalExclusao(id, processo, nome, status, pontuacao, nivelAtual, nivelProgredir){
         limparCampos()
 
+        const avisoEl = document.getElementById('avisoExclusao');
+        const textoAvisoEl = document.getElementById('textoAvisoExclusao');
+
+        if (status !== "AGUARDANDO DOCUMENTAÇÃO") {
+            avisoEl.classList.remove('d-none');
+        } else {
+            avisoEl.classList.add('d-none');
+        }
         document.getElementById("nomeServidorExclusao").innerText = nome;
         document.getElementById("statusExclusao").innerText = status;
         document.getElementById("processoExclusao").innerText = processo;

@@ -10,10 +10,13 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
       </div>
 
-      <form action="{{ url_for('sistema_de_progressao_promove.calcular_progressao', **request.args) }}" method="POST">
+      <form action="{{ url_for('sistema_de_progressao_promove.excluir_progressao', **request.args) }}" method="POST">
         <div class="modal-body modal-exclusao-body">
 
-          <p id="textoModalExclusao" class="modal-exclusao-texto"></p>
+          <div class="exclusao-aviso d-none mb-3" id="avisoExclusao">
+            <i class="bi bi-exclamation-triangle-fill exclusao-aviso-icone"></i>
+            <span id="textoAvisoExclusao">Atenção: os documentos já gerados no processo SEI devem ser cancelados manualmente. A exclusão desta progressão não os remove.</span>
+          </div>
 
           <div class="exclusao-card">
             <div class="exclusao-card-linha exclusao-card-topo">
@@ -165,6 +168,28 @@
     border-top: 1px solid #e2e8f0;
     background: #f7f9fc;
     padding: 1rem 1.5rem;
+  }
+
+  .exclusao-aviso {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    margin-top: .9rem;
+    padding: .8rem 1rem;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-left: 4px solid #ea580c;
+    border-radius: 8px;
+    font-size: .85rem;
+    color: #7c2d12;
+    line-height: 1.4;
+  }
+
+  .exclusao-aviso-icone {
+    color: #ea580c;
+    font-size: 1rem;
+    margin-top: 1px;
+    flex-shrink: 0;
   }
 </style>
 
