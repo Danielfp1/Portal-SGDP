@@ -189,23 +189,19 @@ def criar_encaminhamento_page():
                 )
 
             unidades = data.get("unidades")
-            vinculos = None
 
             return render_template(
                 "sistema_de_atestados/encaminhamento/criar_encaminhamento.html",
                 unidades=unidades,
-                vinculos=vinculos,
                 voltar_href=url_for("sistema_de_atestados.encaminhamento_page"),
             )
 
         if request.method == "POST":
             unidade_lotacao_mdl = request.form.get("unidade_lotacao_mdl", default=None)
-            unidade_superior_mdl = request.form.get(
-                "unidade_superior_mdl", default=None
-            )
-            vinculo_chefia_id = request.form.get("vinculo_chefia_id", default=None)
+            unidade_superior_mdl = request.form.get("unidade_superior_mdl", default=None)
+            vinculos_chefia_ids = request.form.getlist("vinculos_chefia_ids[]")
 
-            status_cadastro = cadastrar_encaminhamento(unidade_lotacao_mdl, unidade_superior_mdl, vinculo_chefia_id)
+            status_cadastro = cadastrar_encaminhamento(unidade_lotacao_mdl, unidade_superior_mdl, vinculos_chefia_ids)
 
             if status_cadastro["status"] == "error":
                 logging.error(
@@ -241,9 +237,12 @@ def editar_encaminhamento_page():
 
             encaminhamento_id = request.args.get('encaminhamento_id', default=None, type=int)
             unidade_lotacao_mdl = request.args.get('unidade_lotacao_editada', default=None, type=int)
-            vinculo_chefia_editado = request.args.get('vinculo_chefia_editado', default=None, type=int)
-            vinculo_servidor_nome = request.args.get('vinculo_servidor_nome', default=None, type=str)
-            unidade_superior_mdl = request.args.get('unidade_superior_editada', default=None, type=int)
+            vinculo_chefia_editado = request.args.getlist("vinculo_chefia_editado")
+            vinculo_servidor_nome = request.args.getlist("vinculo_servidor_nome")
+            unidade_responsavel = request.args.getlist("unidade_responsavel")
+            unidade_superior_mdl = request.args.get("unidade_superior_editada", default=None, type=int)
+            
+            responsaveis = list(zip(vinculo_chefia_editado, vinculo_servidor_nome, unidade_responsavel))
             
             data = buscar_unidades()
 
@@ -269,8 +268,10 @@ def editar_encaminhamento_page():
                 unidades=unidades,
                 index_unidade_lotacao=index_unidade_lotacao,
                 unidade_lotacao_editada=unidade_lotacao_mdl,
+                responsaveis=responsaveis,
                 vinculo_chefia_editado=vinculo_chefia_editado,
                 vinculo_servidor_nome=vinculo_servidor_nome,
+                unidade_responsavel=unidade_responsavel,
                 index_unidade_superior=index_unidade_superior,
                 unidade_superior_editada=unidade_superior_mdl,
                 voltar_href=url_for("sistema_de_atestados.encaminhamento_page"),
@@ -279,15 +280,15 @@ def editar_encaminhamento_page():
         if request.method == "POST":
             encaminhamento_id = request.form.get("encaminhamento_id")
             unidade_lotacao_mdl = request.form.get("unidade_lotacao_mdl")
-            vinculo_chefia_id = request.form.get("vinculo_chefia_id")
-            vinculo_chefia_id_antigo = request.form.get("vinculo_chefia_id_antigo")
+            vinculos_chefia_ids = request.form.getlist("vinculos_chefia_ids[]")
+            vinculos_chefia_id_antigos = request.form.getlist("vinculos_chefia_id_antigos[]")
             unidade_superior_mdl = request.form.get("unidade_superior_mdl")
 
             status_editar = editar_encaminhamento(
                 encaminhamento_id,
                 unidade_lotacao_mdl,
-                vinculo_chefia_id,
-                vinculo_chefia_id_antigo,
+                vinculos_chefia_ids,
+                vinculos_chefia_id_antigos,
                 unidade_superior_mdl,
             )
 

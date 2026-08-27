@@ -151,6 +151,17 @@
         border-radius: 8px;
         padding: 1.25rem;
     }
+
+    .badge-vinculo {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 20px;
+        background-color: #e7f1ff;
+        color: #0c63e4;
+        border: 1px solid #b6d4fe;
+    }
 </style>
 
 <div class="container my-5" style="max-width: 1000px;">
@@ -161,6 +172,7 @@
 
         <form action="{{ url_for('sistema_de_atestados.editar_encaminhamento_page') }}" method="POST" id="form-principal">
             
+            <!-- ETAPA 1: UNIDADE DE LOTAÇÃO -->
             <div class="mb-4">
                 <div class="section-title">
                     <span class="step-number">1</span>
@@ -192,25 +204,24 @@
                 </div>
             </div>
 
+            <!-- ETAPA 2: BUSCA E SELEÇÃO DE CHEFIA -->
             <div class="mb-4">
                 <div class="section-title">
                     <span class="step-number">2</span>
-                    <span>Localizar Responsável pelas Análises da Unidade</span>
+                    <span>Localizar Responsáveis pelas Análises da Unidade</span>
                 </div>
                 
                 <div class="bg-light-subtle-box mb-3">
                     <p class="text-muted small mb-3">
                         <i class="bi bi-info-circle-fill text-primary me-1"></i>
-                        Pesquise o servidor chefe pelo Nome <strong>ou</strong> CPF para carregar as opções de vínculo:
+                        Pesquise o servidor pelo Nome <strong>ou</strong> CPF e selecione na lista para adicioná-lo aos responsáveis:
                     </p>
 
                     <div class="row g-3 mb-3">
                         <div class="col-12 col-md-6">
                             <label class="form-label small fw-semibold text-secondary">Buscar por Nome</label>
                             <div class="input-group">
-                                <input type="text" class="form-control" id="input-buscar-chefia-nome"
-                                    value="{% if vinculo_servidor_nome and vinculo_servidor_nome != 'Sem chefe cadastrado' %}{{ vinculo_servidor_nome }}{% endif %}"
-                                    placeholder="Digite o nome do servidor">
+                                <input type="text" class="form-control" id="input-buscar-chefia-nome" placeholder="Digite o nome do servidor">
                                 <button class="btn btn-outline-primary" type="button" id="btn-procurar-chefia-nome">
                                     <i class="bi bi-search me-1"></i> Buscar
                                 </button>
@@ -220,8 +231,7 @@
                         <div class="col-12 col-md-6">
                             <label class="form-label small fw-semibold text-secondary">Buscar por CPF</label>
                             <div class="input-group">
-                                <input type="text" class="form-control" id="input-buscar-chefia-cpf"
-                                    placeholder="000.000.000-00" maxlength="14">
+                                <input type="text" class="form-control" id="input-buscar-chefia-cpf" placeholder="000.000.000-00" maxlength="14">
                                 <button class="btn btn-outline-primary" type="button" id="btn-procurar-chefia-cpf">
                                     <i class="bi bi-search me-1"></i> Buscar
                                 </button>
@@ -229,23 +239,46 @@
                         </div>
                     </div>
 
-                    <label class="form-label small fw-semibold text-secondary">Opções de Vínculo</label>
-                    <div class="dropdown-box vinculos">
+                    <label class="form-label small fw-semibold text-secondary">Selecione para Adicionar</label>
+                    <div class="dropdown-box vinculos mb-3">
                         <div class="selected-item" id="vinculos">
-                            <input type="text" value="{% if vinculo_chefia_editado %}{{ vinculo_chefia_editado }} - {{ vinculo_servidor_nome }}{% else %}Selecione o vínculo chefia da unidade de lotação{% endif %}" readonly required>
+                            <input type="text" value="Selecione um vínculo para adicionar à lista" readonly>
                         </div>
                         <div class="dropdown-content">
                             <div class="search-input">
                                 <input type="text" placeholder="Filtrar Vínculo...">
                             </div>
                             <ul id="lista-vinculos">
+                                <!-- Os itens buscados entram aqui via JavaScript -->
                             </ul>
-                            <input type="hidden" name="vinculo_chefia_id" value="{% if vinculo_chefia_editado %}{{ vinculo_chefia_editado }}{% endif %}" required>
                         </div>
+                    </div>
+                    
+                    <!-- LISTA DE RESPONSÁVEIS SELECIONADOS -->
+                    <label class="form-label small fw-semibold text-secondary d-block">Responsáveis Selecionados</label>
+                    <div id="container-responsaveis-selecionados" class="d-flex flex-wrap gap-2 p-3 bg-white border rounded">
+                        {% if responsaveis and responsaveis|length > 0 %}
+                            {% for vinculo_id, vinculo_nome, unidade_responsavel in responsaveis %}
+                                <div class="badge-vinculo" data-id="{{ vinculo_id }}">
+                                    <span>{{ vinculo_nome }} - {{ unidade_responsavel }}</span>
+                                    <button type="button" class="btn-close ms-1" style="font-size: 0.65rem;" aria-label="Remover"></button>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <span class="text-muted small id-placeholder-vazio">Nenhum responsável adicionado até o momento.</span>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Inputs Ocultos dinâmicos gerados pelo JS -->
+                    <div id="container-inputs-hidden">
+                        {% for vinculo_id in vinculo_chefia_editado %}
+                            <input type="hidden" name="vinculos_chefia_ids[]" value="{{ vinculo_id }}" id="input-vinculo-{{ vinculo_id }}">
+                        {% endfor %}
                     </div>
                 </div>
             </div>
 
+            <!-- ETAPA 3: UNIDADE DE ENCAMINHAMENTO -->
             <div class="mb-4">
                 <div class="section-title">
                     <span class="step-number">3</span>
@@ -282,14 +315,15 @@
                 </div>
             </div>
 
-            <input type="hidden" name="vinculo_chefia_id_antigo" value="{{ vinculo_chefia_editado }}" required>
-
+            {% for vinculo_id in vinculo_chefia_editado %}
+                <input type="hidden" name="vinculos_chefia_id_antigos[]" value="{{ vinculo_id }}" required>
+            {% endfor %}
+            
             <hr class="my-4 text-muted">
 
             <!-- AÇÕES DO FORMULÁRIO -->
             <div class="d-flex justify-content-end gap-2">
-                <a href="{{ url_for('sistema_de_atestados.encaminhamento_page') }}"
-                    class="btn btn-light border px-4">Cancelar</a>
+                <a href="{{ url_for('sistema_de_atestados.encaminhamento_page') }}" class="btn btn-light border px-4">Cancelar</a>
                 
                 <input type="hidden" name="encaminhamento_id" value="{{ encaminhamento_id }}" required>
                 <button class="btn btn-primary px-5" type="submit">Salvar Encaminhamento</button>
