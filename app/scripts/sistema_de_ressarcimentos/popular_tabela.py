@@ -208,7 +208,7 @@ with app.app_context():
 
     for vinculo in vinculos:
         
-        # vinculo = "223587"
+        # vinculo = "124721"
         
         # BUSCANDO OS PERIODOS DE UM VINCULO         
         df_periodos_vinculo = df_periodo[df_periodo["Vinculo"]== vinculo]
@@ -246,6 +246,15 @@ with app.app_context():
             
             # COMPARA O VINCULO DO BANCO E DA TABELA VALORES E SE A REFERENCIA E periodos_filtro SÃO OS MESMOS
             df_ressarcimentos_vinculo = df_valores[(df_valores["IDEN VÍNCULO"] == vinculo) &(df_valores["REFERENCIA"].isin(periodos_filtro))]
+            
+            if df_ressarcimentos_vinculo.empty:
+                print(
+                    f"{df_dados_vinculo.iloc[0]['Nome_Servidor']} - "
+                    f"vínculo {vinculo}: "
+                    f"não existem valores para o período "
+                    f"{data_inicio.strftime('%m/%Y')}."
+                )
+                continue
             
             registrar_ressarcimentos_periodo(id_cessao, df_ressarcimentos_vinculo, referencias)
             
