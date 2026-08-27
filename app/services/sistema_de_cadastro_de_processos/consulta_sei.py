@@ -29,6 +29,8 @@ def consultar_sei(cpf: str, nome: str = None) -> list:
         driver.quit()
         raise Exception("Login falhou. Verifique suas credenciais.")
     verificar_por_aviso(driver)
+
+    trocar_unidade(driver, 'SEDUC/CORSET-16095')
     
     resultados = []
     unidades = [

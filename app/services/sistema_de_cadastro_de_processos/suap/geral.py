@@ -189,10 +189,22 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
         }
 
     except Exception as e:
-        logging.error(f"Erro no processo {process_number}: {str(e)}")
-        return {'success': False, 'message': str(e), 'steps': steps}
+        error_msg = str(e)
+        logging.error(f"Erro no processo {process_number}: {error_msg}")
+        
+        # Verifica se o erro foi de login (SEI ou Expresso)
+        is_login_error = "LOGIN_FAILED" in error_msg or "Login falhou no SEI" in error_msg
+        
+        return {
+            'success': False, 
+            'message': error_msg, 
+            'steps': steps,
+            'login_failed': is_login_error
+        }
     finally:
         if driver and driver_proprio:
             driver.quit()
-            if temp_download_dir:
-                shutil.rmtree(temp_download_dir)
+        # Evita erro se temp_download_dir não foi definida antes do except
+        if 'temp_download_dir' in locals() and temp_download_dir:
+            import shutil
+            shutil.rmtree(temp_download_dir, ignore_errors=True)

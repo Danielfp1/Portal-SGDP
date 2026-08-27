@@ -14,6 +14,7 @@ from flask import session
 from app.config.socketio import socketio
 from app.utils.exceptions import ErroRealizarLoginSei
 from app.services.sistema_de_cadastro_de_processos.suap.utils import *
+from app.utils.sei_utils import realizar_login
 
 TARGET_PATTERNS = ['Despacho do Gabinete Nº Manual']
 UNIT_SIGLA = 'SEDUC/SUAP-06631'
@@ -172,7 +173,7 @@ def realizar_login_sei(driver: webdriver, exception: bool = True, socket: bool =
     click(driver, (By.ID, 'sbmAcessar'))
 
     # Verifica se o login foi realizado com sucesso
-    WebDriverWait(driver, 5).until(EC.any_of(
+    WebDriverWait(driver, 15).until(EC.any_of(
         EC.presence_of_element_located((By.XPATH, '//*[@id="txtPesquisaRapida"]')),
         EC.presence_of_element_located((By.XPATH, '//*[text()="Portal: Login ou senha invalidos!"]')),
         EC.presence_of_element_located((By.XPATH, '//*[text()="Erro solicitando recurso Portal: Login ou senha inv?lidos"]')),))
@@ -323,8 +324,11 @@ def bold_selected_words(text):
 
 def extract_data_from_sei(driver, process_number):
     try:
-        if not realizar_login_sei(driver, exception=False):
+        if not realizar_login(driver, exception=False, socket=False):
             raise Exception('Login falhou no SEI. Verifique suas credenciais.')
+        
+        # if not realizar_login_sei(driver, exception=False, socket=False):
+            # raise Exception('Login falhou no SEI. Verifique suas credenciais.')
         
         verificar_por_aviso(driver)
 
