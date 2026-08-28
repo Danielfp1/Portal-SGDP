@@ -46,6 +46,7 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     editar_atuacoes_unicas_service,
     validar_comissao_service,
     buscar_dados_chefia_service,
+    calcular_pontuacao_validados_service
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -957,3 +958,11 @@ def buscar_dados_chefia():
     dados = buscar_dados_chefia_service(cpf)
 
     return dados
+
+
+@sistema_de_progressao_promove_blueprint.route("/calcular_pontuacao_validados", methods=["POST", "GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def calcular_pontuacao_validados():
+    # if request.method == "POST":
+    calcular_pontuacao_validados_service()

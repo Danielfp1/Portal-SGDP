@@ -9,6 +9,7 @@ from flask import session
 from app.config.db import db
 from app.utils.sei_API_utils import requisicao_enviar_email, requisicao_enviar_processo
 from ....config.requests import requests_session
+from ..calcular_progressao.calculo_progressao_promove import calcular_progressao
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
 from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
 from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
@@ -766,3 +767,99 @@ def encaminhar_email_chefia(processo: int, unidade_id: int, nome_chefia: str, no
 
     except Exception as e:
         return {"status": "error", "message": f"Não foi possivel enviar o email - {str(e)}"}
+
+
+def calcular_pontuacao_validados_service():
+    try:
+        nro_processo = "202600006086993"
+        status = "AGUARDANDO ANÁLISE - COMISSÃO"
+
+        dados_progressao = buscar_progressoes_solicitadas(query=nro_processo, status=status, page=1)
+        if dados_progressao.get("status") != "success":
+            raise
+        dados_solicitacao = dados_progressao.get("solicitacoes")[0]
+
+
+        dados_aceleradores = dados_solicitacao.get("dados_aceleradores")
+        dados_aceleradores = {k: v for d in dados_aceleradores for k, v in d.items()}
+        dados_servidor = dados_solicitacao.get("efetivo_exercicio").get("dados_documento").get("afastamentos_nao_considerados_efetivo_exercicio")
+
+        dados_calculo = dict()
+        # dados_form["afastamentos"]
+        # dados_form["dt_inicio_pontos"]
+
+        dados_calculo["vinculo_servidor"] = dados_servidor["vinculo_efetivo"]
+        dados_calculo["aposentadoria_especial"] = dados_servidor["aposentadoria_especial"]
+        dados_calculo["nivel_atual"] = dados_servidor["nivel_atual"]
+        dados_calculo["afastamentos"] = dados_solicitacao.get("efetivo")
+
+        acelerador = dados_aceleradores.get("Aperfeiçoamento", {}).get("aperfeicoamentos", {}).get("aperfeicoamentos", [])
+        acelerador = [aperfeicoamento for aperfeicoamento in acelerador if aperfeicoamento.get("validacao_chefia") == "True"]
+        dados_calculo["aperfeicoamentos"] = acelerador
+
+        acelerador = dados_aceleradores.get("Titulação Acadêmica", {}).get("titulacoes_academicas", {}).get("titulacoes", [])
+        acelerador = [titulacao for titulacao in acelerador if titulacao.get("validacao_chefia") == "True" and titulacao.get("validacao_csef") == "True"]
+        dados_calculo["titulacoes"] = acelerador
+
+        acelerador = dados_aceleradores.get("Mensais - Geral", {}).get("cargo_em_comissao", {}).get("cargos_em_comissao", [])
+        acelerador = [cargo_em_comissao for cargo_em_comissao in acelerador if cargo_em_comissao.get("validacao_chefia") == "True"]
+        dados_calculo["cargo_comissao"] = acelerador
+
+        acelerador = dados_aceleradores.get("Mensais - Geral", {}).get("conselhos_comites", {}).get("atuacoes", [])
+        acelerador = [atuacao for atuacao in acelerador if atuacao.get("validacao_chefia") == "True"]
+        dados_calculo["conselho"] = acelerador
+
+        acelerador = dados_aceleradores.get("Mensais - Geral", {}).get("fcs_grats", {}).get("fcs_grats", [])
+        acelerador = [fc_grat for fc_grat in acelerador if fc_grat.get("validacao_chefia") == "True"]
+        dados_calculo["fcs_grats"] = acelerador
+
+        acelerador = dados_aceleradores.get("Mensais - Geral", {}).get("funcao_designada", {}).get("funcoes_designada", [])
+        acelerador = [designada for designada in acelerador if designada.get("validacao_chefia") == "True"]
+        dados_calculo["funcao_designada"] = acelerador
+
+        acelerador = dados_aceleradores.get("Mensais - Geral", {}).get("prioritarias", {}).get("atuacoes", [])
+        acelerador = [atuacao for atuacao in acelerador if atuacao.get("validacao_chefia") == "True"]
+        dados_calculo["prioritarias"] = acelerador
+
+        acelerador = dados_aceleradores.get("Atuações - Únicas", {}).get("estagio_pos_doutoral", {}).get("atuacoes", [])
+        acelerador = [atuacao for atuacao in acelerador if atuacao.get("validacao_chefia") == "True" and atuacao.get("validacao_csef") == "True"]
+        dados_calculo["doutoral"] = acelerador
+
+        acelerador = dados_aceleradores.get("Atuações - Únicas", {}).get("publicacoes_eventos", {}).get("publicacoes", [])
+        acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef")]
+        dados_calculo["eventos"] = acelerador
+
+        acelerador = dados_aceleradores.get("Atuações - Únicas", {}).get("publicacoes_isbn", {}).get("publicacoes", [])
+        acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef")]
+        dados_calculo["isbn"] = acelerador
+
+        acelerador = dados_aceleradores.get("Atuações - Únicas", {}).get("publicacoes_issn", {}).get("publicacoes", [])
+        acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef")]
+        dados_calculo["issn"] = acelerador
+
+        acelerador = dados_aceleradores.get("Atuações - Únicas", {}).get("publicacoes_patente_cultivar", {}).get("publicacoes", [])
+        acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef")]
+        dados_calculo["cultivar"] = acelerador
+
+        acelerador = dados_aceleradores.get("Mensais - Contratos", {}).get("agente_contratacao", {}).get("atuacoes", [])
+        processos_atuados = []
+        for atuacao in acelerador:
+            for processo in atuacao.get("processos_atuados"):
+                if processo.get("validacao_chefia") == True:
+                    processos_atuados.append(processo)
+            atuacao["processos_atuados"] = processos_atuados
+
+        acelerador = [atuacao for atuacao in acelerador for agente in atuacao.get("processos_atuados") if agente.get("validacao_chefia") == "True"]
+        dados_calculo["agente"] = acelerador
+
+        acelerador = dados_aceleradores.get("Mensais - Contratos", {}).get("gestor_fiscal", {}).get("atuacoes", [])
+        acelerador = [atuacao for atuacao in acelerador for agente in atuacao.get("processos_atuados") if agente.get("validacao_chefia") == "True"]
+        dados_calculo["gestor"] = acelerador
+
+    except Exception as e:
+        ...
+    else:
+        response = calcular_progressao(dados_form=dados_calculo)
+        print(response[0])
+        print(dados_solicitacao.get("pontos"))
+        return
