@@ -276,8 +276,7 @@
                 return {
                     id: index,
                     faixa: celula[0]?.textContent.trim(),
-                    qt: celula[1]?.textContent.trim(),
-                    situacao: celula[3]?.textContent.trim()
+                    situacao: celula[2]?.textContent.trim()
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -291,8 +290,7 @@
                 return {
                     id: index,
                     faixa: celula[0]?.textContent.trim(),
-                    qt: celula[1]?.textContent.trim(),
-                    situacao: celula[3]?.textContent.trim()
+                    situacao: celula[2]?.textContent.trim()
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -306,8 +304,7 @@
                 return {
                     id: index,
                     faixa: celula[0]?.textContent.trim(),
-                    qt: celula[1]?.textContent.trim(),
-                    situacao: celula[3]?.textContent.trim()
+                    situacao: celula[2]?.textContent.trim()
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -321,8 +318,7 @@
                 return {
                     id: index,
                     faixa: celula[0]?.textContent.trim(),
-                    qt: celula[1]?.textContent.trim(),
-                    situacao: celula[3]?.textContent.trim()
+                    situacao: celula[2]?.textContent.trim()
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -336,8 +332,7 @@
                 return {
                     id: index,
                     faixa: celula[0]?.textContent.trim(),
-                    qt: celula[1]?.textContent.trim(),
-                    situacao: celula[3]?.textContent.trim()
+                    situacao: celula[2]?.textContent.trim()
                 };
                 }
             ).filter(item => item.situacao === "Incluso")
@@ -1045,11 +1040,10 @@
     const btn_incluir_issn = document.getElementById("btn-incluir-issn");
     btn_incluir_issn.addEventListener("click", () => {
         const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_issn-faixa_pub_artigos_issn");
-        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_issn-quantidade_pub_artigos_issn");
         const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_issn-data_validacao_pub_artigos_issn");
         const element_tabela = document.getElementById("table-issn");
 
-        const campos = [element_faixa, element_quantidade];
+        const campos = [element_faixa];
         var validacao = validar_campos(campos);
         if (validacao === false) {
             return;
@@ -1062,11 +1056,10 @@
     const btn_incluir_isbn = document.getElementById("btn-incluir-isbn");
     btn_incluir_isbn.addEventListener("click", () => {
         const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_livros-faixa_pub_livros");
-        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_livros-quantidade_pub_livros");
         const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_livros-data_validacao_pub_livros");
         const element_tabela = document.getElementById("table-isbn");
 
-        const campos = [element_faixa, element_quantidade];
+        const campos = [element_faixa];
         var validacao = validar_campos(campos);
         if (validacao === false) {
             return;
@@ -1079,11 +1072,10 @@
     const btn_incluir_artigos_eventos = document.getElementById("btn-incluir-artigos_eventos");
     btn_incluir_artigos_eventos.addEventListener("click", () => {
         const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_eventos-faixa_pub_artigos_eventos");
-        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_eventos-quantidade_pub_artigos_eventos");
         const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_eventos-data_validacao_pub_artigos_eventos");
         const element_tabela = document.getElementById("table-artigos_eventos");
 
-        const campos = [element_faixa, element_quantidade];
+        const campos = [element_faixa];
         var validacao = validar_campos(campos);
         if (validacao === false) {
             return;
@@ -1092,15 +1084,14 @@
         incluir_remover_tabela(element_tabela, campos);
     });
 
-    // EventListener Incluir Registro de Patent ou Cultivar
+    // EventListener Incluir Registro de Patente ou Cultivar
     const btn_incluir_patente = document.getElementById("btn-incluir-patente");
     btn_incluir_patente.addEventListener("click", () => {
         const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-registro_patente-faixa_registro_patente");
-        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-registro_patente-quantidade_registro_patente");
         const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-registro_patente-data_validacao_registro_patente");
         const element_tabela = document.getElementById("table-patente");
 
-        const campos = [element_faixa, element_quantidade];
+        const campos = [element_faixa];
         var validacao = validar_campos(campos);
         if (validacao === false) {
             return;
@@ -1113,11 +1104,10 @@
     const btn_incluir_doutoral = document.getElementById("btn-incluir-doutoral");
     btn_incluir_doutoral.addEventListener("click", () => {
         const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-estagio_pos_doutoral-faixa_estagio_pos_doutoral");
-        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-estagio_pos_doutoral-quantidade_estagio_pos_doutoral");
         const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-estagio_pos_doutoral-data_validacao_estagio_pos_doutoral");
         const element_tabela = document.getElementById("table-doutoral");
 
-        const campos = [element_faixa, element_quantidade];
+        const campos = [element_faixa];
         var validacao = validar_campos(campos);
         if (validacao === false) {
             return;

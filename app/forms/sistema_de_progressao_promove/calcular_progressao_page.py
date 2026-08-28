@@ -492,15 +492,6 @@ class Pub_artigos_issn(FlaskForm):
             validators.Optional()
         ]
     )
-    quantidade_pub_artigos_issn = IntegerField(
-        label="Quantidade",
-        render_kw={
-            "aria-label": "Digite a quantidade de publicações de artigos ou pesquisas científicas com ISSN publicadas pelo servidor."
-        },
-        validators=[
-            validators.Optional()
-        ]
-    )
     data_validacao_pub_artigos_issn = DateField(
         label="Data de Validação",
         format="%d-%m-%Y",
@@ -519,15 +510,6 @@ class Pub_livros(FlaskForm):
         choices=ISBN,
         render_kw={
             "aria-label": "Selecione a faixa da publicação dos livros publicados pelo servidor."
-        },
-        validators=[
-            validators.Optional()
-        ]
-    )
-    quantidade_pub_livros = IntegerField(
-        label="Quantidade",
-        render_kw={
-            "aria-label": "Digite a quantidade de publicações de livros publicados pelo servidor."
         },
         validators=[
             validators.Optional()
@@ -556,15 +538,6 @@ class Pub_artigos_eventos(FlaskForm):
             validators.Optional()
         ]
     )
-    quantidade_pub_artigos_eventos = IntegerField(
-        label="Quantidade",
-        render_kw={
-            "aria-label": "Digite a quantidade de publicações de artigos ou pesquisas científicas aprovadas em eventos científicos publicados pelo servidor."
-        },
-        validators=[
-            validators.Optional()
-        ]
-    )
     data_validacao_pub_artigos_eventos = DateField(
         label="Data de Validação",
         format="%d-%m-%Y",
@@ -588,15 +561,6 @@ class Registro_patente(FlaskForm):
             validators.Optional()
         ]
     )
-    quantidade_registro_patente = IntegerField(
-        label="Quantidade",
-        render_kw={
-            "aria-label": "Digite a quantidade de registro de patente ou cultivar publicados pelo servidor."
-        },
-        validators=[
-            validators.Optional()
-        ]
-    )
     data_validacao_registro_patente = DateField(
         label="Data de Validação",
         format="%d-%m-%Y",
@@ -615,15 +579,6 @@ class Estagio_pos_doutoral(FlaskForm):
         choices=POS_DOUTORAL_NO_ORGAO,
         render_kw={
             "aria-label": "Selecione a faixa do estágio pós-doutoral desenvolvido pelo servidor."
-        },
-        validators=[
-            validators.Optional()
-        ]
-    )
-    quantidade_estagio_pos_doutoral = IntegerField(
-        label="Quantidade",
-        render_kw={
-            "aria-label": "Digite a quantidade do estágio pós-doutoral desenvolvido pelo servidor."
         },
         validators=[
             validators.Optional()
