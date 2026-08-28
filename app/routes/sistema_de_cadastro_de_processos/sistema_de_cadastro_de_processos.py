@@ -199,9 +199,9 @@ def aposentadoria_page():
         servidor_id = session["servidor"]["id"]
         ids_permitidos_corset = [36006, 30469, 13522, 35844, 29984, 32523, 42446, 39733, 24938, 514991, 22890]
         exibir_botao_corset = servidor_id in ids_permitidos_corset
-        ids_permitidos_editar_html = [36006, 13197, 42446, 39733, 22890, 36865]
+        ids_permitidos_editar_html = [36006, 13197, 42446, 39733, 22890, 36865, 517644]
         exibir_btn_edit_html = servidor_id in ids_permitidos_editar_html
-        ids_permitidos_processos = [36006, 42446, 39733, 22890, 24650, 36865]
+        ids_permitidos_processos = [36006, 42446, 39733, 22890, 24650, 36865, 517644]
         exibir_btn_atualizar_html = servidor_id in ids_permitidos_processos
         
         # 2. Call Service with Filters
