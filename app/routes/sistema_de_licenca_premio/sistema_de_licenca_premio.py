@@ -12,6 +12,10 @@ import re
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
+from app.services.sistema_de_licenca_premio.utils import (
+    possui_acesso_desenvolvedor_lp,
+    resposta_acesso_negado_pdf,
+)
 from app.services.sistema_de_licenca_premio.despacho_suplic import (
     MontagemDespachoSuplicError,
     montar_conteudo_secoes_despacho_suplic,
@@ -55,6 +59,17 @@ def _mensagem_flash_com_link(texto: str, link: str | None) -> Markup | str:
         f'{texto} <a href="{link_limpo}" target="_blank" rel="noopener noreferrer">'
         f"Abrir documento no SEI</a>."
     )
+
+
+def _responder_pdf_inline(pdf_bytes: bytes, download_name: str):
+    response = send_file(
+        BytesIO(pdf_bytes),
+        mimetype="application/pdf",
+        as_attachment=False,
+        download_name=download_name,
+    )
+    response.headers["Content-Disposition"] = f'inline; filename="{download_name}"'
+    return response
 
 
 @sistema_de_licenca_premio_blueprint.route("/", methods=["GET"])
@@ -369,35 +384,33 @@ def sync_processos_sei():
 
 @sistema_de_licenca_premio_blueprint.route("/preview_pdf_local/arquivo", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def preview_pdf_local_arquivo():
     """Devolve o PDF de teste (mock) para uso com ``fetch`` na página de pré-visualização."""
+    if not possui_acesso_desenvolvedor_lp():
+        return resposta_acesso_negado_pdf()
+
     tamanho = (request.args.get("t") or "m").strip().lower()
-    pdf_bytes = gerar_preview_pdf_local_bytes(tamanho)
-    response = send_file(
-        BytesIO(pdf_bytes),
-        mimetype="application/pdf",
-        as_attachment=False,
-        download_name="preview_ficha_de_analise.pdf",
-    )
-    response.headers["Content-Disposition"] = 'inline; filename="preview_ficha_de_analise.pdf"'
-    return response
+    try:
+        pdf_bytes = gerar_preview_pdf_local_bytes(tamanho)
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+    return _responder_pdf_inline(pdf_bytes, "preview_ficha_de_analise.pdf")
 
 
 @sistema_de_licenca_premio_blueprint.route("/preview_pdf_modulacao_gemos", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def preview_pdf_modulacao_gemos():
     """Devolve o PDF de teste da modulação GEMOS para uso com ``fetch``."""
-    pdf_bytes = gerar_preview_pdf_modulacao_gemos_bytes()
-    response = send_file(
-        BytesIO(pdf_bytes),
-        mimetype="application/pdf",
-        as_attachment=False,
-        download_name="preview_modulacao_gemos.pdf",
-    )
-    response.headers["Content-Disposition"] = 'inline; filename="preview_modulacao_gemos.pdf"'
-    return response
+    if not possui_acesso_desenvolvedor_lp():
+        return resposta_acesso_negado_pdf()
+
+    try:
+        pdf_bytes = gerar_preview_pdf_modulacao_gemos_bytes()
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+    return _responder_pdf_inline(pdf_bytes, "preview_modulacao_gemos.pdf")
 
 
 @sistema_de_licenca_premio_blueprint.route("/buscar_dados_do_servidor", methods=["POST"])
@@ -488,9 +501,11 @@ def incluir_afastamento_lp_manual():
 
 @sistema_de_licenca_premio_blueprint.route("/emitir_ficha_de_analise", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def emitir_ficha_de_analise():
     """Gera o PDF da ficha de análise consultando os afastamentos via API."""
+    if not possui_acesso_desenvolvedor_lp():
+        return resposta_acesso_negado_pdf()
+
     payload = request.get_json(silent=True) or {}
     vinculo_id = str(payload.get("vinculo_id") or "").strip()
 
@@ -499,14 +514,7 @@ def emitir_ficha_de_analise():
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
 
-    response = send_file(
-        BytesIO(pdf_bytes),
-        mimetype="application/pdf",
-        as_attachment=False,
-        download_name="ficha_de_analise.pdf",
-    )
-    response.headers["Content-Disposition"] = 'inline; filename="ficha_de_analise.pdf"'
-    return response
+    return _responder_pdf_inline(pdf_bytes, "ficha_de_analise.pdf")
 
 # Registra rotas de ocorrências (GEVAN/GEFOP) no blueprint acima
 from app.routes.sistema_de_licenca_premio import ocorrencias_lp  # noqa: F401

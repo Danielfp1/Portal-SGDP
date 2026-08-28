@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from flask import jsonify, session
+
 _PARTICULAS_NOME_PROPRIO = frozenset({"de", "da", "do", "dos", "das", "e"})
+SISTEMA_LP = "Sistema de Licença Prêmio"
+NIVEL_DESENVOLVEDOR_LP = 11
 
 
 def formatar_nome_proprio(nome: str) -> str:
@@ -57,3 +61,26 @@ def mascarar_cpf_sigla(valor: object) -> str:
         digits = digits[-11:]
     digits = digits.zfill(11)
     return f"{digits[0:3]}.{digits[3:6]}.{digits[6:9]}-{digits[9:11]}"
+
+
+def possui_acesso_desenvolvedor_lp() -> bool:
+    """
+    Retorna True se o usuario logado tem nivel Desenvolvedor no LP.
+
+    Usado nas rotas de PDF (fetch) para nao reexecutar ``acesso_requerido`` a cada preview.
+    """
+    nivel_sessao = session.get("nivel_acesso_atual", {}).get("id")
+    if nivel_sessao is not None and nivel_sessao >= NIVEL_DESENVOLVEDOR_LP:
+        return True
+
+    for acesso in session.get("acessos", []):
+        if acesso.get("sistema", {}).get("nome") != SISTEMA_LP:
+            continue
+        if acesso.get("nivel_acesso", {}).get("nivel", 0) >= NIVEL_DESENVOLVEDOR_LP:
+            return True
+
+    return False
+
+
+def resposta_acesso_negado_pdf():
+    return jsonify({"status": "error", "message": "Acesso negado."}), 403

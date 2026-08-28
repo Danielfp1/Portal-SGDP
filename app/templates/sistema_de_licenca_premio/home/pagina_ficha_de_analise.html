@@ -199,25 +199,7 @@
                 }
 
                 setDisabledTodos(true);
-                fetch(pdfUrl, {
-                        method: 'GET',
-                        credentials: 'same-origin'
-                    })
-                    .then(function(response) {
-                        if (!response.ok) {
-                            return response.text().then(function(text) {
-                                var m = 'Não foi possível carregar o PDF.';
-                                try {
-                                    var j = JSON.parse(text);
-                                    if (j && j.message) m = j.message;
-                                } catch (e) {
-                                    if (text && text.trim()) m = text.trim().slice(0, 500);
-                                }
-                                throw new Error(m);
-                            });
-                        }
-                        return response.blob();
-                    })
+                window.licencaPremioFetchPdfBlob(pdfUrl)
                     .then(function(blob) {
                         if (typeof window.licencaPremioAbrirPdfNoModal !== 'function') {
                             throw new Error('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
@@ -263,27 +245,11 @@
                 return;
             }
             btn.disabled = true;
-            fetch(url, {
+            window.licencaPremioFetchPdfBlob(url, {
                 method: 'POST',
-                credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
             })
-                .then(function (res) {
-                    if (!res.ok) {
-                        return res.text().then(function (txt) {
-                            var msg = 'Não foi possível gerar o PDF.';
-                            try {
-                                var j = JSON.parse(txt);
-                                if (j && j.message) msg = j.message;
-                            } catch (e) {
-                                if (txt && txt.trim()) msg = txt.trim().slice(0, 500);
-                            }
-                            throw new Error(msg);
-                        });
-                    }
-                    return res.blob();
-                })
                 .then(function (blob) {
                     if (typeof window.licencaPremioAbrirPdfNoModal !== 'function') {
                         throw new Error('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
