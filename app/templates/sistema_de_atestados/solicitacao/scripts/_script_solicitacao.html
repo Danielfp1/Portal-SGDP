@@ -167,6 +167,12 @@
                     }
 
                     let textoBloco = '';
+                    const responsaveisHTML = data.responsaveis.map(responsavel => `
+                        <li>
+                            <strong>${responsavel.nome_chefia}</strong>
+                        </li>
+                    `).join('');
+
                     if (data.message === "O usuário é o chefe da unidade.") {
                         textoBloco = `<div class="alert alert-info border-0 border-start border-4 border-info shadow-sm bg-info-subtle text-info-emphasis p-3 rounded-3 mb-0">
                                         <div class="d-flex align-items-start">
@@ -180,13 +186,14 @@
                                                 <div class="bg-white bg-opacity-50 p-2 rounded border border-info-subtle small text-dark">
                                                     <div class="mb-1 d-flex">
                                                         <div class="me-1 text-nowrap text-secondary">
-                                                            <i class="bi bi-person-fill me-1"></i>Responsável:
+                                                            <i class="bi bi-person-fill me-1"></i>Responsáveis:
                                                         </div>
-                                                        <div>
-                                                            <strong>${data.nome_chefia}</strong>
-                                                        </div>
+
+                                                        <ul class="ps-3 mb-0">
+                                                            ${responsaveisHTML}
+                                                        </ul>
+
                                                     </div>
-                                                
                                                     <div class="d-flex">
                                                         <div class="me-1 text-nowrap text-secondary">
                                                             <i class="bi bi-building-fill me-1"></i>Unidade:
@@ -212,13 +219,14 @@
                                                 <div class="bg-white bg-opacity-50 p-2 rounded border border-info-subtle small text-dark">
                                                     <div class="mb-1 d-flex">
                                                         <div class="me-1 text-nowrap text-secondary">
-                                                            <i class="bi bi-person-fill me-1"></i>Responsável:
+                                                            <i class="bi bi-person-fill me-1"></i>Responsáveis:
                                                         </div>
-                                                        <div>
-                                                            <strong>${data.nome_chefia}</strong>
-                                                        </div>
+
+                                                        <ul class="ps-3 mb-0">
+                                                            ${responsaveisHTML}
+                                                        </ul>
+
                                                     </div>
-                                                
                                                     <div class="d-flex">
                                                         <div class="me-1 text-nowrap text-secondary">
                                                             <i class="bi bi-building-fill me-1"></i>Unidade:
@@ -356,7 +364,7 @@
                     const classeDiasAno = obterClasseBadge(quantidadeDiasAnos, 18);
                     const classeDiasMes = obterClasseBadge(quantidadeDiasMes, 3);
                     const classeAcompanhamento = obterClasseBadge(quantidadeAtestadosAcompanhamento, 1);
-                
+
                     const blocoAcompanhamentoHTML = contratoTemporario ? `
                         <div class="col-12 col-md">
                             <div class="card h-100 border-0 shadow-sm bg-body" style="border-top: 3px solid #0d6efd !important;">
