@@ -648,11 +648,11 @@
                     <div id="form_notificacao_lp_container" class="d-none p-4 border rounded bg-light">
                         <h5 class="fw-bold mb-3 text-dark">Dados Notificação de Licença-Prêmio</h5>
 
-                        <!-- NOVO: Input para a Data de Término da Licença-Prêmio -->
+                        <!-- Input para a Data de Término da Licença-Prêmio -->
                         <div class="row mb-3">
-                            <div class="col-md-4">
+                            <div class="col-md-2">
                                 <label for="data_termino_lp" class="form-label small fw-bold text-dark">Data de Término (LP)</label>
-                                <input type="date" class="form-control form-control-sm shadow-sm" id="data_termino_lp" name="data_termino_lp" onchange="atualizarNotificacaoLPIntro()">
+                                <input type="date" class="form-control form-control-sm shadow-sm" id="data_termino_lp" name="data_termino_lp" onchange="atualizarNotificacaoLPIntro(); verificarLiberacaoBotaoGerar();">
                             </div>
                         </div>
 

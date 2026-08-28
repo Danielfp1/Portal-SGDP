@@ -1,0 +1,313 @@
+{% extends 'base/template/template.html' %}
+{% block content %}
+
+<div class="container-fluid p-4">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center py-2">
+            <h5 class="mb-0 fw-bold small"><i class="bi bi-calculator-fill me-2"></i>Cálculo de Tempo Unificado</h5>
+            <span class="badge bg-white text-primary">Processo: {{ processo }}</span>
+        </div>
+
+        <div class="card-body bg-light">
+            <!-- SEÇÃO 1: IDENTIFICAÇÃO (AUTO) -->
+            <div class="row g-3 mb-4 p-3 bg-white rounded border shadow-sm">
+                <div class="col-md-4">
+                    <label class="small fw-bold d-block">Nome</label>
+                    <input type="text" class="form-control form-control-sm border-warning" id="nome_servidor" style="font-size: 0.70rem;" value="{{ servidor.nome_servidor|default('-') }}" readonly>
+                </div>
+                <div class="col-md-1">
+                    <label class="small fw-bold d-block">CPF</label>
+                    <input type="text" class="form-control form-control-sm border-warning text-center px-1" id="cpf_servidor" style="font-size: 0.70rem;" value="{{ servidor.cpf|default('-') }}" readonly>
+                </div>
+                <div class="col-md-1">
+                    <label class="small fw-bold d-block">Sexo</label>
+                    <input type="text" class="form-control form-control-sm border-warning text-center px-1" id="sexo_servidor" style="font-size: 0.70rem;" value="{{ servidor.sexo|default('-') }}">
+                </div>
+                <div class="col-md-1">
+                    <label class="small fw-bold d-block">Data Nasc.</label>
+                    <input type="text" class="form-control form-control-sm border-warning text-center px-1" id="nasc_servidor" style="font-size: 0.70rem;" value="{{ servidor.data_nascimento_br|default('-') }}" readonly>
+                </div>
+                <div class="col-md-4">
+                    <label class="small fw-bold d-block">Cargo Oficial</label>
+                    <input type="text" class="form-control form-control-sm border-warning text-center px-1" id="cargo_servidor" style="font-size: 0.70rem;" value="{{ servidor.cargo_raw|default('-') }}" readonly>
+
+                </div>
+                <div class="col-md-1">
+                    <label class="small fw-bold d-block text-center">Data Análise</label>
+                    <input type="text" class="form-control form-control-sm border-warning small text-dark text-center px-1" style="font-size: 0.70rem;" id="data_analise" readonly>
+                </div>
+            </div>
+
+            <!-- SEÇÃO 2: PREENCHIMENTO (USUÁRIO) -->
+            <div class="card border-warning mb-4 shadow-sm">
+                <div class="card-header bg-warning bg-opacity-10 fw-bold text-dark py-1 small">Dados para Simulação</div>
+                <div class="card-body row g-3 py-2">
+                    <div class="col-md-1"> <!-- Aumentado de 1 para 2 para caber a data -->
+                        <label class="form-label extra-small fw-bold mb-0">Nomeação</label>
+                        <input type="text" 
+                            class="form-control form-control-sm border-warning px-1 text-center" 
+                            id="data_nomeacao" 
+                            style="font-size: 0.70rem;" 
+                            value="{{ servidor.data_inicio_vinculo }}" 
+                            placeholder="DD/MM/YYYY">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label extra-small fw-bold mb-0">Simulação</label>
+                        <input type="date" class="form-control form-control-sm text-primary px-1" id="data_simulacao" style="font-size: 0.70rem;">
+
+                    </div>
+                    <!-- SEÇÃO 2: DADOS PARA SIMULAÇÃO -->
+                    <div class="col-md-1">
+                        <label class="form-label extra-small fw-bold mb-0">Art. Base</label>
+                        <select class="form-select form-select-sm border-warning" id="artigo_base" onchange="atualizarOpcoesArtigo()">
+                            <option value="" selected disabled>...</option>
+                            {% for art in [4, 20, 3, 6, 40, 10, 2] %}
+                            <option value="{{art}}">Art. {{art}}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-9">
+                        <label class="form-label extra-small fw-bold mb-0">Regra Específica (GoiásPrevidência)</label>
+                        <select class="form-select form-select-sm border-warning" id="artigo_especifico" onchange="recalcularTudo()">
+                            <option value="">Selecione o artigo base primeiro...</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label extra-small fw-bold mb-0">Cargo</label>
+                        <input type="text" class="form-control form-control-sm border-warning" id="cargo_final" value="{{ servidor.cargo_oficial_display }}">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label extra-small fw-bold mb-0">Classe</label>
+                        <input type="text" class="form-control form-control-sm border-warning" id="cargo_final" value="{{ servidor.classe_val }}">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label extra-small fw-bold mb-0">Nível</label>
+                        <input type="text" class="form-control form-control-sm border-warning" id="cargo_final" value="{{ servidor.nivel_display }}">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label extra-small fw-bold mb-0">CH Mensal</label>
+                        <input type="text" 
+                            class="form-control form-control-sm border-warning text-center" 
+                            id="ch_mensal" 
+                            value="{{ "%.2f"|format(servidor.ch_mensal|float)|replace('.', ',') if servidor.ch_mensal else '0,00' }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label extra-small fw-bold mb-0">Vencimento</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text border-warning">R$</span>
+                            <!-- Adicionado id e classe input-moeda, e usando o valor cru do Python -->
+                            <input type="text" class="form-control bg-light input-moeda border-warning" id="vencimento_base_input" value="{{ servidor.vencimento_base|default(0.0) }}" readonly>
+                        </div>
+                    </div>
+                    <div class="col-md-12 mt-3">
+                        <label class="extra-small fw-bold text-primary">Benefícios Identificados</label>
+                        <div id="area_gratificacoes">
+                            {% for grat in servidor.gratificacoes %}
+                            <div class="row g-2 mb-1">
+                                <div class="col-md-4">
+                                    <input type="text" class="form-control form-control-sm bg-light border-warning" value="{{ grat.descricao }}" readonly>
+                                </div>
+                                <div class="col-md-1">
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" class="form-control text-center border-warning" value="{{ grat.percentual }}">
+                                        <span class="input-group-text border-warning">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="input-group input-group-sm border-warning">
+                                        <span class="input-group-text border-warning">R$</span>
+                                        <!-- Usando o valor cru, o JS fará a formatação visual -->
+                                        <input type="text" class="form-control input-moeda border-warning" value="{{ grat.valor|default(0.0) }}">
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+<!-- SEÇÃO 4: TABELA DE FATORES (REQUISITOS DINÂMICOS) -->
+<div class="table-responsive border rounded bg-white shadow-sm mb-4">
+    <table class="table table-sm table-bordered mb-0 extra-small text-center">
+        <thead class="table-dark">
+            <tr><th>Fatores</th><th>Atual</th><th>Requisito</th><th>Resultado</th><th>A Partir de</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="fw-bold text-start ps-3">Idade</td>
+                <td id="f_idade_at" class="text-danger fw-bold">-</td>
+                <td id="f_idade_req">62</td>
+                <td id="f_idade_res">-</td>
+                <td id="f_idade_data">-----------</td>
+            </tr>
+            <tr>
+                <td class="fw-bold text-start ps-3">Contribuição</td>
+                <td id="f_cont_at" class="text-danger fw-bold">-</td>
+                <td id="f_cont_req">30</td>
+                <td id="f_cont_res">-</td>
+                <td id="f_cont_data">-----------</td>
+            </tr>
+            <tr class="table-secondary">
+                <td id="label_fator_ponto" class="fw-bold text-start ps-3">Pontos (Idade + Cont.)</td>
+                <td id="f_ponto_at" class="text-danger fw-bold">-</td>
+                <td id="f_ponto_req">93</td>
+                <td id="f_ponto_res">-</td>
+                <td id="f_ponto_data">-----------</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- SEÇÃO 5: NOVA TABELA DE TEMPO (DETALHAMENTO) -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h6 class="fw-bold text-primary mb-2 small"><i class="bi bi-clock-history me-2"></i>Detalhamento do Tempo de Serviço</h6>
+        <div class="table-responsive border rounded bg-white shadow-sm">
+            <table class="table table-sm table-bordered mb-0 extra-small text-center">
+                <thead class="bg-light">
+                    <tr>
+                        <th style="width: 20%;">Fases</th>
+                        <th>Anos</th>
+                        <th>Meses</th>
+                        <th>Dias</th>
+                        <th>Dias Bruto</th>
+                        <th>Outros</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody_tempo_detalhado">
+                    <!-- Adicione esta linha dentro do tbody_tempo_detalhado, antes da linha Líquido -->
+                    <tr id="row_pos_2019" class="d-none">
+                        <td class="fw-bold text-start ps-3">De 31/12/2019 até Simulação</td>
+                        <td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td class="bruto">0</td><td>-----------</td>
+                    </tr>
+                    <!-- Linhas fixas -->
+                    <tr id="row_base">
+                        <td class="fw-bold text-start ps-3">Base</td>
+                        <td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td class="bruto">0</td><td>-----------</td>
+                    </tr>
+                    <tr id="row_liquido" class="table-info">
+                        <td class="fw-bold text-start ps-3">Líquido</td>
+                        <td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td class="bruto">0</td><td>-----------</td>
+                    </tr>
+                    <!-- Linhas condicionais (Artigo 20) -->
+                    <tr id="row_ate_2019" class="d-none">
+                        <td class="fw-bold text-start ps-3">Até 30/12/2019</td>
+                        <td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td class="bruto">0</td><td>-----------</td>
+                    </tr>
+                    <tr id="row_falta_2019" class="d-none text-danger">
+                        <td class="fw-bold text-start ps-3">< T. até 2019</td>
+                        <td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td class="bruto">0</td><td>-----------</td>
+                    </tr>
+                    <tr id="row_pedagio" class="d-none text-primary">
+                        <td class="fw-bold text-start ps-3">+ Pedágio (100%)</td>
+                        <td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td class="bruto">0</td><td>-----------</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- SEÇÃO 6: Afastamentos e Ocorrências (Inserção Direta) -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h6 class="fw-bold text-primary mb-2 small"><i class="bi bi-calendar-x me-2"></i>Afastamentos e Ocorrências</h6>
+        
+        <!-- LINHA DE INSERÇÃO RÁPIDA -->
+        <div class="card border-0 shadow-sm mb-2 bg-white">
+            <div class="card-body p-2">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="extra-small fw-bold text-muted">Tipo de Ocorrência</label>
+                        <select id="add_oc_tipo" class="form-select form-select-sm border-primary">
+                            <option value="Averbação Dentro da Regra">Averbação Dentro da Regra</option>
+                            <option value="Averbação Dentro da Regra + Grat">Averbação Dentro da Regra + Grat</option>
+                            <option value="Averbação Fora da Regra">Averbação Fora da Regra</option>
+                            <option value="Averbação Fora da Regra + Grat">Averbação Fora da Regra + Grat</option>
+                            <option value="Afastamento">Afastamento</option>
+                            <option value="Exclusão de Função Administrativa">Exclusão de Função Administrativa</option>
+                            <option value="Readaptação de Função">Readaptação de Função</option>
+                            <option value="Licença Disp. Cargo Eletivo">Licença Disp. Cargo Eletivo</option>
+                            <option value="Licença para Aprimoramento">Licença para Aprimoramento</option>
+                            <option value="Disposição">Disposição</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="extra-small fw-bold text-muted">Início</label>
+                        <input type="date" id="add_oc_inicio" class="form-control form-control-sm border-primary">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="extra-small fw-bold text-muted">Fim</label>
+                        <input type="date" id="add_oc_fim" class="form-control form-control-sm border-primary">
+                    </div>
+                    <div class="col-md-1">
+                        <button class="btn btn-sm btn-primary w-100" onclick="confirmarAddOcorrencia()" title="Adicionar">
+                            <i class="bi bi-plus-lg"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive border rounded bg-white shadow-sm">
+            <table class="table table-sm table-hover mb-0 extra-small">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width: 35%;">Tipo</th>
+                        <th class="text-center">Início</th>
+                        <th class="text-center">Fim</th>
+                        <th class="text-center">Anos</th>
+                        <th class="text-center">Dias</th>
+                        <th class="text-center">Ação</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody_ocorrencias_calculo">
+                    {% set averb = hist_raw.averbacoes if hist_raw.averbacoes else [] %}
+                    {% set remun = hist_raw.remunerados if hist_raw.remunerados else [] %}
+                    {% set sremu = hist_raw.sem_remuneracao if hist_raw.sem_remuneracao else [] %}
+                    {% set todas_oc = averb + remun + sremu %}
+                    
+                    {% for oc in todas_oc %}
+                    {% set eh_averbacao = oc in averb %}
+                    {% set eh_afastamento = oc in sremu %}
+                    <tr class="row-ocorrencia" 
+                        data-origem="api" 
+                        data-tipo="{{ 'soma' if eh_averbacao else 'subtrai' if eh_afastamento else 'neutro' }}"
+                        data-dias="{{ oc.dias_calculados }}">
+                        
+                        <td>
+                            {{ oc.tipo }}
+                            {% if eh_averbacao %}<span class="badge bg-success ms-1" style="font-size: 0.6rem;">Averbação</span>{% endif %}
+                            {% if eh_afastamento %}<span class="badge bg-danger ms-1" style="font-size: 0.6rem;">Afastamento</span>{% endif %}
+                        </td>
+                        <td class="text-center">{{ oc.inicio }}</td>
+                        <td class="text-center">{{ oc.termino }}</td>
+                        <td class="text-center">{{ (oc.dias_calculados / 365)|int }}</td>
+                        <td class="text-center fw-bold {{ 'text-success' if eh_averbacao else 'text-danger' if eh_afastamento else 'text-muted' }}">
+                            {{ oc.dias_calculados|int }}
+                        </td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-xs btn-outline-primary py-0 btn-incluir" 
+                                    onclick="toggleInclusaoOcorrencia(this)" style="font-size: 0.65rem;">
+                                <i class="bi bi-plus-circle me-1" title="Adicionar no Cálculo"></i>Incluir
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="position-relative mt-auto mb-3">
+    <a href="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+        <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+        <span>Voltar</span>
+    </a>
+</div>
+
+{% include "sistema_de_cadastro_de_processos/calculo_tempo/_scripts.html" %}
+{% endblock %}
