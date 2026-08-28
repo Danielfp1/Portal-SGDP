@@ -1,8 +1,10 @@
+import re
+import copy
 import logging
+import calendar
 
 from datetime import datetime, timedelta
 from dateutil.relativedelta import relativedelta
-from flask import session
 
 from .mapping_calculo_progressao import *
 
@@ -34,9 +36,10 @@ def calcular_progressao(dados_form: dict):
         dt_fim_pontos = validar_datas()
         # Desconta os afastamentos registrados
         dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_pontos, dt_fim_item=dt_fim_pontos, afastamentos=dados_form["afastamentos"])
-        dt_fim_pontos_afastamentos_descontados = dt_fim_pontos - timedelta(days=dias_descontados_afastamento)
+        _dt_fim_pontos = dt_fim_pontos + timedelta(days=1) if relativedelta((dt_fim_pontos + timedelta(days=1)), dt_inicio_pontos).days == 0 else dt_fim_pontos
+        dt_fim_pontos_afastamentos_descontados = _dt_fim_pontos - timedelta(days=dias_descontados_afastamento)
         periodo_exercicio = relativedelta(dt_fim_pontos_afastamentos_descontados, dt_inicio_pontos)
-        periodo_progressao = relativedelta(dt_fim_pontos, dt_inicio_pontos)
+        periodo_progressao = relativedelta(_dt_fim_pontos, dt_inicio_pontos)
 
         pontuacao_unica, pontuacao_unica_afastamentos, minimo = calcular_pontuacao_efetivo_exercicio(periodo_exercicio=periodo_exercicio, afastamentos=dados_form["afastamentos"])
         if minimo is not None:
@@ -195,6 +198,18 @@ def calcular_progressao(dados_form: dict):
             raise KeyError("Chave de \"Aposentadoria Especial\" enviada incorreta ou inválida.")
 
         ################################################################################################################
+        ###################################### VALIDAÇÃO DA CONCOMITANTES ##############################################
+        ################################################################################################################
+        validar_assuncoes_concomitantes(
+            cargo_em_comissao=logs.get("cargo_em_comissao"),
+            fcs_grats=logs.get("fcs_grats"),
+            funcao_designada=logs.get("funcao_designada"),
+            agente_contratacao=logs.get("agente_contratacao"),
+            gestor_fiscal=logs.get("gestor_fiscal"),
+            conselhos_comites=logs.get("conselhos_comites")
+        )
+
+        ################################################################################################################
         ####################################### VALIDAÇÃO DA PROGRESSÃO ################################################
         ################################################################################################################
         soma_assuncoes_carreira = round(soma_assuncoes_carreira, 4) + pontuacao_carreira_assuncoes
@@ -237,6 +252,7 @@ def calcular_pontuacao_efetivo_exercicio(mapping: dict = EFETIVO_EXERCICIO, req_
         pontuacao_mensal = ((periodo_exercicio.years * 12) + periodo_exercicio.months)
         pontuacao_mensal = round(pontuacao_mensal * mapping["mensal"], 4) if pontuacao_mensal > 0 else 0
         pontuacao_diaria = round(periodo_exercicio.days * mapping["diario"], 4) if periodo_exercicio.days > 0 else 0
+        pontuacao_diaria = pontuacao_diaria if pontuacao_diaria < mapping["mensal"] else mapping["mensal"]
 
         pontuacao_efetivo_exercicio = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
 
@@ -274,9 +290,10 @@ def calcular_pontuacao_desempenho_atribuicoes(mapping: dict = DESEMPENHO_ATRIBUI
             dt_fim_semestre = validar_datas(semestre[1])
             dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_semestre, dt_fim_item=dt_fim_semestre, item=desempenho, afastamentos=afastamentos)
             # dt_fim_semestre_descontado = dt_fim_semestre - timedelta(days=dias_descontados_afastamento)
+            _dt_fim_semestre = dt_fim_semestre + timedelta(days=1) if relativedelta((dt_fim_semestre + timedelta(days=1)), dt_inicio_semestre).days == 0 else dt_fim_semestre
 
             # Calcula os pontos
-            periodo_exercicio = relativedelta(dt_fim_semestre, dt_inicio_semestre)
+            periodo_exercicio = relativedelta(_dt_fim_semestre, dt_inicio_semestre)
             pontuacao_mensal = (periodo_exercicio.years * 12) + periodo_exercicio.months
             pontuacao_mensal = round(max(0, pontuacao_mensal) * mapping["mensal"], 4)
             pontuacao_diaria = round(max(0, periodo_exercicio.days) * mapping["diaria"], 4)
@@ -332,7 +349,11 @@ def calcular_pontuacao_aperfeicoamento(mapping: dict = APERFEICOAMENTOS, req_obr
                 aperfeicoamento["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
                 continue
             if float(aperfeicoamento["carga_horaria"]) >= req_obrigatorios["aperfeicoamentos"]["ch_aperfeicoamentos_unico_minima"]:
-                _pontuacao = max(0, float(aperfeicoamento["carga_horaria"]) * mapping["pontos"])
+                _pontuacao = max(0, round(float(aperfeicoamento["carga_horaria"]) * mapping["pontos"], 4))
+
+                if round((pontuacao_aperfeicoamento + _pontuacao), 4) > req_obrigatorios["pontuacao"]["pontuacao_aperfeicoamentos_maxima"]:
+                    _pontuacao = round(_pontuacao - (round(round((pontuacao_aperfeicoamento + _pontuacao), 4) - req_obrigatorios["pontuacao"]["pontuacao_aperfeicoamentos_maxima"], 4)), 4)
+
                 aperfeicoamento["pontuacao"] = _pontuacao
                 pontuacao_aperfeicoamento = round((pontuacao_aperfeicoamento + _pontuacao), 4)
 
@@ -471,6 +492,7 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
 
                     # Desconta os afastamentos registrados
                     dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_item, dt_fim_item=dt_fim_item, afastamentos=afastamentos, item=item)
+                    dt_fim_item = dt_fim_item + timedelta(days=1) if relativedelta((dt_fim_item + timedelta(days=1)), dt_inicio_item).days == 0 else dt_fim_item
                     dt_fim_item = dt_fim_item - timedelta(days=dias_descontados_afastamento)
                     periodo_item = relativedelta(dt_fim_item, dt_inicio_item)
 
@@ -489,6 +511,7 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
 
                     # Desconta os afastamentos registrados
                     dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_item, dt_fim_item=dt_fim_item, afastamentos=afastamentos, item=item)
+                    dt_fim_item = dt_fim_item + timedelta(days=1) if relativedelta((dt_fim_item + timedelta(days=1)), dt_inicio_item).days == 0 else dt_fim_item
                     dt_fim_item = dt_fim_item - timedelta(days=dias_descontados_afastamento)
                     periodo_item = relativedelta(dt_fim_item, dt_inicio_item)
 
@@ -663,27 +686,6 @@ def converter_dt_str_date(data: str) -> datetime.date:
         raise TypeError("Não foi possível determinar a data para a conversão.")
 
 
-def validar_efetivo_exercicio(dt_inicio_item: datetime.date, dt_fim_item: datetime.date, afastamentos: list, item = None, inclusivo: bool = True):
-    dias_descontados = 0
-
-    for afastamento in afastamentos:
-        dt_inicio_afastamento = validar_datas(afastamento["dt_inicio"])
-        dt_fim_afastamento = validar_datas(afastamento["dt_fim"])
-        if dt_fim_afastamento < dt_inicio_item or dt_inicio_afastamento > dt_fim_item:
-            continue
-
-        overlap_inicio = max(dt_inicio_item, dt_inicio_afastamento)
-        overlap_fim = min(dt_fim_item, dt_fim_afastamento)
-        dias_descontados = dias_descontados + (overlap_fim - overlap_inicio).days
-
-        if inclusivo:
-            dias_descontados = dias_descontados + 1
-            if item:
-                item["afastamentos"] = {"afastamento": afastamento, "dias_descontados": dias_descontados}
-
-    return dias_descontados
-
-
 def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str = "", afastamentos: list = [], dt_inicio_pontos: str = "", tipo_validacao: str = None) -> float:
     try:
         if not keyword:
@@ -708,13 +710,15 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
 
                 # Desconta os afastamentos registrados
                 dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_ajustado, dt_fim_item=dt_fim_item, afastamentos=afastamentos, item=item)
+                dt_fim_item = dt_fim_item + timedelta(days=1) if relativedelta((dt_fim_item + timedelta(days=1)), dt_inicio_ajustado).days == 0 else dt_fim_item
                 dt_fim_item = dt_fim_item - timedelta(days=dias_descontados_afastamento)
                 periodo_item = relativedelta(dt_fim_item, dt_inicio_ajustado)
 
                 # Calcula os pontos
                 pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
                 pontuacao_mensal = round(pontuacao_mensal * mapping[item[keyword]], 4) if pontuacao_mensal > 0 else 0
-                pontuacao_diaria = round(periodo_item.days * (mapping[item[keyword]] / 30), 4)
+                pontuacao_diaria = round((periodo_item.days + 1) * round((mapping[item[keyword]] / 30), 4), 4) if periodo_item.days > 0 else 0
+                pontuacao_diaria = pontuacao_diaria if pontuacao_diaria < mapping[item[keyword]] else mapping[item[keyword]]
                 pontuacao_total_item = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
                 item["pontuacao"] = pontuacao_total_item
                 item["dt_inicio_considerada"] = str(dt_inicio_ajustado)
@@ -728,13 +732,15 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
 
                 # Desconta os afastamentos registrados
                 dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_ajustado, dt_fim_item=dt_fim_item, afastamentos=afastamentos, item=item)
+                dt_fim_item = dt_fim_item + timedelta(days=1) if relativedelta((dt_fim_item + timedelta(days=1)), dt_inicio_ajustado).days == 0 else dt_fim_item
                 dt_fim_item = dt_fim_item - timedelta(days=dias_descontados_afastamento)
                 periodo_item = relativedelta(dt_fim_item, dt_inicio_ajustado)
 
                 # Calcula os pontos
                 pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
                 pontuacao_mensal = round(pontuacao_mensal * mapping[item[keyword]], 4) if pontuacao_mensal > 0 else 0
-                pontuacao_diaria = round(periodo_item.days * (mapping[item[keyword]] / 30), 4)
+                pontuacao_diaria = round((periodo_item.days + 1) * round((mapping[item[keyword]] / 30), 4), 4) if periodo_item.days > 0 else 0
+                pontuacao_diaria = pontuacao_diaria if pontuacao_diaria < mapping[item[keyword]] else mapping[item[keyword]]
                 pontuacao_total_item = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
                 item["pontuacao"] = pontuacao_total_item
                 item["dt_inicio_considerada"] = str(dt_inicio_ajustado)
@@ -765,12 +771,9 @@ def calcular_pontuacao_unica(mapping: dict = {}, lista: list = [], keyword: str 
                 # item["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
                 # continue
 
-            if item.get("faixa") == "Capítulo de livro":
-                _pontuacao = mapping[item[keyword]]
-            else:
-                _pontuacao = round(mapping[item[keyword]] * float(item["qt"]), 4)
-            item["pontuacao"] = _pontuacao
-            pontuacao_item = round(pontuacao_item + _pontuacao, 4)
+            pontuacao = mapping[item[keyword]]
+            item["pontuacao"] = pontuacao
+            pontuacao_item = round(pontuacao_item + pontuacao, 4)
 
     except Exception:
         raise
@@ -837,3 +840,192 @@ def validar_dt_inicio(dt_inicio_item: datetime.date, tipo_validacao: str = None)
             else: return dt_inicio_item
         case _:
             return dt_inicio_item
+
+
+def validar_efetivo_exercicio(dt_inicio_item: datetime.date, dt_fim_item: datetime.date, afastamentos: list, item = None, inclusivo: bool = True, key_afastamentos: bool = True):
+    dias_descontados = 0
+
+    for afastamento in afastamentos:
+        dt_inicio_afastamento = validar_datas(afastamento["dt_inicio"])
+        dt_fim_afastamento = validar_datas(afastamento["dt_fim"])
+        if dt_fim_afastamento < dt_inicio_item or dt_inicio_afastamento > dt_fim_item:
+            continue
+
+        overlap_inicio = max(dt_inicio_item, dt_inicio_afastamento)
+        overlap_fim = min(dt_fim_item, dt_fim_afastamento)
+        dias_descontados = dias_descontados + (overlap_fim - overlap_inicio).days
+
+        if inclusivo:
+            dias_descontados = dias_descontados + 1
+            if item:
+                if key_afastamentos:
+                    item["afastamentos"] = {"afastamento": afastamento, "dias_descontados": dias_descontados}
+                else:
+                    item["pontuacao_invalidada"] = {"concomitante": afastamento, "dias_descontados": dias_descontados}
+
+    return dias_descontados
+
+
+def validar_assuncoes_concomitantes(cargo_em_comissao: dict, fcs_grats: dict, funcao_designada: dict, agente_contratacao: dict, gestor_fiscal: dict, conselhos_comites: dict):
+    try:
+        # ========================================================================== #
+        # cargo_em_comissao, fcs_grats, funcao_designada -> nenhum concomitante
+        # ========================================================================== #
+        if cargo_em_comissao:
+            # Nenhum Concomitante contra si mesmo
+            response = nenhuma_concomitancia_self(raw_items=cargo_em_comissao.get("cargos_em_comissao"), mapping_tipo="simbolo", mapping=CARGO_EM_COMISSAO)
+            for id, pontuacao in response.items():
+                cargo_em_comissao["cargos_em_comissao"][id]["pontuacao"] = pontuacao
+        if fcs_grats:
+            # Nenhum Concomitante contra si mesmo
+            response = nenhuma_concomitancia_self(raw_items=fcs_grats.get("fcs_grats"), mapping_tipo="valor", mapping=FCS_GRATS)
+            for id, pontuacao in response.items():
+                fcs_grats["fcs_grats"][id]["pontuacao"] = pontuacao
+        if funcao_designada:
+            # Nenhum Concomitante contra si mesmo
+            response = nenhuma_concomitancia_self(raw_items=funcao_designada.get("funcoes_designada"), mapping_tipo="selecione", mapping=FUNCAO_DESIGNADA)
+            for id, pontuacao in response.items():
+                funcao_designada["funcoes_designada"][id]["pontuacao"] = pontuacao
+        # Nenhuma Concomitante com outras atuações
+        nenhuma_concomitancia_shared(atuacoes_01=cargo_em_comissao.get("cargos_em_comissao"), tipo_atuacoes_01="simbolo", atuacoes_02=fcs_grats.get("fcs_grats"), tipo_atuacoes_02="valor")
+        nenhuma_concomitancia_shared(atuacoes_01=cargo_em_comissao.get("cargos_em_comissao"), tipo_atuacoes_01="simbolo", atuacoes_02=funcao_designada.get("funcoes_designada"), tipo_atuacoes_02="selecione")
+
+        # =========================================================================================================== #
+        # fcs_grats da REDECON -> nenhum concomitante com fcs_grats, designada, agente_contratacao, gestor_fiscal
+        # =========================================================================================================== #
+
+        # ===================================================================================== #
+        # agente_contratacao, gestor_fiscal -> Apenas uma concomitante com conselhos_comites
+        # ===================================================================================== #
+
+    except Exception as e:
+        logging.error("Erro Service: validar_assuncoes_concomitantes. Erro: Não foi possível validar as pontuações de assunções mensais com possíveis casos de concomitância. Erro: %s", e)
+        raise
+
+
+def calcular_pontuacao_periodo(start_date, end_date, monthly_rate):
+    try:
+        delta = relativedelta(end_date + timedelta(days=1), start_date) if relativedelta(end_date + timedelta(days=1), start_date).days == 0 else relativedelta(end_date, start_date)
+
+        # Calcula os pontos
+        pontuacao_mensal = ((delta.years * 12) + delta.months)
+        pontuacao_mensal = round(pontuacao_mensal * monthly_rate, 4) if pontuacao_mensal > 0 else 0
+        pontuacao_diaria = round((delta.days + 1) * round((monthly_rate / 30), 4), 4) if delta.days > 0 else 0
+        pontuacao_diaria = pontuacao_diaria if pontuacao_diaria < monthly_rate else monthly_rate
+        pontuacao_total = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
+    
+        return pontuacao_total
+
+    except Exception as e:
+        logging.error("Erro Service: calcular_pontuacao_periodo. Erro: Não foi possível calcular a pontuação mensal do período inserido do overlap. Erro: %s", e)
+        raise
+
+
+def nenhuma_concomitancia_self(raw_items, mapping_tipo, mapping, self = True):
+    items = []
+    for idx, item in enumerate(raw_items):
+        _tipo = mapping_tipo if self else re.search(r"_(.*)", item["id"]).group(1)
+        match _tipo:
+            case "simbolo":
+                mapping = CARGO_EM_COMISSAO
+            case "valor":
+                mapping = FCS_GRATS
+            case "selecione":
+                mapping = FUNCAO_DESIGNADA
+
+        tipo = item[_tipo]
+        dt_inicio = validar_datas(item["dt_inicio_considerada"])
+        dt_fim = validar_datas(item["dt_fim"])
+        rate = mapping[tipo]
+        base_points = calcular_pontuacao_periodo(dt_inicio, dt_fim, rate)
+        
+        items.append({
+            "id": idx,
+            "tipo": tipo,
+            "dt_inicio": dt_inicio,
+            "dt_fim": dt_fim,
+            "rate": rate,
+            "score": rate, # Priority criteria (highest score chosen)
+            "total_points": base_points,
+            "pontuacao_final": 0.0
+        })
+
+    # Sort items by score descending (highest priority first)
+    # If scores match, longer duration or original order can break ties
+    sorted_items = sorted(items, key=lambda x: (x["score"], x["total_points"]), reverse=True)
+
+    claimed_intervals = []
+
+    for item in sorted_items:
+        current_ranges = [(item["dt_inicio"], item["dt_fim"])]
+        
+        # Subtract already claimed periods belonging to higher-priority items
+        for claimed_start, claimed_end in claimed_intervals:
+            next_ranges = []
+            for start, end in current_ranges:
+                overlap_start = max(start, claimed_start)
+                overlap_end = min(end, claimed_end)
+                
+                if overlap_start <= overlap_end:
+                    # Split the range into non-overlapping pieces remainder parts
+                    if start < overlap_start:
+                        next_ranges.append((start, overlap_start - timedelta(days=1)))
+                    if end > overlap_end:
+                        next_ranges.append((overlap_end + timedelta(days=1), end))
+                else:
+                    next_ranges.append((start, end))
+            current_ranges = next_ranges
+
+        # Calculate points for the remaining valid (non-overlapping) periods
+        item_final_points = 0.0
+        for start, end in current_ranges:
+            if start <= end:
+                item_final_points += calcular_pontuacao_periodo(start, end, item["rate"])
+                # Maintain a registry of claimed timeline intervals
+                claimed_intervals.append((start, end))
+                
+        item["pontuacao_final"] = round(item_final_points, 4)
+
+    # Reorder back to original input sequence
+    original_order_items = sorted(items, key=lambda x: x["id"])
+    pontuacoes_finais = dict()
+    for index, item in enumerate(original_order_items):
+        pontuacoes_finais[index] = item["pontuacao_final"]
+    return pontuacoes_finais
+
+
+def nenhuma_concomitancia_shared(atuacoes_01: dict, tipo_atuacoes_01: str, atuacoes_02: str, tipo_atuacoes_02: str):
+    try:
+        copy_atuacoes_01 = copy.deepcopy(atuacoes_01)
+        copy_atuacoes_02 = copy.deepcopy(atuacoes_02)
+        lista_checar_concomitantes_shared = list()
+
+        for item in copy_atuacoes_01:
+            # Caso o item já tenha sido zerado por concomitância não permite zerar a atuação
+            if not item.get("pontuacao"):
+                continue
+            item["id"] = str(item["id"]) + f"_{tipo_atuacoes_01}"
+            lista_checar_concomitantes_shared.append(item)
+
+        for atuacao in copy_atuacoes_02:
+            # Caso a atuação já tenha sido zerado por concomitância não permite zerar o item, pula para a próxima atuação
+            if not atuacao.get("pontuacao"):
+                continue
+            atuacao["id"] = str(atuacao["id"]) + f"_{tipo_atuacoes_02}"
+            lista_checar_concomitantes_shared.append(atuacao)
+
+        response = nenhuma_concomitancia_self(raw_items=lista_checar_concomitantes_shared, mapping_tipo="", mapping="", self=False)
+        for i, item in enumerate(lista_checar_concomitantes_shared):
+            _tipo = re.search(r"_(.*)", item["id"]).group().replace("_", "")
+            if _tipo == tipo_atuacoes_01:
+                for ui, atuacao in enumerate(atuacoes_01):
+                    if atuacao.get("id") == int(re.match(r"^(\d+)_", item["id"]).group(1)):
+                        atuacoes_01[ui]["pontuacao"] = response[i]
+            elif _tipo == tipo_atuacoes_02:
+                for ui, atuacao in enumerate(atuacoes_02):
+                    if atuacao.get("id") == int(re.match(r"^(\d+)_", item["id"]).group(1)):
+                        atuacoes_02[ui]["pontuacao"] = response[i]
+
+    except Exception as e:
+        logging.error("Erro Service: nenhuma_concomitancia_shared. Erro: Não foi possível discriminar os períodos de concomitância. Erro: %s", e)
+        raise
