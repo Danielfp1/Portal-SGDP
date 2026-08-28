@@ -184,21 +184,30 @@
                                 <td class="align-middle py-1" style="min-width: 150px;">{{ processo.marcadores }}</td>
                                 <td class="align-middle py-0">{{ processo.observacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    <!-- BOTÃO ATUALIZADO COM OS NOVOS PARÂMETROS -->
-                                    <button type="button" class="btn px-3 py-0 btn-primary bg-custom-green-1 border-0" 
-                                        onclick='setDocumentoItem(
-                                            {{ processo.numero_processo|tojson }}, 
-                                            {{ processo.interessados|tojson }}, 
-                                            {{ processo.sub_unidade|tojson }},
-                                            {{ processo.cpf_registrado|default("")|tojson }},
-                                            {{ processo.tipo_aposentadoria|default("")|tojson }},
-                                            {{ processo.vinculo_id_registrado|default("")|tojson }}
-                                        )'
-                                        title="Criar Documento" 
-                                        data-bs-toggle="modal" 
-                                        data-bs-target="#modalCriarDocumento">
-                                        <i class="bi bi-file-earmark-text" style="font-size: 16px; color: white;"></i>
-                                    </button>
+                                    <div class="d-flex gap-1 justify-content-center">
+                                        <!-- Botão Existente: Criar Documento -->
+                                        <button type="button" class="btn px-3 py-0 btn-primary bg-custom-green-1 border-0" 
+                                            onclick='setDocumentoItem(
+                                                {{ processo.numero_processo|tojson }}, 
+                                                {{ processo.interessados|tojson }}, 
+                                                {{ processo.sub_unidade|tojson }},
+                                                {{ processo.cpf_registrado|default("")|tojson }},
+                                                {{ processo.tipo_aposentadoria|default("")|tojson }},
+                                                {{ processo.vinculo_id_registrado|default("")|tojson }}
+                                            )'
+                                            title="Criar Documento" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalCriarDocumento">
+                                            <i class="bi bi-file-earmark-text" style="font-size: 16px; color: white;"></i>
+                                        </button>
+
+                                        <!-- NOVO BOTÃO: Cálculo de Tempo -->
+                                        <a href="{{ url_for('sistema_de_cadastro_de_processos.portal_calculo_tempo', processo=processo.numero_processo, vinculo_id=processo.vinculo_id_registrado or 0) }}"
+                                        class="btn px-2 py-0 btn-warning border-0 shadow-sm"
+                                        title="Cálculo de Tempo Unificado" hidden>
+                                            <i class="bi bi-calculator" style="font-size: 16px; color: white;"></i>
+                                        </a>
+                                    </div>
                                 </td>
                             </tr>
                     {% endfor %}
