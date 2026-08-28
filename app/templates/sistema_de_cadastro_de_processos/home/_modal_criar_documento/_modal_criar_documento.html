@@ -175,6 +175,7 @@
                                 <option value="retificacao_casa_civil">Ofício Retificação Casa Cívil</option>
                                 <option value="despacho_ch_cre" hidden>Despacho Carga Horária CRE</option>
                                 <option value="despacho_suplic">Despacho/SUPLIC</option>
+                                <option value="notificacao_lp">Notificação de Licença-Prêmio</option>
                             </select>
                         </div>
                     </div>
@@ -537,14 +538,14 @@
                                 </table>
                             </div>
 
-                            <!-- Legenda com cores para LIP, LAC, LPF -->
+                            <!-- Legenda com cores para LIP, LAC, LPF &emsp;&emsp;&emsp;&emsp;&ensp;&ensp;&ensp;<span -->
                             <div style="font-family: Calibri, sans-serif; font-size: 0.8rem; margin-top: 10px; text-align: center;">
                                 <span style="background-color: #cfe2ff; border: 1px solid #ccc; padding: 2px 6px; margin-right: 10px; display: inline-block;"><strong>LIP</strong></span> Licença por interesse particular &nbsp; &nbsp;
-                                <span style="background-color: #d1e7dd; border: 1px solid #ccc; padding: 2px 6px; margin-right: 10px; display: inline-block;"><strong>LAC</strong></span> Licença por afastamento de cônjuge &nbsp; &nbsp;
                                 <span style="background-color: #fff3cd; border: 1px solid #ccc; padding: 2px 6px; margin-right: 10px; display: inline-block;"><strong>LPF</strong></span> Licença para acompanhamento de pessoa da família sem remuneração
                             </div>
-                            <div style="font-family: Calibri, sans-serif; font-size: 0.8rem; margin-top: 10px;">
-                            &emsp;&emsp;&emsp;&emsp;&ensp;&ensp;&ensp;<span style="background-color: #f8d7da; border: 1px solid #ccc; padding: 2px 6px; display: inline-block;"><strong>LAPOL</strong></span> Licença para Atividade Política sem Remuneração
+                            <div style="font-family: Calibri, sans-serif; font-size: 0.8rem; margin-top: 10px; text-align: center;">
+                                <span style="background-color: #d1e7dd; border: 1px solid #ccc; padding: 2px 6px; margin-right: 10px; display: inline-block;"><strong>LAC</strong></span> Licença por afastamento de cônjuge &nbsp; &nbsp;
+                                <span style="background-color: #f8d7da; border: 1px solid #ccc; padding: 2px 6px; display: inline-block;"><strong>LAPOL</strong></span> Licença para Atividade Política sem Remuneração
                             </div>
                             <!-- Botão Salvar Alterações -->
                             <div class="d-flex justify-content-end gap-2 mt-3">
@@ -639,6 +640,43 @@
                             <textarea class="d-none" id="texto_despacho_suplic_intro" name="texto_despacho_suplic_intro"></textarea>
                         </div>
                     </div> 
+                    <!-- FIM do bloco DESPACHO SUPLIC -->
+
+                    <!-- ================================================= -->
+                    <!-- ÁREA ESPECÍFICA: Notificação de Licença-Prêmio -->
+                    <!-- ================================================= -->
+                    <div id="form_notificacao_lp_container" class="d-none p-4 border rounded bg-light">
+                        <h5 class="fw-bold mb-3 text-dark">Dados Notificação de Licença-Prêmio</h5>
+
+                        <!-- Input para a Data de Término da Licença-Prêmio -->
+                        <div class="row mb-3">
+                            <div class="col-md-2">
+                                <label for="data_termino_lp" class="form-label small fw-bold text-dark">Data de Término (LP)</label>
+                                <input type="date" class="form-control form-control-sm shadow-sm" id="data_termino_lp" name="data_termino_lp" onchange="atualizarNotificacaoLPIntro(); verificarLiberacaoBotaoGerar();">
+                            </div>
+                        </div>
+
+                        <!-- Texto Introdutório NOTIFICAÇÃO LP -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-end mb-1">
+                                <label class="form-label small label-dark">Texto Introdutório</label>
+                                <div>
+                                    <div class="btn-group btn-group-sm me-2" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')"><i class="bi bi-type-italic"></i></button>
+                                    </div>
+                                    {% if exibir_btn_edit_html %}
+                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoNotificacaoLP('notificacao_lp')">
+                                        <i class="bi bi-pencil-square"></i> Editar HTML
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div id="div_texto_notificacao_lp_intro" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_notificacao_lp_intro')"></div>
+                            <textarea class="d-none" id="texto_notificacao_lp_intro" name="texto_notificacao_lp_intro"></textarea>
+                        </div>
+                    </div>
+
                     <!-- FIM do bloco DESPACHO SUPLIC -->
 
                     <!-- ================================================= -->

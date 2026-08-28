@@ -375,53 +375,116 @@ function abrirModalAssinatura() {
     });
 }
 
-// FUNÇÃO DE AUTOMAÇÃO ATUALIZADA
+// FUNÇÃO DE AUTOMAÇÃO ATUALIZADA (Individual com auto-recuperação de login)
 async function executarAutomacao(botao, rota, nomeAutomacao) {
     const processo = botao.getAttribute('data-processo');
     const cpf = botao.dataset.cpf;
     const vinculo = botao.dataset.vinculo;
     const iconeOriginal = botao.innerHTML;
 
-    try {
-        // 1. Verifica/Abre Modal de Login Duplo
-        const loginOk = await abrirModalDuplo();
-        if (!loginOk) return;
+    // 1. Verifica/Abre Modal de Login Duplo apenas uma vez
+    let loginOk = await abrirModalDuplo();
+    if (!loginOk) return;
 
-        // 2. Abre Modal de Assinatura (Agora com as duas opções separadas)
-        const dadosAssinatura = await abrirModalAssinatura();
-        if (!dadosAssinatura) return;
+    // 2. Abre Modal de Assinatura
+    const dadosAssinatura = await abrirModalAssinatura();
+    if (!dadosAssinatura) return;
 
+    let processando = true;
+
+    while (processando) {
         // 3. Inicia a automação
         travarPagina();
         botao.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
         botao.disabled = true;
 
-        const response = await fetch(rota, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-                processo: botao.getAttribute('data-processo'),
-                cpf: botao.dataset.cpf,
-                vinculo: botao.dataset.vinculo,
-                // Enviamos as assinaturas configuradas (e agora salvas)
-                assinaturas: dadosAssinatura 
-            })
-        });
+        try {
+            const response = await fetch(rota, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    processo: processo,
+                    cpf: cpf,
+                    vinculo: vinculo,
+                    assinaturas: dadosAssinatura 
+                })
+            });
 
-        const data = await response.json();
-        if (data.status === 'success') {
-            botao.classList.replace('btn-outline-primary', 'btn-success');
-            botao.innerHTML = '<i class="bi bi-check-lg"></i>';
-            modalAviso('success', 'Sucesso', `${nomeAutomacao} concluído!`);
-        } else {
-            modalAviso('error', 'Falha', data.message);
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                destravarPagina();
+                botao.classList.replace('btn-outline-primary', 'btn-success');
+                botao.classList.replace('btn-outline-warning', 'btn-success'); // In case it was the yellow retificado button
+                botao.innerHTML = '<i class="bi bi-check-lg"></i>';
+                modalAviso('success', 'Sucesso', `${nomeAutomacao} concluído!`);
+                processando = false; // Exit loop
+            } else {
+                // VERIFICA SE FALHOU POR LOGIN
+                if (data.message && data.message.includes("LOGIN_FAILED")) {
+                    destravarPagina(); 
+                    restaurarBotao(botao, iconeOriginal);
+                    
+                    // Pequena pausa para garantir que o DOM limpou os backdrops
+                    await new Promise(r => setTimeout(r, 400));
+                    
+                    const modalEl = document.getElementById('modalLoginDuplo');
+                    if (modalEl) {
+                        alert("Sessão expirou ou credencial incorreta. Faça login novamente para tentar processar este item.");
+                        
+                        const meuModal = new bootstrap.Modal(modalEl);
+                        meuModal.show();
+                        
+                        const novoLoginSucesso = await new Promise((resolve) => {
+                            modalEl.addEventListener('hidden.bs.modal', () => resolve(false), { once: true });
+                            
+                            window.salvarCredenciaisDuplas = async () => {
+                                const creds = {
+                                    sei_user: document.getElementById('duploSEIUsuario').value,
+                                    sei_pass: document.getElementById('duploSEISenha').value,
+                                    exp_user: document.getElementById('duploExpressoUsuario').value,
+                                    exp_pass: document.getElementById('duploExpressoSenha').value
+                                };
+
+                                if (!creds.sei_user || !creds.sei_pass || !creds.exp_user || !creds.exp_pass) {
+                                    alert("Preencha todos os campos."); return;
+                                }
+
+                                const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos.set_login_duplo') }}", {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify(creds)
+                                });
+
+                                if (resp.ok) {
+                                    meuModal.hide();
+                                    resolve(true); 
+                                } else {
+                                    alert("Credenciais ainda inválidas. Tente novamente.");
+                                }
+                            };
+                        });
+                        
+                        if (!novoLoginSucesso) {
+                            processando = false;
+                            modalAviso('warning', 'Cancelado', 'Automação interrompida pelo usuário.');
+                        }
+                        // Se novoLoginSucesso == true, o loop continua e tenta o fetch novamente automaticamente.
+                    }
+                } else {
+                    // Outro erro qualquer
+                    destravarPagina();
+                    modalAviso('error', 'Falha', data.message);
+                    restaurarBotao(botao, iconeOriginal);
+                    processando = false; // Exit loop
+                }
+            }
+        } catch (error) {
+            destravarPagina();
+            modalAviso('error', 'Erro', 'Erro de comunicação.');
             restaurarBotao(botao, iconeOriginal);
+            processando = false; // Exit loop
         }
-    } catch (error) {
-        modalAviso('error', 'Erro', 'Erro de comunicação.');
-        restaurarBotao(botao, iconeOriginal);
-    } finally {
-        destravarPagina();
     }
 }
 
@@ -458,14 +521,14 @@ function updateSelectedCount() {
 }
 
 /**
- * EXECUÇÃO EM LOTE
+ * EXECUÇÃO EM LOTE (Com sistema de auto-recuperação de credenciais)
  */
 async function executarAutomacaoLote() {
     const selecionados = document.querySelectorAll('.row-checkbox:checked');
     let payload = {};
 
-    // 1. Abre os modais de configuração APENAS UMA VEZ
-    const loginOk = await abrirModalDuplo();
+    // 1. Abre os modais de configuração APENAS UMA VEZ no início
+    let loginOk = await abrirModalDuplo();
     if (!loginOk) return;
 
     const dadosAssinatura = await abrirModalAssinatura();
@@ -473,7 +536,6 @@ async function executarAutomacaoLote() {
 
     // 2. Define o Payload: Selecionados ou Todos (via Filtros)
     if (selecionados.length > 0) {
-        // Modo: Apenas os marcados na página
         const processos = Array.from(selecionados).map(cb => ({
             processo: cb.dataset.processo,
             cpf: cb.dataset.cpf,
@@ -481,7 +543,6 @@ async function executarAutomacaoLote() {
         }));
         payload = { mode: 'selected', processos: processos, assinaturas: dadosAssinatura };
     } else {
-        // Modo: TODOS os processos que batem com o filtro atual da URL
         const urlParams = new URLSearchParams(window.location.search);
         payload = { 
             mode: 'all', 
@@ -495,28 +556,105 @@ async function executarAutomacaoLote() {
         };
     }
 
-    travarPagina();
+    // Variável para controlar o loop de tentativas
+    let processando = true;
 
-    try {
-        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.executar_automacao_apostilamento_lote_suap') }}", {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
+    while (processando) {
+        travarPagina();
 
-        const data = await response.json();
-        
-        if (data.status === 'success') {
-            modalAviso('success', 'Lote Finalizado', data.message);
-            // Opcional: recarregar a página para ver os status atualizados
-            setTimeout(() => window.location.reload(), 2000);
-        } else {
-            modalAviso('error', 'Erro no Lote', data.message);
+        try {
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.executar_automacao_apostilamento_lote_suap') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                destravarPagina();
+                modalAviso('success', 'Lote Finalizado', data.message);
+                setTimeout(() => window.location.reload(), 2000);
+                processando = false; // Sai do loop
+            } 
+            else {
+                // VERIFICA SE O LOTE FOI ABORTADO POR FALHA DE LOGIN
+                if (data.message && data.message.includes("LOGIN_FAILED")) {
+                    
+                    destravarPagina(); // Libera a tela escura do carregamento
+                    
+                    // Pequena pausa para garantir que o DOM limpou os backdrops
+                    await new Promise(r => setTimeout(r, 400));
+                    
+                    // Força a exclusão das credenciais velhas do backend (opcional, mas recomendado)
+                    // await fetch('/logout_suap_credentials_route_if_exists');
+                    
+                    // Como abrirModalDuplo usa verificarCredenciaisSessao() primeiro,
+                    // se o backend disser que ainda está logado, ele pula.
+                    // Precisamos forçar o modal a abrir se deu erro de credencial.
+                    const modalEl = document.getElementById('modalLoginDuplo');
+                    
+                    if (modalEl) {
+                        // Exibe um aviso rápido (Toast ou alerta HTML simples é melhor que modal aqui)
+                        alert("Sessão do SEI expirou ou credencial incorreta. Por favor, faça login novamente para continuar o lote de onde parou.");
+                        
+                        // Abre o modal diretamente, ignorando a verificação de sessão
+                        const meuModal = new bootstrap.Modal(modalEl);
+                        meuModal.show();
+                        
+                        // Espera o usuário preencher e clicar em "Acessar Sistemas"
+                        const novoLoginSucesso = await new Promise((resolve) => {
+                            modalEl.addEventListener('hidden.bs.modal', () => resolve(false), { once: true });
+                            
+                            // Sobrescrevemos o onclick temporariamente para pegar a resposta
+                            window.salvarCredenciaisDuplas = async () => {
+                                const creds = {
+                                    sei_user: document.getElementById('duploSEIUsuario').value,
+                                    sei_pass: document.getElementById('duploSEISenha').value,
+                                    exp_user: document.getElementById('duploExpressoUsuario').value,
+                                    exp_pass: document.getElementById('duploExpressoSenha').value
+                                };
+
+                                if (!creds.sei_user || !creds.sei_pass || !creds.exp_user || !creds.exp_pass) {
+                                    alert("Preencha todos os campos."); return;
+                                }
+
+                                const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos.set_login_duplo') }}", {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify(creds)
+                                });
+
+                                if (resp.ok) {
+                                    meuModal.hide();
+                                    resolve(true); // O usuário logou! O loop vai rodar de novo.
+                                } else {
+                                    alert("Credenciais ainda inválidas. Tente novamente.");
+                                }
+                            };
+                        });
+                        
+                        // Se o usuário fechar o modal de login sem logar, cancela o lote.
+                        if (!novoLoginSucesso) {
+                            processando = false;
+                            modalAviso('warning', 'Lote Cancelado', 'Execução em lote interrompida pelo usuário.');
+                        }
+                        // Se logou com sucesso (novoLoginSucesso == true), o while(processando) vai 
+                        // rodar novamente na próxima linha e refazer o fetch automaticamente!
+                    }
+                } 
+                else {
+                    // Outro erro genérico (falha de rede, erro no suap, etc)
+                    destravarPagina();
+                    modalAviso('error', 'Erro no Lote', data.message);
+                    processando = false; // Sai do loop
+                }
+            }
+        } catch (error) {
+            destravarPagina();
+            modalAviso('error', 'Erro Crítico', 'Falha na comunicação com o servidor.');
+            processando = false; // Sai do loop
         }
-    } catch (error) {
-        modalAviso('error', 'Erro', 'Erro ao executar o lote.');
-    } finally {
-        destravarPagina();
     }
 }
 
@@ -643,14 +781,14 @@ function abrirModalConcluirProcesso() {
 }
 
 /**
- * EXECUÇÃO EM LOTE - RETIFICADOS
+ * EXECUÇÃO EM LOTE - RETIFICADOS (Com sistema de auto-recuperação de credenciais)
  */
 async function executarAutomacaoRetificadosLote() {
     const selecionados = document.querySelectorAll('.row-checkbox:checked');
     let payload = {};
 
     // 1. Abre os modais de configuração APENAS UMA VEZ
-    const loginOk = await abrirModalDuplo();
+    let loginOk = await abrirModalDuplo();
     if (!loginOk) return;
 
     const dadosAssinatura = await abrirModalAssinatura();
@@ -678,28 +816,93 @@ async function executarAutomacaoRetificadosLote() {
         };
     }
 
-    travarPagina();
+    // Variável para controlar o loop de tentativas (O Segredo está aqui)
+    let processando = true;
 
-    try {
-        // Rota executar_automacao_apostilamentos_retificados_lote_suap
-        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.executar_automacao_apostilamentos_retificados_lote_suap') }}", {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
+    while (processando) {
+        travarPagina();
 
-        const data = await response.json();
-        
-        if (data.status === 'success') {
-            modalAviso('success', 'Lote Retificado Finalizado', data.message);
-            setTimeout(() => window.location.reload(), 2000);
-        } else {
-            modalAviso('error', 'Erro no Lote Retificado', data.message);
+        try {
+            // Rota executar_automacao_apostilamentos_retificados_lote_suap
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.executar_automacao_apostilamentos_retificados_lote_suap') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                destravarPagina();
+                modalAviso('success', 'Lote Retificado Finalizado', data.message);
+                setTimeout(() => window.location.reload(), 2000);
+                processando = false; // Sucesso, sai do loop!
+            } else {
+                // VERIFICA SE O LOTE FOI ABORTADO POR FALHA DE LOGIN
+                if (data.message && data.message.includes("LOGIN_FAILED")) {
+                    
+                    destravarPagina(); // Libera a tela escura
+                    
+                    // Pequena pausa para garantir que o DOM limpou os backdrops
+                    await new Promise(r => setTimeout(r, 400));
+                    
+                    const modalEl = document.getElementById('modalLoginDuplo');
+                    
+                    if (modalEl) {
+                        alert("Sessão expirou ou credencial incorreta. Por favor, faça login novamente para continuar o lote de retificados de onde parou.");
+                        
+                        const meuModal = new bootstrap.Modal(modalEl);
+                        meuModal.show();
+                        
+                        // Espera o usuário preencher e clicar em "Acessar Sistemas"
+                        const novoLoginSucesso = await new Promise((resolve) => {
+                            modalEl.addEventListener('hidden.bs.modal', () => resolve(false), { once: true });
+                            
+                            window.salvarCredenciaisDuplas = async () => {
+                                const creds = {
+                                    sei_user: document.getElementById('duploSEIUsuario').value,
+                                    sei_pass: document.getElementById('duploSEISenha').value,
+                                    exp_user: document.getElementById('duploExpressoUsuario').value,
+                                    exp_pass: document.getElementById('duploExpressoSenha').value
+                                };
+
+                                if (!creds.sei_user || !creds.sei_pass || !creds.exp_user || !creds.exp_pass) {
+                                    alert("Preencha todos os campos."); return;
+                                }
+
+                                const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos.set_login_duplo') }}", {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify(creds)
+                                });
+
+                                if (resp.ok) {
+                                    meuModal.hide();
+                                    resolve(true); // Logou com sucesso!
+                                } else {
+                                    alert("Credenciais ainda inválidas. Tente novamente.");
+                                }
+                            };
+                        });
+                        
+                        if (!novoLoginSucesso) {
+                            processando = false;
+                            modalAviso('warning', 'Lote Cancelado', 'Execução do lote de retificados interrompida pelo usuário.');
+                        }
+                        // Se 'novoLoginSucesso' for true, o loop 'while' recomeça e a automação tenta novamente!
+                    }
+                } else {
+                    // Outro erro genérico
+                    destravarPagina();
+                    modalAviso('error', 'Erro no Lote Retificado', data.message);
+                    processando = false;
+                }
+            }
+        } catch (error) {
+            destravarPagina();
+            modalAviso('error', 'Erro', 'Erro de comunicação ao executar o lote de retificados.');
+            processando = false;
         }
-    } catch (error) {
-        modalAviso('error', 'Erro', 'Erro ao executar o lote de retificados.');
-    } finally {
-        destravarPagina();
     }
 }
 

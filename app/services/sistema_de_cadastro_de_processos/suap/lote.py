@@ -19,6 +19,8 @@ def executar_lote(processos, assinaturas):
     try:
         # Iniciamos o driver UMA VEZ para o lote todo
         driver = start_new_driver_session()
+
+        
         
         for proc in processos:
             processo = proc.get('processo')
@@ -43,6 +45,9 @@ def executar_lote(processos, assinaturas):
             
             # Passamos o driver ativo. O 'gerar_docs' usará este e NÃO irá fechá-lo.
             result = gerar_docs(processo, cpf, vinculo, assinaturas, driver=driver, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
+
+            if result.get('login_failed'):
+                raise Exception("LOGIN_FAILED: Credenciais inválidas ou sessão do SEI expirada.")
             
             results.append({
                 'processo': processo,
@@ -54,6 +59,7 @@ def executar_lote(processos, assinaturas):
             
     except Exception as e:
         logging.error(f"Erro crítico na execução do lote: {str(e)}")
+        raise e
     finally:
         # O driver só é fechado aqui, após o loop terminar ou em caso de erro grave
         if driver:

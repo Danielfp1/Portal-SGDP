@@ -2,7 +2,6 @@
 
 {% block content %}
 <style>
-    /* Estilização Geral do Card */
     .card-cadastro {
         background-color: #ffffff;
         border-radius: 8px;
@@ -35,7 +34,6 @@
         font-weight: bold;
     }
 
-    /* Estilização Customizada dos Dropdowns */
     .dropdown-box {
         display: inline-block;
         width: 100%;
@@ -151,6 +149,17 @@
         border-radius: 8px;
         padding: 1.25rem;
     }
+
+    .badge-vinculo {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 20px;
+        background-color: #e7f1ff;
+        color: #0c63e4;
+        border: 1px solid #b6d4fe;
+    }
 </style>
 
 <div class="container my-5" style="max-width: 1000px;">
@@ -161,6 +170,7 @@
 
         <form action="{{ url_for('sistema_de_atestados.criar_encaminhamento_page') }}" method="POST" id="form-principal">
             
+            <!-- ETAPA 1: UNIDADE DE LOTAÇÃO -->
             <div class="mb-4">
                 <div class="section-title">
                     <span class="step-number">1</span>
@@ -186,25 +196,24 @@
                 </div>
             </div>
 
+            <!-- ETAPA 2: ADICIONAR RESPONSÁVEIS -->
             <div class="mb-4">
                 <div class="section-title">
                     <span class="step-number">2</span>
-                    <span>Localizar Responsável pelas Análises da Unidade</span>
+                    <span>Localizar Responsáveis pelas Análises da Unidade</span>
                 </div>
                 
                 <div class="bg-light-subtle-box mb-3">
                     <p class="text-muted small mb-3">
                         <i class="bi bi-info-circle-fill text-primary me-1"></i>
-                        Pesquise o servidor chefe pelo Nome <strong>ou</strong> CPF para carregar as opções de vínculo:
+                        Pesquise o servidor pelo Nome <strong>ou</strong> CPF e selecione na lista para adicioná-lo aos responsáveis:
                     </p>
 
                     <div class="row g-3 mb-3">
                         <div class="col-12 col-md-6">
                             <label class="form-label small fw-semibold text-secondary">Buscar por Nome</label>
                             <div class="input-group">
-                                <input type="text" class="form-control" id="input-buscar-chefia-nome"
-                                    value="{% if vinculo_servidor_nome and vinculo_servidor_nome != 'Sem chefe cadastrado' %}{{ vinculo_servidor_nome }}{% endif %}"
-                                    placeholder="Digite o nome do servidor">
+                                <input type="text" class="form-control" id="input-buscar-chefia-nome" placeholder="Digite o nome do servidor">
                                 <button class="btn btn-outline-primary" type="button" id="btn-procurar-chefia-nome">
                                     <i class="bi bi-search me-1"></i> Buscar
                                 </button>
@@ -214,8 +223,7 @@
                         <div class="col-12 col-md-6">
                             <label class="form-label small fw-semibold text-secondary">Buscar por CPF</label>
                             <div class="input-group">
-                                <input type="text" class="form-control" id="input-buscar-chefia-cpf"
-                                    placeholder="000.000.000-00" maxlength="14">
+                                <input type="text" class="form-control" id="input-buscar-chefia-cpf" placeholder="000.000.000-00" maxlength="14">
                                 <button class="btn btn-outline-primary" type="button" id="btn-procurar-chefia-cpf">
                                     <i class="bi bi-search me-1"></i> Buscar
                                 </button>
@@ -223,23 +231,33 @@
                         </div>
                     </div>
 
-                    <label class="form-label small fw-semibold text-secondary">Opções de Vínculo</label>
-                    <div class="dropdown-box vinculos">
+                    <label class="form-label small fw-semibold text-secondary">Selecione para Adicionar</label>
+                    <div class="dropdown-box vinculos mb-3">
                         <div class="selected-item" id="vinculos">
-                            <input type="text" value="Selecione o vínculo chefia da unidade de lotação" readonly required>
+                            <input type="text" value="Selecione um vínculo para adicionar à lista" readonly>
                         </div>
                         <div class="dropdown-content">
                             <div class="search-input">
                                 <input type="text" placeholder="Filtrar Vínculo...">
                             </div>
                             <ul id="lista-vinculos">
+                                <!-- Os itens buscados entram aqui via JavaScript -->
                             </ul>
-                            <input type="hidden" name="vinculo_chefia_id" value="" required>
                         </div>
                     </div>
+
+                    <!-- LISTA DE RESPONSÁVEIS SELECIONADOS -->
+                    <label class="form-label small fw-semibold text-secondary d-block">Responsáveis Selecionados</label>
+                    <div id="container-responsaveis-selecionados" class="d-flex flex-wrap gap-2 p-3 bg-white border rounded">
+                        <span class="text-muted small id-placeholder-vazio">Nenhum responsável adicionado até o momento.</span>
+                    </div>
+
+                    <!-- Inputs Ocultos dinâmicos gerados pelo JS -->
+                    <div id="container-inputs-hidden"></div>
                 </div>
             </div>
 
+            <!-- ETAPA 3: UNIDADE DE ENCAMINHAMENTO -->
             <div class="mb-4">
                 <div class="section-title">
                     <span class="step-number">3</span>
@@ -270,8 +288,7 @@
 
             <!-- AÇÕES DO FORMULÁRIO -->
             <div class="d-flex justify-content-end gap-2">
-                <a href="{{ url_for('sistema_de_atestados.encaminhamento_page') }}"
-                    class="btn btn-light border px-4">Cancelar</a>
+                <a href="{{ url_for('sistema_de_atestados.encaminhamento_page') }}" class="btn btn-light border px-4">Cancelar</a>
                 <button class="btn btn-primary px-5" type="submit">Criar Encaminhamento</button>
             </div>
 

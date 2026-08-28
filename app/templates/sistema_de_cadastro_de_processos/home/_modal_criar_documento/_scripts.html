@@ -42,6 +42,7 @@
     var CURRENT_DESPACHO_SUPLIC_INTRO_KEY = "";
     var CURRENT_OFICIO_KEY = "";
     var CURRENT_GOIASPREV_INTRO_KEY = "";
+    var CURRENT_NOTIFICACAO_LP_INTRO_KEY
     
 
     /**
@@ -104,6 +105,10 @@
         'despacho_suplic': {
             needs_servidor_data: true,
             container_id: 'form_despacho_suplic_container'
+        },
+        'notificacao_lp': {
+            needs_servidor_data: true,
+            container_id: 'form_notificacao_lp_container'
         }
     };
 
@@ -542,6 +547,7 @@
         
         // --- CRITICAL: THE RESET LOGIC ---
         modalElement.addEventListener('hidden.bs.modal', function() {
+            if (event.target !== modalElement) return;
             limparBackdropModal();
             
             if (!skipResetWhenEditorOpen) {
@@ -963,6 +969,7 @@
             certidaoCorset: document.getElementById('form_certidao_corset_container'),
             despachoCorset: document.getElementById('form_despacho_corset_container'),
             despachoSuplic: document.getElementById('form_despacho_suplic_container'),
+            notificacaoLP: document.getElementById('form_notificacao_lp_container'),
             oficioCompulsoria: document.getElementById('form_oficio_compulsoria_container'),
             despachoGoiasprev: document.getElementById('form_despacho_goiasprev_container'),
             areaTabelaCargaHoraria: document.getElementById('form_tabela_carga_horaria_container'),
@@ -1142,6 +1149,15 @@
             case 'despacho_suplic':
                 if (typeof atualizarDespachoSuplicIntro === 'function') {
                     atualizarDespachoSuplicIntro();
+                }
+                break;
+            case 'notificacao_lp':
+                if (typeof atualizarNotificacaoLPIntro === 'function') {
+                    atualizarNotificacaoLPIntro();
+                }
+                // Dispara a verificação para pintar a data de vermelho se vazia e esconder o botão
+                if (typeof verificarLiberacaoBotaoGerar === 'function') {
+                    verificarLiberacaoBotaoGerar();
                 }
                 break;
         }
@@ -1640,6 +1656,78 @@
         }
         prepararModal(CURRENT_DESPACHO_SUPLIC_INTRO_KEY, 'texto_despacho_suplic_intro', true);
     }
+
+    // Atualiza o texto do Despacho SUPLIC / Notificação LP
+    function atualizarNotificacaoLPIntro() {
+        const cpfInput = document.getElementById('cpf_interessado_doc');
+        const vinculoSelect = document.getElementById('vinculo_interessado');
+        const dataTerminoInput = document.getElementById('data_termino_lp'); // Captura o novo input
+
+        // 1. Validação de CPF
+        if (!cpfInput || !cpfInput.value.trim()) {
+            if (cpfInput) {
+                cpfInput.classList.add('is-invalid', 'border-danger');
+                cpfInput.addEventListener('input', function() { this.classList.remove('is-invalid', 'border-danger'); }, {once: true});
+                cpfInput.focus();
+            }
+            return;
+        }
+
+        // 2. Validação de Vínculo
+        if (vinculoSelect && !vinculoSelect.value) {
+            vinculoSelect.classList.add('is-invalid', 'border-danger');
+            vinculoSelect.addEventListener('input', function() { this.classList.remove('is-invalid', 'border-danger'); }, {once: true});
+            vinculoSelect.focus();
+            return;
+        }
+
+        // 3. Formatação da Data de Término
+        let dataFormatada = "___/___/_____";
+        if (dataTerminoInput && dataTerminoInput.value) {
+            // O input type="date" retorna no formato YYYY-MM-DD
+            const partes = dataTerminoInput.value.split('-');
+            if (partes.length === 3) {
+                dataFormatada = `${partes[2]}/${partes[1]}/${partes[0]}`; // Formata para DD/MM/YYYY
+            }
+        }
+
+        // Seleciona a chave do template (fixa para Notificação LP)
+        const templateKey = 'notificacao_lp';
+        CURRENT_NOTIFICACAO_LP_INTRO_KEY = templateKey;
+
+        // Recupera texto base
+        let textoBase = GLOBAL_TEMPLATES[templateKey] || "";
+
+        // Captura o número do processo em segurança
+        const numeroProcessoDoc = document.getElementById('numero_processo_doc');
+        const numeroProcesso = numeroProcessoDoc ? numeroProcessoDoc.value : "{PROCESSO}";
+
+        // Substituições padrão
+        textoBase = textoBase.replace(/{NOME}/g, DADOS_CACHE.nome || "NOME")
+                             .replace(/{CPF}/g, DADOS_CACHE.cpf_servidor || "CPF") // Ajustado para {CPF}
+                             .replace(/{CARGO}/g, DADOS_CACHE.cargo || "CARGO")
+                             .replace(/{LOTACAO}/g, DADOS_CACHE.lotacao || "LOTAÇÃO")
+                             .replace(/{CRE}/g, DADOS_CACHE.cre || "CRE")
+                             .replace(/{NUMERO_PROCESSO}/g, numeroProcesso)
+                             .replace(/{DATA_TERMINO_LP}/g, dataFormatada)
+                             .replace(/{CPF_SERVIDOR}/g, DADOS_CACHE.cpf_servidor || "CPF"); // Inserindo a variável tratada
+
+        setRichText('texto_notificacao_lp_intro', textoBase);
+    }
+
+    // Abre o modal de edição para Notificação LP
+    function abrirModalEdicaoNotificacaoLP(tipo) {
+        if (!CURRENT_NOTIFICACAO_LP_INTRO_KEY) {
+            // tenta carregar o texto automaticamente antes de abrir
+            atualizarNotificacaoLPIntro();
+            if (!CURRENT_NOTIFICACAO_LP_INTRO_KEY) {
+                alert('Template não disponível para a Notificação de Licença-Prêmio selecionada.');
+                return;
+            }
+        }
+        prepararModal(CURRENT_NOTIFICACAO_LP_INTRO_KEY, 'texto_notificacao_lp_intro', true);
+    }
+
 
     // --- HELPER PARA APLICAR TEMPLATE ---
     function aplicarTemplate(key, targetId) {
@@ -2852,6 +2940,17 @@
                     
                     // 2. Atualiza o input invisível que vai no formulário pro backend
                     const hiddenTextarea = document.getElementById('texto_despacho_suplic_intro');
+                    if (hiddenTextarea) hiddenTextarea.value = novoTexto;
+                }
+                else if (idRef === 'texto_notificacao_lp_intro') {
+                    console.debug('Atualizando visual Despacho SUPLIC via JS (sem refresh)');
+                    
+                    // 1. Atualiza a caixa azul editável visualmente
+                    const displayDiv = document.getElementById('div_texto_notificacao_lp_intro');
+                    if (displayDiv) displayDiv.innerHTML = novoTexto;
+                    
+                    // 2. Atualiza o input invisível que vai no formulário pro backend
+                    const hiddenTextarea = document.getElementById('texto_notificacao_lp_intro');
                     if (hiddenTextarea) hiddenTextarea.value = novoTexto;
                 }
                 // =========================================================
@@ -5418,8 +5517,7 @@ function setGerarDocumentoButtonLoading(isLoading) {
     }
 
     /**
-     * Função Central de Validação (Artigo + QQ)
-     * Certifique-se de chamar essa função também no 'onchange' do Select de Artigo
+     * Função Central de Validação (Artigo + QQ + LP)
      */
     function verificarLiberacaoBotaoGerar() {
         const btnGerar = document.getElementById('btn_submit_geral');
@@ -5440,6 +5538,28 @@ function setGerarDocumentoButtonLoading(isLoading) {
             return; 
         }
 
+        // ==========================================
+        // NOVO: Validação Específica Notificação LP
+        // ==========================================
+        if (tipoReal === 'notificacao_lp') {
+            const inputDataLP = document.getElementById('data_termino_lp');
+            if (inputDataLP && !inputDataLP.value.trim()) {
+                // Se estiver vazio, aplica estilo de erro e esconde o botão
+                inputDataLP.classList.add('is-invalid', 'border-danger');
+                btnGerar.classList.add('d-none');
+            } else {
+                // Se estiver preenchido, remove erro e mostra o botão
+                if (inputDataLP) {
+                    inputDataLP.classList.remove('is-invalid', 'border-danger');
+                }
+                btnGerar.classList.remove('d-none');
+            }
+            return; // Sai da função, pois a validação da LP já definiu o estado do botão
+        }
+        // ==========================================
+
+
+        // Validações originais para outros documentos
         const selectArtigo = document.getElementById('tipo_artigo_termo_ciencia');
         const temArtigo = selectArtigo && selectArtigo.value !== "";
         
@@ -5448,7 +5568,7 @@ function setGerarDocumentoButtonLoading(isLoading) {
                             (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k.includes("GRATIFICAÇÃO ADICIONAL")));
         const qqOk = !temRubricaQQ || (typeof isQQConfirmed !== 'undefined' && isQQConfirmed);
 
-        // NOVO: Verifica Incentivo Funcional
+        // Verifica Incentivo Funcional
         const temRubricaIncentivo = document.getElementById('btn_acao_incentivo') !== null || 
                                    (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k === "GRATIFICAÇÃO DE INCENTIVO FUNCIONAL"));
         const incentivoOk = !temRubricaIncentivo || (typeof isIncentivoConfirmed !== 'undefined' && isIncentivoConfirmed);

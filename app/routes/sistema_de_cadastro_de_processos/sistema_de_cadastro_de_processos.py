@@ -199,9 +199,9 @@ def aposentadoria_page():
         servidor_id = session["servidor"]["id"]
         ids_permitidos_corset = [36006, 30469, 13522, 35844, 29984, 32523, 42446, 39733, 24938, 514991, 22890]
         exibir_botao_corset = servidor_id in ids_permitidos_corset
-        ids_permitidos_editar_html = [36006, 13197, 42446, 39733, 22890, 36865]
+        ids_permitidos_editar_html = [36006, 13197, 42446, 39733, 22890, 36865, 517644]
         exibir_btn_edit_html = servidor_id in ids_permitidos_editar_html
-        ids_permitidos_processos = [36006, 42446, 39733, 22890, 24650, 36865]
+        ids_permitidos_processos = [36006, 42446, 39733, 22890, 24650, 36865, 517644]
         exibir_btn_atualizar_html = servidor_id in ids_permitidos_processos
         
         # 2. Call Service with Filters
@@ -654,6 +654,8 @@ def home_page_criar_documento():
         texto_intro = request.form.get("texto_retificacao_casa_civil")
     elif tipo_documento == "despacho_suplic":
         texto_intro = request.form.get("texto_despacho_suplic_intro")
+    elif tipo_documento == "notificacao_lp":
+        texto_intro = request.form.get("texto_notificacao_lp_intro")
 
     nome_analista = session["servidor"]["nome"]
     detalhes_declaracao = request.form.getlist("detalhe_declaracao[]")
@@ -2471,47 +2473,102 @@ def suap_page():
         # bloco_f=bloco_f
     )
 
+# ==============================================================================
+# SUAP: Executar Automação Apostilamento Individual
+# ==============================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/automacao/apostilamento", methods=["POST"])
 @login_requerido()
 def automacao_apostilamento():
-
     data = request.get_json()
-    processo = data.get('processo') # Apenas o número do processo é necessário agora
+    processo = data.get('processo')
     cpf = request.json.get("cpf")
     vinculo = request.json.get("vinculo")
-    
     assinaturas = data.get("assinaturas")
 
-    # EXTRAÇÃO DO ANO
     ano_vinc = ""
     if vinculo:
         import re
         match = re.search(r'/(\d{4})', vinculo)
         ano_vinc = match.group(1) if match else ""
-        ano_vinculo = int(ano_vinc)
+        ano_vinculo = int(ano_vinc) if ano_vinc else None
 
-    # Extração do Cargo
     cargo_vinculo = ""
     if vinculo:
         import re
-        # Busca o que está entre o primeiro " - " e o " ["
         match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
         cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
 
     try:
-        # O serviço agora cuida da extração do CPF, Cargo e Ano automaticamente
         resultado = gerar_docs(process_number=processo, cpf=cpf, vinculo=vinculo, assinaturas=assinaturas, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
         
-        # 7. Retorna o feedback final detalhado
-        if resultado['success']:
+        # INTERCEPT LOGIN FAILURE
+        if resultado.get('login_failed'):
+             return jsonify({
+                 "status": "error", 
+                 "message": "LOGIN_FAILED: Credenciais inválidas ou sessão expirada."
+             }), 400
+
+        if resultado.get('success'):
             return jsonify({
                 "status": "success", 
                 "message": f"Apostilamento concluído!"
             }), 200
         else:
+            # Pass the actual error message from the result if possible
+            error_msg = resultado.get('message', "Nenhuma ocorrência pôde ser processada.")
             return jsonify({
                 "status": "error", 
-                "message": "Nenhuma ocorrência pôde ser processada no lote."
+                "message": error_msg
+            }), 400
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500 
+
+# ==============================================================================
+# SUAP: Executar Automação Apostilamento Retificados Individual
+# ==============================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/automacao/apostilamento/retificado", methods=["POST"])
+@login_requerido()
+def automacao_apostilamento_retificado():
+    data = request.get_json()
+    processo = data.get('processo')
+    cpf = request.json.get("cpf")
+    vinculo = request.json.get("vinculo")
+    assinaturas = data.get("assinaturas")
+
+    ano_vinc = ""
+    if vinculo:
+        import re
+        match = re.search(r'/(\d{4})', vinculo)
+        ano_vinc = match.group(1) if match else ""
+        ano_vinculo = int(ano_vinc) if ano_vinc else None
+
+    cargo_vinculo = ""
+    if vinculo:
+        import re
+        match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
+        cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
+
+    try:
+        resultado = gerar_docs_retificados(process_number=processo, cpf=cpf, vinculo=vinculo, assinaturas=assinaturas, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
+        
+        # INTERCEPT LOGIN FAILURE
+        if resultado.get('login_failed'):
+             return jsonify({
+                 "status": "error", 
+                 "message": "LOGIN_FAILED: Credenciais inválidas ou sessão expirada."
+             }), 400
+
+        if resultado.get('success'):
+            return jsonify({
+                "status": "success", 
+                "message": f"Apostilamento concluído!"
+            }), 200
+        else:
+            error_msg = resultado.get('message', "Nenhuma ocorrência pôde ser processada.")
+            return jsonify({
+                "status": "error", 
+                "message": error_msg
             }), 400
 
     except Exception as e:
@@ -2559,55 +2616,6 @@ def executar_automacao_apostilamento_lote_suap():
             "message": f"Lote de {len(processos_para_executar)} processos processado.",
             "results": results
         }), 200
-
-    except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
-
-# ==============================================================================
-# SUAP: Executar Automação Apostilamento Retificados Individual
-# ==============================================================================
-@sistema_de_cadastro_de_processos_blueprint.route("/automacao/apostilamento/retificado", methods=["POST"])
-@login_requerido()
-def automacao_apostilamento_retificado():
-
-    data = request.get_json()
-    processo = data.get('processo') # Apenas o número do processo é necessário agora
-    cpf = request.json.get("cpf")
-    vinculo = request.json.get("vinculo")
-    
-    assinaturas = data.get("assinaturas")
-
-    # EXTRAÇÃO DO ANO
-    ano_vinc = ""
-    if vinculo:
-        import re
-        match = re.search(r'/(\d{4})', vinculo)
-        ano_vinc = match.group(1) if match else ""
-        ano_vinculo = int(ano_vinc)
-
-    # Extração do Cargo
-    cargo_vinculo = ""
-    if vinculo:
-        import re
-        # Busca o que está entre o primeiro " - " e o " ["
-        match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
-        cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
-
-    try:
-        # O serviço agora cuida da extração do CPF, Cargo e Ano automaticamente
-        resultado = gerar_docs_retificados(process_number=processo, cpf=cpf, vinculo=vinculo, assinaturas=assinaturas, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
-        
-        # 7. Retorna o feedback final detalhado
-        if resultado['success']:
-            return jsonify({
-                "status": "success", 
-                "message": f"Apostilamento concluído!"
-            }), 200
-        else:
-            return jsonify({
-                "status": "error", 
-                "message": "Nenhuma ocorrência pôde ser processada no lote."
-            }), 400
 
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -2891,3 +2899,46 @@ def set_login_duplo():
         print(f"Error saving persistent data: {e}")
 
     return jsonify({"status": "success"})
+
+
+################################
+# Página Cálculo Tempo Unificado
+################################
+
+@sistema_de_cadastro_de_processos_blueprint.route("/calculo_tempo/<processo>/<int:vinculo_id>")
+@login_requerido()
+def portal_calculo_tempo(processo, vinculo_id):
+    # Inicialização segura
+    servidor = {}
+    hist_raw = {"remunerados": [], "sem_remuneracao": [], "averbacoes": []}
+
+    if vinculo_id > 0:
+        try:
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_calculo_tempo",
+                json={"vinculo_id": vinculo_id, "processo": processo},
+                timeout=10
+            )
+            if response.status_code == 200:
+                data = response.json()
+                servidor = data.get('servidor') or {}
+                historico = data.get('historico') or {}
+                if isinstance(historico, dict):
+                    hist_raw = historico.get('dados', historico)
+                else:
+                    hist_raw = historico or hist_raw
+                if not isinstance(hist_raw, dict):
+                    hist_raw = {"remunerados": [], "sem_remuneracao": [], "averbacoes": []}
+            else:
+                print(f"Erro na rota portal: resposta {response.status_code}")
+        except Exception as e:
+            print(f"Erro na rota portal: {e}")
+
+    return render_template(
+        "sistema_de_cadastro_de_processos/calculo_tempo/calculo_tempo.html",
+        hide_btn_voltar=True,
+        servidor=servidor,
+        hist_raw=hist_raw,
+        processo=processo,
+        vinculo_id=vinculo_id
+    )

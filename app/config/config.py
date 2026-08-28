@@ -91,7 +91,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.7.1' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.7.4' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
@@ -105,9 +105,9 @@ def configure_flask(app) -> None:
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
-    app.config['Sistema de Progressão Promove'] = '1.0.4'
+    app.config['Sistema de Progressão Promove'] = '1.0.5'
     app.config['Sistema de Atestados'] = '1.0.0'
-    app.config['Sistema de Documentos SEI'] = '0.1.3'
+    app.config['Sistema de Documentos SEI'] = '0.1.4'
     app.config['Sistema de Finanças'] = '1.0.3'
     app.config['Sistema de Licença Prêmio'] = '0.1.3'
 
@@ -438,6 +438,8 @@ def initialize_models():
     from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
     from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
     from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
+    from app.models.sistema_de_atestados.EncaminhamentoVinculo import EncaminhamentoVinculo
+    from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
     from app.models.base.UsuarioSei import UsuarioSei
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador

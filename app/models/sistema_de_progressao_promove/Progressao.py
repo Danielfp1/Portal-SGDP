@@ -52,5 +52,5 @@ class Progressao(db.Model):
 
     usuario:            Mapped["Usuario"] = db.relationship("Usuario", back_populates='progressoes_promove')
     processo:           Mapped["ProcessoPromove"] = db.relationship("ProcessoPromove", back_populates='progressoes')
-    aceleradores:       Mapped[List["Acelerador"]] = db.relationship("Acelerador", back_populates='progressao')
-    desempenho:         Mapped[List["Desempenho"]] = db.relationship("Desempenho", back_populates='progressao')
+    aceleradores:       Mapped[List["Acelerador"]] = db.relationship("Acelerador", back_populates='progressao', cascade="all, delete-orphan")
+    desempenho:         Mapped[List["Desempenho"]] = db.relationship("Desempenho", back_populates='progressao', cascade="all, delete-orphan")

@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, List
 
 # Imports de terceiros
-from sqlalchemy import String
+from sqlalchemy import String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -52,7 +52,7 @@ class DadosCessao(db.Model):
     # DIÁRIO OFICIAL
     numero_diario_oficial:          Mapped[str] = mapped_column(String(50)) # Número do diário oficial
     data_diario_oficial:            Mapped[date] = mapped_column() # Data do diário oficial
-    observacao_diario_oficial:      Mapped[str] = mapped_column(String(255), nullable=True) # Observação geral do diário oficial
+    observacao_diario_oficial:      Mapped[str] = mapped_column(Text, nullable=True) # Observação geral do diário oficial
     
     # RETORNO
     numero_ato_retorno:             Mapped[str] = mapped_column(String(255), nullable=True) # Número do ato

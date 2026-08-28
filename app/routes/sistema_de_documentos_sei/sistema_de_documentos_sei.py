@@ -4,6 +4,8 @@ import traceback, io, os
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for, send_file
 from app.config.requests import requests_session
 from datetime import datetime
+import pandas as pd
+from werkzeug.utils import secure_filename
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -495,48 +497,99 @@ def geaads_page():
 def incluir_processo():
     try:
         query = request.args.get("query", default=None, type=str)
-
         status_filtro = request.args.get("status_filtro", default=None, type=str)
+        tipo_execucao = request.args.get("tipo_execucao", default="em_execucao", type=str)
+        filtro_pdf = request.args.get("filtro_pdf", default="", type=str)
 
+        cre_filtro = request.args.get("cre_filtro", default="", type=str)
+        
         page = request.args.get("page", default=1, type=int)
         page_size = 15
-        hoje = datetime.now()
-        ref_mes = request.args.get("ref_mes", default=hoje.month, type=int)
-        ref_ano = request.args.get("ref_ano", default=hoje.year, type=int)
-
-        # Busca dados completos dos checkmarked via API (com filtro de referência)
+        
+        # Pega os dados brutos da API (todos os verificados)
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_checkmark_completo",
-            json={"ref_mes": ref_mes, "ref_ano": ref_ano}
+            json={}
         )
 
-        dados = []
+        dados_brutos = []
         if response.status_code == 200:
             api_resultado = response.json()
             if api_resultado.get("status") == "success":
-                dados = api_resultado.get("data", [])
+                dados_brutos = api_resultado.get("data", [])
 
-        # Filtro de Status
+        # 1. Separação por Tipo de Execução e extração de referências disponíveis
+        dados_base = []
+        meses_disponiveis = set()
+        anos_disponiveis = set()
+
+        for item in dados_brutos:
+            if tipo_execucao == "em_execucao":
+                # Se não tem referência vinculada, está em execução
+                if item.get("referencia_id") is None:
+                    dados_base.append(item)
+            else:
+                # Se tem referência, está concluído no passado
+                if item.get("referencia_id") is not None:
+                    dados_base.append(item)
+                    if item.get("ref_mes"): meses_disponiveis.add(item.get("ref_mes"))
+                    if item.get("ref_ano"): anos_disponiveis.add(item.get("ref_ano"))
+
+        meses_disponiveis = sorted(list(meses_disponiveis))
+        anos_disponiveis = sorted(list(anos_disponiveis))
+
+        # Extrair CREs disponíveis
+        cres_disponiveis = set()
+        for item in dados_base:
+            if item.get("cre"):
+                cres_disponiveis.add(item.get("cre"))
+        cres_disponiveis = sorted(list(cres_disponiveis))
+
+        # 2. Filtragem de Mês e Ano (Aplica APENAS se estiver em 'concluidos')
+        ref_mes = request.args.get("ref_mes", type=int)
+        ref_ano = request.args.get("ref_ano", type=int)
+
+        if tipo_execucao == "concluidos":
+            # Auto-seleciona o último mês/ano disponível caso o usuário não tenha selecionado
+            if not ref_ano and anos_disponiveis: ref_ano = anos_disponiveis[-1]
+            if not ref_mes and meses_disponiveis: ref_mes = meses_disponiveis[-1]
+            
+            if ref_mes:
+                dados_base = [item for item in dados_base if item.get("ref_mes") == ref_mes]
+            if ref_ano:
+                dados_base = [item for item in dados_base if item.get("ref_ano") == ref_ano]
+
+        # 3. Filtro de PDFs (Tem 2 ou Faltam PDFs)
+        if filtro_pdf == "tem_pdfs":
+            dados_base = [d for d in dados_base if d.get("caminho_parecer") and d.get("caminho_consolidado")]
+        elif filtro_pdf == "faltam_pdfs":
+            dados_base = [d for d in dados_base if not (d.get("caminho_parecer") and d.get("caminho_consolidado"))]
+
+        # 4. Filtro de Status
         if status_filtro:
-            dados = [item for item in dados if item.get("status") == status_filtro]
+            dados_base = [item for item in dados_base if item.get("status") == status_filtro]
 
-        # Filtro textual
+        # Filtro CRE
+        if cre_filtro:
+            dados_base = [item for item in dados_base if item.get("cre") == cre_filtro]
+
+        # 5. Filtro textual
         if query:
             query_lower = query.lower()
-            dados = [
-                item for item in dados
+            dados_base = [
+                item for item in dados_base
                 if query_lower in item.get("cpf", "").lower()
                 or query_lower in item.get("nome", "").lower()
                 or query_lower in str(item.get("vinculo_numero", ""))
             ]
 
         # Paginação
-        total = len(dados)
+        total = len(dados_base)
         paginas = max(1, (total + page_size - 1) // page_size)
         if page > paginas:
             page = paginas
         offset = (page - 1) * page_size
-        dados_paginados = dados[offset:offset + page_size]
+        dados_paginados = dados_base[offset:offset + page_size]
 
         return render_template(
             "sistema_de_documentos_sei/geaads/incluir_processo/incluir_processo.html",
@@ -548,10 +601,14 @@ def incluir_processo():
             pagina_atual=page,
             query=query,
             status_filtro=status_filtro,
+            tipo_execucao=tipo_execucao,
+            filtro_pdf=filtro_pdf,
+            cres=cres_disponiveis,
+            cre_filtro=cre_filtro,
             ref_mes=ref_mes,
             ref_ano=ref_ano,
-            meses=range(1, 13),
-            anos=list(range(2023, 2031)),
+            meses=meses_disponiveis,
+            anos=anos_disponiveis,
         )
 
     except Exception as e:
@@ -600,35 +657,35 @@ def salvar_portaria():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
     
-@sistema_de_documentos_sei_blueprint.route("/gerar_procedimento_docs_geaads", methods=["POST"])
-@login_requerido()
-def gerar_procedimento_docs_geaads():
-    """
-    Gera o procedimento/documento para o vínculo informado.
-    """
-    try:
-        data = request.get_json()
+# @sistema_de_documentos_sei_blueprint.route("/gerar_procedimento_docs_geaads", methods=["POST"])
+# @login_requerido()
+# def gerar_procedimento_docs_geaads():
+#     """
+#     Gera o procedimento/documento para o vínculo informado.
+#     """
+#     try:
+#         data = request.get_json()
 
-        # Buscar mais informações do 
-        response = requests_session.post(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_processo_geaads",
-            json=data
-        )
+#         # Buscar mais informações do 
+#         response = requests_session.post(
+#             f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_processo_geaads",
+#             json=data
+#         )
 
-        if response.status_code != 200:
-            return jsonify({"status": "error", "message": "Erro ao buscar dados do vínculo"}), 400
+#         if response.status_code != 200:
+#             return jsonify({"status": "error", "message": "Erro ao buscar dados do vínculo"}), 400
 
-        api_resultado = response.json()
-        if api_resultado.get("status") != "success":
-            return jsonify(api_resultado), 400
+#         api_resultado = response.json()
+#         if api_resultado.get("status") != "success":
+#             return jsonify(api_resultado), 400
 
-        dados_vinculo = api_resultado.get("data", {})
+#         dados_vinculo = api_resultado.get("data", {})
 
-        gerar_procedimento_docs(dados_vinculo)
+#         gerar_procedimento_docs(dados_vinculo)
 
-        return jsonify(response.json()), response.status_code
-    except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
+#         return jsonify(response.json()), response.status_code
+#     except Exception as e:
+#         return jsonify({"status": "error", "message": str(e)}), 500
 
 @sistema_de_documentos_sei_blueprint.route("/gerar_lote_docs_geaads", methods=["POST"])
 @login_requerido()
@@ -636,8 +693,6 @@ def gerar_lote_docs_geaads():
     try:
         data = request.get_json()
         tipo_lote = data.get("tipo_lote")
-        ref_mes = data.get("ref_mes")
-        ref_ano = data.get("ref_ano")
 
         assinatura_supervisora = None
         cargo_supervisora = None
@@ -648,19 +703,20 @@ def gerar_lote_docs_geaads():
         if tipo_lote == "exportar_excel":
             response_api = requests_session.post(
                 f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/exportar_lote_excel",
-                json={"ref_mes": ref_mes, "ref_ano": ref_ano}
+                json={} # ← Não precisamos mais mandar ref_mes e ref_ano
             )
 
             if response_api.status_code != 200:
-                # Se deu erro, a API mandou um JSON
                 msg = response_api.json().get("message", "Erro ao exportar lote")
                 return jsonify({"status": "error", "message": msg}), 400
 
-            # Se deu certo, a API mandou o binário do arquivo
+            # Nomeia o arquivo com o mês e ano atuais
+            hoje = datetime.now()
+            
             return send_file(
                 io.BytesIO(response_api.content),
                 as_attachment=True,
-                download_name=f"Relatorio_GEAADS_{ref_mes}_{ref_ano}.xlsx",
+                download_name=f"Relatorio_GEAADS_{hoje.month}_{hoje.year}.xlsx",
                 mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             )
 
@@ -679,8 +735,6 @@ def gerar_lote_docs_geaads():
             response = requests_session.post(
                 f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_todos_vinculos_filtrados",
                 json={
-                    "ref_mes": ref_mes,
-                    "ref_ano": ref_ano,
                     "status": tipo_lote
                 }
             )
@@ -689,7 +743,7 @@ def gerar_lote_docs_geaads():
             lista_vinculos = response.json().get("data", [])
 
         if not lista_vinculos:
-            return jsonify({"status": "error", "message": "Nenhum registro encontrado."}), 400
+            return jsonify({"status": "error", "message": "Nenhum registro apto encontrado. Verifique se os PDFs foram anexados."}), 400
 
         resultados = executar_lote_geaads_service(
             lista_vinculos=lista_vinculos,
@@ -727,5 +781,96 @@ def salvar_data_efetivo():
             return jsonify({"status": "error", "message": msg}), 500
 
         return jsonify({"status": "success", "message": "Data atualizada"}), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@sistema_de_documentos_sei_blueprint.route("/importar_portarias_excel", methods=["POST"])
+@login_requerido()
+def importar_portarias_excel():
+    try:
+        if 'file' not in request.files:
+            return jsonify({'success': False, 'error': 'Nenhum arquivo enviado.'}), 400
+        
+        file = request.files['file']
+        if file.filename == '':
+            return jsonify({'success': False, 'error': 'Arquivo inválido.'}), 400
+
+        # 1. Lendo o Excel com pandas
+        try:
+            df = pd.read_excel(file)
+        except Exception as e:
+            return jsonify({'success': False, 'error': 'Não foi possível ler o arquivo Excel. Certifique-se de que é um formato válido.'}), 400
+
+        # 2. Verifica se as colunas obrigatórias existem
+        if 'Processo Gerado' not in df.columns or 'Portaria' not in df.columns:
+            return jsonify({
+                'success': False, 
+                'error': 'O arquivo deve conter as colunas exatas: "Processo Gerado" e "Portaria".'
+            }), 400
+
+        df_filtrado = df.dropna(subset=['Processo Gerado', 'Portaria'])
+
+        dados_para_api = []
+        for index, row in df_filtrado.iterrows():
+            dados_para_api.append({
+                "processo": str(row['Processo Gerado']).strip(),
+                "portaria": str(row['Portaria']).strip()
+            })
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/importar_lote_excel_portarias",
+            json={"registros": dados_para_api}
+        )
+        resultado = response.json()
+
+        return jsonify(resultado), response.status_code
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+BASE_PATH_PDFS_GEAADS = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Documentos SEI\geaads\pareceres"
+
+@sistema_de_documentos_sei_blueprint.route("/upload_pareceres_geaads", methods=["POST"])
+@login_requerido()
+def upload_pareceres_geaads():
+    try:
+        vinculo_id = request.form.get("vinculo_id")
+        tipo = request.form.get("tipo")  # 'Parecer' ou 'Consolidado'
+        arquivo = request.files.get("arquivo")
+
+        if not vinculo_id or not tipo or not arquivo:
+            return jsonify({"status": "error", "message": "Dados incompletos enviados."}), 400
+
+        pasta_vinculo = os.path.join(BASE_PATH_PDFS_GEAADS, str(vinculo_id))
+        if not os.path.exists(pasta_vinculo):
+            os.makedirs(pasta_vinculo)
+
+        nome_seguro = secure_filename(arquivo.filename)
+        nome_final = f"{nome_seguro}"
+        
+        caminho_final = os.path.join(pasta_vinculo, nome_final)
+        arquivo.save(caminho_final)
+
+        # =========================================================
+        # Chamada para a API salvar o caminho no banco de dados
+        # =========================================================
+        dados_para_api = {
+            "vinculo_id": vinculo_id,
+            "tipo": tipo,
+            "caminho_arquivo": caminho_final
+        }
+        
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/inserir_pdf_pareceres",
+            json=dados_para_api
+        )
+        resultado_api = response.json()
+        
+        if not resultado_api.get("success"):
+            # Opcional: apagar o arquivo se o banco falhar
+            os.remove(caminho_final)
+            return jsonify({"status": "error", "message": f"Arquivo salvo, mas erro ao registrar no banco: {resultado_api.get('error')}"}), 500
+
+        return jsonify({"status": "success", "message": f"{tipo} salvo e registrado com sucesso!"}), 200
+
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500

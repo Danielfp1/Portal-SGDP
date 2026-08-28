@@ -80,12 +80,29 @@ def inserir_documento_service(
         # ==============================================================================
         # 1. PREPARAÇÃO DE TEXTOS COMUNS E LINKS
         # ==============================================================================
+
         id_bloco = None
         def clean_html(text):
             if not text: return ""
             t = text.replace('\n', '<br>')
             t = t.replace('<b>', '<strong>').replace('</b>', '</strong>')
             return t
+
+        def limpar_caracteres_html(texto):
+            if not texto:
+                return ""
+            mapeamento = {
+                '—': '&mdash;',  # Travessão longo (Em dash)
+                '–': '&ndash;',  # Meio travessão (En dash)
+                '“': '&ldquo;',  # Aspas curvas abrindo
+                '”': '&rdquo;',  # Aspas curvas fechando
+                '"': '&quot;',   # Aspas retas
+                '‘': '&lsquo;',  # Aspa simples curva abrindo
+                '’': '&rsquo;',  # Aspa simples curva fechando
+            }
+            for char, html_entity in mapeamento.items():
+                texto = texto.replace(char, html_entity)
+            return texto
 
         def processar_links_evento(text):
             if not text: return ""
@@ -374,7 +391,7 @@ def inserir_documento_service(
 
             data_assinatura = """<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Ciente da Servidora:__________________________________________</p><p class='Texto_Justificado_Recuo_Primeira_Linha'>Data:_____/_____/_____</p>"""
             nome_funcao = """<br><br><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>Elisangela Silva Moreira</b></p><p class='Texto_Centralizado'>Supervisora de Aposentadoria</p><br><p class='Texto_Centralizado'><b>Jaqueline Batista Lago</b></p><p class='Texto_Centralizado'>Gerente de Direitos e Vantagens</p><br>"""
-            rodape = """<p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>"""
+            # rodape = """<p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>"""
             tipo_aposentadoria_assunto = f"<p class='Texto_Alinhado_Esquerda'>Assunto: {tipo_aposentadoria}</p>"
 
             payload = {
@@ -388,7 +405,7 @@ def inserir_documento_service(
                         {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
                         {"Nome": "Data do Documento", "Conteudo": data_assinatura},
                         {"Nome": "Nome e cargo/função do servidor", "Conteudo": nome_funcao},
-                        {"Nome": "Rodapé", "Conteudo": rodape}
+                        {"Nome": "Rodapé", "Conteudo": ""}
                     ]
                 }
             }
@@ -641,12 +658,7 @@ def inserir_documento_service(
                 <br><br>
                 <div style="{style_calibri}">
                 <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;</strong>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, data da assinatura eletrônica.</p>
-                </div>
-                """
-
-                # --- 3. FOOTER HTML ---
-                html_footer = f"""
-                <br><br>
+                <br><br><br>
                 <div style="{style_calibri}">
                 <p class="Texto_Centralizado"><b>Elisangela Silva Moreira</b></p>
                 <p class="Texto_Centralizado">Supervisora de Aposentadoria</p>
@@ -654,7 +666,12 @@ def inserir_documento_service(
                 <p class="Texto_Centralizado"><b>Jaqueline Batista Lago</b></p>
                 <p class="Texto_Centralizado">Gerente de Direitos e Vantagens</p>
                 </div>
+                </div>
                 """
+
+                # --- 3. FOOTER HTML ---
+                # html_footer = f"""
+                # """
 
                 # --- 4. COMBINE ---
                 corpo_texto = html_header + html_table + html_legend
@@ -678,7 +695,7 @@ def inserir_documento_service(
                             "ConteudoSecoes": [
                                 {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
                                 {"Nome": "Data do documento", "Conteudo": html_data},
-                                {"Nome": "Rodapé", "Conteudo": html_footer}
+                                {"Nome": "Rodapé", "Conteudo": ""}
                             ]
                         }
                     }
@@ -1165,12 +1182,10 @@ def inserir_documento_service(
                     <br>
                     """
 
-                    data_termo = """
+                    data_termo = f"""
                     <p class='Texto_Alinhado_Direita'>Goiânia, _______ de ________________ de 2026</p>
                     <br>
-                    """
-
-                    rodape_termo = f"""
+                    <br>
                     <br>
                     <br>
                     <p class='Texto_Centralizado'>_______________________________________________<br><b>{nome_servidor}</b></p>
@@ -1189,7 +1204,7 @@ def inserir_documento_service(
                             "ConteudoSecoes": [
                                 {"Nome": "Corpo do Texto", "Conteudo": corpo_texto_termo},
                                 {"Nome": "Data", "Conteudo": data_termo},
-                                {"Nome": "Rodapé", "Conteudo": rodape_termo}
+                                {"Nome": "Rodapé", "Conteudo": ""}
                             ]
                         }
                     }
@@ -1296,6 +1311,99 @@ def inserir_documento_service(
                         {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
                         {"Nome": "Data do Documento", "Conteudo": ''},
                         {"Nome": "Nome e cargo/função do servidor", "Conteudo": rodape}
+                    ]
+                }
+            }
+
+        if tipo_documento == "despacho_gevan":
+
+            id_unidade_sei = "12479"
+            assunto = "Aposentadoria"
+
+            html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>" if texto_intro_processado else ""
+            serie_documento = "291"
+            corpo_texto = f"""
+                {html_intro}
+            """
+
+            rodape = f"""
+                <br>
+                <br>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p>
+                <br>
+                <br>
+                <br>
+                <p class='Texto_Centralizado'><i><strong>{nome_analista}</strong></i></p><p class='Texto_Centralizado'><i>Analista de Processos</i></p>
+                <br>
+                <br>
+                <p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>
+            """
+
+            assunto_urgente = f"""
+                <p class='Texto_Justificado'>Assunto: Aposentadoria.</p>
+                <br>
+                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E</b></span></p>
+            """
+
+            payload = {
+                "IdUnidade": str(id_unidade_sei),
+                "Documento": {
+                    "Interessados": [{"Nome": nome_servidor}],
+                    "IdProcedimento": str(numero_processo),
+                    "Tipo": "G", "IdSerie": serie_documento, "NivelAcesso": "0",
+                    "ConteudoSecoes": [
+                        {"Nome": "Endereçamento-assunto", "Conteudo": assunto_urgente},
+                        {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+                        {"Nome": "Data do Documento", "Conteudo": ''},
+                        {"Nome": "Nome e cargo/função do servidor", "Conteudo": rodape}
+                    ]
+                }
+            }
+
+        # ==============================================================================
+        # LÓGICA ESPECÍFICA: Notificação LP
+        # ==============================================================================
+        elif tipo_documento == 'notificacao_lp':
+
+            id_unidade_sei = "06631"
+
+            texto_intro_processado = limpar_caracteres_html(texto_intro_processado)
+
+            html_intro = f"{texto_intro_processado}" if texto_intro_processado else ""
+            serie_documento = "270"
+            corpo_texto = f"""
+                {html_intro}
+            """
+
+            data = f"""
+                <p class='Texto_Centralizado'>______________________________________________________________________________________________________________________________________________________________________________________________
+                <p class='Texto_Centralizado_Maiusculas'><b>MANIFESTAÇÃO DO(A) SERVIDOR(A)</b>
+                <br>
+                <p class='Tabela_Texto_Alinhado_Esquerda'>Eu, {nome_servidor}, CPF nº {cpf_raw}, ciente do teor da presente notificação, manifesto minha opção, de forma livre e expressa, pela alternativa abaixo assinalada:
+                <br>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha'>(&nbsp; &nbsp; &nbsp;) Alternativa &ldquo;a&rdquo; &mdash; prosseguimento imediato da aposentadoria, com o cancelamento do usufruto do período remanescente da licença-prêmio, ciente de que deverei retornar à atividade até a publicação do ato de aposentadoria.
+                <br>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha'>(&nbsp; &nbsp; &nbsp;) Alternativa &ldquo;b&rdquo; &mdash; continuidade do usufruto da licença-prêmio até o seu término, com o sobrestamento do processo de aposentadoria até o encerramento do respectivo período.
+                <br>
+                <br>
+                <br>
+                <p class='Tabela_Texto_Alinhado_Esquerda'>Data: _____/_____/________
+                <br>
+                <p class='Texto_Centralizado'>_______________________________________________
+                <p class='Texto_Centralizado'>{nome_servidor}
+                <br>
+            """
+
+            payload = {
+                "IdUnidade": str(id_unidade_sei),
+                "Documento": {
+                    "Interessados": [{"Nome": nome_servidor}],
+                    "IdProcedimento": str(numero_processo),
+                    "Tipo": "G", "IdSerie": serie_documento, "NivelAcesso": "0",
+                    "ConteudoSecoes": [
+                        {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+                        {"Nome": "Data", "Conteudo": data},
+                        {"Nome": "Rodapé", "Conteudo": ""}
                     ]
                 }
             }

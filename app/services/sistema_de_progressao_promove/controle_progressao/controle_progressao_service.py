@@ -8,6 +8,7 @@ from flask import session
 
 from app.config.db import db
 from app.utils.sei_API_utils import requisicao_enviar_email, requisicao_enviar_processo
+from app.utils.log_utils import registrar_log
 from ....config.requests import requests_session
 from ..calcular_progressao.calculo_progressao_promove import calcular_progressao
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -767,6 +768,20 @@ def encaminhar_email_chefia(processo: int, unidade_id: int, nome_chefia: str, no
 
     except Exception as e:
         return {"status": "error", "message": f"Não foi possivel enviar o email - {str(e)}"}
+
+def excluir_progressao_service(id_progressao: str):
+    """
+    Service que faz a exclusão de uma progressão
+    """
+
+     # Guarda a unidade que foi encaminhada
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/excluir_progressao', headers={"Content-Type": "application/json"}, json={"id_progressao": id_progressao})
+    data = response.json()
+
+    if data["status"] == "success":
+        registrar_log("info", f'A progressão {id_progressao} foi excluido.')
+    
+    return data
 
 
 def calcular_pontuacao_validados_service():
