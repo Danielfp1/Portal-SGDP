@@ -169,7 +169,8 @@
                     dt_inicio: formatar_datas_value(celula[2]?.textContent.trim()),
                     dt_fim: formatar_datas_value(celula[3]?.textContent.trim()),
                     sem_dt_fim: celula[4]?.textContent.trim(),
-                    situacao: celula[6]?.textContent.trim()
+                    fcrg_grg_redecon: celula[5]?.textContent.trim(),
+                    situacao: celula[7]?.textContent.trim()
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -620,6 +621,15 @@
                     }
                 }
             }
+            else if (`${campo.name}`.includes("designado")) {
+                if (campo.checked) {
+                    td.textContent = "Sim";
+                }
+                else {
+                    td.textContent = "Não";
+                }
+                campo.checked = false;
+            }
             else {
                 td.textContent = valor;
             }
@@ -845,9 +855,10 @@
         const element_data_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_inicio_fcs_grats");
         const element_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_fim_fcs_grats");
         const element_sem_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-sem_data_fim_fcs_grats");
+        const element_fcrg_grg = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-designado");
         const element_tabela = document.getElementById("table-fcs-grats");
 
-        const campos = [element_simbolo, element_valor, element_data_inicio, element_data_fim, element_sem_data_fim];
+        const campos = [element_simbolo, element_valor, element_data_inicio, element_data_fim, element_sem_data_fim, element_fcrg_grg];
         var validacao = validar_campos([element_valor, element_data_inicio]);
         if (validacao === false) {
             return;
@@ -1772,4 +1783,9 @@
         flash_modal_error.textContent = erro;
         flash_modal.show();
     }
+
+    const fcs_grats_redecon = document.getElementById("fcs_grats-REDECON-click");
+    fcs_grats_redecon.addEventListener("click", () => {
+        document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-designado").click();
+    })
 </script>

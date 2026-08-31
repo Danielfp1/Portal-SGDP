@@ -248,6 +248,15 @@ class Fcs_grats(FlaskForm):
             validators.Optional()
         ]
     )
+    designado = BooleanField(
+        label="Função comissionada ou gratificada da REDECON?",
+        render_kw={
+            "aria-label": "Marque se a função comissionada ou gratificada é da rede de contratações."
+        },
+        validators=[
+            validators.optional()
+        ]
+    )
     data_fim_fcs_grats = DateField(
         label="Data de Fim",
         format="%d-%m-%Y",

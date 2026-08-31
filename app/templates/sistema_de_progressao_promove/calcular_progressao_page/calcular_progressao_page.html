@@ -708,104 +708,125 @@
                                     <h3 class="m-2" style="font-size: large;"><b>Exercício de Função Comissionada / Gratificada</b><span style=" padding: 20px 20px 20px 20px;" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-custom-class="custom-tooltip" data-bs-html="true" data-bs-title="{{tooltip_fcs_grats}}"><i class="bi bi-question-circle" style="color: #3b9c20;"></i></span></h3>
                                     <div class="rounded justify-content-center bg-danger-subtle locked-page-icon" style="border: 2px solid red; width: 50px; display: flex;" hidden><i class="bi bi-lock" style="font-size: 26px;"></i></div>
                                 </span>
-                                <table class="m-1 mt-3 table-custom-border-2" style="width: 100%;" id="table-fcs-grats">
-                                    <colgroup>
-                                        <col style="width: 10%;">
-                                        <col style="width: 18%;">
-                                        <col style="width: 16%;">
-                                        <col style="width: 16%;">
-                                        <col style="width: 16%;">
-                                        <col style="width: 14%;">
-                                        <col style="width: 10%;">
-                                    </colgroup>
-                                    <thead>
-                                        <tr class="table-custom-border">
-                                            <td class="table-custom-border">
-                                                <p class="m-1" style="text-align: center;">
+                                <div style="overflow-x: auto;">
+                                    <table class="m-1 mt-3 table-custom-border-2" style="width: 1450px;" id="table-fcs-grats">
+                                        <colgroup>
+                                            <col style="width: 10%;">
+                                            <col style="width: 17%;">
+                                            <col style="width: 13%;">
+                                            <col style="width: 13%;">
+                                            <col style="width: 13%;">
+                                            <col style="width: 14%;">
+                                            <col style="width: 10%;">
+                                            <col style="width: 10%;">
+                                        </colgroup>
+                                        <thead>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.simbolo_fcs_grats.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.valor_fcs_grats.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_inicio_fcs_grats.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border" colspan="2">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_fim_fcs_grats.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.designado.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Situação</p>
+                                                </td>
+                                            </tr>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
                                                     {{
-                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.simbolo_fcs_grats.label()
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.simbolo_fcs_grats(
+                                                            class="form-control"
+                                                        )
                                                     }}
-                                                </p>
-                                            </td>
-                                            <td class="table-custom-border">
-                                                <p class="m-1" style="text-align: center;">
+                                                </td>
+                                                <td class="table-custom-border">
                                                     {{
-                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.valor_fcs_grats.label()
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.valor_fcs_grats(
+                                                            class="form-select",
+                                                        )
                                                     }}
-                                                </p>
-                                            </td>
-                                            <td class="table-custom-border">
-                                                <p class="m-1" style="text-align: center;">
+                                                </td>
+                                                <td class="table-custom-border">
                                                     {{
-                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_inicio_fcs_grats.label()
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_inicio_fcs_grats(
+                                                            class="form-control",
+                                                            style="text-align: center;"
+                                                        )
                                                     }}
-                                                </p>
-                                            </td>
-                                            <td class="table-custom-border" colspan="2">
-                                                <p class="m-1" style="text-align: center;">
+                                                </td>
+                                                <td class="table-custom-border">
                                                     {{
-                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_fim_fcs_grats.label()
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_fim_fcs_grats(
+                                                            class="form-control",
+                                                            style="text-align: center;"
+                                                        )
                                                     }}
-                                                </p>
-                                            </td>
-                                            <td class="table-custom-border">
-                                                <p class="m-1" style="text-align: center;">Incluir / Remover</p>
-                                            </td>
-                                            <td class="table-custom-border">
-                                                <p class="m-1" style="text-align: center;">Situação</p>
-                                            </td>
-                                        </tr>
-                                        <tr class="table-custom-border">
-                                            <td class="table-custom-border">
-                                                {{
-                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.simbolo_fcs_grats(
-                                                        class="form-control"
-                                                    )
-                                                }}
-                                            </td>
-                                            <td class="table-custom-border">
-                                                {{
-                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.valor_fcs_grats(
-                                                        class="form-select",
-                                                    )
-                                                }}
-                                            </td>
-                                            <td class="table-custom-border">
-                                                {{
-                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_inicio_fcs_grats(
-                                                        class="form-control",
-                                                        style="text-align: center;"
-                                                    )
-                                                }}
-                                            </td>
-                                            <td class="table-custom-border">
-                                                {{
-                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_fim_fcs_grats(
-                                                        class="form-control",
-                                                        style="text-align: center;"
-                                                    )
-                                                }}
-                                            </td>
-                                            <td class="table-custom-border text-center">
-                                                {{
-                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.sem_data_fim_fcs_grats(
-                                                        class="form-check-input",
-                                                    )
-                                                }}
-                                                {{
-                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.sem_data_fim_fcs_grats.label()
-                                                }}
-                                            </td>
-                                            <td class="table-custom-border">
-                                                <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-fcs-grats">Incluir</button>
-                                            </td>
-                                            <td class="table-custom-border" style="background-color: #dee2e6;">
-                                            </td>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                    </tbody>
-                                </table>
+                                                </td>
+                                                <td class="table-custom-border text-center">
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.sem_data_fim_fcs_grats(
+                                                            class="form-check-input"
+                                                        )
+                                                    }}
+                                                    {{
+                                                        form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.sem_data_fim_fcs_grats.label()
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border text-center position-relative">
+                                                    <span class="w-100 h-100 position-absolute top-0 start-0 d-flex align-items-center justify-content-center" id="fcs_grats-REDECON-click" style="cursor: pointer;">
+                                                        {{
+                                                            form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.designado(
+                                                                class="form-check-input",
+                                                                style="margin-bottom: 4px; margin-right: 5px; pointer-events: none"
+                                                            )
+                                                        }}
+                                                        Sim
+                                                    </span>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-fcs-grats">Incluir</button>
+                                                </td>
+                                                <td class="table-custom-border" style="background-color: #dee2e6;">
+                                                </td>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                             <div class="side-custom-green-1" style="margin-right: 28px;">
                                 {#=============== Exercício de Cargo em Comissão ===============#}
@@ -1057,8 +1078,6 @@
                                             <td class="table-custom-border">
                                                 <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-agente">Incluir</button>
                                             </td>
-                                            <td class="table-custom-border" style="background-color: #dee2e6;">
-                                            </td>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1140,8 +1159,6 @@
                                             </td>
                                             <td class="table-custom-border">
                                                 <button type="button" class="btn btn-primary bg-custom-green-1 border-0 btn-incluir-linhas" style="width: 100%;" id="btn-incluir-gestor">Incluir</button>
-                                            </td>
-                                            <td class="table-custom-border" style="background-color: #dee2e6;">
                                             </td>
                                         </tr>
                                     </thead>
