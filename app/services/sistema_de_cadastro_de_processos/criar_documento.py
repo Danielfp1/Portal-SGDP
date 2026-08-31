@@ -1376,21 +1376,21 @@ def inserir_documento_service(
             """
 
             data = f"""
-                <p class='Texto_Centralizado'>______________________________________________________________________________________________________________________________________________________________________________________________
-                <p class='Texto_Centralizado_Maiusculas'><b>MANIFESTAÇÃO DO(A) SERVIDOR(A)</b>
+                <p class='Texto_Centralizado'><hr></p>
+                <p class='Texto_Centralizado_Maiusculas'><b>MANIFESTAÇÃO DO(A) SERVIDOR(A)</b></p>
                 <br>
-                <p class='Tabela_Texto_Alinhado_Esquerda'>Eu, {nome_servidor}, CPF nº {cpf_raw}, ciente do teor da presente notificação, manifesto minha opção, de forma livre e expressa, pela alternativa abaixo assinalada:
+                <p class='Tabela_Texto_Alinhado_Esquerda'>Eu, {nome_servidor}, CPF nº {cpf_raw}, ciente do teor da presente notificação, manifesto minha opção, de forma livre e expressa, pela alternativa abaixo assinalada:</p>
                 <br>
-                <p class='Texto_Justificado_Recuo_Primeira_Linha'>(&nbsp; &nbsp; &nbsp;) Alternativa &ldquo;a&rdquo; &mdash; prosseguimento imediato da aposentadoria, com o cancelamento do usufruto do período remanescente da licença-prêmio, ciente de que deverei retornar à atividade até a publicação do ato de aposentadoria.
+                <p class='Texto_Justificado_Recuo_Primeira_Linha'>(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;) Alternativa &ldquo;a&rdquo; &mdash; prosseguimento imediato da aposentadoria, com envio dos autos a Goiasprev e consequente formalização da publicação do ato de aposentadoria.</p>
                 <br>
-                <p class='Texto_Justificado_Recuo_Primeira_Linha'>(&nbsp; &nbsp; &nbsp;) Alternativa &ldquo;b&rdquo; &mdash; continuidade do usufruto da licença-prêmio até o seu término, com o sobrestamento do processo de aposentadoria até o encerramento do respectivo período.
+                <p class='Texto_Justificado_Recuo_Primeira_Linha'>(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;) Alternativa &ldquo;b&rdquo; &mdash; continuidade do usufruto da licença-prêmio até o seu término. Informa que ao optar pela continuidade do usufruto da licença-prêmio o processo de aposentadoria aguardará o encerramento do respectivo período, quando então o feito retornará seu regular processamento.</p>
                 <br>
                 <br>
                 <br>
-                <p class='Tabela_Texto_Alinhado_Esquerda'>Data: _____/_____/________
+                <p class='Tabela_Texto_Alinhado_Esquerda'>Data: _____/_____/________</p>
                 <br>
-                <p class='Texto_Centralizado'>_______________________________________________
-                <p class='Texto_Centralizado'>{nome_servidor}
+                <p class='Texto_Centralizado'>_______________________________________________</p>
+                <p class='Texto_Centralizado'>{nome_servidor}</p>
                 <br>
             """
 
