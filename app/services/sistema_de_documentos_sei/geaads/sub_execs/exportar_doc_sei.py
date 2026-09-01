@@ -36,68 +36,141 @@ def extrair_documentos_sei(driver, process_number, status, vinculo_id):
 
         eventos = get_eventos_from_tree(driver)
 
-        # === 1. Buscar e exportar POSSE ===
+        # =====================================================================
+        # === 1. Buscar e exportar POSSE (Com dupla tentativa) ================
+        # =====================================================================
         target_patterns_posse = ["Termo de Posse"]
-        evento_posse = encontrar_evento(eventos, target_patterns_posse)
+        
+        # Inicia variáveis para não quebrar o return final
+        resultado_posse = None
+        data_posse_sei = None
+        data_nomeacao = None
+        frase_nomeacao = None
+        caminho_posse = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Documentos SEI\geaads\posse"
+        
+        # TENTATIVA 1: Busca o PRIMEIRO evento da lista
+        evento_posse = encontrar_primeiro_evento_termo(eventos, target_patterns_posse)
         
         if evento_posse:
             evento_despacho = _extrair_numero_parenteses(evento_posse)
+            evento_ativo_posse = evento_despacho  # Guarda qual evento está selecionado
 
-            # Data de posse extraida via API
+            # Extração via API e Selenium
             data_posse_sei = consultar_documento_posse_api(evento_despacho)
-
             _clicar_evento_na_arvore(driver, evento_despacho)
-
-            # Data de nomeação extraida via selenium
             data_nomeacao, frase_nomeacao = _exportar_nomeacao_posse(driver)
             
+            # TENTATIVA 2: Se os dados vierem vazios, tenta com o ÚLTIMO evento
+            if not data_nomeacao or not frase_nomeacao:
+                logging.info("Tentativa 1 (Posse - primeiro match) retornou dados vazios. Tentando o último match...")
+                evento_posse_alt = encontrar_evento(eventos, target_patterns_posse)
+                
+                # Só executa se o evento alternativo for diferente do primeiro
+                if evento_posse_alt and evento_posse_alt != evento_posse:
+                    evento_despacho_alt = _extrair_numero_parenteses(evento_posse_alt)
+                    evento_ativo_posse = evento_despacho_alt  # Atualiza o evento selecionado
+                    
+                    data_posse_sei = consultar_documento_posse_api(evento_despacho_alt)
+                    _clicar_evento_na_arvore(driver, evento_despacho_alt)
+                    data_nomeacao, frase_nomeacao = _exportar_nomeacao_posse(driver)
+
+            # =====================================================================
+            # EXPORTAÇÃO BASEADA NO TIPO DO ARQUIVO E STATUS
+            # =====================================================================
             if status == "pendente":
-                caminho_posse = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Documentos SEI\geaads\posse"
-                resultado_posse = _exportar_pdf_documento(driver, caminho_posse, tipo_documento="posse")
-            
-                if resultado_posse:
-                    logging.info(f"Posse exportada: {resultado_posse}")
+                # Verifica se é um PDF (dados continuam vazios mesmo após as duas tentativas)
+                if not data_nomeacao or not frase_nomeacao:
+                    logging.warning(f"O arquivo {evento_ativo_posse} (Posse) provavelmente é um PDF. Iniciando download direto do arquivo...")
+                    
+                    # Substitua no futuro pela função correta de download de PDF
+                    # resultado_posse = _download_pdf_posse(driver, evento_ativo_posse)
+                    resultado_posse = print("Erro do pdf posse") 
+                    
+                    if resultado_posse:
+                        logging.info(f"Termo de Posse (PDF) baixado com sucesso: {resultado_posse}")
+                    else:
+                        logging.warning("Falha ao baixar PDF do Termo de Posse")
+                
+                # Caso contrário, é um documento padrão e segue a exportação normal (impressão via browser)
                 else:
-                    logging.warning("Falha ao exportar Termo de Posse")
+                    resultado_posse = _exportar_pdf_documento(driver, caminho_posse, tipo_documento="posse")
+                    
+                    if resultado_posse:
+                        logging.info(f"Posse exportada: {resultado_posse}")
+                    else:
+                        logging.warning("Falha ao exportar Termo de Posse")
             else:
                 resultado_posse = "SUPVF"
+
         else:
             logging.warning("Termo de Posse não encontrado na árvore")
+            
+        # =====================================================================
 
         # === 2. Buscar e exportar TERMO EFETIVO ===
         target_patterns_termo = ["Termo de Efetivo Exercício Professor"]
-        evento_termo = encontrar_evento(eventos, target_patterns_termo)
         
+        # Inicia variáveis para não quebrar o return final
+        resultado_termo = None
+        data_efetivo_exercicio = None
+        frase_efetivo_exercicio = None
+        caminho_termo = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Documentos SEI\geaads\termo_efetivo"
+        evento_termo = encontrar_primeiro_evento_termo(eventos, target_patterns_termo)
+
+
         if evento_termo:
             evento_despacho = _extrair_numero_parenteses(evento_termo)
-
-            # # Data de posse extraida via API
-            # data_posse_sei = consultar_documento_posse_api(evento_despacho, idUnidade)
+            evento_ativo = evento_despacho  # Guarda qual evento está selecionado
 
             _clicar_evento_na_arvore(driver, evento_despacho)
 
-            data_efetivo_exercicio, frase_efetivo_exercicio = _exportar_efetivo_exercicio(driver)
-            
-            if status == "pendente":    
-                caminho_termo = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Documentos SEI\geaads\termo_efetivo"
-                resultado_termo = _exportar_pdf_documento(driver, caminho_termo, tipo_documento="termo_efetivo")
-            
-                if resultado_termo:
-                    logging.info(f"Termo Efetivo exportado: {resultado_termo}")
-                else:
-                    logging.warning("Falha ao exportar Termo de Efetivo Exercício")
+            data_efetivo_exercicio, frase_efetivo_exercicio, numero_doc = _exportar_efetivo_exercicio(driver)
 
+            # TENTATIVA 2: Se os dados vierem vazios, tenta com o ÚLTIMO evento
+            if not data_efetivo_exercicio or not frase_efetivo_exercicio or not numero_doc:
+                logging.info("Tentativa 1 (primeiro match) retornou dados vazios. Tentando o último match...")
+                evento_termo_alternativo = encontrar_evento(eventos, target_patterns_termo)
+                
+                # Só executa se o evento alternativo for diferente do primeiro
+                if evento_termo_alternativo and evento_termo_alternativo != evento_termo:
+                    evento_despacho_alt = _extrair_numero_parenteses(evento_termo_alternativo)
+                    evento_ativo = evento_despacho_alt  # Atualiza o evento selecionado
+                    
+                    _clicar_evento_na_arvore(driver, evento_despacho_alt)
+                    data_efetivo_exercicio, frase_efetivo_exercicio, numero_doc = _exportar_efetivo_exercicio(driver)
+            
+            # =====================================================================
+            # EXPORTAÇÃO BASEADA NO TIPO DO ARQUIVO E STATUS
+            # =====================================================================
+            if status == "pendente":    
+                # Verifica se é um PDF (dados continuam vazios mesmo após as tentativas)
+                if not data_efetivo_exercicio or not frase_efetivo_exercicio:
+                    logging.warning(f"O arquivo {evento_ativo} provavelmente é um PDF. Iniciando download direto do arquivo...")
+                    # resultado_termo = _download_pdf_termo_efetivo(driver, evento_ativo)
+                    resultado_termo = print("Erro do pdf")
+                    if resultado_termo:
+                        logging.info(f"Termo Efetivo (PDF) baixado com sucesso: {resultado_termo}")
+                    else:
+                        logging.warning("Falha ao baixar PDF do Termo de Efetivo Exercício")
+                
+                # Caso contrário, é um documento padrão e segue a exportação normal
+                else:
+                    resultado_termo = _exportar_pdf_documento(driver, caminho_termo, tipo_documento="termo_efetivo")
+                    
+                    if resultado_termo:
+                        logging.info(f"Termo Efetivo exportado: {resultado_termo}")
+                    else:
+                        logging.warning("Falha ao exportar Termo de Efetivo Exercício")
             else:
                 resultado_termo = "SUPVF"
 
         else:
             logging.warning("Termo de Efetivo Exercício não encontrado na árvore")
-
-        return resultado_posse, resultado_termo, data_posse_sei, data_efetivo_exercicio, data_nomeacao, frase_efetivo_exercicio, frase_nomeacao
+        return resultado_posse, resultado_termo, data_posse_sei, data_efetivo_exercicio, data_nomeacao, frase_efetivo_exercicio, frase_nomeacao, numero_doc
         
     except Exception as e:
         logging.error(f"Erro no extrair_documentos_sei: {e}")
-        return None, None, None, None, None, None, None
+        return None, None, None, None, None, None, None, None
 
 #############################################################################################
 # Sub Execuções
@@ -297,6 +370,23 @@ def encontrar_evento(eventos, target_patterns=None):
     if ultimo_match:
         print(f"Latest pattern match found: {ultimo_match}")
         return ultimo_match
+                
+    print("No matching event found.")
+    return None
+
+def encontrar_primeiro_evento_termo(eventos, target_patterns=None):
+    """Busca o evento, percorrendo do início ao fim e retornando o PRIMEIRO match encontrado."""
+    print(f"Searching for the first target event among {len(eventos)} items...")
+    
+    if isinstance(target_patterns, str):
+        target_patterns = [target_patterns]
+    
+    for text in eventos:
+        for pattern in target_patterns:
+            if pattern in text:
+                print(f"  ✓ First match found: {text}")
+                # Interrompe o loop e retorna imediatamente ao encontrar o primeiro
+                return text 
                 
     print("No matching event found.")
     return None
@@ -666,11 +756,60 @@ def add_marker_and_save(driver, process_number):
     finally:
         pass
 
+# def _exportar_efetivo_exercicio(driver):
+#     """
+#     Navega pelos frames do SEI para ler o texto do documento.
+#     Extrai: Data do Termo de Efetivo Exercício e a frase de fundamentação.
+#     Retorna um dicionário com os dados extraídos.
+#     """
+#     try:
+#         # 1. Alterna para os frames de conteúdo do documento
+#         driver.switch_to.default_content()
+#         parent_iframe = WebDriverWait(driver, 10).until(
+#             EC.presence_of_element_located((By.XPATH, '//*[@id="ifrConteudoVisualizacao"]'))
+#         )
+#         driver.switch_to.frame(parent_iframe)
+
+#         document_iframe = WebDriverWait(driver, 10).until(
+#             EC.presence_of_element_located((By.XPATH, '//*[@id="ifrVisualizacao"]'))
+#         )
+#         driver.switch_to.frame(document_iframe)
+
+#         document_body = WebDriverWait(driver, 10).until(
+#             EC.presence_of_element_located((By.XPATH, '/html/body'))
+#         )
+#         document_text = document_body.text
+
+#         # --- EXTRAÇÃO : DATA E FRASE DO EFETIVO EXERCÍCIO ---
+#         # Regex que captura desde "com fulcro" até a data "a partir de dd/mm/aaaa"
+#         # Explicação:
+#         # (com\s+fulcro.*?a\s+partir\s+de\s+(\d{2}/\d{2}/\d{4}))
+#         # Group 1: Frase completa
+#         # Group 2: Apenas a data
+#         termo_pattern = r"(com\s+fulcro.*?a\s+partir\s+de\s+(\d{2}/\d{2}/\d{4}))"
+#         termo_match = re.search(termo_pattern, document_text, re.IGNORECASE | re.DOTALL)
+        
+#         if termo_match:
+#             frase_efetivo_exercicio = termo_match.group(1).strip()
+#             data_efetivo_exercicio = termo_match.group(2).strip()
+#             logging.info(f"FRASE EXTRAÍDA: {frase_efetivo_exercicio}")
+#             logging.info(f"DATA DO EFETIVO EXERCÍCIO: {data_efetivo_exercicio}")
+#         else:
+#             frase_efetivo_exercicio = None
+#             data_efetivo_exercicio = None
+#             logging.warning("Informações de efetivo exercício não encontradas no texto.")
+
+#         return data_efetivo_exercicio, frase_efetivo_exercicio
+
+#     except Exception as e:
+#         logging.error(f"Erro ao extrair informações do documento SEI: {e}")
+#         return {"data_efetivo_exercicio": None, "frase_efetivo_exercicio": None}
+
 def _exportar_efetivo_exercicio(driver):
     """
     Navega pelos frames do SEI para ler o texto do documento.
-    Extrai: Data do Termo de Efetivo Exercício e a frase de fundamentação.
-    Retorna um dicionário com os dados extraídos.
+    Extrai: Data do Termo de Efetivo Exercício, a frase de fundamentação e o número do documento.
+    Retorna os dados extraídos.
     """
     try:
         # 1. Alterna para os frames de conteúdo do documento
@@ -691,11 +830,6 @@ def _exportar_efetivo_exercicio(driver):
         document_text = document_body.text
 
         # --- EXTRAÇÃO : DATA E FRASE DO EFETIVO EXERCÍCIO ---
-        # Regex que captura desde "com fulcro" até a data "a partir de dd/mm/aaaa"
-        # Explicação:
-        # (com\s+fulcro.*?a\s+partir\s+de\s+(\d{2}/\d{2}/\d{4}))
-        # Group 1: Frase completa
-        # Group 2: Apenas a data
         termo_pattern = r"(com\s+fulcro.*?a\s+partir\s+de\s+(\d{2}/\d{2}/\d{4}))"
         termo_match = re.search(termo_pattern, document_text, re.IGNORECASE | re.DOTALL)
         
@@ -709,8 +843,21 @@ def _exportar_efetivo_exercicio(driver):
             data_efetivo_exercicio = None
             logging.warning("Informações de efetivo exercício não encontradas no texto.")
 
-        return data_efetivo_exercicio, frase_efetivo_exercicio
+        # --- EXTRAÇÃO : NÚMERO DO DOCUMENTO ---
+        numero_doc = None
+        # Captura sequências como "671/2023" logo após o título do documento
+        doc_pattern = r"TERMO DE EFETIVO EXERCÍCIO[^\d]*(\d+/\d{4})"
+        doc_match = re.search(doc_pattern, document_text, re.IGNORECASE)
+        
+        if doc_match:
+            numero_doc = doc_match.group(1).strip()
+            logging.info(f"NÚMERO DO DOCUMENTO EXTRAÍDO: {numero_doc}")
+        else:
+            logging.warning("Número do documento não encontrado no texto.")
+
+        return data_efetivo_exercicio, frase_efetivo_exercicio, numero_doc
 
     except Exception as e:
         logging.error(f"Erro ao extrair informações do documento SEI: {e}")
-        return {"data_efetivo_exercicio": None, "frase_efetivo_exercicio": None}
+        # Ajustado para retornar 3 valores nulos, mantendo a compatibilidade do desempacotamento
+        return None, None, None

@@ -47,14 +47,16 @@
                         <select class="form-select form-select-sm" name="status_filtro" onchange="this.form.submit()">
                             <option value="">Todos os Status</option>
                             <option value="pendente" {{ 'selected' if status_filtro == 'pendente' }}>Pendente</option>
-                            <option value="processo_geaads" {{ 'selected' if status_filtro == 'processo_geaads' }}>Processo e Anexos Gerados</option>
-                            <option value="doc_supvf" {{ 'selected' if status_filtro == 'doc_supvf' }}>Informação Funcional Gerada</option>
+                            <option value="processo_geaads" {{ 'selected' if status_filtro == 'processo_geaads' }}>Processos Gerados</option>
                             <option value="exportado_excel" {{ 'selected' if status_filtro == 'exportado_excel' }}>Exportado Excel</option>
-                            <option value="concluido" {{ 'selected' if status_filtro == 'concluido' }}>Portaria e Ofício Gerados</option>
+                            <option value="numero_portaria" {{ 'selected' if status_filtro == 'numero_portaria' }}>Nº Portaria Importado</option>
+                            <option value="doc_supvf" {{ 'selected' if status_filtro == 'doc_supvf' }}>Info Funcional Gerada</option>
+                            <option value="enviar_pasta_z" {{ 'selected' if status_filtro == 'enviar_pasta_z' }}>Portaria/Despacho Gerados</option>
+                            <option value="concluido" {{ 'selected' if status_filtro == 'concluido' }}>Concluído</option>
                         </select>
                     </div>
 
-                    <!-- NOVO FILTRO DE CRE -->
+                    <!-- FILTRO DE CRE -->
                     <div class="col-md-2">
                         <label class="form-label small fw-bold text-secondary mb-1">CRE</label>
                         <select class="form-select form-select-sm" name="cre_filtro" onchange="this.form.submit()">
@@ -114,27 +116,77 @@
                         </div>
                     </div>
 
+                    <!-- VERIFICAÇÃO DE STATUS PARA HABILITAR BOTÕES -->
+                    {% set has_pendente = namespace(value=false) %}
+                    {% set has_processo = namespace(value=false) %}
+                    {% set has_excel = namespace(value=false) %}
+                    {% set has_numero_portaria = namespace(value=false) %}
+                    {% set has_supvf = namespace(value=false) %}
+                    {% set has_pasta_z = namespace(value=false) %}
+
+                    {% for r in dados %}
+                        {% if r.status == 'pendente' %}{% set has_pendente.value = true %}{% endif %}
+                        {% if r.status == 'processo_geaads' %}{% set has_processo.value = true %}{% endif %}
+                        {% if r.status == 'exportado_excel' %}{% set has_excel.value = true %}{% endif %}
+                        {% if r.status == 'numero_portaria' %}{% set has_numero_portaria.value = true %}{% endif %}
+                        {% if r.status == 'doc_supvf' %}{% set has_supvf.value = true %}{% endif %}
+                        {% if r.status == 'enviar_pasta_z' %}{% set has_pasta_z.value = true %}{% endif %}
+                    {% endfor %}
+
                     <!-- GRUPO DE BOTÕES DE AÇÃO (ALINHADOS À DIREITA) -->
                     <div class="col-md-8 d-flex justify-content-end gap-1">
-                        <button type="button" id="btnGerarLote1" class="btn btn-danger" data-bs-toggle="tooltip" data-bs-title="Gerar Processos e ANEXOS (GEAADS)" title="Gerar Processos e ANEXOS (GEAADS)" hidden>
+                        
+                        <!-- BOTÃO 1 (Ativa se tem 'pendente') -->
+                        <button type="button" id="btnGerarLote1" 
+                        class="btn {{ 'btn-danger' if has_pendente.value else 'btn-secondary' }}" 
+                        data-bs-toggle="tooltip" data-bs-title="Gerar Processos e ANEXOS (GEAADS)" title="Gerar Processos e ANEXOS (GEAADS)"
+                        {{ 'disabled' if not has_pendente.value }}>
                             <i class="bi bi-1-square"></i>
                         </button>
                         
-                        <button type="button" id="btnGerarLote2" class="btn btn-success" data-bs-toggle="tooltip" data-bs-title="Exportar Processos para Excel" title="Exportar Processos para Excel" hidden>
+                        <!-- BOTÃO 2 (Ativa se tem 'processo_geaads') -->
+                        <button type="button" id="btnGerarLote2" 
+                        class="btn {{ 'btn-success' if has_processo.value else 'btn-secondary' }}" 
+                        data-bs-toggle="tooltip" data-bs-title="Exportar Processos para Excel" title="Exportar Processos para Excel"
+                        {{ 'disabled' if not has_processo.value }}>
                             <i class="bi bi-2-square"></i>
                         </button>
                         
-                        <button type="button" id="btnGerarLote3" class="btn text-white" style="background-color: #0dcaf0; border-color: #0bacce;" onclick="document.getElementById('inputImportarExcel').click()" data-bs-toggle="tooltip" data-bs-title="Importar Excel (N° Portaria)" title="Importar Excel (N° Portaria)" hidden>
+                        <!-- BOTÃO 3 (Ativa se tem 'exportado_excel') -->
+                        <button type="button" id="btnGerarLote3" 
+                        class="btn text-white {{ '' if has_excel.value else 'btn-secondary' }}" 
+                        style="{{ 'background-color: #fd7e14; border-color: #e86e10;' if has_excel.value else '' }}" 
+                        onclick="{% if has_excel.value %}document.getElementById('inputImportarExcel').click(){% endif %}" 
+                        data-bs-toggle="tooltip" data-bs-title="Importar Excel (N° Portaria)" title="Importar Excel (N° Portaria)"
+                        {{ 'disabled' if not has_excel.value }}>
                             <i class="bi bi-3-square"></i>
                         </button>
                         <input type="file" id="inputImportarExcel" accept=".xlsx, .xls" style="display: none;" onchange="enviarExcelPortarias(event)">
                         
-                        <button type="button" id="btnGerarLote4" class="btn text-white" style="background-color: #d4af37; border-color: #c5a028;" data-bs-toggle="tooltip" data-bs-title="Gerar Informação Funcional (SUPVF)" title="Gerar Informação Funcional (SUPVF)" hidden>
+                        <!-- BOTÃO 4 (Ativa se tem 'numero_portaria') -->
+                        <button type="button" id="btnGerarLote4" 
+                        class="btn text-white {{ '' if has_numero_portaria.value else 'btn-secondary' }}" 
+                        style="{{ 'background-color: #d4af37; border-color: #c5a028;' if has_numero_portaria.value else '' }}" 
+                        data-bs-toggle="tooltip" data-bs-title="Gerar Informação Funcional (SUPVF)" title="Gerar Informação Funcional (SUPVF)"
+                        {{ 'disabled' if not has_numero_portaria.value }}>
                             <i class="bi bi-4-square"></i>
                         </button>
                         
-                        <button type="button" id="btnGerarLote5" class="btn btn-primary" data-bs-toggle="tooltip" data-bs-title="Gerar Portaria e Ofício" title="Gerar Portaria e Ofício" hidden>
+                        <!-- BOTÃO 5 (Ativa se tem 'doc_supvf') -->
+                        <button type="button" id="btnGerarLote5" 
+                        class="btn {{ 'btn-primary' if has_supvf.value else 'btn-secondary' }}" 
+                        data-bs-toggle="tooltip" data-bs-title="Gerar Portaria e Despacho" title="Gerar Portaria e Despacho"
+                        {{ 'disabled' if not has_supvf.value }}>
                             <i class="bi bi-5-square"></i>
+                        </button>
+
+                        <!-- BOTÃO 6 (Ativa se tem 'enviar_pasta_z') -->
+                        <button type="button" id="btnGerarLote6" 
+                        class="btn text-white {{ '' if has_pasta_z.value else 'btn-secondary' }}" 
+                        style="{{ 'background-color: #6f42c1; border-color: #59339d;' if has_pasta_z.value else '' }}" 
+                        data-bs-toggle="tooltip" data-bs-title="Encaminhar Portarias para a Pasta Z" title="Encaminhar Portarias para a Pasta Z"
+                        {{ 'disabled' if not has_pasta_z.value }}>
+                            <i class="bi bi-6-square"></i>
                         </button>
                     </div>
                 </div>
@@ -161,15 +213,19 @@
             <tbody>
                 {% for row in dados %}
                 {% set status_map = {
-                    'pendente': {'label': 'Pendente', 'class': 'bg-secondary', 'style': ''},
+                    'pendente': {'label': 'Pendente (GEAADS)', 'class': 'bg-secondary', 'style': ''},
                     
-                    'processo_geaads': {'label': 'Processo e Anexos Gerados', 'class': 'bg-danger text-white', 'style': ''},
+                    'processo_geaads': {'label': 'Processos Gerados', 'class': 'bg-danger text-white', 'style': ''},
                     
-                    'exportado_excel': {'label': 'Exportado Excel', 'class': 'text-white', 'style': 'background-color: #0dcaf0;'}, 
+                    'exportado_excel': {'label': 'Aguardando Importação (Excel)', 'class': 'text-white', 'style': 'background-color: #0dcaf0;'}, 
                     
-                    'doc_supvf': {'label': 'Informação Funcional Gerada', 'class': 'text-white', 'style': 'background-color: #d4af37;'},
+                    'numero_portaria': {'label': 'Nº Portaria Importado', 'class': 'text-white', 'style': 'background-color: #d4af37;'},
                     
-                    'concluido': {'label': 'Portaria e Ofício Gerados', 'class': 'bg-primary text-white', 'style': ''}
+                    'doc_supvf': {'label': 'Info Funcional Gerada', 'class': 'bg-primary text-white', 'style': ''},
+                    
+                    'enviar_pasta_z': {'label': 'Portaria/Despacho Gerados', 'class': 'text-white', 'style': 'background-color: #6f42c1;'},
+                    
+                    'concluido': {'label': 'Concluído na Pasta Z', 'class': 'bg-success text-white', 'style': ''}
                 } %}
 
                 {% set info_status = status_map.get(row.status, {'label': 'Desconhecido', 'class': 'bg-light text-dark', 'style': ''}) %}
@@ -399,5 +455,7 @@
 
 {% include 'sistema_de_documentos_sei/geaads/incluir_processo/_scripts.html' %}
 {% include 'sistema_de_documentos_sei/geaads/incluir_processo/_modal_assinatura_supvf/_modal_assinatura_supvf.html' %}
+{% include 'sistema_de_documentos_sei/geaads/incluir_processo/_modal_assinatura_portaria_despacho/_modal_assinatura_portaria_despacho.html' %}
+{% include 'sistema_de_documentos_sei/geaads/incluir_processo/_modal_diretorio_portarias/_modal_diretorio_portarias.html' %}
 
 {% endblock %}
