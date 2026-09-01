@@ -263,9 +263,7 @@
                         </div>
                     </div>
                     <div class="position-relative">
-                        <input type="file" id="arquivoAtestado" name="atestado_file"
-                            class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0"
-                            style="cursor: pointer; z-index: 2;">
+                        <input type="file" accept=".pdf" id="arquivoAtestado" name="atestado_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;">
 
                         <div id="upload-box-atestado"
                             class="p-3 p-md-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
@@ -322,10 +320,7 @@
                     </div>
                     {% endif %}
                     <div class="position-relative">
-                        <input type="file" id="arquivoParentesco" name="parentesco_file"
-                            class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0"
-                            style="cursor: pointer; z-index: 2;"
-                            data-tem-comprovante="{{ 'true' if tem_comprovante_parentesco else 'false' }}">
+                        <input type="file" accept=".pdf" id="arquivoParentesco" name="parentesco_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;" data-tem-comprovante="{{ 'true' if tem_comprovante_parentesco else 'false' }}">
 
                         <div id="upload-box-parentesco"
                             class="p-3 p-md-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">

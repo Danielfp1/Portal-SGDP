@@ -8,7 +8,7 @@ Documentação: sgdp-docs/mds/painel-sgdp/licenca-premio/grafico-licencas-usufru
 
 import os
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from typing import List
 
 import pandas as pd
@@ -41,8 +41,16 @@ COLUNAS_EXPORT = [
     "sexo",
     "data_inicio_lp",
     "data_fim_lp",
+    "data_concessao",
     "vinculo_id",
 ]
+
+COLUNAS_DATA = (
+    "posse",
+    "data_inicio_lp",
+    "data_fim_lp",
+    "data_concessao",
+)
 
 API_TIMEOUT = 120
 
@@ -114,6 +122,25 @@ def buscar_servidores_por_status(ano: int, mes: int, status: str) -> List[dict]:
     return dados
 
 
+def para_data_excel(valor):
+    if valor is None or (isinstance(valor, float) and pd.isna(valor)):
+        return None
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    texto = str(valor).strip().split("T")[0]
+    partes = texto.split("-")
+    if len(partes) != 3:
+        return None
+    ano, mes, dia = partes
+    if len(ano) != 4 or len(mes) != 2 or len(dia) != 2:
+        return None
+    if not (ano.isdigit() and mes.isdigit() and dia.isdigit()):
+        return None
+    return date(int(ano), int(mes), int(dia))
+
+
 def montar_dataframe(ano: int, mes: int) -> pd.DataFrame:
     linhas: List[dict] = []
 
@@ -129,7 +156,10 @@ def montar_dataframe(ano: int, mes: int) -> pd.DataFrame:
         if coluna not in df.columns:
             df[coluna] = None
 
-    return df[COLUNAS_EXPORT]
+    df = df[COLUNAS_EXPORT]
+    for coluna in COLUNAS_DATA:
+        df[coluna] = df[coluna].map(para_data_excel)
+    return df
 
 
 def exportar_excel(df: pd.DataFrame, ano: int, mes: int) -> str:
@@ -138,7 +168,14 @@ def exportar_excel(df: pd.DataFrame, ano: int, mes: int) -> str:
     diretorio_script = os.path.dirname(os.path.abspath(__file__))
     caminho = os.path.join(diretorio_script, nome_arquivo)
 
-    df.to_excel(caminho, index=False, sheet_name="Servidores")
+    with pd.ExcelWriter(
+        caminho,
+        engine="openpyxl",
+        date_format="DD/MM/YYYY",
+        datetime_format="DD/MM/YYYY",
+    ) as escritor:
+        df.to_excel(escritor, index=False, sheet_name="Servidores")
+
     return caminho
 
 
