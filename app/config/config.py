@@ -451,6 +451,8 @@ def initialize_models():
     from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
     from app.models.sistema_de_progressao_horizontal.HistoricoProgressaoHorizontal import HistoricoProgressaoHorizontal
     from app.models.sistema_de_ferias.ProcessoFerias import ProcessoFerias
+    from app.models.sistema_de_documentos_sei.HistoricoGeaads import HistoricoGeaads
+    from app.models.sistema_de_documentos_sei.ParametroSistema import ParametroSistema
 
 def configure_db(app) -> None:
     """
