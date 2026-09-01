@@ -48,6 +48,7 @@ class HistoricoGeaads(db.Model):
     caminho_consolidado:            Mapped[Optional[str]] = mapped_column(String(255)) # Caminho do consolidado do processo.
     frase_termo_efetivo:            Mapped[Optional[str]] = mapped_column(String(255)) # Frase do consolidado do processo.
     frase_termo_posse:              Mapped[Optional[str]] = mapped_column(String(255)) # Caminho do consolidado do processo.
+    numero_doc_termo_efetivo:       Mapped[Optional[str]] = mapped_column(String(255)) # Número do documento do termo de efetivo exercício.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
