@@ -9,7 +9,14 @@ import os
 idUnidade = "16003" # 12482
 download_dir = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Documentos SEI\geaads"
 
-def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=None, cargo_supervisora=None, nome_gerente=None, cargo_gerente=None):
+def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=None, cargo_supervisora=None, nome_gerente=None, cargo_gerente=None,
+        assinatura_secretaria=None,
+        cargo_secretaria=None,
+        assinatura_gerente_geaads=None,
+        cargo_gerente_geaads=None,
+        nome_superintendente_sgdp=None,
+        cargo_superintendente_sgdp=None
+    ):
 
     processo = dados_vinculo.get("processo")
     vinculo_id = dados_vinculo.get("vinculo_id")
@@ -27,6 +34,11 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
     cpf_servidor = dados_vinculo.get("cpf")
     status = dados_vinculo.get("status")
     numero_portaria = dados_vinculo.get("numero_portaria")
+    data_efetivo_exercicio = dados_vinculo.get("data_efetivo_sei")
+    data_nomeacao = dados_vinculo.get("data_nomeacao_sei")
+    frase_efetivo_exercicio = dados_vinculo.get("frase_efetivo_exercicio")
+    frase_nomeacao = dados_vinculo.get("frase_nomeacao")
+    numero_doc = dados_vinculo.get("numero_doc_termo_efetivo")
 
     # Dicionário de controle para o Front-end
     steps = {
@@ -43,13 +55,13 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
     driver_proprio = False 
 
     try:
-        if status not in ["doc_supvf"]:
+        if status != "doc_supvf" and status != "numero_portaria":
             if driver is None:
                 driver = start_new_driver_session(download_dir)
                 driver_proprio = True
             # Webscrap Selenium SEI
-            diretorio_posse, diretorio_termo, data_posse_sei, data_efetivo_exercicio, data_nomeacao, frase_efetivo_exercicio, frase_nomeacao = extrair_documentos_sei(driver, processo, status, vinculo_id)
-            if not all([diretorio_posse, diretorio_termo, data_posse_sei, data_efetivo_exercicio, data_nomeacao, frase_efetivo_exercicio, frase_nomeacao]):
+            diretorio_posse, diretorio_termo, data_posse_sei, data_efetivo_exercicio, data_nomeacao, frase_efetivo_exercicio, frase_nomeacao, numero_doc = extrair_documentos_sei(driver, processo, status, vinculo_id)
+            if not all([diretorio_posse, diretorio_termo, data_posse_sei, data_efetivo_exercicio, data_nomeacao, frase_efetivo_exercicio, frase_nomeacao, numero_doc]):
                 return {"status": "error", "message": str(e)}
 
             if status == "pendente":
@@ -58,7 +70,10 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
                     "vinculo_id": vinculo_id,
                     "data_posse_sei": data_posse_sei,
                     "data_efetivo_exercicio": data_efetivo_exercicio,
-                    "data_nomeacao": data_nomeacao
+                    "data_nomeacao": data_nomeacao,
+                    "frase_termo_efetivo": frase_efetivo_exercicio,
+                    "frase_termo_posse": frase_nomeacao,
+                    "numero_doc_termo_efetivo": numero_doc
                 }
 
                 response = requests_session.post(
@@ -83,17 +98,34 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
             # frase_efetivo_exercicio = "teste"
             # frase_nomeacao = "teste"
 
-            gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_gerado,
-                nome_servidor, vinculo, cargo, cre, formacao_avancada, letra_servidor, cpf_servidor,
-                lotacao, municipio, data_efetivo_exercicio, data_nomeacao, frase_efetivo_exercicio, frase_nomeacao,
-                status, vinculo_id,
-                assinatura_supervisora=assinatura_supervisora, cargo_supervisora=cargo_supervisora, nome_gerente=nome_gerente, cargo_gerente=cargo_gerente
+            gerar_primeiros_docs(diretorio_posse=diretorio_posse, diretorio_termo=diretorio_termo, idUnidade=idUnidade, processo_gerado=processo_gerado,
+                nome_servidor=nome_servidor, vinculo=vinculo, cargo=cargo, cre=cre, formacao_avancada=formacao_avancada, letra_servidor=letra_servidor, cpf_servidor=cpf_servidor,
+                lotacao=lotacao, municipio=municipio, data_efetivo_exercicio=data_efetivo_exercicio, data_nomeacao=data_nomeacao, frase_efetivo_exercicio=frase_efetivo_exercicio, frase_nomeacao=frase_nomeacao,
+                status=status, vinculo_id=vinculo_id,
+                assinatura_supervisora=assinatura_supervisora, cargo_supervisora=cargo_supervisora, nome_gerente=nome_gerente, cargo_gerente=cargo_gerente, numero_doc=numero_doc
+            )
+
+            return {"status": "success"}
+        
+        elif status == "numero_portaria":
+            gerar_primeiros_docs(idUnidade=idUnidade, processo_gerado=processo_gerado,
+                nome_servidor=nome_servidor, vinculo=vinculo, cargo=cargo, cre=cre, formacao_avancada=formacao_avancada, letra_servidor=letra_servidor, cpf_servidor=cpf_servidor,
+                lotacao=lotacao, municipio=municipio, data_efetivo_exercicio=data_efetivo_exercicio, data_nomeacao=data_nomeacao, frase_efetivo_exercicio=frase_efetivo_exercicio, frase_nomeacao=frase_nomeacao,
+                status=status, vinculo_id=vinculo_id,
+                assinatura_supervisora=assinatura_supervisora, cargo_supervisora=cargo_supervisora, nome_gerente=nome_gerente, cargo_gerente=cargo_gerente, numero_doc=numero_doc
             )
 
             return {"status": "success"}
 
         elif status == "doc_supvf":
-            gerar_portaria_oficio(processo_gerado, nome_servidor, cpf_servidor, vinculo_id, numero_portaria)
+            gerar_portaria_despacho(processo_gerado, nome_servidor, cpf_servidor, vinculo_id, numero_portaria, cre,
+                assinatura_secretaria=assinatura_secretaria,
+                cargo_secretaria=cargo_secretaria,
+                assinatura_gerente_geaads=assinatura_gerente_geaads,
+                cargo_gerente_geaads=cargo_gerente_geaads,
+                nome_superintendente_sgdp=nome_superintendente_sgdp,
+                cargo_superintendente_sgdp=cargo_superintendente_sgdp
+            )
 
             return {"status": "success"}
 

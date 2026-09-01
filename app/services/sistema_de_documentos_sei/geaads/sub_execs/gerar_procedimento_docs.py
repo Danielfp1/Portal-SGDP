@@ -63,11 +63,11 @@ def gerar_procedimento(idUnidade, vinculo_id):
     except Exception as e:
         return {"status": "error", "message": str(e)}
     
-def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_gerado,
+def gerar_primeiros_docs(diretorio_posse=None, diretorio_termo=None, idUnidade=None, processo_gerado=None,
     nome_servidor=None, vinculo=None, cargo=None, cre=None, formacao_avancada=None, letra_servidor=None, cpf_servidor=None,
     lotacao=None, municipio=None, data_efetivo_exercicio=None, data_nomeacao=None, frase_efetivo_exercicio=None, frase_nomeacao=None,
     status=None, vinculo_id=None,
-    assinatura_supervisora=None, cargo_supervisora=None, nome_gerente=None, cargo_gerente=None
+    assinatura_supervisora=None, cargo_supervisora=None, nome_gerente=None, cargo_gerente=None, numero_doc=None
     ):
     try:
 
@@ -307,7 +307,7 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
                 except Exception as e:
                     logging.error(f"Erro ao processar pareceres: {e}")
 
-        elif status == "exportado_excel":
+        elif status == "numero_portaria":
             ##############################################
             # Informação Funcional 86751921
             ##############################################
@@ -381,7 +381,7 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
             <tr>
                 <td style="{style_centro}" class="Tabela_Texto_Centralizado">{cargo}</td>
                 <td style="{style_justificado}" class="Tabela_Texto_Justificado">
-                    Entrou em efetivo exercício no cargo de {cargo}, Nível {letra_servidor}, conforme Termo de Efetivo Exercício nº 306/2023, {frase_efetivo_exercicio}
+                    Entrou em efetivo exercício no cargo de {cargo}, Nível {letra_servidor}, conforme Termo de Efetivo Exercício nº {numero_doc}, {frase_efetivo_exercicio}
                 </td>
                 <td style="{style_centro}" class="Tabela_Texto_Centralizado">{data_efetivo_exercicio}</td>
             </tr>
@@ -489,6 +489,18 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
                 if dados_consulta.get("status") == "success":
                     evento_termo = dados_consulta.get("data", {}).get("DocumentoFormatado")
                     link_evento_termo = dados_consulta.get("data", {}).get("LinkAcesso")
+
+            elif response_info_func.status_code == 502:
+                # Se deu bad gateway tenta o procedimento novamente
+                response_info_func = requests_session.post(
+                    f"https://sgdp.educacao.go.gov.br/api/sei_api/enviar_processo",
+                    json=payload_enviar
+                )   
+                response_info_func = requests_session.post(
+                    f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
+                    json=payload
+                )
+
             else:
                 return {"status": "error", "message": f"Erro API SEI ({response_info_func.status_code}): {response_info_func.text}"}
 
@@ -691,7 +703,21 @@ def _encontrar_pasta_cre(diretorio_base, nome_cre):
         logging.error(f"Erro ao buscar pasta CRE: {e}")
         return None
     
-def gerar_portaria_oficio(processo_gerado, nome_servidor=None, cpf_servidor=None, vinculo_id=None, numero_portaria=None):
+def gerar_portaria_despacho(processo_gerado, nome_servidor=None, cpf_servidor=None, vinculo_id=None, numero_portaria=None, cre=None,
+        assinatura_secretaria=None,
+        cargo_secretaria=None,
+        assinatura_gerente_geaads=None,
+        cargo_gerente_geaads=None,
+        nome_superintendente_sgdp=None,
+        cargo_superintendente_sgdp=None
+    ):
+
+    hoje = datetime.now()
+    meses_pt = [
+        "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+        "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"
+    ]
+    data_formatada = f"{hoje.day} de {meses_pt[hoje.month - 1]} de {hoje.year}"
 
     # 1. Limpa o CPF deixando apenas dígitos
     cpf_limpo = re.sub(r'\D', '', cpf_servidor) if cpf_servidor else ""
@@ -731,7 +757,8 @@ def gerar_portaria_oficio(processo_gerado, nome_servidor=None, cpf_servidor=None
     """
 
     # Fallback caso o modal falhe ou não seja usado
-    nome_titular = '<p class="Texto_Centralizado">HELENA DA COSTA BEZERRA<br>Secretária de Estado da Educação</p><br>'
+    # nome_titular = '<p class="Texto_Centralizado">HELENA DA COSTA BEZERRA<br>Secretária de Estado da Educação</p><br>'
+    nome_titular = f'<p class="Texto_Centralizado">{assinatura_secretaria}<br>{cargo_secretaria}</p><br>'
 
     texto_geral = f"""{ementa_texto}+{preambulo_texto}+{corpo_texto}+{nome_titular}"""
 
@@ -779,8 +806,8 @@ def gerar_portaria_oficio(processo_gerado, nome_servidor=None, cpf_servidor=None
             "conteudo_documento": texto_geral,
             "status": "Estágio Probatório",
             "link_acesso": link_evento_portaria,
-            "bloco_interno": bloco_interno,
-            "bloco_assinatura": bloco_assinatura
+            "bloco_interno": "",
+            "bloco_assinatura": "375158"
         }
     )
 
@@ -795,19 +822,147 @@ def gerar_portaria_oficio(processo_gerado, nome_servidor=None, cpf_servidor=None
 
     # Gerar Ofício
 
+    assunto_despacho = """
+        <br>
+        <p class='Texto_Alinhado_Esquerda'><b>Assunto: Portaria</b>
+    """
+
+    # 1. Cria a tag HTML do link usando os dados reais que a API do SEI acabou de retornar
+    link_portaria_html = f'<a href="{link_evento_portaria}" target="_blank" style="color: blue; text-decoration: underline;">{evento_portaria}</a>'
+
+    # =================================================================
+    # Tratamento do nome da CRE
+    # =================================================================
+    cre_formatada = ""
+    if cre:
+        # Remove "CRE-" do início e espaços em branco nas pontas
+        cre_limpa = cre.replace("CRE-", "").strip()
+        
+        # Lista de palavras que devem permanecer minúsculas no meio do nome
+        preposicoes = ["de", "da", "do", "das", "dos", "e"]
+        
+        palavras = []
+        for i, palavra in enumerate(cre_limpa.split()):
+            palavra_lower = palavra.lower()
+            # Se for preposição e não for a primeira palavra, fica minúscula
+            if i > 0 and palavra_lower in preposicoes:
+                palavras.append(palavra_lower)
+            else:
+                # Caso contrário, primeira letra maiúscula (Ex: GOIÂNIA -> Goiânia)
+                palavras.append(palavra.capitalize())
+                
+        cre_formatada = " ".join(palavras)
+    else:
+        cre_formatada = "Não informada"
+
+    # 2. Injeta a tag diretamente no texto (SEI nº <b>{link_portaria_html}</b>)
+    corpo_texto_despacho = f"""
+        <p class='Texto_Justificado_Recuo_Primeira_Linha'>Encaminhamos a Portaria nº {numero_portaria}, de {data_formatada} (SEI nº <b>{link_portaria_html}</b>), na qual <b>HOMOLOGA</b> o Parecer Conclusivo da Comissão de Avaliação Especial de Desempenho do(a) Professor(a) referente ao(à) servidor(a) <b>{nome_servidor}</b>, inscrito(a) no <b>CPF n° {cpf_mascarado}</b>, por ter sido considerado(a) <b>apto(a):</b> durante a avaliação e no término do estágio probatório.
+        <br>
+        <br>
+        <p class='Texto_Justificado_Recuo_Primeira_Linha'>Ante o exposto, encaminhem-se os autos, simultaneamente, à Supervisão de Cadastro Ativo e Inativo - SUCA para promover os devidos assentamentos no dossiê do servidor(a), e à Coordenação Regional de Educação de <b>{cre_formatada}</b>, para dar conhecimento ao interessado(a) acerca da publicação do ato de confirmação no cargo de Professor(a) III, no endereço eletrônico da instituição, nos temos do art. 22, inciso VII, do Decreto Estadual nº 9.396, de 05 de fevereiro de 2019.
+        <br>
+    """
+
+    data_doc = """
+    <br>
+        <p class='Texto_Justificado_Recuo_Primeira_Linha'>Goiânia, data da assinatura eletrônica.</p>
+    <br>
+    """
+
+    cargo_func = f"""
+        <p class="Texto_Centralizado"">
+            {assinatura_gerente_geaads}<br>
+            {cargo_gerente_geaads}
+        </p>
+        <br>
+        <p class="Texto_Centralizado"">
+            {nome_superintendente_sgdp}<br>
+            {cargo_superintendente_sgdp}
+        </p>
+        <br>
+    """
+
+    texto_geral_despacho = f"""{assunto_despacho}+{corpo_texto_despacho}+{data_doc}+{cargo_func}"""
+
+    payload_despacho = {
+        "IdUnidade": "16003",
+        "Documento": {
+            "Interessados": [{"Nome": "SECRETARIA DE ESTADO DA EDUCAÇÃO"}],
+            "IdProcedimento": str(processo_gerado),
+            "Tipo": "G", "IdSerie": "291", "NivelAcesso": "0",
+            "ConteudoSecoes": [
+                {"Nome": "Endereçamento-assunto", "Conteudo": assunto_despacho},
+                {"Nome": "Corpo do Texto", "Conteudo": corpo_texto_despacho},
+                {"Nome": "Data do Documento", "Conteudo": data_doc},
+                {"Nome": "Nome e cargo/função do servidor", "Conteudo": cargo_func}
+            ]
+        }
+    }
+
+    response_info_despacho = requests_session.post(
+        f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
+        json=payload_despacho
+    )
+
+    if response_info_despacho.status_code == 200:
+        dados_consulta = response_info_despacho.json()
+        if dados_consulta.get("status") == "success":
+            evento_despacho = dados_consulta.get("data", {}).get("DocumentoFormatado")
+            link_evento_despacho = dados_consulta.get("data", {}).get("LinkAcesso")
+    else:
+        return {"status": "error", "message": f"Erro API SEI ({response_info_despacho.status_code}): {response_info_despacho.text}"}
+
+    servidor_id = session["servidor"]["id"]
+
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
+        json={
+            "servidor_id": servidor_id,
+            "process_number": processo_gerado,
+            "evento": evento_despacho,
+            "idUnidade": "16003",
+            "documento_gerado": "Despacho",
+            "conteudo_documento": texto_geral_despacho,
+            "status": "Estágio Probatório",
+            "link_acesso": link_evento_despacho,
+            "bloco_interno": "1901558",
+            "bloco_assinatura": "392467"
+        }
+    )
+
+    # Enviar p/ bloco de assinatura Despacho
+    payload_bloco_assinatura = {
+        "IdUnidade": "16003",
+        "IdBloco": "392467",
+        "ProtocoloDocumento": evento_despacho
+    }
+
+    response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_assinatura)
+
+    # Enviar p/ bloco de assinatura Despacho da Leya
+    payload_bloco_assinatura_leya = {
+        "IdUnidade": "16003",
+        "IdBloco": "1840952",
+        "ProtocoloDocumento": evento_despacho
+    }
+
+    response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_assinatura_leya)
+
+    # Enviar p/ bloco Interno
+    payload_bloco_interno = {
+        "IdUnidade": "16003",
+        "IdBloco": "1901558",
+        "ProtocoloProcedimento": processo_gerado
+    }
+
+    response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_processo_bloco", json=payload_bloco_interno)
+
     # Log no banco
     requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/atualizar_status_processos",
         json={
             "vinculo_id": vinculo_id,
-            "novo_status": "concluido"
-        }
-    )
-
-    # Adicionar referência
-    requests_session.post(
-        f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/inserir_referencia_conclusao",
-        json={
-            "vinculo_id": vinculo_id
+            "novo_status": "enviar_pasta_z"
         }
     )

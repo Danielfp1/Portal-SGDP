@@ -1,6 +1,7 @@
 # Imports padrões
 import logging
 import traceback, io, os
+from urllib import response
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for, send_file
 from app.config.requests import requests_session
 from datetime import datetime
@@ -18,6 +19,7 @@ from app.services.sistema_de_documentos_sei.atualizar_processos_unidade import e
 from app.services.sistema_de_documentos_sei.geaads.concurso_007 import listar_tbETL
 from app.services.sistema_de_documentos_sei.geaads.geral import gerar_procedimento_docs
 from app.services.sistema_de_documentos_sei.geaads.lote import executar_lote_geaads_service
+from app.services.sistema_de_documentos_sei.geaads.botao_conclusao.lote_conclusao import executar_conclusao_lote_service
 
 sistema_de_documentos_sei_blueprint = Blueprint('sistema_de_documentos_sei', __name__)
 
@@ -694,23 +696,34 @@ def gerar_lote_docs_geaads():
         data = request.get_json()
         tipo_lote = data.get("tipo_lote")
 
+        credentials = data.get("credentials")
+
         assinatura_supervisora = None
         cargo_supervisora = None
         nome_gerente = None
         cargo_gerente = None
 
-        # SE FOR EXPORTAÇÃO, TRATA E RETORNA O ARQUIVO IMEDIATAMENTE
-        if tipo_lote == "exportar_excel":
+        # Variáveis Botão 5
+        assinatura_secretaria = None
+        cargo_secretaria = None
+        assinatura_gerente_geaads = None
+        cargo_gerente_geaads = None
+        nome_superintendente_sgdp = None
+        cargo_superintendente_sgdp = None
+
+        # =================================================================
+        # BOTÃO 2: EXPORTAR EXCEL (Agora recebe 'processo_geaads')
+        # =================================================================
+        if tipo_lote == "processo_geaads":
             response_api = requests_session.post(
                 f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/exportar_lote_excel",
-                json={} # ← Não precisamos mais mandar ref_mes e ref_ano
+                json={"status": "processo_geaads"} # Se a sua API precisar saber qual status exportar
             )
 
             if response_api.status_code != 200:
                 msg = response_api.json().get("message", "Erro ao exportar lote")
                 return jsonify({"status": "error", "message": msg}), 400
 
-            # Nomeia o arquivo com o mês e ano atuais
             hoje = datetime.now()
             
             return send_file(
@@ -720,7 +733,10 @@ def gerar_lote_docs_geaads():
                 mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             )
 
-        if tipo_lote == "exportado_excel":
+        # =================================================================
+        # BOTÃO 4: GERAR INFO FUNCIONAL SUPVF (Agora recebe 'numero_portaria')
+        # =================================================================
+        if tipo_lote == "numero_portaria":
             dados_assinatura = data.get("assinaturas")
             
             if dados_assinatura:
@@ -728,6 +744,20 @@ def gerar_lote_docs_geaads():
                 cargo_supervisora = dados_assinatura.get("cargo_supervisora")
                 nome_gerente = dados_assinatura.get("nome_gerente")
                 cargo_gerente = dados_assinatura.get("cargo_gerente")
+
+        # =================================================================
+        # BOTÃO 5: GERAR PORTARIA E DESPACHO (Recebe 'doc_supvf')
+        # =================================================================
+        if tipo_lote == "doc_supvf":
+            dados_assinatura = data.get("assinaturas")
+            
+            if dados_assinatura:
+                assinatura_secretaria = dados_assinatura.get("assinatura_secretaria")
+                cargo_secretaria = dados_assinatura.get("cargo_secretaria")
+                assinatura_gerente_geaads = dados_assinatura.get("assinatura_gerente_geaads")
+                cargo_gerente_geaads = dados_assinatura.get("cargo_gerente_geaads")
+                nome_superintendente_sgdp = dados_assinatura.get("nome_superintendente_sgdp")
+                cargo_superintendente_sgdp = dados_assinatura.get("cargo_superintendente_sgdp")
 
         # LÓGICA NORMAL DE AUTOMAÇÃO (LOTE)
         lista_vinculos = data.get("vinculos", [])
@@ -747,10 +777,18 @@ def gerar_lote_docs_geaads():
 
         resultados = executar_lote_geaads_service(
             lista_vinculos=lista_vinculos,
+            credentials=credentials,
             assinatura_supervisora=assinatura_supervisora,
             cargo_supervisora=cargo_supervisora,
             nome_gerente=nome_gerente,
-            cargo_gerente=cargo_gerente
+            cargo_gerente=cargo_gerente,
+            assinatura_secretaria=assinatura_secretaria,
+            cargo_secretaria=cargo_secretaria,
+            assinatura_gerente_geaads=assinatura_gerente_geaads,
+            cargo_gerente_geaads=cargo_gerente_geaads,
+            nome_superintendente_sgdp=nome_superintendente_sgdp,
+            cargo_superintendente_sgdp=cargo_superintendente_sgdp,
+            tipo_lote=tipo_lote
         )
         return jsonify({"status": "success", "resultados": resultados, "total_processado": len(lista_vinculos)}), 200
         
@@ -871,6 +909,68 @@ def upload_pareceres_geaads():
             return jsonify({"status": "error", "message": f"Arquivo salvo, mas erro ao registrar no banco: {resultado_api.get('error')}"}), 500
 
         return jsonify({"status": "success", "message": f"{tipo} salvo e registrado com sucesso!"}), 200
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@sistema_de_documentos_sei_blueprint.route("/extrair_portarias_e_enviar_lote", methods=["POST"])
+@login_requerido()
+def extrair_portarias_e_enviar_lote():
+    try:
+        data = request.get_json()
+        tipo_lote = data.get("tipo_lote")
+        diretorios = data.get("diretorios")
+
+        # LÓGICA NORMAL DE AUTOMAÇÃO (LOTE)
+        lista_vinculos = data.get("vinculos", [])
+        if not lista_vinculos:
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_todos_vinculos_filtrados",
+                json={
+                    "status": tipo_lote
+                }
+            )
+            if response.status_code != 200:
+                return jsonify({"status": "error", "message": "Erro ao buscar lista"}), 400
+            lista_vinculos = response.json().get("data", [])
+
+        if not lista_vinculos:
+            return jsonify({"status": "error", "message": "Nenhum registro apto encontrado. Verifique se os PDFs foram anexados."}), 400
+        
+        # Capture the results from the service
+        resultados = executar_conclusao_lote_service(lista_vinculos, diretorios)
+        
+        # MUST RETURN THE SUCCESSFUL RESPONSE HERE
+        return jsonify({
+            "status": "success", 
+            "message": "Lote processado com sucesso", 
+            "data": resultados
+        }), 200
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@sistema_de_documentos_sei_blueprint.route("/buscar_usuarios", methods=["POST"])
+@login_requerido()
+def home_page_criar_acessos_opcoes_api():
+    try:
+        cpf_ou_nome = request.json.get("cpf")
+
+        # Chama a API correta
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/get_usuarios_by_cpf_or_nome",
+            json={"cpf": cpf_ou_nome}
+        )
+
+        if response.status_code != 200:
+            return jsonify({"status": "error", "message": "Erro ao buscar lista"}), 400
+            
+        # Pega a lista retornada pelo service
+        # O service retorna uma lista diretamente, então response.json() já é a lista [ {nome: ..., cpf:...} ]
+        lista_usuarios = response.json() 
+
+        # Retorna a lista para o JavaScript (exatamente como no Sistema de Acessos)
+        return jsonify(lista_usuarios), 200
 
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
