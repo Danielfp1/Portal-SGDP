@@ -629,6 +629,9 @@
         // Chama funções ao selecionar uma data de início
         document.getElementById('data_de_inicio').addEventListener('change', verificarPrazo);
         document.getElementById('data_de_inicio').addEventListener('change', verificarQuantidadeAtestados);
+        document.getElementById('data_de_inicio').addEventListener('change', function () {
+            document.getElementById('data_consulta').value = this.value;
+        });
 
         // Chama a função ao selecionar um período
         document.getElementById('duracao_periodo').addEventListener('change', verificarQuantidadeAtestados);
