@@ -1,0 +1,38 @@
+<div class="custom-modal-overlay" id="modalCriarProcessoOverlay">
+  <div class="custom-modal custom-modal--sm">
+
+    <!-- Cabeçalho -->
+    <div class="modal-header">
+      <h2>CRIAR PROCESSO</h2>
+      <button type="button" class="modal-close-icon" onclick="fecharModalCriarProcesso()">&times;</button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- CPF do servidor -->
+      <div class="form-group">
+        <label for="inputCpfCriarProcesso" class="form-label">CPF do servidor:</label>
+        <div class="input-with-btn">
+          <input type="text" id="inputCpfCriarProcesso" class="form-control-custom" placeholder="000.000.000-00" autocomplete="off" inputmode="numeric" maxlength="14">
+          <button type="button" class="btn-buscar-cpf" id="btnVerificarVinculos" title="Verificar vínculos">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+        </div>
+        <p class="form-hint" id="criarProcessoHint" aria-live="polite"></p>
+      </div>
+
+      <!-- Lista de vínculos do servidor e o status de processo de cada um -->
+      <div id="criarProcessoResultado" class="criar-processo-resultado" hidden></div>
+
+    </div>
+
+    <!-- Rodapé -->
+    <div class="modal-footer">
+      <button type="button" class="btn-fechar" onclick="fecharModalCriarProcesso()">FECHAR</button>
+    </div>
+
+  </div>
+</div>

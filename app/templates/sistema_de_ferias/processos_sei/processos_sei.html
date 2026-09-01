@@ -4,7 +4,7 @@
 {% endblock %}
 {% block content %}
 <div class="panel">
-  <div class="toolbar"> 
+  <div class="toolbar">
     <div class="search-wrap align-center">
       <input type="text" id="searchInput" placeholder="Buscar por processo, servidor ou CPF">
       <button class="search-btn" id="searchBtn" aria-label="Buscar">
@@ -12,6 +12,25 @@
           <circle cx="11" cy="11" r="7"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
+      </button>
+    </div>
+
+    <div class="toolbar-actions">
+      <button type="button" class="btn-toolbar btn-toolbar--ghost" id="btnAtualizarProcessos" title="Buscar no SEI os processos abertos da SUFOP">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+        <span>Atualizar</span>
+      </button>
+
+      <button type="button" class="btn-toolbar" id="btnCriarProcesso" title="Verificar os vínculos de um servidor pelo CPF">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>Criar processo</span>
       </button>
     </div>
   </div>
@@ -48,4 +67,5 @@
 </div>
 {% endblock %}
 {% include 'sistema_de_ferias/processos_sei/modal_cadastro/modal_cadastro.html' %}
+{% include 'sistema_de_ferias/processos_sei/modal_criar_processo/modal_criar_processo.html' %}
 {% include 'sistema_de_ferias/processos_sei/_scripts.html' %}

@@ -108,7 +108,230 @@ async function abrirModalCadastro(processo) {
     }
 }
 
+async function atualizarProcessosSei(botao) {
+    if (!botao || botao.disabled) return;
+
+    const conteudoOriginal = botao.innerHTML;
+    botao.disabled = true;
+    botao.innerHTML = '<span>Atualizando… isso pode levar alguns minutos</span>';
+
+    try {
+        const response = await fetch('/sistema_de_ferias/processos_sei/atualizar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+
+        let data = null;
+        try {
+            data = await response.json();
+        } catch (parseError) {
+            data = null;
+        }
+
+        if (!response.ok || !data || data.status !== 'success') {
+            alert((data && data.message) || `Não foi possível atualizar os processos (erro ${response.status}).`);
+            return;
+        }
+
+        alert(data.message || 'Processos atualizados com sucesso.');
+
+        // Recarrega a página para exibir os processos atualizados
+        window.location.reload();
+
+    } catch (error) {
+        console.error('Erro ao atualizar os processos SEI:', error);
+        alert('Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.');
+    } finally {
+        botao.disabled = false;
+        botao.innerHTML = conteudoOriginal;
+    }
+}
+
+/* ===========================================================================
+ *  Modal "Criar processo" — verifica, pelo CPF, quais vínculos do servidor
+ *  já possuem processo de férias e quais ainda não.
+ * ========================================================================= */
+function definirHintCriarProcesso(mensagem, estado) {
+    const hint = document.getElementById('criarProcessoHint');
+    if (!hint) return;
+    hint.textContent = mensagem || '';
+    hint.className = 'form-hint' + (estado ? ` is-${estado}` : '');
+}
+
+/**
+ * Aplica a máscara de CPF (000.000.000-00) a partir de qualquer entrada,
+ * mantendo apenas os dígitos e limitando a 11.
+ */
+function formatarCpf(valor) {
+    const digitos = String(valor || '').replace(/\D/g, '').slice(0, 11);
+
+    return digitos
+        .replace(/^(\d{3})(\d)/, '$1.$2')
+        .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+        .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
+}
+
+function abrirModalCriarProcesso() {
+    const overlay = document.getElementById('modalCriarProcessoOverlay');
+    if (overlay) overlay.classList.add('open');
+}
+
+function fecharModalCriarProcesso() {
+    const overlay = document.getElementById('modalCriarProcessoOverlay');
+    if (overlay) overlay.classList.remove('open');
+
+    const input = document.getElementById('inputCpfCriarProcesso');
+    if (input) input.value = '';
+
+    const resultado = document.getElementById('criarProcessoResultado');
+    if (resultado) {
+        resultado.hidden = true;
+        resultado.innerHTML = '';
+    }
+
+    definirHintCriarProcesso('', '');
+}
+
+function escaparHtml(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
+
+function renderarVinculosCriarProcesso(vinculos) {
+    const resultado = document.getElementById('criarProcessoResultado');
+    if (!resultado) return;
+
+    resultado.innerHTML = vinculos.map((v) => {
+        const temProcesso = !!v.tem_processo;
+        const numero = v.vinculo ?? '—';
+        const descricao = [v.cargo, v.situacao].filter(Boolean).map(escaparHtml).join(' · ');
+
+        const status = temProcesso
+            ? `<span class="cp-badge cp-badge--ok">Com processo${v.processo ? ' ' + escaparHtml(v.processo) : ''}</span>`
+            : `<span class="cp-badge cp-badge--pendente">Sem processo</span>`;
+
+        return `
+            <div class="cp-item">
+              <div class="cp-item__info">
+                <strong>Vínculo ${escaparHtml(numero)}</strong>
+                ${descricao ? `<span>${descricao}</span>` : ''}
+              </div>
+              ${status}
+            </div>`;
+    }).join('');
+
+    resultado.hidden = false;
+}
+
+async function verificarVinculosCpf() {
+    const input = document.getElementById('inputCpfCriarProcesso');
+
+    const resultado = document.getElementById('criarProcessoResultado');
+    if (resultado) {
+        resultado.hidden = true;
+        resultado.innerHTML = '';
+    }
+
+    // Normaliza para o formato que o banco/API esperam: 000.000.000-00
+    const digitos = (input?.value || '').replace(/\D/g, '');
+    const cpf = formatarCpf(digitos);
+    if (input) input.value = cpf;
+
+    if (!digitos) {
+        definirHintCriarProcesso('Digite um CPF para verificar.', 'error');
+        input?.focus();
+        return;
+    }
+
+    if (digitos.length !== 11) {
+        definirHintCriarProcesso('CPF incompleto. Informe os 11 dígitos.', 'error');
+        input?.focus();
+        return;
+    }
+
+    definirHintCriarProcesso('Verificando vínculos…', 'loading');
+
+    try {
+        const response = await fetch(`/sistema_de_ferias/processos_sei/verificar_vinculos?cpf=${encodeURIComponent(cpf)}`, {
+            method: 'GET'
+        });
+
+        let data = null;
+        try {
+            data = await response.json();
+        } catch (parseError) {
+            data = null;
+        }
+
+        if (!response.ok || !data || data.status !== 'success') {
+            definirHintCriarProcesso((data && data.message) || `Não foi possível verificar os vínculos (erro ${response.status}).`, 'error');
+            return;
+        }
+
+        const vinculos = data.vinculos || [];
+        const nome = (data.servidor && data.servidor.nome) || '';
+
+        if (vinculos.length === 0) {
+            definirHintCriarProcesso(nome ? `${nome}: nenhum vínculo encontrado.` : 'Nenhum vínculo encontrado para este CPF.', 'error');
+            return;
+        }
+
+        definirHintCriarProcesso(nome ? `Servidor: ${nome}` : '', 'ok');
+        renderarVinculosCriarProcesso(vinculos);
+
+    } catch (error) {
+        console.error('Erro ao verificar vínculos por CPF:', error);
+        definirHintCriarProcesso('Erro ao conectar com o servidor. Tente novamente.', 'error');
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    const btnAtualizar = document.getElementById('btnAtualizarProcessos');
+    if (btnAtualizar) {
+        btnAtualizar.addEventListener('click', () => atualizarProcessosSei(btnAtualizar));
+    }
+
+    // Modal "Criar processo"
+    const btnCriarProcesso = document.getElementById('btnCriarProcesso');
+    if (btnCriarProcesso) {
+        btnCriarProcesso.addEventListener('click', abrirModalCriarProcesso);
+    }
+
+    const btnVerificarVinculos = document.getElementById('btnVerificarVinculos');
+    if (btnVerificarVinculos) {
+        btnVerificarVinculos.addEventListener('click', verificarVinculosCpf);
+    }
+
+    const inputCpfCriarProcesso = document.getElementById('inputCpfCriarProcesso');
+    if (inputCpfCriarProcesso) {
+        // Máscara ao digitar / colar: 000.000.000-00
+        inputCpfCriarProcesso.addEventListener('input', (e) => {
+            e.target.value = formatarCpf(e.target.value);
+        });
+
+        inputCpfCriarProcesso.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                verificarVinculosCpf();
+            }
+        });
+    }
+
+    const overlayCriarProcesso = document.getElementById('modalCriarProcessoOverlay');
+    if (overlayCriarProcesso) {
+        overlayCriarProcesso.addEventListener('click', (e) => {
+            if (e.target === overlayCriarProcesso) fecharModalCriarProcesso();
+        });
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const ov = document.getElementById('modalCriarProcessoOverlay');
+            if (ov && ov.classList.contains('open')) fecharModalCriarProcesso();
+        }
+    });
+
     const form = document.getElementById('formCadastroProcesso');
 
     if (form) {

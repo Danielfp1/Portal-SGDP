@@ -215,6 +215,16 @@ transition: background .15s ease, transform .1s ease;
 .btn-toolbar:active{ transform: translateY(0) scale(.97); }
 .btn-toolbar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
 .btn-toolbar svg{ width:18px; height:18px; }
+.btn-toolbar:disabled{ opacity:.65; cursor:progress; transform:none; }
+
+/* Variante secundária — usada no botão "Atualizar", ao lado do CTA "Criar processo" */
+.btn-toolbar--ghost{
+background: #F7F8FB;
+color: var(--text-primary);
+border: 1px solid var(--border);
+box-shadow: none;
+}
+.btn-toolbar--ghost:hover{ background: #EEF1F7; }
 
 /* Table */
 .table-wrap{
@@ -539,6 +549,11 @@ transition: background .15s ease, transform .1s ease;
   width: 95%;
 }
 
+/* Variante pequena — modal "Criar processo" */
+.custom-modal.custom-modal--sm {
+  max-width: 460px;
+}
+
 .modal-header h2 {
   font-size: 18px;
   font-weight: 700;
@@ -648,6 +663,49 @@ transition: background .15s ease, transform .1s ease;
   resize: vertical;
   min-height: 96px;
 }
+
+/* ==========================================================================
+   Modal "Criar processo" — lista de vínculos do servidor
+   ========================================================================== */
+.criar-processo-resultado{
+  margin-top: 14px;
+  display:flex;
+  flex-direction:column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y:auto;
+}
+
+.cp-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #F7F8FB;
+}
+
+.cp-item__info{
+  display:flex;
+  flex-direction:column;
+  gap: 2px;
+  font-size: 13px;
+  min-width: 0;
+}
+.cp-item__info span{ color: var(--text-secondary); }
+
+.cp-badge{
+  flex-shrink:0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space:nowrap;
+}
+.cp-badge--ok{ background: var(--approved-bg); color: var(--approved-text); }
+.cp-badge--pendente{ background: var(--amber-bg); color: var(--amber-text); }
 
 /* Feedback inline dentro do modal (busca de CPF, validações leves) */
 .form-hint{

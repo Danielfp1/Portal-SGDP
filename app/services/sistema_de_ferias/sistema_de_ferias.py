@@ -94,6 +94,42 @@ def buscar_ferias_cadastradas_service():
         logging.error(f"Erro ao buscar férias cadastradas: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar as férias cadastradas."}
 
+def verificar_vinculos_por_cpf_service(cpf):
+    """
+    Consulta na API os vínculos de um servidor a partir do CPF e retorna,
+    para cada vínculo, a indicação de se já existe (ou não) um processo de
+    férias associado. Usado pelo modal "Criar processo" da página de Processos SEI.
+
+    Resposta esperada da API:
+        {
+            "status": "success",
+            "servidor": {"cpf": "...", "nome": "..."},
+            "vinculos": [
+                {"vinculo": 123, "cargo": "...", "situacao": "...",
+                 "tem_processo": true, "processo": "202500012345678"},
+                {"vinculo": 456, "cargo": "...", "situacao": "...",
+                 "tem_processo": false, "processo": null}
+            ]
+        }
+    """
+
+    try:
+
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/verificar_vinculos_por_cpf",
+            params={"cpf": cpf},
+        )
+
+        response.raise_for_status()
+        # Armazena os dados da resposta
+        data = response.json()
+
+        return data
+
+    except Exception as e:
+        logging.error(f"Erro ao verificar vínculos por CPF: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao verificar os vínculos do servidor."}
+
 def cadastrar_ferias_service(dados, usuario_id):
     """
     Service responsável por encaminhar os dados
