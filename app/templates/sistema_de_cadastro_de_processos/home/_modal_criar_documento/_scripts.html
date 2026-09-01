@@ -547,6 +547,7 @@
         
         // --- CRITICAL: THE RESET LOGIC ---
         modalElement.addEventListener('hidden.bs.modal', function() {
+            if (event.target !== modalElement) return;
             limparBackdropModal();
             
             if (!skipResetWhenEditorOpen) {
@@ -1153,6 +1154,10 @@
             case 'notificacao_lp':
                 if (typeof atualizarNotificacaoLPIntro === 'function') {
                     atualizarNotificacaoLPIntro();
+                }
+                // Dispara a verificação para pintar a data de vermelho se vazia e esconder o botão
+                if (typeof verificarLiberacaoBotaoGerar === 'function') {
+                    verificarLiberacaoBotaoGerar();
                 }
                 break;
         }
@@ -5512,8 +5517,7 @@ function setGerarDocumentoButtonLoading(isLoading) {
     }
 
     /**
-     * Função Central de Validação (Artigo + QQ)
-     * Certifique-se de chamar essa função também no 'onchange' do Select de Artigo
+     * Função Central de Validação (Artigo + QQ + LP)
      */
     function verificarLiberacaoBotaoGerar() {
         const btnGerar = document.getElementById('btn_submit_geral');
@@ -5534,6 +5538,28 @@ function setGerarDocumentoButtonLoading(isLoading) {
             return; 
         }
 
+        // ==========================================
+        // NOVO: Validação Específica Notificação LP
+        // ==========================================
+        if (tipoReal === 'notificacao_lp') {
+            const inputDataLP = document.getElementById('data_termino_lp');
+            if (inputDataLP && !inputDataLP.value.trim()) {
+                // Se estiver vazio, aplica estilo de erro e esconde o botão
+                inputDataLP.classList.add('is-invalid', 'border-danger');
+                btnGerar.classList.add('d-none');
+            } else {
+                // Se estiver preenchido, remove erro e mostra o botão
+                if (inputDataLP) {
+                    inputDataLP.classList.remove('is-invalid', 'border-danger');
+                }
+                btnGerar.classList.remove('d-none');
+            }
+            return; // Sai da função, pois a validação da LP já definiu o estado do botão
+        }
+        // ==========================================
+
+
+        // Validações originais para outros documentos
         const selectArtigo = document.getElementById('tipo_artigo_termo_ciencia');
         const temArtigo = selectArtigo && selectArtigo.value !== "";
         
@@ -5542,7 +5568,7 @@ function setGerarDocumentoButtonLoading(isLoading) {
                             (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k.includes("GRATIFICAÇÃO ADICIONAL")));
         const qqOk = !temRubricaQQ || (typeof isQQConfirmed !== 'undefined' && isQQConfirmed);
 
-        // NOVO: Verifica Incentivo Funcional
+        // Verifica Incentivo Funcional
         const temRubricaIncentivo = document.getElementById('btn_acao_incentivo') !== null || 
                                    (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k === "GRATIFICAÇÃO DE INCENTIVO FUNCIONAL"));
         const incentivoOk = !temRubricaIncentivo || (typeof isIncentivoConfirmed !== 'undefined' && isIncentivoConfirmed);

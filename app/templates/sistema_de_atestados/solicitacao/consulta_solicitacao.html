@@ -37,13 +37,15 @@
     }
 
     /* Tooltip Status Indeferido */
-    .tooltip-indeferido {
+    .tooltip-indeferido,
+    .tooltip-ocorrencia {
         cursor: pointer;
         position: relative;
         display: inline-block;
     }
 
-    .tooltip-indeferido::after {
+    .tooltip-indeferido::after,
+    .tooltip-ocorrencia::after {
         content: attr(data-tooltip);
         position: absolute;
         bottom: 130%;
@@ -62,7 +64,8 @@
         box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);
     }
 
-    .tooltip-indeferido::before {
+    .tooltip-indeferido::before,
+    .tooltip-ocorrencia::before {
         content: "";
         position: absolute;
         bottom: 125%;
@@ -79,7 +82,9 @@
     }
 
     .tooltip-indeferido:hover::after,
-    .tooltip-indeferido:hover::before {
+    .tooltip-indeferido:hover::before,
+    .tooltip-ocorrencia:hover::after,
+    .tooltip-ocorrencia:hover::before {
         opacity: 1;
     }
 </style>
@@ -512,6 +517,8 @@
                             {% if linha.categoria == 'comparecimento' %}Atestado de Comparecimento
                             {% elif linha.categoria == 'medico' %}Atestado Médico
                             {% elif linha.categoria == 'acompanhamento' %}Acompanhamento de Familiar
+                            {% elif linha.categoria == 'ocorrencia' %}
+                                <span class="tooltip-ocorrencia" data-tooltip="Ocorrência lançada anteriormente ao sistema atual e extraída do RHNet.">Ocorrência RHNet</span>
                             {% endif %}
                         </td>
                         <td class="text-center">{{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</td>
@@ -521,41 +528,45 @@
                             </span>
                         </td>
                         <td class="text-center text-nowrap">
-                            <button
-                                type="button"
-                                class="btn-visualizar btn btn-sm btn-success me-1 d-inline-flex align-items-center justify-content-center"
-                                title="Visualizar solicitação"
-                                solicitacao_id="{{ linha.id }}"
-                                status="{{ linha.status }}"
-                                categoria="{{ linha.categoria }}"
-                                parentesco="{{ linha.parentesco }}"
-                                data_inicio="{{ linha.data_inicio }}"
-                                data_cadastro="{{ linha.data_cadastro }}"
-                                tempo_de_atestado="{{ linha.tempo_de_atestado }}"
-                                tipo_periodo="{{ linha.tipo_periodo }}"
-                                criado_em="{{ linha.criado_em }}"
-                                nome_profissional="{{ linha.nome_profissional }}"
-                                registro_profissional="{{ linha.registro_profissional }}"
-                                especialidade="{{ linha.especialidade }}"
-                                data_consulta="{{ linha.data_consulta }}"
-                                unidade_analise="{{ linha.unidade_analise }}"
-                                vinculos_num="{{ linha.vinculos_num }}"
-                                vinculos="{{ linha.vinculos }}"
-                                situacao_vinculos="{{ linha.situacao_vinculos }}"
-                                cpf="{{ linha.cpf }}"
-                                style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20;"
-                            >
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
-                            </button>
+                            {% if linha.categoria != "ocorrencia" %}
+                                <button
+                                    type="button"
+                                    class="btn-visualizar btn btn-sm btn-success me-1 d-inline-flex align-items-center justify-content-center"
+                                    title="Visualizar solicitação"
+                                    solicitacao_id="{{ linha.id }}"
+                                    status="{{ linha.status }}"
+                                    categoria="{{ linha.categoria }}"
+                                    parentesco="{{ linha.parentesco }}"
+                                    data_inicio="{{ linha.data_inicio }}"
+                                    data_cadastro="{{ linha.data_cadastro }}"
+                                    tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                    tipo_periodo="{{ linha.tipo_periodo }}"
+                                    criado_em="{{ linha.criado_em }}"
+                                    nome_profissional="{{ linha.nome_profissional }}"
+                                    registro_profissional="{{ linha.registro_profissional }}"
+                                    especialidade="{{ linha.especialidade }}"
+                                    data_consulta="{{ linha.data_consulta }}"
+                                    unidade_analise="{{ linha.unidade_analise }}"
+                                    vinculos_num="{{ linha.vinculos_num }}"
+                                    vinculos="{{ linha.vinculos }}"
+                                    situacao_vinculos="{{ linha.situacao_vinculos }}"
+                                    cpf="{{ linha.cpf }}"
+                                    style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20;"
+                                >
+                                    <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                                </button>
+                            {% endif %}
                         </td>
                         <td class="text-center text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-danger btn-ver-pdf me-1" title="Visualizar Atestado" data-url="{{ url_for('sistema_de_atestados.visualizar_atestado', cpf=linha.cpf, solicitacao_id=linha.id) }}" data-title="Atestado">
-                                <i class="bi bi-file-earmark-pdf"></i>
-                            </button>
-                            {% if linha.parentesco %}
-                            <button type="button" class="btn btn-sm btn-outline-danger btn-ver-pdf" title="Visualizar Comprovante de Parentesco" data-url="{{ url_for('sistema_de_atestados.visualizar_comprovante_de_parentesco', cpf=linha.cpf, solicitacao_id=linha.id) }}" data-title="Comprovante de Parentesco">
-                                <i class="bi bi-people"></i>
-                            </button>
+                            {% if linha.categoria != "ocorrencia" %}
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-ver-pdf me-1" title="Visualizar Atestado" data-url="{{ url_for('sistema_de_atestados.visualizar_atestado', cpf=linha.cpf, solicitacao_id=linha.id) }}" data-title="Atestado">
+                                    <i class="bi bi-file-earmark-pdf"></i>
+                                </button>
+                                {% if linha.parentesco %}
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-ver-pdf" title="Visualizar Comprovante de Parentesco" data-url="{{ url_for('sistema_de_atestados.visualizar_comprovante_de_parentesco', cpf=linha.cpf, solicitacao_id=linha.id) }}" data-title="Comprovante de Parentesco">
+                                    <i class="bi bi-people"></i>
+                                </button>
+                                {% endif %}
                             {% endif %}
                         </td>
                     </tr>

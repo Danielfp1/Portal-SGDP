@@ -66,7 +66,8 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     analisar_solicitacao,
     buscar_aguardando_lancamento,
     verificar_arquivos,
-    visualizar_arquivo
+    visualizar_arquivo,
+    encaminhar_email_solicitacao
 )
 
 ################################################################################################################################################################################################
@@ -576,13 +577,9 @@ def criar_solicitacao_page():
                 info_chefia = buscar_chefia_unidade(vinculo_id)
 
                 if info_chefia["status"] == "error":
-                    logging.error(
-                        f"{info_chefia['message']} - {info_chefia['traceback']}"
-                    )
+                    logging.error(f"{info_chefia['message']} - {info_chefia['traceback']}")
                     flash(info_chefia["message"], info_chefia["status"])
-                    return redirect(
-                        url_for("sistema_de_atestados.solicitacao_page", **request.args)
-                    )
+                    return redirect(url_for("sistema_de_atestados.solicitacao_page", **request.args))
 
                 chave_unidade = info_chefia.get("nome_unidade")
                 carga_horaria = info_chefia.get("carga_horaria_vinculo")
@@ -592,23 +589,29 @@ def criar_solicitacao_page():
                 # Define se a solicitação será enviada para análise da chefia da unidade ou para a unidade superior.
                 if info_chefia["message"] == "O usuário é o chefe da unidade.":
                     unidade_analise = info_chefia.get("mdl_unidade_superior")
+                    unidade_analise_nome = info_chefia.get("nome_unidade_superior")
                 else:
                     unidade_analise = info_chefia.get("mdl_unidade")
+                    unidade_analise_nome = info_chefia.get("nome_unidade")
 
                 if chave_agrupamento not in solicitacoes_agrupadas:
                     solicitacoes_agrupadas[chave_agrupamento] = {
                         "vinculos": [],
                         "unidade_analise": unidade_analise,
+                        "unidade_analise_nome": unidade_analise_nome,
+                        "responsaveis": info_chefia.get("responsaveis")
                     }
 
-                solicitacoes_agrupadas[chave_agrupamento]["vinculos"].append(vinculo_id)
+                solicitacoes_agrupadas[chave_agrupamento]["vinculos"].append({
+                    "vinculo_id": vinculo_id,
+                    "vinculo": info_chefia.get("vinculo"),
+                    "cargo": info_chefia.get("cargo")
+                })
 
             for (unidade, carga_horaria), dados in solicitacoes_agrupadas.items():
-                lista_vinculos = dados["vinculos"]
-                unidade_analise = dados["unidade_analise"]
                 
                 status_cadastro = cadastrar_solicitacao(
-                    lista_vinculos,
+                    dados["vinculos"],
                     categoria_atestado,
                     parentesco,
                     data_inicio,
@@ -619,7 +622,7 @@ def criar_solicitacao_page():
                     registro_profissional,
                     especialidade,
                     data_consulta,
-                    unidade_analise,
+                    dados["unidade_analise"],
                     justificativa,
                     atestado_file,
                     parentesco_file,
@@ -635,7 +638,11 @@ def criar_solicitacao_page():
                     return redirect(
                         url_for("sistema_de_atestados.solicitacao_page", **request.args)
                     )
+                    
+                encaminhar_email_solicitacao(dados["vinculos"], categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, data_consulta, dados["unidade_analise"], dados["unidade_analise_nome"], dados["responsaveis"], session["servidor"]["cpf"])
 
+            flash("Solicitação cadastrada com sucesso!", "success")
+                
             return redirect(
                 url_for(f"sistema_de_atestados.solicitacao_page", **request.args)
             )
