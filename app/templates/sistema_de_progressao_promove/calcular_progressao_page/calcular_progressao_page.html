@@ -99,12 +99,16 @@
         </div>
     </div>
 
+    <div class="d-flex justify-content-center" style="margin-top: 10px;">
+        <h1>SIMULADOR DE PONTUAÇÃO</h1>
+    </div>
+
     {# Formulário #}
-    <form class="d-flex flex-row justify-content-center" style="margin-top: 20px; margin-bottom: 20px;" id="form-calcular-pontuacao" name="form-calcular-pontuacao" autocomplete="off">
+    <form class="d-flex flex-row justify-content-center" style="margin-top: 10px; margin-bottom: 20px;" id="form-calcular-pontuacao" name="form-calcular-pontuacao" autocomplete="off">
 
         {# =========================================================== #}
         {{ form_calcular_progressao.hidden_tag() }}
-        <div class="d-flex flex-row overflow-hidden justify-content-center" style="width: 1580px; height: 80vh;">
+        <div class="d-flex flex-row overflow-hidden justify-content-center" style="width: 1580px; height: 72vh;">
             <div class="d-flex flex-column side-custom-green-2 overflow-hidden" style="width: 84%; margin-top: 0px;">
                 <div class="flex-row">
                     {# <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist"> #}
@@ -810,7 +814,8 @@
                                                         {{
                                                             form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.designado(
                                                                 class="form-check-input",
-                                                                style="margin-bottom: 4px; margin-right: 5px; pointer-events: none"
+                                                                style="margin-bottom: 4px; margin-right: 5px; pointer-events: none",
+                                                                readonly=true
                                                             )
                                                         }}
                                                         Sim

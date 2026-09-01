@@ -935,14 +935,14 @@ def validar_assuncoes_concomitantes(cargo_em_comissao: dict, fcs_grats: dict, fu
         logging.error("Erro Service: validar_assuncoes_concomitantes. Erro: Não foi possível validar as pontuações de assunções mensais com possíveis casos de concomitância. Erro: %s", e)
         raise
     else:
-        # Exercício de função comissionada / gratificada
+        # Exercício de cargo em comissão
         count = 0
         for cargo in cargo_em_comissao.get("cargos_em_comissao"):
             count = round((count + cargo.get("pontuacao")), 4)
         cargo_em_comissao["pontuacao_total"] = count
         count = 0
 
-        # Exercício de Cargo em comissão
+        # Exercício de função comissionada / gratificada
         for fc_grat in fcs_grats.get("fcs_grats"):
             count = round((count + fc_grat.get("pontuacao")), 4)
         fcs_grats["pontuacao_total"] = count
@@ -1060,7 +1060,7 @@ def nenhuma_concomitancia_self(raw_items, mapping_tipo, mapping, self = True):
 
         tipo = item[_tipo]
         dt_inicio = validar_datas(item["dt_inicio_considerada"]) if item.get("dt_inicio_considerada") else validar_datas(item["dt_inicio"])
-        dt_fim = validar_datas(item["dt_fim"])
+        dt_fim = validar_datas(item["dt_fim_calc"]) if item.get("dt_fim_calc") else validar_datas(item["dt_fim"])
         rate = mapping[tipo] if rate is None else rate
         base_points = calcular_pontuacao_periodo(dt_inicio, dt_fim, rate)
         
@@ -1082,7 +1082,9 @@ def nenhuma_concomitancia_self(raw_items, mapping_tipo, mapping, self = True):
     claimed_intervals = []
 
     for item in sorted_items:
-        current_ranges = [(item["dt_inicio"], item["dt_fim"])]
+        _dt_inicio = item["dt_inicio_considerada"] if item.get("dt_inicio_considerada") else item["dt_inicio"]
+        _dt_fim = item["dt_fim_calc"] if item.get("dt_fim_calc") else item["dt_fim"]
+        current_ranges = [(_dt_inicio, _dt_fim)]
         
         # Subtract already claimed periods belonging to higher-priority items
         for claimed_start, claimed_end in claimed_intervals:
@@ -1157,10 +1159,10 @@ def subtract_intervals(original, to_subtract):
 
 def get_overlap(item1, item2):
     """Retorna (start, end) do overlap entre dois itens, ou None."""
-    item1_inicio = validar_datas(item1["dt_inicio"])
-    item1_fim = validar_datas(item1["dt_fim"])
-    item2_inicio = validar_datas(item2["dt_inicio"])
-    item2_fim = validar_datas(item2["dt_fim"])
+    item1_inicio = validar_datas(item1["dt_inicio_considerada"]) if item1.get("dt_inicio_considerada") else validar_datas(item1["dt_inicio"])
+    item1_fim = validar_datas(item1["dt_fim_calc"]) if item1.get("dt_fim_calc") else validar_datas(item1["dt_fim"])
+    item2_inicio = validar_datas(item2["dt_inicio_considerada"]) if item2.get("dt_inicio_considerada") else validar_datas(item2["dt_inicio"])
+    item2_fim = validar_datas(item2["dt_fim_calc"]) if item2.get("dt_fim_calc") else validar_datas(item2["dt_fim"])
 
     start = max(item1_inicio, item2_inicio)
     end = min(item1_fim, item2_fim)
@@ -1194,8 +1196,10 @@ def nenhuma_concomitancia_redecon(fcs_grats_redecon: list[dict], agente_contrata
                     if ov:
                         reducing.append(ov)
 
+            _dt_inicio = validar_datas(a["dt_inicio_considerada"]) if a.get("dt_inicio_considerada") else validar_datas(a["dt_inicio"])
+            _dt_fim = validar_datas(a["dt_fim_calc"]) if a.get("dt_fim_calc") else validar_datas(a["dt_fim"])
             merged = merge_intervals(reducing)
-            remaining = subtract_intervals((validar_datas(a["dt_inicio_considerada"]), validar_datas(a["dt_fim"])), merged)
+            remaining = subtract_intervals((_dt_inicio, _dt_fim), merged)
 
             points = sum(
                 calcular_pontuacao_periodo(s, e, a["rate"]) for s, e in remaining
@@ -1214,7 +1218,9 @@ def nenhuma_concomitancia_redecon(fcs_grats_redecon: list[dict], agente_contrata
                         reducing.append(ov)
 
             merged = merge_intervals(reducing)
-            remaining = subtract_intervals((validar_datas(b["dt_inicio"]), validar_datas(b["dt_fim"])), merged)
+            _dt_inicio = validar_datas(b["dt_inicio_considerada"]) if b.get("dt_inicio_considerada") else validar_datas(b["dt_inicio"])
+            _dt_fim = validar_datas(b["dt_fim_calc"]) if b.get("dt_fim_calc") else validar_datas(b["dt_fim"])
+            remaining = subtract_intervals((_dt_inicio, _dt_fim), merged)
 
             points = sum(
                 calcular_pontuacao_periodo(start_date=s, end_date=e, monthly_rate=b["rate"], agente_gestor=b) for s, e in remaining
@@ -1233,7 +1239,9 @@ def nenhuma_concomitancia_redecon(fcs_grats_redecon: list[dict], agente_contrata
                         reducing.append(ov)
 
             merged = merge_intervals(reducing)
-            remaining = subtract_intervals((validar_datas(c["dt_inicio"]), validar_datas(c["dt_fim"])), merged)
+            _dt_inicio = validar_datas(c["dt_inicio_considerada"]) if c.get("dt_inicio_considerada") else validar_datas(c["dt_inicio"])
+            _dt_fim = validar_datas(c["dt_fim_calc"]) if c.get("dt_fim_calc") else validar_datas(c["dt_fim"])
+            remaining = subtract_intervals((_dt_inicio, _dt_fim), merged)
 
             points = sum(
                 calcular_pontuacao_periodo(start_date=s, end_date=e, monthly_rate=c["rate"], agente_gestor=c) for s, e in remaining
