@@ -22,6 +22,7 @@
         <tr>
           <th>processo</th>
           <th>servidor</th>
+          <th>vinculo</th>
           <th>Data da solicitação</th>
           <th>ações</th>
         </tr>
@@ -30,7 +31,8 @@
         {% for processo in processos %}
           <tr>
             <td>{{ processo.processo }}</td>
-            <td>{{ processo.interessado }}</td>
+            <td>{{ processo.nome }}</td>
+            <td>{{ processo.vinculo }}</td>
             <td>{{ processo.data }}</td>
             <td>
               <button class="btn btn-primary" onclick="abrirModalCadastro('{{ processo.processo }}')">Cadastrar</button>

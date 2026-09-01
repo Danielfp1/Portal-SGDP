@@ -110,12 +110,79 @@ async function abrirModalCadastro(processo) {
 
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('formCadastroProcesso');
+
     if (form) {
-        form.addEventListener('submit', function (event) {
+        form.addEventListener('submit', async function (event) {
             event.preventDefault();
-            // Ainda não existe rota/service de gravação (POST) nos arquivos analisados.
-            // Este é o ponto onde essa chamada entraria, reaproveitando o mesmo padrão
-            // Portal -> Service -> Rota -> API usado na busca.
+
+            const botaoSalvar = form.querySelector('.btn-salvar');
+
+            try {
+                botaoSalvar.disabled = true;
+                botaoSalvar.textContent = 'SALVANDO...';
+
+                const formData = new FormData(form);
+
+                const dados = Object.fromEntries(formData.entries());
+
+                const response = await fetch(
+                    '/sistema_de_ferias/cadastrar_ferias',
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(dados)
+                    }
+                );
+
+                let data = null;
+
+                try {
+                    data = await response.json();
+                } catch (parseError) {
+                    data = null;
+                }
+
+                if (!response.ok) {
+                    alert(
+                        (data && data.message)
+                        || `Erro ao cadastrar férias. Código: ${response.status}`
+                    );
+                    return;
+                }
+
+                if (!data || data.status !== 'success') {
+                    alert(
+                        (data && data.message)
+                        || 'Não foi possível cadastrar as férias.'
+                    );
+                    return;
+                }
+
+                alert(data.message || 'Férias cadastradas com sucesso.');
+
+                fecharModal();
+
+                // Atualiza a página para refletir o cadastro realizado
+                window.location.reload();
+
+            } catch (error) {
+
+                console.error(
+                    'Erro ao cadastrar férias:',
+                    error
+                );
+
+                alert(
+                    'Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.'
+                );
+
+            } finally {
+
+                botaoSalvar.disabled = false;
+                botaoSalvar.textContent = 'CADASTRAR';
+            }
         });
     }
 });

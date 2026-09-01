@@ -1,0 +1,124 @@
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ferias/processos_sei/styles.css') }}">
+{% endblock %}
+<div class="custom-modal-overlay" id="modalEdicaoOverlay">
+  <div class="custom-modal modal-lg">
+
+    <!-- Cabeçalho -->
+    <div class="modal-header">
+      <h2>EDITAR FÉRIAS</h2>
+      <button type="button" class="modal-close-icon" onclick="fecharModalEdicao()">&times;</button>
+    </div>
+
+    <form id="formEdicaoFerias" method="POST" action="">
+      <!-- Identificador do registro em edição -->
+      <input type="hidden" id="editId" name="id">
+
+      <div class="modal-body">
+
+        <!-- Linha 1: CPF + Botão de Busca -->
+        <div class="form-row row-cpf">
+          <div class="form-group">
+            <label for="editInputCpf" class="form-label">CPF:</label>
+            <div class="input-with-btn">
+              <input type="text" id="editInputCpf" name="cpf" class="form-control-custom" placeholder="000.000.000-00">
+              <button type="button" class="btn-buscar-cpf" id="btnBuscarCpfEdicao" title="Rebuscar servidor pelo CPF">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </button>
+            </div>
+            <p class="form-hint" id="editCpfHint" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <!-- Linha 2: Nome + Vínculo -->
+        <div class="form-row grid-2-1">
+          <div class="form-group">
+            <label for="editInputNome" class="form-label">NOME:</label>
+            <input type="text" id="editInputNome" name="nome" class="form-control-custom">
+          </div>
+          <div class="form-group">
+            <label for="editInputVinculo" class="form-label">VÍNCULO:</label>
+            <input type="text" id="editInputVinculo" name="vinculo" class="form-control-custom">
+          </div>
+        </div>
+
+        <!-- Linha 3: Lotação + Cargo -->
+        <div class="form-row grid-2-1">
+          <div class="form-group">
+            <label for="editInputLotacao" class="form-label">LOTAÇÃO:</label>
+            <input type="text" id="editInputLotacao" name="lotacao" class="form-control-custom">
+          </div>
+          <div class="form-group">
+            <label for="editInputCargo" class="form-label">CARGO:</label>
+            <input type="text" id="editInputCargo" name="cargo" class="form-control-custom">
+          </div>
+        </div>
+
+        <!-- Bloco Dividido em 2 Colunas -->
+        <div class="form-grid-split">
+
+          <!-- Coluna Esquerda -->
+          <div class="split-col">
+            <div class="section-block">
+              <span class="section-title">PERÍODO AQUISITIVO:</span>
+              <div class="periodo-inputs">
+                <div class="inline-field">
+                  <label for="editPaInicio">INÍCIO</label>
+                  <input type="date" id="editPaInicio" name="pa_inicio" class="form-control-custom">
+                </div>
+                <div class="inline-field">
+                  <label for="editPaFim">FIM</label>
+                  <input type="date" id="editPaFim" name="pa_fim" class="form-control-custom">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="editInputInformacao" class="form-label">INFORMAÇÃO:</label>
+              <textarea id="editInputInformacao" name="informacao" rows="4" class="form-control-custom textarea-custom"></textarea>
+            </div>
+          </div>
+
+          <!-- Coluna Direita -->
+          <div class="split-col">
+            <div class="section-block">
+              <span class="section-title">PERÍODO GOZO:</span>
+              <div class="periodo-inputs">
+                <div class="inline-field">
+                  <label for="editPgInicio">INÍCIO</label>
+                  <input type="date" id="editPgInicio" name="pg_inicio" class="form-control-custom">
+                </div>
+                <div class="inline-field">
+                  <label for="editPgFim">FIM</label>
+                  <input type="date" id="editPgFim" name="pg_fim" class="form-control-custom">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="editInputParcela" class="form-label">PARCELA:</label>
+              <input type="text" id="editInputParcela" name="parcela" class="form-control-custom">
+            </div>
+
+            <div class="form-group">
+              <label for="editInputProcesso" class="form-label">PROCESSO:</label>
+              <!-- O número do processo não muda numa edição de férias: somente leitura -->
+              <input type="text" id="editInputProcesso" name="processo" class="form-control-custom" readonly>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Rodapé com Ações -->
+      <div class="modal-footer">
+        <button type="button" class="btn-fechar" onclick="fecharModalEdicao()">CANCELAR</button>
+        <button type="submit" class="btn-fechar btn-salvar">SALVAR ALTERAÇÕES</button>
+      </div>
+    </form>
+  </div>
+</div>

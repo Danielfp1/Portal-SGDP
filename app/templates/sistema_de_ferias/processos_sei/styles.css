@@ -1,4 +1,3 @@
-
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root{
@@ -18,6 +17,11 @@
 --green: #22C55E;
 --green-dark: #16A34A;
 --green-soft: #E9FBF0;
+
+/* Intenção "editar" (âmbar) — distinta de azul (SEI) e verde (cadastrar) */
+--edit: #F59E0B;
+--edit-dark: #D97706;
+--edit-soft: #FEF3E2;
 
 --amber-bg: #FFF3E0;
 --amber-text: #B45309;
@@ -179,6 +183,39 @@ transition: background .15s ease, transform .1s ease;
 .search-btn:active{ transform: scale(0.94); }
 .search-btn svg{ width:16px; height:16px; }
 
+/* ==========================================================================
+   Ações da toolbar  (grupo à direita: "Criar processo")
+   ========================================================================== */
+.toolbar-actions{
+display:flex;
+align-items:center;
+gap: 12px;
+flex-shrink:0;
+}
+
+/* Botão primário da toolbar — intenção "criar" clara (accent sólido + ícone +) */
+.btn-toolbar{
+display:inline-flex;
+align-items:center;
+gap: 8px;
+background: var(--accent);
+color:#fff;
+border:none;
+font-family: inherit;
+font-size: 14px;
+font-weight: 600;
+padding: 11px 18px;
+border-radius: 999px;
+cursor:pointer;
+white-space:nowrap;
+box-shadow: var(--shadow-btn);
+transition: background .15s ease, transform .1s ease;
+}
+.btn-toolbar:hover{ background: var(--accent-dark); transform: translateY(-1px); }
+.btn-toolbar:active{ transform: translateY(0) scale(.97); }
+.btn-toolbar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.btn-toolbar svg{ width:18px; height:18px; }
+
 /* Table */
 .table-wrap{
 overflow-x:auto;
@@ -220,6 +257,7 @@ tbody tr:last-child td{ border-bottom:none; }
 
 .cell-id{ color: var(--text-secondary); font-weight:600; }
 .cell-servidor{ font-weight:600; }
+.cell-cpf{ font-variant-numeric: tabular-nums; color: var(--text-secondary); }
 
 .badge{
 display:inline-flex;
@@ -240,7 +278,8 @@ background: currentColor;
 .badge.aprovado{ background: var(--approved-bg); color: var(--approved-text); }
 .badge.rejeitado{ background: var(--rejected-bg); color: var(--rejected-text); }
 
-.actions-cell{ display:flex; gap:8px; }
+/* Coluna de ações — mantém tudo alinhado à esquerda e sem quebra */
+.actions-cell{ display:flex; align-items:center; gap:8px; }
 
 .icon-btn{
 width: 34px; height:34px;
@@ -252,14 +291,54 @@ justify-content:center;
 cursor:pointer;
 color:#fff;
 box-shadow: var(--shadow-btn);
-transition: transform .12s ease, filter .12s ease;
+transition: transform .12s ease, filter .12s ease, background .15s ease;
 }
 .icon-btn:hover{ filter: brightness(1.06); transform: translateY(-1px); }
 .icon-btn:active{ transform: translateY(0) scale(.95); }
+.icon-btn:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
 .icon-btn svg{ width:16px; height:16px; }
 
 .icon-btn.view{ background: var(--accent); }
 .icon-btn.form{ background: var(--green); }
+
+/* SEI = navegação externa (azul) */
+.icon-btn.sei{ background: var(--accent); }
+.icon-btn.sei:hover{ background: var(--accent-dark); filter:none; }
+
+/* ==========================================================================
+   Botões de ação rotulados dentro da linha (Cadastrar / Editar)
+   ========================================================================== */
+.row-btn{
+display:inline-flex;
+align-items:center;
+gap: 6px;
+border:none;
+cursor:pointer;
+font-family: inherit;
+font-size: 13px;
+font-weight: 600;
+padding: 8px 14px;
+border-radius: 999px;
+white-space:nowrap;
+transition: background .15s ease, transform .12s ease, box-shadow .15s ease;
+}
+.row-btn:active{ transform: scale(.97); }
+.row-btn svg{ width:15px; height:15px; }
+
+/* Cadastrar — verde (ação positiva, cria registro) */
+.row-btn--cadastrar{ background: var(--green); color:#fff; box-shadow: var(--shadow-btn); }
+.row-btn--cadastrar:hover{ background: var(--green-dark); }
+.row-btn--cadastrar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--green-soft); }
+
+/* Editar — âmbar (ação de correção sobre algo já existente) */
+.row-btn--editar{ background: var(--edit-soft); color: var(--edit-dark); }
+.row-btn--editar:hover{ background: #FCE9C8; }
+.row-btn--editar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--edit-soft); }
+
+/* Botão fantasma para navegação secundária (ex.: link discreto) */
+.btn.btn-primary{ /* preserva o botão Bootstrap já usado, sem quebrar o layout */
+white-space: nowrap;
+}
 
 .empty-state{
 text-align:center;
@@ -351,6 +430,8 @@ font-size: 14px;
 padding: 16px 22px 22px;
 display:flex;
 justify-content:flex-end;
+gap: 10px;
+border-top: 1px solid var(--border);
 }
 
 .btn-fechar{
@@ -363,9 +444,10 @@ font-family:inherit;
 font-size: 14px;
 font-weight: 600;
 cursor:pointer;
-transition: background .15s ease;
+transition: background .15s ease, transform .1s ease;
 }
 .btn-fechar:hover{ background:#000; }
+.btn-fechar:active{ transform: scale(.98); }
 
 /* Custom Modal Overlay */
 .custom-modal-overlay {
@@ -427,12 +509,20 @@ transition: background .15s ease;
   font-size: 14px;
   background: #F7F8FB;
   outline: none;
-  transition: border-color .15s ease;
+  transition: border-color .15s ease, background .15s ease;
 }
 
 .form-control-custom:focus {
   border-color: var(--accent);
   background: #fff;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Campo somente-leitura (ex.: número do processo já existente) */
+.form-control-custom[readonly]{
+  background: #EEF1F7;
+  color: var(--text-secondary);
+  cursor: not-allowed;
 }
 
 .btn-salvar {
@@ -559,6 +649,16 @@ transition: background .15s ease;
   min-height: 96px;
 }
 
+/* Feedback inline dentro do modal (busca de CPF, validações leves) */
+.form-hint{
+  font-size: 12px;
+  margin-top: 6px;
+  min-height: 16px;
+}
+.form-hint.is-error{ color: var(--rejected-text); }
+.form-hint.is-ok{ color: var(--green-dark); }
+.form-hint.is-loading{ color: var(--text-secondary); }
+
 /* Responsividade para telas menores */
 @media (max-width: 720px) {
     .row-cpf {
@@ -576,6 +676,13 @@ transition: background .15s ease;
 
     .toolbar{ 
         flex-direction:column; align-items:stretch; 
+    }
+    .toolbar-actions{
+        justify-content: stretch;
+    }
+    .btn-toolbar{
+        flex: 1;
+        justify-content: center;
     }
     .search-wrap{ 
         max-width:none; 

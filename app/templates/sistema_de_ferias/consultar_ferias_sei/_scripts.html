@@ -1,0 +1,255 @@
+<script>
+
+/* =========================================================================
+ *  CONFIGURAÇÃO DO SEI  (mesma lógica do módulo processos_sei)
+ *  Ajuste APENAS a baseUrl da sua instância.
+ * ========================================================================= */
+const SEI_CONFIG = {
+    baseUrl: '',
+    caminhoPesquisa: '/sei/modulos/pesquisa/md_pesq_processo_pesquisar.php?acao_externa=protocolo_pesquisar&acao_origem_externa=protocolo_pesquisar&id_orgao_acesso_externo=0'
+};
+
+/* Rotas do backend (ajuste conforme suas rotas Flask) */
+const ROTAS = {
+    editarFerias: '/sistema_de_ferias/editar_ferias',
+    buscarPorCpf: '/sistema_de_ferias/buscar_servidor_por_cpf'
+};
+
+/**
+ * Converte data do backend (ISO ou RFC 1123) para o formato de <input type="date">.
+ */
+function formatarDataParaInput(valor) {
+    if (!valor) return '';
+    const data = new Date(valor);
+    if (isNaN(data.getTime())) return '';
+    const ano = data.getUTCFullYear();
+    const mes = String(data.getUTCMonth() + 1).padStart(2, '0');
+    const dia = String(data.getUTCDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
+}
+
+/* ---------------------------------------------------------------------------
+ *  SEI — abrir o processo em nova aba
+ * ------------------------------------------------------------------------- */
+function montarUrlSei(processo) {
+    if (!SEI_CONFIG.baseUrl) return null;
+    return `${SEI_CONFIG.baseUrl}${SEI_CONFIG.caminhoPesquisa}&txtProtocoloPesquisa=${encodeURIComponent(processo)}`;
+}
+
+function abrirProcessoSei(processo) {
+    if (!processo) { alert('Processo não identificado.'); return; }
+    const url = montarUrlSei(processo);
+    if (!url) {
+        alert('Configure a URL do SEI em SEI_CONFIG.baseUrl (arquivo _scripts.html) para habilitar este atalho.');
+        return;
+    }
+    window.open(url, '_blank', 'noopener');
+}
+
+/* ---------------------------------------------------------------------------
+ *  Modal de edição
+ * ------------------------------------------------------------------------- */
+function definirHintCpfEdicao(mensagem, estado) {
+    const hint = document.getElementById('editCpfHint');
+    if (!hint) return;
+    hint.textContent = mensagem || '';
+    hint.className = 'form-hint' + (estado ? ` is-${estado}` : '');
+}
+
+function abrirModalEdicaoOverlay() {
+    const overlay = document.getElementById('modalEdicaoOverlay');
+    if (overlay) overlay.classList.add('open');
+}
+
+function fecharModalEdicao() {
+    const overlay = document.getElementById('modalEdicaoOverlay');
+    if (overlay) overlay.classList.remove('open');
+    const form = document.getElementById('formEdicaoFerias');
+    if (form) form.reset();
+    definirHintCpfEdicao('', '');
+}
+
+/**
+ * Preenche o modal com os dados de um registro.
+ * Recebe o próprio botão clicado e lê o JSON embutido em data-ferias da linha.
+ */
+function abrirModalEdicao(botao) {
+    const overlay = document.getElementById('modalEdicaoOverlay');
+    if (!overlay) {
+        alert('Não foi possível abrir o formulário de edição. Recarregue a página e tente novamente.');
+        return;
+    }
+
+    const tr = botao.closest('tr');
+    let dados = {};
+    try {
+        dados = JSON.parse(tr?.getAttribute('data-ferias') || '{}');
+    } catch (e) {
+        console.error('data-ferias inválido:', e);
+        alert('Não foi possível ler os dados deste registro.');
+        return;
+    }
+
+    document.getElementById('editId').value = dados.id ?? '';
+    document.getElementById('editInputCpf').value = dados.cpf ?? '';
+    document.getElementById('editInputNome').value = dados.nome ?? '';
+    document.getElementById('editInputVinculo').value = dados.vinculo ?? '';
+    document.getElementById('editInputLotacao').value = dados.lotacao ?? '';
+    document.getElementById('editInputCargo').value = dados.cargo ?? '';
+    document.getElementById('editPaInicio').value = formatarDataParaInput(dados.inicio_aquisitivo);
+    document.getElementById('editPaFim').value = formatarDataParaInput(dados.fim_aquisitivo);
+    document.getElementById('editPgInicio').value = formatarDataParaInput(dados.inicio_gozo);
+    document.getElementById('editPgFim').value = formatarDataParaInput(dados.fim_gozo);
+    document.getElementById('editInputParcela').value = dados.parcela ?? '';
+    document.getElementById('editInputInformacao').value = dados.informacao ?? '';
+    document.getElementById('editInputProcesso').value = dados.processo ?? '';
+
+    definirHintCpfEdicao('', '');
+    abrirModalEdicaoOverlay();
+}
+
+/* Rebusca dados do servidor pelo CPF (opcional, dentro da edição) */
+async function rebuscarServidorPorCpf() {
+    const cpfInput = document.getElementById('editInputCpf');
+    const cpf = (cpfInput?.value || '').trim();
+    if (!cpf) {
+        definirHintCpfEdicao('Digite um CPF para buscar.', 'error');
+        cpfInput?.focus();
+        return;
+    }
+
+    definirHintCpfEdicao('Buscando servidor…', 'loading');
+    try {
+        const response = await fetch(`${ROTAS.buscarPorCpf}?cpf=${encodeURIComponent(cpf)}`, { method: 'GET' });
+        let data = null;
+        try { data = await response.json(); } catch (e) { data = null; }
+
+        if (!response.ok || !data || data.status !== 'success') {
+            definirHintCpfEdicao((data && data.message) || 'Servidor não encontrado para este CPF.', 'error');
+            return;
+        }
+
+        const servidores = (data.dados_servidor && data.dados_servidor.servidores) || [];
+        if (servidores.length === 0) {
+            definirHintCpfEdicao('Nenhum servidor encontrado para este CPF.', 'error');
+            return;
+        }
+
+        const s = servidores[0];
+        document.getElementById('editInputNome').value = s.nome ?? '';
+        document.getElementById('editInputVinculo').value = s.vinculo ?? '';
+        document.getElementById('editInputLotacao').value = s.lotacao ?? '';
+        document.getElementById('editInputCargo').value = s.cargo ?? '';
+        definirHintCpfEdicao('Dados do servidor atualizados.', 'ok');
+    } catch (error) {
+        console.error('Erro ao buscar servidor por CPF:', error);
+        definirHintCpfEdicao('Erro ao conectar com o servidor. Tente novamente.', 'error');
+    }
+}
+
+function coletarDadosEdicao() {
+    return {
+        id: document.getElementById('editId').value,
+        cpf: document.getElementById('editInputCpf').value.trim(),
+        nome: document.getElementById('editInputNome').value.trim(),
+        vinculo: document.getElementById('editInputVinculo').value.trim(),
+        lotacao: document.getElementById('editInputLotacao').value.trim(),
+        cargo: document.getElementById('editInputCargo').value.trim(),
+        inicio_aquisitivo: document.getElementById('editPaInicio').value,
+        fim_aquisitivo: document.getElementById('editPaFim').value,
+        inicio_gozo: document.getElementById('editPgInicio').value,
+        fim_gozo: document.getElementById('editPgFim').value,
+        parcela: document.getElementById('editInputParcela').value.trim(),
+        informacao: document.getElementById('editInputInformacao').value.trim(),
+        processo: document.getElementById('editInputProcesso').value.trim()
+    };
+}
+
+/* ---------------------------------------------------------------------------
+ *  Filtro da tabela
+ * ------------------------------------------------------------------------- */
+function filtrarTabela(termo) {
+    const linhas = document.querySelectorAll('#tableBody tr');
+    const emptyState = document.getElementById('emptyState');
+    const t = (termo || '').trim().toLowerCase();
+    let visiveis = 0;
+
+    linhas.forEach((tr) => {
+        const alvo = (tr.getAttribute('data-search') || tr.textContent || '').toLowerCase();
+        const mostrar = t === '' || alvo.includes(t);
+        tr.hidden = !mostrar;
+        if (mostrar) visiveis++;
+    });
+
+    if (emptyState) emptyState.hidden = visiveis !== 0;
+}
+
+/* ---------------------------------------------------------------------------
+ *  Inicialização
+ * ------------------------------------------------------------------------- */
+document.addEventListener('DOMContentLoaded', () => {
+
+    const btnBuscarCpf = document.getElementById('btnBuscarCpfEdicao');
+    if (btnBuscarCpf) btnBuscarCpf.addEventListener('click', rebuscarServidorPorCpf);
+
+    // Filtro
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    if (searchInput) searchInput.addEventListener('input', (e) => filtrarTabela(e.target.value));
+    if (searchBtn && searchInput) searchBtn.addEventListener('click', () => filtrarTabela(searchInput.value));
+
+    // Fechar ao clicar fora / ESC
+    const overlay = document.getElementById('modalEdicaoOverlay');
+    if (overlay) overlay.addEventListener('click', (e) => { if (e.target === overlay) fecharModalEdicao(); });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const ov = document.getElementById('modalEdicaoOverlay');
+            if (ov && ov.classList.contains('open')) fecharModalEdicao();
+        }
+    });
+
+    // Envio da edição
+    const form = document.getElementById('formEdicaoFerias');
+    if (form) {
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            const dados = coletarDadosEdicao();
+            if (!dados.id) {
+                alert('Registro sem identificador. Recarregue a página e tente novamente.');
+                return;
+            }
+
+            const btn = form.querySelector('.btn-salvar');
+            const textoOriginal = btn ? btn.textContent : '';
+            if (btn) { btn.disabled = true; btn.textContent = 'SALVANDO…'; }
+
+            try {
+                const response = await fetch(ROTAS.editarFerias, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(dados)
+                });
+
+                let data = null;
+                try { data = await response.json(); } catch (e) { data = null; }
+
+                if (!response.ok || !data || data.status !== 'success') {
+                    alert((data && data.message) || `Não foi possível salvar as alterações (erro ${response.status}).`);
+                    return;
+                }
+
+                alert(data.message || 'Alterações salvas com sucesso.');
+                fecharModalEdicao();
+                window.location.reload();
+
+            } catch (error) {
+                console.error('Erro ao salvar alterações:', error);
+                alert('Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = textoOriginal; }
+            }
+        });
+    }
+});
+</script>

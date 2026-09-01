@@ -23,32 +23,33 @@ from app.models.base.Unidade import Unidade
 from app.models.base.Vinculo import Vinculo
 from app.models.base.ProcessosSEI import ProcessosSEI
 from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
+from app.models.sistema_de_ferias.ProcessoFerias import ProcessoFerias
 
 ################################################################################################################################################################################################
 # Services
 ################################################################################################################################################################################################
 
-def buscar_processos_sei():
+def buscar_processos_sei_service():
+    
     """
-    Service que faz a busca dos processos que estão na SUFOP
+    Service responsável por buscar na API os processos SEI
+    da SUFOP.
     """
-    # Busca a data mais recente de criação dos processos na tabela ProcessosSEI
-    data_mais_recente = ProcessosSEI.query.filter(ProcessosSEI.unidade == "SEDUC/SUFOP-06630").order_by(ProcessosSEI.criado_em.desc()).first()
-    
-    # Busca as solicitações que estão ativas
-    solicitacoes_ativas = SolicitacaoFerias.query.with_entities(SolicitacaoFerias.processo).filter(SolicitacaoFerias.status == "Ativo").scalar_subquery()
-    
-    # Busca os processos que estão na SUFOP, com a data mais recente e que não estão nas solicitações ativas
-    processos = ProcessosSEI.query.filter(ProcessosSEI.unidade == "SEDUC/SUFOP-06630", ProcessosSEI.criado_em == data_mais_recente.criado_em, ProcessosSEI.processo.notin_(solicitacoes_ativas)).all()
-    
-    processo = [
-        {
-            "processo": processo.processo,
-            "data": processo.data.strftime("%d/%m/%Y"),
-        } for processo in processos
-    ]
-    
-    return {"processos": processo, "quantidade": len(processo), "status": "success", "message": "Processos buscados com sucesso."}
+    try:
+
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_processos_sei",
+        )
+
+        response.raise_for_status()
+        # Armazena os dados da resposta
+        data = response.json()
+
+        return data
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar processos SEI: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar os processos SEI."}
 
 def buscar_dados_ferias_por_processo_service(processo):
     """ 
@@ -68,5 +69,50 @@ def buscar_dados_ferias_por_processo_service(processo):
         return data
     
     except Exception as e:
-        logging.error(f"Erro ao buscar ocorrências por vínculo: {str(e)}\n{traceback.format_exc()}")
-        return {"status": "error", "message": "Erro ao buscar dados do modal."}
+        logging.error(f"Erro ao buscar dados das férias: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar dados das férias."}
+
+def buscar_ferias_cadastradas_service():
+    """
+    Service responsável por buscar na API as férias
+    já cadastradas nos processos SEI da SUFOP.
+    """
+
+    try:
+
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_ferias_cadastradas",
+        )
+
+        response.raise_for_status()
+        # Armazena os dados da resposta
+        data = response.json()
+
+        return data
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar férias cadastradas: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar as férias cadastradas."}
+
+def cadastrar_ferias_service(dados, usuario_id):
+    """
+    Service responsável por encaminhar os dados
+    de cadastro de férias para a API.
+    """
+
+    try:
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/cadastrar_ferias",
+            json={**dados, "usuario_id": usuario_id},   
+        )
+
+        response.raise_for_status()
+        # Armazena os dados da resposta
+        data = response.json()
+
+        return data
+
+    except Exception as e:
+        logging.error(f"Erro ao cadastrar férias: {str(e)}\n"f"{traceback.format_exc()}")
+        return {"status": "error","message": "Erro ao cadastrar férias."}
