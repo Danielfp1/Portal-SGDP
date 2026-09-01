@@ -476,3 +476,36 @@ def buscar_aguardando_lancamento(servidor_id):
     except Exception as e:
         logging.error(f'Erro ao buscar solicitações para análise: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao buscar solicitações aguardando lançamento no RHNet'}
+    
+def encaminhar_email_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, data_consulta, mdl_unidade_analise, unidade_analise, responsaveis, cpf, destinatario = None):
+    """Envia email avisando do cadastro de uma nova solicitação."""
+    
+    try:
+        payload = {
+            "vinculos": (
+                vinculos
+                if isinstance(vinculos, list)
+                else ([vinculos] if vinculos else [])
+            ),
+            "categoria_atestado": categoria_atestado,
+            "parentesco": parentesco,
+            "data_inicio": data_inicio,
+            "duracao_periodo": duracao_periodo,
+            "tipo_periodo": tipo_periodo,
+            "data_consulta": data_consulta,
+            "mdl_unidade_analise": mdl_unidade_analise,
+            "unidade_analise": unidade_analise,
+            "responsaveis": responsaveis,
+            "cpf": cpf
+        }
+
+        api_url = f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/encaminhar_email_solicitacao"
+
+        response = requests_session.post(api_url, json=payload)
+
+        return response.json()
+
+    except Exception as e:
+        logging.error(
+            f"Erro ao enciar email de nova solicitação: {str(e)}\n{traceback.format_exc()}"
+        )

@@ -66,7 +66,8 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     analisar_solicitacao,
     buscar_aguardando_lancamento,
     verificar_arquivos,
-    visualizar_arquivo
+    visualizar_arquivo,
+    encaminhar_email_solicitacao
 )
 
 ################################################################################################################################################################################################
@@ -637,7 +638,11 @@ def criar_solicitacao_page():
                     return redirect(
                         url_for("sistema_de_atestados.solicitacao_page", **request.args)
                     )
+                    
+                encaminhar_email_solicitacao(dados["vinculos"], categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, data_consulta, dados["unidade_analise"], dados["unidade_analise_nome"], dados["responsaveis"], session["servidor"]["cpf"])
 
+            flash("Solicitação cadastrada com sucesso!", "success")
+                
             return redirect(
                 url_for(f"sistema_de_atestados.solicitacao_page", **request.args)
             )
