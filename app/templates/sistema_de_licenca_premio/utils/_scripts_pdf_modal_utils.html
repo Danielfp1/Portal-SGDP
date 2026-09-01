@@ -2,6 +2,45 @@
     (function() {
         let limparPdfPreviewModalLicencaPremio = null;
 
+        function extrairMensagemErro(response, text) {
+            var msg = 'Não foi possível carregar o PDF.';
+            try {
+                var j = JSON.parse(text);
+                if (j && j.message) msg = j.message;
+            } catch (e) {
+                if (text && text.trim()) msg = text.trim().slice(0, 500);
+            }
+            if (response && !response.ok && response.status) {
+                msg = msg + ' (HTTP ' + response.status + ')';
+            }
+            return msg;
+        }
+
+        window.licencaPremioFetchPdfBlob = function(url, opcoes) {
+            opcoes = opcoes || {};
+            return fetch(url, {
+                method: opcoes.method || 'GET',
+                credentials: 'same-origin',
+                redirect: 'manual',
+                headers: opcoes.headers || undefined,
+                body: opcoes.body || undefined,
+            }).then(function(response) {
+                if (response.type === 'opaqueredirect' || response.status === 301 || response.status === 302 || response.status === 303 || response.status === 307 || response.status === 308) {
+                    throw new Error('Não foi possível carregar o PDF. Verifique seu acesso e tente novamente.');
+                }
+                if (!response.ok) {
+                    return response.text().then(function(text) {
+                        throw new Error(extrairMensagemErro(response, text));
+                    });
+                }
+                var contentType = (response.headers.get('Content-Type') || '').toLowerCase();
+                if (contentType.indexOf('application/pdf') === -1) {
+                    throw new Error('Resposta inválida do servidor (esperado PDF).');
+                }
+                return response.blob();
+            });
+        };
+
         window.licencaPremioAbrirPdfNoModal = function(blob, nomeDoArquivo) {
             const nome = (nomeDoArquivo && String(nomeDoArquivo).trim())
                 ? String(nomeDoArquivo).trim()

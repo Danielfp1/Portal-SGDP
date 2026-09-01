@@ -217,31 +217,61 @@ def formatar_cargo_modulacao_gemos(
 
 
 # =================================================================================================================================================================
+# Playwright / Chrome do sistema (dev e executavel PyInstaller)
+# =================================================================================================================================================================
+
+
+def _launch_chrome_headless(playwright):
+    """
+    Abre o Google Chrome ja instalado no Windows.
+
+    Evita empacotar Chromium no instalador e nao depende da pasta Z.
+    Sem Chrome na maquina, o Playwright falha com mensagem de canal ausente.
+    """
+    logging.info("LP PDF: Chrome do sistema (channel=chrome)")
+    return playwright.chromium.launch(
+        headless=True,
+        channel="chrome",
+        args=["--no-sandbox", "--disable-dev-shm-usage"],
+    )
+
+
+# =================================================================================================================================================================
 # Builder principal
 # =================================================================================================================================================================
 
 
-def _html_para_pdf(html: str, mensagem_erro: str) -> bytes:
+def _detalhe_erro_ascii(error: Exception) -> str:
+    return str(error).encode("ascii", "backslashreplace").decode("ascii")
+
+
+def _log_erro_pdf(mensagem: str, error: Exception) -> None:
+    logging.error("%s [%s] %s", mensagem, type(error).__name__, _detalhe_erro_ascii(error))
+
+
+def _html_para_pdf(html: str, mensagem_erro: str, **pdf_kwargs) -> bytes:
     """Converte HTML em PDF A4 via Playwright."""
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
+            browser = _launch_chrome_headless(playwright)
             context = browser.new_context()
             page = context.new_page()
 
             page.set_content(html, wait_until="networkidle")
-            pdf_bytes = page.pdf(
-                format="A4",
-                print_background=True,
-                prefer_css_page_size=True,
-            )
+            opcoes_pdf = {
+                "format": "A4",
+                "print_background": True,
+                "prefer_css_page_size": True,
+            }
+            opcoes_pdf.update(pdf_kwargs)
+            pdf_bytes = page.pdf(**opcoes_pdf)
 
             context.close()
             browser.close()
             return pdf_bytes
     except Exception as error:
-        logging.exception(mensagem_erro)
-        raise RuntimeError(mensagem_erro) from error
+        _log_erro_pdf(mensagem_erro, error)
+        raise RuntimeError(f"{mensagem_erro} {_detalhe_erro_ascii(error)}") from error
 
 
 def build_ficha_de_analise_pdf(dados: dict[str, Any] | None) -> bytes:
@@ -298,24 +328,12 @@ def build_modulacao_gemos_pdf(dados: dict[str, Any] | None) -> bytes:
         dados=payload,
     )
 
-    try:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
-            context = browser.new_context()
-            page = context.new_page()
-            page.set_content(html, wait_until="networkidle")
-            pdf_bytes = page.pdf(
-                format="A4",
-                landscape=True,
-                print_background=True,
-                display_header_footer=True,
-                header_template="<div></div>",
-                footer_template=footer_template,
-                margin={"top": "12mm", "right": "8mm", "bottom": "15mm", "left": "8mm"},
-            )
-            context.close()
-            browser.close()
-            return pdf_bytes
-    except Exception as error:
-        logging.exception("Nao foi possivel gerar o PDF de modulacao GEMOS.")
-        raise RuntimeError("Nao foi possivel gerar o PDF de modulacao GEMOS.") from error
+    return _html_para_pdf(
+        html,
+        "Nao foi possivel gerar o PDF de modulacao GEMOS.",
+        landscape=True,
+        display_header_footer=True,
+        header_template="<div></div>",
+        footer_template=footer_template,
+        margin={"top": "12mm", "right": "8mm", "bottom": "15mm", "left": "8mm"},
+    )
