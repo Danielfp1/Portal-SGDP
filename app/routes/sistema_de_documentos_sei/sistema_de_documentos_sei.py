@@ -974,3 +974,57 @@ def home_page_criar_acessos_opcoes_api():
 
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
+
+@sistema_de_documentos_sei_blueprint.route("/salvar_parametros", methods=["POST"])
+@login_requerido()
+def salvar_parametros():
+    """
+    Recebe um dicionário JSON {elemento: valor} e repassa para a API salvar.
+    """
+    try:
+        dados = request.get_json()
+        usuario_id = session['usuario']['id']
+        
+        # Repassa o payload inteiro para a API
+        payload = {
+            "parametros": dados,
+            "usuario_id": usuario_id
+        }
+
+        # Repassa para a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/salvar_parametros",
+            json=payload # Envia o payload estruturado
+        )
+        
+        if response.status_code == 200:
+            return jsonify({"status": "success", "message": "Parâmetros salvos com sucesso!"}), 200
+        else:
+            erro = response.json().get("error", "Erro desconhecido na API")
+            return jsonify({"status": "error", "message": erro}), response.status_code
+            
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@sistema_de_documentos_sei_blueprint.route("/carregar_parametros", methods=["GET"])
+@login_requerido()
+def carregar_parametros():
+    """
+    Solicita à API todos os parâmetros salvos no formato {elemento: valor}.
+    """
+    try:
+        # GET na API não precisa de payload
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/carregar_parametros"
+        )
+
+        if response.status_code == 200:
+            # Retorna exatamente a estrutura de dados que o frontend espera
+            dados_api = response.json()
+            return jsonify({"status": "success", "data": dados_api}), 200
+        else:
+            erro = response.json().get("error", "Erro ao carregar parâmetros da API")
+            return jsonify({"status": "error", "message": erro}), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500

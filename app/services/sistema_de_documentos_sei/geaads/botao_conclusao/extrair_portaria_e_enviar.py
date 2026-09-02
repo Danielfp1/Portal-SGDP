@@ -42,6 +42,14 @@ def extrair_portarias_e_enviar(dados_vinculo, driver=None, download_dir=None, di
         json={"processo_gerado": processo_gerado}
     )
 
+    # # Reabrir o processo rapidão
+    # payload = {
+    #     "IdUnidade": "16003",
+    #     "ProtocoloProcedimento": processo_gerado
+    # }
+
+    # requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/reabrir_processo", json=payload)
+
     if response.status_code != 200:
         raise Exception({"status": "error", "message": "Erro ao buscar lista"})
     evento_portaria = response.json().get("data", [])
@@ -112,7 +120,9 @@ def extrair_portarias_e_enviar(dados_vinculo, driver=None, download_dir=None, di
                         safe_cargo = sanitizar_nome(cargo)
                         
                         # Cria o nome final seguro
-                        nome_arquivo = f"PORTARIA {safe_numero}-{ano_atual}-{evento_portaria} Homologar {safe_nome} pela confirmação no cargo de {safe_cargo}, do Quadro Permanente do Magistério Público Estadual.pdf"
+                        nome_arquivo_leya = f"PORTARIA {safe_numero}-{ano_atual}-{evento_portaria} Homologar {safe_nome}.pdf"
+
+                        nome_arquivo_gabinete = f"PORTARIA {safe_numero}-{ano_atual}-{evento_portaria} Homologar {safe_nome} pela confirmação no cargo de {safe_cargo}, do Quadro do Magistério da SEDUC.pdf"
 
                         # 3. Garante que as pastas base existem
                         if caminho_portaria_leya:
@@ -122,22 +132,35 @@ def extrair_portarias_e_enviar(dados_vinculo, driver=None, download_dir=None, di
                             os.makedirs(caminho_portaria_gabinete, exist_ok=True)
 
                         # --- Cópia para o diretório Leya ---
-                        destino_leya = f"\\\\?\\{os.path.join(caminho_portaria_leya, nome_arquivo)}"
+                        destino_leya = f"\\\\?\\{os.path.join(caminho_portaria_leya, nome_arquivo_leya)}"
                         shutil.copy2(resultado_portaria, destino_leya)
                         logging.info(f"Portaria copiada para Leya: {destino_leya}")
                         
                         # --- Cópia para o diretório Gabinete ---
-                        destino_gabinete = f"\\\\?\\{os.path.join(caminho_portaria_gabinete, nome_arquivo)}"
+                        destino_gabinete = f"\\\\?\\{os.path.join(caminho_portaria_gabinete, nome_arquivo_gabinete)}"
                         shutil.copy2(resultado_portaria, destino_gabinete)
                         logging.info(f"Portaria copiada para Gabinete: {destino_gabinete}")
 
-                        # --- Deleção do arquivo original (resultado_portaria) ---
+                        # --- Deleção do arquivo original (resultado_portaria) e Limpeza Geral ---
                         try:
+                            # 1. Deleta o arquivo que usamos especificamente
                             if os.path.exists(resultado_portaria):
                                 os.remove(resultado_portaria)
                                 logging.info(f"Arquivo original deletado com sucesso: {resultado_portaria}")
+                                
+                            # 2. NOVA LÓGICA: Varre o diretório temporário para apagar downloads órfãos do SEI
+                            if download_dir and os.path.exists(download_dir):
+                                for arquivo_orfao in os.listdir(download_dir):
+                                    if arquivo_orfao.endswith(".pdf") or arquivo_orfao.endswith(".crdownload"):
+                                        caminho_orfao = os.path.join(download_dir, arquivo_orfao)
+                                        try:
+                                            os.remove(caminho_orfao)
+                                            logging.info(f"Arquivo residual deletado: {caminho_orfao}")
+                                        except Exception as e:
+                                            logging.warning(f"Não foi possível deletar arquivo residual {caminho_orfao}: {e}")
+                                            
                         except OSError as e:
-                            logging.error(f"Erro ao deletar o arquivo original {resultado_portaria}: {e}")
+                            logging.error(f"Erro ao limpar o diretório temporário: {e}")
 
                         # Log no banco
                         requests_session.post(
@@ -213,10 +236,18 @@ def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"
             raise Exception("Não foi possível extrair o link de impressão.")
 
         # 3. Abre o link de impressão em uma NOVA ABA
-        driver.execute_script(f"window.open('{link_imprimir}', '_blank');")
+        driver.execute_script(f"""
+            var win = window.open('{link_imprimir}', '_blank');
+            // Tenta sobrescrever a função print imediatamente na nova janela
+            if (win) {{
+                win.print = function() {{ console.log('Impressão nativa bloqueada pelo Selenium.'); }};
+            }}
+        """)
         
         # Troca o foco do driver para a nova aba
         driver.switch_to.window(driver.window_handles[-1])
+
+        driver.execute_script("window.print = function() {};")
         
         # Aguarda a página carregar completamente (document.readyState == 'complete')
         # e garante que a tag <body> está presente no DOM

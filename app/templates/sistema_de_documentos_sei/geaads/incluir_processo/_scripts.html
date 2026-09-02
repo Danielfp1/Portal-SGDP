@@ -10,7 +10,48 @@ document.addEventListener('DOMContentLoaded', function () {
     configurarAutocomplete('busca_secretaria', 'resultado_secretaria', 'assinatura_secretaria');
     configurarAutocomplete('busca_gerente_geaads', 'resultado_gerente_geaads', 'assinatura_gerente_geaads');
     configurarAutocomplete('busca_superintendente_sgdp', 'resultado_superintendente_sgdp', 'nome_superintendente_sgdp');
+
+    carregarParametrosDoBanco();
 });
+
+async function carregarParametrosDoBanco() {
+    try {
+        const response = await fetch("{{ url_for('sistema_de_documentos_sei.carregar_parametros') }}");
+        const json = await response.json();
+        
+        if (json.status === 'success') {
+            const dados = json.data;
+            // Itera sobre todas as chaves retornadas e tenta preencher o input correspondente
+            for (const [elementoId, valor] of Object.entries(dados)) {
+                const inputElement = document.getElementById(elementoId);
+                if (inputElement) {
+                    inputElement.value = valor;
+                }
+            }
+        }
+    } catch (error) {
+        console.error("Erro ao carregar parâmetros:", error);
+    }
+}
+
+async function salvarParametrosNoBanco(dados) {
+    try {
+        const response = await fetch("{{ url_for('sistema_de_documentos_sei.salvar_parametros') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dados)
+        });
+        
+        const result = await response.json();
+        if (response.ok && result.status === 'success') {
+            exibirMensagem("Padrões salvos com sucesso!", "success");
+        } else {
+            exibirMensagem("Erro ao salvar padrões: " + result.message, "danger");
+        }
+    } catch (error) {
+        exibirMensagem("Erro de comunicação ao salvar.", "danger");
+    }
+}
 
 function aplicarMascaras() {
     const efetivoInputs = document.querySelectorAll('.efetivo-input');
@@ -66,51 +107,29 @@ function vincularEventos() {
                 btn.addEventListener('click', () => {
                     const modalEl = document.getElementById('modalAssinaturas');
                     const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-                    
-                    // CARREGAR PADRÕES: Busca no localStorage antes de mostrar
-                    const salvos = JSON.parse(localStorage.getItem('assinaturas_geaads_padrao'));
-                    if (salvos) {
-                        document.getElementById('assinatura_supervisora').value = salvos.assinatura_supervisora || '';
-                        document.getElementById('cargo_supervisora').value = salvos.cargo_supervisora || '';
-                        document.getElementById('nome_gerente').value = salvos.nome_gerente || '';
-                        document.getElementById('cargo_gerente').value = salvos.cargo_gerente || '';
-                    }
-                    
                     modal.show();
                 });
-            } else if (id === 'btnGerarLote5') { // NOVO: Lógica do Botão 5
+            } else if (id === 'btnGerarLote5') { 
                 btn.addEventListener('click', () => {
                     const modalEl = document.getElementById('modalAssinaturas5');
                     const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-                    
-                    // CARREGAR PADRÕES DO BOTAO 5
-                    const salvos = JSON.parse(localStorage.getItem('assinaturas_portaria_padrao'));
-                    if (salvos) {
-                        document.getElementById('assinatura_secretaria').value = salvos.assinatura_secretaria || '';
-                        document.getElementById('cargo_secretaria').value = salvos.cargo_secretaria || '';
-                        document.getElementById('assinatura_gerente_geaads').value = salvos.assinatura_gerente_geaads || '';
-                        document.getElementById('cargo_gerente_geaads').value = salvos.cargo_gerente_geaads || '';
-                        document.getElementById('nome_superintendente_sgdp').value = salvos.nome_superintendente_sgdp || '';
-                        document.getElementById('cargo_superintendente_sgdp').value = salvos.cargo_superintendente_sgdp || '';
-                    }
                     modal.show();
                 });
             } else if (id === 'btnGerarLote6') { 
-                // NOVO: Lógica do Botão 6
                 btn.addEventListener('click', () => {
                     const modalEl = document.getElementById('modalDiretorios');
                     const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
                     
-                    // CARREGAR PADRÕES DO BOTAO 6
-                    const salvos = JSON.parse(localStorage.getItem('diretorios_pasta_z_padrao'));
-                    if (salvos) {
-                        document.getElementById('dir_gabinete').value = salvos.dir_gabinete || '';
-                        document.getElementById('dir_leya').value = salvos.dir_leya || '';
-                    } else {
-                        // Preenche com valores default sugeridos se for o primeiro acesso
-                        document.getElementById('dir_gabinete').value = "Z:\\GABINETE\\GESG\\CONTROLE DE PORTARIAS\\PORTARIAS PDF RENOMEAR - 2026";
-                        document.getElementById('dir_leya').value = "Z:\\SUPGDP\\SISTEMA_SGDP\\PORTAL SGDP\\RECURSOS\\documentos\\Sistema de Documentos SEI\\geaads\\leya";
+                    const dirGabinete = document.getElementById('dir_gabinete');
+                    const dirLeya = document.getElementById('dir_leya');
+                    
+                    if (!dirGabinete.value) {
+                        dirGabinete.value = "Z:\\GABINETE\\GESG\\CONTROLE DE PORTARIAS\\PORTARIAS PDF RENOMEAR - 2026";
                     }
+                    if (!dirLeya.value) {
+                        dirLeya.value = "Z:\\SUPGDP\\SISTEMA_SGDP\\PORTAL SGDP\\RECURSOS\\documentos\\Sistema de Documentos SEI\\geaads\\leya";
+                    }
+                    
                     modal.show();
                 });
             } else {
@@ -119,7 +138,56 @@ function vincularEventos() {
         }
     });
 
-    // BOTÃO SALVAR PADRÃO (Botão 4): Grava os inputs no localStorage
+    // ==========================================
+    // Vínculos dos Botões CONFIRMAR
+    // ==========================================
+
+    // Confirmar Lote 4
+    const btnConfirmar4 = document.getElementById('btnConfirmarAssinaturas');
+    if (btnConfirmar4) {
+        btnConfirmar4.addEventListener('click', function() {
+            // Fecha o modal
+            const modalEl = document.getElementById('modalAssinaturas');
+            bootstrap.Modal.getInstance(modalEl).hide();
+            
+            // Cria um evento falso (mock) fingindo que o usuário clicou no botão original do Lote 4
+            // Isso é necessário porque a função dispararLote() lê event.currentTarget.id
+            const mockEvent = { currentTarget: document.getElementById('btnGerarLote4') };
+            dispararLote(mockEvent);
+        });
+    }
+
+    // Confirmar Lote 5
+    const btnConfirmar5 = document.getElementById('btnConfirmarAssinaturas5');
+    if (btnConfirmar5) {
+        btnConfirmar5.addEventListener('click', function() {
+            // Fecha o modal
+            const modalEl = document.getElementById('modalAssinaturas5');
+            bootstrap.Modal.getInstance(modalEl).hide();
+            
+            // Finge o clique no Lote 5
+            const mockEvent = { currentTarget: document.getElementById('btnGerarLote5') };
+            dispararLote(mockEvent);
+        });
+    }
+
+    // Confirmar Lote 6
+    const btnConfirmar6 = document.getElementById('btnConfirmarDir6');
+    if (btnConfirmar6) {
+        btnConfirmar6.addEventListener('click', function() {
+            // Fecha o modal
+            const modalEl = document.getElementById('modalDiretorios');
+            if (modalEl) bootstrap.Modal.getInstance(modalEl).hide();
+            
+            // Finge o clique no Lote 6 para acionar a rota
+            const mockEvent = { currentTarget: document.getElementById('btnGerarLote6') };
+            dispararLote(mockEvent);
+        });
+    }
+
+    // ==========================================
+    // Vínculos dos Botões SALVAR PADRÃO
+    // ==========================================
     const btnSalvarPadrao = document.getElementById('btnSalvarPadrao');
     if (btnSalvarPadrao) {
         btnSalvarPadrao.addEventListener('click', function() {
@@ -129,26 +197,10 @@ function vincularEventos() {
                 nome_gerente: document.getElementById('nome_gerente').value,
                 cargo_gerente: document.getElementById('cargo_gerente').value
             };
-            localStorage.setItem('assinaturas_geaads_padrao', JSON.stringify(dados));
-            exibirMensagem("Assinaturas salvas como padrão!", "success");
+            salvarParametrosNoBanco(dados);
         });
     }
 
-    // CONFIRMAR (Botão 4)
-    const btnConfirmar = document.getElementById('btnConfirmarAssinaturas');
-    if (btnConfirmar) {
-        btnConfirmar.addEventListener('click', function() {
-            const modalEl = document.getElementById('modalAssinaturas');
-            const modalBus = bootstrap.Modal.getInstance(modalEl);
-            if (modalBus) modalBus.hide();
-            
-            dispararLote({ currentTarget: document.getElementById('btnGerarLote4') });
-        });
-    }
-
-    // =========================================================================
-    // SALVAR E CONFIRMAR (Botão 5)
-    // =========================================================================
     const btnSalvarPadrao5 = document.getElementById('btnSalvarPadrao5');
     if (btnSalvarPadrao5) {
         btnSalvarPadrao5.addEventListener('click', function() {
@@ -160,48 +212,24 @@ function vincularEventos() {
                 nome_superintendente_sgdp: document.getElementById('nome_superintendente_sgdp').value,
                 cargo_superintendente_sgdp: document.getElementById('cargo_superintendente_sgdp').value
             };
-            localStorage.setItem('assinaturas_portaria_padrao', JSON.stringify(dados));
-            exibirMensagem("Assinaturas salvas como padrão!", "success");
+            salvarParametrosNoBanco(dados);
         });
     }
 
-    const btnConfirmar5 = document.getElementById('btnConfirmarAssinaturas5');
-    if (btnConfirmar5) {
-        btnConfirmar5.addEventListener('click', function() {
-            const modalEl = document.getElementById('modalAssinaturas5');
-            const modalBus = bootstrap.Modal.getInstance(modalEl);
-            if (modalBus) modalBus.hide();
-            
-            dispararLote({ currentTarget: document.getElementById('btnGerarLote5') });
-        });
-    }
-
-    // =========================================================================
-    // SALVAR E CONFIRMAR (Botão 6)
-    // =========================================================================
     const btnSalvarPadrao6 = document.getElementById('btnSalvarPadrao6');
     if (btnSalvarPadrao6) {
         btnSalvarPadrao6.addEventListener('click', function() {
             const dados = {
-                // Remove aspas e espaços nas pontas
                 dir_gabinete: document.getElementById('dir_gabinete').value.replace(/"/g, '').trim(),
                 dir_leya: document.getElementById('dir_leya').value.replace(/"/g, '').trim()
             };
-            localStorage.setItem('diretorios_pasta_z_padrao', JSON.stringify(dados));
-            exibirMensagem("Diretórios salvos como padrão!", "success");
-        });
-    }
-
-    const btnConfirmar6 = document.getElementById('btnConfirmarDir6');
-    if (btnConfirmar6) {
-        btnConfirmar6.addEventListener('click', function() {
-            const modalEl = document.getElementById('modalDiretorios');
-            const modalBus = bootstrap.Modal.getInstance(modalEl);
-            if (modalBus) modalBus.hide();
+            salvarParametrosNoBanco(dados);
             
-            dispararLote({ currentTarget: document.getElementById('btnGerarLote6') });
+            document.getElementById('dir_gabinete').value = dados.dir_gabinete;
+            document.getElementById('dir_leya').value = dados.dir_leya;
         });
     }
+    
     // Outros vínculos
     document.querySelectorAll('.confirmar-portaria-btn').forEach(btn => btn.addEventListener('click', salvarPortaria));
     document.querySelectorAll('.editar-efetivo-btn').forEach(btn => btn.addEventListener('click', editarDataEfetivo));
