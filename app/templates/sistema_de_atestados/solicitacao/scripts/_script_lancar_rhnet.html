@@ -270,10 +270,7 @@
 
                             if (dados.parentesco === 'pai') document.getElementById('modal-parentesco').innerText = 'Mãe/Pai';
                             else if (dados.parentesco === 'conjuge') document.getElementById('modal-parentesco').innerText = 'Cônjuge';
-                            else if (dados.parentesco === 'filho') {
-                                if (dados.tipo_vinculo === 'temporario') document.getElementById('modal-parentesco').innerText = 'Filho(a) menor de idade (até 6 anos)';
-                                else document.getElementById('modal-parentesco').innerText = 'Filho(a) menor de idade';
-                            }
+                            else if (dados.parentesco === 'filho') document.getElementById('modal-parentesco').innerText = 'Filho(a) menor de idade';
 
                             containerParentesco.classList.remove('d-none');
 

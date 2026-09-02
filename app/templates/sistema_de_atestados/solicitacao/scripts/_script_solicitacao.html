@@ -67,7 +67,6 @@
             
                 // Se tiver pelo menos um vínculo temporário, aplica as restrições
                 if (possuiVinculoTemporario) {
-                    // Vínculo temporário em acompanhamento: Apenas filho até 6 anos
                     inputPai.disabled = true;
                     inputPai.checked = false;
                     inputPai.required = false;
@@ -82,7 +81,6 @@
                     inputFilho.required = true;
                     if (inputFilho.parentElement) inputFilho.parentElement.classList.remove('disabled-radio');
                 
-                    if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade (até 6 anos)";
                 } else {
                     // Vínculo efetivo em acompanhamento: Libera todas as opções
                     inputsParentesco.forEach(input => {
@@ -91,7 +89,6 @@
                     });
                 
                     inputPai.required = true; // Aplica required no grupo
-                    if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";
                 }
             
             } else {
@@ -116,7 +113,6 @@
                     if (input.parentElement) input.parentElement.classList.add('disabled-radio');
                 });
             
-                if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";
             }
             // Oculta "Dias" se o vínculo for TEMPORÁRIO e a categoria for ACOMPANHAMENTO
             if (possuiVinculoTemporario && isAcompanhamento) {

@@ -470,10 +470,8 @@
 
                                 if (dados.parentesco === 'pai') elementoParentesco.innerText = 'Mãe/Pai';
                                 else if (dados.parentesco === 'conjuge') elementoParentesco.innerText = 'Cônjuge';
-                                else if (dados.parentesco === 'filho') {
-                                    if (dados.tipo_vinculo === 'temporario') elementoParentesco.innerText = 'Filho(a) menor de idade (até 6 anos)';
-                                    else elementoParentesco.innerText = 'Filho(a) menor de idade';
-                                }
+                                else if (dados.parentesco === 'filho') elementoParentesco.innerText = 'Filho(a) menor de idade';
+                                
                             }
 
 
