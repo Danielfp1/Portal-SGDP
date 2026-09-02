@@ -276,11 +276,9 @@ async function dispararLote(event) {
         };
     }
 
-    let credentials = null;
     // Pede credenciais apenas para os botões 1 e 6 (que usam o SEI)
     if (botaoAtivo.id === 'btnGerarLote1' || botaoAtivo.id === 'btnGerarLote6') { 
-        credentials = await getCredentials('SEI');
-        if (!credentials) return;
+        if (!await getCredentials('SEI')) return;
     }
 
     if (!confirm(`Deseja iniciar o processamento em lote para o status "${tipo_lote}"?`)) return;
@@ -308,16 +306,40 @@ async function dispararLote(event) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
-                ref_mes: ref_mes, 
-                ref_ano: ref_ano,
-                tipo_lote: tipo_lote,
-                vinculos: [],
-                credentials: credentials,
-                assinaturas: assinaturas,
-                diretorios: diretorios
+                tipo_lote,
+                assinaturas,
+                diretorios
             })
         });
         
+        // Verifica se deu erro de credenciais (401)
+        if (response.status === 401) {
+            const erroData = await response.json();
+            alternarEstadoBotoesLote(false);
+            
+            // Exibe a mensagem de aviso
+            exibirMensagem(erroData.message, 'warning');
+            
+            // 1. Limpa as credenciais incorretas do cache para forçar o sistema a pedir de novo
+            sessionStorage.removeItem('credenciais_SEI');
+            sessionStorage.removeItem('SEI_credenciais');
+            sessionStorage.removeItem('SEI_credentials');
+            
+            if (typeof clearCredentials === 'function') {
+                clearCredentials('SEI');
+            }
+
+            // Reabre o modal para que o usuário possa corrigir as credenciais.
+            setTimeout(() => {
+                const modalElement = document.getElementById('modalLoginSEI');
+                if (modalElement) {
+                    bootstrap.Modal.getOrCreateInstance(modalElement).show();
+                }
+            }, 500);
+            
+            return; // Interrompe a execução do lote
+        }
+
         if (!response.ok) {
             const erro = await response.json();
             throw new Error(erro.message || 'Erro no servidor');

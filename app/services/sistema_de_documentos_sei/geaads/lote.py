@@ -41,9 +41,10 @@ def executar_lote_geaads_service(lista_vinculos, credentials=None, assinatura_su
             # if not realizar_login(driver, exception=False):
             #     raise Exception("Falha crítica no login do SEI.")
 
-            # Passa as credenciais para a função de login
-            if not realizar_login_sei(driver, credentials=credentials, exception=False, socket=False):
-                raise Exception('Login falhou no SEI. Verifique suas credenciais.')
+            # As credenciais do modal são armazenadas pelo login compartilhado
+            # nas variáveis usuario_SEI e senha_SEI.
+            if not realizar_login(driver, exception=True, socket=False):
+                raise ErroRealizarLoginSei('Login falhou no SEI. Verifique suas credenciais.')
             verificar_por_aviso(driver)
 
         for item in lista_vinculos:
@@ -86,6 +87,10 @@ def executar_lote_geaads_service(lista_vinculos, credentials=None, assinatura_su
                     "message": str(e)
                 })
 
+    except ErroRealizarLoginSei as e:
+        logging.error(f"Erro crítico de login no lote: {str(e)}")
+        if driver: driver.quit()
+        raise e # Sobe o erro para a Rota capturar
     except Exception as e:
         logging.error(f"Erro crítico no lote: {str(e)}")
     finally:
