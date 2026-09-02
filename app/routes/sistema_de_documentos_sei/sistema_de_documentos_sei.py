@@ -20,7 +20,6 @@ from app.services.sistema_de_documentos_sei.geaads.concurso_007 import listar_tb
 from app.services.sistema_de_documentos_sei.geaads.geral import gerar_procedimento_docs
 from app.services.sistema_de_documentos_sei.geaads.lote import executar_lote_geaads_service
 from app.services.sistema_de_documentos_sei.geaads.botao_conclusao.lote_conclusao import executar_conclusao_lote_service
-from app.utils.exceptions import ErroRealizarLoginSei
 
 sistema_de_documentos_sei_blueprint = Blueprint('sistema_de_documentos_sei', __name__)
 
@@ -791,19 +790,7 @@ def gerar_lote_docs_geaads():
             cargo_superintendente_sgdp=cargo_superintendente_sgdp,
             tipo_lote=tipo_lote
         )
-
-        return jsonify({
-            "status": "success",
-            "message": "Lote processado com sucesso",
-            "data": resultados,
-            "total_processado": len(resultados)
-        }), 200
-    except ErroRealizarLoginSei as e:
-        return jsonify({
-            "status": "error", 
-            "message": "Credenciais do SEI inválidas. Por favor, faça login novamente."
-        }), 401 
-        
+        return jsonify({"status": "success", "resultados": resultados, "total_processado": len(lista_vinculos)}), 200
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
     

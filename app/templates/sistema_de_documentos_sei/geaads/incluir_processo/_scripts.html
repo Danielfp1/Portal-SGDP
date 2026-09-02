@@ -276,9 +276,11 @@ async function dispararLote(event) {
         };
     }
 
+    let credentials = null;
     // Pede credenciais apenas para os botões 1 e 6 (que usam o SEI)
     if (botaoAtivo.id === 'btnGerarLote1' || botaoAtivo.id === 'btnGerarLote6') { 
-        if (!await getCredentials('SEI')) return;
+        credentials = await getCredentials('SEI');
+        if (!credentials) return;
     }
 
     if (!confirm(`Deseja iniciar o processamento em lote para o status "${tipo_lote}"?`)) return;
@@ -311,33 +313,17 @@ async function dispararLote(event) {
                 diretorios
             })
         });
-        
+
         // Verifica se deu erro de credenciais (401)
         if (response.status === 401) {
             const erroData = await response.json();
             alternarEstadoBotoesLote(false);
             
-            // Exibe a mensagem de aviso
+            // Exibe mensagem e abre o Modal do SEI
             exibirMensagem(erroData.message, 'warning');
-            
-            // 1. Limpa as credenciais incorretas do cache para forçar o sistema a pedir de novo
-            sessionStorage.removeItem('credenciais_SEI');
-            sessionStorage.removeItem('SEI_credenciais');
-            sessionStorage.removeItem('SEI_credentials');
-            
-            if (typeof clearCredentials === 'function') {
-                clearCredentials('SEI');
-            }
-
-            // Reabre o modal para que o usuário possa corrigir as credenciais.
-            setTimeout(() => {
-                const modalElement = document.getElementById('modalLoginSEI');
-                if (modalElement) {
-                    bootstrap.Modal.getOrCreateInstance(modalElement).show();
-                }
-            }, 500);
-            
-            return; // Interrompe a execução do lote
+            const seiModal = new bootstrap.Modal(document.getElementById('modalLoginSei')); // Coloque o ID correto do seu modal do SEI
+            seiModal.show();
+            return; // Interrompe a execução
         }
 
         if (!response.ok) {
