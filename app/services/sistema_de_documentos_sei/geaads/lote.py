@@ -14,7 +14,6 @@ from selenium.common.exceptions import TimeoutException
 import time
 from app.utils.sei_utils import click, send_keys, clear, verificar_por_aviso, select_option
 from app.config.socketio import socketio
-from app.utils.exceptions import ErroRealizarLoginSei
 
 def executar_lote_geaads_service(lista_vinculos, credentials=None, assinatura_supervisora=None, cargo_supervisora=None, nome_gerente=None, cargo_gerente=None,
         assinatura_secretaria=None,
@@ -41,10 +40,9 @@ def executar_lote_geaads_service(lista_vinculos, credentials=None, assinatura_su
             # if not realizar_login(driver, exception=False):
             #     raise Exception("Falha crítica no login do SEI.")
 
-            # As credenciais do modal são armazenadas pelo login compartilhado
-            # nas variáveis usuario_SEI e senha_SEI.
-            if not realizar_login(driver, exception=True, socket=False):
-                raise ErroRealizarLoginSei('Login falhou no SEI. Verifique suas credenciais.')
+            # Passa as credenciais para a função de login
+            if not realizar_login(driver, exception=False):
+                raise Exception("Falha crítica no login do SEI.")
             verificar_por_aviso(driver)
 
         for item in lista_vinculos:
@@ -87,10 +85,6 @@ def executar_lote_geaads_service(lista_vinculos, credentials=None, assinatura_su
                     "message": str(e)
                 })
 
-    except ErroRealizarLoginSei as e:
-        logging.error(f"Erro crítico de login no lote: {str(e)}")
-        if driver: driver.quit()
-        raise e # Sobe o erro para a Rota capturar
     except Exception as e:
         logging.error(f"Erro crítico no lote: {str(e)}")
     finally:
@@ -98,79 +92,3 @@ def executar_lote_geaads_service(lista_vinculos, credentials=None, assinatura_su
             driver.quit()
 
     return resultados
-
-# Adicione 'credentials=None' na assinatura
-def realizar_login_sei(driver: webdriver, credentials: dict = None, exception: bool = True, socket: bool = True) -> bool:
-    """
-    Realiza o login no sistema SEI.
-
-    Args:
-        driver (WebDriver): Instância do WebDriver.
-        credentials (dict): Credenciais do usuário (ex: {'usuario': '...', 'senha': '...'}).
-        exception (bool): Se True, lança exceção em caso de erro.
-        socket (bool): Se True, envia mensagens de erro para o frontend.
-
-    Returns:
-        bool: Indica se o login foi realizado com sucesso.
-    """
-
-    # Acessa a página de login
-    driver.get("https://sei.go.gov.br")
-    time.sleep(1)
-
-    # Verifica se já está logado
-    if len(driver.find_elements(By.XPATH, '//*[@id="txtPesquisaRapida"]')) == 1:
-        return True
-
-    # =================================================================
-    # VERIFICA DE ONDE VEM AS CREDENCIAIS (Modal JS ou Arquivo .env)
-    # =================================================================
-    if credentials and isinstance(credentials, dict):
-        usuario = credentials.get("usuario")
-        senha = credentials.get("senha")
-    else:
-        # Fallback para o arquivo .env
-        usuario = os.getenv("usuario_SEI")
-        senha = os.getenv("senha_SEI")
-
-    if not usuario or not senha:
-        if exception:
-            raise Exception("Credenciais não fornecidas para o login do SEI.")
-        return False
-
-    # Envia o usuário
-    clear(driver, (By.ID, "txtUsuario"))
-    send_keys(driver, (By.ID, "txtUsuario"), usuario)
-
-    # Envia a senha
-    clear(driver, (By.ID, "pwdSenha"))
-    driver.find_element(By.ID, "pwdSenha").send_keys(senha)
-
-    # Seleciona opção 
-    select_option(driver, (By.ID, "selOrgao"), "SEDUC")
-
-    # Clica no botão de login
-    click(driver, (By.ID, 'sbmAcessar'))
-
-    # Verifica se o login foi realizado com sucesso ou falhou
-    try:
-        WebDriverWait(driver, 15).until(EC.any_of(
-            EC.presence_of_element_located((By.XPATH, '//*[@id="txtPesquisaRapida"]')),
-            EC.presence_of_element_located((By.XPATH, '//*[contains(text(), "Login ou senha inv")]')), # Busca genérica para capturar erros de texto
-        ))
-    except TimeoutException:
-        pass # Ignora o timeout para cair na validação abaixo
-
-    # Verifica se o elemento de sucesso existe na tela
-    if len(driver.find_elements(By.XPATH, '//*[@id="txtPesquisaRapida"]')) == 1:
-        return True
-    
-    # Envia mensagem de erro para o frontend de acordo com a flag socket
-    if socket:
-        socketio.emit('login_error', {'sistema': 'SEI', 'message': 'Credenciais inválidas ou erro no sistema.'})
-
-    # Se o login falhou, lança exceção
-    if exception:
-        raise ErroRealizarLoginSei()
-    
-    return False
