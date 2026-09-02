@@ -3,7 +3,7 @@ Exporta para Excel os servidores do gráfico LP (usufruindo / voltando / saindo)
 para o mês e ano configurados abaixo.
 
 API: POST {API_BASE_URL}/api/sistema_de_licenca_premio/listar_servidores_status_lp
-Documentação: sgdp-docs/mds/painel-sgdp/licenca-premio/grafico-licencas-usufruidas.md
+Documentação: painel-sgdp/docs/licenca-premio/grafico-licencas-usufruidas.md
 """
 
 import os
