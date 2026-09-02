@@ -286,10 +286,65 @@ async function verificarVinculosCpf() {
     }
 }
 
+/* ===========================================================================
+ *  Filtro da tabela (busca por processo, servidor ou CPF)
+ * ========================================================================= */
+function filtrarTabela(termo) {
+    const linhas = document.querySelectorAll('#tableBody tr');
+    const emptyState = document.getElementById('emptyState');
+    const t = (termo || '').trim().toLowerCase();
+    let visiveis = 0;
+
+    linhas.forEach((tr) => {
+        const alvo = (tr.getAttribute('data-search') || tr.textContent || '').toLowerCase();
+        const mostrar = t === '' || alvo.includes(t);
+        tr.hidden = !mostrar;
+        if (mostrar) visiveis++;
+    });
+
+    if (emptyState) emptyState.hidden = visiveis !== 0;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const btnAtualizar = document.getElementById('btnAtualizarProcessos');
     if (btnAtualizar) {
         btnAtualizar.addEventListener('click', () => atualizarProcessosSei(btnAtualizar));
+    }
+
+    // Filtro da tabela
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+
+    // Alguns navegadores ignoram autocomplete="off" e tratam o campo como um
+    // formulário de login (oferecem credenciais / preenchem com um CPF salvo).
+    // Defesa: o input começa "readonly" (impede o autofill no load) e só vira
+    // editável no primeiro foco/clique do usuário. Além disso, limpa qualquer
+    // valor injetado pelo navegador e reaplica o filtro.
+    if (searchInput) {
+        const tornarEditavel = () => searchInput.removeAttribute('readonly');
+        searchInput.addEventListener('focus', tornarEditavel);
+        searchInput.addEventListener('pointerdown', tornarEditavel);
+
+        const limparAutofill = () => {
+            if (searchInput.value !== '') {
+                searchInput.value = '';
+                filtrarTabela('');
+            }
+        };
+        limparAutofill();
+        window.setTimeout(limparAutofill, 200);
+        window.setTimeout(limparAutofill, 600);
+    }
+
+    if (searchInput) searchInput.addEventListener('input', (e) => filtrarTabela(e.target.value));
+    if (searchBtn && searchInput) searchBtn.addEventListener('click', () => filtrarTabela(searchInput.value));
+    if (searchInput) {
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                filtrarTabela(searchInput.value);
+            }
+        });
     }
 
     // Modal "Criar processo"

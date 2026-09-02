@@ -195,8 +195,38 @@ document.addEventListener('DOMContentLoaded', () => {
     // Filtro
     const searchInput = document.getElementById('searchInput');
     const searchBtn = document.getElementById('searchBtn');
+
+    // Alguns navegadores ignoram autocomplete="off" e tratam o campo como um
+    // formulário de login (oferecem credenciais / preenchem com um CPF salvo).
+    // Defesa: o input começa "readonly" (impede o autofill no load) e só vira
+    // editável no primeiro foco/clique do usuário. Além disso, limpa qualquer
+    // valor injetado pelo navegador e reaplica o filtro.
+    if (searchInput) {
+        const tornarEditavel = () => searchInput.removeAttribute('readonly');
+        searchInput.addEventListener('focus', tornarEditavel);
+        searchInput.addEventListener('pointerdown', tornarEditavel);
+
+        const limparAutofill = () => {
+            if (searchInput.value !== '') {
+                searchInput.value = '';
+                filtrarTabela('');
+            }
+        };
+        limparAutofill();
+        window.setTimeout(limparAutofill, 200);
+        window.setTimeout(limparAutofill, 600);
+    }
+
     if (searchInput) searchInput.addEventListener('input', (e) => filtrarTabela(e.target.value));
     if (searchBtn && searchInput) searchBtn.addEventListener('click', () => filtrarTabela(searchInput.value));
+    if (searchInput) {
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                filtrarTabela(searchInput.value);
+            }
+        });
+    }
 
     // Fechar ao clicar fora / ESC
     const overlay = document.getElementById('modalEdicaoOverlay');
