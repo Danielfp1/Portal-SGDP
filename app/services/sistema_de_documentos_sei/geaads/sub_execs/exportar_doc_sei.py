@@ -311,6 +311,14 @@ def get_eventos_from_tree(driver):
     if not _ir_para_frame_arvore(driver):
         return []
         
+    # FIX: Espera explícita para garantir que os nós da árvore foram renderizados no DOM
+    try:
+        WebDriverWait(driver, 5).until(
+            EC.presence_of_element_located((By.XPATH, "//a[contains(@class, 'documento')] | //span[contains(@class, 'documento')]"))
+        )
+    except TimeoutException:
+        print("Timeout aguardando os elementos da árvore renderizarem.")
+        
     # XPath mais abrangente: captura spans e links que contenham texto relevante
     # Inclui tanto documentos com parênteses quanto sem parênteses
     xpath = "//span[contains(@class, 'documento')] | //a[contains(@class, 'documento')] | //span[contains(., '(')] | //a[contains(., '(')] | //span[contains(., 'Termo')] | //a[contains(., 'Termo')]"
@@ -417,15 +425,31 @@ def _extrair_numero_parenteses(texto):
 def _clicar_evento_na_arvore(driver, target_text):
     _ir_para_frame_arvore(driver)
 
-    # Secondary fallback: a containing matching span
-    xpath_a = f"//a[.//span[contains(normalize-space(.), '{target_text}')]]"
+    # XPath mais amplo e tolerante a atrasos de renderização
+    xpath_a = f"//span[contains(text(), '{target_text}')]/.. | //a[contains(., '{target_text}')]"
+    
     try:
-        a = driver.find_element(By.XPATH, xpath_a)
-        driver.execute_script("arguments[0].click();", a)
-        print("Clicked <a> containing matching span via JS")
-        return
-    except NoSuchElementException:
-        print(f"Could not locate event with key '{target_text}'")
+        # 1. ADICIONE O WAIT AQUI! Sem ele, a main app falha instantaneamente
+        elemento_link = WebDriverWait(driver, 10).until(
+            EC.presence_of_element_located((By.XPATH, xpath_a))
+        )
+        
+        # 2. Scroll para o elemento para evitar problemas de viewport na main app
+        driver.execute_script("arguments[0].scrollIntoView({behavior: 'instant', block: 'center'});", elemento_link)
+        time.sleep(0.5) # Pequena pausa após o scroll
+        
+        # 3. Clique via JS
+        driver.execute_script("arguments[0].click();", elemento_link)
+        logging.info(f"Clicou com sucesso no documento: {target_text}")
+        
+        # 4. Tempo para o iframe da direita (Visualização) carregar o documento
+        time.sleep(1.5) 
+        
+    except TimeoutException:
+        logging.error(f"Could not locate event with key '{target_text}' in time.")
+        raise Exception(f"Timeout ao tentar clicar no evento {target_text}")
+    except Exception as e:
+        logging.error(f"Erro inesperado ao clicar na árvore: {str(e)}")
         raise
 
 def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"):
