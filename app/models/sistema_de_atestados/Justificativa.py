@@ -33,7 +33,7 @@ class Justificativa(db.Model):
     id:                         Mapped[int] = mapped_column(primary_key=True)
     usuario_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id")) # Id do usuário que criou a justificativa, provido da tabela SGDP_SISTEMA_ACESSOS_USUARIOS.
     solicitacao_id:             Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ATESTADOS_SOLICITACOES.id")) # Id referente ao processo provido da tabela SGDP_SISTEMA_ATESTADOS_SOLICITACOES.
-    entidade:                   Mapped[str] = mapped_column(String(15)) # Entidade que criou a justificativa (Servidor, Gerência, Superintendência, Folha).
+    entidade:                   Mapped[str] = mapped_column(String(50)) # Entidade que criou a justificativa (Servidor, Gerência, Superintendência, Folha).
     justificativa:              Mapped[str] = mapped_column(String(500)) # Texto da justificativa adicionada à solicitação.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
