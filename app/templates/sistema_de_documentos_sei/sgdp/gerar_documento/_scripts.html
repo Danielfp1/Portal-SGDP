@@ -762,31 +762,48 @@ function fetchHistoricoMainframe(vinculoId, cpf) {
     }
 
     async function carregarPreferenciasSEI() {
-        // --- 1. Carrega o Marcador do LocalStorage (Mantido conforme solicitado) ---
+        // --- 1. Carrega o Marcador do LocalStorage ---
         const marcador = localStorage.getItem('preferencia_marcador_sgdp');
         const selectMarcador = document.getElementById('id_marcador');
         if (selectMarcador) {
-            // Define "Aguardando assinatura Hudson" (117867) como default se nada estiver salvo
             selectMarcador.value = (marcador !== null) ? marcador : "117867"; 
         }
 
         // --- 2. Carrega o Bloco de Assinatura do Banco de Dados ---
         try {
-            const response = await fetch("{{ url_for('sistema_de_documentos_sei.carregar_parametros') }}");
+            // FIX 1: Adiciona um timestamp (cache-buster) para forçar o WebView a ignorar o cache
+            const cacheBuster = new Date().getTime();
+            const url = `{{ url_for('sistema_de_documentos_sei.carregar_parametros') }}?t=${cacheBuster}`;
+
+            // FIX 2: Adiciona headers explícitos contra cache do WebView
+            const response = await fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Cache-Control': 'no-cache, no-store, must-revalidate',
+                    'Pragma': 'no-cache',
+                    'Expires': '0'
+                }
+            });
+            
             const result = await response.json();
 
             if (result.status === 'success' && result.data) {
-                // Procura o valor salvo para num_bloco_assinatura
                 if (result.data.num_bloco_assinatura) {
                     const inputBloco = document.getElementById('num_bloco_assinatura');
                     if (inputBloco) {
                         inputBloco.value = result.data.num_bloco_assinatura;
                     }
                 }
+            } else {
+                // Se o Flask retornou erro (ex: 500 do requests_session), loga no console
+                console.error("Erro na resposta da API:", result.message);
             }
         } catch (error) {
-            console.error("Erro ao carregar parâmetros do banco:", error);
-            // Fallback silencioso - o campo ficará vazio caso a rota falhe.
+            // FIX 3: Removemos a falha silenciosa temporariamente para você descobrir se é um erro de servidor
+            console.error("Erro Crítico ao carregar parâmetros do banco:", error);
+            
+            // Descomente a linha abaixo para forçar um alerta na tela caso esteja falhando por SSL/Rede na produção
+            // Swal.fire('Erro de Conexão', 'Falha ao carregar o bloco padrão: ' + error.message, 'error');
         }
     }
 
