@@ -1,3 +1,4 @@
+import json
 import logging
 from selenium import webdriver
 from app.config.requests import requests_session
@@ -68,16 +69,40 @@ def executar_conclusao_lote_service(lista_vinculos, diretorios):
 def start_new_driver_session(download_dir):
     options = webdriver.ChromeOptions()
     
-    # Configure basic download preferences (still good to have for standard downloads)
+    # Configura o Chrome para ter o "Salvar como PDF" como impressora padrão
+    appState = {
+        "recentDestinations": [
+            {
+                "id": "Save as PDF",
+                "origin": "local",
+                "account": ""
+            }
+        ],
+        "selectedDestinationId": "Save as PDF",
+        "version": 2
+    }
+    
     prefs = {
         "download.default_directory": download_dir,
+        "savefile.default_directory": download_dir,  # Define o destino do "Salvar como PDF"
         "download.prompt_for_download": False,
         "download.directory_upgrade": True,
-        "plugins.always_open_pdf_externally": True
+        "plugins.always_open_pdf_externally": True,
+        "printing.print_preview_sticky_settings.appState": json.dumps(appState)
     }
+    
     options.add_experimental_option("prefs", prefs)
+    
+    # Argumento crucial: Pula a janela de diálogo e imprime/salva automaticamente
+    options.add_argument('--kiosk-printing')
+    
+    # Otimizações de performance opcionais
+    options.add_argument('--disable-gpu')
+    options.add_argument('--no-sandbox')
+    options.add_argument('--disable-dev-shm-usage')
     
     # Initialize the driver
     driver = webdriver.Chrome(options=options)
+    driver.maximize_window()
     
     return driver

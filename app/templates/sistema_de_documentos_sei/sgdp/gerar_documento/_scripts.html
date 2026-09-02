@@ -723,7 +723,7 @@ function fetchHistoricoMainframe(vinculoId, cpf) {
         localStorage.setItem('preferencia_marcador_sgdp', marcador);
     }
 
-    function salvarBlocoPadrao() {
+    async function salvarBlocoPadrao() {
         const blocoAss = document.getElementById('num_bloco_assinatura').value;
         
         if (!blocoAss || blocoAss.trim() === '') {
@@ -731,33 +731,62 @@ function fetchHistoricoMainframe(vinculoId, cpf) {
             return;
         }
 
-        localStorage.setItem('preferencia_bloco_assinatura_sgdp', blocoAss);
-        
-        // Alerta tipo Toast (pequeno e que some sozinho) confirmando a ação
-        Swal.fire({
-            icon: 'success',
-            title: 'Bloco Padrão Salvo!',
-            text: `O bloco ${blocoAss} será carregado automaticamente nas próximas vezes.`,
-            toast: true,
-            position: 'top-end',
-            timer: 4000,
-            showConfirmButton: false
-        });
+        try {
+            // Salva no banco de dados
+            const response = await fetch("{{ url_for('sistema_de_documentos_sei.salvar_parametros') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    num_bloco_assinatura: blocoAss 
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.status === 'success') {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Bloco Padrão Salvo!',
+                    text: `O bloco ${blocoAss} será carregado automaticamente nas próximas vezes.`,
+                    toast: true,
+                    position: 'top-end',
+                    timer: 4000,
+                    showConfirmButton: false
+                });
+            } else {
+                throw new Error(result.message || 'Erro ao salvar o parâmetro.');
+            }
+        } catch (error) {
+            Swal.fire('Erro', 'Ocorreu um erro ao salvar o bloco padrão: ' + error.message, 'error');
+        }
     }
 
-    function carregarPreferenciasSEI() {
+    async function carregarPreferenciasSEI() {
+        // --- 1. Carrega o Marcador do LocalStorage (Mantido conforme solicitado) ---
         const marcador = localStorage.getItem('preferencia_marcador_sgdp');
-        const blocoAss = localStorage.getItem('preferencia_bloco_assinatura_sgdp');
-        
-        // Define "Aguardando assinatura Hudson" (117867) como default se nada estiver salvo
         const selectMarcador = document.getElementById('id_marcador');
         if (selectMarcador) {
+            // Define "Aguardando assinatura Hudson" (117867) como default se nada estiver salvo
             selectMarcador.value = (marcador !== null) ? marcador : "117867"; 
         }
 
-        // Carrega o bloco se houver algum salvo
-        if (blocoAss) {
-            document.getElementById('num_bloco_assinatura').value = blocoAss;
+        // --- 2. Carrega o Bloco de Assinatura do Banco de Dados ---
+        try {
+            const response = await fetch("{{ url_for('sistema_de_documentos_sei.carregar_parametros') }}");
+            const result = await response.json();
+
+            if (result.status === 'success' && result.data) {
+                // Procura o valor salvo para num_bloco_assinatura
+                if (result.data.num_bloco_assinatura) {
+                    const inputBloco = document.getElementById('num_bloco_assinatura');
+                    if (inputBloco) {
+                        inputBloco.value = result.data.num_bloco_assinatura;
+                    }
+                }
+            }
+        } catch (error) {
+            console.error("Erro ao carregar parâmetros do banco:", error);
+            // Fallback silencioso - o campo ficará vazio caso a rota falhe.
         }
     }
 
