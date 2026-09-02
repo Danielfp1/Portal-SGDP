@@ -84,7 +84,6 @@
                         inputFilho.required = true;
                         if (inputFilho.parentElement) inputFilho.parentElement.classList.remove('disabled-radio');
                     
-                        if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade (até 6 anos)";
                     } else {
                         inputsParentesco.forEach(input => {
                             input.disabled = false;
@@ -93,7 +92,6 @@
                         });
                     
                         inputPai.required = true;
-                        if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";
                     }
                 } else {
                     inputsParentesco.forEach(input => {
@@ -103,7 +101,6 @@
                         if (input.parentElement) input.parentElement.classList.add('disabled-radio');
                     });
                 
-                    if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";
                 }
             
             } else {
@@ -129,7 +126,6 @@
                     if (input.parentElement) input.parentElement.classList.add('disabled-radio');
                 });
             
-                if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";            
             }
             if (tipoPeriodo && opcaoDias) {
                 // Oculta a opção "Dias" se for Vínculo Temporário + Categoria Acompanhamento

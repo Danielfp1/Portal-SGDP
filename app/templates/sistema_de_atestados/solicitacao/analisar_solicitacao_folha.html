@@ -98,11 +98,7 @@
                         {% elif dados_analisar.parentesco[0] == 'conjuge' %}
                         <span>Cônjuge</span>
                         {% elif dados_analisar.parentesco[0] == 'filho' %}
-                            {% if "temporario" in dados_analisar.tipos_vinculos %}
-                                <span>Filho(a) menor de idade (até 6 anos)</span>
-                            {% else %}
-                                <span>Filho(a) menor de idade</span>
-                            {% endif %}
+                        <span>Filho(a) menor de idade</span>
                         {% endif %}
                     </div>
                 </div>
