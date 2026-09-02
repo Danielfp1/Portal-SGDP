@@ -15,7 +15,6 @@ def calcular_progressao(dados_form: dict):
     try:
         soma_titulacoes_carreira = 0
         soma_assuncoes_carreira = 0
-        pontuacao_total = 0
         pontos_nivel = NIVEIS[dados_form["nivel_atual"]]
 
         pontuacao_carreira_titulacoes, pontuacao_carreira_assuncoes = buscar_pontuacoes_titulacoes_assuncoes_service(vinculo=dados_form["vinculo_servidor"])
@@ -33,7 +32,7 @@ def calcular_progressao(dados_form: dict):
 
         # Busca as datas
         dt_inicio_pontos = validar_datas(dados_form["dt_inicio_pontos"])
-        dt_fim_pontos = validar_datas()
+        dt_fim_pontos = validar_datas(dados_form["dt_fim_pontos"]) if dados_form.get("dt_fim_pontos") else validar_datas()
         # Desconta os afastamentos registrados
         dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_pontos, dt_fim_item=dt_fim_pontos, afastamentos=dados_form["afastamentos"])
         _dt_fim_pontos = dt_fim_pontos + timedelta(days=1) if relativedelta((dt_fim_pontos + timedelta(days=1)), dt_inicio_pontos).days == 0 else dt_fim_pontos
@@ -44,7 +43,6 @@ def calcular_progressao(dados_form: dict):
         pontuacao_unica, pontuacao_unica_afastamentos, minimo = calcular_pontuacao_efetivo_exercicio(periodo_exercicio=periodo_exercicio, afastamentos=dados_form["afastamentos"])
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Efetivo exercício", "minimo": minimo})
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["efetivo_exercicio"] = {"dt_inicio_pontos": dados_form["dt_inicio_pontos"], "dt_fim_pontos": str(dt_fim_pontos), "periodo_progressao_anos": f"{periodo_progressao.years}", "periodo_progressao_meses": f"{periodo_progressao.months}", "periodo_progressao_dias": f"{periodo_progressao.days}", "periodo_efetivo_exercicio_anos": f"{periodo_exercicio.years}", "periodo_efetivo_exercicio_meses": f"{periodo_exercicio.months}", "periodo_efetivo_exercicio_dias": f"{periodo_exercicio.days}", "pontuacao_total": pontuacao_unica, "afastamentos_nao_considerados_efetivo_exercicio": dados_form.get("afastamentos", []), "periodos_substituido": substituicao}
         minimo = None
 
@@ -55,25 +53,22 @@ def calcular_progressao(dados_form: dict):
         pontuacao_unica, detalhes, minimo = calcular_pontuacao_desempenho_atribuicoes(dt_inicio_pontos=dt_inicio_pontos, dt_fim_pontos=dt_fim_pontos, afastamentos=dados_form["afastamentos"])
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Desempenho", "minimo": minimo})
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["desempenho"] = {"pontuacao_total": pontuacao_unica, "detalhes_por_semestre": detalhes}
 
         ################################################################################################################
         ######################################### APERFEIÇOAMENTOS #####################################################
         ################################################################################################################
 
-        pontuacao_unica, minimo = calcular_pontuacao_aperfeicoamento(pontuacao=pontuacao_total, aperfeicoamentos=dados_form["aperfeicoamentos"])
+        pontuacao_unica, minimo = calcular_pontuacao_aperfeicoamento(aperfeicoamentos=dados_form["aperfeicoamentos"])
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Aperfeiçoamento", "minimo": minimo})
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["aperfeicoamentos"] = {"pontuacao_total": pontuacao_unica, "aperfeicoamentos": dados_form["aperfeicoamentos"]}
 
         ################################################################################################################
         ######################################## Titulações Acadêmicas #################################################
         ################################################################################################################
-        pontuacao_unica = calcular_pontuacao_titulacoes(pontuacao=pontuacao_total, titulacoes=dados_form["titulacoes"])
+        pontuacao_unica = calcular_pontuacao_titulacoes(titulacoes=dados_form["titulacoes"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_titulacoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_TITULACOES)
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["titulacoes_academicas"] = {"pontuacao_total": pontuacao_unica, "titulacoes": dados_form["titulacoes"]}
         pontuacoes_excedentes_carreira["titulacoes_carreira"].append({"titulacao_academica": pontuacao_excesso})
         soma_titulacoes_carreira = pontuacao_carreira_titulacoes + pontuacao_unica
@@ -84,57 +79,50 @@ def calcular_progressao(dados_form: dict):
         afastamentos = [*dados_form["afastamentos"], *substituicao]
 
         #=================================== Exercício de Cargo em Comissão ===========================================#
-        pontuacao_unica = calcular_pontuacao_cargo_comissao(pontuacao=pontuacao_total, cargos_comissao=dados_form["cargo_comissao"], afastamentos=afastamentos, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica = calcular_pontuacao_cargo_comissao(cargos_comissao=dados_form["cargo_comissao"], afastamentos=afastamentos)
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["cargo_em_comissao"] = {"pontuacao_total": pontuacao_unica, "cargos_em_comissao": dados_form["cargo_comissao"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"cargo_em_comissao": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #============================ Exercício de Função Comissionada / Gratificada ==================================#
-        pontuacao_unica = calcular_pontuacao_fcs_grats(pontuacao=pontuacao_total, fcs_grats=dados_form["fcs_grats"], afastamentos=afastamentos, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica = calcular_pontuacao_fcs_grats(fcs_grats=dados_form["fcs_grats"], afastamentos=afastamentos)
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["fcs_grats"] = {"pontuacao_total": pontuacao_unica, "fcs_grats": dados_form["fcs_grats"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"fcs_grats": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #=================================== Exercício de Função Designada ============================================#
-        pontuacao_unica = calcular_pontuacao_funcao_designada(pontuacao=pontuacao_total, funcoes_designadas=dados_form["funcao_designada"], afastamentos=afastamentos, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica = calcular_pontuacao_funcao_designada(funcoes_designadas=dados_form["funcao_designada"], afastamentos=afastamentos)
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["funcao_designada"] = {"pontuacao_total": pontuacao_unica, "funcoes_designada": dados_form["funcao_designada"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"funcao_designada": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #================================ Atuação como Agente de Contratação ==========================================#
-        pontuacao_unica = calcular_pontuacao_agente(pontuacao=pontuacao_total, agentes=dados_form["agente"], afastamentos=afastamentos, agentes_contratos = True, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica = calcular_pontuacao_agente(agentes=dados_form["agente"], afastamentos=afastamentos, agentes_contratos = True)
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["agente_contratacao"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["agente"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"agente_contratacao": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #========================= Atuação como Gestor ou Fiscal de Contratos ou Convênios ============================#
-        pontuacao_unica = calcular_pontuacao_agente(pontuacao=pontuacao_total, agentes=dados_form["gestor"], afastamentos=afastamentos, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica = calcular_pontuacao_agente(agentes=dados_form["gestor"], afastamentos=afastamentos)
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["gestor_fiscal"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["gestor"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"gestor_fiscal": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #=============== Atuação em Conselho, Comitê, Cãmara tècnica, Comissão ou Grupo de Trabalho ===================#
-        pontuacao_unica = calcular_pontuacao_conselho(pontuacao=pontuacao_total, conselhos=dados_form["conselho"], afastamentos=afastamentos, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica = calcular_pontuacao_conselho(conselhos=dados_form["conselho"], afastamentos=afastamentos)
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["conselhos_comites"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["conselho"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"conselhos_comites": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #================================ Exercício em Atuação Prioritária ============================================#
-        pontuacao_unica = calcular_pontuacao_prioritaria(pontuacao=pontuacao_total, prioritarias=dados_form["prioritarias"], afastamentos=afastamentos, dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica = calcular_pontuacao_prioritaria(prioritarias=dados_form["prioritarias"], afastamentos=afastamentos)
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["prioritarias"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["prioritarias"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"prioritarias": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
@@ -144,41 +132,36 @@ def calcular_progressao(dados_form: dict):
         ################################################################################################################
 
         #======================== Publicação de Artigos ou Pesquisas Científicos com ISSN =============================#
-        pontuacao_unica = calcular_pontuacao_issn(pontuacao=pontuacao_total, issns=dados_form["issn"])
+        pontuacao_unica = calcular_pontuacao_issn(issns=dados_form["issn"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["publicacoes_issn"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["issn"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"publicacoes_issn": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #============================ Publicação de Livros com Corpo Editorial e ISBN =================================#
-        pontuacao_unica = calcular_pontuacao_isbn(pontuacao=pontuacao_total, isbns=dados_form["isbn"])
+        pontuacao_unica = calcular_pontuacao_isbn(isbns=dados_form["isbn"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["publicacoes_isbn"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["isbn"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"publicacoes_isbn": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #============ Publicações de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos ================#
-        pontuacao_unica = calcular_pontuacao_eventos(pontuacao=pontuacao_total, eventos=dados_form["eventos"])
+        pontuacao_unica = calcular_pontuacao_eventos(eventos=dados_form["eventos"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["publicacoes_eventos"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["eventos"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"publicacoes_eventos": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #================================== Registro de Patente ou Cultivar ===========================================#
-        pontuacao_unica = calcular_pontuacao_cultivar(pontuacao=pontuacao_total, cultivars=dados_form["cultivar"])
+        pontuacao_unica = calcular_pontuacao_cultivar(cultivars=dados_form["cultivar"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["publicacoes_patente_cultivar"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["cultivar"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"publicacoes_patente_cultivar": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
 
         #============================= Estágio Pós-doutoral Desenvolvido no Órgão =====================================#
-        pontuacao_unica = calcular_pontuacao_doutoral(pontuacao=pontuacao_total, doutorals=dados_form["doutoral"])
+        pontuacao_unica = calcular_pontuacao_doutoral(doutorals=dados_form["doutoral"])
         pontuacao_unica, pontuacao_excesso = checar_pontuacao_carreira(pontuacao_unica=pontuacao_unica, pontuacao_carreira=pontuacao_carreira_assuncoes, pontuacao_carreira_limite=PONTUACAO_CARREIRA_LIMITE_ASSUNCOES)
-        pontuacao_total = round(pontuacao_total + pontuacao_unica, 4)
         logs["estagio_pos_doutoral"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["doutoral"]}
         pontuacoes_excedentes_carreira["assunsoes_carreira"].append({"estagio_pos_doutoral": pontuacao_excesso})
         soma_assuncoes_carreira = soma_assuncoes_carreira + pontuacao_unica
@@ -190,14 +173,6 @@ def calcular_progressao(dados_form: dict):
         dados_form["proximo_nivel"] = _niveis[_niveis.index(dados_form["nivel_atual"]) + 1] if dados_form["nivel_atual"] != "S" else dados_form["nivel_atual"]
 
         ################################################################################################################
-        ################################# PONTUAÇÃO TOTAL E APOSENTADORIA ESPECIAL #####################################
-        ################################################################################################################
-        if dados_form.get("aposentadoria_especial") and (dados_form.get("aposentadoria_especial").lower() == "Possui direito".lower() or dados_form.get("aposentadoria_especial").lower() == "Não possui direito".lower()):
-            dados_form["aposentadoria_especial"] = True if dados_form.get("aposentadoria_especial").lower() == "Possui direito".lower() else "Não possui direito"
-        else:
-            raise KeyError("Chave de \"Aposentadoria Especial\" enviada incorreta ou inválida.")
-
-        ################################################################################################################
         ###################################### VALIDAÇÃO DA CONCOMITANTES ##############################################
         ################################################################################################################
         validar_assuncoes_concomitantes(
@@ -206,8 +181,22 @@ def calcular_progressao(dados_form: dict):
             funcao_designada=logs.get("funcao_designada"),
             agente_contratacao=logs.get("agente_contratacao"),
             gestor_fiscal=logs.get("gestor_fiscal"),
-            conselhos_comites=logs.get("conselhos_comites")
+            conselhos_comites=logs.get("conselhos_comites"),
+            afastamentos=dados_form["afastamentos"]
         )
+
+        ################################################################################################################
+        ################################# PONTUAÇÃO TOTAL E APOSENTADORIA ESPECIAL #####################################
+        ################################################################################################################
+        PONTUACOES_ACELERADORES = ["efetivo_exercicio", "desempenho", "aperfeicoamentos", "titulacoes_academicas", "cargo_em_comissao", "fcs_grats", "funcao_designada", "agente_contratacao", "gestor_fiscal", "conselhos_comites", "prioritarias", "publicacoes_issn", "publicacoes_isbn", "publicacoes_eventos", "publicacoes_patente_cultivar", "estagio_pos_doutoral"]
+        pontuacao_total = 0
+        for acelerador in PONTUACOES_ACELERADORES:
+            pontuacao_total = round((pontuacao_total + logs[acelerador].get("pontuacao_total")), 4)
+
+        if dados_form.get("aposentadoria_especial") and (dados_form.get("aposentadoria_especial").lower() == "Possui direito".lower() or dados_form.get("aposentadoria_especial").lower() == "Não possui direito".lower()):
+            dados_form["aposentadoria_especial"] = True if dados_form.get("aposentadoria_especial").lower() == "Possui direito".lower() else "Não possui direito"
+        else:
+            raise KeyError("Chave de \"Aposentadoria Especial\" enviada incorreta ou inválida.")
 
         ################################################################################################################
         ####################################### VALIDAÇÃO DA PROGRESSÃO ################################################
@@ -408,17 +397,13 @@ def calcular_pontuacao_titulacoes(mapping: dict = TITULACOES, req_obrigatorios: 
 ################################################################################################################
 
 
-def calcular_pontuacao_cargo_comissao(mapping: dict = CARGO_EM_COMISSAO, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, cargos_comissao: list = [], afastamentos: list = [], dt_inicio_pontos: str = ""):
+def calcular_pontuacao_cargo_comissao(mapping: dict = CARGO_EM_COMISSAO, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, cargos_comissao: list = [], afastamentos: list = []):
     try:
-        if not dt_inicio_pontos:
-            logging.error(f"Erro Service: calcular_pontuacao_cargo_comissao. Erro: Não foi possível identificar a data de ínicio dos pontos do acelerador. Data de ínicio: {dt_inicio_pontos}")
-            raise ValueError("Não foi possível identificar a data de ínicio dos pontos do acelerador.")
-
         pontuacao_cargo_comissao = 0
 
         if cargos_comissao:
             cargos_comissao = [cargo for cargo in cargos_comissao if cargo["situacao"] == "Incluso"]
-            pontuacao_cargo_comissao = calcular_pontuacao_mensal(mapping=mapping, lista=cargos_comissao, keyword="simbolo", afastamentos=afastamentos, dt_inicio_pontos=dt_inicio_pontos, tipo_validacao="comissionada")
+            pontuacao_cargo_comissao = calcular_pontuacao_mensal(mapping=mapping, lista=cargos_comissao, keyword="simbolo", afastamentos=afastamentos, tipo_validacao="comissionada")
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_cargo_comissao\". Erro: ", e)
@@ -428,17 +413,13 @@ def calcular_pontuacao_cargo_comissao(mapping: dict = CARGO_EM_COMISSAO, req_obr
         return pontuacao_cargo_comissao
 
 
-def calcular_pontuacao_fcs_grats(mapping: dict = FCS_GRATS, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, fcs_grats = [], afastamentos: list = [], dt_inicio_pontos: str = ""):
+def calcular_pontuacao_fcs_grats(mapping: dict = FCS_GRATS, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, fcs_grats = [], afastamentos: list = []):
     try:
-        if not dt_inicio_pontos:
-            logging.error(f"Erro Service: calcular_pontuacao_cargo_comissao. Erro: Não foi possível identificar a data de ínicio dos pontos do acelerador. Data de ínicio: {dt_inicio_pontos}")
-            raise ValueError("Não foi possível identificar a data de ínicio dos pontos do acelerador.")
-
         pontuacao_fcs_grats = 0
 
         if fcs_grats:
             fcs_grats = [fc_grat for fc_grat in fcs_grats if fc_grat["situacao"] == "Incluso"]
-            pontuacao_fcs_grats = calcular_pontuacao_mensal(mapping=mapping, lista=fcs_grats, keyword="valor", afastamentos=afastamentos, dt_inicio_pontos=dt_inicio_pontos, tipo_validacao="comissionada")
+            pontuacao_fcs_grats = calcular_pontuacao_mensal(mapping=mapping, lista=fcs_grats, keyword="valor", afastamentos=afastamentos, tipo_validacao="comissionada")
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_fcs_grats\". Erro: ", e)
@@ -447,17 +428,13 @@ def calcular_pontuacao_fcs_grats(mapping: dict = FCS_GRATS, req_obrigatorios: di
         return pontuacao_fcs_grats
 
 
-def calcular_pontuacao_funcao_designada(mapping: dict = FUNCAO_DESIGNADA, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, funcoes_designadas = [], afastamentos: list = [], dt_inicio_pontos: str = ""):
+def calcular_pontuacao_funcao_designada(mapping: dict = FUNCAO_DESIGNADA, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, funcoes_designadas = [], afastamentos: list = []):
     try:
-        if not dt_inicio_pontos:
-            logging.error(f"Erro Service: calcular_pontuacao_cargo_comissao. Erro: Não foi possível identificar a data de ínicio dos pontos do acelerador. Data de ínicio: {dt_inicio_pontos}")
-            raise ValueError("Não foi possível identificar a data de ínicio dos pontos do acelerador.")
-
         pontuacao_funcao_designada = 0
 
         if funcoes_designadas:
             funcoes_designadas = [designada for designada in funcoes_designadas if designada["situacao"] == "Incluso"]
-            pontuacao_funcao_designada = calcular_pontuacao_mensal(mapping=mapping, lista=funcoes_designadas, keyword="selecione", afastamentos=afastamentos, dt_inicio_pontos=dt_inicio_pontos)
+            pontuacao_funcao_designada = calcular_pontuacao_mensal(mapping=mapping, lista=funcoes_designadas, keyword="selecione", afastamentos=afastamentos)
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_funcao_designada\". Erro: ", e)
@@ -466,14 +443,9 @@ def calcular_pontuacao_funcao_designada(mapping: dict = FUNCAO_DESIGNADA, req_ob
         return pontuacao_funcao_designada
 
 
-def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, agentes = [], afastamentos: list = [], agentes_contratos: bool = False, dt_inicio_pontos: str = ""):
+def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, agentes = [], afastamentos: list = [], agentes_contratos: bool = False):
     try:
-        if not dt_inicio_pontos:
-            logging.error(f"Erro Service: calcular_pontuacao_cargo_comissao. Erro: Não foi possível identificar a data de ínicio dos pontos do acelerador. Data de ínicio: {dt_inicio_pontos}")
-            raise ValueError("Não foi possível identificar a data de ínicio dos pontos do acelerador.")
-
         pontuacao_agente = 0
-        dt_inicio_pontos = converter_dt_str_date(data=dt_inicio_pontos)
         if agentes:
             agentes = [agente for agente in agentes if agente["situacao"] == "Incluso"]
 
@@ -538,17 +510,13 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
         return pontuacao_agente
 
 
-def calcular_pontuacao_conselho(mapping: dict = CONSELHO_COMITE_CAMARA_COMISSAO_GRUPO, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, conselhos = [], afastamentos: list = [], dt_inicio_pontos: str = ""):
+def calcular_pontuacao_conselho(mapping: dict = CONSELHO_COMITE_CAMARA_COMISSAO_GRUPO, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, conselhos = [], afastamentos: list = []):
     try:
-        if not dt_inicio_pontos:
-            logging.error(f"Erro Service: calcular_pontuacao_cargo_comissao. Erro: Não foi possível identificar a data de ínicio dos pontos do acelerador. Data de ínicio: {dt_inicio_pontos}")
-            raise ValueError("Não foi possível identificar a data de ínicio dos pontos do acelerador.")
-
         pontuacao_conselho = 0
 
         if conselhos:
             conselhos = [conselho for conselho in conselhos if conselho["situacao"] == "Incluso"]
-            pontuacao_conselho = calcular_pontuacao_mensal(mapping=mapping, lista=conselhos, keyword="selecione", afastamentos=afastamentos, dt_inicio_pontos=dt_inicio_pontos, tipo_validacao="conselho_prioritaria")
+            pontuacao_conselho = calcular_pontuacao_mensal(mapping=mapping, lista=conselhos, keyword="selecione", afastamentos=afastamentos, tipo_validacao="conselho_prioritaria")
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_conselho\". Erro: ", e)
@@ -557,17 +525,13 @@ def calcular_pontuacao_conselho(mapping: dict = CONSELHO_COMITE_CAMARA_COMISSAO_
         return pontuacao_conselho
 
 
-def calcular_pontuacao_prioritaria(mapping: dict = PRIORITARIA, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, prioritarias = [], afastamentos: list = [], dt_inicio_pontos: str = ""):
+def calcular_pontuacao_prioritaria(mapping: dict = PRIORITARIA, req_obrigatorios: dict = REQ_OBRIGATORIOS, pontuacao: float = 0, prioritarias = [], afastamentos: list = []):
     try:
-        if not dt_inicio_pontos:
-            logging.error(f"Erro Service: calcular_pontuacao_cargo_comissao. Erro: Não foi possível identificar a data de ínicio dos pontos do acelerador. Data de ínicio: {dt_inicio_pontos}")
-            raise ValueError("Não foi possível identificar a data de ínicio dos pontos do acelerador.")
-
         pontuacao_prioritaria = 0
 
         if prioritarias:
             prioritarias = [prioritaria for prioritaria in prioritarias if prioritaria["situacao"] == "Incluso"]
-            pontuacao_prioritaria = calcular_pontuacao_mensal(mapping=mapping, lista=prioritarias, keyword="selecione", afastamentos=afastamentos, dt_inicio_pontos=dt_inicio_pontos, tipo_validacao="conselho_prioritaria")
+            pontuacao_prioritaria = calcular_pontuacao_mensal(mapping=mapping, lista=prioritarias, keyword="selecione", afastamentos=afastamentos, tipo_validacao="conselho_prioritaria")
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_prioritaria\". Erro: ", e)
@@ -694,19 +658,16 @@ def converter_dt_str_date(data: str) -> datetime.date:
         raise TypeError("Não foi possível determinar a data para a conversão.")
 
 
-def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str = "", afastamentos: list = [], dt_inicio_pontos: str = "", tipo_validacao: str = None) -> float:
+def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str = "", afastamentos: list = [], tipo_validacao: str = None) -> float:
     try:
         if not keyword:
             raise ValueError(f"Keyword da ocorrência para a validação dos pontos não especificado ou inválido. Keyword: {keyword}.")
         elif not mapping:
             raise ValueError(f"Mapping da ocorrência para a validação dos pontos não especificado ou inválido. Mapping: {mapping}.")
-        elif not dt_inicio_pontos:
-            raise ValueError(f"Não foi possível identificar a data de ínicio dos pontos do acelerador para o cálculo da pontuação mensal. Data informada: {dt_inicio_pontos}.")
 
         pontuacao_item = 0
-        dt_inicio_pontos = converter_dt_str_date(data=dt_inicio_pontos)
         for index, item in enumerate(lista):
-            if (not item.get("dt_fim") or not item.get("dt_fim_calc")) and item.get("sem_dt_fim") == "Marcado Sem Data Fim":
+            if not item.get("dt_fim") and not item.get("dt_fim_calc"):
                 # Busca as datas
                 dt_inicio_item = validar_datas(item["dt_inicio"])
                 dt_inicio_ajustado = validar_dt_inicio(dt_inicio_item=dt_inicio_item, tipo_validacao=tipo_validacao)
@@ -736,7 +697,7 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                 item["dt_inicio_considerada"] = str(dt_inicio_ajustado)
                 pontuacao_item = round(pontuacao_item + pontuacao_total_item, 4)
 
-            elif not item.get("sem_dt_fim") and (item.get("dt_fim") or item.get("dt_fim_calc")):
+            elif item.get("dt_fim") or item.get("dt_fim_calc"):
                 # Busca as datas
                 dt_inicio_item = validar_datas(item["dt_inicio"])
                 dt_inicio_ajustado = validar_dt_inicio(dt_inicio_item=dt_inicio_item, tipo_validacao=tipo_validacao)
@@ -882,67 +843,35 @@ def validar_efetivo_exercicio(dt_inicio_item: datetime.date, dt_fim_item: dateti
     return dias_descontados
 
 
-def validar_assuncoes_concomitantes(cargo_em_comissao: dict, fcs_grats: dict, funcao_designada: dict, agente_contratacao: dict, gestor_fiscal: dict, conselhos_comites: dict):
+def validar_assuncoes_concomitantes(cargo_em_comissao: dict, fcs_grats: dict, funcao_designada: dict, agente_contratacao: dict, gestor_fiscal: dict, conselhos_comites: dict, afastamentos: list):
     try:
         # ========================================================================== #
         # cargo_em_comissao, fcs_grats, funcao_designada -> nenhum concomitante
-        # ========================================================================== #
-        nenhuma_concomitancia_shared(atuacoes_01=cargo_em_comissao.get("cargos_em_comissao"), tipo_atuacoes_01="simbolo", atuacoes_02=fcs_grats.get("fcs_grats"), tipo_atuacoes_02="valor", atuacoes_03=funcao_designada.get("funcoes_designada"), tipo_atuacoes_03="selecione")
-
-        # =========================================================================================================== #
         # fcs_grats da REDECON -> nenhum concomitante com agente_contratacao, gestor_fiscal
-        # =========================================================================================================== #
-        redecon = list()
-        for fc_redecon in fcs_grats.get("fcs_grats"):
-            if fc_redecon.get("fcrg_grg_redecon") == "Sim":
-                item = fc_redecon
-                item["rate"] = FCS_GRATS[item["valor"]]
-                redecon.append(item)
-
-        agente_contratacao_copy = copy.deepcopy(agente_contratacao.get("atuacoes"))
-        for atuacao in agente_contratacao_copy:
-            atuacao["rate"] = AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS[atuacao["faixa"]]
-
-        gestor_fiscal_copy = copy.deepcopy(gestor_fiscal.get("atuacoes"))
-        for atuacao in gestor_fiscal_copy:
-            atuacao["rate"] = AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS[atuacao["faixa"]]
-
-        response = nenhuma_concomitancia_redecon(fcs_grats_redecon=redecon, agente_contratacao=agente_contratacao_copy, gestor_fiscal=gestor_fiscal_copy)
-
-        redecon = {item["id"]: item for item in redecon}
-        for ui, _ in enumerate(fcs_grats.get("fcs_grats")):
-            if fcs_grats.get("fcs_grats")[ui]["id"] not in redecon.keys():
-                continue
-            fcs_grats.get("fcs_grats")[ui]["pontuacao"] = redecon[fcs_grats.get("fcs_grats")[ui]["id"]]["pontuacao_final"]
-
-        agente_contratacao_copy = {item["id"]: item for item in agente_contratacao_copy}
-        for ui, _ in enumerate(agente_contratacao.get("atuacoes")):
-            if agente_contratacao.get("atuacoes")[ui]["id"] not in agente_contratacao_copy.keys():
-                continue
-            agente_contratacao.get("atuacoes")[ui]["pontuacao"] = agente_contratacao_copy[agente_contratacao.get("atuacoes")[ui]["id"]]["pontuacao_final"]
-
-        gestor_fiscal_copy = {item["id"]: item for item in gestor_fiscal_copy}
-        for ui, _ in enumerate(gestor_fiscal.get("atuacoes")):
-            if gestor_fiscal.get("atuacoes")[ui]["id"] not in gestor_fiscal_copy.keys():
-                continue
-            gestor_fiscal.get("atuacoes")[ui]["pontuacao"] = gestor_fiscal_copy[gestor_fiscal.get("atuacoes")[ui]["id"]]["pontuacao_final"]
-
-        # ===================================================================================== #
         # agente_contratacao, gestor_fiscal -> Apenas uma concomitante com conselhos_comites
-        # ===================================================================================== #
+        # ========================================================================== #
+        nenhuma_concomitancia_shared(
+            atuacoes_01=cargo_em_comissao.get("cargos_em_comissao"), tipo_atuacoes_01="simbolo",
+            atuacoes_02=fcs_grats.get("fcs_grats"), tipo_atuacoes_02="valor",
+            atuacoes_03=funcao_designada.get("funcoes_designada"), tipo_atuacoes_03="selecione",
+            atuacoes_04=agente_contratacao.get("atuacoes"), tipo_atuacoes_04="agente",
+            atuacoes_05=gestor_fiscal.get("atuacoes"), tipo_atuacoes_05="gestor",
+            atuacoes_06=conselhos_comites.get("atuacoes"), tipo_atuacoes_06="conselhos",
+            afastamentos=afastamentos
+        )
 
     except Exception as e:
         logging.error("Erro Service: validar_assuncoes_concomitantes. Erro: Não foi possível validar as pontuações de assunções mensais com possíveis casos de concomitância. Erro: %s", e)
         raise
     else:
-        # Exercício de função comissionada / gratificada
+        # Exercício de cargo em comissão
         count = 0
         for cargo in cargo_em_comissao.get("cargos_em_comissao"):
             count = round((count + cargo.get("pontuacao")), 4)
         cargo_em_comissao["pontuacao_total"] = count
         count = 0
 
-        # Exercício de Cargo em comissão
+        # Exercício de função comissionada / gratificada
         for fc_grat in fcs_grats.get("fcs_grats"):
             count = round((count + fc_grat.get("pontuacao")), 4)
         fcs_grats["pontuacao_total"] = count
@@ -966,42 +895,24 @@ def validar_assuncoes_concomitantes(cargo_em_comissao: dict, fcs_grats: dict, fu
         gestor_fiscal["pontuacao_total"] = count
         count = 0
 
-        print()
+        # Atuação em conselho, comitê, câmara técnica, comissão ou grupo de trabalho
+        for atuacao in conselhos_comites.get("atuacoes"):
+            count = round((count + atuacao.get("pontuacao")), 4)
+        conselhos_comites["pontuacao_total"] = count
 
 
-def calcular_pontuacao_periodo(start_date: datetime.date, end_date: datetime.date, monthly_rate: float, agente_gestor: dict = None):
-    try:
-        if agente_gestor and relativedelta(validar_datas(agente_gestor.get("dt_fim")), validar_datas(agente_gestor.get("dt_inicio"))).days < 14:
-            return 0
-
-        if relativedelta(end_date + timedelta(days=1), start_date).days == 0:
-            delta = relativedelta(end_date + timedelta(days=1), start_date)  
-            inclusive = 0
-        else:
-            delta = relativedelta(end_date, start_date)
-            inclusive = 1
-
-        # Calcula os pontos
-        pontuacao_mensal = ((delta.years * 12) + delta.months)
-        pontuacao_mensal = round(pontuacao_mensal * monthly_rate, 4) if pontuacao_mensal > 0 else 0
-        pontuacao_diaria = round((delta.days + inclusive) * round((monthly_rate / 30), 4), 4) if delta.days > 0 else 0
-        pontuacao_diaria = pontuacao_diaria if pontuacao_diaria < monthly_rate else monthly_rate
-        pontuacao_total = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
-    
-    except Exception as e:
-        logging.error("Erro Service: calcular_pontuacao_periodo. Erro: Não foi possível calcular a pontuação mensal do período inserido do overlap. Erro: %s", e)
-        raise
-    else:
-        return pontuacao_total
-
-
-def nenhuma_concomitancia_shared(atuacoes_01: dict, tipo_atuacoes_01: str, atuacoes_02: str, tipo_atuacoes_02: str, atuacoes_03: str, tipo_atuacoes_03: str):
+def nenhuma_concomitancia_shared(atuacoes_01: dict, tipo_atuacoes_01: str, atuacoes_02: str, tipo_atuacoes_02: str, atuacoes_03: str, tipo_atuacoes_03: str, atuacoes_04, tipo_atuacoes_04, atuacoes_05, tipo_atuacoes_05, atuacoes_06, tipo_atuacoes_06, afastamentos: list):
     try:
         copy_atuacoes_01 = copy.deepcopy(atuacoes_01)
         copy_atuacoes_02 = copy.deepcopy(atuacoes_02)
         copy_atuacoes_03 = copy.deepcopy(atuacoes_03)
+        copy_atuacoes_04 = copy.deepcopy(atuacoes_04)
+        copy_atuacoes_05 = copy.deepcopy(atuacoes_05)
+        copy_atuacoes_06 = copy.deepcopy(atuacoes_06)
         lista_checar_concomitantes_shared = list()
 
+        # ===================================================================================== #
+        # Junta as atuações, com pontuação maior que 0, em uma única lista para as validações
         for item in copy_atuacoes_01:
             # Caso o item já tenha sido zerado por concomitância não permite zerar a atuação
             if not item.get("pontuacao"):
@@ -1021,7 +932,30 @@ def nenhuma_concomitancia_shared(atuacoes_01: dict, tipo_atuacoes_01: str, atuac
             item["id"] = str(item["id"]) + f"_{tipo_atuacoes_03}"
             lista_checar_concomitantes_shared.append(item)
 
-        response = nenhuma_concomitancia_self(raw_items=lista_checar_concomitantes_shared, mapping_tipo="", mapping="", self=False)
+        for item in copy_atuacoes_04:
+            if not item.get("pontuacao"):
+                continue
+            item["id"] = str(item["id"]) + f"_{tipo_atuacoes_04}"
+            lista_checar_concomitantes_shared.append(item)
+
+        for item in copy_atuacoes_05:
+            if not item.get("pontuacao"):
+                continue
+            item["id"] = str(item["id"]) + f"_{tipo_atuacoes_05}"
+            lista_checar_concomitantes_shared.append(item)
+
+        for item in copy_atuacoes_06:
+            if not item.get("pontuacao"):
+                continue
+            item["id"] = str(item["id"]) + f"_{tipo_atuacoes_06}"
+            lista_checar_concomitantes_shared.append(item)
+        # ===================================================================================== #
+
+        # Cálculo das validações de concomitância
+        response = nenhuma_concomitancia_self(raw_items=lista_checar_concomitantes_shared, mapping_tipo="", mapping="", afastamentos=afastamentos, self=False)
+
+        # ===================================================================================== #
+        # Ajusta as pontuações dos itens (aceleradores das listas) originais após as validações
         for i, item in enumerate(lista_checar_concomitantes_shared):
             _tipo = re.search(r"_(.*)", item["id"]).group().replace("_", "")
             if _tipo == tipo_atuacoes_01:
@@ -1036,16 +970,33 @@ def nenhuma_concomitancia_shared(atuacoes_01: dict, tipo_atuacoes_01: str, atuac
                 for ui, atuacao in enumerate(atuacoes_03):
                     if atuacao.get("id") == int(re.match(r"^(\d+)_", item["id"]).group(1)):
                         atuacoes_03[ui]["pontuacao"] = response[i]
+            elif _tipo == tipo_atuacoes_04:
+                for ui, atuacao in enumerate(atuacoes_04):
+                    if atuacao.get("id") == int(re.match(r"^(\d+)_", item["id"]).group(1)):
+                        atuacoes_04[ui]["pontuacao"] = response[i]
+            elif _tipo == tipo_atuacoes_05:
+                for ui, atuacao in enumerate(atuacoes_05):
+                    if atuacao.get("id") == int(re.match(r"^(\d+)_", item["id"]).group(1)):
+                        atuacoes_05[ui]["pontuacao"] = response[i]
+            elif _tipo == tipo_atuacoes_06:
+                for ui, atuacao in enumerate(atuacoes_06):
+                    if atuacao.get("id") == int(re.match(r"^(\d+)_", item["id"]).group(1)):
+                        atuacoes_06[ui]["pontuacao"] = response[i]
+        # ===================================================================================== #
 
     except Exception as e:
         logging.error("Erro Service: nenhuma_concomitancia_shared. Erro: Não foi possível discriminar os períodos de concomitância. Erro: %s", e)
         raise
 
 
-def nenhuma_concomitancia_self(raw_items, mapping_tipo, mapping, self = True):
+def nenhuma_concomitancia_self(raw_items, mapping_tipo, mapping, afastamentos, self = True):
     items = []
     for idx, item in enumerate(raw_items):
         rate = None
+        qt_processos = None
+        agente_gestor = None
+        conselhos_comites = False
+        contratos_convenios = False
         _tipo = mapping_tipo if self else re.search(r"_(.*)", item["id"]).group(1)
         match _tipo:
             case "simbolo":
@@ -1054,60 +1005,205 @@ def nenhuma_concomitancia_self(raw_items, mapping_tipo, mapping, self = True):
                 mapping = FCS_GRATS
             case "selecione":
                 mapping = FUNCAO_DESIGNADA
+            case "conselhos":
+                _tipo = "selecione"
+                conselhos_comites = True
+                rate = CONSELHO_COMITE_CAMARA_COMISSAO_GRUPO[item["selecione"]]
             case x if x in ("gestor", "agente"):
-                rate = AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS[item["faixa"]]
+                agente_gestor = _tipo
                 _tipo = "faixa"
+                contratos_convenios = True
+                if x == "agente":
+                    qt_processos = item["qt_processos"]
+                rate = AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS[item["faixa"]]
 
         tipo = item[_tipo]
-        dt_inicio = validar_datas(item["dt_inicio_considerada"]) if item.get("dt_inicio_considerada") else validar_datas(item["dt_inicio"])
-        dt_fim = validar_datas(item["dt_fim"])
+        dt_inicio = item["dt_inicio_considerada"] if item.get("dt_inicio_considerada") else item["dt_inicio"]
+        dt_fim = item["dt_fim_calc"] if item.get("dt_fim_calc") else item["dt_fim"]
         rate = mapping[tipo] if rate is None else rate
-        base_points = calcular_pontuacao_periodo(dt_inicio, dt_fim, rate)
+
+        match _tipo:
+            case "simbolo": # Cargo em comissão
+                base_points = calcular_pontuacao_cargo_comissao(cargos_comissao=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "situacao": item["situacao"]}], afastamentos=afastamentos)
+            case "valor": # FCs e GRATs
+                base_points = calcular_pontuacao_fcs_grats(fcs_grats=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "situacao": item["situacao"]}], afastamentos=afastamentos)
+            case "selecione": # Função designada
+                if conselhos_comites:
+                    base_points = calcular_pontuacao_conselho(conselhos=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "situacao": item["situacao"]}], afastamentos=afastamentos)
+                else:
+                    base_points = calcular_pontuacao_funcao_designada(funcoes_designadas=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "situacao": item["situacao"]}], afastamentos=afastamentos)
+            case "faixa": # Contratos e convênios
+                base_points = calcular_pontuacao_agente(agentes=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "qt_processos": qt_processos, "situacao": item["situacao"]}], afastamentos=afastamentos, agentes_contratos=True if agente_gestor == "agente" else False)
         
         items.append({
             "id": idx,
             "tipo": tipo,
+            "keyword": _tipo,
             "dt_inicio": dt_inicio,
             "dt_fim": dt_fim,
             "rate": rate,
             "score": rate, # Priority criteria (highest score chosen)
             "total_points": base_points,
-            "pontuacao_final": 0.0
+            "pontuacao_final": 0.0,
+            "fcrg_grg_redecon": item.get("fcrg_grg_redecon"),
+            "contratos_convenios": contratos_convenios,
+            "agente_gestor": agente_gestor,
+            "qt_processos": qt_processos,
+            "conselhos": conselhos_comites,
+            "situacao": item["situacao"]
         })
 
     # Sort items by score descending (highest priority first)
-    # If scores match, longer duration or original order can break ties
-    sorted_items = sorted(items, key=lambda x: (x["score"], x["total_points"]), reverse=True)
+    sorted_items = sorted(items, key=lambda x: (x["score"], -x["conselhos"], x["total_points"]), reverse=True)
 
-    claimed_intervals = []
+    claimed_intervals = list()
+    claimed_intervals_fcrg_grg_redecon = list()
+    claimed_intervals_conselhos_comites = set()
+    claimed_intervals_contratos_convenios = list()
 
     for item in sorted_items:
-        current_ranges = [(item["dt_inicio"], item["dt_fim"])]
+        _dt_inicio = validar_datas(item["dt_inicio"])
+        _dt_fim = validar_datas(item["dt_fim"])
+        current_ranges = [(_dt_inicio, _dt_fim)]
         
+        # ====================================================================================== #
         # Subtract already claimed periods belonging to higher-priority items
-        for claimed_start, claimed_end in claimed_intervals:
-            next_ranges = []
-            for start, end in current_ranges:
-                overlap_start = max(start, claimed_start)
-                overlap_end = min(end, claimed_end)
+        if item.get("fcrg_grg_redecon"):
+            for claimed_start, claimed_end in claimed_intervals + claimed_intervals_contratos_convenios:
+                next_ranges = []
+                for start, end in current_ranges:
+                    overlap_start = max(start, claimed_start)
+                    overlap_end = min(end, claimed_end)
                 
-                if overlap_start <= overlap_end:
-                    # Split the range into non-overlapping pieces remainder parts
-                    if start < overlap_start:
-                        next_ranges.append((start, overlap_start - timedelta(days=1)))
-                    if end > overlap_end:
-                        next_ranges.append((overlap_end + timedelta(days=1), end))
-                else:
-                    next_ranges.append((start, end))
-            current_ranges = next_ranges
+                    if overlap_start <= overlap_end:
+                        # Split the range into non-overlapping pieces remainder parts
+                        if start < overlap_start:
+                            next_ranges.append((start, overlap_start - timedelta(days=1)))
+                        if end > overlap_end:
+                            next_ranges.append((overlap_end + timedelta(days=1), end))
+                    else:
+                        next_ranges.append((start, end))
+                current_ranges = next_ranges
+        # ====================================================================================== #
+        elif item.get("contratos_convenios"):
+            for claimed_start, claimed_end in claimed_intervals_fcrg_grg_redecon:
+                next_ranges = []
+                for start, end in current_ranges:
+                    overlap_start = max(start, claimed_start)
+                    overlap_end = min(end, claimed_end)
+
+                    # Se possuir overlap com FCRG ou GRG da redecon reduz a pontuação
+                    if overlap_start <= overlap_end:
+                        if start < overlap_start:
+                            next_ranges.append((start, overlap_start - timedelta(days=1)))
+                        if end > overlap_end:
+                            next_ranges.append((overlap_end + timedelta(days=1), end))
+                    else:
+                        next_ranges.append((start, end))
+                    current_ranges = next_ranges
+
+            for claimed_start, claimed_end in claimed_intervals + claimed_intervals_contratos_convenios:
+                for start, end in current_ranges:
+                    overlap_start = max(start, claimed_start)
+                    overlap_end = min(end, claimed_end)
+
+                    # Se possuir overlap com as outras ocorrências armazena os intervalos nos intervals claimed de contratos
+                    # Apenas para o desconto das FCRG ou GRG; não subtraí pontuação dos contratos e convênios ou outras FCs/GRATs
+                    if overlap_start <= overlap_end:
+                        if start < overlap_start:
+                            claimed_intervals_contratos_convenios.append((start, overlap_start - timedelta(days=1)))
+                        if end > overlap_end:
+                            claimed_intervals_contratos_convenios.append((overlap_end + timedelta(days=1), end))
+                    else:
+                        claimed_intervals_contratos_convenios.append((start, end))
+        # ====================================================================================== #
+        elif item.get("conselhos"):
+            new_entries = set()  # Defer additions until after this item is done
+            for claimed_start, claimed_end in claimed_intervals_contratos_convenios:
+                next_ranges = []
+                for start, end in current_ranges:
+                    overlap_start = max(start, claimed_start)
+                    overlap_end = min(end, claimed_end)
+                    if overlap_start <= overlap_end:
+                        fragments = []
+                        found_in_set = False
+
+                        if start < overlap_start:
+                            interval = (start, overlap_start - timedelta(days=1))
+                            fragments.append(interval)
+                            if interval in claimed_intervals_conselhos_comites:
+                                found_in_set = True
+                            else:
+                                new_entries.add(interval)
+
+                        if end > overlap_end:
+                            interval = (overlap_end + timedelta(days=1), end)
+                            fragments.append(interval)
+                            if interval in claimed_intervals_conselhos_comites:
+                                found_in_set = True
+                            else:
+                                new_entries.add(interval)
+
+                        # Handle case where overlap covers the entire range
+                        if not fragments:
+                            full_range = (start, end)
+                            if full_range in claimed_intervals_conselhos_comites:
+                                found_in_set = True
+                            else:
+                                new_entries.add(full_range)
+
+                        if found_in_set:
+                            next_ranges.extend(fragments)
+                        else:
+                            next_ranges.append((start, end))
+                    else:
+                        next_ranges.append((start, end))
+                current_ranges = next_ranges
+            # Commit all new entries to the set AFTER this item is fully processed
+            claimed_intervals_conselhos_comites.update(new_entries)
+        # ====================================================================================== #
+        else:
+            for claimed_start, claimed_end in claimed_intervals:
+                next_ranges = []
+                for start, end in current_ranges:
+                    overlap_start = max(start, claimed_start)
+                    overlap_end = min(end, claimed_end)
+                
+                    if overlap_start <= overlap_end:
+                        if start < overlap_start:
+                            next_ranges.append((start, overlap_start - timedelta(days=1)))
+                        if end > overlap_end:
+                            next_ranges.append((overlap_end + timedelta(days=1), end))
+                    else:
+                        next_ranges.append((start, end))
+                current_ranges = next_ranges
+        # ====================================================================================== #
 
         # Calculate points for the remaining valid (non-overlapping) periods
         item_final_points = 0.0
         for start, end in current_ranges:
             if start <= end:
-                item_final_points += calcular_pontuacao_periodo(start, end, item["rate"])
+                s = datetime.strftime(start, "%d/%m/%Y")
+                e = datetime.strftime(end, "%d/%m/%Y")
+                match item["keyword"]:
+                    case "simbolo": # Cargo em comissão
+                        item_final_points += calcular_pontuacao_cargo_comissao(cargos_comissao=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "situacao": item["situacao"]}], afastamentos=afastamentos)
+                    case "valor": # FCs e GRATs
+                        item_final_points += calcular_pontuacao_fcs_grats(fcs_grats=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "situacao": item["situacao"]}], afastamentos=afastamentos)
+                    case "selecione": # Função designada
+                        if item["conselhos"] == True:
+                            item_final_points += calcular_pontuacao_conselho(conselhos=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "situacao": item["situacao"]}])
+                        else:
+                            item_final_points += calcular_pontuacao_funcao_designada(funcoes_designadas=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "situacao": item["situacao"]}], afastamentos=afastamentos)
+                    case "faixa": # Contratos e convênios
+                        item_final_points += calcular_pontuacao_agente(agentes=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "qt_processos": item["qt_processos"], "situacao": item["situacao"]}], afastamentos=afastamentos, agentes_contratos=True if item["agente_gestor"] == "agente" else False)
                 # Maintain a registry of claimed timeline intervals
-                claimed_intervals.append((start, end))
+                if item.get("contratos_convenios") and not claimed_intervals_contratos_convenios:
+                    claimed_intervals_contratos_convenios.append((start, end))
+                if not item.get("contratos_convenios") and not item.get("conselhos"):
+                    claimed_intervals.append((start, end))
+                    if item.get("fcrg_grg_redecon"):
+                        claimed_intervals_fcrg_grg_redecon.append((start, end))
                 
         item["pontuacao_final"] = round(item_final_points, 4)
 
@@ -1117,138 +1213,3 @@ def nenhuma_concomitancia_self(raw_items, mapping_tipo, mapping, self = True):
     for index, item in enumerate(original_order_items):
         pontuacoes_finais[index] = item["pontuacao_final"]
     return pontuacoes_finais
-
-# ================================================================================================================================================= #
-
-def merge_intervals(intervals):
-    """Faz a união de intervalos sobrepostos/adjacentes."""
-    if not intervals:
-        return []
-    sorted_int = sorted(intervals, key=lambda x: x[0])
-    merged = [sorted_int[0]]
-    for start, end in sorted_int[1:]:
-        last_start, last_end = merged[-1]
-        if start <= last_end + timedelta(days=1):
-            merged[-1] = (last_start, max(last_end, end))
-        else:
-            merged.append((start, end))
-    return merged
-
-
-def subtract_intervals(original, to_subtract):
-    """Subtrai uma lista de intervalos (já merged) de um intervalo original."""
-    current = [original]
-    for sub_start, sub_end in to_subtract:
-        next_ranges = []
-        for start, end in current:
-            overlap_start = max(start, sub_start)
-            overlap_end = min(end, sub_end)
-            if overlap_start <= overlap_end:
-                if start < overlap_start:
-                    next_ranges.append((start, overlap_start - timedelta(days=1)))
-                if end > overlap_end:
-                    next_ranges.append((overlap_end + timedelta(days=1), end))
-            else:
-                next_ranges.append((start, end))
-        current = next_ranges
-        current = [(s, e) for s, e in current if s <= e]
-    return current
-
-
-def get_overlap(item1, item2):
-    """Retorna (start, end) do overlap entre dois itens, ou None."""
-    item1_inicio = validar_datas(item1["dt_inicio"])
-    item1_fim = validar_datas(item1["dt_fim"])
-    item2_inicio = validar_datas(item2["dt_inicio"])
-    item2_fim = validar_datas(item2["dt_fim"])
-
-    start = max(item1_inicio, item2_inicio)
-    end = min(item1_fim, item2_fim)
-    return (start, end) if start <= end else None
-
-
-def nenhuma_concomitancia_redecon(fcs_grats_redecon: list[dict], agente_contratacao: list[dict], gestor_fiscal: list[dict]):
-    """
-    fcs_grats_redecon, agente_contratacao, gestor_fiscal: listas de dicts com chaves
-        dt_inicio, dt_fim, rate (e metadados extras).
-
-    Regras:
-      - A compete com B e C (maior rate vence o período sobreposto).
-      - B e C NUNCA competem entre si.
-      - Quando B e C ambos reduzem A no mesmo período, A é reduzido apenas uma vez.
-    """
-    # ──────────────────────────────────────────────
-    # 1) Processar A: reduzido pela UNIÃO de B e C (onde rate de B/C > rate de A)
-    # ──────────────────────────────────────────────
-    try:
-        for a in fcs_grats_redecon:
-            reducing = []
-            for b in agente_contratacao:
-                if b["rate"] > a["rate"]:
-                    ov = get_overlap(a, b)
-                    if ov:
-                        reducing.append(ov)
-            for c in gestor_fiscal:
-                if c["rate"] > a["rate"]:
-                    ov = get_overlap(a, c)
-                    if ov:
-                        reducing.append(ov)
-
-            merged = merge_intervals(reducing)
-            remaining = subtract_intervals((validar_datas(a["dt_inicio_considerada"]), validar_datas(a["dt_fim"])), merged)
-
-            points = sum(
-                calcular_pontuacao_periodo(s, e, a["rate"]) for s, e in remaining
-            )
-            a["pontuacao_final"] = round(points, 4)
-
-        # ──────────────────────────────────────────────
-        # 2) Processar B: reduzido APENAS por A (onde rate de A > rate de B)
-        # ──────────────────────────────────────────────
-        for b in agente_contratacao:
-            reducing = []
-            for a in fcs_grats_redecon:
-                if a["rate"] > b["rate"]:
-                    ov = get_overlap(b, a)
-                    if ov:
-                        reducing.append(ov)
-
-            merged = merge_intervals(reducing)
-            remaining = subtract_intervals((validar_datas(b["dt_inicio"]), validar_datas(b["dt_fim"])), merged)
-
-            points = sum(
-                calcular_pontuacao_periodo(start_date=s, end_date=e, monthly_rate=b["rate"], agente_gestor=b) for s, e in remaining
-            )
-            b["pontuacao_final"] = round(points, 4)
-
-        # ──────────────────────────────────────────────
-        # 3) Processar C: reduzido APENAS por A (onde rate de A > rate de C)
-        # ──────────────────────────────────────────────
-        for c in gestor_fiscal:
-            reducing = []
-            for a in fcs_grats_redecon:
-                if a["rate"] > c["rate"]:
-                    ov = get_overlap(c, a)
-                    if ov:
-                        reducing.append(ov)
-
-            merged = merge_intervals(reducing)
-            remaining = subtract_intervals((validar_datas(c["dt_inicio"]), validar_datas(c["dt_fim"])), merged)
-
-            points = sum(
-                calcular_pontuacao_periodo(start_date=s, end_date=e, monthly_rate=c["rate"], agente_gestor=c) for s, e in remaining
-            )
-            c["pontuacao_final"] = round(points, 4)
-
-        # Retornar resultados na ordem original
-        pontuacoes = {}
-        idx = 0
-        for item in (*fcs_grats_redecon, *agente_contratacao, *gestor_fiscal):
-            pontuacoes[idx] = item["pontuacao_final"]
-            idx += 1
-
-    except Exception as e:
-        logging.error("Erro Service: nenhuma_concomitancia_redecon. Erro: Não foi possível calcular a discriminação de atuações concomitantes. Erro: %s", e)
-        raise
-    else:
-        return pontuacoes
