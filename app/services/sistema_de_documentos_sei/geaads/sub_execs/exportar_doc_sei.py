@@ -55,9 +55,10 @@ def extrair_documentos_sei(driver, process_number, status, vinculo_id):
             evento_despacho = _extrair_numero_parenteses(evento_posse)
             evento_ativo_posse = evento_despacho  # Guarda qual evento está selecionado
 
-            # Extração via API e Selenium
-            data_posse_sei = consultar_documento_posse_api(evento_despacho)
+            # Primeiro seleciona o documento no SEI. A consulta externa pode
+            # demorar ou estar indisponível no executável final.
             _clicar_evento_na_arvore(driver, evento_despacho)
+            data_posse_sei = consultar_documento_posse_api(evento_despacho)
             data_nomeacao, frase_nomeacao = _exportar_nomeacao_posse(driver)
             
             # TENTATIVA 2: Se os dados vierem vazios, tenta com o ÚLTIMO evento
@@ -70,8 +71,8 @@ def extrair_documentos_sei(driver, process_number, status, vinculo_id):
                     evento_despacho_alt = _extrair_numero_parenteses(evento_posse_alt)
                     evento_ativo_posse = evento_despacho_alt  # Atualiza o evento selecionado
                     
-                    data_posse_sei = consultar_documento_posse_api(evento_despacho_alt)
                     _clicar_evento_na_arvore(driver, evento_despacho_alt)
+                    data_posse_sei = consultar_documento_posse_api(evento_despacho_alt)
                     data_nomeacao, frase_nomeacao = _exportar_nomeacao_posse(driver)
 
             # =====================================================================
@@ -575,10 +576,15 @@ def consultar_documento_posse_api(evento_despacho):
         "SinRetornarBlocos": "",
     }
 
-    resp = requests_session.post(
-        f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_documento",
-        json=payload
-    )
+    try:
+        resp = requests_session.post(
+            f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_documento",
+            json=payload,
+            timeout=15
+        )
+    except Exception as e:
+        logging.warning(f"Não foi possível consultar o documento de posse na API: {e}")
+        return None
 
     if resp.status_code == 200:
         dados_consulta = resp.json()
