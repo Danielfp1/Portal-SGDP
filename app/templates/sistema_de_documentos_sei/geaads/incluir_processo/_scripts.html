@@ -276,11 +276,12 @@ async function dispararLote(event) {
         };
     }
 
-    let credentials = null;
-    // Pede credenciais apenas para os botões 1 e 6 (que usam o SEI)
-    if (botaoAtivo.id === 'btnGerarLote1' || botaoAtivo.id === 'btnGerarLote6') { 
-        credentials = await getCredentials('SEI');
-        if (!credentials) return;
+    let credenciaisSEI = null;
+    if (botaoAtivo.id === 'btnGerarLote1' || botaoAtivo.id === 'btnGerarLote6') {
+        if (!await getCredentials('SEI')) return;
+        
+        // RECUPERA AS CREDENCIAIS SALVAS
+        credenciaisSEI = JSON.parse(sessionStorage.getItem('SEI_credentials') || sessionStorage.getItem('credenciais_SEI') || '{}');
     }
 
     if (!confirm(`Deseja iniciar o processamento em lote para o status "${tipo_lote}"?`)) return;
@@ -307,10 +308,11 @@ async function dispararLote(event) {
         const response = await fetch(rotaDestino, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
+            body: JSON.stringify({
                 tipo_lote,
                 assinaturas,
-                diretorios
+                diretorios,
+                credentials: credenciaisSEI
             })
         });
 
