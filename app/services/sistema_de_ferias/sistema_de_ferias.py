@@ -111,10 +111,6 @@ def verificar_vinculos_por_cpf_service(cpf):
                  "tem_processo": false, "processo": null}
             ]
         }
-
-    O campo "lotacao" alimenta o campo LOTAÇÃO do modal de cadastro quando o
-    processo ainda não está vinculado a um servidor no banco. Se a API não o
-    enviar, o campo apenas fica em branco para preenchimento manual.
     """
 
     try:
