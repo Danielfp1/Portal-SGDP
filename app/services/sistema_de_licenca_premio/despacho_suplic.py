@@ -7,10 +7,7 @@ from typing import Any
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_dados_do_servidor_service,
 )
-from app.services.sistema_de_licenca_premio.utils import (
-    formatar_nome_proprio,
-    mascarar_cpf_sigla,
-)
+from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
 
 TEMPLATE_DESPACHO_SUPLIC = (
     r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei"
@@ -103,7 +100,6 @@ def montar_conteudo_secoes_despacho_suplic(
         raise MontagemDespachoSuplicError(
             "Nome do analista logado não encontrado para montar o despacho."
         )
-    nome_analista_txt = formatar_nome_proprio(nome_analista_txt)
 
     # @nome_interessado@ / @nome_servidor@ na linha "Interessado(a)" vêm do template da série
     # Despacho no SEI (não do HTML em Z:). A API LP envia Interessados no incluir_documento.

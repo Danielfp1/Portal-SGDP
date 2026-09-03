@@ -42,7 +42,7 @@ Detalhes da tela e validação dos números de documento: [processos-atribuidos-
 | `@cargo@` | primeira parte de `cargo_atual` (antes de ` - `) |
 | `@lotacao@` | `lotacao` dos dados do servidor |
 | `@assunto@` | fixo `Licença-prêmio` |
-| `@nome_analista@` | nome do analista logado (`session["servidor"]["nome"]` no Portal), formatado em nome próprio (partículas `de`, `da`, `do`, `dos`, `das`, `e` minúsculas no meio) |
+| `@nome_analista@` | nome do analista logado (`session["servidor"]["nome"]` no Portal), como está no cadastro (em geral CAIXA ALTA) |
 | `@nome_interessado@` / `@nome_servidor@` | Marcadores **do template da série Despacho no SEI** (não estão no HTML em Z:). Resolvidos enviando `Interessados: [{"Nome": "<nome do vínculo>"}]` no `incluir_documento` (API LP) |
 
 O Corpo do Texto no template é fixo (encaminhamento à Gerência de Modulação e à Corregedoria Setorial). Corresponde ao documento **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** do [fluxograma](fluxograma-processo.md). Não confundir com o `despacho_suplic` do **Cadastro de Processos** (fluxo distinto, corpo editável no modal). Não incluir `DESPACHO Nº…` nem bloco de assinatura no HTML — o SEI gera número e assinatura eletrônica.
