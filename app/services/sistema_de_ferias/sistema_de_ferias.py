@@ -152,3 +152,19 @@ def cadastrar_ferias_service(dados, usuario_id):
     except Exception as e:
         logging.error(f"Erro ao cadastrar férias: {str(e)}\n"f"{traceback.format_exc()}")
         return {"status": "error","message": "Erro ao cadastrar férias."}
+
+def atualizar_processos_sei_service():
+    """
+    Atualiza no banco de dados os processos abertos do SEI da unidade
+    SEDUC/SUFOP-06630. Feito para ser acionado pelo botão "Atualizar" da
+    página de Processos SEI do Sistema de Férias.
+
+    Returns:
+        dict: Mensagem de sucesso, quantidade de processos e horário da atualização.
+    """
+
+    response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/atualizar_processos_sei")
+
+    data = response.json()
+
+    return data
