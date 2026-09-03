@@ -549,11 +549,11 @@ def atualizar_db(result):
                     if ocorrencia:
                         ocorrencia.observacao = "Erro durante a consulta da ocorrência."
                         db.session.commit()
-                        print(f"✓ Marcado erro para identificador: {identificador}")
+                        print(f" Marcado erro para identificador: {identificador}")
                     else:
-                        print(f"✗ Ocorrência não encontrada para identificador: {identificador}")
+                        print(f" Ocorrência não encontrada para identificador: {identificador}")
                 except Exception as e:
-                    print(f"✗ Erro ao atualizar observação para {identificador}: {str(e)}")
+                    print(f" Erro ao atualizar observação para {identificador}: {str(e)}")
                     db.session.rollback()
             return
 
@@ -566,7 +566,7 @@ def atualizar_db(result):
                     ocorrencia = Ocorrencia.query.filter(Ocorrencia.identificador == identificador).first()
                     
                     if not ocorrencia:
-                        print(f"✗ Ocorrência não encontrada para identificador: {identificador}")
+                        print(f" Ocorrência não encontrada para identificador: {identificador}")
                         continue
                     
                     # VALIDAÇÃO ROBUSTA DOS DADOS
@@ -610,10 +610,10 @@ def atualizar_db(result):
                         ocorrencia.observacao = None
                     
                     db.session.commit()
-                    print(f"✓ Atualizada ocorrência {identificador}: {detalhes_texto[:100]}...")
+                    print(f" Atualizada ocorrência {identificador}: {detalhes_texto[:100]}...")
                     
                 except Exception as e:
-                    print(f"✗ Erro ao atualizar detalhes para {identificador}: {str(e)}")
+                    print(f" Erro ao atualizar detalhes para {identificador}: {str(e)}")
                     print(f"   Dados recebidos: {type(dados)} - {dados}")
                     
                     # Tenta salvar pelo menos uma mensagem de erro

@@ -360,7 +360,7 @@ def encontrar_evento(eventos, target_patterns=None):
     for text in eventos:
         for pattern in target_patterns:
             if pattern in text:
-                print(f"  ✓ Match found: {text}")
+                print(f"Match found: {text}")
                 ultimo_match = text
                 
     if ultimo_match:
@@ -380,7 +380,7 @@ def encontrar_primeiro_evento_termo(eventos, target_patterns=None):
     for text in eventos:
         for pattern in target_patterns:
             if pattern in text:
-                print(f"  ✓ First match found: {text}")
+                print(f"First match found: {text}")
                 # Interrompe o loop e retorna imediatamente ao encontrar o primeiro
                 return text 
                 
