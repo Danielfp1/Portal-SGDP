@@ -336,26 +336,29 @@ def atualizar_db(result):
                 obj_vinculo = db.session.execute(
                     db.select(Vinculo).where(Vinculo.vinculo == vinculo)
                 ).scalar_one_or_none()
-
-                # Somatório de minutos
-                i = 0
+                
+                # Ajuste de minutos extras
                 total_minutos = 0
                 
-                for data_de_inicio_str, tempo in datas.items():
-                    
+                for index, (data_de_inicio_str, tempo) in enumerate(datas.items()):
+                                    
                     horas = int(tempo.get('horas', 0))
                     minutos = int(tempo.get('minutos', 0))
                     
-                    total_minutos += minutos
-                    i += 1
-                    
-                    # Converte o somatório de minutos em horas arredondando o restante para cima
-                    if i == len(datas):
-                        horas_extras, minutos_restantes = divmod(total_minutos, 60)
-                        horas += horas_extras
-                        if minutos_restantes > 0:
-                            horas += 1
+                    if horas > 0:
+                        total_minutos += minutos
                         
+                        if total_minutos >= 60:
+                            horas += 1
+                            total_minutos -= 60
+                    
+                    else:
+                        total_minutos -= 60 - minutos
+                        horas += 1
+                    
+                    if index == len(datas)-1 and total_minutos > 0:
+                        horas += 1
+                    
                     # Converte string 'DD/MM/YYYY' para objeto date
                     data_de_inicio = datetime.strptime(data_de_inicio_str, '%d/%m/%Y').date()
                 
