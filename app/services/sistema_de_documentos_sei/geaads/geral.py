@@ -168,3 +168,64 @@ def start_new_driver_session(download_dir=None):
     driver.maximize_window()
 
     return driver
+
+def start_new_driver_session(download_dir=None):
+    options = webdriver.ChromeOptions()
+    options.add_experimental_option('excludeSwitches', ['enable-logging'])
+
+    prefs = {
+        "download.prompt_for_download": False,
+        "download.directory_upgrade": True,
+        "plugins.always_open_pdf_externally": True 
+    }
+
+    if download_dir:
+        prefs["download.default_directory"] = download_dir
+        
+    options.add_experimental_option("prefs", prefs)
+    
+    # ADD THESE MISSING FLAGS
+    options.add_argument("--kiosk-printing")
+    options.add_argument('--disable-gpu')
+    options.add_argument('--no-sandbox')
+    options.add_argument('--disable-dev-shm-usage')
+
+    # REMOVE ChromeDriverManager().install()
+    driver = webdriver.Chrome(options=options)
+    driver.maximize_window()
+
+    return driver
+
+# def start_new_driver_session(download_dir=None):
+#     """
+#     Starts a new Selenium WebDriver session with automatic ChromeDriver management.
+    
+#     Args:
+#         download_dir (str, optional): The absolute path for the download directory. 
+#                                       Defaults to None, which uses the browser's default.
+    
+#     Returns:
+#         webdriver.Chrome: The configured WebDriver instance.
+#     """
+
+#     options = webdriver.ChromeOptions()
+#     options.add_experimental_option('excludeSwitches', ['enable-logging'])
+
+#     prefs = {
+#         "download.prompt_for_download": False,
+#         "download.directory_upgrade": True,
+#         "plugins.always_open_pdf_externally": True 
+#     }
+    
+#     if download_dir:
+#         prefs["savefile.default_directory"] = download_dir
+        
+#     options.add_experimental_option("prefs", prefs)
+#     options.add_argument("--kiosk-printing")
+
+#     service = ChromeService(ChromeDriverManager().install())
+    
+#     driver = webdriver.Chrome(service=service, options=options)
+#     driver.maximize_window()
+
+#     return driver

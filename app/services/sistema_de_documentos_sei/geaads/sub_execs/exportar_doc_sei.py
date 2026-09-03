@@ -84,7 +84,8 @@ def extrair_documentos_sei(driver, process_number, status, vinculo_id):
                     
                     # Substitua no futuro pela função correta de download de PDF
                     # resultado_posse = _download_pdf_posse(driver, evento_ativo_posse)
-                    resultado_posse = print("Erro do pdf posse") 
+                    logging.error("Erro do pdf posse")
+                    resultado_posse = None
                     
                     if resultado_posse:
                         logging.info(f"Termo de Posse (PDF) baixado com sucesso: {resultado_posse}")
@@ -147,7 +148,8 @@ def extrair_documentos_sei(driver, process_number, status, vinculo_id):
                 if not data_efetivo_exercicio or not frase_efetivo_exercicio:
                     logging.warning(f"O arquivo {evento_ativo} provavelmente é um PDF. Iniciando download direto do arquivo...")
                     # resultado_termo = _download_pdf_termo_efetivo(driver, evento_ativo)
-                    resultado_termo = print("Erro do pdf")
+                    logging.error("Erro do pdf")
+                    resultado_termo = None
                     if resultado_termo:
                         logging.info(f"Termo Efetivo (PDF) baixado com sucesso: {resultado_termo}")
                     else:
@@ -201,7 +203,7 @@ def abrir_arvore(driver):
 
     except Exception as e:
         # Log do erro para debug, mas mantém o 'pass' para não travar o processo principal
-        print(f"Aviso: Não foi possível expandir a árvore automaticamente: {str(e)}")
+        logging.warning(f"Não foi possível expandir a árvore automaticamente: {str(e)}")
         pass
     finally:
         # Sempre retorna ao conteúdo padrão para evitar erros em outras funções
@@ -295,15 +297,15 @@ def _ir_para_frame_arvore(driver, timeout=10):
     driver.switch_to.default_content()
     try:
         WebDriverWait(driver, timeout).until(EC.frame_to_be_available_and_switch_to_it('ifrArvore'))
-        print('Successfully switched to ifrArvore frame (by name)')
+        logging.info('Successfully switched to ifrArvore frame (by name)')
         return True
     except TimeoutException:
         try:
             WebDriverWait(driver, timeout).until(EC.frame_to_be_available_and_switch_to_it((By.ID, 'ifrArvore')))
-            print('Successfully switched to ifrArvore frame (by ID)')
+            logging.info('Successfully switched to ifrArvore frame (by ID)')
             return True
         except TimeoutException:
-            print('Failed to switch to ifrArvore frame')
+            logging.error('Failed to switch to ifrArvore frame')
             return False
 
 def get_eventos_from_tree(driver):
@@ -329,13 +331,7 @@ def get_eventos_from_tree(driver):
     # Remove duplicatas mantendo a ordem
     eventos_unicos = list(dict.fromkeys(eventos))
     
-    print(f"Found {len(eventos_unicos)} unique tree elements.")
-    
-    # DEBUG: mostra todos os eventos encontrados
-    print("=== EVENTOS ENCONTRADOS ===")
-    for i, texto in enumerate(eventos_unicos):
-        print(f"  [{i}] {texto}")
-    print("===========================")
+    logging.info(f"Found {len(eventos_unicos)} unique tree elements.")
     
     return eventos_unicos
 
@@ -422,10 +418,10 @@ def _clicar_evento_na_arvore(driver, target_text):
     try:
         a = driver.find_element(By.XPATH, xpath_a)
         driver.execute_script("arguments[0].click();", a)
-        print("Clicked <a> containing matching span via JS")
+        logging.info("Clicked <a> containing matching span via JS")
         return
     except NoSuchElementException:
-        print(f"Could not locate event with key '{target_text}'")
+        logging.error(f"Could not locate event with key '{target_text}'")
         raise
 
 def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"):
