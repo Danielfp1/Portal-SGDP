@@ -6,6 +6,8 @@ from flask import jsonify, session
 
 SISTEMA_LP = "Sistema de Licença Prêmio"
 NIVEL_DESENVOLVEDOR_LP = 11
+USUARIOS_DEBUG_LP_IDS = frozenset({124, 15, 185})
+PROCESSO_DEBUG_LP = "202500006057372"
 
 
 def formatar_data_br(valor: object) -> str:
@@ -55,6 +57,14 @@ def possui_acesso_desenvolvedor_lp() -> bool:
             return True
 
     return False
+
+
+def e_usuario_debug_lp() -> bool:
+    """True se o usuario logado pode ver o atalho de debug LP."""
+    try:
+        return int(session.get("usuario", {}).get("id")) in USUARIOS_DEBUG_LP_IDS
+    except (TypeError, ValueError):
+        return False
 
 
 def resposta_acesso_negado_pdf():

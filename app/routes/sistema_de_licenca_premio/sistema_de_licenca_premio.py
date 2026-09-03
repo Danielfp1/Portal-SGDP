@@ -13,6 +13,8 @@ import re
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_licenca_premio.utils import (
+    PROCESSO_DEBUG_LP,
+    e_usuario_debug_lp,
     possui_acesso_desenvolvedor_lp,
     resposta_acesso_negado_pdf,
 )
@@ -38,12 +40,25 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     listar_processos_atribuicao_service,
     atribuir_processo_lp_portal_service,
 )
+from app.services.sistema_de_licenca_premio.debug_sandbox_lp import (
+    atualizar_perfil_debug_sandbox_lp_bff,
+    atualizar_processo_debug_sandbox_lp_bff,
+    buscar_debug_sandbox_lp_bff,
+)
 
 ################################################################################################################################################################################################
 # Blueprint
 ################################################################################################################################################################################################
 
 sistema_de_licenca_premio_blueprint = Blueprint("sistema_de_licenca_premio", __name__)
+
+
+@sistema_de_licenca_premio_blueprint.context_processor
+def _inject_debug_sandbox_lp():
+    return {
+        "e_debug_sandbox_lp": e_usuario_debug_lp(),
+        "processo_debug_lp": PROCESSO_DEBUG_LP,
+    }
 
 ################################################################################################################################################################################################
 # Rotas
@@ -515,6 +530,64 @@ def emitir_ficha_de_analise():
         return jsonify({"status": "error", "message": str(error)}), 500
 
     return _responder_pdf_inline(pdf_bytes, "ficha_de_analise.pdf")
+
+
+def _responder_debug_sandbox_mutacao(resultado, mensagem_sucesso: str):
+    if isinstance(resultado, tuple):
+        body, status_code = resultado
+    else:
+        body, status_code = resultado, 200
+    if not isinstance(body, dict):
+        body = {"status": "error", "message": "Resposta invalida."}
+        status_code = 500
+    if body.get("status") == "success":
+        flash(body.get("message") or mensagem_sucesso, "success")
+    else:
+        flash(body.get("message") or "Erro no sandbox LP.", "error")
+    return jsonify({**body, "reload": True}), status_code
+
+
+@sistema_de_licenca_premio_blueprint.route("/debug_sandbox", methods=["GET"])
+@login_requerido()
+def debug_sandbox():
+    """Estado do sandbox de debug LP."""
+    resultado = buscar_debug_sandbox_lp_bff()
+    if isinstance(resultado, tuple):
+        body, status_code = resultado
+        return jsonify(body), status_code
+    return jsonify(resultado)
+
+
+@sistema_de_licenca_premio_blueprint.route("/debug_sandbox/perfil", methods=["POST"])
+@login_requerido()
+def debug_sandbox_perfil():
+    """Atualiza o perfil LP do usuario 124."""
+    payload = request.get_json(silent=True) or {}
+    resultado = atualizar_perfil_debug_sandbox_lp_bff(payload.get("nivel_acesso_id"))
+    return _responder_debug_sandbox_mutacao(resultado, "Perfil LP atualizado.")
+
+
+@sistema_de_licenca_premio_blueprint.route("/debug_sandbox/processo", methods=["POST"])
+@login_requerido()
+def debug_sandbox_processo():
+    """Atualiza status e/ou eventos_json do processo canario."""
+    payload = request.get_json(silent=True) or {}
+    resultado = atualizar_processo_debug_sandbox_lp_bff(
+        status_id=payload.get("status_id"),
+        eventos_json=payload.get("eventos_json"),
+    )
+    return _responder_debug_sandbox_mutacao(resultado, "Processo canário atualizado.")
+
+
+@sistema_de_licenca_premio_blueprint.route("/debug_sandbox/erro_json", methods=["POST"])
+@login_requerido()
+def debug_sandbox_erro_json():
+    """Flash de JSON invalido no editor, sem gravar no banco."""
+    if not e_usuario_debug_lp():
+        return jsonify({"status": "error", "message": "Acesso negado.", "reload": True}), 403
+    flash("JSON inválido. Nada foi gravado.", "error")
+    return jsonify({"status": "error", "message": "JSON inválido.", "reload": True})
+
 
 # Registra rotas de ocorrências (GEVAN/GEFOP) no blueprint acima
 from app.routes.sistema_de_licenca_premio import ocorrencias_lp  # noqa: F401
