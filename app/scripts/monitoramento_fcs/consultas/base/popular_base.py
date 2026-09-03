@@ -230,7 +230,7 @@ def buscar_modulacao_id(vinculo_valor, coord_regional, inep, funcao_id, cpf_serv
         # Se encontrou apenas 1, retorna direto
         if len(modulacoes) == 1:
             modulacao_id = modulacoes[0].modulacao_id
-            print(f"  ✓ Modulação única encontrada: {modulacao_id}")
+            print(f"   Modulação única encontrada: {modulacao_id}")
             return modulacao_id
         
         # ========================================
@@ -258,7 +258,7 @@ def buscar_modulacao_id(vinculo_valor, coord_regional, inep, funcao_id, cpf_serv
                 # Se ficou apenas 1, retorna
                 if len(modulacoes_filtradas) == 1:
                     modulacao_id = modulacoes_filtradas[0].modulacao_id
-                    print(f"  ✓ Modulação encontrada após filtro por funcao_id: {modulacao_id}")
+                    print(f"   Modulação encontrada após filtro por funcao_id: {modulacao_id}")
                     return modulacao_id
                 
                 # Atualiza lista para próximo filtro
@@ -348,7 +348,7 @@ def buscar_modulacao_id(vinculo_valor, coord_regional, inep, funcao_id, cpf_serv
                 # Se ficou apenas 1, retorna
                 if len(modulacoes_filtradas) == 1:
                     modulacao_id = modulacoes_filtradas[0].modulacao_id
-                    print(f"  ✓ Modulação encontrada após filtro por unidade_id: {modulacao_id}")
+                    print(f"   Modulação encontrada após filtro por unidade_id: {modulacao_id}")
                     return modulacao_id
                 
                 # Atualiza lista
@@ -362,7 +362,7 @@ def buscar_modulacao_id(vinculo_valor, coord_regional, inep, funcao_id, cpf_serv
         
         if len(modulacoes) == 1:
             modulacao_id = modulacoes[0].modulacao_id
-            print(f"  ✓ Modulação encontrada após todos os filtros: {modulacao_id}")
+            print(f"   Modulação encontrada após todos os filtros: {modulacao_id}")
             return modulacao_id
         
         # Ainda múltiplas - retorna a primeira com aviso

@@ -91,7 +91,7 @@ def validar_colunas_necessarias(df, nome_arquivo, colunas_necessarias):
         
         print(f"✅ Todas as colunas necessárias estão presentes!")
         for coluna in colunas_necessarias:
-            print(f"   ✓ {coluna}")
+            print(f"    {coluna}")
         
         return True
         
