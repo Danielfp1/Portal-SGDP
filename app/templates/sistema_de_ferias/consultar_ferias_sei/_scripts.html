@@ -12,8 +12,33 @@ const SEI_CONFIG = {
 /* Rotas do backend (ajuste conforme suas rotas Flask) */
 const ROTAS = {
     editarFerias: '/sistema_de_ferias/editar_ferias',
+    excluirFerias: '/sistema_de_ferias/excluir_ferias',
     buscarPorCpf: '/sistema_de_ferias/buscar_servidor_por_cpf'
 };
+
+/**
+ * Lê o JSON do registro embutido em data-ferias na linha do botão clicado.
+ * Retorna null (já avisando o usuário) quando o atributo está ausente ou inválido.
+ */
+function lerRegistroDaLinha(botao) {
+    const tr = botao.closest('tr');
+
+    try {
+        const dados = JSON.parse(tr?.getAttribute('data-ferias') || '{}');
+
+        if (!dados.id) {
+            alert('Registro sem identificador. Recarregue a página e tente novamente.');
+            return null;
+        }
+
+        return dados;
+
+    } catch (e) {
+        console.error('data-ferias inválido:', e);
+        alert('Não foi possível ler os dados deste registro.');
+        return null;
+    }
+}
 
 /**
  * Converte data do backend (ISO ou RFC 1123) para o formato de <input type="date">.
@@ -80,15 +105,8 @@ function abrirModalEdicao(botao) {
         return;
     }
 
-    const tr = botao.closest('tr');
-    let dados = {};
-    try {
-        dados = JSON.parse(tr?.getAttribute('data-ferias') || '{}');
-    } catch (e) {
-        console.error('data-ferias inválido:', e);
-        alert('Não foi possível ler os dados deste registro.');
-        return;
-    }
+    const dados = lerRegistroDaLinha(botao);
+    if (!dados) return;
 
     document.getElementById('editId').value = dados.id ?? '';
     document.getElementById('editInputCpf').value = dados.cpf ?? '';
@@ -163,6 +181,54 @@ function coletarDadosEdicao() {
         informacao: document.getElementById('editInputInformacao').value.trim(),
         processo: document.getElementById('editInputProcesso').value.trim()
     };
+}
+
+/* ---------------------------------------------------------------------------
+ *  Exclusão de um cadastro de férias
+ * ------------------------------------------------------------------------- */
+async function excluirFerias(botao) {
+    const dados = lerRegistroDaLinha(botao);
+    if (!dados) return;
+
+    const servidor = dados.nome || 'este servidor';
+    const processo = dados.processo ? ` (processo ${dados.processo})` : '';
+
+    // Ação irreversível: exige confirmação explícita.
+    const confirmou = confirm(
+        `Excluir definitivamente o cadastro de férias de ${servidor}${processo}?\n\n`
+        + 'Esta ação não pode ser desfeita.'
+    );
+    if (!confirmou) return;
+
+    const conteudoOriginal = botao.innerHTML;
+    botao.disabled = true;
+    botao.textContent = 'EXCLUINDO…';
+
+    try {
+        const response = await fetch(ROTAS.excluirFerias, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: dados.id })
+        });
+
+        let data = null;
+        try { data = await response.json(); } catch (e) { data = null; }
+
+        if (!response.ok || !data || data.status !== 'success') {
+            alert((data && data.message) || `Não foi possível excluir o cadastro (erro ${response.status}).`);
+            return;
+        }
+
+        alert(data.message || 'Cadastro de férias excluído com sucesso.');
+        window.location.reload();
+
+    } catch (error) {
+        console.error('Erro ao excluir o cadastro de férias:', error);
+        alert('Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.');
+    } finally {
+        botao.disabled = false;
+        botao.innerHTML = conteudoOriginal;
+    }
 }
 
 /* ---------------------------------------------------------------------------

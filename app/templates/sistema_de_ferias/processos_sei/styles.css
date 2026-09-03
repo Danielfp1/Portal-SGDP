@@ -345,6 +345,12 @@ transition: background .15s ease, transform .12s ease, box-shadow .15s ease;
 .row-btn--editar:hover{ background: #FCE9C8; }
 .row-btn--editar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--edit-soft); }
 
+/* Excluir — vermelho suave (ação destrutiva e irreversível) */
+.row-btn--excluir{ background: var(--rejected-bg); color: var(--rejected-text); }
+.row-btn--excluir:hover{ background: #FBD5D5; }
+.row-btn--excluir:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--rejected-bg); }
+.row-btn--excluir:disabled{ opacity:.6; cursor: progress; }
+
 /* Botão fantasma para navegação secundária (ex.: link discreto) */
 .btn.btn-primary{ /* preserva o botão Bootstrap já usado, sem quebrar o layout */
 white-space: nowrap;
@@ -497,6 +503,17 @@ transition: background .15s ease, transform .1s ease;
   transform: translateY(0) scale(1);
 }
 
+/* No modal de cadastro o filho flex do .custom-modal é o <form>, e não o
+   .modal-body. Sem repassar o flex/min-height para ele, o body nunca encolhe
+   e a barra de rolagem não aparece: o conteúdo só é cortado pelo overflow
+   hidden do modal. */
+.custom-modal > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 /* Estilos dos campos internos */
 .form-group {
   margin-bottom: 14px;
@@ -549,9 +566,10 @@ transition: background .15s ease, transform .1s ease;
   width: 95%;
 }
 
-/* Variante pequena — modal "Criar processo" */
+/* Variante pequena — modal "Criar processo".
+   560px comporta dois vínculos lado a lado na lista de resultados. */
 .custom-modal.custom-modal--sm {
-  max-width: 460px;
+  max-width: 560px;
 }
 
 .modal-header h2 {
@@ -667,24 +685,49 @@ transition: background .15s ease, transform .1s ease;
 /* ==========================================================================
    Modal "Criar processo" — lista de vínculos do servidor
    ========================================================================== */
+/* Lista de vínculos: ocupa a largura inteira do modal (rompe o padding lateral
+   de 22px do .modal-body) e distribui os itens em colunas — dois lado a lado
+   quando couber, em vez de empilhados dentro de uma caixa com rolagem própria.
+   Quem rola, quando a lista cresce, é o .modal-body. */
 .criar-processo-resultado{
-  margin-top: 14px;
-  display:flex;
-  flex-direction:column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 8px;
-  max-height: 260px;
-  overflow-y:auto;
+  margin: 6px -22px 0;
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+  background: #FBFCFE;
 }
+
+/* Estilo de autor vence o [hidden] do navegador: sem isto a faixa ficaria
+   visível (e vazia) enquanto a lista está escondida. */
+.criar-processo-resultado[hidden]{ display: none; }
 
 .cp-item{
   display:flex;
   align-items:center;
   justify-content:space-between;
-  gap: 12px;
+  flex-wrap: wrap;          /* em colunas estreitas o badge desce para a 2ª linha */
+  gap: 8px 12px;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: #F7F8FB;
+  background: #fff;
+}
+
+/* Variante clicável: no modal de cadastro cada vínculo é um botão de escolha */
+button.cp-item{
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+button.cp-item:hover{ background:#EEF1F7; border-color: var(--accent); }
+button.cp-item:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
+button.cp-item.is-selecionado{
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .cp-item__info{

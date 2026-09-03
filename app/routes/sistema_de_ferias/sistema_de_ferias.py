@@ -15,14 +15,18 @@ from flask import Blueprint, flash, jsonify, make_response, redirect, request, u
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
 from app.utils.acessos_utils import get_nivel_acesso_usuario
-from app.services.sistema_de_ferias.sistema_de_ferias import buscar_processos_sei_service, buscar_dados_ferias_por_processo_service, buscar_processos_sei_service, cadastrar_ferias_service, buscar_ferias_cadastradas_service, verificar_vinculos_por_cpf_service
+from app.services.sistema_de_ferias.sistema_de_ferias import buscar_processos_sei_service, buscar_dados_ferias_por_processo_service, buscar_processos_sei_service, cadastrar_ferias_service, buscar_ferias_cadastradas_service, verificar_vinculos_por_cpf_service, excluir_ferias_service
 from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei_sufop import atualizar_processos_sei_sufop
+from app.utils.sei_API_utils import requisicao_consultar_documento
 
 ################################################################################################################################################################################################
 # Blueprint
 ################################################################################################################################################################################################
 
 sistema_de_ferias_blueprint = Blueprint('sistema_de_ferias', __name__)
+
+# ID da unidade da SUFOP no SEI (sufixo numérico da sigla SEDUC/SUFOP-06630)
+ID_UNIDADE_SUFOP = "06630"
 
 ################################################################################################################################################################################################
 # Rotas
@@ -137,6 +141,49 @@ def verificar_vinculos_por_cpf():
         logging.error("Erro ao verificar vínculos por CPF: " + str(e) + '\n' + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
+@sistema_de_ferias_blueprint.route("/get_link_processo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def get_link_processo():
+    """
+    Retorna a URL de acesso do protocolo no SEI para que o cliente possa abri-lo
+    em uma nova janela.
+
+    - /get_link_processo (POST): recebe {"processo": "..."} e devolve o LinkAcesso.
+
+    Consulta a API do SEI em /api/sei_api/consultar_documento, que responde no
+    formato {"status": "success", "data": {..., "LinkAcesso": "..."}}.
+    """
+
+    dados = request.get_json(silent=True) or {}
+    protocolo = (dados.get("processo") or "").strip()
+
+    if not protocolo:
+        return jsonify({"status": "error", "message": "Número do processo não informado."}), 400
+
+    try:
+        # Consulta o protocolo na API do SEI para recuperar o link de acesso
+        response_documento = requisicao_consultar_documento(ID_UNIDADE_SUFOP, protocolo)
+        response_documento_data = response_documento.json() if response_documento.content else {}
+
+        if response_documento_data.get("status") != "success":
+            logging.error(
+                "A API do SEI não retornou sucesso ao consultar o protocolo "
+                f"{protocolo}: {response_documento_data.get('message')}")
+            
+            return jsonify({"status": "error", "message": "Não foi possível consultar o protocolo no SEI."}), 502
+
+        link_processo = (response_documento_data.get("data") or {}).get("LinkAcesso")
+
+        if link_processo:
+            return jsonify({"status": "success", "link": link_processo}), 200
+
+        return jsonify({"status": "error", "message": "Link do processo não encontrado."}), 404
+
+    except Exception as e:
+        logging.error("Erro ao recuperar o link do processo: " + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro ao recuperar o link do processo."}), 500
+
 @sistema_de_ferias_blueprint.route("/consultar_ferias_sei")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
@@ -224,4 +271,34 @@ def cadastrar_ferias():
 
     except Exception as e:
         logging.error("Erro ao cadastrar férias: " + str(e) + "\n" + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
+@sistema_de_ferias_blueprint.route("/excluir_ferias", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def excluir_ferias():
+    """
+    Endpoint acionado pelo botão "Excluir" da página de consulta de férias.
+
+    - /excluir_ferias (POST): recebe {"id": <id>} e apaga definitivamente o
+      cadastro de férias correspondente.
+    """
+
+    try:
+
+        dados = request.get_json(silent=True) or {}
+        ferias_id = dados.get("id")
+
+        if not ferias_id:
+            return jsonify({"status": "error", "message": "Registro não identificado."}), 400
+
+        resultado = excluir_ferias_service(ferias_id, session['usuario']['id'])
+
+        if resultado["status"] != "success":
+            return jsonify(resultado), 400
+
+        return jsonify(resultado), 200
+
+    except Exception as e:
+        logging.error("Erro ao excluir o cadastro de férias: " + str(e) + "\n" + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500

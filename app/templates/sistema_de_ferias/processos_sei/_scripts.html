@@ -1,195 +1,42 @@
 <script>
-
-let processoAtual = null; // guarda o processo carregado no modal no momento
+/* ===========================================================================
+ *  Helpers genéricos
+ * ========================================================================= */
 
 /**
- * Converte uma data vinda do backend (ISO "YYYY-MM-DD" ou RFC 1123,
- * formato que o Flask usa por padrão para serializar objetos date/datetime)
- * para o formato aceito por <input type="date">.
+ * fetch + parse de JSON que nunca lança: falha de rede vira status 0 e corpo
+ * não-JSON (ex.: redirecionamento da tela de login) vira data null. Por isso
+ * nenhum chamador precisa de try/catch.
  */
-function formatarDataParaInput(valor) {
-    if (!valor) return '';
-    const data = new Date(valor);
-    if (isNaN(data.getTime())) return '';
-    const ano = data.getUTCFullYear();
-    const mes = String(data.getUTCMonth() + 1).padStart(2, '0');
-    const dia = String(data.getUTCDate()).padStart(2, '0');
-    return `${ano}-${mes}-${dia}`;
-}
-
-function limparFormularioCadastro() {
-    const form = document.getElementById('formCadastroProcesso');
-    if (form) form.reset();
-}
-
-function abrirModal() {
-    const overlay = document.getElementById('modalCadastroOverlay');
-    if (overlay) overlay.classList.add('open');
-}
-
-function fecharModal() {
-    const overlay = document.getElementById('modalCadastroOverlay');
-    if (overlay) overlay.classList.remove('open');
-    limparFormularioCadastro();
-    processoAtual = null;
-}
-
-function preencherModal(servidor, processo) {
-    document.getElementById('inputCpf').value = servidor.cpf ?? '';
-    document.getElementById('inputNome').value = servidor.nome ?? '';
-    document.getElementById('inputVinculo').value = servidor.vinculo ?? '';
-    document.getElementById('inputLotacao').value = servidor.lotacao ?? '';
-    document.getElementById('inputCargo').value = servidor.cargo ?? '';
-    document.getElementById('paInicio').value = formatarDataParaInput(servidor.inicio_aquisitivo);
-    document.getElementById('paFim').value = formatarDataParaInput(servidor.fim_aquisitivo);
-    document.getElementById('pgInicio').value = formatarDataParaInput(servidor.inicio_gozo);
-    document.getElementById('pgFim').value = formatarDataParaInput(servidor.fim_gozo);
-    document.getElementById('inputParcela').value = servidor.parcela ?? '';
-    document.getElementById('inputProcesso').value = processo ?? '';
-    document.getElementById('inputInformacao').value = '';
-}
-
-async function abrirModalCadastro(processo) {
-
-    const overlay = document.getElementById('modalCadastroOverlay');
-    if (!overlay) {
-        console.error('Modal de cadastro não encontrado no DOM (#modalCadastroOverlay).');
-        alert('Não foi possível abrir o formulário de cadastro. Recarregue a página e tente novamente.');
-        return;
-    }
-
-    if (!processo) {
-        alert('Processo não identificado. Recarregue a página e tente novamente.');
-        return;
-    }
-
-    processoAtual = processo;
-    limparFormularioCadastro();
-
+async function pedirJson(url, options) {
     try {
-        const response = await fetch(`/sistema_de_ferias/buscar_dados_ferias_por_processo?processo=${encodeURIComponent(processo)}`, {
-            method: 'GET'
-        });
+        const response = await fetch(url, options);
 
         let data = null;
         try {
             data = await response.json();
-        } catch (parseError) {
-            data = null; // resposta vazia ou não-JSON (ex: redirecionamento de login)
-        }
-
-        if (!response.ok) {
-            const mensagem = (data && data.message)
-                ? data.message
-                : `Não foi possível buscar os dados do processo (erro ${response.status}).`;
-            alert(mensagem);
-            return;
-        }
-
-        if (!data || data.status !== 'success') {
-            alert((data && data.message) || 'Erro ao buscar os dados do processo.');
-            return;
-        }
-
-        const servidores = (data.dados_servidor && data.dados_servidor.servidores) || [];
-
-        if (servidores.length === 0) {
-            alert('Nenhum dado de férias encontrado para este processo.');
-            return;
-        }
-
-        // Usa o vínculo mais recente retornado (a consulta já vem ordenada por fim_aquisitivo desc)
-        preencherModal(servidores[0], processo);
-        abrirModal();
-
-    } catch (error) {
-        console.error('Erro na requisição de dados do processo:', error);
-        alert('Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.');
-    }
-}
-
-async function atualizarProcessosSei(botao) {
-    if (!botao || botao.disabled) return;
-
-    const conteudoOriginal = botao.innerHTML;
-    botao.disabled = true;
-    botao.innerHTML = '<span>Atualizando… isso pode levar alguns minutos</span>';
-
-    try {
-        const response = await fetch('/sistema_de_ferias/processos_sei/atualizar', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' }
-        });
-
-        let data = null;
-        try {
-            data = await response.json();
-        } catch (parseError) {
+        } catch (semJson) {
             data = null;
         }
 
-        if (!response.ok || !data || data.status !== 'success') {
-            alert((data && data.message) || `Não foi possível atualizar os processos (erro ${response.status}).`);
-            return;
-        }
+        return { ok: response.ok, status: response.status, data };
 
-        alert(data.message || 'Processos atualizados com sucesso.');
-
-        // Recarrega a página para exibir os processos atualizados
-        window.location.reload();
-
-    } catch (error) {
-        console.error('Erro ao atualizar os processos SEI:', error);
-        alert('Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.');
-    } finally {
-        botao.disabled = false;
-        botao.innerHTML = conteudoOriginal;
+    } catch (falhaDeRede) {
+        console.error('Falha de rede em', url, falhaDeRede);
+        return { ok: false, status: 0, data: null };
     }
 }
 
-/* ===========================================================================
- *  Modal "Criar processo" — verifica, pelo CPF, quais vínculos do servidor
- *  já possuem processo de férias e quais ainda não.
- * ========================================================================= */
-function definirHintCriarProcesso(mensagem, estado) {
-    const hint = document.getElementById('criarProcessoHint');
-    if (!hint) return;
-    hint.textContent = mensagem || '';
-    hint.className = 'form-hint' + (estado ? ` is-${estado}` : '');
+/** Sucesso = HTTP ok + envelope {"status": "success"} da API. */
+function deuCerto(resultado) {
+    return resultado.ok && resultado.data && resultado.data.status === 'success';
 }
 
-/**
- * Aplica a máscara de CPF (000.000.000-00) a partir de qualquer entrada,
- * mantendo apenas os dígitos e limitando a 11.
- */
-function formatarCpf(valor) {
-    const digitos = String(valor || '').replace(/\D/g, '').slice(0, 11);
-
-    return digitos
-        .replace(/^(\d{3})(\d)/, '$1.$2')
-        .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
-        .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
-}
-
-function abrirModalCriarProcesso() {
-    const overlay = document.getElementById('modalCriarProcessoOverlay');
-    if (overlay) overlay.classList.add('open');
-}
-
-function fecharModalCriarProcesso() {
-    const overlay = document.getElementById('modalCriarProcessoOverlay');
-    if (overlay) overlay.classList.remove('open');
-
-    const input = document.getElementById('inputCpfCriarProcesso');
-    if (input) input.value = '';
-
-    const resultado = document.getElementById('criarProcessoResultado');
-    if (resultado) {
-        resultado.hidden = true;
-        resultado.innerHTML = '';
-    }
-
-    definirHintCriarProcesso('', '');
+/** Prefere a mensagem da API; distingue queda de rede de erro HTTP. */
+function mensagemDeErro(resultado, padrao) {
+    if (resultado.data && resultado.data.message) return resultado.data.message;
+    if (resultado.status === 0) return 'Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.';
+    return `${padrao} (erro ${resultado.status}).`;
 }
 
 function escaparHtml(valor) {
@@ -198,270 +45,515 @@ function escaparHtml(valor) {
     }[c]));
 }
 
-function renderarVinculosCriarProcesso(vinculos) {
-    const resultado = document.getElementById('criarProcessoResultado');
-    if (!resultado) return;
-
-    resultado.innerHTML = vinculos.map((v) => {
-        const temProcesso = !!v.tem_processo;
-        const numero = v.vinculo ?? '—';
-        const descricao = [v.cargo, v.situacao].filter(Boolean).map(escaparHtml).join(' · ');
-
-        const status = temProcesso
-            ? `<span class="cp-badge cp-badge--ok">Com processo${v.processo ? ' ' + escaparHtml(v.processo) : ''}</span>`
-            : `<span class="cp-badge cp-badge--pendente">Sem processo</span>`;
-
-        return `
-            <div class="cp-item">
-              <div class="cp-item__info">
-                <strong>Vínculo ${escaparHtml(numero)}</strong>
-                ${descricao ? `<span>${descricao}</span>` : ''}
-              </div>
-              ${status}
-            </div>`;
-    }).join('');
-
-    resultado.hidden = false;
+/** Aplica a máscara de CPF (000.000.000-00), mantendo só os 11 primeiros dígitos. */
+function formatarCpf(valor) {
+    return String(valor || '')
+        .replace(/\D/g, '')
+        .slice(0, 11)
+        .replace(/^(\d{3})(\d)/, '$1.$2')
+        .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+        .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
 }
 
-async function verificarVinculosCpf() {
-    const input = document.getElementById('inputCpfCriarProcesso');
+/**
+ * Converte uma data vinda do backend (ISO "YYYY-MM-DD" ou RFC 1123, formato que
+ * o Flask usa por padrão) para o valor aceito por <input type="date">.
+ */
+function formatarDataParaInput(valor) {
+    if (!valor) return '';
 
-    const resultado = document.getElementById('criarProcessoResultado');
-    if (resultado) {
-        resultado.hidden = true;
-        resultado.innerHTML = '';
-    }
+    const data = new Date(valor);
+    if (isNaN(data.getTime())) return '';
 
-    // Normaliza para o formato que o banco/API esperam: 000.000.000-00
-    const digitos = (input?.value || '').replace(/\D/g, '');
-    const cpf = formatarCpf(digitos);
-    if (input) input.value = cpf;
+    const mes = String(data.getUTCMonth() + 1).padStart(2, '0');
+    const dia = String(data.getUTCDate()).padStart(2, '0');
+    return `${data.getUTCFullYear()}-${mes}-${dia}`;
+}
 
-    if (!digitos) {
-        definirHintCriarProcesso('Digite um CPF para verificar.', 'error');
-        input?.focus();
-        return;
-    }
+function definirValor(id, valor) {
+    const el = document.getElementById(id);
+    if (el) el.value = valor ?? '';
+}
 
-    if (digitos.length !== 11) {
-        definirHintCriarProcesso('CPF incompleto. Informe os 11 dígitos.', 'error');
-        input?.focus();
-        return;
-    }
+/** Mensagem inline abaixo de um campo. Estados: error, ok, loading. */
+function definirHint(id, mensagem, estado) {
+    const hint = document.getElementById(id);
+    if (!hint) return;
+    hint.textContent = mensagem || '';
+    hint.className = 'form-hint' + (estado ? ` is-${estado}` : '');
+}
 
-    definirHintCriarProcesso('Verificando vínculos…', 'loading');
+function alternarOverlay(id, aberto) {
+    const overlay = document.getElementById(id);
+    if (overlay) overlay.classList.toggle('open', aberto);
+}
 
-    try {
-        const response = await fetch(`/sistema_de_ferias/processos_sei/verificar_vinculos?cpf=${encodeURIComponent(cpf)}`, {
-            method: 'GET'
-        });
-
-        let data = null;
-        try {
-            data = await response.json();
-        } catch (parseError) {
-            data = null;
-        }
-
-        if (!response.ok || !data || data.status !== 'success') {
-            definirHintCriarProcesso((data && data.message) || `Não foi possível verificar os vínculos (erro ${response.status}).`, 'error');
-            return;
-        }
-
-        const vinculos = data.vinculos || [];
-        const nome = (data.servidor && data.servidor.nome) || '';
-
-        if (vinculos.length === 0) {
-            definirHintCriarProcesso(nome ? `${nome}: nenhum vínculo encontrado.` : 'Nenhum vínculo encontrado para este CPF.', 'error');
-            return;
-        }
-
-        definirHintCriarProcesso(nome ? `Servidor: ${nome}` : '', 'ok');
-        renderarVinculosCriarProcesso(vinculos);
-
-    } catch (error) {
-        console.error('Erro ao verificar vínculos por CPF:', error);
-        definirHintCriarProcesso('Erro ao conectar com o servidor. Tente novamente.', 'error');
-    }
+function limparLista(id) {
+    const container = document.getElementById(id);
+    if (!container) return;
+    container.hidden = true;
+    container.innerHTML = '';
 }
 
 /* ===========================================================================
- *  Filtro da tabela (busca por processo, servidor ou CPF)
+ *  Consulta de vínculos por CPF — compartilhada pelos dois modais
  * ========================================================================= */
+
+/**
+ * Nome da lotação dentro de um vínculo. A API pode nomear esse dado de formas
+ * diferentes conforme o join usado (SGDP_UNIDADES tem nome_folha e
+ * nome_analitico), então aceitamos as variações mais prováveis.
+ */
+function lotacaoDoVinculo(v) {
+    return v.lotacao ?? v.unidade ?? v.nome_folha ?? v.nome_analitico ?? '';
+}
+
+/**
+ * Valida o CPF do campo, consulta os vínculos do servidor e trata no hint todos
+ * os caminhos de erro. Devolve {nome, vinculos} ou null quando não há o que exibir.
+ */
+async function buscarVinculosPorCpf(inputId, hintId, textoCarregando, textoErro) {
+    const input = document.getElementById(inputId);
+    const digitos = (input?.value || '').replace(/\D/g, '');
+    const cpf = formatarCpf(digitos);
+
+    // O banco guarda o CPF mascarado (000.000.000-00)
+    if (input) input.value = cpf;
+
+    if (digitos.length !== 11) {
+        definirHint(hintId, digitos ? 'CPF incompleto. Informe os 11 dígitos.' : 'Digite um CPF.', 'error');
+        input?.focus();
+        return null;
+    }
+
+    definirHint(hintId, textoCarregando, 'loading');
+
+    const resultado = await pedirJson(
+        `/sistema_de_ferias/processos_sei/verificar_vinculos?cpf=${encodeURIComponent(cpf)}`
+    );
+
+    if (!deuCerto(resultado)) {
+        definirHint(hintId, mensagemDeErro(resultado, textoErro), 'error');
+        return null;
+    }
+
+    const vinculos = resultado.data.vinculos || [];
+    const nome = (resultado.data.servidor && resultado.data.servidor.nome) || '';
+
+    if (vinculos.length === 0) {
+        definirHint(hintId, `${nome ? nome + ': ' : ''}nenhum vínculo encontrado para este CPF.`, 'error');
+        return null;
+    }
+
+    return { nome, vinculos };
+}
+
+/**
+ * Lista de vínculos usada nos dois modais. Com `clicavel`, cada item vira um
+ * botão de escolha (modal de cadastro); sem ele, é só leitura (criar processo).
+ */
+function renderarVinculos(containerId, vinculos, clicavel) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    const tag = clicavel ? 'button' : 'div';
+
+    container.innerHTML = vinculos.map((v, i) => {
+        const extra = clicavel ? ` type="button" data-indice="${i}"` : '';
+        const descricao = [v.cargo, lotacaoDoVinculo(v), v.situacao]
+            .filter(Boolean).map(escaparHtml).join(' · ');
+        const status = v.tem_processo
+            ? `<span class="cp-badge cp-badge--ok">Com processo${v.processo ? ' ' + escaparHtml(v.processo) : ''}</span>`
+            : '<span class="cp-badge cp-badge--pendente">Sem processo</span>';
+
+        return `<${tag} class="cp-item"${extra}>
+                  <div class="cp-item__info">
+                    <strong>Vínculo ${escaparHtml(v.vinculo ?? '—')}</strong>
+                    ${descricao ? `<span>${descricao}</span>` : ''}
+                  </div>
+                  ${status}
+                </${tag}>`;
+    }).join('');
+
+    container.hidden = false;
+}
+
+/* ===========================================================================
+ *  Modal de cadastro de férias
+ * ========================================================================= */
+
+// Vínculos da última busca por CPF feita dentro do modal de cadastro.
+let vinculosCadastro = [];
+
+// Campos preenchidos direto do objeto do servidor devolvido pela API.
+const CAMPOS_TEXTO = {
+    inputCpf: 'cpf',
+    inputNome: 'nome',
+    inputVinculo: 'vinculo',
+    inputLotacao: 'lotacao',
+    inputCargo: 'cargo',
+    inputParcela: 'parcela'
+};
+
+// Campos de data, que precisam de conversão para o formato de <input type="date">.
+const CAMPOS_DATA = {
+    paInicio: 'inicio_aquisitivo',
+    paFim: 'fim_aquisitivo',
+    pgInicio: 'inicio_gozo',
+    pgFim: 'fim_gozo'
+};
+
+function limparFormularioCadastro() {
+    const form = document.getElementById('formCadastroProcesso');
+    if (form) form.reset();
+
+    vinculosCadastro = [];
+    definirHint('cadastroCpfHint', '', '');
+    limparLista('cadastroVinculosResultado');
+}
+
+function fecharModal() {
+    alternarOverlay('modalCadastroOverlay', false);
+    limparFormularioCadastro();
+}
+
+/**
+ * Preenche o modal. O processo pode não ter vínculo associado no banco: nesse
+ * caso `servidor` vem vazio e o formulário abre em branco, tendo a busca por
+ * CPF como caminho para completar os dados.
+ */
+function preencherModal(servidor, processo) {
+    const s = servidor || {};
+
+    Object.entries(CAMPOS_TEXTO).forEach(([id, chave]) => definirValor(id, s[chave]));
+    Object.entries(CAMPOS_DATA).forEach(([id, chave]) => definirValor(id, formatarDataParaInput(s[chave])));
+
+    definirValor('inputProcesso', processo);
+    definirValor('inputInformacao', '');
+}
+
+/** Copia para o formulário os dados do vínculo escolhido na lista. */
+function aplicarVinculoNoCadastro(indice) {
+    const v = vinculosCadastro[indice];
+    if (!v) return;
+
+    definirValor('inputVinculo', v.vinculo);
+    definirValor('inputCargo', v.cargo);
+    definirValor('inputLotacao', lotacaoDoVinculo(v));
+
+    definirHint('cadastroCpfHint', `Vínculo ${v.vinculo} selecionado. Confira os demais campos e cadastre.`, 'ok');
+
+    document.querySelectorAll('#cadastroVinculosResultado .cp-item').forEach((el, i) => {
+        el.classList.toggle('is-selecionado', i === indice);
+    });
+}
+
+/**
+ * Busca o servidor pelo CPF digitado no modal e preenche nome, vínculo, cargo e
+ * lotação. É o caminho usado quando o processo ainda não está vinculado no banco.
+ */
+async function buscarServidorPorCpfCadastro() {
+    vinculosCadastro = [];
+    limparLista('cadastroVinculosResultado');
+
+    const achado = await buscarVinculosPorCpf(
+        'inputCpf', 'cadastroCpfHint', 'Buscando servidor…', 'Não foi possível buscar o servidor'
+    );
+    if (!achado) return;
+
+    definirValor('inputNome', achado.nome);
+
+    vinculosCadastro = achado.vinculos;
+    renderarVinculos('cadastroVinculosResultado', achado.vinculos, true);
+
+    // Um único vínculo já preenche o formulário; vários exigem a escolha do usuário.
+    if (achado.vinculos.length === 1) {
+        aplicarVinculoNoCadastro(0);
+        return;
+    }
+
+    definirHint('cadastroCpfHint', `${achado.nome ? achado.nome + ': ' : ''}selecione abaixo o vínculo destas férias.`, 'ok');
+}
+
+async function abrirModalCadastro(processo) {
+    if (!processo) {
+        alert('Processo não identificado. Recarregue a página e tente novamente.');
+        return;
+    }
+
+    limparFormularioCadastro();
+
+    const resultado = await pedirJson(
+        `/sistema_de_ferias/buscar_dados_ferias_por_processo?processo=${encodeURIComponent(processo)}`
+    );
+
+    // 404 aqui não é falha: significa "processo ainda sem vínculo no banco".
+    if (!resultado.ok && resultado.status !== 404) {
+        alert(mensagemDeErro(resultado, 'Não foi possível buscar os dados do processo'));
+        return;
+    }
+
+    const dados = resultado.data || {};
+    const servidores = (dados.dados_servidor && dados.dados_servidor.servidores) || [];
+
+    // Usa o vínculo mais recente (a consulta já vem ordenada por fim_aquisitivo desc)
+    preencherModal(servidores[0], processo);
+    alternarOverlay('modalCadastroOverlay', true);
+
+    if (servidores.length === 0) {
+        definirHint('cadastroCpfHint', 'Processo ainda não vinculado a um servidor. Informe o CPF e clique na seta para buscar.', 'loading');
+        document.getElementById('inputCpf')?.focus();
+    }
+}
+
+async function enviarCadastroFerias(form) {
+    const botaoSalvar = form.querySelector('.btn-salvar');
+    const dados = Object.fromEntries(new FormData(form).entries());
+
+    dados.cpf = formatarCpf(dados.cpf);
+
+    // Sem CPF e vínculo a API não consegue resolver a qual servidor as férias
+    // pertencem — é justamente o caso dos processos ainda não vinculados.
+    if (!dados.cpf || !String(dados.vinculo || '').trim()) {
+        definirHint('cadastroCpfHint', 'Informe o CPF e o vínculo do servidor antes de cadastrar.', 'error');
+        document.getElementById('inputCpf')?.focus();
+        return;
+    }
+
+    botaoSalvar.disabled = true;
+    botaoSalvar.textContent = 'SALVANDO...';
+
+    const resultado = await pedirJson('/sistema_de_ferias/cadastrar_ferias', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(dados)
+    });
+
+    botaoSalvar.disabled = false;
+    botaoSalvar.textContent = 'CADASTRAR';
+
+    if (!deuCerto(resultado)) {
+        alert(mensagemDeErro(resultado, 'Não foi possível cadastrar as férias'));
+        return;
+    }
+
+    alert(resultado.data.message || 'Férias cadastradas com sucesso.');
+    fecharModal();
+    window.location.reload();
+}
+
+/* ===========================================================================
+ *  Modal "Criar processo" — mostra, pelo CPF, quais vínculos do servidor já
+ *  possuem processo de férias e quais ainda não.
+ * ========================================================================= */
+
+function fecharModalCriarProcesso() {
+    alternarOverlay('modalCriarProcessoOverlay', false);
+    definirValor('inputCpfCriarProcesso', '');
+    definirHint('criarProcessoHint', '', '');
+    limparLista('criarProcessoResultado');
+}
+
+async function verificarVinculosCpf() {
+    limparLista('criarProcessoResultado');
+
+    const achado = await buscarVinculosPorCpf(
+        'inputCpfCriarProcesso', 'criarProcessoHint', 'Verificando vínculos…', 'Não foi possível verificar os vínculos'
+    );
+    if (!achado) return;
+
+    definirHint('criarProcessoHint', achado.nome ? `Servidor: ${achado.nome}` : '', 'ok');
+    renderarVinculos('criarProcessoResultado', achado.vinculos, false);
+}
+
+/* ===========================================================================
+ *  Ações da tabela
+ * ========================================================================= */
+
+/** Abre o processo no SEI usando o LinkAcesso devolvido pela API. */
+async function abrirProcessoNoSEI(processo, botao) {
+    if (!processo) {
+        alert('Processo não identificado. Recarregue a página e tente novamente.');
+        return;
+    }
+
+    // A janela precisa ser aberta de forma síncrona (ainda dentro do clique),
+    // senão o bloqueador de pop-ups impede a abertura depois do fetch.
+    const janela = window.open(
+        '',
+        '_blank',
+        'toolbar=yes,scrollbars=yes,resizable=yes,top=100,left=100,width=1000,height=700'
+    );
+
+    if (botao) botao.disabled = true;
+
+    const resultado = await pedirJson('{{ url_for("sistema_de_ferias.get_link_processo") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ processo: processo })
+    });
+
+    if (botao) botao.disabled = false;
+
+    if (!deuCerto(resultado) || !resultado.data.link) {
+        if (janela) janela.close();
+        alert(mensagemDeErro(resultado, 'Não foi possível abrir o processo no SEI'));
+        return;
+    }
+
+    if (janela) {
+        janela.location.href = resultado.data.link;
+    } else {
+        // Pop-up bloqueado: tenta abrir mesmo assim
+        window.open(resultado.data.link, '_blank', 'noopener');
+    }
+}
+
+/** Sincroniza a tabela com os processos abertos da SUFOP no SEI. */
+async function atualizarProcessosSei(botao) {
+    if (!botao || botao.disabled) return;
+
+    const conteudoOriginal = botao.innerHTML;
+    botao.disabled = true;
+    botao.innerHTML = '<span>Atualizando… isso pode levar alguns minutos</span>';
+
+    const resultado = await pedirJson('/sistema_de_ferias/processos_sei/atualizar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    });
+
+    botao.disabled = false;
+    botao.innerHTML = conteudoOriginal;
+
+    if (!deuCerto(resultado)) {
+        alert(mensagemDeErro(resultado, 'Não foi possível atualizar os processos'));
+        return;
+    }
+
+    alert(resultado.data.message || 'Processos atualizados com sucesso.');
+    window.location.reload();
+}
+
+/** Filtro por processo, servidor ou CPF. */
 function filtrarTabela(termo) {
-    const linhas = document.querySelectorAll('#tableBody tr');
-    const emptyState = document.getElementById('emptyState');
     const t = (termo || '').trim().toLowerCase();
     let visiveis = 0;
 
-    linhas.forEach((tr) => {
+    document.querySelectorAll('#tableBody tr').forEach((tr) => {
         const alvo = (tr.getAttribute('data-search') || tr.textContent || '').toLowerCase();
         const mostrar = t === '' || alvo.includes(t);
         tr.hidden = !mostrar;
         if (mostrar) visiveis++;
     });
 
+    const emptyState = document.getElementById('emptyState');
     if (emptyState) emptyState.hidden = visiveis !== 0;
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    const btnAtualizar = document.getElementById('btnAtualizarProcessos');
-    if (btnAtualizar) {
-        btnAtualizar.addEventListener('click', () => atualizarProcessosSei(btnAtualizar));
-    }
+/* ===========================================================================
+ *  Inicialização
+ * ========================================================================= */
 
-    // Filtro da tabela
+function aoClicar(id, handler) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', handler);
+}
+
+/** Liga a máscara de CPF e o atalho Enter a um campo. */
+function ligarCampoCpf(id, aoConfirmar) {
+    const input = document.getElementById(id);
+    if (!input) return;
+
+    input.addEventListener('input', (e) => {
+        e.target.value = formatarCpf(e.target.value);
+    });
+
+    input.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        aoConfirmar();
+    });
+}
+
+/** Fecha o modal ao clicar no fundo escurecido. */
+function fecharAoClicarFora(overlayId, aoFechar) {
+    aoClicar(overlayId, (e) => {
+        if (e.target.id === overlayId) aoFechar();
+    });
+}
+
+function inicializarBusca() {
     const searchInput = document.getElementById('searchInput');
-    const searchBtn = document.getElementById('searchBtn');
+    if (!searchInput) return;
 
     // Alguns navegadores ignoram autocomplete="off" e tratam o campo como um
     // formulário de login (oferecem credenciais / preenchem com um CPF salvo).
-    // Defesa: o input começa "readonly" (impede o autofill no load) e só vira
-    // editável no primeiro foco/clique do usuário. Além disso, limpa qualquer
-    // valor injetado pelo navegador e reaplica o filtro.
-    if (searchInput) {
-        const tornarEditavel = () => searchInput.removeAttribute('readonly');
-        searchInput.addEventListener('focus', tornarEditavel);
-        searchInput.addEventListener('pointerdown', tornarEditavel);
+    // Defesa: o input começa "readonly", impedindo o autofill no load, e só vira
+    // editável no primeiro foco/clique. Como reforço, limpa o que for injetado.
+    const tornarEditavel = () => searchInput.removeAttribute('readonly');
+    searchInput.addEventListener('focus', tornarEditavel);
+    searchInput.addEventListener('pointerdown', tornarEditavel);
 
-        const limparAutofill = () => {
-            if (searchInput.value !== '') {
-                searchInput.value = '';
-                filtrarTabela('');
-            }
-        };
-        limparAutofill();
-        window.setTimeout(limparAutofill, 200);
-        window.setTimeout(limparAutofill, 600);
-    }
+    const limparAutofill = () => {
+        if (searchInput.value === '') return;
+        searchInput.value = '';
+        filtrarTabela('');
+    };
+    limparAutofill();
+    window.setTimeout(limparAutofill, 200);
+    window.setTimeout(limparAutofill, 600);
 
-    if (searchInput) searchInput.addEventListener('input', (e) => filtrarTabela(e.target.value));
-    if (searchBtn && searchInput) searchBtn.addEventListener('click', () => filtrarTabela(searchInput.value));
-    if (searchInput) {
-        searchInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                filtrarTabela(searchInput.value);
-            }
+    searchInput.addEventListener('input', (e) => filtrarTabela(e.target.value));
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        filtrarTabela(searchInput.value);
+    });
+
+    aoClicar('searchBtn', () => filtrarTabela(searchInput.value));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    inicializarBusca();
+
+    aoClicar('btnAtualizarProcessos', (e) => atualizarProcessosSei(e.currentTarget));
+
+    // Modal de cadastro
+    aoClicar('btnBuscarCpf', buscarServidorPorCpfCadastro);
+    ligarCampoCpf('inputCpf', buscarServidorPorCpfCadastro);
+    fecharAoClicarFora('modalCadastroOverlay', fecharModal);
+
+    aoClicar('cadastroVinculosResultado', (e) => {
+        const item = e.target.closest('.cp-item');
+        if (item) aplicarVinculoNoCadastro(Number(item.dataset.indice));
+    });
+
+    const form = document.getElementById('formCadastroProcesso');
+    if (form) {
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            enviarCadastroFerias(form);
         });
     }
 
     // Modal "Criar processo"
-    const btnCriarProcesso = document.getElementById('btnCriarProcesso');
-    if (btnCriarProcesso) {
-        btnCriarProcesso.addEventListener('click', abrirModalCriarProcesso);
-    }
+    aoClicar('btnCriarProcesso', () => alternarOverlay('modalCriarProcessoOverlay', true));
+    aoClicar('btnVerificarVinculos', verificarVinculosCpf);
+    ligarCampoCpf('inputCpfCriarProcesso', verificarVinculosCpf);
+    fecharAoClicarFora('modalCriarProcessoOverlay', fecharModalCriarProcesso);
 
-    const btnVerificarVinculos = document.getElementById('btnVerificarVinculos');
-    if (btnVerificarVinculos) {
-        btnVerificarVinculos.addEventListener('click', verificarVinculosCpf);
-    }
-
-    const inputCpfCriarProcesso = document.getElementById('inputCpfCriarProcesso');
-    if (inputCpfCriarProcesso) {
-        // Máscara ao digitar / colar: 000.000.000-00
-        inputCpfCriarProcesso.addEventListener('input', (e) => {
-            e.target.value = formatarCpf(e.target.value);
-        });
-
-        inputCpfCriarProcesso.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                verificarVinculosCpf();
-            }
-        });
-    }
-
-    const overlayCriarProcesso = document.getElementById('modalCriarProcessoOverlay');
-    if (overlayCriarProcesso) {
-        overlayCriarProcesso.addEventListener('click', (e) => {
-            if (e.target === overlayCriarProcesso) fecharModalCriarProcesso();
-        });
-    }
-
+    // ESC fecha o modal que estiver aberto
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            const ov = document.getElementById('modalCriarProcessoOverlay');
-            if (ov && ov.classList.contains('open')) fecharModalCriarProcesso();
+        if (e.key !== 'Escape') return;
+
+        const criar = document.getElementById('modalCriarProcessoOverlay');
+        if (criar && criar.classList.contains('open')) {
+            fecharModalCriarProcesso();
+            return;
         }
+
+        const cadastro = document.getElementById('modalCadastroOverlay');
+        if (cadastro && cadastro.classList.contains('open')) fecharModal();
     });
-
-    const form = document.getElementById('formCadastroProcesso');
-
-    if (form) {
-        form.addEventListener('submit', async function (event) {
-            event.preventDefault();
-
-            const botaoSalvar = form.querySelector('.btn-salvar');
-
-            try {
-                botaoSalvar.disabled = true;
-                botaoSalvar.textContent = 'SALVANDO...';
-
-                const formData = new FormData(form);
-
-                const dados = Object.fromEntries(formData.entries());
-
-                const response = await fetch(
-                    '/sistema_de_ferias/cadastrar_ferias',
-                    {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify(dados)
-                    }
-                );
-
-                let data = null;
-
-                try {
-                    data = await response.json();
-                } catch (parseError) {
-                    data = null;
-                }
-
-                if (!response.ok) {
-                    alert(
-                        (data && data.message)
-                        || `Erro ao cadastrar férias. Código: ${response.status}`
-                    );
-                    return;
-                }
-
-                if (!data || data.status !== 'success') {
-                    alert(
-                        (data && data.message)
-                        || 'Não foi possível cadastrar as férias.'
-                    );
-                    return;
-                }
-
-                alert(data.message || 'Férias cadastradas com sucesso.');
-
-                fecharModal();
-
-                // Atualiza a página para refletir o cadastro realizado
-                window.location.reload();
-
-            } catch (error) {
-
-                console.error(
-                    'Erro ao cadastrar férias:',
-                    error
-                );
-
-                alert(
-                    'Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.'
-                );
-
-            } finally {
-
-                botaoSalvar.disabled = false;
-                botaoSalvar.textContent = 'CADASTRAR';
-            }
-        });
-    }
 });
 </script>

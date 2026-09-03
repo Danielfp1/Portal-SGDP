@@ -18,7 +18,7 @@
           <div class="form-group">
             <label for="inputCpf" class="form-label">CPF:</label>
             <div class="input-with-btn">
-              <input type="text" id="inputCpf" name="cpf" class="form-control-custom" placeholder="000.000.000-00">
+              <input type="text" id="inputCpf" name="cpf" class="form-control-custom" placeholder="000.000.000-00" autocomplete="off" inputmode="numeric" maxlength="14">
               <button type="button" class="btn-buscar-cpf" id="btnBuscarCpf" title="Buscar Servidor">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -28,6 +28,14 @@
             </div>
           </div>
         </div>
+
+        <!-- Hint e lista de vínculos ficam FORA do .row-cpf (coluna de 280px)
+             para ocuparem a largura inteira do modal. -->
+        <p class="form-hint" id="cadastroCpfHint" aria-live="polite"></p>
+
+        <!-- Vínculos encontrados para o CPF: usado quando o processo ainda
+             não está vinculado a um servidor no banco. -->
+        <div id="cadastroVinculosResultado" class="criar-processo-resultado" hidden></div>
 
         <!-- Linha 2: Nome + Vínculo -->
         <div class="form-row grid-2-1">

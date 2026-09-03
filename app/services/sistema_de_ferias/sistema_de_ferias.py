@@ -105,12 +105,16 @@ def verificar_vinculos_por_cpf_service(cpf):
             "status": "success",
             "servidor": {"cpf": "...", "nome": "..."},
             "vinculos": [
-                {"vinculo": 123, "cargo": "...", "situacao": "...",
+                {"vinculo": 123, "cargo": "...", "lotacao": "...", "situacao": "...",
                  "tem_processo": true, "processo": "202500012345678"},
-                {"vinculo": 456, "cargo": "...", "situacao": "...",
+                {"vinculo": 456, "cargo": "...", "lotacao": "...", "situacao": "...",
                  "tem_processo": false, "processo": null}
             ]
         }
+
+    O campo "lotacao" alimenta o campo LOTAÇÃO do modal de cadastro quando o
+    processo ainda não está vinculado a um servidor no banco. Se a API não o
+    enviar, o campo apenas fica em branco para preenchimento manual.
     """
 
     try:
@@ -152,3 +156,35 @@ def cadastrar_ferias_service(dados, usuario_id):
     except Exception as e:
         logging.error(f"Erro ao cadastrar férias: {str(e)}\n"f"{traceback.format_exc()}")
         return {"status": "error","message": "Erro ao cadastrar férias."}
+
+def excluir_ferias_service(ferias_id, usuario_id):
+    """
+    Service responsável por solicitar à API a exclusão definitiva de um
+    cadastro de férias (linha de SGDP_SISTEMA_FERIAS_FERIAS).
+
+    Acionado pelo botão "Excluir" da página de consulta de férias.
+    """
+
+    try:
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/excluir_ferias",
+            json={"id": ferias_id, "usuario_id": usuario_id},
+        )
+
+        # Diferente dos demais services deste arquivo, aqui não usamos
+        # raise_for_status: num 400/404 a mensagem da API ("registro não
+        # encontrado", por exemplo) é útil ao usuário e seria perdida na exceção.
+        data = response.json() if response.content else None
+
+        if not data:
+            return {
+                "status": "error",
+                "message": f"A API não respondeu à exclusão (erro {response.status_code}).",
+            }
+
+        return data
+
+    except Exception as e:
+        logging.error(f"Erro ao excluir o cadastro de férias: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao excluir o cadastro de férias."}

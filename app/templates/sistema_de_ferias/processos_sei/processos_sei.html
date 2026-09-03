@@ -64,7 +64,21 @@
             <td>{{ processo.vinculo }}</td>
             <td>{{ processo.data }}</td>
             <td>
-              <button class="btn btn-primary" onclick="abrirModalCadastro('{{ processo.processo }}')">Cadastrar</button>
+              <div class="actions-cell">
+                <!-- Abrir o processo no SEI -->
+                <button type="button" class="icon-btn sei"
+                        title="Abrir processo no SEI"
+                        aria-label="Abrir processo no SEI"
+                        onclick="abrirProcessoNoSEI('{{ processo.processo }}', this)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                  </svg>
+                </button>
+
+                <button class="btn btn-primary" onclick="abrirModalCadastro('{{ processo.processo }}')">Cadastrar</button>
+              </div>
             </td>
           </tr>
         {% endfor %}
