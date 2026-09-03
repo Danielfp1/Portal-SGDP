@@ -7,18 +7,18 @@ from ._campos_calcular_progressao_page import *
 
 class Servidor_section(FlaskForm):
     nome_servidor = StringField(
-        label="Nome do servidor:",
+        label="Nome completo:",
         validators=[
             validators.DataRequired()
         ]
     )
     cpf_servidor = StringField(
-        label="CPF do servidor:",
+        label="CPF:",
         validators=[
             validators.DataRequired()
         ],
         render_kw={
-            "placeholder": "Digite o CPF do servidor",
+            "placeholder": "nnn-nnn-nnn.nn",
             "maxlength": 14
         }
     )
@@ -28,11 +28,11 @@ class Servidor_section(FlaskForm):
             validators.DataRequired()
         ],
         render_kw={
-            "placeholder": "Digite o vínculo do servidor."
+            "placeholder": "Vínculo"
         }
     )
     aposentadoria_especial = SelectField(
-        label="Aposentadoria especial?",
+        label="Possui direito a aposentadoria especial?",
         choices=["Não possui direito", "Possui direito"],
         validators=[
             validators.DataRequired()
@@ -45,28 +45,35 @@ class Servidor_section(FlaskForm):
 
 class Dados_servidor(FlaskForm):
     nivel_atual_servidor = SelectField(
-        label="Nível Atual",
+        label="Nível atual:",
         choices=NIVEIS,
         validators=[
             validators.DataRequired()
         ]
     )
     data_enquadramento_servidor = DateField(
-        label="Data do Enquadramento",
+        label="Data do Enquadramento:",
         format="%d-%m-%Y",
         validators=[
             validators.DataRequired()
         ]
     )
     data_inicio_pontos_servidor = DateField(
-        label="Data de Início dos Pontos",
+        label="Data de início dos pontos:",
         format="%d-%m-%Y",
         validators=[
             validators.DataRequired()
         ]
     )
+    data_fim_pontos_servidor = DateField(
+        label="Data de fim dos pontos:",
+        format="%d-%m-%Y",
+        validators=[
+            validators.optional()
+        ]
+    )
     pontos_excedentes_servidor = IntegerField(
-        label="Pontuação Excedente da Última Evolução",
+        label="Pontuação excedente da última evolução:",
         validators=[
             validators.DataRequired()
         ]
