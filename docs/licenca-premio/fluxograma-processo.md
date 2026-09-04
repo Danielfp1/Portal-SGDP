@@ -1,0 +1,70 @@
+﻿# Licença Prêmio — Fluxograma do processo
+
+**Data do diagrama:** 11/07/2026  
+**Repositórios:** `sgdp`, `Portal-SGDP`  
+**Público:** servidores da **GEVAN** (Gerência de Vantagens)
+
+## Edição online
+
+Abrir e editar no Excalidraw:
+
+[https://excalidraw.com/#json=yIghK0eSVqWKIeDONMmRV,C-khSkVLKc9wiDiXCBrI_Q](https://excalidraw.com/#json=yIghK0eSVqWKIeDONMmRV,C-khSkVLKc9wiDiXCBrI_Q)
+
+## Arquivos versionados
+
+| Arquivo | Uso |
+|---------|-----|
+| [licenca-premio-fluxograma.excalidraw](assets/licenca-premio-fluxograma.excalidraw) | Fonte editável (Excalidraw) |
+| [licenca-premio-fluxograma.png](assets/licenca-premio-fluxograma.png) | Preview / exportação raster (pode estar desatualizado até reexportar do `.excalidraw`) |
+| [licenca-premio-fluxograma.svg](assets/licenca-premio-fluxograma.svg) | Exportação vetorial (idem) |
+
+## Preview
+
+![Fluxograma do processo de Licença-Prêmio](assets/licenca-premio-fluxograma.png)
+
+## Resumo do fluxo
+
+Cobre o ciclo de análise do processo LP, alinhado aos status em `SGDP_SISTEMA_LP_PROCESSOS_STATUS`:
+
+1. **Atribuído** — gera despacho e encaminha o processo  
+2. **Análise CORSET** — verifica PAD e gera certidão  
+3. **Consta PAD** / **Indeferido** — se houver PAD (ou análise da Secretária desfavorável), despacho de indeferimento e fim  
+4. **Análise GEMOS** — verifica se gera contrato (paralelo ao CORSET no diagrama)  
+5. **Cálculo** — calcula a licença-prêmio e gera a Ficha de análise  
+6. **Análise Secretária** — favorável segue; desfavorável vai para indeferimento  
+7. **Despacho Concessório** — despacho com anexo da Ficha  
+8. **RH NET** — lançamento e captura de tela  
+9. **Despacho Conclusivo** — anexa ocorrência e gera despacho conclusivo  
+10. **Finalizado**
+
+## Documentos criados no SEI por unidade
+
+Correspondem ao bloco “Documentos criados no SEI por cada unidade” do Excalidraw.
+
+### SUPLIC
+
+- **DESPACHO** — Encaminhamento concomitante GEMOS e CORSET
+- **FICHA DE ANÁLISE**
+- **DESPACHO** — Quinquênios/Licenças concedidos
+
+### GEMOS
+
+- **DESPACHO** — Resposta à Regional
+- **MODULAÇÃO do Servidor**
+
+Ver [siglas-e-unidades-sei.md](../../../sgdp/docs/siglas-e-unidades-sei.md) (sigla legada: GEMORF).
+
+### CORSET
+
+- **CERTIDÃO** — Verificação de PAD
+
+### SGDP
+
+- **OCORRÊNCIA** no RH NET
+- **DESPACHO** — Encaminhamento concomitante CRE e SUCA
+
+## Documentação relacionada
+
+- [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md)
+- [Despacho SUPLIC (SEI)](despacho-suplic.md)
+- [Certidão CORSET e modulação GEMOS](certidao-corset-e-modulacao-gemos.md)

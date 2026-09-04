@@ -13,6 +13,8 @@ import re
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_licenca_premio.utils import (
+    PROCESSO_DEBUG_LP,
+    e_usuario_debug_lp,
     possui_acesso_desenvolvedor_lp,
     resposta_acesso_negado_pdf,
 )
@@ -23,6 +25,7 @@ from app.services.sistema_de_licenca_premio.despacho_suplic import (
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_afastamentos_lp_calculo_service,
     buscar_dados_do_servidor_service,
+    buscar_dados_ficha_bff_service,
     buscar_lp_usufruidas_calculo_service,
     buscar_processos_atribuidos_a_mim_service,
     get_link_processo_lp_service,
@@ -38,12 +41,25 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     listar_processos_atribuicao_service,
     atribuir_processo_lp_portal_service,
 )
+from app.services.sistema_de_licenca_premio.debug_sandbox_lp import (
+    atualizar_perfil_debug_sandbox_lp_bff,
+    atualizar_processo_debug_sandbox_lp_bff,
+    buscar_debug_sandbox_lp_bff,
+)
 
 ################################################################################################################################################################################################
 # Blueprint
 ################################################################################################################################################################################################
 
 sistema_de_licenca_premio_blueprint = Blueprint("sistema_de_licenca_premio", __name__)
+
+
+@sistema_de_licenca_premio_blueprint.context_processor
+def _inject_debug_sandbox_lp():
+    return {
+        "e_debug_sandbox_lp": e_usuario_debug_lp(),
+        "processo_debug_lp": PROCESSO_DEBUG_LP,
+    }
 
 ################################################################################################################################################################################################
 # Rotas
@@ -95,14 +111,41 @@ def home_page():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def ficha_de_analise_page():
-    """Página dedicada à pré-visualização da ficha de análise (PDF mock)."""
+    """Página da ficha de análise LP (substitui o sistema legado em Access)."""
     vinculo = (request.args.get("vinculo") or "").strip()
     vinculo_id = (request.args.get("vinculo_id") or "").strip()
+    processo = (request.args.get("processo") or "").strip()
+    nivel_acesso_id = session.get("nivel_acesso_atual", {}).get("id", 0)
     return render_template(
         "sistema_de_licenca_premio/home/pagina_ficha_de_analise.html",
         vinculo=vinculo,
         vinculo_id=vinculo_id,
+        processo=processo,
+        nivel_acesso_id=nivel_acesso_id,
     )
+
+
+@sistema_de_licenca_premio_blueprint.route("/buscar_dados_ficha", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def buscar_dados_ficha():
+    """
+    BFF: retorna dados consolidados para pré-preenchimento da ficha de análise LP.
+
+    Body JSON: {"vinculo_id": <int>, "processo": "<protocolo-sei>"}
+    """
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = buscar_dados_ficha_bff_service(
+            vinculo_id=payload.get("vinculo_id"),
+            processo=payload.get("processo"),
+        )
+        status_code = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), status_code
+    except ValueError as error:
+        return jsonify({"status": "error", "message": str(error)}), 400
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
 
 
 @sistema_de_licenca_premio_blueprint.route("/modulacao_gemos", methods=["GET"])
@@ -502,12 +545,15 @@ def incluir_afastamento_lp_manual():
 @sistema_de_licenca_premio_blueprint.route("/emitir_ficha_de_analise", methods=["POST"])
 @login_requerido()
 def emitir_ficha_de_analise():
-    """Gera o PDF da ficha de análise consultando os afastamentos via API."""
+    """Gera o PDF da ficha de análise consultando afastamentos, averbações e quinquênios via API."""
     if not possui_acesso_desenvolvedor_lp():
         return resposta_acesso_negado_pdf()
 
     payload = request.get_json(silent=True) or {}
     vinculo_id = str(payload.get("vinculo_id") or "").strip()
+
+    # Injeta nome do analista a partir da sessão
+    payload.setdefault("analista_nome", (session.get("servidor") or {}).get("nome") or "")
 
     try:
         pdf_bytes = gerar_ficha_de_analise_pdf_bytes(payload, vinculo_id)
@@ -515,6 +561,64 @@ def emitir_ficha_de_analise():
         return jsonify({"status": "error", "message": str(error)}), 500
 
     return _responder_pdf_inline(pdf_bytes, "ficha_de_analise.pdf")
+
+
+def _responder_debug_sandbox_mutacao(resultado, mensagem_sucesso: str):
+    if isinstance(resultado, tuple):
+        body, status_code = resultado
+    else:
+        body, status_code = resultado, 200
+    if not isinstance(body, dict):
+        body = {"status": "error", "message": "Resposta invalida."}
+        status_code = 500
+    if body.get("status") == "success":
+        flash(body.get("message") or mensagem_sucesso, "success")
+    else:
+        flash(body.get("message") or "Erro no sandbox LP.", "error")
+    return jsonify({**body, "reload": True}), status_code
+
+
+@sistema_de_licenca_premio_blueprint.route("/debug_sandbox", methods=["GET"])
+@login_requerido()
+def debug_sandbox():
+    """Estado do sandbox de debug LP."""
+    resultado = buscar_debug_sandbox_lp_bff()
+    if isinstance(resultado, tuple):
+        body, status_code = resultado
+        return jsonify(body), status_code
+    return jsonify(resultado)
+
+
+@sistema_de_licenca_premio_blueprint.route("/debug_sandbox/perfil", methods=["POST"])
+@login_requerido()
+def debug_sandbox_perfil():
+    """Atualiza o perfil LP do usuario 124."""
+    payload = request.get_json(silent=True) or {}
+    resultado = atualizar_perfil_debug_sandbox_lp_bff(payload.get("nivel_acesso_id"))
+    return _responder_debug_sandbox_mutacao(resultado, "Perfil LP atualizado.")
+
+
+@sistema_de_licenca_premio_blueprint.route("/debug_sandbox/processo", methods=["POST"])
+@login_requerido()
+def debug_sandbox_processo():
+    """Atualiza status e/ou eventos_json do processo canario."""
+    payload = request.get_json(silent=True) or {}
+    resultado = atualizar_processo_debug_sandbox_lp_bff(
+        status_id=payload.get("status_id"),
+        eventos_json=payload.get("eventos_json"),
+    )
+    return _responder_debug_sandbox_mutacao(resultado, "Processo canário atualizado.")
+
+
+@sistema_de_licenca_premio_blueprint.route("/debug_sandbox/erro_json", methods=["POST"])
+@login_requerido()
+def debug_sandbox_erro_json():
+    """Flash de JSON invalido no editor, sem gravar no banco."""
+    if not e_usuario_debug_lp():
+        return jsonify({"status": "error", "message": "Acesso negado.", "reload": True}), 403
+    flash("JSON inválido. Nada foi gravado.", "error")
+    return jsonify({"status": "error", "message": "JSON inválido.", "reload": True})
+
 
 # Registra rotas de ocorrências (GEVAN/GEFOP) no blueprint acima
 from app.routes.sistema_de_licenca_premio import ocorrencias_lp  # noqa: F401
