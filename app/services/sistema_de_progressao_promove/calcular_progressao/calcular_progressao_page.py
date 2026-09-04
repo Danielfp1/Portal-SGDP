@@ -47,7 +47,7 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
                 servidor["nivel_atual"] = response
 
                 # Dt. Enquadramento, Dt. Início dos Pontos, Pontuação Excedente
-                response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"], ultima_concluida=False)
+                response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"], ultima_concluida=True)
                 if response["status"] == "error":
                     return {"status": "error", "message": response["message"], "data": "error"}
                 data = response["data"]
