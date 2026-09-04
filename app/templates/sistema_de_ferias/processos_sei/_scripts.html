@@ -69,6 +69,21 @@ function definirValor(id, valor) {
     if (campo) campo.value = valor ?? '';
 }
 
+/**
+ * Desloca uma data "YYYY-MM-DD" em N dias (negativo anda para trás) e devolve
+ * no mesmo formato. Trabalha em UTC para o resultado não escorregar um dia por
+ * causa do fuso do navegador.
+ */
+function deslocarData(valorIso, dias) {
+    if (!valorIso) return '';
+
+    const data = new Date(`${valorIso}T00:00:00Z`);
+    if (isNaN(data.getTime())) return '';
+
+    data.setUTCDate(data.getUTCDate() + dias);
+    return data.toISOString().slice(0, 10);
+}
+
 /** Mensagem inline abaixo de um campo. Estados: error, ok, loading. */
 function definirHint(id, mensagem, estado) {
     const hint = el(id);
@@ -190,10 +205,27 @@ const CAMPOS_DATA = {
     pgInicio: 'inicio_gozo', pgFim: 'fim_gozo'
 };
 
+// Identificação do servidor: travada quando o processo já vem vinculado.
+const CAMPOS_SERVIDOR = ['inputCpf', 'inputNome', 'inputVinculo', 'inputLotacao', 'inputCargo'];
+
+// Duração do período aquisitivo, usada para completar uma ponta a partir da outra.
+const DIAS_PERIODO_AQUISITIVO = 364;
+
+/**
+ * Trava (ou libera) os dados do servidor junto com a busca por CPF.
+ */
+function travarDadosServidor(travado) {
+    CAMPOS_SERVIDOR.forEach((id) => el(id)?.toggleAttribute('readonly', travado));
+
+    const botaoBuscar = el('btnBuscarCpf');
+    if (botaoBuscar) botaoBuscar.disabled = travado;
+}
+
 function limparFormularioCadastro() {
     el('formCadastroProcesso')?.reset();
 
     vinculosCadastro = [];
+    travarDadosServidor(false);
     definirHint('cadastroCpfHint', '', '');
     limparLista('cadastroVinculosResultado');
 }
@@ -239,6 +271,10 @@ function aplicarVinculoNoCadastro(indice) {
  * lotação. É o caminho usado quando o processo ainda não está vinculado no banco.
  */
 async function buscarServidorPorCpfCadastro() {
+    // Campo travado significa processo já vinculado: nada a buscar. Necessário
+    // porque o atalho Enter dispara esta função mesmo com o botão desabilitado.
+    if (el('inputCpf')?.hasAttribute('readonly')) return;
+
     vinculosCadastro = [];
     limparLista('cadastroVinculosResultado');
 
@@ -283,15 +319,23 @@ async function abrirModalCadastro(processo) {
     }
 
     const servidores = (resultado.data?.dados_servidor?.servidores) || [];
+    const jaVinculado = servidores.length > 0;
 
     // Usa o vínculo mais recente (a consulta já vem ordenada por fim_aquisitivo desc)
     preencherModal(servidores[0], processo);
+
+    // Dados que vieram do banco não se alteram por aqui; só o processo sem
+    // vínculo abre em branco e libera a busca por CPF.
+    travarDadosServidor(jaVinculado);
     alternarOverlay('modalCadastroOverlay', true);
 
-    if (servidores.length === 0) {
-        definirHint('cadastroCpfHint', 'Processo ainda não vinculado a um servidor. Informe o CPF e clique na seta para buscar.', 'loading');
-        el('inputCpf')?.focus();
+    if (jaVinculado) {
+        definirHint('cadastroCpfHint', 'Servidor já vinculado a este processo: os dados de identificação não podem ser alterados aqui.', 'ok');
+        return;
     }
+
+    definirHint('cadastroCpfHint', 'Processo ainda não vinculado a um servidor. Informe o CPF e clique na seta para buscar.', 'loading');
+    el('inputCpf')?.focus();
 }
 
 async function enviarCadastroFerias(form) {
@@ -454,6 +498,27 @@ function aoClicar(id, handler) {
     el(id)?.addEventListener('click', handler);
 }
 
+/**
+ * Completa uma ponta do período aquisitivo a partir da outra: o fim é 365 dias
+ * à frente do início, e o início é 365 dias atrás do fim.
+ *
+ * Não há recursão entre os dois listeners porque atribuir `.value` por script
+ * não dispara o evento 'change'.
+ */
+function ligarPeriodoAquisitivo() {
+    const inicio = el('paInicio');
+    const fim = el('paFim');
+    if (!inicio || !fim) return;
+
+    inicio.addEventListener('change', () => {
+        if (inicio.value) fim.value = deslocarData(inicio.value, DIAS_PERIODO_AQUISITIVO);
+    });
+
+    fim.addEventListener('change', () => {
+        if (fim.value) inicio.value = deslocarData(fim.value, -DIAS_PERIODO_AQUISITIVO);
+    });
+}
+
 /** Liga a máscara de CPF e o atalho Enter a um campo. */
 function ligarCampoCpf(id, aoConfirmar) {
     const input = el(id);
@@ -507,6 +572,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Modal de cadastro
     aoClicar('btnBuscarCpf', buscarServidorPorCpfCadastro);
     ligarCampoCpf('inputCpf', buscarServidorPorCpfCadastro);
+    ligarPeriodoAquisitivo();
 
     aoClicar('cadastroVinculosResultado', (e) => {
         const item = e.target.closest('.cp-item');

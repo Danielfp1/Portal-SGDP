@@ -622,6 +622,15 @@ transition: background .15s ease, transform .1s ease;
   border-color: var(--accent);
 }
 
+/* Desabilitado quando o processo já tem servidor vinculado */
+.btn-buscar-cpf:disabled,
+.btn-buscar-cpf:disabled:hover {
+  background: #EEF1F7;
+  color: var(--text-muted);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+
 .btn-buscar-cpf svg {
   width: 18px;
   height: 18px;
