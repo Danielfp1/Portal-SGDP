@@ -122,6 +122,7 @@ def ficha_de_analise_page():
         vinculo_id=vinculo_id,
         processo=processo,
         nivel_acesso_id=nivel_acesso_id,
+        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
     )
 
 
@@ -153,7 +154,10 @@ def buscar_dados_ficha():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def modulacao_gemos_page():
     """Página de pré-visualização do PDF de modulação GEMOS (mock)."""
-    return render_template("sistema_de_licenca_premio/home/pagina_modulacao_gemos.html")
+    return render_template(
+        "sistema_de_licenca_premio/home/pagina_modulacao_gemos.html",
+        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+    )
 
 
 @sistema_de_licenca_premio_blueprint.route("/calculo", methods=["GET"])
@@ -161,8 +165,9 @@ def modulacao_gemos_page():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def calculo():
     """Página de cálculo da licença prêmio (busca de vínculos por CPF)."""
-    return render_template("sistema_de_licenca_premio/home/calculo.html",
-        hide_btn_voltar=True                       
+    return render_template(
+        "sistema_de_licenca_premio/home/calculo.html",
+        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
     )
 
 
@@ -177,6 +182,7 @@ def atribuir_processo():
         url_sync=url_for("sistema_de_licenca_premio.sync_processos_sei"),
         url_atribuir=url_for("sistema_de_licenca_premio.atribuir_processo_atribuir"),
         url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
+        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
     )
 
 
@@ -237,6 +243,7 @@ def processos_atribuidos_a_mim():
         url_salvar_despacho=url_for("sistema_de_licenca_premio.salvar_dados_despacho"),
         url_validar_evento_documento=url_for("sistema_de_licenca_premio.validar_evento_documento"),
         url_verificar_encaminhar=url_for("sistema_de_licenca_premio.verificar_encaminhar_processo"),
+        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
     )
 
 
