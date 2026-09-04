@@ -975,9 +975,17 @@ def excluir_progressao():
     return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", **request.args))
 
 
-@sistema_de_progressao_promove_blueprint.route("/calcular_pontuacao_validados", methods=["POST", "GET"])
+@sistema_de_progressao_promove_blueprint.route("/calcular_pontuacao_validados", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def calcular_pontuacao_validados():
-    # if request.method == "POST":
-    calcular_pontuacao_validados_service()
+    if request.method == "POST":
+        json = request.get_json()
+        if not json.get("nro_processo"):
+            return {"status": "error", "response": "Dados necessários para a requisição não enviados ou enviados incorretos.", "data": "error"}, 400
+
+        response = calcular_pontuacao_validados_service(nro_processo=202600006084522)
+
+        if response.get("status") == "success":
+            return response, 200
+        return response, 500

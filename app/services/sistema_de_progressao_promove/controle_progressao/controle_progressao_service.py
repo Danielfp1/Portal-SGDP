@@ -784,9 +784,9 @@ def excluir_progressao_service(id_progressao: str):
     return data
 
 
-def calcular_pontuacao_validados_service():
+def calcular_pontuacao_validados_service(nro_processo: str | int):
     try:
-        nro_processo = "202600006086993"
+        nro_processo = int(nro_processo)
         status = "AGUARDANDO ANÁLISE - COMISSÃO"
 
         dados_progressao = buscar_progressoes_solicitadas(query=nro_processo, status=status, page=1)
@@ -797,16 +797,17 @@ def calcular_pontuacao_validados_service():
 
         dados_aceleradores = dados_solicitacao.get("dados_aceleradores")
         dados_aceleradores = {k: v for d in dados_aceleradores for k, v in d.items()}
-        dados_servidor = dados_solicitacao.get("efetivo_exercicio").get("dados_documento").get("afastamentos_nao_considerados_efetivo_exercicio")
+        dados_servidor = dados_solicitacao.get("dados_pessoais").get("servidor")
+        servidor_efetivo_exercicio = dados_solicitacao.get("efetivo_exercicio").get("dados_documento")
 
         dados_calculo = dict()
-        # dados_form["afastamentos"]
-        # dados_form["dt_inicio_pontos"]
 
         dados_calculo["vinculo_servidor"] = dados_servidor["vinculo_efetivo"]
         dados_calculo["aposentadoria_especial"] = dados_servidor["aposentadoria_especial"]
         dados_calculo["nivel_atual"] = dados_servidor["nivel_atual"]
-        dados_calculo["afastamentos"] = dados_solicitacao.get("efetivo")
+        dados_calculo["afastamentos"] = servidor_efetivo_exercicio.get("afastamentos_nao_considerados_efetivo_exercicio")
+        dados_calculo["dt_inicio_pontos"] = servidor_efetivo_exercicio.get("dt_inicio_pontos")
+        dados_calculo["dt_fim_pontos"] = servidor_efetivo_exercicio.get("dt_fim_pontos")
 
         acelerador = dados_aceleradores.get("Aperfeiçoamento", {}).get("aperfeicoamentos", {}).get("aperfeicoamentos", [])
         acelerador = [aperfeicoamento for aperfeicoamento in acelerador if aperfeicoamento.get("validacao_chefia") == "True"]
@@ -872,9 +873,9 @@ def calcular_pontuacao_validados_service():
         dados_calculo["gestor"] = acelerador
 
     except Exception as e:
-        ...
+        logging.error("Erro Service: calcular_pontuacao_validados_service. Erro: %s", e)
+        return {"status": "error", "message": "Erro no recalculo da pontuação do processo requisitado.", "data": "error"}
     else:
         response = calcular_progressao(dados_form=dados_calculo)
-        print(response[0])
-        print(dados_solicitacao.get("pontos"))
-        return
+        pontuacao_total_recalculada = response[0]
+        return {"status": "success", "message": "success", "data": pontuacao_total_recalculada}
