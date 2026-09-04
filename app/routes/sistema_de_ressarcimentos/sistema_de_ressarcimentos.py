@@ -1,6 +1,11 @@
 # ==================================================================================================
-# Imports padrões
+# Imports
 # ==================================================================================================
+
+# ==================================================================================================
+# Imports padrão (stdlib)
+# ==================================================================================================
+
 import base64
 import logging
 import os
@@ -8,7 +13,6 @@ import re
 import traceback
 import unicodedata
 
-from requests.exceptions import HTTPError
 from collections import defaultdict
 from datetime import datetime
 
@@ -16,7 +20,21 @@ from datetime import datetime
 # ==================================================================================================
 # Imports de terceiros
 # ==================================================================================================
-from flask import (Blueprint, Response, current_app, flash, jsonify, make_response, redirect, render_template, request, session, url_for)
+
+from flask import (
+    Blueprint,
+    Response,
+    current_app,
+    flash,
+    jsonify,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+from requests.exceptions import HTTPError
 
 # from playwright.sync_api import sync_playwright
 # from weasyprint import HTML
@@ -25,13 +43,23 @@ from flask import (Blueprint, Response, current_app, flash, jsonify, make_respon
 # ==================================================================================================
 # Imports locais
 # ==================================================================================================
+
 from app.config.requests import requests_session
-from app.utils.acessos_utils import (acesso_requerido, get_nivel_acesso_usuario, login_requerido)
+
+from app.utils.acessos_utils import (
+    acesso_requerido,
+    get_nivel_acesso_usuario,
+    login_requerido,
+)
+
 from app.utils.log_utils import registrar_log
+
 from .forms import Query_filters
+
 from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_cessao import (
     atualizar_cessao_service,
     buscar_dados_cessao_service,
+    buscar_filtros_cessoes_service,
     buscar_dados_ressarcimento_service,
     buscar_dados_servidor_service,
     cadastrar_cessao_service,
@@ -55,20 +83,18 @@ from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_c
     consultar_cessao_modal_service,
     salvar_alteracao_cessao_service,
     salvar_vinculo_service,
-    autocomplete_service
+    autocomplete_service,
 )
 
-
-################################################################################################################################################################################################
+# ==================================================================================================
 # Blueprint
-################################################################################################################################################################################################
-
+# ==================================================================================================
 sistema_de_ressarcimentos_blueprint = Blueprint('sistema_de_ressarcimentos', __name__)
 
-################################################################################################################################################################################################
-# Rotas
-################################################################################################################################################################################################
 
+# ==================================================================================================
+# Rotas
+# ==================================================================================================
 
 @sistema_de_ressarcimentos_blueprint.route("/")
 @login_requerido()
@@ -143,9 +169,11 @@ def buscar_dados_servidor(cpf):
             return jsonify({
                 "erro": resultado["erro"],
                 "status": resultado.get("status"),
-                "resposta": resultado.get("resposta")}),500
+                "resposta": resultado.get("resposta")
+            }),500
 
         return jsonify(resultado["dados"]), 200
+    
     except Exception as e:
         return jsonify({
             "erro": str(e)
@@ -359,7 +387,6 @@ def salvar_alteracao_cessao_route():
     try:
         
         data = request.get_json()
-        
         id_cessao = data.get("id_cessao")
         
         if not id_cessao:
@@ -390,7 +417,7 @@ def salvar_alteracao_cessao_route():
             "message": "Erro ao salvar dados."
         }), 500
 
-@sistema_de_ressarcimentos_blueprint.route("/consultar_cessoes", methods=['GET', 'POST'])
+@sistema_de_ressarcimentos_blueprint.route("/consultar_cessoes", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
 def consultar_cessoes_page():
@@ -409,13 +436,36 @@ def consultar_cessoes_page():
         HTML: Página de consulta.
     """
 
-    query_filters = Query_filters(request.args)
+    # ==========================================
+    # FILTROS RECEBIDOS DO HTML
+    # ==========================================
 
-    page = request.args.get('page', 1, type=int)
+    page = request.args.get("page", 1, type=int)
 
-    filtro_ano = request.args.get('opcao_anos')
-    filtro_mes = request.args.get('opcao_meses')
-    query = request.args.get('query')
+    filtro_ano = request.args.get("opcao_anos", "0")
+    filtro_mes = request.args.get("opcao_meses", "0")
+    query = request.args.get("query", "").strip()
+
+    print("=" * 80)
+    print("FILTROS FRONT")
+    print("ANO:", repr(filtro_ano))
+    print("MÊS:", repr(filtro_mes))
+    print("QUERY:", repr(query))
+    print("PAGE:", page)
+    print("=" * 80)
+
+    # ==========================================
+    # BUSCAR ANOS E MESES DISPONÍVEIS
+    # ==========================================
+
+    filtros = buscar_filtros_cessoes_service()
+
+    anos = filtros.get("anos", [])
+    meses = filtros.get("meses", [])
+
+    # ==========================================
+    # BUSCAR CESSÕES
+    # ==========================================
 
     resultado = consultar_cessao_service(
         ano=filtro_ano,
@@ -424,14 +474,20 @@ def consultar_cessoes_page():
         page=page
     )
 
-    cessoes = resultado["items"] #  Está sendo renderizado embaixo no render template como processos
+    cessoes = resultado["items"]
     total_pages = resultado["total_pages"]
 
-    return render_template("sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html",
-        query_filters=query_filters,
+    # ==========================================
+    # RENDERIZAR PÁGINA
+    # ==========================================
+
+    return render_template(
+        "sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html",
         processos=cessoes,
         total_pages=total_pages,
-        page=page
+        page=page,
+        anos=anos,
+        meses=meses
     )
     
     
@@ -530,6 +586,7 @@ def consultar_calculo_ressarcimento_page():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
 def nomes_disponiveis():
+    
     """
     Lista nomes disponíveis para cálculo.
 
@@ -932,6 +989,7 @@ def relatorio_anual_page():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
 def servidores_ressarcidos_page():
+    
     """
     Exibe a página de cálculo de ressarcimentos.
 
@@ -940,6 +998,7 @@ def servidores_ressarcidos_page():
     Returns:
         HTML
     """
+    
     query = request.args.get('query', '')
 
     # Inicialmente nenhum resultado

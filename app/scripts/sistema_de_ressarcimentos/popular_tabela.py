@@ -22,6 +22,168 @@ from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
 from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
 from app.models.sistema_de_ressarcimentos.VinculosExternos import VinculosExternos
 
+# Adiciona a coluna de processo valores da tabela PERIODO.xlsx na tabela DadosCessao do banco de dados.
+# def normalizar_processo(valor):
+#     if pd.isna(valor):
+#         return "não encontrado"
+
+#     valor = str(valor).strip()
+
+#     # Remove .0 quando o Excel transforma número inteiro em float
+#     if valor.endswith(".0"):
+#         valor = valor[:-2]
+
+#     return valor
+
+# def cadastrar_cessao(data_inicio, data_fim, vinculo, dados_vinculo, dados_cessao):
+#     """
+#     Verifica se a cessão já existe.
+#     Caso não exista, cadastra uma nova cessão.
+#     Também registra o processo de ressarcimento vindo do PERIODO.xlsx.
+#     """
+#     try:
+
+#         # ==========================================
+#         # PROCESSO DE RESSARCIMENTO
+#         # ==========================================
+
+#         if pd.isna(dados_cessao["processo_valores"]):
+#             processo_ressarcimento = "não encontrado"
+#         else:
+#             processo_ressarcimento = normalizar_processo(
+#                 dados_cessao["processo_valores"]
+#             )
+
+#         # ==========================================
+#         # VERIFICA SE A CESSÃO JÁ EXISTE
+#         # ==========================================
+
+#         cessao = (
+#             CessaoVinculos.query
+#             .join(
+#                 Vinculo,
+#                 Vinculo.id == CessaoVinculos.vinculo_id
+#             )
+#             .join(
+#                 DadosCessao,
+#                 DadosCessao.id == CessaoVinculos.processo_id
+#             )
+#             .filter(
+#                 Vinculo.vinculo == vinculo,
+#                 cast(DadosCessao.data_inicio_cessao, Date) == data_inicio,
+#                 cast(DadosCessao.data_fim_cessao, Date) == data_fim
+#             )
+#             .first()
+#         )
+
+#         # ==========================================
+#         # SE JÁ EXISTE, ATUALIZA O PROCESSO
+#         # ==========================================
+
+#         if cessao:
+
+#             dados_cessao_banco = DadosCessao.query.get(
+#                 cessao.processo_id
+#             )
+
+#             if dados_cessao_banco:
+#                 dados_cessao_banco.processo_ressarcimento = (
+#                     processo_ressarcimento
+#                 )
+
+#                 db.session.commit()
+
+#             return cessao.processo_id
+
+#         # ==========================================
+#         # IDENTIFICA O TIPO DA CESSÃO
+#         # ==========================================
+
+#         dado_tipo_cessao = str(
+#             dados_vinculo["Orgao_Origem"]
+#         )
+
+#         if "SECRETARIA DE ESTADO DA EDUCAÇÃO - SEDUC" in dado_tipo_cessao:
+#             tipo_cessao = "Saída"
+#         else:
+#             tipo_cessao = "Entrada"
+
+#         # ==========================================
+#         # CRIA NOVA CESSÃO
+#         # ==========================================
+
+#         nova_cessao = DadosCessao(
+#             origem=dados_vinculo["Orgao_Origem"],
+#             cessionario=dados_cessao["Cessionario"],
+#             onus=dados_cessao["dossie"],
+
+#             ato_numero=(
+#                 "0"
+#                 if pd.isna(dados_cessao["portaria_numero"])
+#                 else str(
+#                     dados_cessao["portaria_numero"]
+#                 ).strip()
+#             ),
+
+#             ato_data=dados_cessao["portaria_data"],
+#             ato=dados_cessao["tipo_ato"],
+
+#             numero_diario_oficial="0",
+#             data_diario_oficial=date.today(),
+
+#             observacao_diario_oficial=(
+#                 "Numero Diario oficial não encontrado"
+#                 if pd.isna(dados_cessao["Diario_Oficial"])
+#                 else str(
+#                     dados_cessao["Diario_Oficial"]
+#                 ).strip()
+#             ),
+
+#             data_inicio_cessao=dados_cessao["Inicio_Cessao"],
+#             data_fim_cessao=dados_cessao["Termino_Cessao"],
+
+#             processo_cessao=(
+#                 "não encontrado"
+#                 if pd.isna(dados_cessao["processo"])
+#                 else str(
+#                     dados_cessao["processo"]
+#                 ).strip()
+#             ),
+
+#             # ==========================================
+#             # PROCESSO DE RESSARCIMENTO
+#             # VEM DO PERIODO.PROCESSO_VALORES
+#             # ==========================================
+
+#             processo_ressarcimento=processo_ressarcimento,
+
+#             tipo_cessao=tipo_cessao,
+
+#             cargo_cadastro=dados_vinculo["Cargo"],
+
+#             lotacao_cadastro=(
+#                 "Lotação não encontrada"
+#                 if pd.isna(dados_vinculo["Lotacao"])
+#                 else str(
+#                     dados_vinculo["Lotacao"]
+#                 ).strip()
+#             ),
+#         )
+
+#         # ==========================================
+#         # SALVA
+#         # ==========================================
+
+#         db.session.add(nova_cessao)
+#         db.session.commit()
+
+#         return nova_cessao.id
+
+#     except Exception as e:
+#         db.session.rollback()
+#         print(f"Erro ao criar Dados Cessao: {e}")
+#         return None
+
 def cadastrar_cessao(data_inicio, data_fim, vinculo, dados_vinculo, dados_cessao):
     """
     Função que verifica se ja existe
@@ -63,13 +225,28 @@ def cadastrar_cessao(data_inicio, data_fim, vinculo, dados_vinculo, dados_cessao
             ato = dados_cessao["tipo_ato"], 
             numero_diario_oficial = "0",
             data_diario_oficial = date.today(), 
-            observacao_diario_oficial = dados_cessao["Diario_Oficial"], 
+            observacao_diario_oficial =("Numero Diario oficial não encontrado"
+                                        if pd.isna( dados_cessao["Diario_Oficial"])
+                                        else str(dados_cessao["Diario_Oficial"])
+                                        ), 
             data_inicio_cessao = dados_cessao["Inicio_Cessao"], 
             data_fim_cessao = dados_cessao["Termino_Cessao"], 
-            processo_cessao = dados_cessao["processo"],  
+            processo_cessao = ("não encontrado"
+                                if pd.isna(dados_cessao["processo"])
+                                else str(dados_cessao["processo"])
+                                ),  
             tipo_cessao = tipo_cessao, 
             cargo_cadastro = dados_vinculo["Cargo"], 
-            lotacao_cadastro = dados_vinculo["Lotacao"],  
+            lotacao_cadastro=(
+                "Lotação não encontrada"
+                if pd.isna(dados_vinculo["Lotacao"])
+                else str(dados_vinculo["Lotacao"]).strip()
+            ),
+            processo_ressarcimento=(
+                "não encontrado"
+                if pd.isna(dados_cessao["processo_valores"])
+                else str(dados_cessao["processo_valores"]).strip()
+            ),  
         )
             
         # ADICIONA A NOVA CESSAO A CESSAO E GERA O ID
@@ -202,6 +379,7 @@ with app.app_context():
     df_periodo["Vinculo"] = df_periodo["Vinculo"].astype(str).str.strip()
     df_valores["OBS"] = df_valores["OBS"].astype(str).str.strip()
     df_valores["DATA_PAGAMENTO"] = df_valores["DATA_PAGAMENTO"].astype(str).str.strip()
+    df_dados["Vinculo"] = df_dados["Vinculo"].astype(str).str.strip()
       
     # BUSCA OS VINCULOS DAQUELE CPF    
     vinculos = df_periodo["Vinculo"].dropna().unique().tolist()

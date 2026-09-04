@@ -570,7 +570,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const ultimoDiaAno = `${hoje.getFullYear()}-12-31`;
 
             // CESSIONÁRIO FIXO
-            cessionario.value = "Secretaria de Estado de Educação de Goiás";
+            cessionario.value = "SECRETARIA DE ESTADO DA EDUCAÇÃO - SEDUC";
             cessionario.readOnly = true;
 
             // ORIGEM LIBERADA
@@ -600,7 +600,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const dataHoje = hoje.toISOString().split("T")[0];
             const ultimoDiaAno = `${hoje.getFullYear()}-12-31`;
 
-            origem.value = "Secretaria de Estado de Educação de Goiás";
+            origem.value = "SECRETARIA DE ESTADO DA EDUCAÇÃO - SEDUC";
             origem.readOnly = true;
 
             inputDataInicio.value = dataHoje;
@@ -715,6 +715,9 @@ camposNumericos.forEach(id => {
 
         inputNumeroProcesso.value = dadosCessao.processo_cessao || "";
 
+        selectModalidadePagamento.value = dadosCessao.onus || "";
+        selectAto.value = dadosCessao.ato || "";
+
         if (dadosCessao.cessionario) {
             inputCessionario.value = dadosCessao.cessionario;
         }
@@ -755,13 +758,20 @@ camposNumericos.forEach(id => {
 
         const campos = [
             inputNome,
-
             inputCargoOrigem,
             inputLotacaoOrigem,
-
-            inputNumeroProcesso,
             inputCessionario,
             inputCedente,
+        ];
+
+        // Campos preenchidos via IF na função preencherDadosVinculo
+        // não devem ser bloqueados
+        const excecoes = [
+            inputDataInicio,
+        //     inputDataFim,
+            selectModalidadePagamento,
+            
+            inputNumeroProcesso,
             inputCargoCessao,
             inputLotacaoCessao,
             
@@ -780,16 +790,25 @@ camposNumericos.forEach(id => {
             inputNumCasaCivil,
             inputDataCasaCivil,
 
-            inputObservacao
+            inputObservacao,
+            inputvinculoCessao
         ];
 
-        // Campos preenchidos via IF na função preencherDadosVinculo
-        // não devem ser bloqueados
-        const excecoes = [
-            inputDataInicio,
-            inputDataFim,
-            selectModalidadePagamento
-        ];
+        // ==========================================================
+        // DEFINIR CAMPO LIBERADO CONFORME O TIPO DE CESSÃO
+        // ==========================================================
+
+        if (tipoCessaoSelect.value === "Saída") {
+
+            // Saída → permite alterar o CEDENTE
+            excecoes.push(inputCessionario);
+
+        } else if (tipoCessaoSelect.value === "Entrada") {
+
+            // Entrada → permite alterar o CESSIONÁRIO
+            excecoes.push(inputCedente);
+        }
+        
 
          campos.forEach(campo => {
         if (!campo) 
@@ -995,98 +1014,125 @@ camposNumericos.forEach(id => {
         }
 
     });
-    
-});
 
-function pegarVinculoFinal() {
+    function pegarVinculoFinal() {
 
-    const tipoCessao = document.getElementById("selectTipoCessao").value;
-    const selectVinculo = document.getElementById("selecioneVinculo");
-    const inputVinculo = document.getElementById("inputVinculo");
-    const inputvinculoCessao = document.getElementById("inputvinculoCessao");
+        const tipoCessao = document.getElementById("selectTipoCessao").value;
+        const selectVinculo = document.getElementById("selecioneVinculo");
+        const inputVinculo = document.getElementById("inputVinculo");
+        const inputvinculoCessao = document.getElementById("inputvinculoCessao");
 
-    // SAÍDA
-    if (tipoCessao === "Saída") {
+        // SAÍDA
+        if (tipoCessao === "Saída") {
 
-        if (!selectVinculo.hidden && selectVinculo.value) {
-            return selectVinculo.value;
+            if (!selectVinculo.hidden && selectVinculo.value) {
+                return selectVinculo.value;
+            }
+
+            return inputVinculo.value || "";
+        }
+
+        // ENTRADA
+        if (inputvinculoCessao.value) {
+            return inputvinculoCessao.value;
         }
 
         return inputVinculo.value || "";
     }
 
+
+    // FUNÇÃO PARA LIMPAR O FORMULÁRIO QUANDO O CPF FOR LIMPO
+    function limparFormularioAutopreenchido() {
+
+        const campos = [
+            inputCpf,
+            inputNome,
+            inputVinculo,
+            inputvinculoCessao,
+            inputCargoOrigem,
+            inputLotacaoOrigem,
+            inputNumeroProcesso,
+            inputCessionario,
+            inputCedente,
+            inputCargoCessao,
+            inputLotacaoCessao,
+            inputDataInicio,
+            inputDataFim,
+            selectAto,
+            selectModalidadePagamento,
+            inputNumeroAto,
+            inputDataAto,
+            inputNumeroDiario,
+            inputDataDiario,
+            inputNumCasaCivil,
+            inputDataCasaCivil,
+            inputObservacao
+        ];
+
+        campos.forEach(campo => {
+
+            if (!campo) return;
+
+            if (campo.tagName === "SELECT") {
+                campo.selectedIndex = 0;
+            } else {
+                campo.value = "";
+            }
+
+            campo.disabled = false;
+        });
+
+        // LIMPAR DADOS DOS VÍNCULOS
+        dados_vinculo = [];
+        window.dadosUltimaCessao = null;
+
+        // RESTAURAR INPUT DE VÍNCULO
+        inputVinculo.hidden = false;
+        selectVinculo.hidden = true;
+
+        inputVinculo.value = "";
+        inputvinculoCessao.value = "";
+
+        selectVinculo.innerHTML =
+            '<option value="">Selecione um Vínculo</option>';
+
+        // RESETAR CONTROLE
+        dadosAutopreenchidos = false;
+    }
+});
+
+function pegarVinculoFinal() {
+    const tipoCessao = document.getElementById("selectTipoCessao")?.value;
+
+    const inputVinculo = document.getElementById("inputVinculo");
+    const selectVinculo = document.getElementById("selecioneVinculo");
+
     // ENTRADA
-    if (inputvinculoCessao.value) {
-        return inputvinculoCessao.value;
+    if (tipoCessao === "Entrada") {
+        return inputVinculo?.value?.trim() || "";
     }
 
-    return inputVinculo.value || "";
+    // SAÍDA
+    if (tipoCessao === "Saída") {
+        const opcaoSelecionada =
+            selectVinculo?.options[selectVinculo.selectedIndex];
+
+        return opcaoSelecionada?.dataset?.vinculo || "";
+    }
+
+    return "";
 }
 
 
-// FUNÇÃO PARA LIMPAR O FORMULÁRIO QUANDO O CPF FOR LIMPO
-function limparFormularioAutopreenchido() {
 
-    const campos = [
-        inputCpf,
-        inputNome,
-        inputVinculo,
-        inputvinculoCessao,
-        inputCargoOrigem,
-        inputLotacaoOrigem,
-        inputNumeroProcesso,
-        inputCessionario,
-        inputCedente,
-        inputCargoCessao,
-        inputLotacaoCessao,
-        inputDataInicio,
-        inputDataFim,
-        selectAto,
-        selectModalidadePagamento,
-        inputNumeroAto,
-        inputDataAto,
-        inputNumeroDiario,
-        inputDataDiario,
-        inputNumCasaCivil,
-        inputDataCasaCivil,
-        inputObservacao
-    ];
+// ==========================================
+// CADASTRAR CESSÃO
+// ==========================================
 
-    campos.forEach(campo => {
-
-        if (!campo) return;
-
-        if (campo.tagName === "SELECT") {
-            campo.selectedIndex = 0;
-        } else {
-            campo.value = "";
-        }
-
-        campo.disabled = false;
-    });
-
-    // LIMPAR DADOS DOS VÍNCULOS
-    dados_vinculo = [];
-    window.dadosUltimaCessao = null;
-
-    // RESTAURAR INPUT DE VÍNCULO
-    inputVinculo.hidden = false;
-    selectVinculo.hidden = true;
-
-    inputVinculo.value = "";
-    inputvinculoCessao.value = "";
-
-    selectVinculo.innerHTML =
-        '<option value="">Selecione um Vínculo</option>';
-
-    // RESETAR CONTROLE
-    dadosAutopreenchidos = false;
-}
-
-//CADASTRAR CESSAO
-// minha variavel form é do id do form da cessao
+// Minha variável "form" é o ID do formulário da cessão
 const form = document.getElementById("formCessao");
-form.addEventListener("submit", async function(e) {
+
+form.addEventListener("submit", async function (e) {
     e.preventDefault();
 
     const vinculoParaSalvar = pegarVinculoFinal();
@@ -1104,7 +1150,10 @@ form.addEventListener("submit", async function(e) {
 
         cargoOrigem: document.getElementById("inputCargoOrigem").value,
         lotacaoOrigem: document.getElementById("inputLotacaoOrigem").value,
-        modalidadePagamento: document.getElementById("selectModalidadePagamento").value,
+
+        modalidadePagamento: document.getElementById(
+            "selectModalidadePagamento"
+        ).value,
 
         cessionario: document.getElementById("inputCessionario").value,
         cedente: document.getElementById("inputCedente").value,
@@ -1121,33 +1170,66 @@ form.addEventListener("submit", async function(e) {
 
         numeroDiarioOficial: document.getElementById("inputNumeroDiario").value,
         dataDiarioOficial: document.getElementById("inputDataDiario").value,
+
         observacao: document.getElementById("inputObservacao").value,
 
         numCasaCivil: document.getElementById("inputNumCasaCivil").value,
-        dataCasaCivil: document.getElementById("inputDataCasaCivil").value,
+        dataCasaCivil: document.getElementById("inputDataCasaCivil").value
     };
 
     try {
-        const response = await fetch("/sistema_de_ressarcimentos/cadastrar_cessao",
-            {method: "POST",
-             headers: {"Content-Type": "application/json"},
-             body: JSON.stringify(dadosParaEnviar)
+        // ==========================================
+        // DADOS QUE SERÃO ENVIADOS
+        // ==========================================
+
+        console.log(
+            "DADOS QUE SERÃO ENVIADOS:",
+            dadosParaEnviar
+        );
+
+        const response = await fetch(
+            "/sistema_de_ressarcimentos/cadastrar_cessao",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(dadosParaEnviar)
             }
         );
 
+        // ==========================================
         // LÊ A RESPOSTA DA API
+        // ==========================================
+
         const texto = await response.text();
 
-        console.log("Resposta bruta da API:", texto);
-        console.log("Status HTTP:", response.status);
+        console.log(
+            "Resposta bruta da API:",
+            texto
+        );
 
+        console.log(
+            "Status HTTP:",
+            response.status
+        );
+
+        // ==========================================
         // CONVERTE A RESPOSTA PARA JSON
+        // ==========================================
+
         let data;
 
         try {
             data = JSON.parse(texto);
+
         } catch (erroJson) {
-            console.error("A API não retornou JSON válido:", texto);
+            console.error(
+                "A API não retornou JSON válido:",
+                texto
+            );
 
             alert(
                 "O servidor retornou uma resposta inválida. " +
@@ -1157,16 +1239,25 @@ form.addEventListener("submit", async function(e) {
             return;
         }
 
-        console.log("Resposta da API:", data);
+        console.log(
+            "Resposta da API:",
+            data
+        );
 
+        // ==========================================
         // TRATAMENTO DE ERRO
+        // ==========================================
+
         if (
             !response.ok ||
             data.sucesso === false ||
             data.status === "error" ||
             data.status === "erro"
         ) {
-            console.error("Erro retornado pela API:", data);
+            console.error(
+                "Erro retornado pela API:",
+                data
+            );
 
             alert(
                 data.erro ||
@@ -1178,9 +1269,15 @@ form.addEventListener("submit", async function(e) {
             return;
         }
 
-        // GARANTE QUE A API REALMENTE CONFIRMOU O SUCESSO
+        // ==========================================
+        // GARANTE QUE A API CONFIRMOU O SUCESSO
+        // ==========================================
+
         if (data.sucesso !== true) {
-            console.error("A API não confirmou o sucesso do cadastro:", data);
+            console.error(
+                "A API não confirmou o sucesso do cadastro:",
+                data
+            );
 
             alert(
                 data.erro ||
@@ -1192,8 +1289,14 @@ form.addEventListener("submit", async function(e) {
             return;
         }
 
+        // ==========================================
         // SUCESSO
-        console.log("Cadastro realizado com sucesso:", data);
+        // ==========================================
+
+        console.log(
+            "Cadastro realizado com sucesso:",
+            data
+        );
 
         alert(
             data.mensagem ||
@@ -1201,25 +1304,36 @@ form.addEventListener("submit", async function(e) {
             "Cadastro realizado com sucesso!"
         );
 
+        // ==========================================
         // LIMPA O FORMULÁRIO
+        // ==========================================
+
         limparFormularioAutopreenchido();
 
         form.reset();
 
         dados_vinculo = [];
+
         window.dadosUltimaCessao = null;
+
         ultimoCpfPesquisado = "";
 
         inputVinculo.hidden = false;
+
         selectVinculo.hidden = true;
 
         selectVinculo.innerHTML =
             '<option value="">Selecione um Vínculo</option>';
 
     } catch (erro) {
-
+        // ==========================================
         // ERRO DE FETCH / CONEXÃO / JAVASCRIPT
-        console.error("Erro ao processar cadastro:", erro);
+        // ==========================================
+
+        console.error(
+            "Erro ao processar cadastro:",
+            erro
+        );
 
         alert(
             "Erro ao processar o cadastro. " +
@@ -1227,5 +1341,7 @@ form.addEventListener("submit", async function(e) {
         );
     }
 });
+
+
 
 </script>

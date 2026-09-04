@@ -335,138 +335,237 @@ btnSalvar.addEventListener("click", async function () {
 
     console.log("Salvar clicado");
 
+    // ========================================================
     // CONFIRMAÇÃO
-    const confirmar = confirm("Certeza que deseja salvar os campos alterados?");
+    // ========================================================
 
-    // Usuário clicou em Cancelar
-    if (!confirmar) {console.log("Salvamento cancelado pelo usuário.");
+    const confirmar = confirm(
+        "Certeza que deseja salvar os campos alterados?"
+    );
+
+    if (!confirmar) {
+        console.log("Salvamento cancelado pelo usuário.");
         return;
     }
 
-    // PEGAR ID DA CESSÃO
+    // ========================================================
+    // PEGAR DADOS DO MODAL
+    // ========================================================
+
     const modal = document.getElementById("modalVisualizarConsulta");
 
     const cessaoId = modal.dataset.cessaoId;
     const cpf = modal.dataset.cpf;
-    const tipo_cessao = modal.dataset.tipo_cessao
+    const tipo_cessao = modal.dataset.tipo_cessao;
 
     console.log("ID da cessão para salvar:", cessaoId);
     console.log("CPF:", cpf);
     console.log("Tipo de cessão:", tipo_cessao);
 
-
     if (!cessaoId) {
-
         console.error("ID da cessão não encontrado.");
         alert("Não foi possível identificar a cessão.");
         return;
     }
 
+    // ========================================================
     // MONTAR DADOS
+    // ========================================================
+
     const dados = {
         id_cessao: cessaoId,
         cpf: cpf,
-        tipo_cessao: tipo_cessao     
+        tipo_cessao: tipo_cessao
     };
 
-    // PEGAR SOMENTE OS CAMPOS QUE ESTÃO SENDO EDITADOS
-    document.querySelectorAll('[data-edit="true"]').forEach(campo => {
+    // ========================================================
+    // PEGAR SOMENTE OS CAMPOS EDITÁVEIS DO MODAL
+    // ========================================================
 
-        const nome = campo.dataset.field;
-        if (!nome) {return;}
+    modal
+        .querySelectorAll('[data-edit="true"]')
+        .forEach(campo => {
 
-        dados[nome] = campo.value || null;
+            const nome = campo.dataset.field;
 
-    });
+            if (!nome) {
+                return;
+            }
+
+            dados[nome] = campo.value || null;
+        });
 
     console.log("Dados para salvar:", dados);
+
     // ========================================================
-    // ENVIAR PARA O FRONT
+    // ENVIAR PARA O BACKEND
+    // ========================================================
+
     try {
 
-        console.log("Dados para salvar:", dados);
-
-        const resposta = await fetch("/sistema_de_ressarcimentos/salvar_alteracao",
-            {method: "PATCH",
-             headers: {"Content-Type": "application/json"},
-             body: JSON.stringify(dados)
+        const resposta = await fetch(
+            "/sistema_de_ressarcimentos/salvar_alteracao",
+            {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(dados)
             }
         );
 
-        const resultado = await resposta.json();
-        console.log("Resposta da API:", resultado);
+        console.log("Status HTTP:", resposta.status);
+        console.log("URL final:", resposta.url);
+        console.log(
+            "Content-Type:",
+            resposta.headers.get("content-type")
+        );
 
-        // ERRO
-        if (!resposta.ok) {
+        // ====================================================
+        // VERIFICAR SE A RESPOSTA É JSON
+        // ====================================================
 
-            console.error(resultado);
-            alert(resultado.message || "Não foi possível salvar a alteração.");
+        const contentType =
+            resposta.headers.get("content-type") || "";
+
+        if (!contentType.includes("application/json")) {
+
+            const texto = await resposta.text();
+
+            console.error(
+                "Servidor não retornou JSON:",
+                texto
+            );
+
+            alert(
+                "O servidor não retornou uma resposta válida. " +
+                "Verifique o login, as permissões ou o servidor da API."
+            );
 
             return;
         }
 
+        const resultado = await resposta.json();
+
+        console.log("Resposta da API:", resultado);
+
+        // ====================================================
+        // VERIFICAR ERRO
+        // ====================================================
+
+        if (!resposta.ok) {
+
+            console.error(resultado);
+
+            alert(
+                resultado.message ||
+                "Não foi possível salvar a alteração."
+            );
+
+            return;
+        }
+
+        // ====================================================
         // SUCESSO
+        // ====================================================
+
         console.log("Cessão alterada com sucesso.");
 
+        // ====================================================
         // ATUALIZAR VISUALIZAÇÃO
-        document.querySelectorAll('[data-edit="true"]').forEach(campo => {
+        // ====================================================
 
-            const infoCaixa = campo.closest(".info-caixa");
-            if (!infoCaixa) {
-                return;
-            }
+        modal
+            .querySelectorAll('[data-edit="true"]')
+            .forEach(campo => {
 
-            const visualizacao = infoCaixa.querySelector("strong");
+                const infoCaixa =
+                    campo.closest(".info-caixa");
 
-            if (!visualizacao) {
-                return;
-            }
+                if (!infoCaixa) {
+                    return;
+                }
 
-            // DATA
-            if (campo.type === "date") {
+                const visualizacao =
+                    infoCaixa.querySelector("strong");
 
-                if (campo.value) {
+                if (!visualizacao) {
+                    return;
+                }
 
-                    const [ano, mes, dia] = campo.value.split("-");
+                // ------------------------------------------------
+                // DATA
+                // ------------------------------------------------
+
+                if (campo.type === "date") {
+
+                    if (campo.value) {
+
+                        const [ano, mes, dia] =
+                            campo.value.split("-");
+
+                        visualizacao.textContent =
+                            `${dia}/${mes}/${ano}`;
+
+                    } else {
+
+                        visualizacao.textContent = "-";
+                    }
+                }
+
+                // ------------------------------------------------
+                // SELECT
+                // ------------------------------------------------
+
+                else if (campo.tagName === "SELECT") {
+
+                    const opcao =
+                        campo.options[campo.selectedIndex];
 
                     visualizacao.textContent =
-                        `${dia}/${mes}/${ano}`;
+                        opcao && opcao.value
+                            ? opcao.textContent
+                            : "-";
+                }
 
-                } else {visualizacao.textContent = "-";}
+                // ------------------------------------------------
+                // INPUT / TEXTAREA
+                // ------------------------------------------------
 
-            }
+                else {
 
-            // SELECT
-            else if (campo.tagName === "SELECT") {
+                    visualizacao.textContent =
+                        campo.value.trim() || "-";
+                }
 
-                const opcao = campo.options[campo.selectedIndex];
-                visualizacao.textContent = opcao && opcao.value? opcao.textContent: "-";
+                // ------------------------------------------------
+                // VOLTAR PARA VISUALIZAÇÃO
+                // ------------------------------------------------
 
-            }
+                campo.classList.add("d-none");
+                visualizacao.classList.remove("d-none");
+            });
 
-            // INPUT / TEXTAREA
-            else {
-                visualizacao.textContent =campo.value.trim() || "-";
-            }
-
-            // VOLTAR PARA VISUALIZAÇÃO
-            campo.classList.add("d-none");
-            visualizacao.classList.remove("d-none");
-
-        });
-
+        // ========================================================
         // BOTÕES
+        // ========================================================
+
         btnEditar.classList.remove("d-none");
         btnCancelar.classList.add("d-none");
         btnSalvar.classList.add("d-none");
-
-    } catch (erro) {
-        console.error("Erro ao salvar:", erro);
-        alert("Erro ao comunicar com o servidor.");
-
     }
 
+    catch (erro) {
+
+        console.error("Erro ao salvar:", erro);
+
+        alert(
+            "Erro ao comunicar com o servidor."
+        );
+    }
 });
+
+
 
 
 function finalizarCessao(idCessao) {
@@ -621,13 +720,13 @@ function salvarVinculo() {
 // }
 document.querySelector(".btn-salvar-vinculos").addEventListener("click", salvarVinculo);
 
-document.getElementById("btnEditar").addEventListener("click", function () {
-    // liberar campos do modal
-});
+// document.getElementById("btnEditar").addEventListener("click", function () {
+//     // liberar campos do modal
+// });
 
 
-document.getElementById("btnSalvar").addEventListener("click", function () {
-    // validar e salvar alterações
-});
+// document.getElementById("btnSalvar").addEventListener("click", function () {
+//     // validar e salvar alterações
+// });
 
 </script>

@@ -116,19 +116,97 @@
                 <div class="filtros-bg">
                     <div class="res-container filtros-container">
                         <div class="card res-card">
-                            <div class="card-body py-3 filtros-body">
-                                <form class="row g-2 align-items-end"
-                                    action="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}"  
-                                    method="get"> <!-- MEU FORM CHAMA ESSA ROTA -->
-                                    {{ query_filters.hidden_tag() }}
-                                    <div class="col-md-2">{{ query_filters.opcao_meses(class="form-select res-input") }}</div>
-                                    <div class="col-md-2">{{ query_filters.opcao_anos(class="form-select res-input") }}</div>
-                                    <div class="col-md-5">{{ query_filters.query(class="form-control res-input", placeholder="Buscar por nome ou CPF") }}</div>
-                                    <div class="col-md-3 d-flex gap-3">{{ query_filters.submit(class="btn btn-buscar btn-sm w-100 btn-custom") }}
-                                        <a href="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}" 
-                                           class="btn btn-limpar btn-sm w-100 btn-custom">Limpar</a>
+                            <div class="card-body py-3">
+
+                                <form
+                                    class="row g-3 align-items-end"
+                                    action="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}"
+                                    method="GET"
+                                >
+
+                                    <div class="col-md-2">
+                                        <label for="opcao_meses" class="form-label">
+                                            Mês
+                                        </label>
+
+                                        <select
+                                            name="opcao_meses"
+                                            id="opcao_meses"
+                                            class="form-select res-input"
+                                        >
+                                            <option value="0">Todos os meses</option>
+
+                                            {% for mes in meses %}
+                                                <option
+                                                    value="{{ mes.numero }}"
+                                                    {% if request.args.get('opcao_meses')|int == mes.numero %}selected{% endif %}
+                                                >
+                                                    {{ mes.nome }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
                                     </div>
+
+                                    <div class="col-md-2">
+                                        <label for="opcao_anos" class="form-label">
+                                            Ano
+                                        </label>
+
+                                        <select
+                                            name="opcao_anos"
+                                            id="opcao_anos"
+                                            class="form-select res-input"
+                                        >
+                                            <option value="0">Todos os anos</option>
+
+                                            {% for ano in anos %}
+                                                <option
+                                                    value="{{ ano }}"
+                                                    {% if request.args.get('opcao_anos')|int == ano %}selected{% endif %}
+                                                >
+                                                    {{ ano }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-5">
+                                        <label for="query" class="form-label">
+                                            Buscar
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            name="query"
+                                            id="query"
+                                            class="form-control res-input"
+                                            value="{{ request.args.get('query', '') }}"
+                                            placeholder="Nome, CPF ou número do processo..."
+                                        >
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <div class="d-flex gap-2">
+
+                                            <button
+                                                type="submit"
+                                                class="btn btn-buscar btn-sm w-100 btn-custom"
+                                            >
+                                                Buscar
+                                            </button>
+
+                                            <a
+                                                href="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}"
+                                                class="btn btn-limpar btn-sm w-100 btn-custom"
+                                            >
+                                                Limpar
+                                            </a>
+
+                                        </div>
+                                    </div>
+
                                 </form>
+
                             </div>
                         </div>
                     </div>
@@ -387,28 +465,83 @@
                             {% if total_pages > 1 %}
                             <div class="d-flex justify-content-between align-items-center w-100 res-paginacao">
 
-                                <!-- PAGINAÇÃO (CENTRO) -->
                                 <div class="d-flex justify-content-center gap-1 flex-grow-1 res-botoes-paginacao">
 
                                     {% set start = page - 2 if page > 2 else 1 %}
                                     {% set end = page + 2 if page + 2 <= total_pages else total_pages %}
 
+                                    {# PRIMEIRA E ANTERIOR #}
                                     {% if page > 1 %}
-                                        <a href="?page=1" class="btn btn-sm res-btn-outline">«</a>
-                                        <a href="?page={{ page - 1 }}" class="btn btn-sm res-btn-outline">‹</a>
+
+                                        <a href="{{ url_for(
+                                            'sistema_de_ressarcimentos.consultar_cessoes_page',
+                                            page=1,
+                                            opcao_meses=request.args.get('opcao_meses', 0),
+                                            opcao_anos=request.args.get('opcao_anos', 0),
+                                            query=request.args.get('query', '')
+                                        ) }}"
+                                        class="btn btn-sm res-btn-outline">
+                                            «
+                                        </a>
+
+                                        <a href="{{ url_for(
+                                            'sistema_de_ressarcimentos.consultar_cessoes_page',
+                                            page=page - 1,
+                                            opcao_meses=request.args.get('opcao_meses', 0),
+                                            opcao_anos=request.args.get('opcao_anos', 0),
+                                            query=request.args.get('query', '')
+                                        ) }}"
+                                        class="btn btn-sm res-btn-outline">
+                                            ‹
+                                        </a>
+
                                     {% endif %}
 
+
+                                    {# NÚMEROS DAS PÁGINAS #}
                                     {% for p in range(start, end + 1) %}
-                                        <a href="?page={{ p }}"
+
+                                        <a href="{{ url_for(
+                                            'sistema_de_ressarcimentos.consultar_cessoes_page',
+                                            page=p,
+                                            opcao_meses=request.args.get('opcao_meses', 0),
+                                            opcao_anos=request.args.get('opcao_anos', 0),
+                                            query=request.args.get('query', '')
+                                        ) }}"
                                         class="btn btn-sm {% if p == page %}res-btn-primary{% else %}res-btn-outline{% endif %}">
                                             {{ p }}
                                         </a>
+
                                     {% endfor %}
 
+
+                                    {# PRÓXIMA E ÚLTIMA #}
                                     {% if page < total_pages %}
-                                        <a href="?page={{ page + 1 }}" class="btn btn-sm res-btn-outline">›</a>
-                                        <a href="?page={{ total_pages }}" class="btn btn-sm res-btn-outline">»</a>
+
+                                        <a href="{{ url_for(
+                                            'sistema_de_ressarcimentos.consultar_cessoes_page',
+                                            page=page + 1,
+                                            opcao_meses=request.args.get('opcao_meses', 0),
+                                            opcao_anos=request.args.get('opcao_anos', 0),
+                                            query=request.args.get('query', '')
+                                        ) }}"
+                                        class="btn btn-sm res-btn-outline">
+                                            ›
+                                        </a>
+
+                                        <a href="{{ url_for(
+                                            'sistema_de_ressarcimentos.consultar_cessoes_page',
+                                            page=total_pages,
+                                            opcao_meses=request.args.get('opcao_meses', 0),
+                                            opcao_anos=request.args.get('opcao_anos', 0),
+                                            query=request.args.get('query', '')
+                                        ) }}"
+                                        class="btn btn-sm res-btn-outline">
+                                            »
+                                        </a>
+
                                     {% endif %}
+
                                 </div>
 
                                 <div class="d-flex justify-content-end mt-0">
