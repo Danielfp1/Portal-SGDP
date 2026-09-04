@@ -294,6 +294,7 @@ def realizar_login_mdl(driver: webdriver, exception: bool = True, socket: bool =
 def baixar_modulacoes(vinculos: list, periodo: str, download_folder: str, driver) -> tuple:
     """
     Baixa as modulações dos vínculos fornecidos, consultando Janeiro e Dezembro de cada ano.
+    Inclui tratamento anti-travamento para erros ASP.NET e race conditions.
     """
     anos_encontrados = re.findall(r'\d{4}', str(periodo))
     
@@ -304,7 +305,8 @@ def baixar_modulacoes(vinculos: list, periodo: str, download_folder: str, driver
     else:
         ano_ini = ano_fim = datetime.now().year
 
-    if not os.path.exists(download_folder): os.makedirs(download_folder)
+    if not os.path.exists(download_folder): 
+        os.makedirs(download_folder)
     limpar_diretorio(download_folder)
 
     realizar_login_mdl(driver)
@@ -339,38 +341,78 @@ def baixar_modulacoes(vinculos: list, periodo: str, download_folder: str, driver
                     break
             
             if vinculo_ativo:
+                # Seleciona o vínculo no dropdown
+                select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=vinculo_ativo['vinculo'])
+                
+                # Preenche a data de vigência com tratamento para StaleElementReferenceException
+                while True:
+                    try:
+                        WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
+                        break
+                    except StaleElementReferenceException:
+                        pass
+                
+                clear(driver, (By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00'))
+                send_keys(driver, (By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00'), data_referencia_str)
+                
+                click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
+                time.sleep(1) # Aguarda a tabela carregar ou o modal aparecer
+
                 try:
-                    # Seleciona o vínculo no dropdown
-                    select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=vinculo_ativo['vinculo'])
+                    # Verifica se o botão de gerar PDF apareceu
+                    btn_gerar = driver.find_elements(By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF')
                     
-                    # Preenche a data de vigência (Jan ou Dez)
-                    campo_data = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
-                    campo_data.clear()
-                    campo_data.send_keys(data_referencia_str)
-                    
-                    click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
-                    time.sleep(1.5) # Aguarda processamento
-                    
-                    # Tenta gerar o PDF
-                    if len(driver.find_elements(By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF')) > 0:
+                    if btn_gerar:
+                        # 1. Respiro para evitar que o servidor trave o arquivo (Race Condition)
+                        time.sleep(0.5)
                         click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
+                        
+                        # 2. Aguarda a resposta do servidor e verifica a tela de erro ASP.NET
+                        time.sleep(1)
+                        erros_servidor = driver.find_elements(By.XPATH, "//*[contains(text(), 'Server Error in') or contains(text(), 'Nullable object must have a value') or contains(text(), 'being used by another process')]")
+                        
+                        if erros_servidor:
+                            logging.warning(f"Erro do servidor ASP.NET detectado para {data_referencia_str}. Recuperando sessão...")
+                            driver.back()
+                            time.sleep(1)
+                            continue # Pula para o próximo intervalo sem incrementar o contador
+
+                        # 3. Só incrementa se o clique passou sem erros do servidor
                         num_modulacoes_baixadas += 1
                         logging.info(f"Modulação baixada: {data_referencia_str}")
                     else:
                         # Se não achou o botão, tenta fechar o modal de "Não encontrado"
                         if len(driver.find_elements(By.XPATH, '//*[@id="painelMensagem"]/div/div/input')) > 0:
                             click(driver, (By.XPATH, '//*[@id="painelMensagem"]/div/div/input'))
-                
+                            
+                except ElementClickInterceptedException:
+                    # Se o clique foi interceptado, geralmente é o modal de "Nenhuma lotação/resumo encontrada"
+                    try:
+                        click(driver, (By.XPATH, '//*[@id="painelMensagem"]/div/div/input'))
+                    except Exception:
+                        pass
+                    continue
                 except Exception as e:
-                    logging.warning(f"Erro ao processar {data_referencia_str}: {str(e)}")
+                    logging.warning(f"Erro inesperado ao processar {data_referencia_str}: {str(e)}")
+                    continue
 
-    # 4. Finalização
+    # 4. Finalização com Timeout de Segurança (Evita loop infinito em falhas silenciosas de download)
     if num_modulacoes_baixadas == 0:
         return None, None
 
-    # Aguarda os arquivos aparecerem na pasta
-    while contar_arquivos(download_folder) < num_modulacoes_baixadas:
+    timeout_start = time.time()
+    timeout_seconds = num_modulacoes_baixadas * 25 # 25 segundos de tolerância máxima por arquivo
+
+    while True:
+        num_baixados = contar_arquivos(download_folder)
+        if num_baixados >= num_modulacoes_baixadas:
+            break
+        if time.time() - timeout_start > timeout_seconds:
+            logging.warning(f"Timeout no download. Esperados: {num_modulacoes_baixadas}, Baixados: {num_baixados}")
+            break
         time.sleep(1)
+
+    time.sleep(2) # Pausa de segurança final para garantir que o arquivo temporário (.crdownload) foi finalizado
 
     nome_final = f"modulacao_{vinculos[0]['cpf'].replace('.','').replace('-','')}.pdf"
     output_path = os.path.join(download_folder, nome_final)

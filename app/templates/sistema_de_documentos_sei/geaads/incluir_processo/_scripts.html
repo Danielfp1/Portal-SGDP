@@ -195,7 +195,9 @@ function vincularEventos() {
                 assinatura_supervisora: document.getElementById('assinatura_supervisora').value,
                 cargo_supervisora: document.getElementById('cargo_supervisora').value,
                 nome_gerente: document.getElementById('nome_gerente').value,
-                cargo_gerente: document.getElementById('cargo_gerente').value
+                cargo_gerente: document.getElementById('cargo_gerente').value,
+                // Bloco SUPVF
+                num_bloco_assinatura_supvf: document.getElementById('num_bloco_assinatura_supvf').value
             };
             salvarParametrosNoBanco(dados);
         });
@@ -210,7 +212,10 @@ function vincularEventos() {
                 assinatura_gerente_geaads: document.getElementById('assinatura_gerente_geaads').value,
                 cargo_gerente_geaads: document.getElementById('cargo_gerente_geaads').value,
                 nome_superintendente_sgdp: document.getElementById('nome_superintendente_sgdp').value,
-                cargo_superintendente_sgdp: document.getElementById('cargo_superintendente_sgdp').value
+                cargo_superintendente_sgdp: document.getElementById('cargo_superintendente_sgdp').value,
+                num_bloco_assinatura_geaads_sgdp: document.getElementById('num_bloco_assinatura_geaads_sgdp').value,
+                num_bloco_assinatura_geaads_gab: document.getElementById('num_bloco_assinatura_geaads_gab').value,
+                num_bloco_interno_geaads: document.getElementById('num_bloco_interno_geaads').value
             };
             salvarParametrosNoBanco(dados);
         });
@@ -261,7 +266,9 @@ async function dispararLote(event) {
             assinatura_supervisora: document.getElementById('assinatura_supervisora').value,
             cargo_supervisora: document.getElementById('cargo_supervisora').value,
             nome_gerente: document.getElementById('nome_gerente').value,
-            cargo_gerente: document.getElementById('cargo_gerente').value
+            cargo_gerente: document.getElementById('cargo_gerente').value,
+            // Bloco SUPVF
+            num_bloco_assinatura_supvf: document.getElementById('num_bloco_assinatura_supvf').value
         };
     }
 
@@ -272,7 +279,10 @@ async function dispararLote(event) {
             assinatura_gerente_geaads: document.getElementById('assinatura_gerente_geaads').value,
             cargo_gerente_geaads: document.getElementById('cargo_gerente_geaads').value,
             nome_superintendente_sgdp: document.getElementById('nome_superintendente_sgdp').value,
-            cargo_superintendente_sgdp: document.getElementById('cargo_superintendente_sgdp').value
+            cargo_superintendente_sgdp: document.getElementById('cargo_superintendente_sgdp').value,
+            num_bloco_assinatura_geaads_sgdp: document.getElementById('num_bloco_assinatura_geaads_sgdp').value,
+            num_bloco_assinatura_geaads_gab: document.getElementById('num_bloco_assinatura_geaads_gab').value,
+            num_bloco_interno_geaads: document.getElementById('num_bloco_interno_geaads').value
         };
     }
 

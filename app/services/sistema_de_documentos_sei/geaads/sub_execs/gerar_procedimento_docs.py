@@ -67,7 +67,8 @@ def gerar_primeiros_docs(diretorio_posse=None, diretorio_termo=None, idUnidade=N
     nome_servidor=None, vinculo=None, cargo=None, cre=None, formacao_avancada=None, letra_servidor=None, cpf_servidor=None,
     lotacao=None, municipio=None, data_efetivo_exercicio=None, data_nomeacao=None, frase_efetivo_exercicio=None, frase_nomeacao=None,
     status=None, vinculo_id=None,
-    assinatura_supervisora=None, cargo_supervisora=None, nome_gerente=None, cargo_gerente=None, numero_doc=None
+    assinatura_supervisora=None, cargo_supervisora=None, nome_gerente=None, cargo_gerente=None, numero_doc=None,
+    num_bloco_assinatura_supvf=None,
     ):
     try:
 
@@ -516,14 +517,14 @@ def gerar_primeiros_docs(diretorio_posse=None, diretorio_termo=None, idUnidade=N
                     "status": "Estágio Probatório",
                     "link_acesso": link_evento_termo,
                     "bloco_interno": bloco_interno,
-                    "bloco_assinatura": "1891641"
+                    "bloco_assinatura": num_bloco_assinatura_supvf
                 }
             )
 
             # Enviar p/ bloco de assinatura Despacho
             payload_bloco_assinatura = {
                 "IdUnidade": "12482",
-                "IdBloco": "1891641",
+                "IdBloco": num_bloco_assinatura_supvf,
                 "ProtocoloDocumento": evento_termo
             }
 
@@ -709,7 +710,10 @@ def gerar_portaria_despacho(processo_gerado, nome_servidor=None, cpf_servidor=No
         assinatura_gerente_geaads=None,
         cargo_gerente_geaads=None,
         nome_superintendente_sgdp=None,
-        cargo_superintendente_sgdp=None
+        cargo_superintendente_sgdp=None,
+        num_bloco_assinatura_geaads_sgdp=None,
+        num_bloco_assinatura_geaads_gab=None,
+        num_bloco_interno_geaads=None
     ):
 
     hoje = datetime.now()
@@ -934,7 +938,7 @@ def gerar_portaria_despacho(processo_gerado, nome_servidor=None, cpf_servidor=No
     # Enviar p/ bloco de assinatura Despacho
     payload_bloco_assinatura = {
         "IdUnidade": "16003",
-        "IdBloco": "392467",
+        "IdBloco": num_bloco_assinatura_geaads_sgdp,
         "ProtocoloDocumento": evento_despacho
     }
 
@@ -943,7 +947,7 @@ def gerar_portaria_despacho(processo_gerado, nome_servidor=None, cpf_servidor=No
     # Enviar p/ bloco de assinatura Despacho da Leya
     payload_bloco_assinatura_leya = {
         "IdUnidade": "16003",
-        "IdBloco": "1840952",
+        "IdBloco": num_bloco_assinatura_geaads_gab,
         "ProtocoloDocumento": evento_despacho
     }
 
@@ -952,7 +956,7 @@ def gerar_portaria_despacho(processo_gerado, nome_servidor=None, cpf_servidor=No
     # Enviar p/ bloco Interno
     payload_bloco_interno = {
         "IdUnidade": "16003",
-        "IdBloco": "1901558",
+        "IdBloco": num_bloco_interno_geaads,
         "ProtocoloProcedimento": processo_gerado
     }
 

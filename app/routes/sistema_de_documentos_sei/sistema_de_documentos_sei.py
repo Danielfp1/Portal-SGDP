@@ -498,6 +498,25 @@ def geaads_page():
 @acesso_requerido(sistema="Sistema de Documentos SEI", descricao_nivel_minimo="Usuário")
 def incluir_processo():
     try:
+        # 1. Pega o Servidor ID da sessão
+        servidor_id = session.get("servidor", {}).get("id")
+        
+        # 2. Faz a verificação na nossa nova API interna
+        resp_permissao = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/verificar_permissao_incluir_processo",
+            json={"servidor_id": servidor_id}
+        )
+        
+        # 3. Bloqueia acesso se não for success
+        if not resp_permissao.ok or resp_permissao.json().get("status") != "success":
+            msg = resp_permissao.json().get("message", "Sem permissão de acesso.") if resp_permissao.ok else "Erro de comunicação com a API."
+            flash(msg, "warning")
+            return redirect(url_for('sistema_de_documentos_sei.geaads_page'))
+        
+        # 4. AQUI ESTÁ A CORREÇÃO: Pegar o modo diretamente da resposta da API!
+        modo = resp_permissao.json().get("modo")
+
+        # CONTINUA O CÓDIGO NORMALMENTE...
         query = request.args.get("query", default=None, type=str)
         status_filtro = request.args.get("status_filtro", default=None, type=str)
         tipo_execucao = request.args.get("tipo_execucao", default="em_execucao", type=str)
@@ -611,14 +630,12 @@ def incluir_processo():
             ref_ano=ref_ano,
             meses=meses_disponiveis,
             anos=anos_disponiveis,
+            modo=modo
         )
 
     except Exception as e:
-        flash(f"Erro interno: {str(e)}", "error")
-        return render_template(
-            "sistema_de_documentos_sei/geaads/incluir_processo/incluir_processo.html",
-            dados=[]
-        )
+            flash(f"Erro interno: {str(e)}", "error")
+            return redirect(url_for('sistema_de_documentos_sei.geaads_page'))
     
 @sistema_de_documentos_sei_blueprint.route("/marcar_probatorio", methods=["POST"])
 @login_requerido()
@@ -698,10 +715,12 @@ def gerar_lote_docs_geaads():
 
         credentials = data.get("credentials")
 
+        # Variáveis Botão 4
         assinatura_supervisora = None
         cargo_supervisora = None
         nome_gerente = None
         cargo_gerente = None
+        num_bloco_assinatura_supvf = None
 
         # Variáveis Botão 5
         assinatura_secretaria = None
@@ -710,6 +729,10 @@ def gerar_lote_docs_geaads():
         cargo_gerente_geaads = None
         nome_superintendente_sgdp = None
         cargo_superintendente_sgdp = None
+        num_bloco_assinatura_geaads_sgdp = None
+        num_bloco_assinatura_geaads_gab = None
+        num_bloco_interno_geaads = None
+
 
         # =================================================================
         # BOTÃO 2: EXPORTAR EXCEL (Agora recebe 'processo_geaads')
@@ -744,6 +767,7 @@ def gerar_lote_docs_geaads():
                 cargo_supervisora = dados_assinatura.get("cargo_supervisora")
                 nome_gerente = dados_assinatura.get("nome_gerente")
                 cargo_gerente = dados_assinatura.get("cargo_gerente")
+                num_bloco_assinatura_supvf = dados_assinatura.get("num_bloco_assinatura_supvf")
 
         # =================================================================
         # BOTÃO 5: GERAR PORTARIA E DESPACHO (Recebe 'doc_supvf')
@@ -758,6 +782,9 @@ def gerar_lote_docs_geaads():
                 cargo_gerente_geaads = dados_assinatura.get("cargo_gerente_geaads")
                 nome_superintendente_sgdp = dados_assinatura.get("nome_superintendente_sgdp")
                 cargo_superintendente_sgdp = dados_assinatura.get("cargo_superintendente_sgdp")
+                num_bloco_assinatura_geaads_sgdp = dados_assinatura.get("num_bloco_assinatura_geaads_sgdp")
+                num_bloco_assinatura_geaads_gab = dados_assinatura.get("num_bloco_assinatura_geaads_gab")
+                num_bloco_interno_geaads = dados_assinatura.get("num_bloco_interno_geaads")
 
         # LÓGICA NORMAL DE AUTOMAÇÃO (LOTE)
         lista_vinculos = data.get("vinculos", [])
@@ -788,7 +815,11 @@ def gerar_lote_docs_geaads():
             cargo_gerente_geaads=cargo_gerente_geaads,
             nome_superintendente_sgdp=nome_superintendente_sgdp,
             cargo_superintendente_sgdp=cargo_superintendente_sgdp,
-            tipo_lote=tipo_lote
+            tipo_lote=tipo_lote,
+            num_bloco_assinatura_supvf=num_bloco_assinatura_supvf,
+            num_bloco_assinatura_geaads_sgdp=num_bloco_assinatura_geaads_sgdp,
+            num_bloco_assinatura_geaads_gab=num_bloco_assinatura_geaads_gab,
+            num_bloco_interno_geaads=num_bloco_interno_geaads
         )
         return jsonify({"status": "success", "resultados": resultados, "total_processado": len(lista_vinculos)}), 200
     except Exception as e:
