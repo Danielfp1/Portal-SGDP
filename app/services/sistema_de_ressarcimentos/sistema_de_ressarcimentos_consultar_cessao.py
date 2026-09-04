@@ -2,41 +2,58 @@
 # Imports
 # =================================================================================================================================================================
 
-# Imports padrões (stdlib)
-from asyncio import exceptions
+# Imports padrão (stdlib)
+import asyncio
+import base64
+import io
 import logging
 import os
-from pydoc import html
 import re
 import traceback
 import unicodedata
-import base64
+
+from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
-from datetime import datetime
 from urllib import response
-import matplotlib.pyplot as plt, io
-from playwright.sync_api import sync_playwright
-from collections import defaultdict
 
 
 # Imports de terceiros
-from flask import Blueprint, flash, redirect, render_template, jsonify, request, session, url_for, make_response, current_app
+import matplotlib.pyplot as plt
 import requests
+from flask import (Blueprint, current_app, flash, jsonify, make_response, redirect, render_template, request,session, url_for,)
+from playwright.sync_api import sync_playwright
 from webview import token
-# from weasyprint import HTML
-# from playwright.sync_api import sync_playwright
+
 
 # Imports locais
 from app.config.requests import requests_session
-from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
+from app.utils.acessos_utils import (acesso_requerido, get_nivel_acesso_usuario,login_requerido,)
 from app.utils.log_utils import registrar_log
 
 # =================================================================================================================================================================
 # Funções
 # =================================================================================================================================================================
 
+def buscar_filtros_cessoes_service():
+    """
+    Busca na API os anos e meses disponíveis
+    para os filtros da consulta de cessões.
+    """
+
+    response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_ressarcimentos/filtros_cessoes",
+        timeout=300
+    )
+
+    data = response.json()
+
+    if data["status"] != "success":
+        raise Exception(data["message"])
+
+    return data["data"]
+
 def consultar_cessao_service(ano: str, mes: str, query: str, page:int=1, per_page:int=10) -> dict:
+    
     """
     Consulta cessões cadastradas na API do Sistema de Ressarcimentos.
 
@@ -73,8 +90,9 @@ def consultar_cessao_service(ano: str, mes: str, query: str, page:int=1, per_pag
         Exception:
             Caso a API retorne erro.
     """
-    ano = None if ano == "Todos os anos" else ano
-    mes = None if mes == "Todos os meses" else mes
+    
+    ano = None if ano in ("0", "Todos os anos") else ano
+    mes = None if mes in ("0", "Todos os meses") else mes
 
     response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_ressarcimentos/buscar_cessoes",
                                     params={
@@ -92,6 +110,7 @@ def consultar_cessao_service(ano: str, mes: str, query: str, page:int=1, per_pag
 
 
 def consultar_cessao_ById_service(id_cessao: int) -> dict:
+    
     """
     Busca uma cessão específica pelo ID.
 
@@ -107,6 +126,7 @@ def consultar_cessao_ById_service(id_cessao: int) -> dict:
         Exception:
             Caso a API retorne erro.
     """
+    
     response = requests_session.get(
         f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_dados_cessao/{id_cessao}',
         headers={"Content-Type": "application/json"},
@@ -122,6 +142,7 @@ def consultar_cessao_ById_service(id_cessao: int) -> dict:
 # =================================================================================================================================================================
 
 def buscar_dados_servidor_service(cpf, tipo_cessao):
+    
     """
     Consulta dados do servidor na API externa.
 
@@ -197,6 +218,7 @@ def autocomplete_service(termo: str, tipo: str):
 # =================================================================================================================================================================
 
 def cadastrar_cessao_service(data):
+    
     """
     Envia os dados do formulário para cadastro de cessão.
 
@@ -257,27 +279,47 @@ def cadastrar_cessao_service(data):
             timeout=30
         )
 
+        # Tenta interpretar a resposta da API como JSON,
+        # mesmo quando o status HTTP for 400, 404 etc.
+        try:
+            dados_api = response.json()
+
+        except Exception:
+            return {
+                "sucesso": False,
+                "status_code": response.status_code,
+                "message": response.text or "Resposta inválida da API."
+            }
+
+        # ==========================================
+        # ERRO RETORNADO PELA API
+        # ==========================================
+
         if not response.ok:
             return {
                 "sucesso": False,
                 "status_code": response.status_code,
-                "erro": response.text
-            }
-
-        try:
-            dados_api = response.json()
-        except Exception:
-            return {
-                "sucesso": False,
-                "erro": "Resposta inválida da API"
-            }
-
-        if dados_api.get("status") == "error":
-            return {
-                "sucesso": False,
+                "message": dados_api.get("message"),
                 "erro": dados_api.get("message"),
                 "traceback": dados_api.get("traceback")
             }
+
+        # ==========================================
+        # API RETORNOU STATUS DE ERRO
+        # ==========================================
+
+        if dados_api.get("status") in ["error", "erro"]:
+            return {
+                "sucesso": False,
+                "status_code": response.status_code,
+                "message": dados_api.get("message"),
+                "erro": dados_api.get("message"),
+                "traceback": dados_api.get("traceback")
+            }
+
+        # ==========================================
+        # SUCESSO
+        # ==========================================
 
         return {
             "sucesso": True,
@@ -287,6 +329,8 @@ def cadastrar_cessao_service(data):
     except Exception as e:
         return {
             "sucesso": False,
+            "status_code": 500,
+            "message": str(e),
             "erro": str(e)
         }
 
@@ -379,6 +423,7 @@ def buscar_dados_cessao_service(id):
         
 # Consulta cessao para o modal de consultar       
 def consultar_cessao_modal_service(id_cessao):
+    
     """
     Busca os dados de uma cessão para exibição no modal.
     """
@@ -418,7 +463,6 @@ def salvar_alteracao_cessao_service(data):
             f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/salvar_alteracao_modal',
             json=data,
             headers={"Content-Type": "application/json"},
-            timeout=30
         )
         
         if not response.ok:
@@ -564,6 +608,7 @@ def nomes_disponiveis_cpf_service(cpf, ano):
 # =================================================================================================================================================================
 
 def atualizar_cessao_service(data):
+    
     """
     Atualiza os dados de uma cessão.
 
@@ -697,6 +742,7 @@ def gerar_pdf_service(data):
 
             erro (str)
     """
+    
     try:
         url = f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/calcular_ressarcimento_servidor'
 
@@ -706,12 +752,10 @@ def gerar_pdf_service(data):
             timeout=30
         )
 
-        print("STATUS API:", response.status_code)
-        print("TEXTO:", response.text[:500])
+        # print("STATUS API:", response.status_code)
+        # print("TEXTO:", response.text[:500])
 
-        # =========================
         # 1. valida status primeiro
-        # =========================
         if response.status_code != 200:
             try:
                 erro_json = response.json()
@@ -773,19 +817,16 @@ def gerar_pdf_service(data):
             "diario_oficial": data.get("diario_oficial"),
         }
         
-        print("=" * 80)
-        print("TIPO RECEBIDO:", data.get("tipo"))
-        print("PRIMEIRO ITEM:")
-        from pprint import pprint
-        pprint(dados_limpos[0] if dados_limpos else {})
-        print("=" * 80)
+        # print("=" * 80)
+        # print("TIPO RECEBIDO:", data.get("tipo"))
+        # print("PRIMEIRO ITEM:")
+        # from pprint import pprint
+        # pprint(dados_limpos[0] if dados_limpos else {})
+        # print("=" * 80)
 
-        # =========================
         # 6. logo
-        # =========================
-
-        from pathlib import Path
-        import base64
+        # from pathlib import Path
+        # import base64
 
         caminho_logo = (
             Path(current_app.root_path)
@@ -795,7 +836,7 @@ def gerar_pdf_service(data):
             / "images.png"
         )
 
-        print("CAMINHO LOGO:", caminho_logo)
+        # print("CAMINHO LOGO:", caminho_logo)
 
 
         logo_base64 = ""
@@ -817,7 +858,6 @@ def gerar_pdf_service(data):
         # =========================
         # 7. HTML
         # =========================
-        print("TIPO ENVIADO PARA O TEMPLATE:", data.get("tipo"))
         html = render_template(
             "sistema_de_ressarcimentos/calcular_ressarcimentos/pdf/relatorio_ressarcimento.html",
             tipo=data.get("tipo"),
@@ -827,9 +867,6 @@ def gerar_pdf_service(data):
             logo=logo_base64
         )
         
-        print("TIPO:", data.get("tipo"))
-        print(html[:2000])
-
         # =========================
         # 8. PDF
         # =========================

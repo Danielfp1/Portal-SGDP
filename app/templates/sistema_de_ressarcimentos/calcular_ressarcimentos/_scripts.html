@@ -436,8 +436,10 @@ document.addEventListener("DOMContentLoaded", function () {
         inputCpf.value = vinculo.cpf || "";
         inputCargo.value = vinculo.cargo || "";
         inputLotacao.value = vinculo.lotacao || "";
+
         inputDataInicio.value = vinculo.data_inicio || "";
-        inputDataFim.value = vinculo.data_fim || "";
+        inputDataFim.value = vinculo.data_retorno || vinculo.data_fim || "";
+
         inputProcesso.value = vinculo.processo || "";
         inputRessarcimento.value = vinculo.processo_ressarcimento || "";
         inputOrigem.value = vinculo.origem || "";
@@ -530,8 +532,8 @@ async function carregarRubricas() {
         const payload = {
             cpf: inputCpf.value,
             vinculo: vinculoObj.vinculo,
-            data_inicio: selectDataInicio.value,
-            data_fim: selectDataFim.value,
+            data_inicio: inputDataInicio.value,
+            data_fim: inputDataFim.value,
             ano_buscado: ano
         };
 
