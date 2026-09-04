@@ -24,16 +24,10 @@ from app.services.sistema_de_documentos_sei.geaads.sub_execs.exportar_doc_sei im
 UNIT_SIGLA = 'SEDUC/GEAADS-16003'
 
 def extrair_portarias_e_enviar(dados_vinculo, driver=None, download_dir=None, diretorios=None):
-    processo = dados_vinculo.get("processo")
     vinculo_id = dados_vinculo.get("vinculo_id")
     processo_gerado = dados_vinculo.get("processo_api")
     nome_servidor = dados_vinculo.get("nome")
-    vinculo = dados_vinculo.get("vinculo")
     cargo = dados_vinculo.get("cargo_nome")
-    cre = dados_vinculo.get("cre")
-    municipio = dados_vinculo.get("municipio")
-    lotacao = dados_vinculo.get("unidade_nome")
-    cpf_servidor = dados_vinculo.get("cpf")
     status = dados_vinculo.get("status")
     numero_portaria = dados_vinculo.get("numero_portaria")
 
@@ -42,24 +36,11 @@ def extrair_portarias_e_enviar(dados_vinculo, driver=None, download_dir=None, di
         json={"processo_gerado": processo_gerado}
     )
 
-    # # Reabrir o processo rapidão
-    # payload = {
-    #     "IdUnidade": "16003",
-    #     "ProtocoloProcedimento": processo_gerado
-    # }
-
-    # requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/reabrir_processo", json=payload)
-
     if response.status_code != 200:
         raise Exception({"status": "error", "message": "Erro ao buscar lista"})
     evento_portaria = response.json().get("data", [])
 
     try:
-        # if not realizar_login_sei(driver, exception=False):
-            # raise Exception('Login falhou no SEI. Verifique suas credenciais.')
-        
-        # verificar_por_aviso(driver)
-
         trocar_unidade(driver, UNIT_SIGLA)
 
         if not buscar_processo(driver, processo_gerado, exception=False):
@@ -72,7 +53,7 @@ def extrair_portarias_e_enviar(dados_vinculo, driver=None, download_dir=None, di
         # =====================================================================
         
         # Inicia variáveis para não quebrar o return final
-        # caminho_portaria_gabinete = r"Z:\GABINETE\GESG\CONTROLE DE PORTARIAS\PORTARIAS PDF RENOMEAR - 2026"
+        diretorios = diretorios or {}
         dir_gabinete = diretorios.get("dir_gabinete")
         dir_leya = diretorios.get("dir_leya")
         if dir_gabinete:
@@ -199,8 +180,8 @@ def extrair_portarias_e_enviar(dados_vinculo, driver=None, download_dir=None, di
 
 def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"):
     """
-    Extrai a URL do 'Imprimir Web', abre em uma nova aba para garantir uma página limpa,
-    e usa o Chrome DevTools Protocol (CDP) para gerar o PDF.
+    Extrai a URL do 'Imprimir Web' e usa o Chrome DevTools Protocol (CDP) 
+    para gerar o PDF de forma segura.
     """
     try:
         os.makedirs(caminho_pdf, exist_ok=True)
@@ -221,36 +202,35 @@ def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"
         link_imprimir = btn_pdf.get_attribute("href")
         
         if not link_imprimir:
-            # Fallback se o botão usar onclick ao invés de href direto
             onclick_text = btn_pdf.get_attribute("onclick")
             if onclick_text and "controlador.php?" in onclick_text:
-                # Extrai a URL bruta do onclick (ajuste conforme a estrutura do SEI)
                 start_idx = onclick_text.find("controlador.php?")
                 end_idx = onclick_text.find("'", start_idx)
                 if end_idx == -1: end_idx = onclick_text.find('"', start_idx)
-                
                 base_url = driver.current_url.split("/sei/")[0] + "/sei/"
                 link_imprimir = base_url + onclick_text[start_idx:end_idx]
 
         if not link_imprimir:
             raise Exception("Não foi possível extrair o link de impressão.")
 
-        # 3. Abre o link de impressão em uma NOVA ABA
-        driver.execute_script(f"""
-            var win = window.open('{link_imprimir}', '_blank');
-            // Tenta sobrescrever a função print imediatamente na nova janela
-            if (win) {{
-                win.print = function() {{ console.log('Impressão nativa bloqueada pelo Selenium.'); }};
-            }}
-        """)
+        # =======================================================================
+        # 3. A CORREÇÃO DO FREEZE: Prevenção absoluta do Dialog de Impressão Nativo
+        # =======================================================================
         
-        # Troca o foco do driver para a nova aba
+        # A. Abre uma aba VAZIA e muda o foco para ela
+        driver.execute_script("window.open('about:blank', '_blank');")
         driver.switch_to.window(driver.window_handles[-1])
-
-        driver.execute_script("window.print = function() {};")
         
-        # Aguarda a página carregar completamente (document.readyState == 'complete')
-        # e garante que a tag <body> está presente no DOM
+        # B. Injeta o bloqueio ANTES de carregar a URL (Garante 100% de vitória na Race Condition)
+        driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
+            "source": "window.print = function() { console.log('Impressão nativa bloqueada pelo Selenium.'); };"
+        })
+        
+        # C. Navega para a página de impressão do SEI
+        driver.get(link_imprimir)
+        # =======================================================================
+        
+        # Aguarda a página carregar completamente
         WebDriverWait(driver, 15).until(
             lambda d: d.execute_script("return document.readyState") == "complete"
         )
@@ -258,7 +238,6 @@ def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"
             EC.presence_of_element_located((By.TAG_NAME, 'body'))
         )
         
-        # visual do Chrome acompanhou o carregamento do DOM antes de disparar o CDP
         time.sleep(0.5)
         
         # 4. Usa o comando CDP para gerar o PDF da página LIMPA
@@ -273,7 +252,6 @@ def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"
         
         # 5. Decodifica e salva o arquivo
         pdf_bytes = base64.b64decode(result['data'])
-        
         nome_destino = f"{tipo_documento}.pdf"
         caminho_destino = os.path.join(caminho_pdf, nome_destino)
         
@@ -292,7 +270,6 @@ def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"
     except Exception as e:
         logging.error(f"Erro ao exportar PDF via CDP ({tipo_documento}): {str(e)}")
         
-        # Cleanup: Garante que fecha a aba extra caso dê erro
         try:
             if len(driver.window_handles) > 1:
                 driver.close()

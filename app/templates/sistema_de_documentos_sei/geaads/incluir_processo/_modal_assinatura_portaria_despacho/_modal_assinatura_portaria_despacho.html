@@ -1,6 +1,6 @@
 <!-- Modal de Assinaturas para o Lote 5 (Portaria e Despacho) -->
 <div class="modal fade" id="modalAssinaturas5" tabindex="-1" aria-labelledby="modalAssinaturas5Label" aria-hidden="true">
-    <div class="modal-dialog" style="max-width: 550px;">
+    <div class="modal-dialog" style="max-width: 600px;"> <!-- Aumentei levemente para acomodar 3 colunas -->
         <div class="modal-content">
             
             <div class="modal-header bg-light border-bottom-0">
@@ -36,7 +36,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="row g-2">
+                        <div class="row g-2 mt-1">
                             <div class="col-md-12">
                                 <label class="form-label small fw-bold text-muted" for="cargo_secretaria">Cargo</label>
                                 <input type="text" class="form-control form-control-sm" id="cargo_secretaria" required>
@@ -67,7 +67,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="row g-2">
+                        <div class="row g-2 mt-1">
                             <div class="col-md-12">
                                 <label class="form-label small fw-bold text-muted" for="cargo_gerente_geaads">Cargo</label>
                                 <input type="text" class="form-control form-control-sm" id="cargo_gerente_geaads" required>
@@ -78,7 +78,7 @@
                     <!-- ============================================== -->
                     <!-- Bloco SGDP -->
                     <!-- ============================================== -->
-                    <div class="p-3 mb-2 rounded border" style="background-color: #f8f9fa;">
+                    <div class="p-3 mb-3 rounded border" style="background-color: #f8f9fa;">
                         <h6 class="fw-bold text-secondary mb-3 border-bottom pb-2">Dados do Superintendente (SGDP)</h6>
                         
                         <div class="mb-3 position-relative">
@@ -98,10 +98,34 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="row g-2">
+                        <div class="row g-2 mt-1">
                             <div class="col-md-12">
                                 <label class="form-label small fw-bold text-muted" for="cargo_superintendente_sgdp">Cargo</label>
                                 <input type="text" class="form-control form-control-sm" id="cargo_superintendente_sgdp" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ============================================== -->
+                    <!-- Blocos SEI (Assinaturas e Interno) -->
+                    <!-- ============================================== -->
+                    <div class="p-3 mb-2 rounded border" style="background-color: #f8f9fa;">
+                        <h6 class="fw-bold text-secondary mb-3 border-bottom pb-2">Configuração de Blocos (SEI)</h6>
+                        
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold text-muted" for="num_bloco_assinatura_geaads_sgdp">Bloco Assinatura SGDP</label>
+                                <input type="number" class="form-control form-control-sm" id="num_bloco_assinatura_geaads_sgdp" name="num_bloco_assinatura_geaads_sgdp" placeholder="Ex: 486360" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold text-muted" for="num_bloco_assinatura_geaads_gab">Bloco Assinatura GAB</label>
+                                <input type="number" class="form-control form-control-sm" id="num_bloco_assinatura_geaads_gab" name="num_bloco_assinatura_geaads_gab" placeholder="Ex: 486361" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold text-muted" for="num_bloco_interno_geaads">Bloco Interno</label>
+                                <input type="number" class="form-control form-control-sm" id="num_bloco_interno_geaads" name="num_bloco_interno_geaads" placeholder="Ex: 486362" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
                             </div>
                         </div>
                     </div>

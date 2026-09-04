@@ -14,10 +14,10 @@
                 <form id="formAssinaturas">
                     
                     <!-- ============================================== -->
-                    <!-- Bloco da Supervisora -->
+                    <!-- Dados da Supervisora -->
                     <!-- ============================================== -->
                     <div class="p-3 mb-3 rounded border" style="background-color: #f8f9fa;">
-                        <h6 class="fw-bold text-secondary mb-3 border-bottom pb-2">Dados da Supervisora</h6>
+                        <h6 class="fw-bold text-secondary mb-3 border-bottom pb-2">Dados do(a) Supervisor(a)</h6>
                         
                         <div class="mb-3 position-relative">
                             <label class="form-label small fw-bold text-primary">
@@ -45,10 +45,10 @@
                     </div>
                     
                     <!-- ============================================== -->
-                    <!-- Bloco do Gerente -->
+                    <!-- Dados do Gerente -->
                     <!-- ============================================== -->
                     <div class="p-3 mb-2 rounded border" style="background-color: #f8f9fa;">
-                        <h6 class="fw-bold text-secondary mb-3 border-bottom pb-2">Dados do Gerente (GEAADS)</h6>
+                        <h6 class="fw-bold text-secondary mb-3 border-bottom pb-2">Dados do(a) Gerente</h6>
                         
                         <div class="mb-3 position-relative">
                             <label class="form-label small fw-bold text-primary">
@@ -75,6 +75,25 @@
                         </div>
                     </div>
                     
+                    <!-- ============================================== -->
+                    <!-- Bloco de Assinatura SEI -->
+                    <!-- ============================================== -->
+                    <div class="p-3 mb-2 rounded border" style="background-color: #f8f9fa;">
+                        <h6 class="fw-bold text-secondary mb-3 border-bottom pb-2">Configuração do SEI</h6>
+                        
+                        <div class="row g-2">
+                            <div class="col-md-12">
+                                <label class="form-label small fw-bold text-muted" for="num_bloco_assinatura_supvf">
+                                    Número do Bloco de Assinatura
+                                </label>
+                                <!-- type="number" e oninput para forçar apenas números -->
+                                <input type="number" class="form-control form-control-sm" id="num_bloco_assinatura_supvf" 
+                                    placeholder="Ex: 486360" required
+                                    oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                            </div>
+                        </div>
+                    </div>
+
                 </form>
             </div>
             

@@ -15,7 +15,11 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
         assinatura_gerente_geaads=None,
         cargo_gerente_geaads=None,
         nome_superintendente_sgdp=None,
-        cargo_superintendente_sgdp=None
+        cargo_superintendente_sgdp=None,
+        num_bloco_assinatura_supvf=None,
+        num_bloco_assinatura_geaads_sgdp=None,
+        num_bloco_assinatura_geaads_gab=None,
+        num_bloco_interno_geaads=None
     ):
 
     processo = dados_vinculo.get("processo")
@@ -102,7 +106,8 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
                 nome_servidor=nome_servidor, vinculo=vinculo, cargo=cargo, cre=cre, formacao_avancada=formacao_avancada, letra_servidor=letra_servidor, cpf_servidor=cpf_servidor,
                 lotacao=lotacao, municipio=municipio, data_efetivo_exercicio=data_efetivo_exercicio, data_nomeacao=data_nomeacao, frase_efetivo_exercicio=frase_efetivo_exercicio, frase_nomeacao=frase_nomeacao,
                 status=status, vinculo_id=vinculo_id,
-                assinatura_supervisora=assinatura_supervisora, cargo_supervisora=cargo_supervisora, nome_gerente=nome_gerente, cargo_gerente=cargo_gerente, numero_doc=numero_doc
+                assinatura_supervisora=assinatura_supervisora, cargo_supervisora=cargo_supervisora, nome_gerente=nome_gerente, cargo_gerente=cargo_gerente, numero_doc=numero_doc,
+                num_bloco_assinatura_supvf=num_bloco_assinatura_supvf
             )
 
             return {"status": "success"}
@@ -112,7 +117,8 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
                 nome_servidor=nome_servidor, vinculo=vinculo, cargo=cargo, cre=cre, formacao_avancada=formacao_avancada, letra_servidor=letra_servidor, cpf_servidor=cpf_servidor,
                 lotacao=lotacao, municipio=municipio, data_efetivo_exercicio=data_efetivo_exercicio, data_nomeacao=data_nomeacao, frase_efetivo_exercicio=frase_efetivo_exercicio, frase_nomeacao=frase_nomeacao,
                 status=status, vinculo_id=vinculo_id,
-                assinatura_supervisora=assinatura_supervisora, cargo_supervisora=cargo_supervisora, nome_gerente=nome_gerente, cargo_gerente=cargo_gerente, numero_doc=numero_doc
+                assinatura_supervisora=assinatura_supervisora, cargo_supervisora=cargo_supervisora, nome_gerente=nome_gerente, cargo_gerente=cargo_gerente, numero_doc=numero_doc,
+                num_bloco_assinatura_supvf=num_bloco_assinatura_supvf
             )
 
             return {"status": "success"}
@@ -124,7 +130,10 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
                 assinatura_gerente_geaads=assinatura_gerente_geaads,
                 cargo_gerente_geaads=cargo_gerente_geaads,
                 nome_superintendente_sgdp=nome_superintendente_sgdp,
-                cargo_superintendente_sgdp=cargo_superintendente_sgdp
+                cargo_superintendente_sgdp=cargo_superintendente_sgdp,
+                num_bloco_assinatura_geaads_sgdp=num_bloco_assinatura_geaads_sgdp,
+                num_bloco_assinatura_geaads_gab=num_bloco_assinatura_geaads_gab,
+                num_bloco_interno_geaads=num_bloco_interno_geaads
             )
 
             return {"status": "success"}
