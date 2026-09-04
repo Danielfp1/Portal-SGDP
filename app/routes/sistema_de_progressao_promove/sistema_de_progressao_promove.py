@@ -46,6 +46,8 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     editar_atuacoes_unicas_service,
     validar_comissao_service,
     buscar_dados_chefia_service,
+    excluir_progressao_service,
+    calcular_pontuacao_validados_service
 )
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
@@ -957,3 +959,25 @@ def buscar_dados_chefia():
     dados = buscar_dados_chefia_service(cpf)
 
     return dados
+
+@sistema_de_progressao_promove_blueprint.route("/excluir_progressao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def excluir_progressao():
+    """
+    Endpoint que faz a exclusão de uma progressão
+    """
+    id_progressao = request.form.get("idSolicitacaoExclusao")
+
+    exclusao = excluir_progressao_service(id_progressao)
+
+    flash(exclusao["message"], exclusao["status"])
+    return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", **request.args))
+
+
+@sistema_de_progressao_promove_blueprint.route("/calcular_pontuacao_validados", methods=["POST", "GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def calcular_pontuacao_validados():
+    # if request.method == "POST":
+    calcular_pontuacao_validados_service()

@@ -61,7 +61,7 @@
             element.style.touchAction = 'none';
             element.tabIndex = -1;
         });
-        document.querySelectorAll(".btn-incluir-linhas, .btn-remover-incluir, .btn-incluir-titulacoes-db, .btn-incluir-aperfeicoamentos-db").forEach(btn => {
+        document.querySelectorAll(".btn-incluir-linhas, .btn-remover-incluir, .btn-incluir-titulacoes-db, .btn-incluir-aperfeicoamentos-db, .btn-incluir-fcs_grats-db").forEach(btn => {
             btn.hidden = true;
         })
 
@@ -83,6 +83,7 @@
             nivel_atual: document.getElementById("requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor").value.trim(),
             dt_enquadramento: document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_enquadramento_servidor").value.trim(),
             dt_inicio_pontos: document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor").value.trim(),
+            dt_fim_pontos: document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_fim_pontos_servidor").value.trim(),
             pontos_excedentes: document.getElementById("requisitos_obrigatorios_section-dados_servidor-pontos_excedentes_servidor").value.trim(),
             aposentadoria_especial: document.getElementById('servidor_section-aposentadoria_especial').value.trim(),
 
@@ -98,7 +99,7 @@
                     dt_fim: formatar_datas_value(celula[1]?.textContent.trim()),
                     total_dias: celula[2]?.textContent.trim(),
                     tipo_afastamento: celula[3]?.textContent.trim(),
-                    situacao: celula[5]?.textContent.trim()
+                    situacao: "Incluso"
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -119,7 +120,7 @@
                     dt_conclusao: formatar_datas_value(celula[0]?.textContent.trim()),
                     carga_horaria: celula[1]?.textContent.trim(),
                     tipo_capacitacao: celula[2]?.textContent.trim(),
-                    situacao: celula[4]?.textContent.trim()
+                    situacao: "Incluso"
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -134,7 +135,7 @@
                     id: index,
                     dt_conclusao: celula[0]?.textContent.trim(),
                     tipo_titulacao: celula[1]?.textContent.trim(),
-                    situacao: celula[3]?.textContent.trim()
+                    situacao: "Incluso"
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -151,7 +152,7 @@
                     dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
                     dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
-                    situacao: celula[5]?.textContent.trim()
+                    situacao: "Incluso"
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -169,7 +170,8 @@
                     dt_inicio: formatar_datas_value(celula[2]?.textContent.trim()),
                     dt_fim: formatar_datas_value(celula[3]?.textContent.trim()),
                     sem_dt_fim: celula[4]?.textContent.trim(),
-                    situacao: celula[6]?.textContent.trim()
+                    fcrg_grg_redecon: celula[5]?.textContent.trim(),
+                    situacao: "Incluso"
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -186,7 +188,7 @@
                     dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
                     dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
-                    situacao: celula[5]?.textContent.trim()
+                    situacao: "Incluso"
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -211,7 +213,7 @@
                     processos_atuados: processos_atuados,
                     dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
                     dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
-                    situacao: celula[4]?.textContent.trim()
+                    situacao: "Incluso"
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -227,7 +229,7 @@
                     faixa: celula[0]?.textContent.trim(),
                     dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
                     dt_fim: formatar_datas_value(celula[2]?.textContent.trim()),
-                    situacao: celula[4]?.textContent.trim(),
+                    situacao: "Incluso",
                     processos_atuados: []
                 };
                 }
@@ -245,7 +247,7 @@
                     dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
                     dt_fim_calc: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
-                    situacao: celula[5]?.textContent.trim()
+                    situacao: "Incluso"
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -262,7 +264,7 @@
                     dt_inicio: formatar_datas_value(celula[1]?.textContent.trim()),
                     dt_fim_calc: formatar_datas_value(celula[2]?.textContent.trim()),
                     sem_dt_fim: celula[3]?.textContent.trim(),
-                    situacao: celula[5]?.textContent.trim()
+                    situacao: "Incluso"
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -276,8 +278,7 @@
                 return {
                     id: index,
                     faixa: celula[0]?.textContent.trim(),
-                    qt: celula[1]?.textContent.trim(),
-                    situacao: celula[3]?.textContent.trim()
+                    situacao: "Incluso"
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -291,8 +292,7 @@
                 return {
                     id: index,
                     faixa: celula[0]?.textContent.trim(),
-                    qt: celula[1]?.textContent.trim(),
-                    situacao: celula[3]?.textContent.trim()
+                    situacao: "Incluso"
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -306,8 +306,7 @@
                 return {
                     id: index,
                     faixa: celula[0]?.textContent.trim(),
-                    qt: celula[1]?.textContent.trim(),
-                    situacao: celula[3]?.textContent.trim()
+                    situacao: "Incluso"
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -321,8 +320,7 @@
                 return {
                     id: index,
                     faixa: celula[0]?.textContent.trim(),
-                    qt: celula[1]?.textContent.trim(),
-                    situacao: celula[3]?.textContent.trim()
+                    situacao: "Incluso"
                 };
                 }
             ).filter(item => item.situacao === "Incluso"),
@@ -336,8 +334,7 @@
                 return {
                     id: index,
                     faixa: celula[0]?.textContent.trim(),
-                    qt: celula[1]?.textContent.trim(),
-                    situacao: celula[3]?.textContent.trim()
+                    situacao: "Incluso"
                 };
                 }
             ).filter(item => item.situacao === "Incluso")
@@ -441,6 +438,7 @@
             date1.getMonth() === date2.getMonth()
         );
     }
+
 
     function logDatePeriods(startDate, endDate) {
         var all_periods = [];
@@ -625,6 +623,15 @@
                     }
                 }
             }
+            else if (`${campo.name}`.includes("designado")) {
+                if (campo.checked) {
+                    td.textContent = "Sim";
+                }
+                else {
+                    td.textContent = "Não";
+                }
+                campo.checked = false;
+            }
             else {
                 td.textContent = valor;
             }
@@ -653,18 +660,6 @@
         td.appendChild(btn_remover);
         tr.appendChild(td);
 
-        // Adiciona "Situação" a linha
-        var td = document.createElement("td");
-        td.classList.add("table-custom-border", "situacao-row");
-
-        Object.assign(td.style, {
-            textAlign: "center",
-            margin: 0
-        });
-        td.textContent = "Incluso";
-        tr.appendChild(td);
-
-
         // Adiciona a linha na tabela
         tbody.appendChild(tr);
     };
@@ -692,23 +687,23 @@
         if (event.target.matches(".btn-remover-incluir")) {
             var btn = event.target;
             var tr = btn.closest("tr");
-            var situacao = tr.querySelector(".situacao-row");
+            // var situacao = tr.querySelector(".situacao-row");
             
-            if (situacao.textContent === "Não Incluso") {
-                situacao.textContent = "Incluso";
-                btn.textContent = "Remover";
-                btn.classList.remove("bg-custom-green-1");
-                btn.classList.add("btn-danger");
-                tr.classList.remove("bg-danger-subtle");
-            }
-            else {
+            // if (situacao.textContent === "Não Incluso") {
+                // situacao.textContent = "Incluso";
+                // btn.textContent = "Remover";
+                // btn.classList.remove("bg-custom-green-1");
+                // btn.classList.add("btn-danger");
+                // tr.classList.remove("bg-danger-subtle");
+            // }
+            // else {
                 // situacao.textContent = "Não Incluso";
                 // btn.textContent = "Incluir";
                 // btn.classList.remove("btn-danger");
                 // btn.classList.add("bg-custom-green-1");
                 // tr.classList.add("bg-danger-subtle");
                 tr.remove();
-            }
+            //}
         }
         else if (event.target.matches(".btn-incluir-titulacoes-db")) {
             const table = document.getElementById("table-titulacoes");
@@ -729,7 +724,43 @@
                 document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-data_validacao_titulacoes").value = dt_conclusao
                 document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-tipo_titulacoes").value = tipo_titulacao
                 document.getElementById("btn-incluir-titulacoes").click();
-                tr.hidden = true;
+                tr.remove();
+            }
+
+            const table_encontradas = document.getElementById("table-titulacoes-encontradas");
+            const rowCount_02 = table_encontradas.tBodies[0] ? table_encontradas.tBodies[0].rows.length : 0;
+            const titulacoes_encontradas_section = document.getElementById("div-titulacoes-encontradas");
+
+            if (rowCount_02 === 0) {
+                titulacoes_encontradas_section.hidden = true;
+            }
+        }
+        else if (event.target.matches(".btn-incluir-fcs_grats-db")) {
+            var btn = event.target;
+            var tr = btn.closest("tr");
+
+            var simbolo = tr.cells[0].firstChild.textContent.trim();
+            var valor = tr.cells[1].firstChild.textContent.trim();
+            var dt_inicio = tr.cells[2].firstChild.value.trim();
+            var dt_fim = tr.cells[3].firstChild.value.trim();
+            var redecon = tr.cells[4].firstChild.checked;
+
+            document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-simbolo_fcs_grats").value = simbolo;
+            document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-valor_fcs_grats").value = valor;
+            document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_inicio_fcs_grats").value = dt_inicio;
+            document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_fim_fcs_grats").value = dt_fim;
+            if (redecon === true) {
+                document.getElementById("fcs_grats-REDECON-click").click();
+            }
+            document.getElementById("btn-incluir-fcs-grats").click();
+            tr.remove();
+
+            const table_encontradas = document.getElementById("table-fcs_grats-encontradas");
+            const rowCount_02 = table_encontradas.tBodies[0] ? table_encontradas.tBodies[0].rows.length : 0;
+            const div_fcs_grats_encontrados = document.getElementById("div-fcs_grats-encontrados");
+
+            if (rowCount_02 === 0) {
+                div_fcs_grats_encontrados.hidden = true;
             }
         }
         else if (event.target.matches(".btn-incluir-aperfeicoamentos-db")) {
@@ -754,7 +785,15 @@
             document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-carga_horaria_aperfeicoamento").value = carga_horaria;
             document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-tipo_atividade_aperfeicoamento").value = tipo_atividade;
             document.getElementById("btn-incluir-aperfeicoamentos").click();
-            tr.hidden = true;
+            tr.remove();
+
+            const table_encontradas = document.getElementById("table-aperfeicoamentos-encontradas");
+            const rowCount_02 = table_encontradas.tBodies[0] ? table_encontradas.tBodies[0].rows.length : 0;
+            const div_aperfeicoamentos_encontrados = document.getElementById("div-aperfeicoamentos-encontrados");
+
+            if (rowCount_02 === 0) {
+                div_aperfeicoamentos_encontrados.hidden = true;
+            }
         }
     });
 
@@ -850,9 +889,10 @@
         const element_data_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_inicio_fcs_grats");
         const element_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_fim_fcs_grats");
         const element_sem_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-sem_data_fim_fcs_grats");
+        const element_fcrg_grg = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-designado");
         const element_tabela = document.getElementById("table-fcs-grats");
 
-        const campos = [element_simbolo, element_valor, element_data_inicio, element_data_fim, element_sem_data_fim];
+        const campos = [element_simbolo, element_valor, element_data_inicio, element_data_fim, element_sem_data_fim, element_fcrg_grg];
         var validacao = validar_campos([element_valor, element_data_inicio]);
         if (validacao === false) {
             return;
@@ -1045,11 +1085,10 @@
     const btn_incluir_issn = document.getElementById("btn-incluir-issn");
     btn_incluir_issn.addEventListener("click", () => {
         const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_issn-faixa_pub_artigos_issn");
-        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_issn-quantidade_pub_artigos_issn");
         const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_issn-data_validacao_pub_artigos_issn");
         const element_tabela = document.getElementById("table-issn");
 
-        const campos = [element_faixa, element_quantidade];
+        const campos = [element_faixa];
         var validacao = validar_campos(campos);
         if (validacao === false) {
             return;
@@ -1062,11 +1101,10 @@
     const btn_incluir_isbn = document.getElementById("btn-incluir-isbn");
     btn_incluir_isbn.addEventListener("click", () => {
         const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_livros-faixa_pub_livros");
-        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_livros-quantidade_pub_livros");
         const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_livros-data_validacao_pub_livros");
         const element_tabela = document.getElementById("table-isbn");
 
-        const campos = [element_faixa, element_quantidade];
+        const campos = [element_faixa];
         var validacao = validar_campos(campos);
         if (validacao === false) {
             return;
@@ -1079,11 +1117,10 @@
     const btn_incluir_artigos_eventos = document.getElementById("btn-incluir-artigos_eventos");
     btn_incluir_artigos_eventos.addEventListener("click", () => {
         const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_eventos-faixa_pub_artigos_eventos");
-        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_eventos-quantidade_pub_artigos_eventos");
         const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_eventos-data_validacao_pub_artigos_eventos");
         const element_tabela = document.getElementById("table-artigos_eventos");
 
-        const campos = [element_faixa, element_quantidade];
+        const campos = [element_faixa];
         var validacao = validar_campos(campos);
         if (validacao === false) {
             return;
@@ -1092,15 +1129,14 @@
         incluir_remover_tabela(element_tabela, campos);
     });
 
-    // EventListener Incluir Registro de Patent ou Cultivar
+    // EventListener Incluir Registro de Patente ou Cultivar
     const btn_incluir_patente = document.getElementById("btn-incluir-patente");
     btn_incluir_patente.addEventListener("click", () => {
         const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-registro_patente-faixa_registro_patente");
-        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-registro_patente-quantidade_registro_patente");
         const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-registro_patente-data_validacao_registro_patente");
         const element_tabela = document.getElementById("table-patente");
 
-        const campos = [element_faixa, element_quantidade];
+        const campos = [element_faixa];
         var validacao = validar_campos(campos);
         if (validacao === false) {
             return;
@@ -1113,11 +1149,10 @@
     const btn_incluir_doutoral = document.getElementById("btn-incluir-doutoral");
     btn_incluir_doutoral.addEventListener("click", () => {
         const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-estagio_pos_doutoral-faixa_estagio_pos_doutoral");
-        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-estagio_pos_doutoral-quantidade_estagio_pos_doutoral");
         const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-estagio_pos_doutoral-data_validacao_estagio_pos_doutoral");
         const element_tabela = document.getElementById("table-doutoral");
 
-        const campos = [element_faixa, element_quantidade];
+        const campos = [element_faixa];
         var validacao = validar_campos(campos);
         if (validacao === false) {
             return;
@@ -1132,18 +1167,18 @@
         try {
             const element_data_enquadramento = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_enquadramento_servidor");
             const element_data_inicio_pontos = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor");
-            const element_vinculo = document.getElementById("servidor_section-vinculo_servidor");
+            // const element_vinculo = document.getElementById("servidor_section-vinculo_servidor");
 
-            const aposentadoria_especial_check = document.getElementById("servidor_section-aposentadoria_especial");
-            if (!aposentadoria_especial_check) {
-                show_custom_alert("Certifique-se de selecionar se o servidor possui direito a aposentadoria especial ou não.", "Erro");
-                return;
-            }
+            // const aposentadoria_especial_check = document.getElementById("servidor_section-aposentadoria_especial");
+            // if (!aposentadoria_especial_check) {
+                // show_custom_alert("Certifique-se de selecionar se o servidor possui direito a aposentadoria especial ou não.", "Erro");
+                // return;
+            // }
 
-            if (!element_data_inicio_pontos.checkValidity() || !element_data_enquadramento.checkValidity() || element_vinculo.value === "Nenhum vínculo encontrado" || !element_vinculo.value) {
-                show_custom_alert("Digite o CPF do servidor, depois, clique no botão de \"Buscar\" antes de tentar fazer uma simulação de pontos do servidor.", "Erro");
-                return;
-            }
+            // if (!element_data_inicio_pontos.checkValidity() || !element_data_enquadramento.checkValidity() || element_vinculo.value === "Nenhum vínculo encontrado" || !element_vinculo.value) {
+                // show_custom_alert("Digite o CPF do servidor, depois, clique no botão de \"Buscar\" antes de tentar fazer uma simulação de pontos do servidor.", "Erro");
+                // return;
+            // }
 
             bloquear_pagina_calculos();
             dados_form = buscar_dados_form();
@@ -1210,7 +1245,7 @@
             element.style.touchAction = 'auto';
             element.tabIndex = 0;
         });
-        document.querySelectorAll(".btn-incluir-linhas, .btn-remover-incluir, .btn-incluir-titulacoes-db, .btn-incluir-aperfeicoamentos-db").forEach(btn => {
+        document.querySelectorAll(".btn-incluir-linhas, .btn-remover-incluir, .btn-incluir-titulacoes-db, .btn-incluir-aperfeicoamentos-db, .btn-incluir-fcs_grats-db").forEach(btn => {
             btn.hidden = false;
         })
 
@@ -1550,17 +1585,17 @@
 
                                     // Tipo de Titulação
                                     var td_tipo_titulacao = document.createElement("td");
-                                    td_dt_conclusao.className = "table-custom-border";
-                                    td_dt_conclusao.style.textAlign = "center";
-                                    td_dt_conclusao.style.margin = "0px";
+                                    td_tipo_titulacao.className = "table-custom-border";
+                                    td_tipo_titulacao.style.textAlign = "center";
+                                    td_tipo_titulacao.style.margin = "0px";
 
                                     var select_titulacao = document.createElement("select");
                                     select_titulacao.className = "form-select";
                                     var optionsData = [
                                         "Graduação de nível superior",
-                                        "Pós-graduação lato sensu - Especialização",
-                                        "Pós-graduação stricto sensu - Mestrado",
-                                        "Pós-graduação stricto sensu - Doutorado"
+                                        "Especialização lato sensu",
+                                        "Mestrado",
+                                        "Doutorado"
                                     ];
                                     optionsData.forEach(function(text) {
                                         var option = document.createElement("option");
@@ -1611,32 +1646,122 @@
                             const element_valor_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-valor_fcs_grats");
                             const element_dt_inicio_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_inicio_fcs_grats");
                             const element_dt_fim_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_fim_fcs_grats");
+                            const element_fcs_grats_encontradas_body = document.getElementById("element_fcs_grats_encontradas_body");
                             fcs_grats.forEach(fc_grat => {
-                                element_simbolo_fcs_grats.value = fc_grat.simbolo;
+                                const div_fcs_grats_encontradas = document.getElementById("div-fcs_grats-encontrados");
+                                if (div_fcs_grats_encontradas.hidden === true) {
+                                    div_fcs_grats_encontradas.hidden = false;
+                                }
+
+                                var tr = document.createElement("tr");
+
+                                // Símbolo
+                                var td_simbolo = document.createElement("td");
+                                td_simbolo.className = "table-custom-border";
+                                td_simbolo.style.textAlign = "center";
+                                td_simbolo.style.margin = "0px";
+                                var p_simbolo = document.createElement("p");
+                                p_simbolo.className = "m-2";
+                                p_simbolo.textContent = fc_grat.simbolo;
+                                td_simbolo.appendChild(p_simbolo);
+
+                                // Valor
+                                var td_valor = document.createElement("td");
+                                td_valor.className = "table-custom-border";
+                                td_valor.style.textAlign = "center";
+                                td_valor.style.margin = "0px";
+                                var p_valor = document.createElement("p");
+                                p_valor.classList = "m-2";
+
                                 _valor = fc_grat.valor;
                                 if (_valor <= 750) {
-                                    element_valor_fcs_grats.value = "até R$ 750,00";
+                                    p_valor.textContent = "até R$ 750,00";
                                 }
                                 else if (_valor >= 751 && _valor <= 1200) {
-                                    element_valor_fcs_grats.value = "R$ 751,00 a R$ 1.200,00";
+                                    p_valor.textContent = "R$ 751,00 a R$ 1.200,00";
                                 }
                                 else if (_valor >= 1201 && _valor <= 1650) {
-                                    element_valor_fcs_grats.value = "R$ 1.201,00 a R$ 1.650,00";
+                                    p_valor.textContent = "R$ 1.201,00 a R$ 1.650,00";
                                 }
                                 else if (_valor >= 1651 && _valor <= 2250) {
-                                    element_valor_fcs_grats.value = "R$ 1.651,00 a R$ 2.250,00";
+                                    p_valor.textContent = "R$ 1.651,00 a R$ 2.250,00";
                                 }
                                 else if (_valor > 2250) {
-                                    element_valor_fcs_grats.value = "acima de R$ 2.250,00";
+                                    p_valor.textContent = "acima de R$ 2.250,00";
                                 }
+                                td_valor.appendChild(p_valor);
+
+                                // Data de início
+                                var td_dt_inicio_fc_grat = document.createElement("td");
+                                td_dt_inicio_fc_grat.className = "table-custom-border";
+                                td_dt_inicio_fc_grat.style.textAlign = "center";
+                                td_dt_inicio_fc_grat.style.margin = "0px";
+
+                                var input_data = document.createElement("input");
+                                input_data.className = "form-control";
+                                input_data.type = "date";
+                                input_data.style.textAlign = "center";
 
                                 var dt_inicio_fc_grat = `${fc_grat.ano_referencia}-${String(fc_grat.mes_referencia).padStart(2, "0")}-01`;
-                                var dt_fim_fc_grat = `${fc_grat.dt_ano_fim}-${String(fc_grat.dt_mes_fim).padStart(2, "0")}-${String(fc_grat.dt_dia_fim).padStart(2, "0")}`;
 
-                                element_dt_inicio_fcs_grats.value = dt_inicio_fc_grat;
-                                element_dt_fim_fcs_grats.value = dt_fim_fc_grat;
+                                input_data.value = dt_inicio_fc_grat;
+                                input_data.readOnly = true;
+                                td_dt_inicio_fc_grat.appendChild(input_data);
 
-                                document.getElementById("btn-incluir-fcs-grats").click();
+                                // Data de fim
+                                var td_dt_fim_fc_grat = document.createElement("td");
+                                td_dt_fim_fc_grat.className = "table-custom-border";
+                                td_dt_fim_fc_grat.style.textAlign = "center";
+                                td_dt_fim_fc_grat.style.margin = "0px";
+
+                                var input_data_fim = document.createElement("input");
+                                input_data_fim.className = "form-control";
+                                input_data_fim.type = "date";
+                                input_data_fim.style.textAlign = "center";
+
+                                var dt_fim_fc_grat = `${fc_grat.ano_referencia}-${String(fc_grat.mes_referencia).padStart(2, "0")}-01`;
+
+                                input_data_fim.value = dt_fim_fc_grat;
+                                input_data_fim.readOnly = true;
+                                td_dt_fim_fc_grat.appendChild(input_data_fim);
+
+                                // REDECON?
+                                var td_redecon = document.createElement("td");
+                                td_redecon.className = "table-custom-border";
+                                td_redecon.style.textAlign = "center";
+                                td_redecon.style.margin = "0px";
+
+                                var redecon_checkbox = document.createElement("input");
+                                redecon_checkbox.className = "form-check-input";
+                                redecon_checkbox.type = "checkbox";
+                                var labelText = document.createTextNode(" Sim");
+                                td_redecon.appendChild(redecon_checkbox);
+                                td_redecon.appendChild(labelText);
+
+                                // Incluir / Remover
+                                var td_btn_incluir_remover = document.createElement("td");
+                                td_btn_incluir_remover.className = "table-custom-border";
+                                td_btn_incluir_remover.style.textAlign = "center";
+                                td_btn_incluir_remover.style.margin = "0px";
+
+                                var btn_incluir = document.createElement("button");
+                                btn_incluir.type = "button";
+                                btn_incluir.textContent = "Incluir";
+                                btn_incluir.classList.add("btn", "btn-primary", "bg-custom-green-1", "border-0", "btn-incluir-fcs_grats-db");
+                                btn_incluir.style.width = "100%";
+
+                                td_btn_incluir_remover.appendChild(btn_incluir);
+
+                                // ====================================== //
+                                tr.appendChild(td_simbolo);
+                                tr.appendChild(td_valor);
+                                tr.appendChild(td_dt_inicio_fc_grat);
+                                tr.appendChild(td_dt_fim_fc_grat);
+                                tr.appendChild(td_redecon);
+                                tr.appendChild(td_btn_incluir_remover);
+                                tr.classList.add("bg-danger-subtle", "fcs_grats-encontrados-row", "adicionado-dinamicamente");
+
+                                element_fcs_grats_encontradas_body.appendChild(tr);
                             })
                             if (!is_vazio(fcs_grats)) {
                                 dados_encontrados.add("mensal-pills-found");
@@ -1666,10 +1791,10 @@
                             }
 
                             const allButtons = Array.from(document.querySelectorAll('button'));
-                            const targetButtons = allButtons.filter(button => button.textContent.trim() === 'Remover');
-                            targetButtons.forEach(button => {
-                                button.click();
-                            });
+                            // const targetButtons = allButtons.filter(button => button.textContent.trim() === 'Remover');
+                            // targetButtons.forEach(button => {
+                                // button.click();
+                            // });
 
                             const elements_selectors = document.querySelectorAll('select');
                             elements_selectors.forEach((select) => {
@@ -1746,7 +1871,7 @@
                     else {
                         btn_resetar_pontuacao.click();
                         btn_confirmar_requisicao.hidden = false;
-                        show_custom_alert(`${response.message}<br><br>Processo: <b>${solicitacao_data.processo}</b><br>Progressão: ${solicitacao_data.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.proximo_nivel}`, "Erro");
+                        show_custom_alert(`${response.message}`, "Erro");
                         return;
                     }
                 })
@@ -1782,4 +1907,9 @@
         flash_modal_error.textContent = erro;
         flash_modal.show();
     }
+
+    const fcs_grats_redecon = document.getElementById("fcs_grats-REDECON-click");
+    fcs_grats_redecon.addEventListener("click", () => {
+        document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-designado").click();
+    })
 </script>

@@ -7,18 +7,18 @@ from ._campos_calcular_progressao_page import *
 
 class Servidor_section(FlaskForm):
     nome_servidor = StringField(
-        label="Nome do servidor:",
+        label="Nome completo:",
         validators=[
             validators.DataRequired()
         ]
     )
     cpf_servidor = StringField(
-        label="CPF do servidor:",
+        label="CPF:",
         validators=[
             validators.DataRequired()
         ],
         render_kw={
-            "placeholder": "Digite o CPF do servidor",
+            "placeholder": "nnn-nnn-nnn.nn",
             "maxlength": 14
         }
     )
@@ -28,11 +28,11 @@ class Servidor_section(FlaskForm):
             validators.DataRequired()
         ],
         render_kw={
-            "placeholder": "Digite o vínculo do servidor."
+            "placeholder": "Vínculo"
         }
     )
     aposentadoria_especial = SelectField(
-        label="Aposentadoria especial?",
+        label="Possui direito a aposentadoria especial?",
         choices=["Não possui direito", "Possui direito"],
         validators=[
             validators.DataRequired()
@@ -45,28 +45,35 @@ class Servidor_section(FlaskForm):
 
 class Dados_servidor(FlaskForm):
     nivel_atual_servidor = SelectField(
-        label="Nível Atual",
+        label="Nível atual:",
         choices=NIVEIS,
         validators=[
             validators.DataRequired()
         ]
     )
     data_enquadramento_servidor = DateField(
-        label="Data do Enquadramento",
+        label="Data do Enquadramento:",
         format="%d-%m-%Y",
         validators=[
             validators.DataRequired()
         ]
     )
     data_inicio_pontos_servidor = DateField(
-        label="Data de Início dos Pontos",
+        label="Data de início dos pontos:",
         format="%d-%m-%Y",
         validators=[
             validators.DataRequired()
         ]
     )
+    data_fim_pontos_servidor = DateField(
+        label="Data de fim dos pontos:",
+        format="%d-%m-%Y",
+        validators=[
+            validators.optional()
+        ]
+    )
     pontos_excedentes_servidor = IntegerField(
-        label="Pontuação Excedente da Última Evolução",
+        label="Pontuação excedente da última evolução:",
         validators=[
             validators.DataRequired()
         ]
@@ -246,6 +253,15 @@ class Fcs_grats(FlaskForm):
         },
         validators=[
             validators.Optional()
+        ]
+    )
+    designado = BooleanField(
+        label="Função comissionada ou gratificada da REDECON?",
+        render_kw={
+            "aria-label": "Marque se a função comissionada ou gratificada é da rede de contratações."
+        },
+        validators=[
+            validators.optional()
         ]
     )
     data_fim_fcs_grats = DateField(
@@ -492,15 +508,6 @@ class Pub_artigos_issn(FlaskForm):
             validators.Optional()
         ]
     )
-    quantidade_pub_artigos_issn = IntegerField(
-        label="Quantidade",
-        render_kw={
-            "aria-label": "Digite a quantidade de publicações de artigos ou pesquisas científicas com ISSN publicadas pelo servidor."
-        },
-        validators=[
-            validators.Optional()
-        ]
-    )
     data_validacao_pub_artigos_issn = DateField(
         label="Data de Validação",
         format="%d-%m-%Y",
@@ -519,15 +526,6 @@ class Pub_livros(FlaskForm):
         choices=ISBN,
         render_kw={
             "aria-label": "Selecione a faixa da publicação dos livros publicados pelo servidor."
-        },
-        validators=[
-            validators.Optional()
-        ]
-    )
-    quantidade_pub_livros = IntegerField(
-        label="Quantidade",
-        render_kw={
-            "aria-label": "Digite a quantidade de publicações de livros publicados pelo servidor."
         },
         validators=[
             validators.Optional()
@@ -556,15 +554,6 @@ class Pub_artigos_eventos(FlaskForm):
             validators.Optional()
         ]
     )
-    quantidade_pub_artigos_eventos = IntegerField(
-        label="Quantidade",
-        render_kw={
-            "aria-label": "Digite a quantidade de publicações de artigos ou pesquisas científicas aprovadas em eventos científicos publicados pelo servidor."
-        },
-        validators=[
-            validators.Optional()
-        ]
-    )
     data_validacao_pub_artigos_eventos = DateField(
         label="Data de Validação",
         format="%d-%m-%Y",
@@ -588,15 +577,6 @@ class Registro_patente(FlaskForm):
             validators.Optional()
         ]
     )
-    quantidade_registro_patente = IntegerField(
-        label="Quantidade",
-        render_kw={
-            "aria-label": "Digite a quantidade de registro de patente ou cultivar publicados pelo servidor."
-        },
-        validators=[
-            validators.Optional()
-        ]
-    )
     data_validacao_registro_patente = DateField(
         label="Data de Validação",
         format="%d-%m-%Y",
@@ -615,15 +595,6 @@ class Estagio_pos_doutoral(FlaskForm):
         choices=POS_DOUTORAL_NO_ORGAO,
         render_kw={
             "aria-label": "Selecione a faixa do estágio pós-doutoral desenvolvido pelo servidor."
-        },
-        validators=[
-            validators.Optional()
-        ]
-    )
-    quantidade_estagio_pos_doutoral = IntegerField(
-        label="Quantidade",
-        render_kw={
-            "aria-label": "Digite a quantidade do estágio pós-doutoral desenvolvido pelo servidor."
         },
         validators=[
             validators.Optional()
