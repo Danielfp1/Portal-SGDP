@@ -23,7 +23,9 @@ from app.services.sistema_de_ferias.sistema_de_ferias import (
     buscar_ferias_cadastradas_service, 
     verificar_vinculos_por_cpf_service, 
     excluir_ferias_service,
-    atualizar_processos_sei_service
+    # Extração dos processos pela API: modelo desativado, mantido para poder
+    # voltar a ele em atualizar_processos_sei(). Ver a docstring daquela rota.
+    atualizar_processos_sei_service,  # noqa: F401
 )
 from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei_sufop import atualizar_processos_sei_sufop
 from app.utils.sei_API_utils import requisicao_consultar_documento
@@ -107,13 +109,30 @@ def atualizar_processos_sei():
 
     Extrai do SEI os processos abertos da unidade SEDUC/SUFOP-06630 e
     sincroniza a tabela SGDP_PROCESSOS_SEI apenas para essa unidade.
+
+    Existem dois modelos de extração, e apenas um fica ativo por vez:
+
+    1. ATIVO — webscraping local com Selenium, em atualizar_processos_sei_sufop().
+       Abre o SEI, lê os processos abertos da SUFOP e escreve direto no banco.
+    2. DESATIVADO — atualizar_processos_sei_service(), que delega a extração
+       para a API (onde ela é feita pelo webservice do SEI).
+
+    Para alternar entre os dois, inverta qual das duas linhas está comentada
+    dentro do try abaixo. O resto da rota serve aos dois casos.
     """
 
     try:
 
-        resultado = atualizar_processos_sei_service()
+        # --- Modelo ATIVO: webscraping local (Selenium) ---------------------
+        resultado = atualizar_processos_sei_sufop()
 
-        return resultado
+        # --- Modelo DESATIVADO: extração pela API ---------------------------
+        # resultado = atualizar_processos_sei_service()
+
+        # O script local devolve apenas message/quantidade/ultima_atualizacao,
+        # sem a chave "status" que o front-end exige. Já a resposta da API vem
+        # com "status" próprio e, por vir depois no dicionário, prevalece.
+        return jsonify({"status": "success", **resultado}), 200
 
     except Exception as e:
         logging.error("Erro ao atualizar os processos SEI da SUFOP: " + str(e) + '\n' + traceback.format_exc())
