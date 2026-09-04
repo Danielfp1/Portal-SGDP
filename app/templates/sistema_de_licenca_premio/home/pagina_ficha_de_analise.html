@@ -1,157 +1,298 @@
 {% extends 'sistema_de_licenca_premio/utils/_layout.html' %}
 
+{% block head %}
+<style>
+    .ficha-container {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .ficha-card {
+        border: 1px solid #dee2e6;
+        border-radius: 0.5rem;
+        background: #fff;
+        margin-bottom: 1.25rem;
+    }
+
+    .ficha-card-header {
+        padding: 0.75rem 1.25rem;
+        border-bottom: 1px solid #dee2e6;
+        background: #f8f9fa;
+        border-radius: 0.5rem 0.5rem 0 0;
+    }
+
+    .ficha-card-header h2 {
+        font-size: 0.95rem;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: 0.02em;
+        color: #343a40;
+        text-transform: uppercase;
+    }
+
+    .ficha-card-header .ficha-card-subtitle {
+        font-size: 0.78rem;
+        color: #6c757d;
+        margin: 0.15rem 0 0;
+    }
+
+    .ficha-card-body {
+        padding: 1rem 1.25rem;
+    }
+
+    /* Grade de leitura para o card Servidor */
+    .servidor-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.6rem 1.25rem;
+    }
+
+    @media (max-width: 720px) {
+        .servidor-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .servidor-field label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 0.1rem;
+        display: block;
+    }
+
+    .servidor-field .valor {
+        font-size: 0.875rem;
+        color: #212529;
+        word-break: break-word;
+    }
+
+    /* Skeleton */
+    .skeleton {
+        background: linear-gradient(90deg, #e9ecef 25%, #dee2e6 50%, #e9ecef 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.4s infinite;
+        border-radius: 3px;
+        height: 1em;
+        display: inline-block;
+        min-width: 80px;
+    }
+
+    @keyframes shimmer {
+        0%   { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    /* Grid de movimentações */
+    .mov-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.6rem 1.25rem;
+    }
+
+    @media (max-width: 600px) {
+        .mov-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Campo com pré-preenchimento automático */
+    .input-autofill {
+        background-color: #f0f7f0 !important;
+    }
+
+    /* Label padrão acima do campo */
+    .ficha-label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 0.2rem;
+    }
+</style>
+{% endblock %}
+
 {% block lp_content %}
+<div class="ficha-container py-4 px-2">
 
-<div class="d-flex flex-column" style="min-height: 70vh;">
-    <div class="d-flex justify-content-center align-items-start flex-grow-1">
-        <div class="w-100 px-2" style="max-width: 640px;">
+    <h1 class="fs-5 fw-semibold mb-1">Ficha de Análise</h1>
+    <p class="text-muted mb-4" style="font-size:0.82rem;">
+        Preencha os campos necessários e clique em <strong>Emitir PDF</strong>.
+        Dados em fundo verde são preenchidos automaticamente pelo sistema.
+    </p>
 
-            <h2 class="text-center my-3 fs-4">Ficha de análise</h2>
-
-            <form id="form-ficha-de-analise" class="p-3 bg-white">
-                <div class="row g-2 align-items-center mb-2">
-                    <label for="numero_processo" class="col-sm-4 col-form-label fw-semibold text-sm-end">Nº Processo:</label>
-                    <div class="col-sm-8">
-                        <input id="numero_processo" name="numero_processo" type="text" class="form-control form-control-sm">
-                    </div>
+    {# ── Card 1: Servidor ── #}
+    <div class="ficha-card">
+        <div class="ficha-card-header">
+            <h2>Servidor</h2>
+            <p class="ficha-card-subtitle">Dados carregados automaticamente. Não é necessário preencher.</p>
+        </div>
+        <div class="ficha-card-body">
+            <div id="servidor-grid" class="servidor-grid">
+                {% for _ in range(8) %}
+                <div class="servidor-field">
+                    <label><span class="skeleton" style="width:60px;"></span></label>
+                    <div class="valor"><span class="skeleton" style="width:120px;"></span></div>
                 </div>
-                <div class="row g-2 align-items-center mb-2">
-                    <label for="numero_evento" class="col-sm-4 col-form-label fw-semibold text-sm-end">Nº Evento:</label>
-                    <div class="col-sm-8">
-                        <input id="numero_evento" name="numero_evento" type="text" class="form-control form-control-sm">
-                    </div>
-                </div>
-                <div class="row g-2 align-items-center mb-2">
-                    <label for="vinculo" class="col-sm-4 col-form-label fw-semibold text-sm-end">Vínculo:</label>
-                    <div class="col-sm-8">
-                        <input id="vinculo" name="vinculo" type="text" class="form-control form-control-sm" value="{{ vinculo or '' }}">
-                    </div>
-                </div>
-                <input id="vinculo_id" name="vinculo_id" type="hidden" value="{{ vinculo_id or '' }}">
-                <div class="row g-2 align-items-center mb-2">
-                    <label for="habilitacao" class="col-sm-4 col-form-label fw-semibold text-sm-end">Habilitação:</label>
-                    <div class="col-sm-8">
-                        <input id="habilitacao" name="habilitacao" type="text" class="form-control form-control-sm">
-                    </div>
-                </div>
-                <div class="row g-2 mb-2">
-                    <label for="motivacao" class="col-sm-4 col-form-label fw-semibold text-sm-end">Motivação:</label>
-                    <div class="col-sm-8">
-                        <textarea id="motivacao" name="motivacao" class="form-control form-control-sm" rows="4"></textarea>
-                    </div>
-                </div>
-                <div class="row g-2 align-items-center mb-2">
-                    <label for="processo_aposentadoria" class="col-sm-4 col-form-label fw-semibold text-sm-end">Processo de Aposentadoria n°:</label>
-                    <div class="col-sm-8">
-                        <input id="processo_aposentadoria" name="processo_aposentadoria" type="text" class="form-control form-control-sm">
-                    </div>
-                </div>
-
-                <div class="row g-2 align-items-center mb-2">
-                    <label for="contrata" class="col-sm-4 col-form-label fw-semibold text-sm-end">Contrata:</label>
-                    <div class="col-sm-4">
-                        <input id="contrata" name="contrata" type="text" class="form-control form-control-sm">
-                    </div>
-                </div>
-                <div class="row g-2 align-items-center mb-2">
-                    <label for="exonera" class="col-sm-4 col-form-label fw-semibold text-sm-end">Exonera:</label>
-                    <div class="col-sm-4">
-                        <input id="exonera" name="exonera" type="text" class="form-control form-control-sm">
-                    </div>
-                </div>
-                <div class="row g-2 align-items-center mb-2">
-                    <label for="rescinde" class="col-sm-4 col-form-label fw-semibold text-sm-end">Rescinde:</label>
-                    <div class="col-sm-4">
-                        <input id="rescinde" name="rescinde" type="text" class="form-control form-control-sm">
-                    </div>
-                </div>
-                <div class="row g-2 align-items-center mb-2">
-                    <label for="enquadra" class="col-sm-4 col-form-label fw-semibold text-sm-end">Enquadra:</label>
-                    <div class="col-sm-4">
-                        <input id="enquadra" name="enquadra" type="text" class="form-control form-control-sm">
-                    </div>
-                </div>
-                <div class="row g-2 align-items-center mb-2">
-                    <label for="opcao" class="col-sm-4 col-form-label fw-semibold text-sm-end">Opção:</label>
-                    <div class="col-sm-4">
-                        <input id="opcao" name="opcao" type="text" class="form-control form-control-sm">
-                    </div>
-                </div>
-                <div class="row g-2 align-items-center mb-2">
-                    <label for="cancela_opcao" class="col-sm-4 col-form-label fw-semibold text-sm-end">Cancela Opção:</label>
-                    <div class="col-sm-4">
-                        <input id="cancela_opcao" name="cancela_opcao" type="text" class="form-control form-control-sm">
-                    </div>
-                </div>
-                <div class="row g-2 align-items-center mb-2">
-                    <label for="data_inicial_licenca" class="col-sm-4 col-form-label fw-semibold text-sm-end">Data inicial da licença:</label>
-                    <div class="col-sm-4">
-                        <input id="data_inicial_licenca" name="data_inicial_licenca" type="text" class="form-control form-control-sm">
-                    </div>
-                </div>
-                <div class="row g-2 align-items-center mb-2">
-                    <label for="qtd_licencas" class="col-sm-4 col-form-label fw-semibold text-sm-end">Qtd Licenças:</label>
-                    <div class="col-sm-4">
-                        <input id="qtd_licencas" name="qtd_licencas" type="text" class="form-control form-control-sm">
-                    </div>
-                </div>
-
-                <div class="row g-2 align-items-center mb-2">
-                    <span class="col-sm-4 col-form-label fw-semibold text-sm-end">Tipo:</span>
-                    <div class="col-sm-8">
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="tipo" id="tipo_administrativo" value="administrativo">
-                            <label class="form-check-label" for="tipo_administrativo">
-                                Administrativo
-                            </label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="tipo" id="tipo_judicial" value="judicial">
-                            <label class="form-check-label" for="tipo_judicial">
-                                Judicial
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row g-2 align-items-center mb-2">
-                    <label for="gera_contrato" class="col-sm-4 col-form-label fw-semibold text-sm-end">Gera Contrato?</label>
-                    <div class="col-sm-8">
-                        <div class="form-check">
-                            <input id="gera_contrato" name="gera_contrato" type="checkbox" class="form-check-input">
-                        </div>
-                    </div>
-                </div>
-                <div class="row g-2 align-items-center mb-1">
-                    <label for="teste" class="col-sm-4 col-form-label fw-semibold text-sm-end">Teste?</label>
-                    <div class="col-sm-8">
-                        <div class="form-check">
-                            <input id="teste" name="teste" type="checkbox" class="form-check-input">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="d-flex justify-content-center mt-3">
-                    <button id="btn-emitir-ficha-de-analise" type="button" class="btn btn-sm btn-primary border-0 px-4">
-                        Emitir
-                    </button>
-                </div>
-            </form>
-
-            <div class="d-flex justify-content-center align-items-center gap-2 mt-3 flex-wrap">
-                <button type="button" class="btn btn-sm btn-primary border-0 js-btn-preview-ficha-pdf-mock" data-tamanho="p">
-                    PDF de teste (P)
-                </button>
-                <button type="button" class="btn btn-sm btn-primary border-0 js-btn-preview-ficha-pdf-mock" data-tamanho="m">
-                    PDF de teste (M)
-                </button>
-                <button type="button" class="btn btn-sm btn-primary border-0 js-btn-preview-ficha-pdf-mock" data-tamanho="g">
-                    PDF de teste (G)
-                </button>
+                {% endfor %}
             </div>
-
         </div>
     </div>
+
+    {# ── Card 2: Dados do Processo ── #}
+    <form id="form-ficha-de-analise">
+        <input id="vinculo_id" name="vinculo_id" type="hidden" value="{{ vinculo_id or '' }}">
+        <input id="processo_hidden" name="processo" type="hidden" value="{{ processo or '' }}">
+        {# Campos ocultos auto-preenchidos — enviados no payload de emissão #}
+        <input id="idade_hidden" name="idade" type="hidden">
+        <input id="nomeia_hidden" name="nomeia" type="hidden">
+        <input id="analista_nome_hidden" name="analista_nome" type="hidden">
+
+    <div class="ficha-card">
+        <div class="ficha-card-header">
+            <h2>Dados do Processo</h2>
+            <p class="ficha-card-subtitle">Campos em verde são preenchidos pelo sistema; edite se necessário.</p>
+        </div>
+        <div class="ficha-card-body">
+
+            {# Aviso: Nº Evento ausente #}
+            <div id="aviso-evento" class="alert alert-warning py-2 mb-3 d-none" role="alert" style="font-size:0.85rem;">
+                <strong>Atenção:</strong> O número do requerimento não foi encontrado no processo.
+                Informe o número abaixo — ele será usado no Despacho Concessório.
+            </div>
+
+            <div class="row g-3">
+
+                <div class="col-sm-6">
+                    <label class="ficha-label" for="numero_processo">Nº Processo SEI</label>
+                    <input id="numero_processo" name="numero_processo" type="text"
+                           class="form-control form-control-sm input-autofill"
+                           value="{{ processo or '' }}" readonly>
+                </div>
+
+                <div class="col-sm-6">
+                    <label class="ficha-label" for="numero_evento">Nº Evento (Requerimento)</label>
+                    <input id="numero_evento" name="numero_evento" type="text"
+                           class="form-control form-control-sm"
+                           placeholder="Ex.: 123456">
+                </div>
+
+                <div class="col-sm-6">
+                    <label class="ficha-label" for="processo_aposentadoria">Processo de Aposentadoria nº</label>
+                    <input id="processo_aposentadoria" name="processo_aposentadoria" type="text"
+                           class="form-control form-control-sm input-autofill"
+                           placeholder="Preenchido pelo sistema">
+                </div>
+
+                <div class="col-sm-3">
+                    <label class="ficha-label" for="qtd_licencas">Qtd Licenças (meses)</label>
+                    <input id="qtd_licencas" name="qtd_licencas" type="number" min="1"
+                           class="form-control form-control-sm input-autofill"
+                           placeholder="—">
+                </div>
+
+                <div class="col-sm-3">
+                    <label class="ficha-label" for="data_inicial_licenca">Data inicial do gozo</label>
+                    <input id="data_inicial_licenca" name="data_inicial_licenca" type="date"
+                           class="form-control form-control-sm">
+                </div>
+
+                <div class="col-sm-6">
+                    <label class="ficha-label">Tipo</label>
+                    <div class="d-flex gap-4 mt-1">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="tipo"
+                                   id="tipo_administrativo" value="administrativo">
+                            <label class="form-check-label" for="tipo_administrativo">Administrativo</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="tipo"
+                                   id="tipo_judicial" value="judicial">
+                            <label class="form-check-label" for="tipo_judicial">Judicial</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 d-flex align-items-end">
+                    <div class="form-check">
+                        <input id="gera_contrato" name="gera_contrato" type="checkbox"
+                               class="form-check-input">
+                        <label class="form-check-label ficha-label" for="gera_contrato">
+                            Gera Contrato
+                        </label>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label class="ficha-label" for="motivacao">Motivação / Observação</label>
+                    <textarea id="motivacao" name="motivacao" class="form-control form-control-sm"
+                              rows="3" placeholder="Observações do analista sobre este processo..."></textarea>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    {# ── Card 3: Movimentações ── #}
+    <div class="ficha-card">
+        <div class="ficha-card-header">
+            <h2>Movimentações</h2>
+            <p class="ficha-card-subtitle">Datas dos atos administrativos vinculados a este processo. Preencha somente os aplicáveis.</p>
+        </div>
+        <div class="ficha-card-body">
+            <div class="mov-grid">
+                <div>
+                    <label class="ficha-label" for="contrata">Contrata</label>
+                    <input id="contrata" name="contrata" type="date" class="form-control form-control-sm">
+                </div>
+                <div>
+                    <label class="ficha-label" for="mov_nomeia">Nomeia</label>
+                    <input id="mov_nomeia" name="mov_nomeia" type="date" class="form-control form-control-sm">
+                </div>
+                <div>
+                    <label class="ficha-label" for="exonera">Exonera</label>
+                    <input id="exonera" name="exonera" type="date" class="form-control form-control-sm">
+                </div>
+                <div>
+                    <label class="ficha-label" for="rescinde">Rescinde</label>
+                    <input id="rescinde" name="rescinde" type="date" class="form-control form-control-sm">
+                </div>
+                <div>
+                    <label class="ficha-label" for="enquadra">Enquadra</label>
+                    <input id="enquadra" name="enquadra" type="date" class="form-control form-control-sm">
+                </div>
+                <div>
+                    <label class="ficha-label" for="opcao">Opção</label>
+                    <input id="opcao" name="opcao" type="date" class="form-control form-control-sm">
+                </div>
+                <div>
+                    <label class="ficha-label" for="cancela_opcao">Cancela Opção</label>
+                    <input id="cancela_opcao" name="cancela_opcao" type="date" class="form-control form-control-sm">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# ── Ações ── #}
+    <div id="emitir-erro" class="alert alert-danger py-2 mb-2 d-none" role="alert" style="font-size:0.85rem;"></div>
+
+    <div class="d-flex align-items-center gap-3 mt-2 flex-wrap">
+        <button id="btn-emitir-ficha-de-analise" type="button"
+                class="btn btn-sm btn-success px-4 border-0">
+            Emitir PDF
+        </button>
+        {% if nivel_acesso_id == 11 %}
+        <div class="d-flex gap-2 ms-2">
+            <span class="text-muted me-1" style="font-size:0.78rem;align-self:center;">Testes:</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary js-btn-preview-ficha-pdf-mock" data-tamanho="p">P</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary js-btn-preview-ficha-pdf-mock" data-tamanho="m">M</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary js-btn-preview-ficha-pdf-mock" data-tamanho="g">G</button>
+        </div>
+        {% endif %}
+    </div>
+
+    </form>{# /form-ficha-de-analise #}
 
 </div>
 
@@ -159,111 +300,250 @@
 {% include 'sistema_de_licenca_premio/utils/_scripts_pdf_modal_utils.html' %}
 
 <div
-    id="lp-preview-pdf-mock-boot"
+    id="lp-ficha-boot"
+    data-vinculo-id="{{ vinculo_id or '' | e }}"
+    data-processo="{{ processo or '' | e }}"
+    data-url-dados-ficha="{{ url_for('sistema_de_licenca_premio.buscar_dados_ficha') | e }}"
+    data-emitir-url="{{ url_for('sistema_de_licenca_premio.emitir_ficha_de_analise') | e }}"
+    {% if nivel_acesso_id == 11 %}
     data-pdf-url-p="{{ url_for('sistema_de_licenca_premio.preview_pdf_local_arquivo', t='p') | e }}"
     data-pdf-url-m="{{ url_for('sistema_de_licenca_premio.preview_pdf_local_arquivo', t='m') | e }}"
     data-pdf-url-g="{{ url_for('sistema_de_licenca_premio.preview_pdf_local_arquivo', t='g') | e }}"
-    data-emitir-url="{{ url_for('sistema_de_licenca_premio.emitir_ficha_de_analise') | e }}"
+    {% endif %}
     hidden
 ></div>
+
 <script>
-    (function() {
-        var botoes = document.querySelectorAll('.js-btn-preview-ficha-pdf-mock');
-        var boot = document.getElementById('lp-preview-pdf-mock-boot');
+(function () {
+    'use strict';
+
+    var boot          = document.getElementById('lp-ficha-boot');
+    var form          = document.getElementById('form-ficha-de-analise');
+    var btnEmitir     = document.getElementById('btn-emitir-ficha-de-analise');
+    var avisoEvento   = document.getElementById('aviso-evento');
+    var emitirErro    = document.getElementById('emitir-erro');
+    var gridServidor  = document.getElementById('servidor-grid');
+
+    var vinculoId   = boot ? boot.getAttribute('data-vinculo-id') : '';
+    var processo    = boot ? boot.getAttribute('data-processo')   : '';
+    var urlDados    = boot ? boot.getAttribute('data-url-dados-ficha') : '';
+    var urlEmitir   = boot ? boot.getAttribute('data-emitir-url')      : '';
+
+    // ── Helpers ──────────────────────────────────────────────────────────────
+
+    function fmt(valor) {
+        return valor || '—';
+    }
+
+    function fmtData(iso) {
+        // YYYY-MM-DD → DD/MM/YYYY
+        if (!iso) return '—';
+        var parts = iso.split('-');
+        if (parts.length === 3) return parts[2] + '/' + parts[1] + '/' + parts[0];
+        return iso;
+    }
+
+    function setInputVal(id, valor) {
+        var el = document.getElementById(id);
+        if (el) el.value = valor || '';
+    }
+
+    function setInputClass(id, autoFilled) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (autoFilled) {
+            el.classList.add('input-autofill');
+        } else {
+            el.classList.remove('input-autofill');
+        }
+    }
+
+    // ── Renderiza card do Servidor ─────────────────────────────────────────
+
+    function renderServidor(data) {
+        var campos = [
+            { rotulo: 'Nome',        valor: fmt(data.nome) },
+            { rotulo: 'CPF',         valor: fmt(data.cpf) },
+            { rotulo: 'Cargo',       valor: fmt(data.cargo_atual) },
+            { rotulo: 'Lotação',     valor: fmt(data.lotacao) },
+            { rotulo: 'CRE',         valor: fmt(data.cre) },
+            { rotulo: 'Habilitação', valor: fmt(data.habilitacao) },
+            { rotulo: 'Nomeação',    valor: fmtData(data.data_inicio_vinculo) },
+            { rotulo: 'Idade',       valor: fmt(data.idade) },
+        ];
+
+        var html = campos.map(function (c) {
+            return (
+                '<div class="servidor-field">' +
+                '<label>' + c.rotulo + '</label>' +
+                '<div class="valor">' + c.valor + '</div>' +
+                '</div>'
+            );
+        }).join('');
+
+        gridServidor.innerHTML = html;
+    }
+
+    // ── Pré-preenche campos do processo ───────────────────────────────────
+
+    function preencherCamposProcesso(data) {
+        // Nº Evento
+        if (data.numero_evento) {
+            setInputVal('numero_evento', data.numero_evento);
+            setInputClass('numero_evento', true);
+            avisoEvento.classList.add('d-none');
+        } else {
+            avisoEvento.classList.remove('d-none');
+        }
+
+        // Processo de Aposentadoria
+        setInputVal('processo_aposentadoria', data.processo_aposentadoria);
+
+        // Qtd Licenças
+        if (data.qtd_meses_solicitado) {
+            setInputVal('qtd_licencas', data.qtd_meses_solicitado);
+        }
+
+        // Campos ocultos para o PDF
+        document.getElementById('idade_hidden').value  = data.idade || '';
+        document.getElementById('nomeia_hidden').value = data.data_inicio_vinculo || '';
+    }
+
+    // ── Busca dados ao carregar ────────────────────────────────────────────
+
+    function carregarDados() {
+        if (!vinculoId || !processo || !urlDados) {
+            if (gridServidor) {
+                gridServidor.innerHTML =
+                    '<div class="col-span-3 text-warning" style="font-size:0.85rem;">' +
+                    'Acesse esta página a partir de um processo LP (vínculo e processo são obrigatórios).' +
+                    '</div>';
+            }
+            if (btnEmitir) btnEmitir.disabled = true;
+            return;
+        }
+
+        fetch(urlDados, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ vinculo_id: vinculoId, processo: processo }),
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+            if (resp.status !== 'success') {
+                if (gridServidor) {
+                    gridServidor.innerHTML =
+                        '<div style="font-size:0.85rem;color:#842029;">' +
+                        'Erro ao carregar dados: ' + (resp.message || 'falha desconhecida.') +
+                        '</div>';
+                }
+                return;
+            }
+            renderServidor(resp.data);
+            preencherCamposProcesso(resp.data);
+        })
+        .catch(function () {
+            if (gridServidor) {
+                gridServidor.innerHTML =
+                    '<div style="font-size:0.85rem;color:#842029;">Erro de conexão ao carregar dados do servidor.</div>';
+            }
+        });
+    }
+
+    // ── Emitir PDF ────────────────────────────────────────────────────────
+
+    function coletarPayload() {
+        var fd = new FormData(form);
+        var payload = {};
+        fd.forEach(function (value, key) {
+            payload[key] = value;
+        });
+        payload.vinculo_id    = vinculoId;
+        payload.gera_contrato = !!(document.getElementById('gera_contrato') && document.getElementById('gera_contrato').checked);
+        // Movimentações: campo mov_nomeia → chave "nomeia_mov" para não conflitar com o nomeia de posse
+        var movNomeia = document.getElementById('mov_nomeia');
+        payload.mov_nomeia = movNomeia ? movNomeia.value : '';
+        return payload;
+    }
+
+    if (btnEmitir) {
+        btnEmitir.addEventListener('click', function () {
+            var payload = coletarPayload();
+
+            if (!payload.vinculo_id) {
+                window.location.reload();
+                return;
+            }
+
+            btnEmitir.disabled = true;
+            if (emitirErro) emitirErro.classList.add('d-none');
+
+            window.licencaPremioFetchPdfBlob(urlEmitir, {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body:    JSON.stringify(payload),
+            })
+            .then(function (blob) {
+                if (typeof window.licencaPremioAbrirPdfNoModal !== 'function') {
+                    throw new Error('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
+                }
+                window.licencaPremioAbrirPdfNoModal(blob, 'ficha_de_analise.pdf');
+            })
+            .catch(function (err) {
+                var msg = (err && err.message) ? err.message : 'Erro ao emitir a ficha. Tente novamente.';
+                if (emitirErro) {
+                    emitirErro.textContent = msg;
+                    emitirErro.classList.remove('d-none');
+                    emitirErro.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            })
+            .finally(function () {
+                btnEmitir.disabled = false;
+            });
+        });
+    }
+
+    // ── Botões de teste (Desenvolvedor) ───────────────────────────────────
+
+    var botoesPreview = document.querySelectorAll('.js-btn-preview-ficha-pdf-mock');
+    if (botoesPreview.length && boot) {
         var urlsPorTamanho = {
-            p: boot && boot.getAttribute('data-pdf-url-p') ? boot.getAttribute('data-pdf-url-p') : '',
-            m: boot && boot.getAttribute('data-pdf-url-m') ? boot.getAttribute('data-pdf-url-m') : '',
-            g: boot && boot.getAttribute('data-pdf-url-g') ? boot.getAttribute('data-pdf-url-g') : ''
+            p: boot.getAttribute('data-pdf-url-p') || '',
+            m: boot.getAttribute('data-pdf-url-m') || '',
+            g: boot.getAttribute('data-pdf-url-g') || '',
         };
 
-        function falha(msg) {
-            alert(msg || 'Não foi possível carregar o PDF.');
-        }
-
-        if (!botoes.length) return;
-
         function setDisabledTodos(disabled) {
-            botoes.forEach(function(botao) {
-                botao.disabled = disabled;
-            });
+            botoesPreview.forEach(function (b) { b.disabled = disabled; });
         }
 
-        botoes.forEach(function(botao) {
-            botao.addEventListener('click', function() {
+        botoesPreview.forEach(function (botao) {
+            botao.addEventListener('click', function () {
                 var tamanho = (botao.getAttribute('data-tamanho') || 'm').toLowerCase();
-                var pdfUrl = urlsPorTamanho[tamanho] || '';
-
-                if (!pdfUrl) {
-                    falha('Endereço da pré-visualização indisponível. Atualize a página.');
-                    return;
-                }
+                var pdfUrl  = urlsPorTamanho[tamanho] || '';
+                if (!pdfUrl) return;
 
                 setDisabledTodos(true);
                 window.licencaPremioFetchPdfBlob(pdfUrl)
-                    .then(function(blob) {
+                    .then(function (blob) {
                         if (typeof window.licencaPremioAbrirPdfNoModal !== 'function') {
-                            throw new Error('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
+                            throw new Error('Não foi possível exibir o PDF.');
                         }
-                        window.licencaPremioAbrirPdfNoModal(blob, 'preview_ficha_de_analise_' + tamanho + '.pdf');
+                        window.licencaPremioAbrirPdfNoModal(blob, 'preview_ficha_' + tamanho + '.pdf');
                     })
-                    .catch(function(err) {
-                        falha(err && err.message ? err.message : 'Erro de conexão ao carregar o PDF.');
+                    .catch(function (err) {
+                        console.error('Erro ao carregar PDF de teste:', err);
                     })
-                    .finally(function() {
-                        setDisabledTodos(false);
-                    });
+                    .finally(function () { setDisabledTodos(false); });
             });
         });
-    })();
-</script>
+    }
 
-<script>
-    (function () {
-        var btn = document.getElementById('btn-emitir-ficha-de-analise');
-        var form = document.getElementById('form-ficha-de-analise');
-        var boot = document.getElementById('lp-preview-pdf-mock-boot');
-        var url = boot ? (boot.getAttribute('data-emitir-url') || '') : '';
-        if (!btn || !form || !url) return;
+    // ── Init ──────────────────────────────────────────────────────────────
 
-        function coletarPayload() {
-            var fd = new FormData(form);
-            var payload = {};
-            fd.forEach(function (value, key) { payload[key] = value; });
-            var vinculoIdEl = document.getElementById('vinculo_id');
-            payload.vinculo_id = vinculoIdEl ? (vinculoIdEl.value || '') : '';
-            var geraContratoEl = document.getElementById('gera_contrato');
-            payload.gera_contrato = !!(geraContratoEl && geraContratoEl.checked);
-            var testeEl = document.getElementById('teste');
-            payload.teste = !!(testeEl && testeEl.checked);
-            return payload;
-        }
+    document.addEventListener('DOMContentLoaded', carregarDados);
 
-        btn.addEventListener('click', function () {
-            var payload = coletarPayload();
-            if (!payload.vinculo_id) {
-                alert('vinculo_id ausente. Acesse esta página pela tela de Cálculo.');
-                return;
-            }
-            btn.disabled = true;
-            window.licencaPremioFetchPdfBlob(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
-            })
-                .then(function (blob) {
-                    if (typeof window.licencaPremioAbrirPdfNoModal !== 'function') {
-                        throw new Error('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
-                    }
-                    window.licencaPremioAbrirPdfNoModal(blob, 'ficha_de_analise.pdf');
-                })
-                .catch(function (err) {
-                    alert(err && err.message ? err.message : 'Erro ao emitir a ficha.');
-                })
-                .finally(function () {
-                    btn.disabled = false;
-                });
-        });
-    })();
+})();
 </script>
 
 {% endblock %}

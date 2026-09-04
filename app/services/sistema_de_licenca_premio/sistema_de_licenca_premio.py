@@ -310,6 +310,32 @@ def buscar_dados_do_servidor_service(vinculo_id: int | str) -> Dict[str, Any]:
     return resposta
 
 
+def buscar_dados_ficha_bff_service(vinculo_id: int | str, processo: str) -> Dict[str, Any]:
+    """
+    Proxy BFF: retorna dados consolidados para pré-preenchimento da ficha de análise LP.
+
+    Chama POST /api/sistema_de_licenca_premio/buscar_dados_ficha na API SGDP
+    e repassa a resposta ao Portal.
+    """
+    if vinculo_id in (None, "", 0):
+        raise ValueError("vinculo_id não informado")
+    if not processo or not str(processo).strip():
+        raise ValueError("processo não informado")
+
+    try:
+        vinculo_id_int = int(vinculo_id)
+    except (TypeError, ValueError) as error:
+        raise ValueError("vinculo_id deve ser numérico") from error
+
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_dados_ficha",
+        json={"vinculo_id": vinculo_id_int, "processo": str(processo).strip()},
+        timeout=60,
+    )
+    response.raise_for_status()
+    return response.json() or {}
+
+
 def _vinculo_id_int(vinculo_id: int | str) -> int:
     if vinculo_id in (None, "", 0):
         raise ValueError("vinculo_id não informado")
@@ -406,8 +432,12 @@ def incluir_afastamento_lp_manual_calculo_service(
 
 def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int | str) -> bytes:
     """
-    Gera os bytes do PDF da ficha de análise consultando os afastamentos via API.
-    
+    Gera os bytes do PDF da ficha de análise.
+
+    Busca dados do servidor, afastamentos, averbações e quinquênios via API.
+    Campos como idade, nomeia, tipo, qtd_licencas, data_inicial_licenca,
+    numero_evento e analista vêm do form_data (preenchidos pelo template ou
+    injetados pela rota a partir da sessão).
     """
     resposta_servidor = buscar_dados_do_servidor_service(vinculo_id)
     servidor_data = resposta_servidor.get("data")
@@ -430,9 +460,11 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
             + ", ".join(campos_faltantes)
         )
 
+    vinculo_id_int = int(vinculo_id)
+
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_afastamentos_lp_novo",
-        json={"vinculo_id": int(vinculo_id)},
+        json={"vinculo_id": vinculo_id_int},
         timeout=60,
     )
     response.raise_for_status()
@@ -444,7 +476,7 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
 
     response_averb = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_averbacoes",
-        json={"vinculo_id": int(vinculo_id)},
+        json={"vinculo_id": vinculo_id_int},
         timeout=60,
     )
     response_averb.raise_for_status()
@@ -454,9 +486,17 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
 
     averbacoes = resposta_averb.get("data") or []
 
+    # Quinquênios
+    try:
+        resposta_quinquenios = buscar_quinquenios_calculo_service(vinculo_id_int)
+        quinquenios = resposta_quinquenios.get("data") or []
+    except Exception:
+        quinquenios = []
+
     dados: Dict[str, Any] = {
         "data_referencia": datetime.now().strftime("%d/%m/%Y"),
         "numero_processo": form_data.get("numero_processo"),
+        "numero_evento": form_data.get("numero_evento") or "",
         "vinculo": form_data.get("vinculo"),
         "nome": servidor_data["nome"],
         "data_nascimento": servidor_data["data_nascimento"],
@@ -466,6 +506,13 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
         "cre": servidor_data["cre"],
         "cargo_atual": servidor_data["cargo_atual"],
         "data_inicio_vinculo": servidor_data.get("data_inicio_vinculo"),
+        # Campos auto-preenchidos via formulário (banco ou analista)
+        "idade": form_data.get("idade") or "",
+        "nomeia": form_data.get("nomeia") or "",
+        "tipo": form_data.get("tipo") or "",
+        "data_inicial_licenca": form_data.get("data_inicial_licenca") or "",
+        "qtd_licencas": form_data.get("qtd_licencas") or "",
+        # Campos do analista
         "motivacao": form_data.get("motivacao"),
         "processo_aposentadoria": form_data.get("processo_aposentadoria"),
         "contrata": form_data.get("contrata"),
@@ -475,9 +522,13 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
         "opcao": form_data.get("opcao"),
         "cancela_opcao": form_data.get("cancela_opcao"),
         "afastamento_gera_contrato": bool(form_data.get("gera_contrato")),
+        # Analista (injetado pela rota a partir da sessão)
+        "analista_nome": form_data.get("analista_nome") or "",
+        "analista_cargo": form_data.get("analista_cargo") or "",
+        # Dados buscados via API
         "afastamentos": afastamentos,
         "averbacoes": averbacoes,
-        "quinquenios": [],
+        "quinquenios": quinquenios,
     }
 
     return build_ficha_de_analise_pdf(dados)

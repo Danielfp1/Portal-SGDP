@@ -34,18 +34,21 @@
     <label class="mb-0 text-nowrap" for="lp-debug-perfil">Perfil</label>
     <select id="lp-debug-perfil" class="form-select form-select-sm" aria-label="Perfil LP"></select>
     <label class="mb-0 text-nowrap" for="lp-debug-status">Status</label>
-    <select id="lp-debug-status" class="form-select form-select-sm" aria-label="Status do processo canário"></select>
+    <select id="lp-debug-status" class="form-select form-select-sm" aria-label="Status do processo teste"></select>
     <button type="button" class="btn btn-sm btn-outline-light" id="lp-debug-btn-json" data-bs-toggle="modal" data-bs-target="#modalDebugSandboxLp">
         JSON
     </button>
-    <span class="small opacity-75 text-nowrap">{{ processo_debug_lp }}</span>
+    <span class="small opacity-75 text-nowrap" id="lp-debug-processo-numero">{{ processo_debug_lp }}</span>
+    <button type="button" class="btn btn-sm btn-outline-light" id="lp-debug-btn-copiar-processo" data-processo="{{ processo_debug_lp }}">
+        Copiar
+    </button>
 </div>
 
 <div class="modal fade" id="modalDebugSandboxLp" tabindex="-1" aria-labelledby="modalDebugSandboxLpLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="modalDebugSandboxLpLabel">eventos_json</h5>
+                <h5 class="modal-title" id="modalDebugSandboxLpLabel">eventos_json do processo teste</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
@@ -179,6 +182,43 @@
         });
     }
 
+    var btnCopiarProcesso = document.getElementById('lp-debug-btn-copiar-processo');
+    if (btnCopiarProcesso) {
+        btnCopiarProcesso.addEventListener('click', function() {
+            var numero = (btnCopiarProcesso.getAttribute('data-processo') || '').trim();
+            if (!numero) {
+                return;
+            }
+            var rotuloOriginal = btnCopiarProcesso.textContent;
+            function marcarCopiado() {
+                btnCopiarProcesso.textContent = 'Copiado';
+                window.setTimeout(function() {
+                    btnCopiarProcesso.textContent = rotuloOriginal;
+                }, 1500);
+            }
+            function copiarFallback() {
+                var campo = document.createElement('textarea');
+                campo.value = numero;
+                campo.setAttribute('readonly', '');
+                campo.style.position = 'fixed';
+                campo.style.left = '-9999px';
+                document.body.appendChild(campo);
+                campo.select();
+                try {
+                    document.execCommand('copy');
+                    marcarCopiado();
+                } finally {
+                    document.body.removeChild(campo);
+                }
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(numero).then(marcarCopiado).catch(copiarFallback);
+                return;
+            }
+            copiarFallback();
+        });
+    }
+
     var btnSalvar = document.getElementById('lp-debug-json-salvar');
     if (btnSalvar) {
         btnSalvar.addEventListener('click', function() {
@@ -197,6 +237,6 @@
             postJson(urlProcesso, { eventos_json: parsed });
         });
     }
-})();
+}());
 </script>
 {% endif %}

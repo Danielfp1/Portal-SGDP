@@ -25,6 +25,7 @@ from app.services.sistema_de_licenca_premio.despacho_suplic import (
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_afastamentos_lp_calculo_service,
     buscar_dados_do_servidor_service,
+    buscar_dados_ficha_bff_service,
     buscar_lp_usufruidas_calculo_service,
     buscar_processos_atribuidos_a_mim_service,
     get_link_processo_lp_service,
@@ -110,14 +111,41 @@ def home_page():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
 def ficha_de_analise_page():
-    """Página dedicada à pré-visualização da ficha de análise (PDF mock)."""
+    """Página da ficha de análise LP (substitui o sistema legado em Access)."""
     vinculo = (request.args.get("vinculo") or "").strip()
     vinculo_id = (request.args.get("vinculo_id") or "").strip()
+    processo = (request.args.get("processo") or "").strip()
+    nivel_acesso_id = session.get("nivel_acesso_atual", {}).get("id", 0)
     return render_template(
         "sistema_de_licenca_premio/home/pagina_ficha_de_analise.html",
         vinculo=vinculo,
         vinculo_id=vinculo_id,
+        processo=processo,
+        nivel_acesso_id=nivel_acesso_id,
     )
+
+
+@sistema_de_licenca_premio_blueprint.route("/buscar_dados_ficha", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def buscar_dados_ficha():
+    """
+    BFF: retorna dados consolidados para pré-preenchimento da ficha de análise LP.
+
+    Body JSON: {"vinculo_id": <int>, "processo": "<protocolo-sei>"}
+    """
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = buscar_dados_ficha_bff_service(
+            vinculo_id=payload.get("vinculo_id"),
+            processo=payload.get("processo"),
+        )
+        status_code = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), status_code
+    except ValueError as error:
+        return jsonify({"status": "error", "message": str(error)}), 400
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
 
 
 @sistema_de_licenca_premio_blueprint.route("/modulacao_gemos", methods=["GET"])
@@ -517,12 +545,15 @@ def incluir_afastamento_lp_manual():
 @sistema_de_licenca_premio_blueprint.route("/emitir_ficha_de_analise", methods=["POST"])
 @login_requerido()
 def emitir_ficha_de_analise():
-    """Gera o PDF da ficha de análise consultando os afastamentos via API."""
+    """Gera o PDF da ficha de análise consultando afastamentos, averbações e quinquênios via API."""
     if not possui_acesso_desenvolvedor_lp():
         return resposta_acesso_negado_pdf()
 
     payload = request.get_json(silent=True) or {}
     vinculo_id = str(payload.get("vinculo_id") or "").strip()
+
+    # Injeta nome do analista a partir da sessão
+    payload.setdefault("analista_nome", (session.get("servidor") or {}).get("nome") or "")
 
     try:
         pdf_bytes = gerar_ficha_de_analise_pdf_bytes(payload, vinculo_id)
