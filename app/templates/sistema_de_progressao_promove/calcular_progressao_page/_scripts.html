@@ -1167,18 +1167,18 @@
         try {
             const element_data_enquadramento = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_enquadramento_servidor");
             const element_data_inicio_pontos = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor");
-            const element_vinculo = document.getElementById("servidor_section-vinculo_servidor");
+            // const element_vinculo = document.getElementById("servidor_section-vinculo_servidor");
 
-            const aposentadoria_especial_check = document.getElementById("servidor_section-aposentadoria_especial");
-            if (!aposentadoria_especial_check) {
-                show_custom_alert("Certifique-se de selecionar se o servidor possui direito a aposentadoria especial ou não.", "Erro");
-                return;
-            }
+            // const aposentadoria_especial_check = document.getElementById("servidor_section-aposentadoria_especial");
+            // if (!aposentadoria_especial_check) {
+                // show_custom_alert("Certifique-se de selecionar se o servidor possui direito a aposentadoria especial ou não.", "Erro");
+                // return;
+            // }
 
-            if (!element_data_inicio_pontos.checkValidity() || !element_data_enquadramento.checkValidity() || element_vinculo.value === "Nenhum vínculo encontrado" || !element_vinculo.value) {
-                show_custom_alert("Digite o CPF do servidor, depois, clique no botão de \"Buscar\" antes de tentar fazer uma simulação de pontos do servidor.", "Erro");
-                return;
-            }
+            // if (!element_data_inicio_pontos.checkValidity() || !element_data_enquadramento.checkValidity() || element_vinculo.value === "Nenhum vínculo encontrado" || !element_vinculo.value) {
+                // show_custom_alert("Digite o CPF do servidor, depois, clique no botão de \"Buscar\" antes de tentar fazer uma simulação de pontos do servidor.", "Erro");
+                // return;
+            // }
 
             bloquear_pagina_calculos();
             dados_form = buscar_dados_form();
@@ -1871,7 +1871,7 @@
                     else {
                         btn_resetar_pontuacao.click();
                         btn_confirmar_requisicao.hidden = false;
-                        show_custom_alert(`${response.message}<br><br>Processo: <b>${solicitacao_data.processo}</b><br>Progressão: ${solicitacao_data.nivel_atual} <img src="{{ url_for('static', filename='sistema_de_progressao_promove/arrow-right.svg') }}" height="20"> ${solicitacao_data.proximo_nivel}`, "Erro");
+                        show_custom_alert(`${response.message}`, "Erro");
                         return;
                     }
                 })

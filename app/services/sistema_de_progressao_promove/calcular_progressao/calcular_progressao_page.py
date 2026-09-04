@@ -350,7 +350,7 @@ def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
                     time.sleep(0.25) # Permitir o deacklock passar
                 else:
                     logging.error(f"Erro Service: gerar_requisicao_progressao_service. Erro: Falha na busca dos dados necessários para a geração de requisição do servidor. Tentativa: {tentativa + 1}. Erro: {e}")
-                    return {"status": "error", "message": "Dados necessários para a geração da requisição insuficientes.", "data": "error"}
+                    return {"status": "error", "message": "Dados insuficientes para a geração da requisição de progressão.", "data": "error"}
 
 
         # Verifica se já existe uma progressão em aberto para o servidor atual

@@ -17,7 +17,11 @@ def calcular_progressao(dados_form: dict):
         soma_assuncoes_carreira = 0
         pontos_nivel = NIVEIS[dados_form["nivel_atual"]]
 
-        pontuacao_carreira_titulacoes, pontuacao_carreira_assuncoes = buscar_pontuacoes_titulacoes_assuncoes_service(vinculo=dados_form["vinculo_servidor"])
+        if dados_form.get("vinculo_servidor"):
+            pontuacao_carreira_titulacoes, pontuacao_carreira_assuncoes = buscar_pontuacoes_titulacoes_assuncoes_service(vinculo=dados_form["vinculo_servidor"])
+        else:
+            pontuacao_carreira_titulacoes = 0
+            pontuacao_carreira_assuncoes = 0
         pontuacoes_excedentes_carreira = {"titulacoes_carreira": [], "assunsoes_carreira": []}
 
         req_nao_atingidos = list()
