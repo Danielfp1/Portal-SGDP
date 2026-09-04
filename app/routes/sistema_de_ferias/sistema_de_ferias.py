@@ -15,7 +15,16 @@ from flask import Blueprint, flash, jsonify, make_response, redirect, request, u
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
 from app.utils.acessos_utils import get_nivel_acesso_usuario
-from app.services.sistema_de_ferias.sistema_de_ferias import buscar_processos_sei_service, buscar_dados_ferias_por_processo_service, buscar_processos_sei_service, cadastrar_ferias_service, buscar_ferias_cadastradas_service, verificar_vinculos_por_cpf_service, excluir_ferias_service
+from app.services.sistema_de_ferias.sistema_de_ferias import (
+    buscar_processos_sei_service, 
+    buscar_dados_ferias_por_processo_service, 
+    buscar_processos_sei_service, 
+    cadastrar_ferias_service, 
+    buscar_ferias_cadastradas_service, 
+    verificar_vinculos_por_cpf_service, 
+    excluir_ferias_service,
+    atualizar_processos_sei_service
+)
 from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei_sufop import atualizar_processos_sei_sufop
 from app.utils.sei_API_utils import requisicao_consultar_documento
 
@@ -102,9 +111,9 @@ def atualizar_processos_sei():
 
     try:
 
-        resultado = atualizar_processos_sei_sufop()
+        resultado = atualizar_processos_sei_service()
 
-        return jsonify({"status": "success", **resultado}), 200
+        return resultado
 
     except Exception as e:
         logging.error("Erro ao atualizar os processos SEI da SUFOP: " + str(e) + '\n' + traceback.format_exc())
