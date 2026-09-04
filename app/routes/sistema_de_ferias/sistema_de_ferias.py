@@ -28,7 +28,7 @@ from app.services.sistema_de_ferias.sistema_de_ferias import (
     atualizar_processos_sei_service,  # noqa: F401
 )
 from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei_sufop import atualizar_processos_sei_sufop
-from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_consultar_processo
+from app.utils.sei_API_utils import requisicao_consultar_processo
 
 ################################################################################################################################################################################################
 # Blueprint
