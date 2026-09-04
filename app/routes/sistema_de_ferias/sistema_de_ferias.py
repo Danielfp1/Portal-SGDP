@@ -28,7 +28,7 @@ from app.services.sistema_de_ferias.sistema_de_ferias import (
     atualizar_processos_sei_service,  # noqa: F401
 )
 from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei_sufop import atualizar_processos_sei_sufop
-from app.utils.sei_API_utils import requisicao_consultar_documento
+from app.utils.sei_API_utils import requisicao_consultar_processo
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -191,7 +191,7 @@ def get_link_processo():
 
     try:
         # Consulta o protocolo na API do SEI para recuperar o link de acesso
-        response_documento = requisicao_consultar_documento(ID_UNIDADE_SUFOP, protocolo)
+        response_documento = requisicao_consultar_processo(ID_UNIDADE_SUFOP, protocolo)
         response_documento_data = response_documento.json() if response_documento.content else {}
 
         if response_documento_data.get("status") != "success":
