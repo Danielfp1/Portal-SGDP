@@ -1,6 +1,6 @@
 ﻿# Licença Prêmio — Processos Atribuídos a Mim
 
-**Data:** 08/09/2026 (comboboxes de documentos no modal Gerar despacho)  
+**Data:** 08/09/2026 (filtro de status e busca por número)  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 ## Contexto
 
@@ -101,6 +101,17 @@ Arquivo: `app/templates/sistema_de_licenca_premio/home/processos_atribuidos_a_mi
 ### Colunas da tabela
 
 Processo (abre no SEI), Status, Data início, Interessados, CPF, Assunto, Observação, **Ação**.
+
+### Filtros (cliente)
+
+A API devolve a lista completa do analista (`POST /processos_atribuidos_a_mim/listar`). O recorte é no browser, sem novo fetch:
+
+| Controle | Critério |
+|----------|----------|
+| Status | `todos` (padrão) ou `status_id` da linha. Opções: Todos + cada status distinto de `rowsAll` (ordem por id). Sem “Sem status LP”. |
+| Número do processo | Só dígitos (até 15). Se preenchido, a linha entra se o número (só dígitos) **contém** o termo. Debounce e botão lupa, mesmo visual de Atribuir Processo. |
+
+Os dois combinam. Select **Todos** + campo vazio restaura a lista completa. Paginação usa o recorte. O resumo: lista vazia da API → *Nenhum processo atribuído a você.*; filtro sem match → *Nenhum processo com os filtros atuais.*
 
 ### Coluna Processo
 
@@ -359,6 +370,9 @@ Outros `status_id` receberão botões em entregas futuras.
 24. Assinar despacho no SEI → clicar **Encaminhar** → flash **success**; processo na **SGDP**; `ProcessoLP.status_id = 2`.
 25. Após encaminhamento, coluna Ação mostra `—` (sem botão Encaminhar).
 26. Alerta inline do modal aparece **abaixo** de Detalhes do Servidor e **acima** de meses/campos de documento.
+27. Filtro **Atribuído** (`status_id = 1`) mostra só essas linhas.
+28. Busca pelo número (ou trecho de dígitos) acha a linha.
+29. Status **Todos** e campo de número vazio voltam à lista completa do analista.
 
 ## Relacionado
 
