@@ -18,7 +18,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
 from selenium.common.exceptions import StaleElementReferenceException, ElementClickInterceptedException, UnexpectedAlertPresentException
-import socketio
+from app.config.socketio import socketio
 from selenium.common.exceptions import TimeoutException
 
 # Imports locais
@@ -27,6 +27,8 @@ from app.utils.selenium_utils import clear, select_option, wait_for_staleness_or
 #from app.utils.mdl_utils import realizar_login as realizar_login_mdl
 from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.file_utils import limpar_diretorio, juntar_pdfs, contar_arquivos
+
+from app.utils.mdl_utils import realizar_login as realizar_login_mdl_utils
 
 def realizar_login_expresso(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
     """
@@ -273,23 +275,43 @@ def realizar_login_mdl(driver: webdriver, exception: bool = True, socket: bool =
     # Clica no botão de login
     driver.find_element(By.ID, 'btnLogon').click()
 
-    # Verifica se o login foi realizado com sucesso. A modulação não mostra indicador de usuário/senha inválidos
-    WebDriverWait(driver, 10).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))))
+    try:
+        WebDriverWait(driver, 10).until(EC.any_of(
+            EC.presence_of_element_located((By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))))
+    except Exception:
+        pass # Ignora o timeout, a validação real será feita abaixo
     
     # Verifica se o login foi realizado com sucesso
     if len(driver.find_elements(By.XPATH, '//*[text()="Consultar Modulação Servidor"]')) > 0:
-
-        # Retorna True se o login foi realizado com sucesso
         return True
     
-    # Se o login falhou, lança exceção
-    if exception:
-        driver.quit()
-        raise Exception("Erro ao realizar login no sistema Expresso.")
+    # # Se o login falhou, lança exceção com a tag LOGIN_FAILED
+    # if exception:
+    #     driver.quit()
+    #     raise Exception("LOGIN_FAILED: Credenciais inválidas para Modulação/Expresso.")
     
-    # Retorna False se o login falhou
-    return False
+    # return False
+
+    # Verifica se o login foi realizado com sucesso. A modulação não mostra indicador de usuário/senha inválidos
+    try:
+        driver.find_element(By.XPATH, '//*[text()="Consultar Modulação Servidor"]')
+        return True
+    
+    # Se não encontrou o elemento, o login falhou
+    except:
+
+        # Envia mensagem de erro para o frontend de acordo com a flag socket
+        if socket:
+            socketio.emit('login_error', {'sistema': 'Modulacao', 'message': 'Tempo de espera excedido.'})
+
+        # Se o login falhou, lança exceção
+        if exception:
+            raise Exception("Erro ao realizar login no sistema Expresso.")
+        
+        driver.quit()
+        
+        # Retorna False se o login falhou
+        return False
 
 def baixar_modulacoes(vinculos: list, periodo: str, download_folder: str, driver) -> tuple:
     """
@@ -310,6 +332,7 @@ def baixar_modulacoes(vinculos: list, periodo: str, download_folder: str, driver
     limpar_diretorio(download_folder)
 
     realizar_login_mdl(driver)
+    # realizar_login_mdl_utils(driver)
 
     # Navegação inicial
     WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, 'lblNomeSistema'))).click()
