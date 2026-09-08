@@ -50,6 +50,7 @@ def gerar_preview_pdf_modulacao_gemos_bytes() -> bytes:
 def listar_processos_atribuicao_service(
     filtro_atribuicao: Optional[str] = None,
     numero_processo: Optional[str] = None,
+    filtro_status: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Encaminha a chamada para a API SGDP (BFF) e retorna a lista completa de
@@ -59,15 +60,17 @@ def listar_processos_atribuicao_service(
         filtro_atribuicao: "todos", "atribuidos" ou "sem_atribuicao".
         numero_processo: quando informado, repassa à API; filtro por
             igualdade exata com o número do processo (sem LIKE).
+        filtro_status: "todos", "sem_status" ou id de ProcessoLpStatus.
 
     Returns:
-        Dict repassado da API SGDP: "status", "total", "rows" (lista
-        completa). Cada linha inclui os campos usados pelo template e extras, com datas em
-        "dd/mm/YYYY" ou textos como "Restrito".
+        Dict repassado da API SGDP: "status", "total", "status_opcoes",
+        "rows" (lista completa). Cada linha inclui os campos usados pelo
+        template e extras, com datas em "dd/mm/YYYY" ou textos como "Restrito".
     """
     payload: Dict[str, Any] = {
         "filtro_atribuicao": (filtro_atribuicao or "").strip(),
         "numero_processo": (numero_processo or "").strip(),
+        "filtro_status": (filtro_status or "").strip(),
     }
 
     response = requests_session.post(

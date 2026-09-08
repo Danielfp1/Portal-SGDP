@@ -39,7 +39,7 @@ flowchart LR
     JWT --> Query[ProcessoLP.analista_id\n= usuario_id]
 ```
 
-A entrada dos registros na tabela ocorre pelo **OK** em **Atribuir Processo** (ver [atribuicao-por-perfil.md](atribuicao-por-perfil.md)).
+A entrada dos registros na tabela ocorre pelo **OK** em **Atribuir Processo** (ver [atribuir-processo.md](atribuir-processo.md); papéis em [atribuicao-por-perfil.md](atribuicao-por-perfil.md)).
 
 ## Critérios de listagem (API)
 
@@ -362,6 +362,7 @@ Outros `status_id` receberão botões em entregas futuras.
 
 ## Relacionado
 
+- [Atribuir Processo](atribuir-processo.md)
 - [Restrição de atribuição por perfil](atribuicao-por-perfil.md)
 - [Sync processos SEI](../../../sgdp/docs/licenca-premio/sync-processos-sei.md) (apenas tela Atribuir Processo)
 - [Vínculo do interessado](../../../sgdp/docs/licenca-premio/vinculo-interessado.md)

@@ -197,6 +197,7 @@ def atribuir_processo_listar():
         resultado = listar_processos_atribuicao_service(
             filtro_atribuicao=payload.get("filtro_atribuicao"),
             numero_processo=payload.get("numero_processo"),
+            filtro_status=payload.get("filtro_status"),
         )
         status_code = 200 if resultado.get("status") == "success" else 500
         return jsonify(resultado), status_code

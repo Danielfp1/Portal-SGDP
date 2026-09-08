@@ -429,20 +429,7 @@
         var datalistSandboxProcessos = document.getElementById('lp-despacho-sandbox-processos');
         var btnSandboxListar = document.getElementById('lp-despacho-sandbox-listar');
         var btnSandboxRestaurar = document.getElementById('lp-despacho-sandbox-restaurar');
-        var processoDebugLp = {
-            %
-            if e_debug_sandbox_lp %
-        } {
-            {
-                processo_debug_lp | tojson
-            }
-        } {
-            %
-            else %
-        }
-        '' {
-            % endif %
-        };
+        var processoDebugLp = {% if e_debug_sandbox_lp %}{{ processo_debug_lp | tojson }}{% else %}''{% endif %};
 
         var VAL_INFORMAR_NUMERO = '__outro__';
         var listarDocumentosSeq = 0;
