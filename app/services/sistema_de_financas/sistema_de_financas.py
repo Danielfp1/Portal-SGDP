@@ -18,10 +18,9 @@ from app.config.requests import requests_session
 from app.utils.selenium_utils import iniciar_chrome, iniciar_firefox ,click, send_keys, switch_to_frame, select_option, find
 from app.utils.exceptions import ErroAoGerarDareLiquido, ErroGerarDaresEconomia, ErroLiquidarEmpenho
 from app.utils.expresso_utils import realizar_login_with_credentials
-from app.scripts.gerof.dare import criar_pasta_processo, gerar_dare_liquido, valor_dare_valido, preencher_contribuinte, gerar_dares_eco, unir_pdfs, volta_efetuar_guia
+from app.scripts.gerof.dare import criar_pasta_processo, gerar_dare_liquido, valor_dare_valido, preencher_contribuinte, gerar_dares_eco, unir_pdfs, volta_efetuar_guia, enviar_dare_sei
 from app.scripts.gerof.liquidar_folha import liquidar_empenhos_folha
 from app.scripts.gerof.liquidar import liquidar_empenhos 
-# from app.scripts.gerof.enviar_documentos_sei import buscar_rascunhos_processos, baixar_rascunho, enviar_rascunho_sei
 ################################################################################################################################################################################################
 # Services
 ################################################################################################################################################################################################
@@ -112,9 +111,22 @@ def gerar_dare_financeiro (data_vencimento_dares, data_vencimento_liquido, proce
                         gerar_dares_eco(driver_eco ,data_vencimento_dares, "Total_Outros", servidor["Total_Outros"], servidor, pasta_destino)        
 
                 # Unir PDF's para os demais gerados dessa linha
-                unir_pdfs(pasta_destino, servidor["MÊS"])
-                
-                # Atualizar o status
+                pdf_final= unir_pdfs(pasta_destino, servidor["MÊS"])
+                competencia= pd.to_datetime(servidor["MÊS"]).strftime("%m-%Y")
+                resultado= enviar_dare_sei(servidor["PROCESSO"], pdf_final, competencia)
+
+                print("RETORNO SEI:", resultado)
+
+                if resultado["status"] == "success":
+                    print(
+                        f"Processo {servidor['PROCESSO']} "f"-> Enviado")
+
+                else:
+
+                    servidor["Status"] = "Erro"
+                    print("ERRO SEI: {resultado['message']}")
+
+                    continue
 
                 print(f"Processo {servidor['PROCESSO']} -> Enviado")
 
@@ -271,96 +283,3 @@ def liquidar_empenhos_service(empenhos):
         if driver_liquidar:
             driver_liquidar.quit()
 
-
-
-#===========================================
-# Services Rascunho de OP
-#===========================================
-
-def service_buscar_rascop(processo):
-
-    driver_rascop= None
-
-    try:
-        driver_rascop= iniciar_chrome()
-        driver_rascop.maximize_window()
-
-        # Por enquanto usando senha do matheus
-        realizar_login_with_credentials(driver_rascop, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
-        driver_rascop.switch_to.default_content()
-        click(driver_rascop, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-        sleep(15)
-        click(driver_rascop, (By.XPATH, '//*[text()="Ex.Financeira"]'))
-        click(driver_rascop, (By.XPATH, '//*[text()="Consultas"]'))
-        click(driver_rascop, (By.XPATH, '//*[text()="Rascunho de OP"]')) 
-
-        # Trocar o frame
-        driver_rascop.switch_to.default_content()
-        switch_to_frame(driver_rascop, (By.NAME, "principal"))
-
-        click(driver_rascop, (By.NAME, "txtOrgao"))
-        send_keys(driver_rascop, (By.NAME, "txtOrgao"), "2401")
-        click(driver_rascop, (By.XPATH, '//input[@value="Consultar"]'))
-
-        try:
-            rascunhos= buscar_rascunhos_processos(driver_rascop, processo)
-            print(rascunhos)
-            return rascunhos
-
-        except Exception as e:
-            raise Exception(f"erro ao encontrar rascunhos: {str(e)}")
-
-    finally:
-        if driver_rascop:
-            driver_rascop.quit()
-
-
-def service_baixar_rascops(rascunhos):
-
-    driver_rascop= None
-    try:
-        driver_rascop= iniciar_chrome()
-        driver_rascop.maximize_window()
-
-        realizar_login_with_credentials(driver_rascop, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
-        sleep(2)
-
-        driver_rascop.switch_to.default_content()
-        click(driver_rascop, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-        sleep(15)
-
-        click(driver_rascop, (By.XPATH, '//*[text()="Ex.Financeira"]'))
-        click(driver_rascop, (By.XPATH, '//*[text()="Consultas"]'))
-        click(driver_rascop, (By.XPATH, '//*[text()="Rascunho de OP"]'))
-        driver_rascop.switch_to.default_content()
-        switch_to_frame(driver_rascop, (By.NAME, "principal"))
-        click(driver_rascop, (By.NAME, "txtOrgao"))
-        send_keys(driver_rascop, (By.NAME, "txtOrgao"), "2401")
-        click(driver_rascop, (By.XPATH, '//input[@value="Consultar"]'))
-
-        # Percorre os rascunhos vindo da rota
-        for rascunho in rascunhos:
-            baixar_rascunho(driver_rascop, rascunho)
-
-    finally:
-        if driver_rascop:
-            driver_rascop.quit()
-
-def service_enviar_rascop(rascunhos):
-
-    resultados= []
-
-    for rascunho in rascunhos:
-        try:
-            resultado= enviar_rascunho_sei(rascunho)
-            resultados.append(resultado)
-
-        except Exception as erro:
-            resultados.append({
-                "status": "error",
-                "rascunho": rascunho.get("Rascunho"),
-                "processo": rascunho.get("Processo"),
-                "message": str(erro)
-            })
-
-    return resultados
