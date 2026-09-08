@@ -217,6 +217,32 @@ def validar_evento_documento_lp_service(
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
+def listar_documentos_processo_lp_service(processo: str) -> Dict[str, Any]:
+    """
+    Encaminha a listagem de documentos do processo no SEI para a API SGDP (BFF LP).
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/listar_documentos_processo",
+        json={"processo": processo},
+        timeout=120,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao listar documentos (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
 def verificar_encaminhar_processo_lp_service(processo: str) -> Dict[str, Any]:
     """
     Encaminha verificação de assinatura do despacho SUPLIC para a API SGDP (BFF LP).

@@ -30,6 +30,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_processos_atribuidos_a_mim_service,
     get_link_processo_lp_service,
     validar_evento_documento_lp_service,
+    listar_documentos_processo_lp_service,
     verificar_encaminhar_processo_lp_service,
     salvar_dados_despacho_lp_service,
     sync_processos_sei_lp_service,
@@ -242,6 +243,7 @@ def processos_atribuidos_a_mim():
         url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
         url_salvar_despacho=url_for("sistema_de_licenca_premio.salvar_dados_despacho"),
         url_validar_evento_documento=url_for("sistema_de_licenca_premio.validar_evento_documento"),
+        url_listar_documentos_processo=url_for("sistema_de_licenca_premio.listar_documentos_processo"),
         url_verificar_encaminhar=url_for("sistema_de_licenca_premio.verificar_encaminhar_processo"),
         voltar_href=url_for("sistema_de_licenca_premio.home_page"),
     )
@@ -340,6 +342,27 @@ def validar_evento_documento():
             "status": "error",
             "valido": False,
             "message": "Erro ao validar número do documento no SEI.",
+        }), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/listar_documentos_processo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+def listar_documentos_processo():
+    """Proxy BFF: lista documentos do processo no SEI para os selects do modal (sem flash)."""
+    dados = request.get_json(silent=True) or {}
+    processo = (dados.get("processo") or "").strip()
+
+    try:
+        resultado = listar_documentos_processo_lp_service(processo)
+        status_code = 200 if resultado.get("status") == "success" else (
+            resultado.get("http_status") or 500
+        )
+        return jsonify(resultado), status_code
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao listar documentos do processo no SEI.",
         }), 500
 
 

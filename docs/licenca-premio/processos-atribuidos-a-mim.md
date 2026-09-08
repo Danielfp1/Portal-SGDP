@@ -1,6 +1,6 @@
 ﻿# Licença Prêmio — Processos Atribuídos a Mim
 
-**Data:** 13/08/2026 (validação modal Gerar despacho + UI)  
+**Data:** 08/09/2026 (comboboxes de documentos no modal Gerar despacho)  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 ## Contexto
 
@@ -18,10 +18,12 @@ No Portal, o acesso à tela e às rotas associadas fica restrito ao **Desenvolve
 | Rota POST (link SEI) | `/sistema_de_licenca_premio/get_link_processo` (BFF Portal) |
 | Rota POST (salvar despacho) | `/sistema_de_licenca_premio/salvar_dados_despacho` (BFF Portal) |
 | Rota POST (validar número documento) | `/sistema_de_licenca_premio/validar_evento_documento` (BFF Portal) |
+| Rota POST (listar documentos do processo) | `/sistema_de_licenca_premio/listar_documentos_processo` (BFF Portal) |
 | Rota POST (verificar encaminhar) | `/sistema_de_licenca_premio/verificar_encaminhar_processo` (BFF Portal) |
 | API SGDP (link SEI) | `POST /api/sistema_de_licenca_premio/get_link_processo` |
 | API SGDP (salvar despacho) | `POST /api/sistema_de_licenca_premio/salvar_dados_despacho` |
 | API SGDP (validar número documento) | `POST /api/sistema_de_licenca_premio/validar_evento_documento` |
+| API SGDP (listar documentos do processo) | `POST /api/sistema_de_licenca_premio/listar_documentos_processo` |
 | API SGDP (verificar encaminhar) | `POST /api/sistema_de_licenca_premio/verificar_encaminhar_processo` |
 | Nível-alvo | Usuário analista SUPLIC (2) + 11 |
 | Quem acessa hoje | Só Desenvolvedor (11) |
@@ -153,20 +155,55 @@ Ao clicar em **Gerar despacho**, abre um modal Bootstrap com:
    - card **Detalhes do Servidor(a)**;
    - modal de homônimos (`_modal_selecao_servidor.html`) quando a busca for por nome.
    - Se a linha tiver CPF, o modal pré-preenche e dispara a busca ao abrir.
-2. **Quantidade de meses pedido** (`input number`).
-3. **Ajuda — número do documento no SEI** — bloco compacto **ao lado** dos campos de requerimento e CRE, com texto explicativo e GIF (`copiar_num_evento.gif`, altura máx. ~120px). O número do documento é o valor **entre parênteses** na árvore do processo (ex.: `Licença Prêmio (91384145)` → informar `91384145`).
-4. **Número do documento de requerimento** (`input texto`) — coluna esquerda; ao sair do campo (**blur**), valida no SEI via `consultarDocumento`; exibe tipo do documento e link se válido.
-5. **Número do documento da CRE** (`input texto`) — mesma coluna e validação no blur.
-6. Botão **Gerar despacho** no footer — monta HTML (Portal), inclui documento no SEI e grava no banco (transação atômica). Ver [despacho-suplic.md](despacho-suplic.md).
+2. **Quantidade de meses pedido** (`input number` estreito, opcional) — na mesma linha, à direita, checkbox **Não especificar meses** (*Marque se o servidor requer todas as licenças-prêmio disponíveis.*). Marcada: desabilita o input. Campo vazio ou checkbox marcada grava `qtd_meses_solicitado = 0`. Sem coluna/flag nova. O HTML do despacho SUPLIC não cita meses.
+3. **Documento de requerimento** e **Documento da CRE** — dois `<select>` com a **mesma lista** de documentos do processo (nome, número e unidade que incluiu). O analista escolhe cada um; a API **não** classifica escola vs CRE. Opção **Informar número…** em cada select revela o input de texto já existente.
+4. **Ajuda — número do documento no SEI** — GIF (`copiar_num_evento.gif`) visível **só** no modo **Informar número…**. O número é o valor **entre parênteses** na árvore do processo (ex.: `Licença Prêmio (91384145)` → informar `91384145`).
+5. Botão **Gerar despacho** no footer — monta HTML (Portal), inclui documento no SEI e grava no banco (transação atômica). Ver [despacho-suplic.md](despacho-suplic.md).
 
-**Layout do modal (campos inferiores):** após vínculo e **Detalhes do Servidor(a)** vem o alerta inline `#modal-despacho-alerta`; em seguida meses pedido; por fim linha em duas colunas — campos de número do documento (esquerda) e bloco de ajuda com GIF (direita, empilha em telas estreitas).
+Usuários do sandbox de debug (`usuario_id` 124, 15 e 185) veem uma barra no modal para informar outro número de processo, listar os documentos dele e voltar ao da linha (**Linha**). Listagem, validação e **Gerar despacho** usam o número escolhido.
+
+A **ficha de análise** não usa essa listagem.
+
+**Layout do modal (campos inferiores):** após vínculo e **Detalhes do Servidor(a)** vem o alerta inline `#modal-despacho-alerta`; em seguida meses pedido; por fim linha em duas colunas — selects de documento (esquerda) e bloco de ajuda com GIF (direita, oculto até o modo manual).
+
+Ao abrir o modal, `POST listar_documentos_processo` preenche os selects. Texto da opção: `nome (documento) — unidade`. Lista vazia ou erro SEI: aviso no modal; o analista usa **Informar número…**. Timeout do BFF ~120s (várias consultas SEI).
+
+#### Listar documentos do processo
+
+Somente leitura. Não substitui `validar_evento_documento`.
+
+| Camada | Rota |
+|--------|------|
+| Portal BFF | `POST /sistema_de_licenca_premio/listar_documentos_processo` |
+| API SGDP | `POST /api/sistema_de_licenca_premio/listar_documentos_processo` |
+
+Body: `{ "processo": "<protocolo>" }`
+
+A API chama `sei_api/listar_documentos` (unidade `12479`) e, para cada protocolo, `consultar_documento` com `AndamentoGeracao=S`. Cada item:
+
+```json
+{
+  "status": "success",
+  "documentos": [
+    {
+      "documento": "91384145",
+      "nome": "Requerimento",
+      "unidade_sigla": "SEDUC/CRE-GOIANIA-…",
+      "unidade_nome": "Coordenação Regional de Educação de Goiânia"
+    }
+  ]
+}
+```
+
+`nome` vem de `Serie.Nome` (senão `Descricao`). Unidade vem de `AndamentoGeracao.Unidade`. Caller com acesso LP.
 
 #### Validação de números de documento SEI
 
 | Momento | Comportamento |
 |---------|---------------|
-| **Blur** (sair do campo) | Portal BFF → API LP → `sei_api/consultar_documento`. Envia também `evento_referencia` (valor do outro campo) para rejeitar duplicata. Feedback inline: tipo (`Serie.Nome`), número e link SEI se válido; mensagem de erro se inexistente, de outro processo ou **igual ao outro número de documento**. |
-| **Input** (digitação) | Checagem local imediata: se os dois campos têm o mesmo número, marca `is-invalid` no campo alterado. |
+| **Escolha no select** | O número vai para o input (oculto) e dispara a mesma validação do blur. |
+| **Blur** (sair do campo, modo **Informar número…**) | Portal BFF → API LP → `sei_api/consultar_documento`. Envia também `evento_referencia` (valor do outro campo) para rejeitar duplicata. Feedback inline: tipo (`Serie.Nome`), número e link SEI se válido; mensagem de erro se inexistente, de outro processo ou **igual ao outro número de documento**. |
+| **Input** (digitação no modo manual) | Checagem local imediata: se os dois campos têm o mesmo número, marca `is-invalid` no campo alterado. |
 | **Submit** | Validação no JS (inline, inclui duplicata) + BFF + API LP validam eventos no SEI. Erros → alerta inline no modal; sucesso → flash + reload. |
 
 Endpoints:
@@ -213,12 +250,14 @@ Payload enviado pelo browser (modal):
 
 O Portal acrescenta `conteudo_secoes` (HTML montado a partir do template em Z:) antes de chamar a API.
 
+`qtd_meses_solicitado` é opcional: campo vazio ou **Não especificar meses** envia `0`. O HTML do despacho SUPLIC não usa esse valor.
+
 Gravação (um commit, após inclusão bem-sucedida no SEI):
 
 | Campo | Destino |
 |-------|---------|
 | `vinculo_id` | `ProcessoLP.vinculo_id` + upsert `RegistroInteressados` |
-| `qtd_meses_solicitado` | `ProcessoLP.qtd_meses_solicitado` |
+| `qtd_meses_solicitado` | `ProcessoLP.qtd_meses_solicitado` (`0` = não informado ou não especificar meses) |
 | eventos analista | `eventos_json.evento_requerimento`, `eventos_json.evento_cre` |
 | despacho SUPLIC | `eventos_json.evento_despacho_suplic` (= `DocumentoFormatado` do SEI) |
 
@@ -253,8 +292,8 @@ Schema alvo:
 
 | Chave | Status |
 |-------|--------|
-| `evento_requerimento` | Gravado pelo modal **Gerar despacho** (input do analista) |
-| `evento_cre` | Gravado pelo modal **Gerar despacho** (input do analista) |
+| `evento_requerimento` | Gravado pelo modal **Gerar despacho** (select ou número informado pelo analista) |
+| `evento_cre` | Gravado pelo modal **Gerar despacho** (select ou número informado pelo analista) |
 | `evento_despacho_suplic` | Gravado pela API ao incluir despacho SUPLIC no SEI |
 | `evento_certidao_corset` | Gravado ao gerar a Certidão LP no Sistema de Aposentadoria |
 | `evento_despacho_mdl` | Despacho GEMOS (modulação) |
@@ -303,22 +342,23 @@ Outros `status_id` receberão botões em entregas futuras.
 7. Network: Portal → `/api/sistema_de_licenca_premio/get_link_processo` (não `/api/sei_api` no browser).
 8. Em **Atribuir Processo**, o clique no número do processo comporta-se igual (abre SEI).
 9. Processo com status **Atribuído** (`status_id = 1`): coluna Ação mostra **Gerar despacho**; demais status mostram `—`.
-10. Clicar **Gerar despacho** — modal abre; GIF de ajuda visível **ao lado** dos campos de número do documento; com CPF na linha, select/detalhes carregam; Procurar por CPF/nome funciona como no Cálculo.
-11. Preencher vínculo, meses e números de documento → **Gerar despacho** → flash success com **link clicável** para o documento + reload; CPF na listagem e `RegistroInteressados` atualizados; `ProcessoLP` com meses/`eventos_json` incluindo `evento_despacho_suplic`.
+10. Clicar **Gerar despacho** — modal abre; os dois selects carregam a mesma lista (nome + unidade); GIF de ajuda **oculto** até **Informar número…**; com CPF na linha, select/detalhes de vínculo carregam; Procurar por CPF/nome funciona como no Cálculo.
+11. Preencher vínculo, escolher (ou informar) dois documentos diferentes → **Gerar despacho** → flash success com **link clicável** para o documento + reload; CPF na listagem e `RegistroInteressados` atualizados; `ProcessoLP` com meses/`eventos_json` incluindo `evento_despacho_suplic`. Meses vazio ou **Não especificar meses** grava `qtd_meses_solicitado = 0`; valor `3` grava `3`.
 12. No SEI: documento na árvore como **Despacho** (série 291), placeholders corretos no Endereçamento e `@nome_analista@` com o nome do analista logado.
 13. Simular processo fechado na unidade SUPLIC → alerta inline no modal; banco inalterado (rollback).
 14. Segundo clique com despacho já gerado → alerta inline informando que o despacho já existe.
-15. Sem vínculo/meses/números de documento → alerta inline no modal (sem reload).
-16. Blur com número de documento **válido** do processo → feedback verde com tipo + link *Abrir no SEI*.
-17. Blur com número **inexistente** → feedback vermelho (*não encontrado no SEI*).
-18. Blur com número de documento de **outro processo** → feedback vermelho (*não pertence a este processo*).
-19. Blur ou digitação com requerimento = CRE → feedback vermelho nos dois campos (*mesmo número de documento*); submit também bloqueia.
-20. Submit com número de documento inválido no SEI → alerta inline; banco inalterado.
-21. Após gerar despacho, coluna Ação mostra **Encaminhar** (não **Gerar despacho**).
-22. Clicar **Encaminhar** sem assinar no SEI → flash **warning** com link do documento (sem envio).
-23. Assinar despacho no SEI → clicar **Encaminhar** → flash **success**; processo na **SGDP**; `ProcessoLP.status_id = 2`.
-24. Após encaminhamento, coluna Ação mostra `—` (sem botão Encaminhar).
-25. Alerta inline do modal aparece **abaixo** de Detalhes do Servidor e **acima** de meses/campos de documento.
+15. Sem vínculo/documentos → alerta inline no modal (sem reload). Meses vazio é válido.
+16. Escolher na lista (ou blur no modo manual) com número **válido** do processo → feedback verde com tipo + link *Abrir no SEI*.
+17. **Informar número…** com número **inexistente** → feedback vermelho (*não encontrado no SEI*).
+18. **Informar número…** com número de **outro processo** → feedback vermelho (*não pertence a este processo*).
+19. Mesmo número nos dois campos (lista ou digitação) → feedback vermelho (*mesmo número de documento*); submit também bloqueia.
+20. Lista vazia ou falha SEI → aviso no modal; **Informar número…** continua disponível.
+21. Submit com número de documento inválido no SEI → alerta inline; banco inalterado.
+22. Após gerar despacho, coluna Ação mostra **Encaminhar** (não **Gerar despacho**).
+23. Clicar **Encaminhar** sem assinar no SEI → flash **warning** com link do documento (sem envio).
+24. Assinar despacho no SEI → clicar **Encaminhar** → flash **success**; processo na **SGDP**; `ProcessoLP.status_id = 2`.
+25. Após encaminhamento, coluna Ação mostra `—` (sem botão Encaminhar).
+26. Alerta inline do modal aparece **abaixo** de Detalhes do Servidor e **acima** de meses/campos de documento.
 
 ## Relacionado
 
