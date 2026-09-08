@@ -664,6 +664,10 @@ function fetchHistoricoMainframe(vinculoId, cpf) {
             didOpen: () => { Swal.showLoading(); }
         });
 
+        // 1. Recupere as credenciais do cache do navegador
+        const credenciaisModulacao = JSON.parse(sessionStorage.getItem('credenciais_Modulacao')) || null;
+        const credenciaisExpresso = JSON.parse(sessionStorage.getItem('credenciais_Expresso')) || null;
+
         try {
             const payload = {
                 numero_processo: DADOS_INICIAIS.processo,
@@ -679,28 +683,50 @@ function fetchHistoricoMainframe(vinculoId, cpf) {
                 cargo_servidor: valueCargo,
                 lotacao_servidor: valueLotacao,
                 cre_servidor: valueCRE,
-                // NOVOS CAMPOS ADICIONADOS AO PAYLOAD:
                 id_marcador: valueMarcador,
-                num_bloco_assinatura: valueBlocoAssinatura
+                num_bloco_assinatura: valueBlocoAssinatura,
+
+                credentials: {
+                    modulacao: credenciaisModulacao,
+                    expresso: credenciaisExpresso
+                }
+
             };
 
-            // CORREÇÃO: Nome da rota ajustado para bater com o Python
             const response = await fetch("{{ url_for('sistema_de_documentos_sei.home_page_criar_documento_sgdp') }}", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
 
+            // ==========================================
+            // NOVO: TRATAMENTO DE CREDENCIAIS (ERRO 401)
+            // ==========================================
+            if (response.status === 401) {
+                const erroData = await response.json();
+                
+                // 1. Limpa as credenciais incorretas do cache
+                sessionStorage.removeItem('credenciais_Modulacao');
+                sessionStorage.removeItem('credenciais_Expresso');
+                
+                // 2. Avisa o usuário 
+                Swal.fire('Credenciais Inválidas', erroData.message, 'warning');
+                
+                // Como o cache foi limpo, na próxima vez que ele clicar em "Gerar", 
+                // o if (!await getCredentials('Modulacao')) return; vai abrir o modal automaticamente.
+                return; 
+            }
+            
+            // Tratamento de erros gerais do servidor (500)
+            if (!response.ok) {
+                const erro = await response.json();
+                throw new Error(erro.message || 'Erro no servidor');
+            }
+
             const resultado = await response.json();
 
             if (resultado.success === true || resultado.status === 'success') {
-                
-                // --- O PONTO CHAVE ESTÁ AQUI ---
-                // Atualiza os dados globais do processo para pegar o novo evento gerado
                 await buscarDadosPGE(); 
-                
-                // Re-renderiza os inputs para que, se o usuário mudar de modelo, 
-                // o campo EVENTO_FICHA_ANUAL já apareça preenchido
                 renderizarInputsVariaveis();
 
                 await Swal.fire({

@@ -281,8 +281,14 @@ def home_page_criar_documento_sgdp():
             
         return jsonify(resultado)
     except Exception as e:
-        logging.error(f"Erro na rota criar_documento_sgdp: {str(e)}")
-        return jsonify({"status": "error", "message": str(e)}), 500
+        erro_str = str(e)
+        logging.error(f"Erro na rota criar_documento_sgdp: {erro_str}")
+        
+        # Intercepta falha de credenciais e retorna 401
+        if "LOGIN_FAILED" in erro_str or "login" in erro_str.lower():
+            return jsonify({"status": "error", "message": "Credenciais inválidas. Por favor, digite sua senha novamente."}), 401
+            
+        return jsonify({"status": "error", "message": erro_str}), 500
     
 @sistema_de_documentos_sei_blueprint.route("/executar_atualizacao_sei", methods=["POST"])
 @login_requerido()
