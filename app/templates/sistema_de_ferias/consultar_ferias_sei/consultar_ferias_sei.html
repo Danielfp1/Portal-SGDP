@@ -5,6 +5,11 @@
 {% endblock %}
 {% block content %}
 <div class="panel">
+  <header class="panel-header">
+    <h1>Férias cadastradas</h1>
+    <p>Férias já registradas nos processos SEI da SUFOP.</p>
+  </header>
+
   <div class="toolbar">
     <div class="search-wrap align-center">
       <!-- Campos-isca: absorvem o preenchimento automático de credenciais do
@@ -35,6 +40,8 @@
           <th>servidor</th>
           <th>cpf</th>
           <th>vínculo</th>
+          <th>Início Aquisitivo</th>
+          <th>Fim Aquisitivo</th>
           <th>ações</th>
         </tr>
       </thead>
@@ -44,21 +51,23 @@
           <tr data-search="{{ (processo ~ ' ' ~ registro.get('nome', '') ~ ' ' ~ registro.get('cpf', '') ~ ' ' ~ registro.get('vinculo', '')) | lower }}"
               data-ferias='{{ registro | tojson }}'>
             <td class="cell-id">{{ processo }}</td>
-            <td class="cell-servidor">{{ registro.get('nome', '') }}</td>
-            <td class="cell-cpf">{{ registro.get('cpf', '') }}</td>
-            <td>{{ registro.get('vinculo', '') }}</td>
+            <td class="cell-servidor">{{ registro.nome }}</td>
+            <td class="cell-cpf">{{ registro.cpf }}</td>
+            <td class="cell-vinculo">{{ registro.vinculo }}</td>
+            <td class="cell-data">{{ registro.inicio_aquisitivo }}</td>
+            <td class="cell-data">{{ registro.fim_aquisitivo }}</td>
             <td>
               <div class="actions-cell">
                 <!-- Abrir o processo no SEI -->
-                <button type="button" class="icon-btn sei"
+                <button type="button" class="row-btn row-btn--sei"
                         title="Abrir processo no SEI"
-                        aria-label="Abrir processo no SEI"
                         onclick="abrirProcessoSei('{{ processo }}')">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                     <polyline points="15 3 21 3 21 9"></polyline>
                     <line x1="10" y1="14" x2="21" y2="3"></line>
                   </svg>
+                  SEI
                 </button>
 
                 <!-- Editar as férias cadastradas -->

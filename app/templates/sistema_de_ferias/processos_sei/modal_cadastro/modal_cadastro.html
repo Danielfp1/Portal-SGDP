@@ -88,23 +88,30 @@
 
           <!-- Coluna Direita -->
           <div class="split-col">
+            <!-- Período de gozo: o servidor pode fracionar as férias (ex.: 15 dias
+                 em janeiro e 15 em maio), então esta seção aceita N parcelas.
+                 Os campos NÃO têm atributo `name`: o payload é montado em JS,
+                 porque o FormData colapsaria campos repetidos num valor só. -->
             <div class="section-block">
-              <span class="section-title">PERÍODO GOZO:</span>
-              <div class="periodo-inputs">
-                <div class="inline-field">
-                  <label for="pgInicio">INÍCIO</label>
-                  <input type="date" id="pgInicio" name="pg_inicio" class="form-control-custom">
-                </div>
-                <div class="inline-field">
-                  <label for="pgFim">FIM</label>
-                  <input type="date" id="pgFim" name="pg_fim" class="form-control-custom">
-                </div>
-              </div>
-            </div>
+              <span class="section-title">
+                PERÍODO GOZO:
+                <!-- Críticas das parcelas aparecem aqui, coladas no título da
+                     seção, e não lá em cima no hint do CPF. -->
+                <span class="section-aviso" id="parcelasAviso" aria-live="assertive" hidden></span>
+              </span>
 
-            <div class="form-group">
-              <label for="inputParcela" class="form-label">PARCELA:</label>
-              <input type="text" id="inputParcela" name="parcela" class="form-control-custom">
+              <div id="parcelasGozo"></div>
+
+              <!-- Total de dias distribuído (informativo, sem crítica) -->
+              <p class="form-hint" id="parcelasResumo" aria-live="polite"></p>
+
+              <button type="button" class="btn-toolbar btn-toolbar--ghost btn-adicionar-parcela" id="btnAdicionarParcela">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Adicionar parcela</span>
+              </button>
             </div>
 
             <div class="form-group">
@@ -125,3 +132,35 @@
     </form>
   </div>
 </div>
+
+<!-- Molde de uma parcela de gozo, clonado por adicionarParcela(). Fica fora do
+     <form> porque o conteúdo de <template> é inerte e não deve ser submetido. -->
+<template id="templateParcela">
+  <div class="parcela-row">
+    <div class="parcela-cabecalho">
+      <span class="parcela-numero" data-parcela-numero>1ª parcela</span>
+
+      <button type="button" class="row-btn row-btn--excluir parcela-remover"
+              title="Remover esta parcela" aria-label="Remover esta parcela" data-parcela-remover>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="periodo-inputs">
+      <div class="inline-field">
+        <label>INÍCIO</label>
+        <input type="date" class="form-control-custom" data-parcela-inicio>
+      </div>
+      <div class="inline-field">
+        <label>FIM</label>
+        <input type="date" class="form-control-custom" data-parcela-fim>
+      </div>
+      <div class="inline-field parcela-dias">
+        <label>DIAS</label>
+        <input type="text" class="form-control-custom" data-parcela-dias readonly tabindex="-1">
+      </div>
+    </div>
+  </div>
+</template>

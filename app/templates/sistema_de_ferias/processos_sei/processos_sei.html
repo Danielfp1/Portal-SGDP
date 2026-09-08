@@ -4,6 +4,11 @@
 {% endblock %}
 {% block content %}
 <div class="panel">
+  <header class="panel-header">
+    <h1>Processos SEI</h1>
+    <p>Processos abertos da SUFOP aguardando o cadastro das férias.</p>
+  </header>
+
   <div class="toolbar">
     <div class="search-wrap align-center">
       <!-- Campos-isca: absorvem o preenchimento automático de credenciais do
@@ -52,32 +57,39 @@
           <th>processo</th>
           <th>servidor</th>
           <th>vinculo</th>
-          <th>Data da solicitação</th>
+          <th>cpf</th>
           <th>ações</th>
         </tr>
       </thead>
       <tbody id="tableBody">
         {% for processo in processos %}
           <tr data-search="{{ processo.processo }} {{ processo.nome }} {{ processo.vinculo }} {{ processo.cpf }} {{ processo.data }}">
-            <td>{{ processo.processo }}</td>
-            <td>{{ processo.nome }}</td>
-            <td>{{ processo.vinculo }}</td>
-            <td>{{ processo.data }}</td>
+            <td class="cell-id">{{ processo.processo }}</td>
+            <td class="cell-servidor">{{ processo.nome | default("-") }}</td>
+            <td class="cell-vinculo">{{ processo.vinculo | default("-") }}</td>
+            <td class="cell-data">{{ processo.cpf | default("-") }}</td>
             <td>
               <div class="actions-cell">
                 <!-- Abrir o processo no SEI -->
-                <button type="button" class="icon-btn sei"
+                <button type="button" class="row-btn row-btn--sei"
                         title="Abrir processo no SEI"
-                        aria-label="Abrir processo no SEI"
                         onclick="abrirProcessoNoSEI('{{ processo.processo }}', this)">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                     <polyline points="15 3 21 3 21 9"></polyline>
                     <line x1="10" y1="14" x2="21" y2="3"></line>
                   </svg>
+                  SEI
                 </button>
 
-                <button class="btn btn-primary" onclick="abrirModalCadastro('{{ processo.processo }}')">Cadastrar</button>
+                <!-- Cadastrar as férias deste processo -->
+                <button type="button" class="row-btn row-btn--cadastrar" onclick="abrirModalCadastro('{{ processo.processo }}')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                  Cadastrar
+                </button>
               </div>
             </td>
           </tr>

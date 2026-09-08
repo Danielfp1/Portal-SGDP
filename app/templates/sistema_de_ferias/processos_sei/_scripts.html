@@ -84,6 +84,22 @@ function deslocarData(valorIso, dias) {
     return data.toISOString().slice(0, 10);
 }
 
+/**
+ * Dias entre duas datas "YYYY-MM-DD", contando as duas pontas — 05/01 a 19/01
+ * são 15 dias, e não 14. Devolve null quando faltar data ou o fim for anterior
+ * ao início. Também em UTC, pelo mesmo motivo do deslocarData.
+ */
+function calcularDias(inicioIso, fimIso) {
+    if (!inicioIso || !fimIso) return null;
+
+    const inicio = new Date(`${inicioIso}T00:00:00Z`);
+    const fim = new Date(`${fimIso}T00:00:00Z`);
+    if (isNaN(inicio.getTime()) || isNaN(fim.getTime())) return null;
+
+    const dias = Math.round((fim - inicio) / 86400000) + 1;
+    return dias > 0 ? dias : null;
+}
+
 /** Mensagem inline abaixo de um campo. Estados: error, ok, loading. */
 function definirHint(id, mensagem, estado) {
     const hint = el(id);
@@ -198,11 +214,10 @@ let vinculosCadastro = [];
 // data passam por formatarDataParaInput; os demais vão direto.
 const CAMPOS_TEXTO = {
     inputCpf: 'cpf', inputNome: 'nome', inputVinculo: 'vinculo',
-    inputLotacao: 'lotacao', inputCargo: 'cargo', inputParcela: 'parcela'
+    inputLotacao: 'lotacao', inputCargo: 'cargo'
 };
 const CAMPOS_DATA = {
-    paInicio: 'inicio_aquisitivo', paFim: 'fim_aquisitivo',
-    pgInicio: 'inicio_gozo', pgFim: 'fim_gozo'
+    paInicio: 'inicio_aquisitivo', paFim: 'fim_aquisitivo'
 };
 
 // Identificação do servidor: travada quando o processo já vem vinculado.
@@ -210,6 +225,11 @@ const CAMPOS_SERVIDOR = ['inputCpf', 'inputNome', 'inputVinculo', 'inputLotacao'
 
 // Duração do período aquisitivo, usada para completar uma ponta a partir da outra.
 const DIAS_PERIODO_AQUISITIVO = 364;
+
+// Regras de fracionamento das férias
+const MAX_PARCELAS = 3;
+const MIN_DIAS_PARCELA = 5;
+const MAX_DIAS_TOTAL = 30;
 
 /**
  * Trava (ou libera) os dados do servidor junto com a busca por CPF.
@@ -221,6 +241,204 @@ function travarDadosServidor(travado) {
     if (botaoBuscar) botaoBuscar.disabled = travado;
 }
 
+/* ---------------------------------------------------------------------------
+ *  Parcelas do período de gozo — o servidor pode fracionar as férias, então a
+ *  seção aceita N períodos e todos são cadastrados num único envio.
+ * ------------------------------------------------------------------------- */
+
+function linhasDeParcela() {
+    return Array.from(document.querySelectorAll('#parcelasGozo .parcela-row'));
+}
+
+/** Reescreve os rótulos "1ª", "2ª"… conforme a posição atual das linhas. */
+function renumerarParcelas() {
+    const linhas = linhasDeParcela();
+
+    linhas.forEach((linha, i) => {
+        linha.querySelector('[data-parcela-numero]').textContent = `${i + 1}ª parcela`;
+        // Só faz sentido remover quando há mais de uma parcela
+        linha.querySelector('[data-parcela-remover]').hidden = linhas.length === 1;
+    });
+
+    atualizarResumoParcelas();
+}
+
+/**
+ * Exibe a crítica das parcelas ao lado do título "PERÍODO GOZO:". Fica junto do
+ * campo que precisa de correção, em vez de no hint do CPF, no topo do modal.
+ */
+function definirAvisoParcelas(mensagem) {
+    const aviso = el('parcelasAviso');
+    if (!aviso) return;
+
+    aviso.textContent = mensagem || '';
+    aviso.hidden = !mensagem;
+}
+
+/**
+ * Mostra o total de dias já distribuído e trava o botão de adicionar ao chegar
+ * no limite de parcelas. É o feedback que evita o usuário descobrir o estouro
+ * das regras só na hora de salvar.
+ */
+function atualizarResumoParcelas() {
+    const linhas = linhasDeParcela();
+
+    const total = linhas.reduce((soma, linha) => {
+        const dias = calcularDias(
+            linha.querySelector('[data-parcela-inicio]').value,
+            linha.querySelector('[data-parcela-fim]').value
+        );
+        return soma + (dias || 0);
+    }, 0);
+
+    // No limite de parcelas o botão some, em vez de ficar visível e inerte.
+    const botaoAdicionar = el('btnAdicionarParcela');
+    if (botaoAdicionar) botaoAdicionar.hidden = linhas.length >= MAX_PARCELAS;
+
+    definirHint(
+        'parcelasResumo',
+        `${total} de ${MAX_DIAS_TOTAL} dias distribuídos em ${linhas.length} parcela${linhas.length > 1 ? 's' : ''}.`,
+        'loading'
+    );
+
+    // Crítica ao vivo, para o usuário ver a regra sendo quebrada na hora
+    definirAvisoParcelas(validarParcelas(lerParcelas(), true));
+}
+
+/** Recalcula o campo DIAS de uma linha a partir das suas datas. */
+function atualizarDiasDaParcela(linha) {
+    const inicio = linha.querySelector('[data-parcela-inicio]').value;
+    const fim = linha.querySelector('[data-parcela-fim]').value;
+
+    linha.querySelector('[data-parcela-dias]').value = calcularDias(inicio, fim) ?? '';
+    atualizarResumoParcelas();
+}
+
+/** Cria uma linha de parcela, opcionalmente já preenchida. */
+function adicionarParcela(dados) {
+    const container = el('parcelasGozo');
+    const molde = el('templateParcela');
+    if (!container || !molde) return null;
+
+    // Guarda de segurança: o botão já fica desabilitado no limite, mas
+    // reiniciarParcelas() também passa por aqui ao repopular a partir da API.
+    if (linhasDeParcela().length >= MAX_PARCELAS) return null;
+
+    const linha = molde.content.firstElementChild.cloneNode(true);
+    const inicio = linha.querySelector('[data-parcela-inicio]');
+    const fim = linha.querySelector('[data-parcela-fim]');
+
+    if (dados) {
+        inicio.value = formatarDataParaInput(dados.inicio_gozo);
+        fim.value = formatarDataParaInput(dados.fim_gozo);
+    }
+
+    [inicio, fim].forEach((campo) => {
+        campo.addEventListener('change', () => atualizarDiasDaParcela(linha));
+    });
+
+    container.appendChild(linha);
+    atualizarDiasDaParcela(linha);
+    renumerarParcelas();
+
+    return linha;
+}
+
+/** Remove uma linha, garantindo que sempre reste ao menos uma. */
+function removerParcela(linha) {
+    linha.remove();
+
+    if (!document.querySelector('#parcelasGozo .parcela-row')) {
+        adicionarParcela();
+        return;
+    }
+
+    renumerarParcelas();
+}
+
+/** Deixa a seção com uma única linha, preenchida se houver dados. */
+function reiniciarParcelas(lista) {
+    const container = el('parcelasGozo');
+    if (!container) return;
+
+    container.innerHTML = '';
+
+    if (!lista || lista.length === 0) {
+        adicionarParcela();
+        return;
+    }
+
+    lista.forEach((item) => adicionarParcela(item));
+}
+
+/** Devolve as parcelas preenchidas no formato que a API espera. */
+function lerParcelas() {
+    return Array.from(document.querySelectorAll('#parcelasGozo .parcela-row'))
+        .map((linha) => ({
+            pg_inicio: linha.querySelector('[data-parcela-inicio]').value,
+            pg_fim: linha.querySelector('[data-parcela-fim]').value
+        }))
+        // Linhas em branco sao descartadas: o usuario pode ter adicionado sem preencher
+        .filter((p) => p.pg_inicio || p.pg_fim)
+        // A numeracao so e atribuida depois do filtro, para ficar sempre 1..N
+        // mesmo que o usuario tenha deixado uma linha do meio vazia.
+        .map((p, i) => ({ parcela: i + 1, ...p, dias: calcularDias(p.pg_inicio, p.pg_fim) }));
+}
+
+/**
+ * Critica as parcelas. Devolve a mensagem do primeiro problema encontrado,
+ * ou null quando estão todas válidas.
+ *
+ * Com `aoVivo`, ignora o que é apenas "ainda não preenchido": serve ao aviso
+ * que acompanha a digitação, que não deve cobrar campo em branco a cada tecla.
+ * As mensagens são curtas porque aparecem num badge ao lado do título da seção.
+ */
+function validarParcelas(parcelas, aoVivo) {
+    if (parcelas.length === 0) return aoVivo ? null : 'informe ao menos um período de gozo';
+
+    if (parcelas.length > MAX_PARCELAS) return `máximo de ${MAX_PARCELAS} parcelas`;
+
+    for (const p of parcelas) {
+        if (!p.pg_inicio || !p.pg_fim) {
+            // Parcela ainda pela metade: só vira crítica na hora de enviar
+            if (aoVivo) continue;
+            return `preencha as datas da ${p.parcela}ª parcela`;
+        }
+        if (p.pg_fim < p.pg_inicio) {
+            return `na ${p.parcela}ª parcela o fim é anterior ao início`;
+        }
+        if (p.dias < MIN_DIAS_PARCELA) {
+            return `${p.parcela}ª parcela tem ${p.dias} dia(s): mínimo de ${MIN_DIAS_PARCELA}`;
+        }
+    }
+
+    // Sobreposição é checada ANTES da soma: períodos sobrepostos costumam inflar
+    // o total, e a crítica de "excede 30 dias" mascararia a causa real.
+    // A comparação é na ordem em que aparecem na tela, então uma parcela fora de
+    // ordem cronológica também é apontada — e não silenciosamente aceita.
+    const completas = parcelas.filter((p) => p.pg_inicio && p.pg_fim);
+
+    for (let i = 1; i < completas.length; i++) {
+        if (completas[i].pg_inicio <= completas[i - 1].pg_fim) {
+            return `a ${completas[i].parcela}ª parcela começa antes do fim da anterior`;
+        }
+    }
+
+    const total = parcelas.reduce((soma, p) => soma + (p.dias || 0), 0);
+
+    if (total > MAX_DIAS_TOTAL) {
+        return `soma de ${total} dias excede o limite de ${MAX_DIAS_TOTAL}`;
+    }
+
+    // Na última parcela possível não sobra para onde distribuir o resto, então
+    // os 30 dias precisam estar todos alocados.
+    if (parcelas.length === MAX_PARCELAS && total < MAX_DIAS_TOTAL) {
+        return `com ${MAX_PARCELAS} parcelas os ${MAX_DIAS_TOTAL} dias devem ser usados: faltam ${MAX_DIAS_TOTAL - total}`;
+    }
+
+    return null;
+}
+
 function limparFormularioCadastro() {
     el('formCadastroProcesso')?.reset();
 
@@ -228,6 +446,9 @@ function limparFormularioCadastro() {
     travarDadosServidor(false);
     definirHint('cadastroCpfHint', '', '');
     limparLista('cadastroVinculosResultado');
+
+    // O reset() não remove as linhas clonadas: é preciso recriar a seção.
+    reiniciarParcelas();
 }
 
 function fecharModal() {
@@ -245,6 +466,12 @@ function preencherModal(servidor, processo) {
 
     Object.entries(CAMPOS_TEXTO).forEach(([id, chave]) => definirValor(id, s[chave]));
     Object.entries(CAMPOS_DATA).forEach(([id, chave]) => definirValor(id, formatarDataParaInput(s[chave])));
+
+    // A API pode devolver as parcelas em lista (formato novo) ou um único gozo
+    // nos campos soltos (formato atual). Sem nenhum dos dois, abre uma linha vazia.
+    const parcelas = s.parcelas
+        || ((s.inicio_gozo || s.fim_gozo) ? [{ inicio_gozo: s.inicio_gozo, fim_gozo: s.fim_gozo }] : []);
+    reiniciarParcelas(parcelas);
 
     definirValor('inputProcesso', processo);
     definirValor('inputInformacao', '');
@@ -351,6 +578,26 @@ async function enviarCadastroFerias(form) {
         el('inputCpf')?.focus();
         return;
     }
+
+    // As parcelas não têm `name`, então não vêm no FormData: são lidas do DOM.
+    dados.parcelas = lerParcelas();
+
+    const erroParcelas = validarParcelas(dados.parcelas);
+    if (erroParcelas) {
+        definirAvisoParcelas(erroParcelas);
+        el('parcelasGozo')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+
+    definirAvisoParcelas('');
+
+    // Compatibilidade: enquanto a API não entender "parcelas", os campos soltos
+    // da primeira parcela mantêm o cadastro de parcela única funcionando.
+    Object.assign(dados, {
+        pg_inicio: dados.parcelas[0].pg_inicio,
+        pg_fim: dados.parcelas[0].pg_fim,
+        parcela: dados.parcelas[0].parcela
+    });
 
     botaoSalvar.disabled = true;
     botaoSalvar.textContent = 'SALVANDO...';
@@ -573,6 +820,14 @@ document.addEventListener('DOMContentLoaded', () => {
     aoClicar('btnBuscarCpf', buscarServidorPorCpfCadastro);
     ligarCampoCpf('inputCpf', buscarServidorPorCpfCadastro);
     ligarPeriodoAquisitivo();
+
+    // Parcelas do período de gozo
+    aoClicar('btnAdicionarParcela', () => adicionarParcela());
+    aoClicar('parcelasGozo', (e) => {
+        const botao = e.target.closest('[data-parcela-remover]');
+        if (botao) removerParcela(botao.closest('.parcela-row'));
+    });
+    reiniciarParcelas();
 
     aoClicar('cadastroVinculosResultado', (e) => {
         const item = e.target.closest('.cp-item');

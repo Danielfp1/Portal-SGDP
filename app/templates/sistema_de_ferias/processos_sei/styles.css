@@ -68,14 +68,49 @@ padding: 0 20px 60px;
 margin-top: 60px;
 }
 
+/* O layout base envolve o conteúdo num .container do Bootstrap, que trava a
+   largura em 1140px (1320px em telas xxl). Como estas tabelas têm muitas
+   colunas, ampliamos o container — o override vale só para as páginas que
+   carregam esta folha de estilo. */
+.container{
+max-width: min(1560px, 96vw);
+}
+
 .panel{
 width:100%;
-max-width: 1180px;
+max-width: 1560px;
+/* O <main> do layout base é flex-column (Bootstrap usa !important), então o
+   justify-content não centraliza na horizontal. As margens automáticas
+   centralizam o painel em qualquer um dos dois contextos. */
+margin-inline: auto;
 background: var(--surface);
 border-radius: var(--radius-lg);
 box-shadow: var(--shadow-panel);
 padding: 22px;
 border: 1px solid var(--border);
+}
+
+/* ==========================================================================
+   Título da página, dentro do painel e acima da toolbar
+   ========================================================================== */
+.panel-header{
+padding: 2px 6px 0;
+margin-bottom: 16px;
+}
+
+.panel-header h1{
+margin:0;
+font-size: 20px;
+font-weight: 800;
+letter-spacing: .04em;
+text-transform: uppercase;
+color: var(--text-primary);
+}
+
+.panel-header p{
+margin: 6px 0 0;
+font-size: 13px;
+color: var(--text-secondary);
 }
 
 /* Toolbar */
@@ -266,8 +301,23 @@ tbody tr:hover{ background: #FAFBFD; }
 tbody tr:last-child td{ border-bottom:none; }
 
 .cell-id{ color: var(--text-secondary); font-weight:600; }
-.cell-servidor{ font-weight:600; }
+
+/* Única coluna que pode quebrar em duas linhas: é o que evita a barra de
+   rolagem horizontal quando o nome do servidor é muito longo. */
+.cell-servidor{
+font-weight:600;
+white-space: normal;
+min-width: 190px;
+}
+
 .cell-cpf{ font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.cell-vinculo{ font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+
+/* Datas dos períodos aquisitivo e de gozo */
+.cell-data{
+font-variant-numeric: tabular-nums;
+color: var(--text-secondary);
+}
 
 .badge{
 display:inline-flex;
@@ -291,32 +341,15 @@ background: currentColor;
 /* Coluna de ações — mantém tudo alinhado à esquerda e sem quebra */
 .actions-cell{ display:flex; align-items:center; gap:8px; }
 
-.icon-btn{
-width: 34px; height:34px;
-border:none;
-border-radius: 10px;
-display:flex;
-align-items:center;
-justify-content:center;
-cursor:pointer;
-color:#fff;
-box-shadow: var(--shadow-btn);
-transition: transform .12s ease, filter .12s ease, background .15s ease;
-}
-.icon-btn:hover{ filter: brightness(1.06); transform: translateY(-1px); }
-.icon-btn:active{ transform: translateY(0) scale(.95); }
-.icon-btn:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
-.icon-btn svg{ width:16px; height:16px; }
-
-.icon-btn.view{ background: var(--accent); }
-.icon-btn.form{ background: var(--green); }
-
-/* SEI = navegação externa (azul) */
-.icon-btn.sei{ background: var(--accent); }
-.icon-btn.sei:hover{ background: var(--accent-dark); filter:none; }
-
 /* ==========================================================================
-   Botões de ação rotulados dentro da linha (Cadastrar / Editar)
+   Botões de ação dentro da linha da tabela.
+
+   Todos compartilham a mesma forma (pílula, fundo suave, ícone + rótulo) e se
+   distinguem só pela cor da intenção:
+     SEI       azul     — navegação externa
+     Cadastrar verde    — cria um registro
+     Editar    âmbar    — corrige algo existente
+     Excluir   vermelho — destrutivo
    ========================================================================== */
 .row-btn{
 display:inline-flex;
@@ -335,9 +368,15 @@ transition: background .15s ease, transform .12s ease, box-shadow .15s ease;
 .row-btn:active{ transform: scale(.97); }
 .row-btn svg{ width:15px; height:15px; }
 
+/* SEI — azul (abre o processo em outra janela) */
+.row-btn--sei{ background: var(--accent-soft); color: var(--accent-dark); }
+.row-btn--sei:hover{ background: #DCE6FF; }
+.row-btn--sei:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.row-btn--sei:disabled{ opacity:.6; cursor: progress; }
+
 /* Cadastrar — verde (ação positiva, cria registro) */
-.row-btn--cadastrar{ background: var(--green); color:#fff; box-shadow: var(--shadow-btn); }
-.row-btn--cadastrar:hover{ background: var(--green-dark); }
+.row-btn--cadastrar{ background: var(--green-soft); color: var(--green-dark); }
+.row-btn--cadastrar:hover{ background: #D8F5E4; }
 .row-btn--cadastrar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--green-soft); }
 
 /* Editar — âmbar (ação de correção sobre algo já existente) */
@@ -689,6 +728,85 @@ transition: background .15s ease, transform .1s ease;
 .textarea-custom {
   resize: vertical;
   min-height: 96px;
+}
+
+/* ==========================================================================
+   Parcelas do período de gozo (férias fracionadas)
+   ========================================================================== */
+/* Cada parcela é um bloco: rótulo em cima, datas embaixo. */
+.parcela-row {
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.parcela-row:last-of-type { border-bottom: none; }
+
+.parcela-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.parcela-numero {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--text-primary);
+}
+
+/* Datas ocupam a largura toda do bloco */
+.parcela-row .periodo-inputs { min-width: 0; }
+.parcela-row .inline-field { min-width: 0; }
+.parcela-row .inline-field input { min-width: 0; }
+
+/* Largura suficiente para o rótulo DIAS mais um número de dois dígitos sem
+   cortar: o input herda padding lateral de 14px do .form-control-custom. */
+.parcela-dias { flex: 0 0 104px; }
+.parcela-dias input {
+  padding-left: 8px;
+  padding-right: 8px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botão redondo de remover, sem rótulo */
+.parcela-remover {
+  flex-shrink: 0;
+  padding: 6px;
+  border-radius: 50%;
+}
+.parcela-remover svg { width: 14px; height: 14px; }
+
+/* Crítica das parcelas, ao lado do título "PERÍODO GOZO:" */
+.section-aviso {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--rejected-bg);
+  color: var(--rejected-text);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.btn-adicionar-parcela {
+  margin-top: 4px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+.btn-adicionar-parcela svg { width: 15px; height: 15px; }
+
+/* No limite de parcelas o botão fica inerte — sem o cursor de "aguarde" que a
+   regra genérica .btn-toolbar:disabled aplica. */
+.btn-adicionar-parcela:disabled,
+.btn-adicionar-parcela:disabled:hover {
+  opacity: .5;
+  cursor: not-allowed;
+  background: #F7F8FB;
+  transform: none;
 }
 
 /* ==========================================================================
