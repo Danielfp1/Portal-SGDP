@@ -43,6 +43,8 @@ def calcular_progressao(dados_form: dict):
         dt_fim_pontos_afastamentos_descontados = _dt_fim_pontos - timedelta(days=dias_descontados_afastamento)
         periodo_exercicio = relativedelta(dt_fim_pontos_afastamentos_descontados, dt_inicio_pontos)
         periodo_progressao = relativedelta(_dt_fim_pontos, dt_inicio_pontos)
+        intersticio = relativedelta((dt_fim_pontos + timedelta(days=1)), dt_inicio_pontos)
+        intersticio = (intersticio.years * 12) + intersticio.months
 
         pontuacao_unica, pontuacao_unica_afastamentos, minimo = calcular_pontuacao_efetivo_exercicio(periodo_exercicio=periodo_exercicio, afastamentos=dados_form["afastamentos"])
         if minimo is not None:
@@ -198,7 +200,7 @@ def calcular_progressao(dados_form: dict):
             pontuacao_total = round((pontuacao_total + logs[acelerador].get("pontuacao_total")), 4)
 
         if dados_form.get("aposentadoria_especial") and (dados_form.get("aposentadoria_especial").lower() == "Possui direito".lower() or dados_form.get("aposentadoria_especial").lower() == "Não possui direito".lower()):
-            dados_form["aposentadoria_especial"] = True if dados_form.get("aposentadoria_especial").lower() == "Possui direito".lower() else "Não possui direito"
+            dados_form["aposentadoria_especial"] = True if dados_form.get("aposentadoria_especial").lower() == "Possui direito".lower() else False
         else:
             raise KeyError("Chave de \"Aposentadoria Especial\" enviada incorreta ou inválida.")
 
@@ -218,10 +220,12 @@ def calcular_progressao(dados_form: dict):
         ################################################################################################################
 
         dados_form["pontuacao_total"] = pontuacao_total
+        intersticio = 15 if dados_form["aposentadoria_especial"] else 18 if intersticio >= 18 else 12 if pontuacao_total >= 96 else 0
         logs["progressao"] = {
             "nivel_atual": dados_form["nivel_atual"],
             "proximo_nivel": dados_form["proximo_nivel"],
-            "pontuacao_total": pontuacao_total
+            "pontuacao_total": pontuacao_total,
+            "intersticio": intersticio
         }
 
     except Exception as e:
