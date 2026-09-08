@@ -6,6 +6,9 @@ import sys, os
 import time
 import json
 import unicodedata
+import requests
+import base64
+from datetime import datetime
 from pathlib import Path
 from PyPDF2 import PdfMerger
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
@@ -570,3 +573,90 @@ def gerar_dares_eco (driver, data_vencimento, tipo_dare, valor, servidor, pasta_
         
     except Exception as e:
         raise ErroGerarDaresEconomia(f"Erro ao gerar DARE {tipo_dare} do processo {servidor['PROCESSO']}: {e}")
+
+
+
+def enviar_dare_sei(processo, pdf, competencia):
+    """
+        Envia o PDF final dos DAREs para um processo no SEI
+
+        processo -> numero processo SEI
+        pdf -> caminho completo do PDF que será enviado
+    """
+    # Token da API
+    token= os.getenv("TOKEN_LEO")
+
+    request_session= requests.Session()
+    request_session.headers.update({
+        "Content-Type": "application/json",
+        "Authorization": token
+    })
+
+    # Informações padrões SEI
+    idUnidade= "05733" # Cógido GEROF
+    tipo= "R" # Documento recebido/externo
+    idSerie= "1100" # Tipo DARE dentro do SEI
+
+    # Processo
+    # idProcedimento= "202600006080770"
+    idProcedimento= str(processo)
+    
+    # PDF e caminnho
+    caminhoArquivo= Path(pdf)
+    nomeArquivo= f"DARE - {competencia}.pdf"
+    nomeArvore= f"DARE - {competencia}"
+
+    if not caminhoArquivo.exists():
+        return{
+            "status": "error",
+            "processo": processo,
+            "arquivo": str(caminhoArquivo),
+            "message": f"Arquivo não encontrado: {caminhoArquivo}"
+        }
+
+ 
+    with open(caminhoArquivo, "rb") as arquivo:
+        file_content= arquivo.read()
+        base64_string= base64.b64encode(file_content).decode("utf-8")
+
+    # Payload para enviar as informações via API
+    payload={
+
+        "IdUnidade": idUnidade,
+        "Documento":{
+            "Tipo": tipo,
+            "IdProcedimento": idProcedimento,
+            "IdSerie": idSerie,
+            "NomeArvore": nomeArvore,
+            "Data": datetime.now().strftime("%d/%m/%Y"),
+            "Descricao": "DARE inserido automaticamente via API",
+            "NivelAcesso": 0,
+            "IdHipoteseLegal": "",
+            "Remetente":{
+                "Nome": "PSGDP"
+            },
+            "NomeArquivo": nomeArquivo,
+            "Conteudo": base64_string
+        }
+    }
+
+    # Enviar para API
+    response= request_session.post("https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", json=payload)
+
+    if response.status_code != 200:
+        return{
+            "status": "error",
+            "processo": processo, 
+            "arquivo": nomeArquivo,
+            "message":(
+                f"Erro API SEI {response.status_code}: "
+                f"{response.text}"
+            )
+        }
+
+    return{
+        "status": "success",
+        "processo": processo,
+        "arquivo": nomeArquivo,
+        "message": "DARE enviado para o SEI com sucesso."
+    }
