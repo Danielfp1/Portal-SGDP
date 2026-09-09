@@ -118,8 +118,11 @@
 
     <h1 class="fs-5 fw-semibold mb-1">Ficha de Análise</h1>
     <p class="text-muted mb-4" style="font-size:0.82rem;">
-        Preencha os campos necessários e clique em <strong>Emitir PDF</strong>.
+        Preencha os campos necessários e clique em <strong>Emitir PDF</strong> para pré-visualizar.
         Dados em fundo verde são preenchidos automaticamente pelo sistema.
+        {% if pode_enviar_sei %}
+        Use <strong>Enviar ao SEI</strong> para incluir o PDF no processo.
+        {% endif %}
     </p>
 
     {# ── Card 1: Servidor ── #}
@@ -130,7 +133,7 @@
         </div>
         <div class="ficha-card-body">
             <div id="servidor-grid" class="servidor-grid">
-                {% for _ in range(8) %}
+                {% for _ in range(7) %}
                 <div class="servidor-field">
                     <label><span class="skeleton" style="width:60px;"></span></label>
                     <div class="valor"><span class="skeleton" style="width:120px;"></span></div>
@@ -179,10 +182,16 @@
                 </div>
 
                 <div class="col-sm-6">
+                    <label class="ficha-label" for="habilitacao">Habilitação</label>
+                    <input id="habilitacao" name="habilitacao" type="text"
+                           class="form-control form-control-sm"
+                           placeholder="Ex.: Matemática">
+                </div>
+
+                <div class="col-sm-6">
                     <label class="ficha-label" for="processo_aposentadoria">Processo de Aposentadoria nº</label>
                     <input id="processo_aposentadoria" name="processo_aposentadoria" type="text"
-                           class="form-control form-control-sm input-autofill"
-                           placeholder="Preenchido pelo sistema">
+                           class="form-control form-control-sm">
                 </div>
 
                 <div class="col-sm-3">
@@ -282,13 +291,11 @@
                 class="btn btn-sm btn-success px-4 border-0">
             Emitir PDF
         </button>
-        {% if nivel_acesso_id == 11 %}
-        <div class="d-flex gap-2 ms-2">
-            <span class="text-muted me-1" style="font-size:0.78rem;align-self:center;">Testes:</span>
-            <button type="button" class="btn btn-sm btn-outline-secondary js-btn-preview-ficha-pdf-mock" data-tamanho="p">P</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary js-btn-preview-ficha-pdf-mock" data-tamanho="m">M</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary js-btn-preview-ficha-pdf-mock" data-tamanho="g">G</button>
-        </div>
+        {% if pode_enviar_sei %}
+        <button id="btn-enviar-ficha-sei" type="button"
+                class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0">
+            Enviar ao SEI
+        </button>
         {% endif %}
     </div>
 
@@ -305,11 +312,8 @@
     data-processo="{{ processo or '' | e }}"
     data-url-dados-ficha="{{ url_for('sistema_de_licenca_premio.buscar_dados_ficha') | e }}"
     data-emitir-url="{{ url_for('sistema_de_licenca_premio.emitir_ficha_de_analise') | e }}"
-    {% if nivel_acesso_id == 11 %}
-    data-pdf-url-p="{{ url_for('sistema_de_licenca_premio.preview_pdf_local_arquivo', t='p') | e }}"
-    data-pdf-url-m="{{ url_for('sistema_de_licenca_premio.preview_pdf_local_arquivo', t='m') | e }}"
-    data-pdf-url-g="{{ url_for('sistema_de_licenca_premio.preview_pdf_local_arquivo', t='g') | e }}"
-    {% endif %}
+    data-enviar-url="{{ url_for('sistema_de_licenca_premio.enviar_ficha_de_analise') | e }}"
+    data-url-voltar="{{ url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim') | e }}"
     hidden
 ></div>
 
@@ -320,6 +324,7 @@
     var boot          = document.getElementById('lp-ficha-boot');
     var form          = document.getElementById('form-ficha-de-analise');
     var btnEmitir     = document.getElementById('btn-emitir-ficha-de-analise');
+    var btnEnviarSei  = document.getElementById('btn-enviar-ficha-sei');
     var avisoEvento   = document.getElementById('aviso-evento');
     var emitirErro    = document.getElementById('emitir-erro');
     var gridServidor  = document.getElementById('servidor-grid');
@@ -328,6 +333,8 @@
     var processo    = boot ? boot.getAttribute('data-processo')   : '';
     var urlDados    = boot ? boot.getAttribute('data-url-dados-ficha') : '';
     var urlEmitir   = boot ? boot.getAttribute('data-emitir-url')      : '';
+    var urlEnviar   = boot ? boot.getAttribute('data-enviar-url')     : '';
+    var urlVoltar   = boot ? boot.getAttribute('data-url-voltar')     : '';
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
@@ -362,14 +369,13 @@
 
     function renderServidor(data) {
         var campos = [
-            { rotulo: 'Nome',        valor: fmt(data.nome) },
-            { rotulo: 'CPF',         valor: fmt(data.cpf) },
-            { rotulo: 'Cargo',       valor: fmt(data.cargo_atual) },
-            { rotulo: 'Lotação',     valor: fmt(data.lotacao) },
-            { rotulo: 'CRE',         valor: fmt(data.cre) },
-            { rotulo: 'Habilitação', valor: fmt(data.habilitacao) },
-            { rotulo: 'Nomeação',    valor: fmtData(data.data_inicio_vinculo) },
-            { rotulo: 'Idade',       valor: fmt(data.idade) },
+            { rotulo: 'Nome',     valor: fmt(data.nome) },
+            { rotulo: 'CPF',      valor: fmt(data.cpf) },
+            { rotulo: 'Cargo',    valor: fmt(data.cargo_atual) },
+            { rotulo: 'Lotação', valor: fmt(data.lotacao) },
+            { rotulo: 'CRE',      valor: fmt(data.cre) },
+            { rotulo: 'Nomeação', valor: fmtData(data.data_inicio_vinculo) },
+            { rotulo: 'Idade',    valor: fmt(data.idade) },
         ];
 
         var html = campos.map(function (c) {
@@ -398,6 +404,7 @@
 
         // Processo de Aposentadoria
         setInputVal('processo_aposentadoria', data.processo_aposentadoria);
+        setInputClass('processo_aposentadoria', !!data.processo_aposentadoria);
 
         // Qtd Licenças
         if (data.qtd_meses_solicitado) {
@@ -407,6 +414,8 @@
         // Campos ocultos para o PDF
         document.getElementById('idade_hidden').value  = data.idade || '';
         document.getElementById('nomeia_hidden').value = data.data_inicio_vinculo || '';
+        setInputVal('mov_nomeia', data.data_inicio_vinculo);
+        setInputClass('mov_nomeia', !!data.data_inicio_vinculo);
     }
 
     // ── Busca dados ao carregar ────────────────────────────────────────────
@@ -459,6 +468,8 @@
             payload[key] = value;
         });
         payload.vinculo_id    = vinculoId;
+        payload.processo      = processo;
+        payload.numero_processo = processo;
         payload.gera_contrato = !!(document.getElementById('gera_contrato') && document.getElementById('gera_contrato').checked);
         // Movimentações: campo mov_nomeia → chave "nomeia_mov" para não conflitar com o nomeia de posse
         var movNomeia = document.getElementById('mov_nomeia');
@@ -503,38 +514,54 @@
         });
     }
 
-    // ── Botões de teste (Desenvolvedor) ───────────────────────────────────
+    function mostrarErroFicha(msg) {
+        if (!emitirErro) return;
+        emitirErro.textContent = msg;
+        emitirErro.classList.remove('d-none');
+        emitirErro.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
 
-    var botoesPreview = document.querySelectorAll('.js-btn-preview-ficha-pdf-mock');
-    if (botoesPreview.length && boot) {
-        var urlsPorTamanho = {
-            p: boot.getAttribute('data-pdf-url-p') || '',
-            m: boot.getAttribute('data-pdf-url-m') || '',
-            g: boot.getAttribute('data-pdf-url-g') || '',
-        };
+    if (btnEnviarSei) {
+        btnEnviarSei.addEventListener('click', function () {
+            var payload = coletarPayload();
 
-        function setDisabledTodos(disabled) {
-            botoesPreview.forEach(function (b) { b.disabled = disabled; });
-        }
+            if (!payload.vinculo_id || !payload.processo || !urlEnviar) {
+                mostrarErroFicha('Processo ou vínculo não informado.');
+                return;
+            }
 
-        botoesPreview.forEach(function (botao) {
-            botao.addEventListener('click', function () {
-                var tamanho = (botao.getAttribute('data-tamanho') || 'm').toLowerCase();
-                var pdfUrl  = urlsPorTamanho[tamanho] || '';
-                if (!pdfUrl) return;
+            btnEnviarSei.disabled = true;
+            if (btnEmitir) btnEmitir.disabled = true;
+            if (emitirErro) emitirErro.classList.add('d-none');
 
-                setDisabledTodos(true);
-                window.licencaPremioFetchPdfBlob(pdfUrl)
-                    .then(function (blob) {
-                        if (typeof window.licencaPremioAbrirPdfNoModal !== 'function') {
-                            throw new Error('Não foi possível exibir o PDF.');
-                        }
-                        window.licencaPremioAbrirPdfNoModal(blob, 'preview_ficha_' + tamanho + '.pdf');
-                    })
-                    .catch(function (err) {
-                        console.error('Erro ao carregar PDF de teste:', err);
-                    })
-                    .finally(function () { setDisabledTodos(false); });
+            fetch(urlEnviar, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            })
+            .then(function (resp) {
+                return resp.json().then(function (data) {
+                    return { ok: resp.ok, data: data || {} };
+                });
+            })
+            .then(function (result) {
+                var data = result.data || {};
+                if (data.reload) {
+                    window.location.href = data.redirect || urlVoltar || window.location.href;
+                    return;
+                }
+                if (data.status === 'success') {
+                    window.location.href = data.redirect || urlVoltar || window.location.href;
+                    return;
+                }
+                mostrarErroFicha(data.message || 'Erro ao enviar a ficha ao SEI.');
+            })
+            .catch(function () {
+                mostrarErroFicha('Erro ao enviar a ficha ao SEI. Tente novamente.');
+            })
+            .finally(function () {
+                btnEnviarSei.disabled = false;
+                if (btnEmitir) btnEmitir.disabled = false;
             });
         });
     }

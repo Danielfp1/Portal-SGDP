@@ -1,12 +1,12 @@
 ﻿# Licença Prêmio — Processos Atribuídos a Mim
 
-**Data:** 09/09/2026 (coluna Ação via `acoes[]`)  
+**Data:** 09/09/2026 (coluna Ação via `acoes[]`; status 5 = ficha de análise)  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 ## Contexto
 
 A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **do usuário logado** a partir de `SGDP_SISTEMA_LP_PROCESSOS` (`analista_id` = `Usuario.id` do caller). Qualquer perfil com acesso ao sistema 48 abre a tela e vê só os processos atribuídos a ele. Não usa mais a coluna `ProcessosSEI.atribuicao` nem o botão **Atualizar do SEI**.
 
-**Gerar despacho**, **Assinar despacho** e **Encaminhar** são ações da SUPLIC: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Preview das ações: só o 11 (`LP_LIBERADO_PARA_UNIDADES = False`). Papéis são exclusivos.
+**Gerar despacho**, **Assinar despacho**, **Encaminhar** e **Gerar ficha de análise** são ações da SUPLIC: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Preview das ações: só o 11 (`LP_LIBERADO_PARA_UNIDADES = False`). Papéis são exclusivos.
 
 ## Acesso
 
@@ -14,9 +14,9 @@ A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **
 |------|-------|
 | Card na home | **Processos Atribuídos a Mim** — ativo para qualquer perfil do sistema 48 |
 | Gate Portal (tela e listagem) | Piso `@acesso_requerido(..., "Usuário")` |
-| Gate Portal (Gerar / Assinar / Encaminhar) | `acesso_acoes_despacho_suplic_lp()` (11; no lançamento também 2 e 3) |
+| Gate Portal (Gerar / Assinar / Encaminhar / Ficha) | `acesso_acoes_despacho_suplic_lp()` (11; no lançamento também 2 e 3) |
 | Gate API (listagem) | acesso ao sistema LP; filtro `analista_id` = caller |
-| Gate API (ações de despacho) | `_pode_acoes_despacho_suplic_lp` (mesmo critério do Portal) |
+| Gate API (ações de despacho e ficha) | `_pode_acoes_despacho_suplic_lp` (mesmo critério do Portal) |
 | Rota GET | `/sistema_de_licenca_premio/processos_atribuidos_a_mim` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/processos_atribuidos_a_mim/listar` |
 | Rota POST (link SEI) | `/sistema_de_licenca_premio/get_link_processo` (BFF Portal) |
@@ -161,13 +161,21 @@ sequenceDiagram
 
 O JS (`montarAcoes`) lê `r.acoes[0]` e desenha pelo `id`. Sem `acoes` (ou lista vazia / `id` desconhecido) → `—`. Não há `if statusId === 1` no front.
 
-Nesta entrega só o status 1 devolve item; demais status vêm com `acoes: []`. Sequência do status 1 (SUPLIC 2 e 3, ou 11):
+Status 1 (SUPLIC 2 e 3, ou 11):
 
 | `id` | Condição | Botão |
 |------|----------|-------|
 | `gerar_despacho` | sem `evento_despacho_suplic` | **Gerar despacho** |
 | `assinar_despacho` | com evento e documento **não** assinado (ou falha na consulta SEI) | **Assinar despacho** |
 | `encaminhar` | com evento e documento **assinado** | **Encaminhar** |
+
+Status 5 (SUPLIC 2 e 3, ou 11):
+
+| `id` | Condição | Botão |
+|------|----------|-------|
+| `gerar_ficha` | sem `evento_ficha_analise` e com `vinculo_id` | **Gerar ficha de análise** |
+
+Clique em **Gerar ficha de análise** abre `GET /ficha_de_analise?vinculo_id=&processo=`. Sem `vinculo_id`, a GET grava flash `error` e redireciona para esta listagem. Com `evento_ficha_analise` já gravado, a coluna mostra `—`. Detalhe da tela e do envio ao SEI: [ficha-de-analise.md](ficha-de-analise.md).
 
 Campos `evento_despacho_suplic`, `despacho_assinado` e `link_documento` continuam na row para o handler. Matriz status × perfil: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Verificação de assinatura e flash: [encaminhar-processo-suplic.md](encaminhar-processo-suplic.md).
 
@@ -188,7 +196,7 @@ Ao clicar em **Gerar despacho**, abre um modal Bootstrap com:
 
 Usuários do sandbox de debug (`usuario_id` 124, 15 e 185) veem uma barra no modal para informar outro número de processo, listar os documentos dele e voltar ao da linha (**Linha**). Listagem, validação e **Gerar despacho** usam o número escolhido.
 
-A **ficha de análise** não usa essa listagem.
+A **ficha de análise** abre a partir desta listagem (status 5). O modal **Gerar despacho** não a usa.
 
 **Layout do modal (campos inferiores):** após vínculo e **Detalhes do Servidor(a)** vem o alerta inline `#modal-despacho-alerta`; em seguida meses pedido; por fim linha em duas colunas — select de documento de requerimento (esquerda) e bloco de ajuda com GIF (direita, oculto até o modo manual).
 
@@ -319,7 +327,8 @@ Schema alvo:
   "evento_despacho_suplic": null,
   "evento_certidao_corset": null,
   "evento_despacho_mdl": null,
-  "evento_anexo_mdl": null
+  "evento_anexo_mdl": null,
+  "evento_ficha_analise": null
 }
 ```
 
@@ -332,6 +341,7 @@ A chave **`evento_cre` foi removida**. O modal não coleta documento da CRE; a A
 | `evento_certidao_corset` | Gravado ao gerar a Certidão LP no Sistema de Aposentadoria |
 | `evento_despacho_mdl` | Despacho GEMOS (modulação) |
 | `evento_anexo_mdl` | PDF de modulação anexado no SEI |
+| `evento_ficha_analise` | Gravado ao incluir a Ficha de Análise no SEI (status 5) |
 
 O save do modal **Gerar despacho** preenche `evento_requerimento` e `evento_despacho_suplic`. A certidão CORSET preenche `evento_certidao_corset` e avança o `status_id` para 3 ou 4. Detalhes: [certidao-corset-e-modulacao-gemos.md](certidao-corset-e-modulacao-gemos.md).
 
@@ -375,7 +385,7 @@ Outros `status_id` receberão botões em entregas futuras.
 6. Entrar com Desenvolvedor sem processos — mensagem *"Nenhum processo atribuído a você."*
 7. Network: Portal → `/api/sistema_de_licenca_premio/get_link_processo` (não `/api/sei_api` no browser).
 8. Em **Atribuir Processo**, o clique no número do processo comporta-se igual (abre SEI).
-9. Processo com status **Atribuído** (`status_id = 1`): coluna Ação mostra **Gerar despacho**; demais status mostram `—`.
+9. Processo com status **Atribuído** (`status_id = 1`): coluna Ação mostra **Gerar despacho**; status **Cálculo** (`status_id = 5`) com vínculo e sem ficha no SEI mostra **Gerar ficha de análise**; demais status mostram `—`.
 10. Clicar **Gerar despacho** — modal abre; o select de requerimento carrega a lista (nome + unidade); GIF de ajuda **oculto** até **Informar número…**; com CPF na linha, select/detalhes de vínculo carregam; Procurar por CPF/nome funciona como no Cálculo. **Não** há campo Documento da CRE.
 11. Preencher vínculo, escolher (ou informar) o documento de requerimento → **Gerar despacho** → flash success com **link clicável** para o documento + reload; CPF na listagem e `RegistroInteressados` atualizados; `ProcessoLP` com meses/`eventos_json` incluindo `evento_despacho_suplic` e **sem** `evento_cre`. Meses vazio ou **Não especificar meses** grava `qtd_meses_solicitado = 0`; valor `3` grava `3`.
 12. No SEI: documento na árvore como **Despacho** (série 291), placeholders corretos no Endereçamento e `@nome_analista@` com o nome do analista logado.
@@ -398,6 +408,11 @@ Outros `status_id` receberão botões em entregas futuras.
 29. Status **Todos** e campo de número vazio voltam à lista completa do analista.
 30. Network: cada row da listagem traz `acoes` (`id` + `rotulo`); sem `if status_id === 1` no JS.
 31. Perfil SUPLIC (2 ou 3) no lançamento, ou 11 no preview, vê o botão do status 1; POST de despacho com perfil sem permissão → 403 + flash.
+32. Status **Cálculo** (`status_id = 5`) com `vinculo_id` e sem `evento_ficha_analise` → **Gerar ficha de análise**.
+33. Clicar **Gerar ficha de análise** abre a ficha com `vinculo_id` e `processo`; **Voltar** retorna a esta listagem.
+34. **Emitir PDF** só abre o preview; **Enviar ao SEI** inclui o PDF, flash com link, `evento_ficha_analise` gravado, `status_id` permanece 5.
+35. Após enviar, a coluna Ação do status 5 mostra `—`.
+36. Segundo **Enviar ao SEI** → alerta inline (HTTP 409); banco e SEI sem documento duplicado.
 
 ## Relacionado
 
@@ -409,4 +424,5 @@ Outros `status_id` receberão botões em entregas futuras.
 - [Vínculo do interessado](../../../sgdp/docs/licenca-premio/vinculo-interessado.md)
 - [Despacho SUPLIC](despacho-suplic.md)
 - [Encaminhar processo SUPLIC](encaminhar-processo-suplic.md)
+- [Ficha de análise](ficha-de-analise.md)
 - [Siglas e unidades SEI](../../../sgdp/docs/siglas-e-unidades-sei.md)

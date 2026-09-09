@@ -172,11 +172,16 @@
 
         /* pequeno checkbox quadrado (coluna Usufruída) */
         .cb-quinq {
-            display: inline-block;
-            width: 6pt;
-            height: 6pt;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 10pt;
+            height: 10pt;
             border: 0.4pt solid #000;
             vertical-align: middle;
+            font-size: 8pt;
+            font-weight: bold;
+            line-height: 1;
         }
 
         /* ── Página 2 ── */
@@ -226,12 +231,17 @@
         }
         
         .cb-grande {
-            display: inline-block;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             width: 18pt;
             height: 18pt;
-            border: 1pt solid #A6A6A6;
+            border: 1pt solid #000;
             background: #fff;
             flex-shrink: 0;
+            font-size: 12pt;
+            font-weight: bold;
+            line-height: 1;
         }
         
         /* ── Coluna GEVAN / Secretária (lado a lado) ── */
@@ -366,7 +376,7 @@
             </div>
             <div class="campo col-33">
                 <span class="rotulo">Nomeia:</span>
-                <span class="valor">{{ dados.nomeia | default('', true) }}</span>
+                <span class="valor">{{ formatar_data_br(dados.nomeia) }}</span>
             </div>
         </div>
 
@@ -477,7 +487,7 @@
                     <td class="c">{{ formatar_data_br(q.inicio) }}</td>
                     <td class="c">{{ formatar_data_br(q.fim) }}</td>
                     <td>{{ q.status | default('', true) }}</td>
-                    <td class="c"><span class="cb-quinq"></span></td>
+                    <td class="c"><span class="cb-quinq">{% if q.usufruida %}X{% endif %}</span></td>
                 </tr>
                 {% else %}
                 <tr>
@@ -503,11 +513,11 @@
         <div class="afastamento-linha">
             <span class="rotulo">O Afastamento:</span>
             <div class="opcao-grande">
-                {% if not dados.afastamento_gera_contrato %}<span class="cb-grande" style="background:#A6A6A6"></span>{% else %}<span class="cb-grande"></span>{% endif %}
+                <span class="cb-grande">{% if not dados.afastamento_gera_contrato %}X{% endif %}</span>
                 NÃO GERA CONTRATO
             </div>
             <div class="opcao-grande" style="margin-left: 20pt;">
-                {% if dados.afastamento_gera_contrato %}<span class="cb-grande" style="background:#A6A6A6"></span>{% else %}<span class="cb-grande"></span>{% endif %}
+                <span class="cb-grande">{% if dados.afastamento_gera_contrato %}X{% endif %}</span>
                 GERA CONTRATO
             </div>
         </div>

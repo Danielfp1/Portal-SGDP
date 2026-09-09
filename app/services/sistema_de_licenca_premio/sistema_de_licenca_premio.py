@@ -329,6 +329,38 @@ def salvar_dados_despacho_lp_service(payload: Dict[str, Any]) -> Dict[str, Any]:
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
+def enviar_ficha_de_analise_lp_bff_service(
+    processo: str,
+    vinculo_id: int,
+    conteudo_pdf: str,
+) -> Dict[str, Any]:
+    """Encaminha o PDF da ficha de análise para inclusão no SEI via API SGDP."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/enviar_ficha_de_analise",
+        json={
+            "processo": processo,
+            "vinculo_id": vinculo_id,
+            "conteudo_pdf": conteudo_pdf,
+        },
+        timeout=120,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao enviar a ficha de análise (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
 def sync_processos_sei_lp_service() -> Dict[str, Any]:
     """
     Encaminha sync read-only da unidade SUPLIC (LP) para a API SGDP.
@@ -509,7 +541,6 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
         "data_nascimento",
         "cpf",
         "lotacao",
-        "habilitacao",
         "cre",
         "cargo_atual",
     ]
@@ -546,29 +577,50 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
 
     averbacoes = resposta_averb.get("data") or []
 
-    # Quinquênios
+    # Quinquênios — a API devolve status_q; o PDF usa status
     try:
         resposta_quinquenios = buscar_quinquenios_calculo_service(vinculo_id_int)
-        quinquenios = resposta_quinquenios.get("data") or []
+        quinquenios_brutos = resposta_quinquenios.get("data") or []
     except Exception:
-        quinquenios = []
+        quinquenios_brutos = []
+
+    quinquenios = []
+    for item in quinquenios_brutos:
+        if not isinstance(item, dict):
+            continue
+        quinquenio = dict(item)
+        quinquenio["status"] = quinquenio.get("status") or quinquenio.get("status_q") or ""
+        quinquenio["usufruida"] = bool(quinquenio.get("usufruida"))
+        quinquenios.append(quinquenio)
+
+    total_usufruidos = sum(1 for q in quinquenios if q.get("usufruida"))
+    total_nao_usufruidos = len(quinquenios) - total_usufruidos
 
     dados: Dict[str, Any] = {
         "data_referencia": datetime.now().strftime("%d/%m/%Y"),
         "numero_processo": form_data.get("numero_processo"),
         "numero_evento": form_data.get("numero_evento") or "",
-        "vinculo": form_data.get("vinculo"),
+        "vinculo": (
+            servidor_data.get("vinculo")
+            or form_data.get("vinculo")
+            or ""
+        ),
         "nome": servidor_data["nome"],
         "data_nascimento": servidor_data["data_nascimento"],
         "cpf": servidor_data["cpf"],
         "lotacao": servidor_data["lotacao"],
-        "habilitacao": servidor_data["habilitacao"],
+        "habilitacao": form_data.get("habilitacao") or "",
         "cre": servidor_data["cre"],
         "cargo_atual": servidor_data["cargo_atual"],
         "data_inicio_vinculo": servidor_data.get("data_inicio_vinculo"),
         # Campos auto-preenchidos via formulário (banco ou analista)
         "idade": form_data.get("idade") or "",
-        "nomeia": form_data.get("nomeia") or "",
+        "nomeia": (
+            form_data.get("mov_nomeia")
+            or form_data.get("nomeia")
+            or servidor_data.get("data_inicio_vinculo")
+            or ""
+        ),
         "tipo": form_data.get("tipo") or "",
         "data_inicial_licenca": form_data.get("data_inicial_licenca") or "",
         "qtd_licencas": form_data.get("qtd_licencas") or "",
@@ -589,6 +641,8 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
         "afastamentos": afastamentos,
         "averbacoes": averbacoes,
         "quinquenios": quinquenios,
+        "quinquenios_usufruidos": str(total_usufruidos),
+        "quinquenios_nao_usufruidos": str(total_nao_usufruidos),
     }
 
     return build_ficha_de_analise_pdf(dados)

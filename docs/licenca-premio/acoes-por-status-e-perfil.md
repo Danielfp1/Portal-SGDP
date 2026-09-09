@@ -22,7 +22,7 @@ Cards da home: esta tela é card ativo para qualquer perfil LP. Os demais cards 
 | 2 | Análise CORSET | CORSET 5 | Verificar PAD → Gerar certidão → Encaminhar GEMOS (4) ou SUPLIC (3) | não |
 | 3 | Consta PAD | (definir na entrega CORSET/SUPLIC) | — | não |
 | 4 | Análise GEMOS | GEMOS 8 | Gerar despacho + anexo MDL → Encaminhar SUPLIC | não |
-| 5 | Cálculo | SUPLIC | Cálculo + ficha de análise | não |
+| 5 | Cálculo | SUPLIC | Cálculo + ficha de análise | sim |
 | 6–7 | Secretária / Indeferido | — | — | não |
 | 8 | Despacho Concessório | SUPLIC | Gerar despacho concessório → Encaminhar SGDP | não |
 | 9–10 | RH NET / Despacho Conclusivo | SGDP 10 | Lançar RH NET, print, anexo, despacho conclusivo | não |
@@ -51,6 +51,7 @@ IDs estáveis (JS e rotas POST usam o `id`; o rótulo é só UI):
 - `gerar_despacho`
 - `assinar_despacho`
 - `encaminhar`
+- `gerar_ficha`
 
 Campos já existentes na row (`evento_despacho_suplic`, `despacho_assinado`, `link_documento`) permanecem para o handler.
 
@@ -68,6 +69,17 @@ Demais perfis e demais status → `[]`.
 
 Resolver na API: `resolver_acoes_processo_lp` em `acoes_processo_lp.py`. Clique: [processos-atribuidos-a-mim.md](processos-atribuidos-a-mim.md) e [encaminhar-processo-suplic.md](encaminhar-processo-suplic.md).
 
+## Status 5 (implementado)
+
+SUPLIC (2, 3) ou Desenvolvedor (11):
+
+| Condição | `id` | Rótulo |
+|----------|------|--------|
+| sem `evento_ficha_analise` e com `vinculo_id` | `gerar_ficha` | Gerar ficha de análise |
+| com `evento_ficha_analise` | — | coluna `—` |
+
+Clique em **Gerar ficha de análise** abre [ficha-de-analise.md](ficha-de-analise.md) (`vinculo_id` + `processo`). **Emitir PDF** só pré-visualiza. **Enviar ao SEI** inclui o PDF no processo.
+
 ## Fora de escopo
 
-Botões e rotas de CORSET, GEMOS, cálculo/ficha no status 5, concessório, RH NET. Certidão continua no fluxo atual até a entrega CORSET.
+Botões e rotas de CORSET, GEMOS, concessório, RH NET. Certidão continua no fluxo atual até a entrega CORSET.
