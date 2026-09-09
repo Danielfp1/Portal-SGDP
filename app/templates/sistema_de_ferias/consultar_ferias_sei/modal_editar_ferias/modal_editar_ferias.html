@@ -85,22 +85,24 @@
           <!-- Coluna Direita -->
           <div class="split-col">
             <div class="section-block">
-              <span class="section-title">PERÍODO GOZO:</span>
-              <div class="periodo-inputs">
-                <div class="inline-field">
-                  <label for="editPgInicio">INÍCIO</label>
-                  <input type="date" id="editPgInicio" name="pg_inicio" class="form-control-custom">
-                </div>
-                <div class="inline-field">
-                  <label for="editPgFim">FIM</label>
-                  <input type="date" id="editPgFim" name="pg_fim" class="form-control-custom">
-                </div>
-              </div>
-            </div>
+              <span class="section-title">
+                PERÍODO GOZO:
+                <!-- Críticas das parcelas aparecem aqui, coladas no título -->
+                <span class="section-aviso" id="editParcelasAviso" aria-live="assertive" hidden></span>
+              </span>
 
-            <div class="form-group">
-              <label for="editInputParcela" class="form-label">PARCELA:</label>
-              <input type="text" id="editInputParcela" name="parcela" class="form-control-custom">
+              <div id="editParcelasGozo"></div>
+
+              <!-- Total de dias distribuído (informativo, sem crítica) -->
+              <p class="form-hint" id="editParcelasResumo" aria-live="polite"></p>
+
+              <button type="button" class="btn-toolbar btn-toolbar--ghost btn-adicionar-parcela" id="btnAdicionarParcelaEdicao">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Adicionar parcela</span>
+              </button>
             </div>
 
             <div class="form-group">
@@ -122,3 +124,33 @@
     </form>
   </div>
 </div>
+
+<template id="templateParcelaEdicao">
+  <div class="parcela-row" data-parcela-id="">
+    <div class="parcela-cabecalho">
+      <span class="parcela-numero" data-parcela-numero>1ª parcela</span>
+
+      <button type="button" class="row-btn row-btn--excluir parcela-remover"
+              title="Remover esta parcela" aria-label="Remover esta parcela" data-parcela-remover>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="periodo-inputs">
+      <div class="inline-field">
+        <label>INÍCIO</label>
+        <input type="date" class="form-control-custom" data-parcela-inicio>
+      </div>
+      <div class="inline-field">
+        <label>FIM</label>
+        <input type="date" class="form-control-custom" data-parcela-fim>
+      </div>
+      <div class="inline-field parcela-dias">
+        <label>DIAS</label>
+        <input type="text" class="form-control-custom" data-parcela-dias readonly tabindex="-1">
+      </div>
+    </div>
+  </div>
+</template>

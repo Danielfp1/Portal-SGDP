@@ -3,27 +3,12 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from datetime import datetime, timedelta
 import os
 import logging
 import traceback
-from urllib import response
-
-# Imports de terceiros
-from flask import flash, redirect, request, url_for, render_template, session, jsonify
-from sqlalchemy import cast, Date, desc, func
 
 # Imports locais
-from app.config.db import db
 from app.config.requests import requests_session
-from app.models.base.Cargo import Cargo
-from app.models.base.Ferias import Ferias
-from app.models.base.Servidor import Servidor
-from app.models.base.Unidade import Unidade
-from app.models.base.Vinculo import Vinculo
-from app.models.base.ProcessosSEI import ProcessosSEI
-from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
-from app.models.sistema_de_ferias.ProcessoFerias import ProcessoFerias
 
 ################################################################################################################################################################################################
 # Services
@@ -153,19 +138,51 @@ def cadastrar_ferias_service(dados, usuario_id):
         logging.error(f"Erro ao cadastrar férias: {str(e)}\n"f"{traceback.format_exc()}")
         return {"status": "error","message": "Erro ao cadastrar férias."}
 
-def excluir_ferias_service(ferias_id, usuario_id):
+def editar_ferias_service(dados, usuario_id):
     """
-    Service responsável por solicitar à API a exclusão definitiva de um
-    cadastro de férias (linha de SGDP_SISTEMA_FERIAS_FERIAS).
+    Service responsável por encaminhar à API a edição de um período aquisitivo
+    já cadastrado, com todas as suas parcelas de gozo.
 
-    Acionado pelo botão "Excluir" da página de consulta de férias.
+    Acionado pelo botão "Editar" da página de consulta de férias. O payload
+    carrega a lista "parcelas" (cada uma com o seu id, quando já existe no
+    banco) e "parcelas_removidas" com os ids que devem ser apagados.
+    """
+
+    try:
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/editar_ferias",
+            json={**dados, "usuario_id": usuario_id},
+        )
+
+        data = response.json() if response.content else None
+
+        if not data:
+            return {
+                "status": "error",
+                "message": f"A API não respondeu à edição (erro {response.status_code}).",
+            }
+
+        return data
+
+    except Exception as e:
+        logging.error(f"Erro ao editar o cadastro de férias: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao editar o cadastro de férias."}
+
+def excluir_ferias_service(ferias_ids, usuario_id):
+    """
+    Service responsável por solicitar à API a exclusão definitiva das parcelas
+    de um período aquisitivo (linhas de SGDP_SISTEMA_FERIAS_FERIAS).
+
+    Acionado pelo botão "Excluir" da página de consulta de férias, onde cada
+    linha representa o período inteiro e não uma parcela isolada.
     """
 
     try:
 
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/excluir_ferias",
-            json={"id": ferias_id, "usuario_id": usuario_id},
+            json={"ids": ferias_ids, "usuario_id": usuario_id},
         )
 
         # Diferente dos demais services deste arquivo, aqui não usamos

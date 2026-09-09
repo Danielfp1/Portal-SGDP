@@ -261,6 +261,18 @@ box-shadow: none;
 }
 .btn-toolbar--ghost:hover{ background: #EEF1F7; }
 
+/* Variante verde sólida — "Cadastrar processo". O verde é o mesmo do design
+   system, mas na tabela ele aparece só como fundo suave (.row-btn--cadastrar);
+   aqui vem preenchido, para o botão da toolbar não se confundir com eles. */
+.btn-toolbar--verde{
+background: var(--green-dark);
+color:#fff;
+border:none;
+box-shadow: var(--shadow-btn);
+}
+.btn-toolbar--verde:hover{ background: var(--approved-text); }
+.btn-toolbar--verde:focus-visible{ box-shadow: 0 0 0 3px var(--green-soft); }
+
 /* Table */
 .table-wrap{
 overflow-x:auto;
@@ -378,6 +390,64 @@ transition: background .15s ease, transform .12s ease, box-shadow .15s ease;
 .row-btn--cadastrar{ background: var(--green-soft); color: var(--green-dark); }
 .row-btn--cadastrar:hover{ background: #D8F5E4; }
 .row-btn--cadastrar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--green-soft); }
+
+/* ---------------------------------------------------------------------------
+   Dropdown de parcelas na tabela de férias cadastradas.
+   Usa o <details> nativo: abre e fecha sem JavaScript, é acessível pelo teclado
+   e não cria uma segunda <tr>, que o filtro da busca teria de tratar à parte.
+   --------------------------------------------------------------------------- */
+.cell-parcelas{ white-space: nowrap; }
+
+.parcelas-drop summary{
+display:inline-flex;
+align-items:center;
+gap: 8px;
+list-style: none;
+cursor: pointer;
+font-size: 12.5px;
+font-weight: 600;
+color: var(--text-primary);
+background: #F7F8FB;
+border: 1px solid var(--border);
+border-radius: 999px;
+padding: 6px 12px;
+transition: background .15s ease, border-color .15s ease;
+}
+.parcelas-drop summary::-webkit-details-marker{ display:none; }
+.parcelas-drop summary:hover{ background: #EEF1F7; border-color:#C9D0E0; }
+.parcelas-drop summary:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* Seta que gira ao abrir */
+.parcelas-drop summary::after{
+content:"";
+width:7px; height:7px;
+border-right:2px solid var(--text-secondary);
+border-bottom:2px solid var(--text-secondary);
+transform: translateY(-2px) rotate(45deg);
+transition: transform .15s ease;
+}
+.parcelas-drop[open] summary::after{ transform: translateY(1px) rotate(-135deg); }
+
+.parcelas-total{ color: var(--text-secondary); font-weight:500; }
+
+.parcelas-lista{
+list-style:none;
+margin: 8px 0 0;
+padding: 8px 10px;
+background: var(--green-soft);
+border-radius: var(--radius-sm);
+display:grid;
+gap: 6px;
+font-size: 12.5px;
+}
+.parcelas-lista li{
+display:grid;
+grid-template-columns: 22px 1fr auto;
+align-items:center;
+gap: 10px;
+}
+.parcelas-num{ font-weight:700; color: var(--green-dark); }
+.parcelas-dias{ color: var(--text-secondary); }
 
 /* Editar — âmbar (ação de correção sobre algo já existente) */
 .row-btn--editar{ background: var(--edit-soft); color: var(--edit-dark); }

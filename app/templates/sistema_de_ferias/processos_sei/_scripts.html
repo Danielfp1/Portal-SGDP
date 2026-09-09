@@ -49,19 +49,8 @@ function formatarCpf(valor) {
         .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
 }
 
-/**
- * Converte uma data vinda do backend (ISO "YYYY-MM-DD" ou RFC 1123, formato que
- * o Flask usa por padrão) para o valor aceito por <input type="date">.
- */
-function formatarDataParaInput(valor) {
-    if (!valor) return '';
-
-    const data = new Date(valor);
-    if (isNaN(data.getTime())) return '';
-
-    const mes = String(data.getUTCMonth() + 1).padStart(2, '0');
-    const dia = String(data.getUTCDate()).padStart(2, '0');
-    return `${data.getUTCFullYear()}-${mes}-${dia}`;
+function dataDoRegistro(registro, chave) {
+    return String(registro?.[`${chave}_iso`] ?? '').slice(0, 10);
 }
 
 function definirValor(id, valor) {
@@ -69,11 +58,6 @@ function definirValor(id, valor) {
     if (campo) campo.value = valor ?? '';
 }
 
-/**
- * Desloca uma data "YYYY-MM-DD" em N dias (negativo anda para trás) e devolve
- * no mesmo formato. Trabalha em UTC para o resultado não escorregar um dia por
- * causa do fuso do navegador.
- */
 function deslocarData(valorIso, dias) {
     if (!valorIso) return '';
 
@@ -84,11 +68,6 @@ function deslocarData(valorIso, dias) {
     return data.toISOString().slice(0, 10);
 }
 
-/**
- * Dias entre duas datas "YYYY-MM-DD", contando as duas pontas — 05/01 a 19/01
- * são 15 dias, e não 14. Devolve null quando faltar data ou o fim for anterior
- * ao início. Também em UTC, pelo mesmo motivo do deslocarData.
- */
 function calcularDias(inicioIso, fimIso) {
     if (!inicioIso || !fimIso) return null;
 
@@ -211,7 +190,7 @@ function renderarVinculos(containerId, vinculos, clicavel) {
 let vinculosCadastro = [];
 
 // Campos do modal preenchidos a partir do servidor devolvido pela API. Os de
-// data passam por formatarDataParaInput; os demais vão direto.
+// data passam por dataDoRegistro; os demais vão direto.
 const CAMPOS_TEXTO = {
     inputCpf: 'cpf', inputNome: 'nome', inputVinculo: 'vinculo',
     inputLotacao: 'lotacao', inputCargo: 'cargo'
@@ -329,8 +308,8 @@ function adicionarParcela(dados) {
     const fim = linha.querySelector('[data-parcela-fim]');
 
     if (dados) {
-        inicio.value = formatarDataParaInput(dados.inicio_gozo);
-        fim.value = formatarDataParaInput(dados.fim_gozo);
+        inicio.value = dataDoRegistro(dados, 'inicio_gozo');
+        fim.value = dataDoRegistro(dados, 'fim_gozo');
     }
 
     [inicio, fim].forEach((campo) => {
@@ -412,10 +391,6 @@ function validarParcelas(parcelas, aoVivo) {
         }
     }
 
-    // Sobreposição é checada ANTES da soma: períodos sobrepostos costumam inflar
-    // o total, e a crítica de "excede 30 dias" mascararia a causa real.
-    // A comparação é na ordem em que aparecem na tela, então uma parcela fora de
-    // ordem cronológica também é apontada — e não silenciosamente aceita.
     const completas = parcelas.filter((p) => p.pg_inicio && p.pg_fim);
 
     for (let i = 1; i < completas.length; i++) {
@@ -465,13 +440,11 @@ function preencherModal(servidor, processo) {
     const s = servidor || {};
 
     Object.entries(CAMPOS_TEXTO).forEach(([id, chave]) => definirValor(id, s[chave]));
-    Object.entries(CAMPOS_DATA).forEach(([id, chave]) => definirValor(id, formatarDataParaInput(s[chave])));
+    Object.entries(CAMPOS_DATA).forEach(([id, chave]) => definirValor(id, dataDoRegistro(s, chave)));
 
-    // A API pode devolver as parcelas em lista (formato novo) ou um único gozo
-    // nos campos soltos (formato atual). Sem nenhum dos dois, abre uma linha vazia.
-    const parcelas = s.parcelas
-        || ((s.inicio_gozo || s.fim_gozo) ? [{ inicio_gozo: s.inicio_gozo, fim_gozo: s.fim_gozo }] : []);
-    reiniciarParcelas(parcelas);
+    // buscar_dados_ferias_por_processo devolve o período aquisitivo, não o gozo:
+    // sem parcelas a seção abre com uma linha em branco, para ser preenchida.
+    reiniciarParcelas(s.parcelas);
 
     definirValor('inputProcesso', processo);
     definirValor('inputInformacao', '');
@@ -521,6 +494,14 @@ async function buscarServidorPorCpfCadastro() {
     }
 
     definirHint('cadastroCpfHint', `${achado.nome ? achado.nome + ': ' : ''}selecione abaixo o vínculo destas férias.`, 'ok');
+}
+
+function abrirModalCadastroVazio() {
+    limparFormularioCadastro();
+    alternarOverlay('modalCadastroOverlay', true);
+
+    definirHint('cadastroCpfHint', 'Informe o número do processo e o CPF do servidor, depois clique na seta para buscar o vínculo.', 'loading');
+    el('inputProcesso')?.focus();
 }
 
 async function abrirModalCadastro(processo) {
@@ -590,14 +571,6 @@ async function enviarCadastroFerias(form) {
     }
 
     definirAvisoParcelas('');
-
-    // Compatibilidade: enquanto a API não entender "parcelas", os campos soltos
-    // da primeira parcela mantêm o cadastro de parcela única funcionando.
-    Object.assign(dados, {
-        pg_inicio: dados.parcelas[0].pg_inicio,
-        pg_fim: dados.parcelas[0].pg_fim,
-        parcela: dados.parcelas[0].parcela
-    });
 
     botaoSalvar.disabled = true;
     botaoSalvar.textContent = 'SALVANDO...';
@@ -746,8 +719,8 @@ function aoClicar(id, handler) {
 }
 
 /**
- * Completa uma ponta do período aquisitivo a partir da outra: o fim é 365 dias
- * à frente do início, e o início é 365 dias atrás do fim.
+ * Completa uma ponta do período aquisitivo a partir da outra, usando
+ * DIAS_PERIODO_AQUISITIVO à frente do início ou atrás do fim.
  *
  * Não há recursão entre os dois listeners porque atribuir `.value` por script
  * não dispara o evento 'change'.
@@ -838,6 +811,9 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         enviarCadastroFerias(e.currentTarget);
     });
+
+    // Cadastro de um processo que ainda não está na tabela
+    aoClicar('btnCadastrarProcesso', abrirModalCadastroVazio);
 
     // Modal "Criar processo"
     aoClicar('btnCriarProcesso', () => alternarOverlay('modalCriarProcessoOverlay', true));

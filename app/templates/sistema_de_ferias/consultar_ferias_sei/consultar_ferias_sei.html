@@ -42,6 +42,7 @@
           <th>vínculo</th>
           <th>Início Aquisitivo</th>
           <th>Fim Aquisitivo</th>
+          <th>parcelas</th>
           <th>ações</th>
         </tr>
       </thead>
@@ -56,6 +57,28 @@
             <td class="cell-vinculo">{{ registro.vinculo }}</td>
             <td class="cell-data">{{ registro.inicio_aquisitivo }}</td>
             <td class="cell-data">{{ registro.fim_aquisitivo }}</td>
+
+            <!-- Parcelas de gozo do período, num <details> nativo: consulta
+                 rápida sem abrir o modal e sem depender de JavaScript. -->
+            <td class="cell-parcelas">
+              {% set parcelas = registro.parcelas or [] %}
+              <details class="parcelas-drop">
+                <summary>
+                  {{ parcelas | length }} parcela{{ 's' if parcelas | length != 1 }}
+                  <span class="parcelas-total">{{ parcelas | sum(attribute='dias') }} dias</span>
+                </summary>
+                <ul class="parcelas-lista">
+                  {% for p in parcelas %}
+                    <li>
+                      <span class="parcelas-num">{{ loop.index }}ª</span>
+                      <span class="parcelas-datas">{{ p.inicio_gozo }} &ndash; {{ p.fim_gozo }}</span>
+                      <span class="parcelas-dias">{{ p.dias }} dias</span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </details>
+            </td>
+
             <td>
               <div class="actions-cell">
                 <!-- Abrir o processo no SEI -->

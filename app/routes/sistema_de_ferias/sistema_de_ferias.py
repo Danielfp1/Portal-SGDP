@@ -5,23 +5,19 @@
 # Imports padrões
 import logging
 import traceback
-from datetime import date
-import datetime
-import calendar
+
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, make_response, redirect, request, url_for, render_template, session
+from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session
 
 # Imports locais
-from app.utils.acessos_utils import acesso_requerido, login_requerido
-from app.utils.log_utils import registrar_log
-from app.utils.acessos_utils import get_nivel_acesso_usuario
+from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
 from app.services.sistema_de_ferias.sistema_de_ferias import (
-    buscar_processos_sei_service, 
-    buscar_dados_ferias_por_processo_service, 
-    buscar_processos_sei_service, 
-    cadastrar_ferias_service, 
-    buscar_ferias_cadastradas_service, 
-    verificar_vinculos_por_cpf_service, 
+    buscar_processos_sei_service,
+    buscar_dados_ferias_por_processo_service,
+    cadastrar_ferias_service,
+    buscar_ferias_cadastradas_service,
+    verificar_vinculos_por_cpf_service,
+    editar_ferias_service,
     excluir_ferias_service,
     # Extração dos processos pela API: modelo desativado, mantido para poder
     # voltar a ele em atualizar_processos_sei(). Ver a docstring daquela rota.
@@ -129,9 +125,6 @@ def atualizar_processos_sei():
         # --- Modelo DESATIVADO: extração pela API ---------------------------
         # resultado = atualizar_processos_sei_service()
 
-        # O script local devolve apenas message/quantidade/ultima_atualizacao,
-        # sem a chave "status" que o front-end exige. Já a resposta da API vem
-        # com "status" próprio e, por vir depois no dicionário, prevalece.
         return jsonify({"status": "success", **resultado}), 200
 
     except Exception as e:
@@ -300,6 +293,52 @@ def cadastrar_ferias():
         logging.error("Erro ao cadastrar férias: " + str(e) + "\n" + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
+@sistema_de_ferias_blueprint.route("/editar_ferias", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def editar_ferias():
+    """
+    Endpoint acionado pelo botão "Editar" da página de consulta de férias.
+
+    - /editar_ferias (POST)
+
+    Recebe um período aquisitivo inteiro, com todas as suas parcelas de gozo,
+    e encaminha para o service responsável pela comunicação com a API:
+
+        {
+            "id": <id do registro clicado>,
+            "cpf": "...", "nome": "...", "vinculo": "...",
+            "processo": "...", "informacao": "...",
+            "inicio_aquisitivo": "2024-01-01", "fim_aquisitivo": "2024-12-30",
+            "parcelas": [
+                {"id": 12, "parcela": 1, "pg_inicio": "...", "pg_fim": "...", "dias": 15},
+                {"id": null, "parcela": 2, "pg_inicio": "...", "pg_fim": "...", "dias": 15}
+            ],
+            "parcelas_removidas": [13]
+        }
+    """
+
+    try:
+
+        dados = request.get_json(silent=True)
+
+        if not dados:
+            return jsonify({"status": "error", "message": "Nenhum dado foi enviado."}), 400
+
+        if not dados.get("id"):
+            return jsonify({"status": "error", "message": "Registro não identificado."}), 400
+
+        resultado = editar_ferias_service(dados, session['usuario']['id'])
+
+        if resultado["status"] != "success":
+            return jsonify(resultado), 400
+
+        return jsonify(resultado), 200
+
+    except Exception as e:
+        logging.error("Erro ao editar o cadastro de férias: " + str(e) + "\n" + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
 @sistema_de_ferias_blueprint.route("/excluir_ferias", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
@@ -307,19 +346,22 @@ def excluir_ferias():
     """
     Endpoint acionado pelo botão "Excluir" da página de consulta de férias.
 
-    - /excluir_ferias (POST): recebe {"id": <id>} e apaga definitivamente o
-      cadastro de férias correspondente.
+    - /excluir_ferias (POST): recebe {"ids": [...]} com as parcelas de um
+      período aquisitivo e apaga todas definitivamente.
+
+    A tabela mostra uma linha por período aquisitivo, e não por parcela, então
+    o botão apaga o conjunto inteiro.
     """
 
     try:
 
         dados = request.get_json(silent=True) or {}
-        ferias_id = dados.get("id")
+        ferias_ids = dados.get("ids") or []
 
-        if not ferias_id:
+        if not ferias_ids:
             return jsonify({"status": "error", "message": "Registro não identificado."}), 400
 
-        resultado = excluir_ferias_service(ferias_id, session['usuario']['id'])
+        resultado = excluir_ferias_service(ferias_ids, session['usuario']['id'])
 
         if resultado["status"] != "success":
             return jsonify(resultado), 400
