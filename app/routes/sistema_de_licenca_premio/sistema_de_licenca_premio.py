@@ -5,7 +5,7 @@
 # Imports de terceiros
 from io import BytesIO
 
-from flask import Blueprint, flash, jsonify, render_template, request, send_file, session, url_for, Response
+from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file, session, url_for, Response
 from markupsafe import Markup
 
 import re
@@ -14,6 +14,8 @@ import re
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_licenca_premio.utils import (
     PROCESSO_DEBUG_LP,
+    USUARIO_LP_ATRIBUIDOR_SUPLIC,
+    acesso_exclusivo_lp,
     e_usuario_debug_lp,
     possui_acesso_desenvolvedor_lp,
     resposta_acesso_negado_pdf,
@@ -40,6 +42,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     gerar_preview_pdf_modulacao_gemos_bytes,
     incluir_afastamento_lp_manual_calculo_service,
     listar_processos_atribuicao_service,
+    consulta_processo_lp_service,
     atribuir_processo_lp_portal_service,
 )
 from app.services.sistema_de_licenca_premio.debug_sandbox_lp import (
@@ -105,6 +108,7 @@ def home_page():
     return render_template(
         "sistema_de_licenca_premio/home/home.html",
         nivel_acesso_id=nivel_acesso_id,
+        pode_consulta_processo=acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC),
     )
 
 
@@ -200,6 +204,51 @@ def atribuir_processo_listar():
             filtro_status=payload.get("filtro_status"),
         )
         status_code = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), status_code
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+
+def _resposta_consulta_processo_negada(json_response: bool):
+    mensagem = "O usuário não possui permissão para consultar processos."
+    if json_response:
+        return jsonify({"status": "error", "message": mensagem}), 403
+    flash(mensagem, "error")
+    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+
+
+@sistema_de_licenca_premio_blueprint.route("/consulta_processo", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def consulta_processo():
+    """Listagem do snapshot SEI da SUPLIC, inclusive processos concluídos."""
+    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+        return _resposta_consulta_processo_negada(json_response=False)
+    return render_template(
+        "sistema_de_licenca_premio/home/consulta_processo.html",
+        url_listar=url_for("sistema_de_licenca_premio.consulta_processo_listar"),
+        url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
+        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+    )
+
+
+@sistema_de_licenca_premio_blueprint.route("/consulta_processo/listar", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def consulta_processo_listar():
+    """Proxy BFF da Consulta de Processo."""
+    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+        return _resposta_consulta_processo_negada(json_response=True)
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = consulta_processo_lp_service(
+            filtro_atribuicao=payload.get("filtro_atribuicao"),
+            numero_processo=payload.get("numero_processo"),
+            filtro_status=payload.get("filtro_status"),
+        )
+        status_code = resultado.pop("http_status", None)
+        if status_code is None:
+            status_code = 200 if resultado.get("status") == "success" else 500
         return jsonify(resultado), status_code
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500

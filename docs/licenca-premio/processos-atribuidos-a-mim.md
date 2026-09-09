@@ -377,6 +377,7 @@ Outros `status_id` receberão botões em entregas futuras.
 ## Relacionado
 
 - [Atribuir Processo](atribuir-processo.md)
+- [Consulta de Processo](consulta-processo.md)
 - [Restrição de atribuição por perfil](atribuicao-por-perfil.md)
 - [Sync processos SEI](../../../sgdp/docs/licenca-premio/sync-processos-sei.md) (apenas tela Atribuir Processo)
 - [Vínculo do interessado](../../../sgdp/docs/licenca-premio/vinculo-interessado.md)

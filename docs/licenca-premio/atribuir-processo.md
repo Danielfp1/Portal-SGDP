@@ -73,4 +73,5 @@ O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem
 ## Relacionado
 
 - [Restrição de atribuição por perfil](atribuicao-por-perfil.md)
+- [Consulta de Processo](consulta-processo.md)
 - [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md)

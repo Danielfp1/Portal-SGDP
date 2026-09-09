@@ -108,6 +108,39 @@ def atribuir_processo_lp_portal_service(processo: str, analista_id: int | str) -
     return dados or {"status": "success"}
 
 
+def consulta_processo_lp_service(
+    filtro_atribuicao: Optional[str] = None,
+    numero_processo: Optional[str] = None,
+    filtro_status: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Encaminha a listagem da Consulta de Processo (snapshot SEI inclusive concluídos).
+    """
+    payload: Dict[str, Any] = {
+        "filtro_atribuicao": (filtro_atribuicao or "").strip(),
+        "numero_processo": (numero_processo or "").strip(),
+        "filtro_status": (filtro_status or "").strip(),
+    }
+
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/consulta_processo",
+        json=payload,
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault("message", f"Falha ao consultar processos (HTTP {response.status_code}).")
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "success"}
+
+
 def buscar_processos_atribuidos_a_mim_service() -> Dict[str, Any]:
     """
     Encaminha a chamada para a API SGDP (BFF) e retorna os processos LP

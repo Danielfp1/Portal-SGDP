@@ -6,6 +6,8 @@ from flask import jsonify, session
 
 SISTEMA_LP = "Sistema de Licença Prêmio"
 NIVEL_DESENVOLVEDOR_LP = 11
+USUARIO_LP_ATRIBUIDOR_SUPLIC = 3
+LP_LIBERADO_PARA_UNIDADES = False
 USUARIOS_DEBUG_LP_IDS = frozenset({124, 15, 185})
 PROCESSO_DEBUG_LP = "202500006057372"
 
@@ -65,6 +67,24 @@ def e_usuario_debug_lp() -> bool:
         return int(session.get("usuario", {}).get("id")) in USUARIOS_DEBUG_LP_IDS
     except (TypeError, ValueError):
         return False
+
+
+def acesso_exclusivo_lp(*niveis_alvo: int) -> bool:
+    """
+    True se o caller é Desenvolvedor (11) ou, no lançamento, um dos níveis-alvo.
+
+    Papéis LP são exclusivos (igualdade de ID). Preview: só 11.
+    """
+    try:
+        nivel = int(session.get("nivel_acesso_atual", {}).get("id"))
+    except (TypeError, ValueError):
+        return False
+
+    if nivel == NIVEL_DESENVOLVEDOR_LP:
+        return True
+    if LP_LIBERADO_PARA_UNIDADES and nivel in niveis_alvo:
+        return True
+    return False
 
 
 def resposta_acesso_negado_pdf():
