@@ -195,7 +195,9 @@ function vincularEventos() {
                 assinatura_supervisora: document.getElementById('assinatura_supervisora').value,
                 cargo_supervisora: document.getElementById('cargo_supervisora').value,
                 nome_gerente: document.getElementById('nome_gerente').value,
-                cargo_gerente: document.getElementById('cargo_gerente').value
+                cargo_gerente: document.getElementById('cargo_gerente').value,
+                // Bloco SUPVF
+                num_bloco_assinatura_supvf: document.getElementById('num_bloco_assinatura_supvf').value
             };
             salvarParametrosNoBanco(dados);
         });
@@ -210,7 +212,10 @@ function vincularEventos() {
                 assinatura_gerente_geaads: document.getElementById('assinatura_gerente_geaads').value,
                 cargo_gerente_geaads: document.getElementById('cargo_gerente_geaads').value,
                 nome_superintendente_sgdp: document.getElementById('nome_superintendente_sgdp').value,
-                cargo_superintendente_sgdp: document.getElementById('cargo_superintendente_sgdp').value
+                cargo_superintendente_sgdp: document.getElementById('cargo_superintendente_sgdp').value,
+                num_bloco_assinatura_geaads_sgdp: document.getElementById('num_bloco_assinatura_geaads_sgdp').value,
+                num_bloco_assinatura_geaads_gab: document.getElementById('num_bloco_assinatura_geaads_gab').value,
+                num_bloco_interno_geaads: document.getElementById('num_bloco_interno_geaads').value
             };
             salvarParametrosNoBanco(dados);
         });
@@ -261,7 +266,9 @@ async function dispararLote(event) {
             assinatura_supervisora: document.getElementById('assinatura_supervisora').value,
             cargo_supervisora: document.getElementById('cargo_supervisora').value,
             nome_gerente: document.getElementById('nome_gerente').value,
-            cargo_gerente: document.getElementById('cargo_gerente').value
+            cargo_gerente: document.getElementById('cargo_gerente').value,
+            // Bloco SUPVF
+            num_bloco_assinatura_supvf: document.getElementById('num_bloco_assinatura_supvf').value
         };
     }
 
@@ -272,13 +279,19 @@ async function dispararLote(event) {
             assinatura_gerente_geaads: document.getElementById('assinatura_gerente_geaads').value,
             cargo_gerente_geaads: document.getElementById('cargo_gerente_geaads').value,
             nome_superintendente_sgdp: document.getElementById('nome_superintendente_sgdp').value,
-            cargo_superintendente_sgdp: document.getElementById('cargo_superintendente_sgdp').value
+            cargo_superintendente_sgdp: document.getElementById('cargo_superintendente_sgdp').value,
+            num_bloco_assinatura_geaads_sgdp: document.getElementById('num_bloco_assinatura_geaads_sgdp').value,
+            num_bloco_assinatura_geaads_gab: document.getElementById('num_bloco_assinatura_geaads_gab').value,
+            num_bloco_interno_geaads: document.getElementById('num_bloco_interno_geaads').value
         };
     }
 
-    // Pede credenciais apenas para os botões 1 e 6 (que usam o SEI)
-    if (botaoAtivo.id === 'btnGerarLote1' || botaoAtivo.id === 'btnGerarLote6') { 
+    let credenciaisSEI = null;
+    if (botaoAtivo.id === 'btnGerarLote1' || botaoAtivo.id === 'btnGerarLote6') {
         if (!await getCredentials('SEI')) return;
+        
+        // RECUPERA AS CREDENCIAIS SALVAS
+        credenciaisSEI = JSON.parse(sessionStorage.getItem('SEI_credentials') || sessionStorage.getItem('credenciais_SEI') || '{}');
     }
 
     if (!confirm(`Deseja iniciar o processamento em lote para o status "${tipo_lote}"?`)) return;
@@ -305,39 +318,24 @@ async function dispararLote(event) {
         const response = await fetch(rotaDestino, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
+            body: JSON.stringify({
                 tipo_lote,
                 assinaturas,
-                diretorios
+                diretorios,
+                credentials: credenciaisSEI
             })
         });
-        
+
         // Verifica se deu erro de credenciais (401)
         if (response.status === 401) {
             const erroData = await response.json();
             alternarEstadoBotoesLote(false);
             
-            // Exibe a mensagem de aviso
+            // Exibe mensagem e abre o Modal do SEI
             exibirMensagem(erroData.message, 'warning');
-            
-            // 1. Limpa as credenciais incorretas do cache para forçar o sistema a pedir de novo
-            sessionStorage.removeItem('credenciais_SEI');
-            sessionStorage.removeItem('SEI_credenciais');
-            sessionStorage.removeItem('SEI_credentials');
-            
-            if (typeof clearCredentials === 'function') {
-                clearCredentials('SEI');
-            }
-
-            // Reabre o modal para que o usuário possa corrigir as credenciais.
-            setTimeout(() => {
-                const modalElement = document.getElementById('modalLoginSEI');
-                if (modalElement) {
-                    bootstrap.Modal.getOrCreateInstance(modalElement).show();
-                }
-            }, 500);
-            
-            return; // Interrompe a execução do lote
+            const seiModal = new bootstrap.Modal(document.getElementById('modalLoginSei')); // Coloque o ID correto do seu modal do SEI
+            seiModal.show();
+            return; // Interrompe a execução
         }
 
         if (!response.ok) {

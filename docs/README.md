@@ -1,0 +1,32 @@
+# Documentação — Portal-SGDP
+
+Spec das **telas** já implementadas.
+
+| Tipo | Onde |
+|------|------|
+| Serviços (API) | [`sgdp/docs/licenca-premio/`](../../sgdp/docs/licenca-premio/) |
+| Dashboards | [`painel-sgdp/docs/`](../../painel-sgdp/docs/README.md) |
+
+## Licença Prêmio
+
+- [Fluxograma do processo](licenca-premio/fluxograma-processo.md)
+- [Processos Atribuídos a Mim](licenca-premio/processos-atribuidos-a-mim.md)
+- [Restrição de atribuição por perfil](licenca-premio/atribuicao-por-perfil.md)
+- [Cadastro de ocorrências GEVAN e GEFOP](licenca-premio/cadastro-ocorrencias-gevan-gefop.md)
+- [Inclusão manual de Licença-Prêmio](licenca-premio/inclusao-manual-afastamento-lp.md)
+- [Despacho SUPLIC](licenca-premio/despacho-suplic.md)
+- [Encaminhar processo SUPLIC](licenca-premio/encaminhar-processo-suplic.md)
+- [Certidão CORSET e modulação GEMOS](licenca-premio/certidao-corset-e-modulacao-gemos.md)
+
+## Relatório de Ocorrências
+
+- [Webscraping — cargos comissionados](relatorio-de-ocorrencias/webscraping-cargos-comissionados.md)
+
+## Instalador
+
+- [Download do instalador Portal-SGDP](download-instalador-portal.md)
+
+## Outros sistemas
+
+- [Processo seletivo](sistema_do_processo_seletivo/sistema_do_processo_seletivo.md)
+- [Progressão horizontal](sistema_de_progressao_horizontal/sistema_de_progressao_horizontal.md)

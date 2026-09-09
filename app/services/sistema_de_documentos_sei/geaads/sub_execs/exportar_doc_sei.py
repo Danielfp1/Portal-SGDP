@@ -55,10 +55,9 @@ def extrair_documentos_sei(driver, process_number, status, vinculo_id):
             evento_despacho = _extrair_numero_parenteses(evento_posse)
             evento_ativo_posse = evento_despacho  # Guarda qual evento está selecionado
 
-            # Primeiro seleciona o documento no SEI. A consulta externa pode
-            # demorar ou estar indisponível no executável final.
-            _clicar_evento_na_arvore(driver, evento_despacho)
+            # Extração via API e Selenium
             data_posse_sei = consultar_documento_posse_api(evento_despacho)
+            _clicar_evento_na_arvore(driver, evento_despacho)
             data_nomeacao, frase_nomeacao = _exportar_nomeacao_posse(driver)
             
             # TENTATIVA 2: Se os dados vierem vazios, tenta com o ÚLTIMO evento
@@ -71,8 +70,8 @@ def extrair_documentos_sei(driver, process_number, status, vinculo_id):
                     evento_despacho_alt = _extrair_numero_parenteses(evento_posse_alt)
                     evento_ativo_posse = evento_despacho_alt  # Atualiza o evento selecionado
                     
-                    _clicar_evento_na_arvore(driver, evento_despacho_alt)
                     data_posse_sei = consultar_documento_posse_api(evento_despacho_alt)
+                    _clicar_evento_na_arvore(driver, evento_despacho_alt)
                     data_nomeacao, frase_nomeacao = _exportar_nomeacao_posse(driver)
 
             # =====================================================================
@@ -85,7 +84,8 @@ def extrair_documentos_sei(driver, process_number, status, vinculo_id):
                     
                     # Substitua no futuro pela função correta de download de PDF
                     # resultado_posse = _download_pdf_posse(driver, evento_ativo_posse)
-                    resultado_posse = print("Erro do pdf posse") 
+                    logging.error("Erro do pdf posse")
+                    resultado_posse = None
                     
                     if resultado_posse:
                         logging.info(f"Termo de Posse (PDF) baixado com sucesso: {resultado_posse}")
@@ -148,7 +148,8 @@ def extrair_documentos_sei(driver, process_number, status, vinculo_id):
                 if not data_efetivo_exercicio or not frase_efetivo_exercicio:
                     logging.warning(f"O arquivo {evento_ativo} provavelmente é um PDF. Iniciando download direto do arquivo...")
                     # resultado_termo = _download_pdf_termo_efetivo(driver, evento_ativo)
-                    resultado_termo = print("Erro do pdf")
+                    logging.error("Erro do pdf")
+                    resultado_termo = None
                     if resultado_termo:
                         logging.info(f"Termo Efetivo (PDF) baixado com sucesso: {resultado_termo}")
                     else:
@@ -202,7 +203,7 @@ def abrir_arvore(driver):
 
     except Exception as e:
         # Log do erro para debug, mas mantém o 'pass' para não travar o processo principal
-        print(f"Aviso: Não foi possível expandir a árvore automaticamente: {str(e)}")
+        logging.warning(f"Não foi possível expandir a árvore automaticamente: {str(e)}")
         pass
     finally:
         # Sempre retorna ao conteúdo padrão para evitar erros em outras funções
@@ -296,29 +297,21 @@ def _ir_para_frame_arvore(driver, timeout=10):
     driver.switch_to.default_content()
     try:
         WebDriverWait(driver, timeout).until(EC.frame_to_be_available_and_switch_to_it('ifrArvore'))
-        print('Successfully switched to ifrArvore frame (by name)')
+        logging.info('Successfully switched to ifrArvore frame (by name)')
         return True
     except TimeoutException:
         try:
             WebDriverWait(driver, timeout).until(EC.frame_to_be_available_and_switch_to_it((By.ID, 'ifrArvore')))
-            print('Successfully switched to ifrArvore frame (by ID)')
+            logging.info('Successfully switched to ifrArvore frame (by ID)')
             return True
         except TimeoutException:
-            print('Failed to switch to ifrArvore frame')
+            logging.error('Failed to switch to ifrArvore frame')
             return False
 
 def get_eventos_from_tree(driver):
     """Coleta os textos da árvore mantendo a ordem original do SEI."""
     if not _ir_para_frame_arvore(driver):
         return []
-        
-    # FIX: Espera explícita para garantir que os nós da árvore foram renderizados no DOM
-    try:
-        WebDriverWait(driver, 5).until(
-            EC.presence_of_element_located((By.XPATH, "//a[contains(@class, 'documento')] | //span[contains(@class, 'documento')]"))
-        )
-    except TimeoutException:
-        print("Timeout aguardando os elementos da árvore renderizarem.")
         
     # XPath mais abrangente: captura spans e links que contenham texto relevante
     # Inclui tanto documentos com parênteses quanto sem parênteses
@@ -338,13 +331,7 @@ def get_eventos_from_tree(driver):
     # Remove duplicatas mantendo a ordem
     eventos_unicos = list(dict.fromkeys(eventos))
     
-    print(f"Found {len(eventos_unicos)} unique tree elements.")
-    
-    # DEBUG: mostra todos os eventos encontrados
-    print("=== EVENTOS ENCONTRADOS ===")
-    for i, texto in enumerate(eventos_unicos):
-        print(f"  [{i}] {texto}")
-    print("===========================")
+    logging.info(f"Found {len(eventos_unicos)} unique tree elements.")
     
     return eventos_unicos
 
@@ -373,7 +360,7 @@ def encontrar_evento(eventos, target_patterns=None):
     for text in eventos:
         for pattern in target_patterns:
             if pattern in text:
-                print(f"  ✓ Match found: {text}")
+                print(f"Match found: {text}")
                 ultimo_match = text
                 
     if ultimo_match:
@@ -393,7 +380,7 @@ def encontrar_primeiro_evento_termo(eventos, target_patterns=None):
     for text in eventos:
         for pattern in target_patterns:
             if pattern in text:
-                print(f"  ✓ First match found: {text}")
+                print(f"First match found: {text}")
                 # Interrompe o loop e retorna imediatamente ao encontrar o primeiro
                 return text 
                 
@@ -426,31 +413,15 @@ def _extrair_numero_parenteses(texto):
 def _clicar_evento_na_arvore(driver, target_text):
     _ir_para_frame_arvore(driver)
 
-    # XPath mais amplo e tolerante a atrasos de renderização
-    xpath_a = f"//span[contains(text(), '{target_text}')]/.. | //a[contains(., '{target_text}')]"
-    
+    # Secondary fallback: a containing matching span
+    xpath_a = f"//a[.//span[contains(normalize-space(.), '{target_text}')]]"
     try:
-        # 1. ADICIONE O WAIT AQUI! Sem ele, a main app falha instantaneamente
-        elemento_link = WebDriverWait(driver, 10).until(
-            EC.presence_of_element_located((By.XPATH, xpath_a))
-        )
-        
-        # 2. Scroll para o elemento para evitar problemas de viewport na main app
-        driver.execute_script("arguments[0].scrollIntoView({behavior: 'instant', block: 'center'});", elemento_link)
-        time.sleep(0.5) # Pequena pausa após o scroll
-        
-        # 3. Clique via JS
-        driver.execute_script("arguments[0].click();", elemento_link)
-        logging.info(f"Clicou com sucesso no documento: {target_text}")
-        
-        # 4. Tempo para o iframe da direita (Visualização) carregar o documento
-        time.sleep(1.5) 
-        
-    except TimeoutException:
-        logging.error(f"Could not locate event with key '{target_text}' in time.")
-        raise Exception(f"Timeout ao tentar clicar no evento {target_text}")
-    except Exception as e:
-        logging.error(f"Erro inesperado ao clicar na árvore: {str(e)}")
+        a = driver.find_element(By.XPATH, xpath_a)
+        driver.execute_script("arguments[0].click();", a)
+        logging.info("Clicked <a> containing matching span via JS")
+        return
+    except NoSuchElementException:
+        logging.error(f"Could not locate event with key '{target_text}'")
         raise
 
 def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"):
@@ -576,15 +547,10 @@ def consultar_documento_posse_api(evento_despacho):
         "SinRetornarBlocos": "",
     }
 
-    try:
-        resp = requests_session.post(
-            f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_documento",
-            json=payload,
-            timeout=15
-        )
-    except Exception as e:
-        logging.warning(f"Não foi possível consultar o documento de posse na API: {e}")
-        return None
+    resp = requests_session.post(
+        f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_documento",
+        json=payload
+    )
 
     if resp.status_code == 200:
         dados_consulta = resp.json()

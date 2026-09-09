@@ -4,7 +4,7 @@
 
 # Imports padrões
 from datetime import date, datetime
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, List, Optional, Any, Dict
 
 # Imports de terceiros
 from sqlalchemy import String, text
@@ -47,7 +47,7 @@ class SolicitacaoAtestado(db.Model):
     status:                         Mapped[str] = mapped_column(String(50)) # Status do atestado (Solicitado, Análise, Análise Folha, Indeferido, Devolvido, Aguardando Lançamento, Lançado RHNet).
     unidade_analise_mdl:            Mapped[Optional[str]] = mapped_column(String(50), nullable=True) # MDL da unidade onde a solicitação se encontra para análise.
     entrega_fora_do_prazo:          Mapped[bool] = mapped_column(server_default=db.false()) # Flag para definir se o atestado foi cadastrado fora do prazo
-    resposta_lancamento:            Mapped[Optional[str]] = mapped_column(String(255), nullable=True) # Coluna para controle da automação
+    resposta_lancamento:            Mapped[Optional[Dict[str, Any]]] = mapped_column(db.JSON, nullable=True) # Coluna para controle da automação
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     

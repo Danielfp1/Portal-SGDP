@@ -105,11 +105,11 @@ def configure_flask(app) -> None:
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
-    app.config['Sistema de Progressão Promove'] = '1.0.5'
+    app.config['Sistema de Progressão Promove'] = '1.0.6'
     app.config['Sistema de Atestados'] = '1.0.0'
-    app.config['Sistema de Documentos SEI'] = '0.1.9'
+    app.config['Sistema de Documentos SEI'] = '0.1.98'
     app.config['Sistema de Finanças'] = '1.0.3'
-    app.config['Sistema de Licença Prêmio'] = '0.1.3'
+    app.config['Sistema de Licença Prêmio'] = '0.1.4'
 
 def configure_blueprints(app) -> None:
     """
@@ -370,8 +370,10 @@ def initialize_models():
     from app.models.sistema_de_declaracoes.LevantamentoPGE import LevantamentoPGE
     from app.models.sistema_de_ressarcimentos.DadosCessao import DadosCessao
     from app.models.sistema_de_ressarcimentos.CessaoVinculos import CessaoVinculos
-    from app.models.sistema_processo_seletivo_simplificado.Regiao import Regiao
+    from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
+    from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
     from app.models.sistema_de_ressarcimentos.VinculosExternos import VinculosExternos
+    from app.models.sistema_processo_seletivo_simplificado.Regiao import Regiao
     from app.models.sistema_de_aposentadoria.Analista import Analista
     from app.models.sistema_de_aposentadoria.SalarioMinimo import SalarioMinimo
     from app.models.sistema_de_aposentadoria.EstruturaSalarial import EstruturaSalarial
@@ -430,8 +432,6 @@ def initialize_models():
     from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
     from app.models.sistema_de_cadastro_de_processos.RegistroInteressados import RegistroInteressados
     from app.models.sistema_de_cadastro_de_processos.TabelaSuperintendente import TabelaSuperintendente
-    from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
-    from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
     from app.models.sistema_de_cadastro_de_processos.LogDocumentosSEI import LogDocumentosSEI
     from app.models.sistema_de_atestados.Auditoria import Auditoria
     from app.models.sistema_de_atestados.Justificativa import Justificativa
@@ -440,6 +440,7 @@ def initialize_models():
     from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
     from app.models.sistema_de_atestados.EncaminhamentoVinculo import EncaminhamentoVinculo
     from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
+    from app.models.sistema_de_atestados.CadastroTerceirizado import CadastroTerceirizado
     from app.models.base.UsuarioSei import UsuarioSei
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador

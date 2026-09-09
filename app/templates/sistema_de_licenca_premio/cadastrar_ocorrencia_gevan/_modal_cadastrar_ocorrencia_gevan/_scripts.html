@@ -834,6 +834,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // 5. EXECUÇÃO DO BOTÃO FINAL
 document.getElementById('btnExecutarGerarDeferimento').addEventListener('click', async function() {
+    // Bloqueia o reload nativo do navegador!
+    event.preventDefault();
+
     const btn = this;
     const vinculoId = document.getElementById('vinculo_interessado').value;
     const rows = document.querySelectorAll('.ocorrencia-row');

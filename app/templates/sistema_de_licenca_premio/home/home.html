@@ -1,4 +1,4 @@
-{% extends 'base/template/template.html' %}
+{% extends 'sistema_de_licenca_premio/utils/_layout.html' %}
 
 {% from 'base/home/_card/_card.html' import option %}
 {% from 'sistema_de_licenca_premio/home/_card/_card.html' import option_inativo %}
@@ -7,7 +7,7 @@
 {% set pode_gevan = nivel_acesso_id == 6 %}
 {% set pode_gefop = nivel_acesso_id == 7 %}
 
-{% block content %}
+{% block lp_content %}
 
 <style>.container {max-width: 100%;}</style>
 
