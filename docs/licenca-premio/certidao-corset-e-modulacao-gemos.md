@@ -59,8 +59,8 @@ Se a linha é nova, o JSON inicial segue o schema LP (as demais chaves ficam `nu
   "evento_requerimento": null,
   "evento_despacho_suplic": null,
   "evento_certidao_corset": "<numero do evento SEI>",
-  "evento_despacho_mdl": null,
-  "evento_anexo_mdl": null,
+  "evento_despacho_gemos": null,
+  "evento_anexo_gemos": null,
   "evento_ficha_analise": null,
   "evento_despacho_concessorio": null,
   "evento_prints": null
@@ -96,7 +96,7 @@ Quando o processo está em **Análise GEMOS** (`status_id` 4), o sistema:
 2. Gera o PDF de **modulação do servidor**.
 3. Anexa o PDF no processo SEI (unidade GEMOS `10994`).
 
-No fluxograma, a GEMOS produz **MODULAÇÃO do Servidor** (e o despacho de resposta à Regional). As chaves previstas em `eventos_json` para essa etapa são `evento_anexo_mdl` (PDF) e `evento_despacho_mdl` (despacho).
+No fluxograma, a GEMOS produz **MODULAÇÃO do Servidor** (e o despacho de resposta à Regional). As chaves previstas em `eventos_json` para essa etapa são `evento_anexo_gemos` (PDF) e `evento_despacho_gemos` (despacho).
 
 A view já é lida no painel (`sgdp` → `dashboard_matriz.py`, `VIEW_NAME = "carga_horaria_matriz_modulada_analitico"`), com colunas de lotação, vínculo, carga horária matriz × modulada, horários e situação do servidor.
 

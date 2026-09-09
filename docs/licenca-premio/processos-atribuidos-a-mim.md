@@ -326,8 +326,8 @@ Schema alvo:
   "evento_requerimento": null,
   "evento_despacho_suplic": null,
   "evento_certidao_corset": null,
-  "evento_despacho_mdl": null,
-  "evento_anexo_mdl": null,
+  "evento_despacho_gemos": null,
+  "evento_anexo_gemos": null,
   "evento_ficha_analise": null
 }
 ```
@@ -339,8 +339,8 @@ A chave **`evento_cre` foi removida**. O modal não coleta documento da CRE; a A
 | `evento_requerimento` | Gravado pelo modal **Gerar despacho** (select ou número informado pelo analista) |
 | `evento_despacho_suplic` | Gravado pela API ao incluir despacho SUPLIC no SEI |
 | `evento_certidao_corset` | Gravado ao gerar a Certidão LP no Sistema de Aposentadoria |
-| `evento_despacho_mdl` | Despacho GEMOS (modulação) |
-| `evento_anexo_mdl` | PDF de modulação anexado no SEI |
+| `evento_despacho_gemos` | Despacho GEMOS (modulação) |
+| `evento_anexo_gemos` | PDF de modulação anexado no SEI |
 | `evento_ficha_analise` | Gravado ao incluir a Ficha de Análise no SEI (status 5) |
 
 O save do modal **Gerar despacho** preenche `evento_requerimento` e `evento_despacho_suplic`. A certidão CORSET preenche `evento_certidao_corset` e avança o `status_id` para 3 ou 4. Detalhes: [certidao-corset-e-modulacao-gemos.md](certidao-corset-e-modulacao-gemos.md).
