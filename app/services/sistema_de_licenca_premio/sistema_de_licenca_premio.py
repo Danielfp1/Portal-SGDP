@@ -163,6 +163,7 @@ def buscar_processos_atribuidos_a_mim_service() -> Dict[str, Any]:
             "message",
             f"Falha ao buscar processos atribuídos (HTTP {response.status_code}).",
         )
+        dados["http_status"] = response.status_code
         return dados
     return dados or {"status": "success", "total": 0, "rows": []}
 

@@ -1,18 +1,22 @@
 ﻿# Licença Prêmio — Processos Atribuídos a Mim
 
-**Data:** 08/09/2026 (filtro de status e busca por número)  
+**Data:** 09/09/2026 (coluna Ação via `acoes[]`)  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 ## Contexto
 
-A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio do usuário logado a partir de `SGDP_SISTEMA_LP_PROCESSOS` (`analista_id` = `Usuario.id` do caller). Não usa mais a coluna `ProcessosSEI.atribuicao` nem o botão **Atualizar do SEI**.
+A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **do usuário logado** a partir de `SGDP_SISTEMA_LP_PROCESSOS` (`analista_id` = `Usuario.id` do caller). Qualquer perfil com acesso ao sistema 48 abre a tela e vê só os processos atribuídos a ele. Não usa mais a coluna `ProcessosSEI.atribuicao` nem o botão **Atualizar do SEI**.
 
-No Portal, o acesso à tela e às rotas associadas fica restrito ao **Desenvolvedor (11)** no preview; o alvo no lançamento é Usuário analista SUPLIC (2). Atribuidor (3) e demais papéis veem o card inativo. Papéis são exclusivos.
+**Gerar despacho**, **Assinar despacho** e **Encaminhar** são ações da SUPLIC: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Preview das ações: só o 11 (`LP_LIBERADO_PARA_UNIDADES = False`). Papéis são exclusivos.
 
 ## Acesso
 
 | Item | Valor |
 |------|-------|
-| Card na home | **Processos Atribuídos a Mim** — ativo só para Desenvolvedor (11) até o lançamento; demais veem `option_inativo` |
+| Card na home | **Processos Atribuídos a Mim** — ativo para qualquer perfil do sistema 48 |
+| Gate Portal (tela e listagem) | Piso `@acesso_requerido(..., "Usuário")` |
+| Gate Portal (Gerar / Assinar / Encaminhar) | `acesso_acoes_despacho_suplic_lp()` (11; no lançamento também 2 e 3) |
+| Gate API (listagem) | acesso ao sistema LP; filtro `analista_id` = caller |
+| Gate API (ações de despacho) | `_pode_acoes_despacho_suplic_lp` (mesmo critério do Portal) |
 | Rota GET | `/sistema_de_licenca_premio/processos_atribuidos_a_mim` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/processos_atribuidos_a_mim/listar` |
 | Rota POST (link SEI) | `/sistema_de_licenca_premio/get_link_processo` (BFF Portal) |
@@ -20,13 +24,17 @@ No Portal, o acesso à tela e às rotas associadas fica restrito ao **Desenvolve
 | Rota POST (validar número documento) | `/sistema_de_licenca_premio/validar_evento_documento` (BFF Portal) |
 | Rota POST (listar documentos do processo) | `/sistema_de_licenca_premio/listar_documentos_processo` (BFF Portal) |
 | Rota POST (verificar encaminhar) | `/sistema_de_licenca_premio/verificar_encaminhar_processo` (BFF Portal) |
+| Rota POST (link documento) | `/sistema_de_licenca_premio/get_link_documento` (BFF Portal) |
 | API SGDP (link SEI) | `POST /api/sistema_de_licenca_premio/get_link_processo` |
 | API SGDP (salvar despacho) | `POST /api/sistema_de_licenca_premio/salvar_dados_despacho` |
 | API SGDP (validar número documento) | `POST /api/sistema_de_licenca_premio/validar_evento_documento` |
 | API SGDP (listar documentos do processo) | `POST /api/sistema_de_licenca_premio/listar_documentos_processo` |
 | API SGDP (verificar encaminhar) | `POST /api/sistema_de_licenca_premio/verificar_encaminhar_processo` |
-| Nível-alvo | Usuário analista SUPLIC (2) + 11 |
-| Quem acessa hoje | Só Desenvolvedor (11) |
+| API SGDP (link documento) | `POST /api/sistema_de_licenca_premio/get_link_documento` |
+| Nível-alvo (tela) | Qualquer acesso ao sistema 48 |
+| Nível-alvo (ações de despacho) | SUPLIC: analista (2) e atribuidor (3) + Desenvolvedor (11) |
+| Quem acessa a tela hoje | Qualquer perfil LP |
+| Quem vê botões de despacho hoje | Só Desenvolvedor (11) |
 
 ## Fluxo
 
@@ -52,7 +60,7 @@ Função: `buscar_processos_atribuidos_a_mim_service()`
 | Filtro | `analista_id` = `Usuario.id` do caller |
 | Invalidado | `invalidado = false` |
 | Status | Join com `SGDP_SISTEMA_LP_PROCESSOS_STATUS` |
-| Enriquecimento | Snapshot SEI da unidade LP + `RegistroInteressados` quando existirem |
+| Enriquecimento | Snapshot SEI da unidade LP + `RegistroInteressados` quando existirem. Linhas `status_id = 1` com `evento_despacho_suplic`: `consultar_documento` para `despacho_assinado` e `link_documento`. Cada row inclui `acoes` (`resolver_acoes_processo_lp`) |
 
 ## Resposta da API
 
@@ -77,7 +85,12 @@ Função: `buscar_processos_atribuidos_a_mim_service()`
       "marcadores": "",
       "data_autuacao": "01/01/2026",
       "data_envio": "15/01/2026",
-      "evento_despacho_suplic": "12345678"
+      "evento_despacho_suplic": "12345678",
+      "despacho_assinado": false,
+      "link_documento": "https://sei.service.go.gov.br/...",
+      "acoes": [
+        { "id": "assinar_despacho", "rotulo": "Assinar despacho" }
+      ]
     }
   ]
 }
@@ -146,15 +159,17 @@ sequenceDiagram
 
 ### Coluna Ação
 
-Botões conforme o `status_id` do processo e `evento_despacho_suplic` em `eventos_json`:
+O JS (`montarAcoes`) lê `r.acoes[0]` e desenha pelo `id`. Sem `acoes` (ou lista vazia / `id` desconhecido) → `—`. Não há `if statusId === 1` no front.
 
-| `status_id` | Status | Condição | Ação |
-|-------------|--------|----------|------|
-| `1` | Atribuído | sem `evento_despacho_suplic` | Botão **Gerar despacho** |
-| `1` | Atribuído | com `evento_despacho_suplic` | Botão **Encaminhar** |
-| demais | — | — | Placeholder (`—`) |
+Nesta entrega só o status 1 devolve item; demais status vêm com `acoes: []`. Sequência do status 1 (SUPLIC 2 e 3, ou 11):
 
-Ver [encaminhar-processo-suplic.md](encaminhar-processo-suplic.md) para verificação de assinatura e mensagens flash.
+| `id` | Condição | Botão |
+|------|----------|-------|
+| `gerar_despacho` | sem `evento_despacho_suplic` | **Gerar despacho** |
+| `assinar_despacho` | com evento e documento **não** assinado (ou falha na consulta SEI) | **Assinar despacho** |
+| `encaminhar` | com evento e documento **assinado** | **Encaminhar** |
+
+Campos `evento_despacho_suplic`, `despacho_assinado` e `link_documento` continuam na row para o handler. Matriz status × perfil: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Verificação de assinatura e flash: [encaminhar-processo-suplic.md](encaminhar-processo-suplic.md).
 
 #### Modal Gerar despacho (status 1)
 
@@ -274,11 +289,22 @@ Gravação (um commit, após inclusão bem-sucedida no SEI):
 
 Não altera `status_id`. Falha no SEI → rollback (nada persistido). Sucesso: flash com link do documento + `reload: true`. Erro no modal: alerta inline (sem reload).
 
-#### Botão Encaminhar (status 1, despacho já gerado)
+#### Botão Assinar despacho (status 1, despacho gerado e ainda não assinado)
+
+A listagem consulta `Assinaturas` no SEI (unidade **12479**) só nas linhas `status_id = 1` com `evento_despacho_suplic`. Não grava flag no banco.
+
+1. Clique abre o documento no SEI (`window.open`, sem `about:blank`).
+2. Se a row já trouxe `link_documento`, abre direto.
+3. Sem link: `POST get_link_documento` com `{ "protocolo_documento": "..." }`. Erro → flash + reload.
+4. Depois de assinar no SEI, recarregar a lista para ver **Encaminhar**.
+
+Não há operação SOAP de assinar: a assinatura continua na tela do SEI.
+
+#### Botão Encaminhar (status 1, despacho gerado e assinado)
 
 1. Clique dispara `POST verificar_encaminhar_processo` com `{ "processo": "..." }`.
-2. API valida `status_id = 1` e `evento_despacho_suplic` no banco; consulta assinaturas no SEI (unidade **12479**).
-3. **Não assinado:** flash `warning` com link para o documento + reload (sem `enviar_processo`).
+2. API valida `status_id = 1` e `evento_despacho_suplic` no banco; consulta assinaturas no SEI de novo (unidade **12479**).
+3. **Não assinado** (listagem desatualizada): flash `warning` com link para o documento + reload (sem `enviar_processo`).
 4. **Assinado:** `enviar_processo` SUPLIC (`12479`) → **SGDP** (`15916`, teste), `SinManterAbertoUnidade = N`; `status_id` → **2** (*Análise CORSET*); flash `success` + reload.
 5. Após encaminhamento, o processo sai de **Atribuído** — coluna Ação mostra `—`.
 
@@ -344,8 +370,8 @@ Outros `status_id` receberão botões em entregas futuras.
 
 ## Verificação manual sugerida
 
-1. Entrar com perfil **Usuário analista (2)** ou **Atribuidor (3):** card inativo; URL direta bloqueada pelo gate exclusivo.
-2. Atribuir um processo a si (ou a outro Desenvolvedor) via **Atribuir Processo** → OK.
+1. Entrar com perfil **não-SUPLIC** (ex. GEVAN): card ativo; lista os processos atribuídos a ele (ou vazia); coluna Ação mostra `—`.
+2. Atribuir um processo a si (ou a outro usuário) via **Atribuir Processo** → OK.
 3. Abrir **Processos Atribuídos a Mim** com o analista — deve listar a linha em `SGDP_SISTEMA_LP_PROCESSOS`.
 4. Clicar no número do processo — deve abrir o SEI em nova aba.
 5. Simular falha (processo inválido) — reload + modal flash de erro (regra global Portal: `flask-flash-mensagens.mdc`).
@@ -365,17 +391,21 @@ Outros `status_id` receberão botões em entregas futuras.
 19. Mesmo número nos dois campos (lista ou digitação) → feedback vermelho (*mesmo número de documento*); submit também bloqueia.
 20. Lista vazia ou falha SEI → aviso no modal; **Informar número…** continua disponível.
 21. Submit com número de documento inválido no SEI → alerta inline; banco inalterado.
-22. Após gerar despacho, coluna Ação mostra **Encaminhar** (não **Gerar despacho**).
-23. Clicar **Encaminhar** sem assinar no SEI → flash **warning** com link do documento (sem envio).
-24. Assinar despacho no SEI → clicar **Encaminhar** → flash **success**; processo na **SGDP**; `ProcessoLP.status_id = 2`.
-25. Após encaminhamento, coluna Ação mostra `—` (sem botão Encaminhar).
-26. Alerta inline do modal aparece **abaixo** de Detalhes do Servidor e **acima** de meses/campos de documento.
-27. Filtro **Atribuído** (`status_id = 1`) mostra só essas linhas.
-28. Busca pelo número (ou trecho de dígitos) acha a linha.
-29. Status **Todos** e campo de número vazio voltam à lista completa do analista.
+22. Após gerar despacho, coluna Ação mostra **Assinar despacho** (despacho ainda não assinado no SEI).
+23. Clicar **Assinar despacho** abre o documento no SEI em nova aba.
+24. Assinar despacho no SEI e recarregar a lista → coluna Ação mostra **Encaminhar**.
+25. Clicar **Encaminhar** → flash **success**; processo na **SGDP**; `ProcessoLP.status_id = 2`.
+26. Após encaminhamento, coluna Ação mostra `—` (sem botão Encaminhar).
+27. Alerta inline do modal aparece **abaixo** de Detalhes do Servidor e **acima** de meses/campos de documento.
+28. Filtro **Atribuído** (`status_id = 1`) mostra só essas linhas.
+29. Busca pelo número (ou trecho de dígitos) acha a linha.
+30. Status **Todos** e campo de número vazio voltam à lista completa do analista.
+31. Network: cada row da listagem traz `acoes` (`id` + `rotulo`); sem `if status_id === 1` no JS.
+32. Perfil SUPLIC (2 ou 3) no lançamento, ou 11 no preview, vê o botão do status 1; POST de despacho com perfil sem permissão → 403 + flash.
 
 ## Relacionado
 
+- [Ações por status e perfil](acoes-por-status-e-perfil.md)
 - [Atribuir Processo](atribuir-processo.md)
 - [Consulta de Processo](consulta-processo.md)
 - [Restrição de atribuição por perfil](atribuicao-por-perfil.md)

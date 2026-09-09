@@ -15,6 +15,7 @@ from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_licenca_premio.utils import (
     PROCESSO_DEBUG_LP,
     USUARIO_LP_ATRIBUIDOR_SUPLIC,
+    acesso_acoes_despacho_suplic_lp,
     acesso_exclusivo_lp,
     e_usuario_debug_lp,
     possui_acesso_desenvolvedor_lp,
@@ -31,6 +32,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_lp_usufruidas_calculo_service,
     buscar_processos_atribuidos_a_mim_service,
     get_link_processo_lp_service,
+    get_link_documento_lp_service,
     validar_evento_documento_lp_service,
     listar_documentos_processo_lp_service,
     verificar_encaminhar_processo_lp_service,
@@ -217,6 +219,14 @@ def _resposta_consulta_processo_negada(json_response: bool):
     return redirect(url_for("sistema_de_licenca_premio.home_page"))
 
 
+def _resposta_acoes_despacho_negada(json_response: bool):
+    mensagem = "O usuário não possui permissão para as ações de despacho SUPLIC."
+    if json_response:
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
+    flash(mensagem, "error")
+    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+
+
 @sistema_de_licenca_premio_blueprint.route("/consulta_processo", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
@@ -284,7 +294,7 @@ def atribuir_processo_atribuir():
 
 @sistema_de_licenca_premio_blueprint.route("/processos_atribuidos_a_mim", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def processos_atribuidos_a_mim():
     """Listagem de processos LP atribuídos ao usuário logado."""
     return render_template(
@@ -295,18 +305,21 @@ def processos_atribuidos_a_mim():
         url_validar_evento_documento=url_for("sistema_de_licenca_premio.validar_evento_documento"),
         url_listar_documentos_processo=url_for("sistema_de_licenca_premio.listar_documentos_processo"),
         url_verificar_encaminhar=url_for("sistema_de_licenca_premio.verificar_encaminhar_processo"),
+        url_link_documento=url_for("sistema_de_licenca_premio.get_link_documento"),
         voltar_href=url_for("sistema_de_licenca_premio.home_page"),
     )
 
 
 @sistema_de_licenca_premio_blueprint.route("/processos_atribuidos_a_mim/listar", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def processos_atribuidos_a_mim_listar():
     """Proxy que encaminha a listagem de processos atribuídos ao usuário para a API SGDP."""
     try:
         resultado = buscar_processos_atribuidos_a_mim_service()
-        status_code = 200 if resultado.get("status") == "success" else 500
+        status_code = 200 if resultado.get("status") == "success" else (
+            resultado.get("http_status") or 500
+        )
         return jsonify(resultado), status_code
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
@@ -314,9 +327,11 @@ def processos_atribuidos_a_mim_listar():
 
 @sistema_de_licenca_premio_blueprint.route("/salvar_dados_despacho", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def salvar_dados_despacho():
     """Proxy BFF: monta HTML, grava dados do modal e inclui despacho no SEI. Flash + reload só no sucesso."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
     vinculo_id = dados.get("vinculo_id")
     if vinculo_id in (None, "", 0):
@@ -371,9 +386,11 @@ def salvar_dados_despacho():
 
 @sistema_de_licenca_premio_blueprint.route("/validar_evento_documento", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def validar_evento_documento():
     """Proxy BFF: valida evento SEI no processo (feedback inline no modal, sem flash)."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
     processo = (dados.get("processo") or "").strip()
     evento = (dados.get("evento") or "").strip()
@@ -397,9 +414,11 @@ def validar_evento_documento():
 
 @sistema_de_licenca_premio_blueprint.route("/listar_documentos_processo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def listar_documentos_processo():
     """Proxy BFF: lista documentos do processo no SEI para os selects do modal (sem flash)."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
     processo = (dados.get("processo") or "").strip()
 
@@ -418,9 +437,11 @@ def listar_documentos_processo():
 
 @sistema_de_licenca_premio_blueprint.route("/verificar_encaminhar_processo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def verificar_encaminhar_processo():
     """Proxy BFF: verifica assinatura do despacho SUPLIC antes do encaminhamento. Flash + reload."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
     processo = (dados.get("processo") or "").strip()
     if not processo:
@@ -458,7 +479,7 @@ def verificar_encaminhar_processo():
 
 @sistema_de_licenca_premio_blueprint.route("/get_link_processo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def get_link_processo():
     """Proxy BFF: obtém LinkAcesso do processo via API SGDP (LP). Em erro, grava flash."""
     dados = request.get_json(silent=True) or {}
@@ -479,6 +500,35 @@ def get_link_processo():
         return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
     except Exception:
         mensagem = "Erro ao recuperar o link do processo."
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/get_link_documento", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def get_link_documento():
+    """Proxy BFF: obtém LinkAcesso do documento via API SGDP (LP). Em erro, grava flash."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
+    dados = request.get_json(silent=True) or {}
+    protocolo_documento = (dados.get("protocolo_documento") or "").strip()
+    if not protocolo_documento:
+        mensagem = "Protocolo do documento não informado."
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+
+    try:
+        resultado = get_link_documento_lp_service(protocolo_documento)
+        if resultado.get("status") == "success" and resultado.get("link"):
+            return jsonify({"status": "success", "link": resultado["link"]})
+
+        mensagem = resultado.get("message") or "Link do documento não encontrado."
+        flash(mensagem, "error")
+        http_status = resultado.get("http_status") or 404
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+    except Exception:
+        mensagem = "Erro ao recuperar o link do documento."
         flash(mensagem, "error")
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
 

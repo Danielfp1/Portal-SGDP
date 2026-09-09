@@ -6,6 +6,7 @@ from flask import jsonify, session
 
 SISTEMA_LP = "Sistema de Licença Prêmio"
 NIVEL_DESENVOLVEDOR_LP = 11
+USUARIO_LP_ANALISTA_SUPLIC = 2
 USUARIO_LP_ATRIBUIDOR_SUPLIC = 3
 LP_LIBERADO_PARA_UNIDADES = False
 USUARIOS_DEBUG_LP_IDS = frozenset({124, 15, 185})
@@ -85,6 +86,14 @@ def acesso_exclusivo_lp(*niveis_alvo: int) -> bool:
     if LP_LIBERADO_PARA_UNIDADES and nivel in niveis_alvo:
         return True
     return False
+
+
+def acesso_acoes_despacho_suplic_lp() -> bool:
+    """Gerar, Assinar e Encaminhar despacho: 11; no lançamento também SUPLIC (2 e 3)."""
+    return acesso_exclusivo_lp(
+        USUARIO_LP_ANALISTA_SUPLIC,
+        USUARIO_LP_ATRIBUIDOR_SUPLIC,
+    )
 
 
 def resposta_acesso_negado_pdf():

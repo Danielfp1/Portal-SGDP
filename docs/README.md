@@ -11,6 +11,7 @@ Spec das **telas** já implementadas.
 
 - [Fluxograma do processo](licenca-premio/fluxograma-processo.md)
 - [Processos Atribuídos a Mim](licenca-premio/processos-atribuidos-a-mim.md)
+- [Ações por status e perfil](licenca-premio/acoes-por-status-e-perfil.md)
 - [Atribuir Processo](licenca-premio/atribuir-processo.md)
 - [Restrição de atribuição por perfil](licenca-premio/atribuicao-por-perfil.md)
 - [Cadastro de ocorrências GEVAN e GEFOP](licenca-premio/cadastro-ocorrencias-gevan-gefop.md)
