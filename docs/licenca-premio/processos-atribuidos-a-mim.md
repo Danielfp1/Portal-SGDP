@@ -182,7 +182,7 @@ Ao clicar em **Gerar despacho**, abre um modal Bootstrap com:
    - modal de homônimos (`_modal_selecao_servidor.html`) quando a busca for por nome.
    - Se a linha tiver CPF, o modal pré-preenche e dispara a busca ao abrir.
 2. **Quantidade de meses pedido** (`input number` estreito, opcional) — na mesma linha, à direita, checkbox **Não especificar meses** (*Marque se o servidor requer todas as licenças-prêmio disponíveis.*). Marcada: desabilita o input. Campo vazio ou checkbox marcada grava `qtd_meses_solicitado = 0`. Sem coluna/flag nova. O HTML do despacho SUPLIC não cita meses.
-3. **Documento de requerimento** e **Documento da CRE** — dois `<select>` com a **mesma lista** de documentos do processo (nome, número e unidade que incluiu). O analista escolhe cada um; a API **não** classifica escola vs CRE. Opção **Informar número…** em cada select revela o input de texto já existente.
+3. **Documento de requerimento** — um `<select>` com a lista de documentos do processo (nome, número e unidade que incluiu). A API **não** classifica escola vs CRE. Opção **Informar número…** revela o input de texto já existente. **Não há campo Documento da CRE** — a chave `evento_cre` foi removida de `eventos_json`.
 4. **Ajuda — número do documento no SEI** — GIF (`copiar_num_evento.gif`) visível **só** no modo **Informar número…**. O número é o valor **entre parênteses** na árvore do processo (ex.: `Licença Prêmio (91384145)` → informar `91384145`).
 5. Botão **Gerar despacho** no footer — monta HTML (Portal), inclui documento no SEI e grava no banco (transação atômica). Ver [despacho-suplic.md](despacho-suplic.md).
 
@@ -190,7 +190,7 @@ Usuários do sandbox de debug (`usuario_id` 124, 15 e 185) veem uma barra no mod
 
 A **ficha de análise** não usa essa listagem.
 
-**Layout do modal (campos inferiores):** após vínculo e **Detalhes do Servidor(a)** vem o alerta inline `#modal-despacho-alerta`; em seguida meses pedido; por fim linha em duas colunas — selects de documento (esquerda) e bloco de ajuda com GIF (direita, oculto até o modo manual).
+**Layout do modal (campos inferiores):** após vínculo e **Detalhes do Servidor(a)** vem o alerta inline `#modal-despacho-alerta`; em seguida meses pedido; por fim linha em duas colunas — select de documento de requerimento (esquerda) e bloco de ajuda com GIF (direita, oculto até o modo manual).
 
 Ao abrir o modal, `POST listar_documentos_processo` preenche os selects. Texto da opção: `nome (documento) — unidade`. Lista vazia ou erro SEI: aviso no modal; o analista usa **Informar número…**. Timeout do BFF ~120s (várias consultas SEI).
 
@@ -228,9 +228,8 @@ A API chama `sei_api/listar_documentos` (unidade `12479`) e, para cada protocolo
 | Momento | Comportamento |
 |---------|---------------|
 | **Escolha no select** | O número vai para o input (oculto) e dispara a mesma validação do blur. |
-| **Blur** (sair do campo, modo **Informar número…**) | Portal BFF → API LP → `sei_api/consultar_documento`. Envia também `evento_referencia` (valor do outro campo) para rejeitar duplicata. Feedback inline: tipo (`Serie.Nome`), número e link SEI se válido; mensagem de erro se inexistente, de outro processo ou **igual ao outro número de documento**. |
-| **Input** (digitação no modo manual) | Checagem local imediata: se os dois campos têm o mesmo número, marca `is-invalid` no campo alterado. |
-| **Submit** | Validação no JS (inline, inclui duplicata) + BFF + API LP validam eventos no SEI. Erros → alerta inline no modal; sucesso → flash + reload. |
+| **Blur** (sair do campo, modo **Informar número…**) | Portal BFF → API LP → `sei_api/consultar_documento`. Feedback inline: tipo (`Serie.Nome`), número e link SEI se válido; mensagem de erro se inexistente ou de outro processo. |
+| **Submit** | Validação no JS (inline) + BFF + API LP validam o evento no SEI. Erros → alerta inline no modal; sucesso → flash + reload. |
 
 Endpoints:
 
@@ -239,19 +238,18 @@ Endpoints:
 | Portal BFF | `POST /sistema_de_licenca_premio/validar_evento_documento` |
 | API SGDP | `POST /api/sistema_de_licenca_premio/validar_evento_documento` |
 
-Body: `{ "processo": "<protocolo>", "evento": "<DocumentoFormatado>", "evento_referencia": "<DocumentoFormatado>" }` — `evento_referencia` é opcional (valor do outro campo no modal).
+Body: `{ "processo": "<protocolo>", "evento": "<DocumentoFormatado>" }`
 
 Resposta (blur, HTTP 200):
 
 ```json
 { "status": "success", "valido": true, "documento_formatado": "92054874", "serie_nome": "Requerimento", "link": "https://sei..." }
 { "status": "success", "valido": false, "message": "Número do documento não pertence a este processo." }
-{ "status": "success", "valido": false, "message": "Requerimento e CRE não podem ser o mesmo número de documento." }
 ```
 
 No submit, erros de validação e falhas da API aparecem no **alerta inline** do modal (`#modal-despacho-alerta`), posicionado **depois** dos detalhes do servidor e **antes** dos campos de meses/número do documento — sem reload. Sucesso → flash com link do documento + reload.
 
-Chaves JSON da API (`evento`, `evento_referencia`, `evento_requerimento`, `evento_cre`) permanecem inalteradas; só a nomenclatura **visível ao usuário** usa *número do documento*.
+Chaves JSON da API (`evento`, `evento_requerimento`) permanecem inalteradas; só a nomenclatura **visível ao usuário** usa *número do documento*. A chave `evento_cre` **não** é mais enviada nem gravada.
 
 Feedback **inline** também no **blur** dos campos de número do documento (tipo + link SEI).
 
@@ -269,8 +267,7 @@ Payload enviado pelo browser (modal):
   "processo": "00000.000000/2026-00",
   "vinculo_id": 12345,
   "qtd_meses_solicitado": 3,
-  "evento_requerimento": "12345678",
-  "evento_cre": "87654321"
+  "evento_requerimento": "12345678"
 }
 ```
 
@@ -284,7 +281,7 @@ Gravação (um commit, após inclusão bem-sucedida no SEI):
 |-------|---------|
 | `vinculo_id` | `ProcessoLP.vinculo_id` + upsert `RegistroInteressados` |
 | `qtd_meses_solicitado` | `ProcessoLP.qtd_meses_solicitado` (`0` = não informado ou não especificar meses) |
-| eventos analista | `eventos_json.evento_requerimento`, `eventos_json.evento_cre` |
+| eventos analista | `eventos_json.evento_requerimento` |
 | despacho SUPLIC | `eventos_json.evento_despacho_suplic` (= `DocumentoFormatado` do SEI) |
 
 Não altera `status_id`. Falha no SEI → rollback (nada persistido). Sucesso: flash com link do documento + `reload: true`. Erro no modal: alerta inline (sem reload).
@@ -322,21 +319,21 @@ Schema alvo:
   "evento_despacho_suplic": null,
   "evento_certidao_corset": null,
   "evento_despacho_mdl": null,
-  "evento_anexo_mdl": null,
-  "evento_cre": null
+  "evento_anexo_mdl": null
 }
 ```
+
+A chave **`evento_cre` foi removida**. O modal não coleta documento da CRE; a API não persiste essa chave. Linhas antigas que ainda a tiverem perdem `evento_cre` no próximo save (despacho, certidão CORSET ou sandbox).
 
 | Chave | Status |
 |-------|--------|
 | `evento_requerimento` | Gravado pelo modal **Gerar despacho** (select ou número informado pelo analista) |
-| `evento_cre` | Gravado pelo modal **Gerar despacho** (select ou número informado pelo analista) |
 | `evento_despacho_suplic` | Gravado pela API ao incluir despacho SUPLIC no SEI |
 | `evento_certidao_corset` | Gravado ao gerar a Certidão LP no Sistema de Aposentadoria |
 | `evento_despacho_mdl` | Despacho GEMOS (modulação) |
 | `evento_anexo_mdl` | PDF de modulação anexado no SEI |
 
-O save do modal **Gerar despacho** preenche `evento_requerimento`, `evento_cre` e `evento_despacho_suplic`. A certidão CORSET preenche `evento_certidao_corset` e avança o `status_id` para 3 ou 4. Detalhes: [certidao-corset-e-modulacao-gemos.md](certidao-corset-e-modulacao-gemos.md).
+O save do modal **Gerar despacho** preenche `evento_requerimento` e `evento_despacho_suplic`. A certidão CORSET preenche `evento_certidao_corset` e avança o `status_id` para 3 ou 4. Detalhes: [certidao-corset-e-modulacao-gemos.md](certidao-corset-e-modulacao-gemos.md).
 
 Documentos criados no SEI por unidade (mesma lista do [fluxograma](fluxograma-processo.md#documentos-criados-no-sei-por-unidade); os IDs de evento correspondentes devem ir em `eventos_json` quando a inclusão via API existir):
 
@@ -379,29 +376,28 @@ Outros `status_id` receberão botões em entregas futuras.
 7. Network: Portal → `/api/sistema_de_licenca_premio/get_link_processo` (não `/api/sei_api` no browser).
 8. Em **Atribuir Processo**, o clique no número do processo comporta-se igual (abre SEI).
 9. Processo com status **Atribuído** (`status_id = 1`): coluna Ação mostra **Gerar despacho**; demais status mostram `—`.
-10. Clicar **Gerar despacho** — modal abre; os dois selects carregam a mesma lista (nome + unidade); GIF de ajuda **oculto** até **Informar número…**; com CPF na linha, select/detalhes de vínculo carregam; Procurar por CPF/nome funciona como no Cálculo.
-11. Preencher vínculo, escolher (ou informar) dois documentos diferentes → **Gerar despacho** → flash success com **link clicável** para o documento + reload; CPF na listagem e `RegistroInteressados` atualizados; `ProcessoLP` com meses/`eventos_json` incluindo `evento_despacho_suplic`. Meses vazio ou **Não especificar meses** grava `qtd_meses_solicitado = 0`; valor `3` grava `3`.
+10. Clicar **Gerar despacho** — modal abre; o select de requerimento carrega a lista (nome + unidade); GIF de ajuda **oculto** até **Informar número…**; com CPF na linha, select/detalhes de vínculo carregam; Procurar por CPF/nome funciona como no Cálculo. **Não** há campo Documento da CRE.
+11. Preencher vínculo, escolher (ou informar) o documento de requerimento → **Gerar despacho** → flash success com **link clicável** para o documento + reload; CPF na listagem e `RegistroInteressados` atualizados; `ProcessoLP` com meses/`eventos_json` incluindo `evento_despacho_suplic` e **sem** `evento_cre`. Meses vazio ou **Não especificar meses** grava `qtd_meses_solicitado = 0`; valor `3` grava `3`.
 12. No SEI: documento na árvore como **Despacho** (série 291), placeholders corretos no Endereçamento e `@nome_analista@` com o nome do analista logado.
 13. Simular processo fechado na unidade SUPLIC → alerta inline no modal; banco inalterado (rollback).
 14. Segundo clique com despacho já gerado → alerta inline informando que o despacho já existe.
-15. Sem vínculo/documentos → alerta inline no modal (sem reload). Meses vazio é válido.
+15. Sem vínculo/documento de requerimento → alerta inline no modal (sem reload). Meses vazio é válido.
 16. Escolher na lista (ou blur no modo manual) com número **válido** do processo → feedback verde com tipo + link *Abrir no SEI*.
 17. **Informar número…** com número **inexistente** → feedback vermelho (*não encontrado no SEI*).
 18. **Informar número…** com número de **outro processo** → feedback vermelho (*não pertence a este processo*).
-19. Mesmo número nos dois campos (lista ou digitação) → feedback vermelho (*mesmo número de documento*); submit também bloqueia.
-20. Lista vazia ou falha SEI → aviso no modal; **Informar número…** continua disponível.
-21. Submit com número de documento inválido no SEI → alerta inline; banco inalterado.
-22. Após gerar despacho, coluna Ação mostra **Assinar despacho** (despacho ainda não assinado no SEI).
-23. Clicar **Assinar despacho** abre o documento no SEI em nova aba.
-24. Assinar despacho no SEI e recarregar a lista → coluna Ação mostra **Encaminhar**.
-25. Clicar **Encaminhar** → flash **success**; processo na **SGDP**; `ProcessoLP.status_id = 2`.
-26. Após encaminhamento, coluna Ação mostra `—` (sem botão Encaminhar).
-27. Alerta inline do modal aparece **abaixo** de Detalhes do Servidor e **acima** de meses/campos de documento.
-28. Filtro **Atribuído** (`status_id = 1`) mostra só essas linhas.
-29. Busca pelo número (ou trecho de dígitos) acha a linha.
-30. Status **Todos** e campo de número vazio voltam à lista completa do analista.
-31. Network: cada row da listagem traz `acoes` (`id` + `rotulo`); sem `if status_id === 1` no JS.
-32. Perfil SUPLIC (2 ou 3) no lançamento, ou 11 no preview, vê o botão do status 1; POST de despacho com perfil sem permissão → 403 + flash.
+19. Lista vazia ou falha SEI → aviso no modal; **Informar número…** continua disponível.
+20. Submit com número de documento inválido no SEI → alerta inline; banco inalterado.
+21. Após gerar despacho, coluna Ação mostra **Assinar despacho** (despacho ainda não assinado no SEI).
+22. Clicar **Assinar despacho** abre o documento no SEI em nova aba.
+23. Assinar despacho no SEI e recarregar a lista → coluna Ação mostra **Encaminhar**.
+24. Clicar **Encaminhar** → flash **success**; processo na **SGDP**; `ProcessoLP.status_id = 2`.
+25. Após encaminhamento, coluna Ação mostra `—` (sem botão Encaminhar).
+26. Alerta inline do modal aparece **abaixo** de Detalhes do Servidor e **acima** de meses/campos de documento.
+27. Filtro **Atribuído** (`status_id = 1`) mostra só essas linhas.
+28. Busca pelo número (ou trecho de dígitos) acha a linha.
+29. Status **Todos** e campo de número vazio voltam à lista completa do analista.
+30. Network: cada row da listagem traz `acoes` (`id` + `rotulo`); sem `if status_id === 1` no JS.
+31. Perfil SUPLIC (2 ou 3) no lançamento, ou 11 no preview, vê o botão do status 1; POST de despacho com perfil sem permissão → 403 + flash.
 
 ## Relacionado
 

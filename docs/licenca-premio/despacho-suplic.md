@@ -9,7 +9,7 @@ Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade 
 
 Na tela **Processos Atribuídos a Mim** (status `1` / Atribuído):
 
-1. Botão **Gerar despacho** abre modal (vínculo, meses opcional + **Não especificar meses**, selects de documento do processo — ou **Informar número…**).
+1. Botão **Gerar despacho** abre modal (vínculo, meses opcional + **Não especificar meses**, select de documento de requerimento — ou **Informar número…**). Não há campo de documento da CRE.
 2. Portal monta HTML a partir do template em Z: (`montar_conteudo_secoes_despacho_suplic`).
 3. API LP persiste `ProcessoLP` + `RegistroInteressados`, inclui documento no SEI e grava `evento_despacho_suplic` — **transação atômica** (rollback se o SEI falhar).
 4. **Não** altera `status_id`.
@@ -57,7 +57,6 @@ O browser envia apenas os campos do modal; o Portal acrescenta `conteudo_secoes`
   "vinculo_id": 12345,
   "qtd_meses_solicitado": 3,
   "evento_requerimento": "12345678",
-  "evento_cre": "87654321",
   "conteudo_secoes": [
     {"Nome": "Endereçamento-assunto", "Conteudo": "..."},
     {"Nome": "Corpo do Texto", "Conteudo": "..."},
@@ -67,7 +66,7 @@ O browser envia apenas os campos do modal; o Portal acrescenta `conteudo_secoes`
 }
 ```
 
-`qtd_meses_solicitado` é opcional: `0` se o campo estiver vazio ou se **Não especificar meses** estiver marcado. O HTML do despacho não cita meses.
+`qtd_meses_solicitado` é opcional: `0` se o campo estiver vazio ou se **Não especificar meses** estiver marcado. O HTML do despacho não cita meses. O payload **não** inclui `evento_cre` — essa chave saiu de `eventos_json`.
 
 ### Comportamento de erro
 

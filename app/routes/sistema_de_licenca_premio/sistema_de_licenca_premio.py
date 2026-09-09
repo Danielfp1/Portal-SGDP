@@ -8,8 +8,6 @@ from io import BytesIO
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file, session, url_for, Response
 from markupsafe import Markup
 
-import re
-
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_licenca_premio.utils import (
@@ -341,15 +339,10 @@ def salvar_dados_despacho():
         }), 400
 
     evento_requerimento = (dados.get("evento_requerimento") or "").strip()
-    evento_cre = (dados.get("evento_cre") or "").strip()
-    if (
-        evento_requerimento
-        and evento_cre
-        and re.sub(r"\D", "", evento_requerimento) == re.sub(r"\D", "", evento_cre)
-    ):
+    if not evento_requerimento:
         return jsonify({
             "status": "error",
-            "message": "Requerimento e CRE não podem ser o mesmo número de documento.",
+            "message": "Selecione ou informe o documento de requerimento.",
         }), 400
 
     try:
@@ -394,13 +387,11 @@ def validar_evento_documento():
     dados = request.get_json(silent=True) or {}
     processo = (dados.get("processo") or "").strip()
     evento = (dados.get("evento") or "").strip()
-    evento_referencia = (dados.get("evento_referencia") or "").strip()
 
     try:
         resultado = validar_evento_documento_lp_service(
             processo,
             evento,
-            evento_referencia or None,
         )
         status_code = 200 if resultado.get("status") == "success" else 500
         return jsonify(resultado), status_code

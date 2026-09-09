@@ -52,12 +52,11 @@ flowchart TD
 
 A chave preenchida é `evento_certidao_corset`, com o `DocumentoFormatado` devolvido pelo SEI.
 
-Se a linha é nova, o JSON inicial segue o schema LP (as demais chaves ficam `null`):
+Se a linha é nova, o JSON inicial segue o schema LP (as demais chaves ficam `null`). A chave `evento_cre` **não** faz parte do schema.
 
 ```json
 {
   "evento_requerimento": null,
-  "evento_cre": null,
   "evento_despacho_suplic": null,
   "evento_certidao_corset": "<numero do evento SEI>",
   "evento_despacho_mdl": null,
@@ -67,7 +66,7 @@ Se a linha é nova, o JSON inicial segue o schema LP (as demais chaves ficam `nu
 }
 ```
 
-Se a linha já existe, só `evento_certidao_corset` (e o `status_id`) são atualizados.
+Se a linha já existe, atualiza `evento_certidao_corset` e o `status_id`. Também remove `evento_cre` se ainda estiver no JSON.
 
 ### Status (3 ou 4)
 
