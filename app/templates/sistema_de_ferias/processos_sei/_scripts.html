@@ -600,23 +600,112 @@ async function enviarCadastroFerias(form) {
  *  possuem processo de férias e quais ainda não.
  * ========================================================================= */
 
+// Servidor e vínculos da última busca feita neste modal, e qual deles está
+// selecionado para receber o processo.
+let vinculosCriarProcesso = [];
+let servidorCriarProcesso = '';
+let indiceVinculoCriarProcesso = -1;
+
+/** Zera a escolha e volta a travar o botão "Criar". */
+function reiniciarSelecaoCriarProcesso() {
+    vinculosCriarProcesso = [];
+    servidorCriarProcesso = '';
+    indiceVinculoCriarProcesso = -1;
+
+    const botao = el('btnCriarProcessoSei');
+    if (botao) botao.disabled = true;
+}
+
 function fecharModalCriarProcesso() {
     alternarOverlay('modalCriarProcessoOverlay', false);
     definirValor('inputCpfCriarProcesso', '');
     definirHint('criarProcessoHint', '', '');
     limparLista('criarProcessoResultado');
+    reiniciarSelecaoCriarProcesso();
 }
 
 async function verificarVinculosCpf() {
     limparLista('criarProcessoResultado');
+    reiniciarSelecaoCriarProcesso();
 
     const achado = await buscarVinculosPorCpf(
         'inputCpfCriarProcesso', 'criarProcessoHint', 'Verificando vínculos…', 'Não foi possível verificar os vínculos'
     );
     if (!achado) return;
 
-    definirHint('criarProcessoHint', achado.nome ? `Servidor: ${achado.nome}` : '', 'ok');
-    renderarVinculos('criarProcessoResultado', achado.vinculos, false);
+    vinculosCriarProcesso = achado.vinculos;
+    servidorCriarProcesso = achado.nome;
+
+    definirHint(
+        'criarProcessoHint',
+        `${achado.nome ? achado.nome + ': ' : ''}selecione o vínculo que vai receber o processo.`,
+        'ok'
+    );
+    renderarVinculos('criarProcessoResultado', achado.vinculos, true);
+}
+
+/** Marca o vínculo clicado na lista e libera o botão "Criar". */
+function selecionarVinculoCriarProcesso(indice) {
+    const v = vinculosCriarProcesso[indice];
+    if (!v) return;
+
+    // Um vínculo que já tem processo não precisa de outro: abrir um segundo
+    // deixaria as férias do servidor divididas entre dois protocolos.
+    if (v.tem_processo) {
+        definirHint(
+            'criarProcessoHint',
+            `O vínculo ${v.vinculo} já possui o processo ${v.processo || ''}.`.trim(),
+            'error'
+        );
+        return;
+    }
+
+    indiceVinculoCriarProcesso = indice;
+
+    document.querySelectorAll('#criarProcessoResultado .cp-item').forEach((item, i) => {
+        item.classList.toggle('is-selecionado', i === indice);
+    });
+
+    definirHint('criarProcessoHint', `Vínculo ${v.vinculo} selecionado. Clique em CRIAR para abrir o processo no SEI.`, 'ok');
+
+    const botao = el('btnCriarProcessoSei');
+    if (botao) botao.disabled = false;
+}
+
+/** Abre no SEI o processo de férias do vínculo selecionado. */
+async function criarProcessoSei(botao) {
+    const v = vinculosCriarProcesso[indiceVinculoCriarProcesso];
+    if (!v) {
+        definirHint('criarProcessoHint', 'Selecione um vínculo antes de criar o processo.', 'error');
+        return;
+    }
+
+    const textoOriginal = botao.textContent;
+    botao.disabled = true;
+    botao.textContent = 'CRIANDO...';
+
+    const resultado = await pedirJson('/sistema_de_ferias/processos_sei/criar_processo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            cpf: formatarCpf(el('inputCpfCriarProcesso')?.value),
+            vinculo: v.vinculo,
+            nome: servidorCriarProcesso
+        })
+    });
+
+    botao.disabled = false;
+    botao.textContent = textoOriginal;
+
+    const erro = erroDe(resultado, 'Não foi possível criar o processo no SEI');
+    if (erro) {
+        definirHint('criarProcessoHint', erro, 'error');
+        return;
+    }
+
+    alert(resultado.data.message || 'Processo criado no SEI.');
+    fecharModalCriarProcesso();
+    window.location.reload();
 }
 
 /* ===========================================================================
@@ -820,6 +909,12 @@ document.addEventListener('DOMContentLoaded', () => {
     aoClicar('btnCriarProcesso', () => alternarOverlay('modalCriarProcessoOverlay', true));
     aoClicar('btnVerificarVinculos', verificarVinculosCpf);
     ligarCampoCpf('inputCpfCriarProcesso', verificarVinculosCpf);
+
+    aoClicar('criarProcessoResultado', (e) => {
+        const item = e.target.closest('.cp-item');
+        if (item) selecionarVinculoCriarProcesso(Number(item.dataset.indice));
+    });
+    aoClicar('btnCriarProcessoSei', (e) => criarProcessoSei(e.currentTarget));
 
     // Fechar clicando no fundo escurecido
     MODAIS.forEach(([id, fechar]) => {

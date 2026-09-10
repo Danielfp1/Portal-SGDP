@@ -24,7 +24,8 @@
         <p class="form-hint" id="criarProcessoHint" aria-live="polite"></p>
       </div>
 
-      <!-- Lista de vínculos do servidor e o status de processo de cada um -->
+      <!-- Lista de vínculos do servidor e o status de processo de cada um.
+           Cada item é clicável: o vínculo escolhido é o que recebe o processo. -->
       <div id="criarProcessoResultado" class="criar-processo-resultado" hidden></div>
 
     </div>
@@ -32,6 +33,8 @@
     <!-- Rodapé -->
     <div class="modal-footer">
       <button type="button" class="btn-fechar" onclick="fecharModalCriarProcesso()">FECHAR</button>
+      <!-- Só habilita depois que um vínculo é selecionado na lista acima -->
+      <button type="button" class="btn-fechar btn-salvar" id="btnCriarProcessoSei" disabled>CRIAR</button>
     </div>
 
   </div>
