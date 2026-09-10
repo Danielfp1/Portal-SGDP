@@ -95,7 +95,28 @@
                 </thead>
                 <tbody>
                     {% for linha in linhas_solicitacoes %}
-                    <tr>
+                    <tr
+                        data-id="{{ linha.id }}"
+                        data-status="{{ linha.status }}"
+                        data-categoria="{{ linha.categoria }}"
+                        data-parentesco="{{ linha.parentesco }}"
+                        data-data_inicio="{{ linha.data_inicio }}"
+                        data-data_cadastro="{{ linha.data_cadastro }}"
+                        data-tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                        data-tipo_periodo="{{ linha.tipo_periodo }}"
+                        data-carga_horaria="{{ linha.carga_horaria }}"
+                        data-criado_em="{{ linha.criado_em }}"
+                        data-nome_profissional="{{ linha.nome_profissional }}"
+                        data-registro_profissional="{{ linha.registro_profissional }}"
+                        data-especialidade="{{ linha.especialidade }}"
+                        data-data_consulta="{{ linha.data_consulta }}"
+                        data-caminho_atestado="{{ linha.caminho_atestado }}"
+                        data-caminho_parentesco="{{ linha.caminho_parentesco }}"
+                        data-servidor_nome="{{ linha.servidor_nome }}"
+                        data-cpf="{{ linha.cpf }}"
+                        data-vinculos='{{ linha.vinculos | tojson }}'
+                        data-resposta_lancamento='{{ linha.resposta_lancamento | tojson }}'
+                    >
                         <td class="text-center">
                             <input type="checkbox" class="form-check-input check-solicitacao" value="{{ linha.id }}">
                         </td>
@@ -103,7 +124,44 @@
                         <td class="text-center" id="td_data_inicio_{{ loop.index }}">{{ linha.data_inicio }}</td>
                         <td class="text-center" id="td_servidor_nome_{{ loop.index }}">{{ linha.servidor_nome }}</td>
                         <td class="text-center" id="td_vinculos_{{ loop.index }}">
-                            {{ linha.vinculos | join(' / <br>') | safe }}
+                            {% for vinculo in linha.vinculos %}
+                                <div class="mb-1">
+                                    <strong>{{ vinculo.cargo }}</strong>
+                                    
+                                    {% if not linha.resposta_lancamento %}
+                                        <div class="small text-muted">
+                                            <i class="bi bi-clock-history"></i> Aguardando lançamento
+                                        </div>
+                                    {% else %}
+                                        {% set status_geral = linha.resposta_lancamento.get('status_execucao') %}
+                                        
+                                        {% if status_geral in ['parcial', 'erro'] %}
+                                            <!-- Procura o erro específico para este vínculo dentro de detalhes -->
+                                            {% set erro_encontrado = namespace(msg=None) %}
+                                            {% for detalhe in linha.resposta_lancamento.get('detalhes', []) %}
+                                                {% if detalhe.get('vinculo') == (vinculo.numero | string) and detalhe.get('resultado') == 'erro' %}
+                                                    {% set erro_encontrado.msg = detalhe.get('mensagem') %}
+                                                {% endif %}
+                                            {% endfor %}
+                                    
+                                            {% if erro_encontrado.msg %}
+                                                <div class="small text-danger fw-bold mt-1">
+                                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                                    Erro: {{ erro_encontrado.msg }}
+                                                </div>
+                                            {% endif %}
+                                        {% elif status_geral == 'sucesso' %}
+                                            <div class="small text-success fw-bold">
+                                                <i class="bi bi-check-circle-fill me-1"></i> Lançado com sucesso
+                                            </div>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            
+                                {% if not loop.last %}
+                                    <hr class="my-1 text-muted">
+                                {% endif %}
+                            {% endfor %}
                         </td>
                         <td class="text-center" id="td_categoria_{{ loop.index }}">
                             {% if linha.categoria == 'comparecimento' %}
@@ -120,29 +178,26 @@
                                 type="button" 
                                 class="btn-visualizar btn btn-sm btn-success d-inline-flex align-items-center justify-content-center"
                                 title="Visualizar solicitação"
-                                solicitacao_id="{{ linha.id }}"
-                                status="{{ linha.status }}"
-                                categoria="{{ linha.categoria }}"
-                                parentesco="{{ linha.parentesco }}"
-                                data_inicio="{{ linha.data_inicio }}"
-                                data_cadastro="{{ linha.data_cadastro}}"
-                                tempo_de_atestado="{{ linha.tempo_de_atestado }}"
-                                tipo_periodo="{{ linha.tipo_periodo }}"
-                                criado_em="{{ linha.criado_em }}"
-                                nome_profissional="{{ linha.nome_profissional }}"
-                                registro_profissional="{{ linha.registro_profissional }}"
-                                especialidade="{{ linha.especialidade }}"
-                                data_consulta="{{ linha.data_consulta }}"
-                                caminho_atestado="{{ linha.caminho_atestado }}"
-                                caminho_parentesco="{{ linha.caminho_parentesco }}"
-                                servidor_nome="{{ linha.servidor_nome }}"
-                                vinculos_num="{{ linha.vinculos_num }}"
-                                vinculos="{{ linha.vinculos }}"
-                                situacao_vinculos="{{ linha.situacao_vinculos }}"
-                                cpf="{{ linha.cpf }}"
+                                data-solicitacao_id="{{ linha.id }}"
+                                data-status="{{ linha.status }}"
+                                data-categoria="{{ linha.categoria }}"
+                                data-parentesco="{{ linha.parentesco }}"
+                                data-data_inicio="{{ linha.data_inicio }}"
+                                data-data_cadastro="{{ linha.data_cadastro }}"
+                                data-tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                data-tipo_periodo="{{ linha.tipo_periodo }}"
+                                data-criado_em="{{ linha.criado_em }}"
+                                data-nome_profissional="{{ linha.nome_profissional }}"
+                                data-registro_profissional="{{ linha.registro_profissional }}"
+                                data-especialidade="{{ linha.especialidade }}"
+                                data-data_consulta="{{ linha.data_consulta }}"
+                                data-caminho_atestado="{{ linha.caminho_atestado }}"
+                                data-caminho_parentesco="{{ linha.caminho_parentesco }}"
+                                data-servidor_nome="{{ linha.servidor_nome }}"
+                                data-vinculos='{{ linha.vinculos }}'
+                                data-cpf="{{ linha.cpf }}"
                                 style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20;">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}"
-                                    alt="Visualizar" style="width: 16px; height: 16px;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
                             </button>
                         </td>
                         <td class="text-center">
