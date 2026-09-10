@@ -26,6 +26,8 @@ from app.services.sistema_de_ferias.sistema_de_ferias import (
 from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei_sufop import atualizar_processos_sei_sufop
 from app.utils.sei_API_utils import requisicao_consultar_processo, requisicao_gerar_processo
 
+from app.config.requests import requests_session
+
 ################################################################################################################################################################################################
 # Blueprint
 ################################################################################################################################################################################################
@@ -211,20 +213,23 @@ def criar_processo_sei():
                            "Defina ID_TIPO_PROCEDIMENTO_FERIAS antes de usar este botão.",
             }), 501
 
-        procedimento = {
-            "IdTipoProcedimento": ID_TIPO_PROCEDIMENTO_FERIAS,
-            "Especificacao": f"FÉRIAS - {nome} - VÍNCULO {vinculo}".strip(),
-            # O SEI espera o CPF só com dígitos, sem a máscara usada no banco.
-            "Interessados": [{"Nome": nome, "Cpf": "".join(c for c in cpf if c.isdigit())}],
-            "NivelAcesso": NIVEL_ACESSO_FERIAS,
-            "IdHipoteseLegal": ID_HIPOTESE_LEGAL_FERIAS,
-        }
+        payload = {
+                    "IdUnidade": ID_UNIDADE_SUFOP,
+                    "Procedimento": {
+                        "IdTipoProcedimento": ID_TIPO_PROCEDIMENTO_FERIAS,
+                        "Especificacao": f"FÉRIAS - {nome} - VÍNCULO {vinculo}".strip(),
+                        "Assuntos": [],
+                        "NivelAcesso": NIVEL_ACESSO_FERIAS,
+                        "IdHipoteseLegal": ID_HIPOTESE_LEGAL_FERIAS
+                    },
+                    # Documentos: []
+                }
 
-        response = requisicao_gerar_processo(
-            ID_UNIDADE_SUFOP,
-            procedimento,
-            unidades_envio=[ID_UNIDADE_SUFOP],
+        response = requests_session.post(
+            'https://sgdp.educacao.go.gov.br/api/sei_api/gerar_procedimento',
+            json=payload
         )
+
         resposta = response.json() if response.content else {}
 
         if resposta.get("status") != "success":
