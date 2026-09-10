@@ -308,7 +308,7 @@ def editar_ferias():
         {
             "id": <id do registro clicado>,
             "cpf": "...", "nome": "...", "vinculo": "...",
-            "processo": "...", "informacao": "...",
+            "processo": "...", "observacao": "...",
             "inicio_aquisitivo": "2024-01-01", "fim_aquisitivo": "2024-12-30",
             "parcelas": [
                 {"id": 12, "parcela": 1, "pg_inicio": "...", "pg_fim": "...", "dias": 15},

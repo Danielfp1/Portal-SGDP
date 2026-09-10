@@ -344,7 +344,7 @@ function abrirModalEdicao(botao) {
     document.getElementById('editInputCargo').value = dados.cargo ?? '';
     document.getElementById('editPaInicio').value = dataDoRegistro(dados, 'inicio_aquisitivo');
     document.getElementById('editPaFim').value = dataDoRegistro(dados, 'fim_aquisitivo');
-    document.getElementById('editInputInformacao').value = dados.informacao ?? '';
+    document.getElementById('editInputObservacao').value = dados.observacao ?? '';
     document.getElementById('editInputProcesso').value = dados.processo ?? '';
 
     reiniciarParcelasEdicao(dados.parcelas);
@@ -421,7 +421,7 @@ function coletarDadosEdicao() {
         cargo: document.getElementById('editInputCargo').value.trim(),
         inicio_aquisitivo: document.getElementById('editPaInicio').value,
         fim_aquisitivo: document.getElementById('editPaFim').value,
-        informacao: document.getElementById('editInputInformacao').value.trim(),
+        observacao: document.getElementById('editInputObservacao').value.trim(),
         processo: document.getElementById('editInputProcesso').value.trim(),
         parcelas: parcelas,
         parcelas_removidas: parcelasRemovidas
