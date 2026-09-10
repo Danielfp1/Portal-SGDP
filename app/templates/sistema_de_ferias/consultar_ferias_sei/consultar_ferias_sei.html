@@ -36,13 +36,13 @@
     <table>
       <thead>
         <tr>
+          <th></th>
           <th>processo</th>
           <th>servidor</th>
           <th>cpf</th>
           <th>vínculo</th>
           <th>Início Aquisitivo</th>
           <th>Fim Aquisitivo</th>
-          <th>parcelas</th>
           <th>ações</th>
         </tr>
       </thead>
@@ -50,35 +50,25 @@
         {% for registro in ferias %}
           {% set processo = registro.get('processo', '') %}
           <tr data-search="{{ (processo ~ ' ' ~ registro.get('nome', '') ~ ' ' ~ registro.get('cpf', '') ~ ' ' ~ registro.get('vinculo', '')) | lower }}"
-              data-ferias='{{ registro | tojson }}'>
-            <td class="cell-id">{{ processo }}</td>
-            <td class="cell-servidor">{{ registro.nome }}</td>
-            <td class="cell-cpf">{{ registro.cpf }}</td>
-            <td class="cell-vinculo">{{ registro.vinculo }}</td>
-            <td class="cell-data">{{ registro.inicio_aquisitivo }}</td>
-            <td class="cell-data">{{ registro.fim_aquisitivo }}</td>
-
-            <!-- Parcelas de gozo do período, num <details> nativo: consulta
-                 rápida sem abrir o modal e sem depender de JavaScript. -->
-            <td class="cell-parcelas">
-              {% set parcelas = registro.parcelas or [] %}
-              <details class="parcelas-drop">
-                <summary>
-                  {{ parcelas | length }} parcela{{ 's' if parcelas | length != 1 }}
-                  <span class="parcelas-total">{{ parcelas | sum(attribute='dias') }} dias</span>
-                </summary>
-                <ul class="parcelas-lista">
-                  {% for p in parcelas %}
-                    <li>
-                      <span class="parcelas-num">{{ loop.index }}ª</span>
-                      <span class="parcelas-datas">{{ p.inicio_gozo }} &ndash; {{ p.fim_gozo }}</span>
-                      <span class="parcelas-dias">{{ p.dias }} dias</span>
-                    </li>
-                  {% endfor %}
-                </ul>
-              </details>
-            </td>
-
+          data-ferias='{{ registro | tojson }}'>
+          <!-- Abre a faixa de parcelas na linha logo abaixo -->
+          <td class="cell-toggle">
+            <button type="button" class="parcelas-toggle" aria-expanded="false"
+                    title="Ver as parcelas de gozo" aria-label="Ver as parcelas de gozo"
+                    onclick="alternarParcelas(this)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+          </td>
+          <td class="cell-id">{{ processo }}</td>
+          <td class="cell-servidor">{{ registro.nome }}</td>
+          <td class="cell-cpf">{{ registro.cpf }}</td>
+          <td class="cell-vinculo">{{ registro.vinculo }}</td>
+          <td class="cell-data">{{ registro.inicio_aquisitivo }}</td>
+          <td class="cell-data">{{ registro.fim_aquisitivo }}</td>
+          
+          
             <td>
               <div class="actions-cell">
                 <!-- Abrir o processo no SEI -->
@@ -112,6 +102,31 @@
                   </svg>
                   Excluir
                 </button>
+              </div>
+            </td>
+          </tr>
+
+          <tr class="parcelas-detalhe" hidden>
+            <td colspan="8">
+              <div class="parcelas-grid">
+                {% for p in registro.parcelas or [] %}
+                  <div class="parcela-card">
+                    <div class="parcela-card__topo">
+                      <span class="parcela-card__titulo">{{ loop.index }}ª parcela</span>
+                      <span class="parcela-card__dias">{{ p.dias }} dias</span>
+                    </div>
+                    <dl class="parcela-card__dados">
+                      <div>
+                        <dt>Início</dt>
+                        <dd>{{ p.inicio_gozo }}</dd>
+                      </div>
+                      <div>
+                        <dt>Fim</dt>
+                        <dd>{{ p.fim_gozo }}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                {% endfor %}
               </div>
             </td>
           </tr>

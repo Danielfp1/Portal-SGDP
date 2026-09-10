@@ -256,12 +256,13 @@ function validarParcelasEdicao(parcelas, aoVivo) {
 async function abrirProcessoSei(processo) {
     if (!processo) { alert('Processo não identificado.'); return; }
 
-    // A janela precisa ser aberta de forma síncrona (ainda dentro do clique),
-    // senão o bloqueador de pop-ups impede a abertura depois do fetch.
-    const janela = window.open(
-        '', '_blank',
-        'toolbar=yes,scrollbars=yes,resizable=yes,top=100,left=100,width=1000,height=700'
-    );
+    // Sem a string de features o navegador abre uma ABA; qualquer feature
+    // (width, top, toolbar…) faria dele uma janela de pop-up.
+    //
+    // A abertura precisa ser síncrona, ainda dentro do clique, senão o
+    // bloqueador de pop-ups barra a chamada feita depois do fetch. Por isso a
+    // aba nasce em branco e só recebe a URL quando a API responde.
+    const aba = window.open('', '_blank');
 
     try {
         const response = await fetch(ROTAS.linkProcesso, {
@@ -274,17 +275,17 @@ async function abrirProcessoSei(processo) {
         try { data = await response.json(); } catch (e) { data = null; }
 
         if (!response.ok || !data || data.status !== 'success' || !data.link) {
-            janela?.close();
+            aba?.close();
             alert((data && data.message) || `Não foi possível abrir o processo no SEI (erro ${response.status}).`);
             return;
         }
 
-        // Sem `janela` o pop-up foi bloqueado; tenta abrir mesmo assim.
-        if (janela) janela.location.href = data.link;
+        // Sem `aba` o pop-up foi bloqueado; tenta abrir mesmo assim.
+        if (aba) aba.location.href = data.link;
         else window.open(data.link, '_blank', 'noopener');
 
     } catch (error) {
-        janela?.close();
+        aba?.close();
         console.error('Erro ao abrir o processo no SEI:', error);
         alert('Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.');
     }
@@ -481,10 +482,24 @@ async function excluirFerias(botao) {
 }
 
 /* ---------------------------------------------------------------------------
+ *  Faixa de parcelas
+ * ------------------------------------------------------------------------- */
+
+/** Abre ou fecha a faixa de parcelas que segue a linha do servidor. */
+function alternarParcelas(botao) {
+    const detalhe = botao.closest('tr').nextElementSibling;
+    if (!detalhe || !detalhe.classList.contains('parcelas-detalhe')) return;
+
+    detalhe.hidden = !detalhe.hidden;
+    botao.setAttribute('aria-expanded', String(!detalhe.hidden));
+}
+
+/* ---------------------------------------------------------------------------
  *  Filtro da tabela
  * ------------------------------------------------------------------------- */
 function filtrarTabela(termo) {
-    const linhas = document.querySelectorAll('#tableBody tr');
+    // Só as linhas de dados: a faixa de parcelas acompanha a linha dela.
+    const linhas = document.querySelectorAll('#tableBody tr[data-ferias]');
     const emptyState = document.getElementById('emptyState');
     const t = (termo || '').trim().toLowerCase();
     let visiveis = 0;
@@ -493,6 +508,14 @@ function filtrarTabela(termo) {
         const alvo = (tr.getAttribute('data-search') || tr.textContent || '').toLowerCase();
         const mostrar = t === '' || alvo.includes(t);
         tr.hidden = !mostrar;
+
+        // Uma linha filtrada não pode deixar a própria faixa aberta na tela.
+        if (!mostrar) {
+            const detalhe = tr.nextElementSibling;
+            if (detalhe && detalhe.classList.contains('parcelas-detalhe')) detalhe.hidden = true;
+            tr.querySelector('.parcelas-toggle')?.setAttribute('aria-expanded', 'false');
+        }
+
         if (mostrar) visiveis++;
     });
 

@@ -630,12 +630,13 @@ async function abrirProcessoNoSEI(processo, botao) {
         return;
     }
 
-    // A janela precisa ser aberta de forma síncrona (ainda dentro do clique),
-    // senão o bloqueador de pop-ups impede a abertura depois do fetch.
-    const janela = window.open(
-        '', '_blank',
-        'toolbar=yes,scrollbars=yes,resizable=yes,top=100,left=100,width=1000,height=700'
-    );
+    // Sem a string de features o navegador abre uma ABA; qualquer feature
+    // (width, top, toolbar…) faria dele uma janela de pop-up.
+    //
+    // A abertura precisa ser síncrona, ainda dentro do clique, senão o
+    // bloqueador de pop-ups barra a chamada feita depois do fetch. Por isso a
+    // aba nasce em branco e só recebe a URL quando a API responde.
+    const aba = window.open('', '_blank');
 
     if (botao) botao.disabled = true;
 
@@ -651,13 +652,13 @@ async function abrirProcessoNoSEI(processo, botao) {
         || (resultado.data.link ? null : 'Link do processo não encontrado.');
 
     if (erro) {
-        janela?.close();
+        aba?.close();
         alert(erro);
         return;
     }
 
-    // Sem `janela` o pop-up foi bloqueado; tenta abrir mesmo assim.
-    if (janela) janela.location.href = resultado.data.link;
+    // Sem `aba` o pop-up foi bloqueado; tenta abrir mesmo assim.
+    if (aba) aba.location.href = resultado.data.link;
     else window.open(resultado.data.link, '_blank', 'noopener');
 }
 

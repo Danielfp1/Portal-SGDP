@@ -380,7 +380,7 @@ transition: background .15s ease, transform .12s ease, box-shadow .15s ease;
 .row-btn:active{ transform: scale(.97); }
 .row-btn svg{ width:15px; height:15px; }
 
-/* SEI — azul (abre o processo em outra janela) */
+/* SEI — azul (abre o processo em outra aba) */
 .row-btn--sei{ background: var(--accent-soft); color: var(--accent-dark); }
 .row-btn--sei:hover{ background: #DCE6FF; }
 .row-btn--sei:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -392,62 +392,112 @@ transition: background .15s ease, transform .12s ease, box-shadow .15s ease;
 .row-btn--cadastrar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--green-soft); }
 
 /* ---------------------------------------------------------------------------
-   Dropdown de parcelas na tabela de férias cadastradas.
-   Usa o <details> nativo: abre e fecha sem JavaScript, é acessível pelo teclado
-   e não cria uma segunda <tr>, que o filtro da busca teria de tratar à parte.
+   Parcelas de gozo: botão na linha do servidor e a faixa que ele abre logo
+   abaixo, com um cartão por parcela lado a lado.
    --------------------------------------------------------------------------- */
-.cell-parcelas{ white-space: nowrap; }
+.cell-toggle{ width: 1%; white-space: nowrap; }
 
-.parcelas-drop summary{
+.parcelas-toggle{
 display:inline-flex;
 align-items:center;
-gap: 8px;
-list-style: none;
-cursor: pointer;
-font-size: 12.5px;
-font-weight: 600;
-color: var(--text-primary);
+justify-content:center;
+width: 30px;
+height: 30px;
 background: #F7F8FB;
 border: 1px solid var(--border);
-border-radius: 999px;
-padding: 6px 12px;
-transition: background .15s ease, border-color .15s ease;
+border-radius: 50%;
+color: var(--text-secondary);
+cursor:pointer;
+transition: background .15s ease, border-color .15s ease, color .15s ease;
 }
-.parcelas-drop summary::-webkit-details-marker{ display:none; }
-.parcelas-drop summary:hover{ background: #EEF1F7; border-color:#C9D0E0; }
-.parcelas-drop summary:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.parcelas-toggle:hover{ background:#EEF1F7; border-color:#C9D0E0; }
+.parcelas-toggle:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.parcelas-toggle svg{ width:16px; height:16px; transition: transform .15s ease; }
 
-/* Seta que gira ao abrir */
-.parcelas-drop summary::after{
-content:"";
-width:7px; height:7px;
-border-right:2px solid var(--text-secondary);
-border-bottom:2px solid var(--text-secondary);
-transform: translateY(-2px) rotate(45deg);
-transition: transform .15s ease;
-}
-.parcelas-drop[open] summary::after{ transform: translateY(1px) rotate(-135deg); }
-
-.parcelas-total{ color: var(--text-secondary); font-weight:500; }
-
-.parcelas-lista{
-list-style:none;
-margin: 8px 0 0;
-padding: 8px 10px;
+/* Aberto: a seta aponta para cima e o botão assume o verde do gozo */
+.parcelas-toggle[aria-expanded="true"]{
 background: var(--green-soft);
+border-color: #BFEBD2;
+color: var(--green-dark);
+}
+.parcelas-toggle[aria-expanded="true"] svg{ transform: rotate(180deg); }
+
+.parcelas-detalhe > td{
+padding: 0 16px 16px;
+background: #F7F8FB;
+border-bottom: 1px solid var(--border);
+}
+
+/* Cartões de largura igual, dividindo a faixa inteira entre si: com 3 parcelas
+   cada uma fica com um terço. O auto-fit descarta as trilhas vazias, então 1 ou
+   2 parcelas também ocupam todo o espaço em vez de deixarem um vão à direita.
+   Abaixo de 240px por cartão eles quebram para a linha de baixo. */
+.parcelas-grid{
+display:grid;
+grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+gap: 12px;
+}
+
+.parcela-card{
+background: var(--surface);
+border: 1px solid var(--border);
+border-left: 3px solid var(--green);
 border-radius: var(--radius-sm);
-display:grid;
-gap: 6px;
-font-size: 12.5px;
+padding: 14px 16px;
 }
-.parcelas-lista li{
-display:grid;
-grid-template-columns: 22px 1fr auto;
+
+/* Cabeçalho do cartão: identificação à esquerda, total de dias à direita */
+.parcela-card__topo{
+display:flex;
 align-items:center;
+justify-content: space-between;
 gap: 10px;
+margin-bottom: 12px;
+padding-bottom: 10px;
+border-bottom: 1px solid var(--border);
 }
-.parcelas-num{ font-weight:700; color: var(--green-dark); }
-.parcelas-dias{ color: var(--text-secondary); }
+
+.parcela-card__titulo{
+font-size: 11.5px;
+font-weight: 700;
+text-transform: uppercase;
+letter-spacing: .06em;
+color: var(--green-dark);
+}
+
+.parcela-card__dias{
+font-size: 12px;
+font-weight: 700;
+color: var(--approved-text);
+background: var(--green-soft);
+border-radius: 999px;
+padding: 3px 10px;
+white-space: nowrap;
+}
+
+/* Início e Fim lado a lado, cada um com o rótulo acima da data */
+.parcela-card__dados{
+margin:0;
+display:grid;
+grid-template-columns: 1fr 1fr;
+gap: 12px;
+}
+
+.parcela-card__dados dt{
+font-size: 11px;
+text-transform: uppercase;
+letter-spacing: .05em;
+color: var(--text-secondary);
+margin-bottom: 3px;
+}
+
+.parcela-card__dados dd{
+margin:0;
+font-size: 14px;
+font-weight: 600;
+color: var(--text-primary);
+white-space: nowrap;
+}
 
 /* Editar — âmbar (ação de correção sobre algo já existente) */
 .row-btn--editar{ background: var(--edit-soft); color: var(--edit-dark); }
