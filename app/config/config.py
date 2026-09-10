@@ -29,6 +29,7 @@ from app.routes.sistema_do_processo_seletivo_simplificado.sistema_do_processo_se
 from app.routes.sistema_de_registro_de_admissao_tce.sistema_de_registro_de_admissao_tce import sistema_de_registro_de_admissao_tce_blueprint
 from app.routes.sistema_de_progressao_horizontal.sistema_de_progressao_horizontal import sistema_de_progressao_horizontal_blueprint
 from app.routes.sistema_de_cadastro_de_processos.sistema_de_cadastro_de_processos import sistema_de_cadastro_de_processos_blueprint
+from app.routes.sistema_de_cadastro_de_processos.calculo_tempo import calculo_tempo_blueprint
 from app.routes.sistema_de_declaracoes_da_suponto.sistema_de_declaracoes_da_suponto import sistema_de_declaracoes_da_suponto_blueprint
 from app.routes.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratificacao_de_formacao_avancada import sistema_de_gratificacao_de_formacao_avancada_blueprint
 from app.routes.sistema_de_buscar_modulacoes.sistema_de_buscar_modulacoes import sistema_de_buscar_modulacoes_blueprint
@@ -91,7 +92,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.7.7' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.7.8' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
@@ -124,6 +125,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_do_processo_seletivo_simplificado_blueprint, url_prefix='/sistema_do_processo_seletivo_simplificado')
     app.register_blueprint(sistema_de_progressao_horizontal_blueprint, url_prefix='/sistema_de_progressao_horizontal')
     app.register_blueprint(sistema_de_cadastro_de_processos_blueprint, url_prefix='/sistema_de_aposentadoria')
+    app.register_blueprint(calculo_tempo_blueprint, url_prefix='/sistema_de_aposentadoria')
     app.register_blueprint(sistema_de_gratificacao_de_formacao_avancada_blueprint, url_prefix='/sistema_de_gratificacao_de_formacao_avancada')
     app.register_blueprint(sistema_de_declaracoes_da_suponto_blueprint, url_prefix='/sistema_de_declaracoes_da_suponto')
     app.register_blueprint(sistema_de_ressarcimentos_blueprint, url_prefix='/sistema_de_ressarcimentos')

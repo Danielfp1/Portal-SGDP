@@ -203,4 +203,5 @@ Branches LP: ver regra `licenca-premio-branches.mdc` (`dashboard_licenca_premio`
 
 - [Inclusão manual de Licença-Prêmio](inclusao-manual-afastamento-lp.md)
 - [Certidão CORSET e modulação GEMOS](certidao-corset-e-modulacao-gemos.md)
+- [Atribuir Processo](atribuir-processo.md)
 - [Restrição de atribuição por perfil](atribuicao-por-perfil.md)
