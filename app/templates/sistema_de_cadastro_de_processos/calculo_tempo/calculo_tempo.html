@@ -8,6 +8,11 @@
             <span class="badge bg-white text-primary">Processo: {{ processo }}</span>
         </div>
 
+        <!-- Envolve o resto do conteúdo atual da página com uma div controlada -->
+        <div id="conteudo_calculo" class="{% if vinculo_id == 0 %}d-none{% endif %}">
+            <!-- TODO O SEU HTML ATUAL (Seções 1 a 6) FICA AQUI DENTRO -->
+        </div>
+
         <div class="card-body bg-light">
             <!-- SEÇÃO 1: IDENTIFICAÇÃO (AUTO) -->
             <div class="row g-3 mb-4 p-3 bg-white rounded border shadow-sm">
@@ -21,7 +26,7 @@
                 </div>
                 <div class="col-md-1">
                     <label class="small fw-bold d-block">Sexo</label>
-                    <input type="text" class="form-control form-control-sm border-warning text-center px-1" id="sexo_servidor" style="font-size: 0.70rem;" value="{{ servidor.sexo|default('-') }}">
+                    <input type="text" class="form-control form-control-sm border-warning text-center px-1" id="sexo_servidor" style="font-size: 0.70rem;" value="{{ servidor.sexo|default('-') }}" readonly>
                 </div>
                 <div class="col-md-1">
                     <label class="small fw-bold d-block">Data Nasc.</label>
@@ -53,7 +58,8 @@
                     </div>
                     <div class="col-md-1">
                         <label class="form-label extra-small fw-bold mb-0">Simulação</label>
-                        <input type="date" class="form-control form-control-sm text-primary px-1" id="data_simulacao" style="font-size: 0.70rem;">
+                        <input type="date" class="form-control form-control-sm text-primary px-1" id="data_simulacao" style="font-size: 0.70rem;" onchange="recalcularTudo()">
+                        <!-- <input type="date" class="form-control form-control-sm text-primary px-1" id="data_simulacao" style="font-size: 0.70rem;">-->
 
                     </div>
                     <!-- SEÇÃO 2: DADOS PARA SIMULAÇÃO -->
@@ -61,7 +67,7 @@
                         <label class="form-label extra-small fw-bold mb-0">Art. Base</label>
                         <select class="form-select form-select-sm border-warning" id="artigo_base" onchange="atualizarOpcoesArtigo()">
                             <option value="" selected disabled>...</option>
-                            {% for art in [4, 20, 3, 6, 40, 10, 2] %}
+                            {% for art in [4, 20, 3, 6, 97, 40, 10, 2] %}
                             <option value="{{art}}">Art. {{art}}</option>
                             {% endfor %}
                         </select>
@@ -73,7 +79,7 @@
                             <option value="">Selecione o artigo base primeiro...</option>
                         </select>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label class="form-label extra-small fw-bold mb-0">Cargo</label>
                         <input type="text" class="form-control form-control-sm border-warning" id="cargo_final" value="{{ servidor.cargo_oficial_display }}">
                     </div>
@@ -124,12 +130,80 @@
                             </div>
                             {% endfor %}
                         </div>
+
+                        <!-- INÍCIO NOVA SESSÃO PCD (Fica oculta até selecionar Art. 97) -->
+                        <div class="card border-info mt-3 shadow-sm d-none" id="secao_pcd">
+                            <div class="card-header bg-info bg-opacity-10 fw-bold text-dark py-1 small">
+                                <i class="bi bi-person-wheelchair me-1"></i> Classificação da Deficiência (Art. 97)
+                            </div>
+                            <div class="card-body py-2">
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <label class="extra-small fw-bold text-muted">Grau de Deficiência / Modalidade</label>
+                                        <select id="pcd_grau" class="form-select form-select-sm border-info" onchange="recalcularTudo()">
+                                            <option value="grave">Grave (25 Homem / 20 Mulher)</option>
+                                            <option value="moderada">Moderada (29 Homem / 24 Mulher)</option>
+                                            <option value="leve">Leve (33 Homem / 28 Mulher)</option>
+                                            <option value="idade">Por Idade (Mín. 15 anos de contribuição)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 d-flex align-items-center">
+                                        <span class="text-muted extra-small">
+                                            <em>Nota: A conversão entre graus de deficiência exigirá detalhamento manual de períodos se houver variação ao longo do tempo.</em>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- FIM NOVA SESSÃO PCD -->
+
+                        <!-- Detalhamento Dinâmico: FORMAÇÃO AVANÇADA / TEMPO DE SERVIÇO -->
+                        <div class="card border-info mt-3 shadow-sm" id="container_formacao_avancada">
+                            <div class="card-header bg-info bg-opacity-10 fw-bold text-dark py-1 small d-flex justify-content-between align-items-center">
+                                <span><i class="bi bi-clock-history me-1"></i> Detalhamento: Grat. Adic. Tempo de Serviço (Quinquênios)</span>
+                            </div>
+                            <div class="card-body py-2">
+
+                                <!-- Tabela de Ocorrências -->
+                                <div class="table-responsive border rounded bg-white shadow-sm">
+                                    <table class="table table-sm table-hover mb-0 extra-small text-center" id="tabela_formacao">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Gratificação Adicional</th>
+                                                <th>Data de Implementação</th>
+                                                <th>Percentual (%)</th>
+                                                <th>Quantidade (10%)</th>
+                                                <th>Quantidade (5%)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr id="row_empty_formacao"><td colspan="4" class="text-muted">Nenhuma ocorrência detalhada.</td></tr>
+                                        </tbody>
+                                        <tfoot>
+                                            <tr class="table-info fw-bold">
+                                                <td colspan="1" class="text-start">TOTAL ACUMULADO:</td>
+                                                <td colspan="1"class="text-primary fs-6">------------------------</td>
+                                                <td id="formacao_total_display" class="text-primary fs-6">0%</td>
+                                                <td id="formacao_total_10_display" class="text-primary text-center fs-6">-</td>
+                                                <td id="formacao_total_5_display" class="text-primary text-center fs-6">-</td>
+                                                <td>
+                                                    <input type="hidden" id="formacao_total_input" name="formacao_total_input" value="0">
+                                                </td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Fim do Detalhamento Dinâmico -->
+
                     </div>
                 </div>
             </div>
 
 <!-- SEÇÃO 4: TABELA DE FATORES (REQUISITOS DINÂMICOS) -->
-<div class="table-responsive border rounded bg-white shadow-sm mb-4">
+<!-- <div class="table-responsive border rounded bg-white shadow-sm mb-4"> -->
+<div id="secao_4_fatores" class="table-responsive border rounded bg-white shadow-sm mb-4 d-none">
     <table class="table table-sm table-bordered mb-0 extra-small text-center">
         <thead class="table-dark">
             <tr><th>Fatores</th><th>Atual</th><th>Requisito</th><th>Resultado</th><th>A Partir de</th></tr>
@@ -160,8 +234,9 @@
     </table>
 </div>
 
-<!-- SEÇÃO 5: NOVA TABELA DE TEMPO (DETALHAMENTO) -->
-<div class="row mb-4">
+<!-- SEÇÃO 5: TABELA DE TEMPO (DETALHAMENTO) -->
+<!-- <div class="row mb-4"> -->
+<div id="secao_5_detalhamento" class="row mb-4"></div>
     <div class="col-md-12">
         <h6 class="fw-bold text-primary mb-2 small"><i class="bi bi-clock-history me-2"></i>Detalhamento do Tempo de Serviço</h6>
         <div class="table-responsive border rounded bg-white shadow-sm">
@@ -169,40 +244,48 @@
                 <thead class="bg-light">
                     <tr>
                         <th style="width: 20%;">Fases</th>
+                        <th>Total em Dias</th>
                         <th>Anos</th>
                         <th>Meses</th>
                         <th>Dias</th>
-                        <th>Dias Bruto</th>
                         <th>Outros</th>
                     </tr>
                 </thead>
                 <tbody id="tbody_tempo_detalhado">
-                    <!-- Adicione esta linha dentro do tbody_tempo_detalhado, antes da linha Líquido -->
-                    <tr id="row_pos_2019" class="d-none">
-                        <td class="fw-bold text-start ps-3">De 31/12/2019 até Simulação</td>
-                        <td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td class="bruto">0</td><td>-----------</td>
-                    </tr>
-                    <!-- Linhas fixas -->
+                    <!-- Linhas Fixas -->
                     <tr id="row_base">
                         <td class="fw-bold text-start ps-3">Base</td>
-                        <td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td class="bruto">0</td><td>-----------</td>
+                        <td class="bruto">0</td><td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td>-----------</td>
                     </tr>
                     <tr id="row_liquido" class="table-info">
                         <td class="fw-bold text-start ps-3">Líquido</td>
-                        <td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td class="bruto">0</td><td>-----------</td>
+                        <td class="bruto">0</td><td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td>-----------</td>
                     </tr>
-                    <!-- Linhas condicionais (Artigo 20) -->
+                    
+                    <!-- Linhas Condicionais (Artigo 20 - Pedágio) -->
                     <tr id="row_ate_2019" class="d-none">
-                        <td class="fw-bold text-start ps-3">Até 30/12/2019</td>
-                        <td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td class="bruto">0</td><td>-----------</td>
+                        <td class="fw-bold text-start ps-3">Até 30/12</td>
+                        <td class="bruto">0</td><td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td>-----------</td>
                     </tr>
                     <tr id="row_falta_2019" class="d-none text-danger">
-                        <td class="fw-bold text-start ps-3">< T. até 2019</td>
-                        <td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td class="bruto">0</td><td>-----------</td>
+                        <td class="fw-bold text-start ps-3">Tempo total até 30/12/2019</td>
+                        <td class="bruto">0</td><td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td>-----------</td>
                     </tr>
                     <tr id="row_pedagio" class="d-none text-primary">
                         <td class="fw-bold text-start ps-3">+ Pedágio (100%)</td>
-                        <td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td class="bruto">0</td><td>-----------</td>
+                        <td class="bruto">0</td><td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td id="outros_pedagio" class="fw-bold">-----------</td>
+                    </tr>
+                    <tr id="row_pos_2019" class="d-none">
+                        <td class="fw-bold text-start ps-3">De 31/12/2019</td>
+                        <td class="bruto">0</td><td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td>-----------</td>
+                    </tr>
+                    <tr id="row_t_pos_2019" class="d-none">
+                        <td class="fw-bold text-start ps-3">Total após 31/12/2019</td>
+                        <td class="bruto">0</td><td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td>-----------</td>
+                    </tr>
+                    <tr id="row_total_art20" class="d-none table-secondary border-dark">
+                        <td class="fw-bold text-start ps-3">Total</td>
+                        <td class="bruto">0</td><td class="anos">0</td><td class="meses">0</td><td class="dias">0</td><td>-----------</td>
                     </tr>
                 </tbody>
             </table>
@@ -242,6 +325,10 @@
                         <label class="extra-small fw-bold text-muted">Fim</label>
                         <input type="date" id="add_oc_fim" class="form-control form-control-sm border-primary">
                     </div>
+                    <div class="col-md-2">
+                        <label class="extra-small fw-bold text-muted">Ou Dias</label>
+                        <input type="number" id="add_oc_dias" class="form-control form-control-sm border-primary" placeholder="Ex: 365">
+                    </div>
                     <div class="col-md-1">
                         <button class="btn btn-sm btn-primary w-100" onclick="confirmarAddOcorrencia()" title="Adicionar">
                             <i class="bi bi-plus-lg"></i>
@@ -258,8 +345,8 @@
                         <th style="width: 35%;">Tipo</th>
                         <th class="text-center">Início</th>
                         <th class="text-center">Fim</th>
-                        <th class="text-center">Anos</th>
                         <th class="text-center">Dias</th>
+                        <th class="text-center">Anos</th>
                         <th class="text-center">Ação</th>
                     </tr>
                 </thead>
@@ -289,10 +376,12 @@
                             {{ oc.dias_calculados|int }}
                         </td>
                         <td class="text-center">
-                            <button type="button" class="btn btn-xs btn-outline-primary py-0 btn-incluir" 
-                                    onclick="toggleInclusaoOcorrencia(this)" style="font-size: 0.65rem;">
-                                <i class="bi bi-plus-circle me-1" title="Adicionar no Cálculo"></i>Incluir
-                            </button>
+                            <div class="btn-group w-100" role="group">
+                                <button type="button" class="btn btn-xs btn-outline-primary py-0 btn-incluir" 
+                                        onclick="toggleInclusaoOcorrencia(this)" style="font-size: 0.65rem;">
+                                    <i class="bi bi-plus-circle me-1"></i>Incluir
+                                </button>
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -303,7 +392,7 @@
 </div>
 
 <div class="position-relative mt-auto mb-3">
-    <a href="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+    <a href="javascript:history.back()" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
         <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
         <span>Voltar</span>
     </a>
