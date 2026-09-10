@@ -121,13 +121,7 @@ Piso `@acesso_requerido(..., "Usuário")` + gate exclusivo `acesso_exclusivo_lp(
 | `/atribuir_processo/listar` | Só 11 |
 | `/atribuir_processo/atribuir` | Só 11 |
 
-### Tela de atribuição
-
-Arquivo: `app/templates/sistema_de_licenca_premio/home/atribuir_processo.html`
-
-Select usa `usuario_id` como valor; opções sem `usuario_id` ou sem `id_sei` ficam desabilitadas. O botão **OK** chama o proxy de atribuição e recarrega a listagem.
-
-Clique no número do processo abre o SEI (mesmo BFF `POST /get_link_processo` + `window.open(link)` / flash em erro que em **Processos Atribuídos a Mim**). O toast de copiar permanece no código, comentado.
+A tela (colunas, filtros, status de ProcessoLP) está em [atribuir-processo.md](atribuir-processo.md).
 
 ## Commits de referência (18/06/2026)
 
@@ -155,4 +149,5 @@ Clique no número do processo abre o SEI (mesmo BFF `POST /get_link_processo` + 
 
 ## Relacionado
 
+- Tela e listagem: [atribuir-processo.md](atribuir-processo.md)
 - Redirecionar para tela de login em 401 na API é escopo distinto: trata autenticação (401), não permissão (403).

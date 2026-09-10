@@ -1,15 +1,19 @@
 ﻿# Licença Prêmio — Encaminhar processo SUPLIC
 
 **Status:** fase 2 implementada — teste com destino **SGDP** (`15916`); produção prevista concomitante **CORSET** (`16095`) + **GEMOS** (`10994`). Destinos e `status_id` pós-envio podem mudar com o fluxo de status.  
-**Data:** 01/09/2026
+**Data:** 09/09/2026
 
 ## Objetivo
 
 Completar a UX do fluxo **Atribuído** após a geração do despacho SUPLIC:
 
 1. Exibir link do documento ao criar o despacho no SEI.
-2. Trocar o botão **Gerar despacho** por **Encaminhar** quando `evento_despacho_suplic` existir em `eventos_json`.
-3. Ao clicar **Encaminhar**, verificar assinatura do despacho e, se assinado, encaminhar o processo no SEI.
+2. Trocar o botão **Gerar despacho** por **Assinar despacho** quando `evento_despacho_suplic` existir e o documento ainda não estiver assinado; **Encaminhar** só quando a consulta ao SEI confirmar a assinatura.
+3. Ao clicar **Encaminhar**, verificar assinatura do despacho de novo e, se assinado, encaminhar o processo no SEI.
+
+Não há operação SOAP de assinar. **Assinar despacho** abre o documento no SEI.
+
+As três ações (**Gerar despacho**, **Assinar despacho**, **Encaminhar**) vêm de `acoes[]` na listagem (um botão por vez). A tela é de qualquer perfil LP; as ações só nos processos atribuídos a quem está logado (`analista_id`) e só para SUPLIC — analista (2) e atribuidor (3) — além do Desenvolvedor (11). Preview das ações: só o 11. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md).
 
 **Fora de escopo nesta entrega:** `concluir_processo`, `evento_certidao_corset`. O texto do despacho SUPLIC cita GEMOS e CORSET por extenso; o **envio automático em teste** vai só para SGDP. Em produção o interruptor `LP_SEI_AMBIENTE = "producao"` manda para CORSET e GEMOS (lista `UnidadesDestino`).
 
@@ -29,12 +33,15 @@ No lançamento, trocar só `LP_SEI_AMBIENTE` para `"producao"`. Não espalhar ID
 
 ## Coluna Ação (`status_id = 1`)
 
-| Condição | Botão |
-|----------|-------|
-| `evento_despacho_suplic` vazio/ausente | **Gerar despacho** |
-| `evento_despacho_suplic` preenchido | **Encaminhar** |
+A API resolve em `acoes[]` (`gerar_despacho` / `assinar_despacho` / `encaminhar`). O JS só desenha `acoes[0]`.
 
-A listagem expõe `evento_despacho_suplic` em cada row (valor de `ProcessoLP.eventos_json`).
+| Condição | `id` | Botão |
+|----------|------|-------|
+| `evento_despacho_suplic` vazio/ausente | `gerar_despacho` | **Gerar despacho** |
+| `evento_despacho_suplic` preenchido e documento **não** assinado (ou falha na consulta SEI) | `assinar_despacho` | **Assinar despacho** |
+| `evento_despacho_suplic` preenchido e documento **assinado** | `encaminhar` | **Encaminhar** |
+
+A listagem consulta `consultar_documento` (unidade **12479**) só nas linhas Atribuídas com despacho e expõe `evento_despacho_suplic`, `despacho_assinado`, `link_documento` e `acoes` em cada row. Não grava flag de assinatura no banco.
 
 ## Fluxo
 
@@ -50,6 +57,15 @@ sequenceDiagram
     Portal->>API: incluir_documento + commit
     API-->>Portal: link_documento + evento
     Portal-->>UI: flash success com link + reload
+
+    Note over UI: Assinar despacho
+    UI->>UI: window.open link_documento
+    Note over UI: se a row nao trouxe link
+    UI->>Portal: POST get_link_documento
+    Portal->>API: consultar_documento
+    API-->>Portal: LinkAcesso
+    Portal-->>UI: JSON success + link
+    UI->>UI: window.open link
 
     Note over UI: Encaminhar
     UI->>Portal: POST verificar_encaminhar_processo
@@ -121,6 +137,7 @@ Resposta — despacho assinado e processo encaminhado:
 |----------|-----------|----------|
 | Despacho criado | `success` | Texto de sucesso + link clicável para o documento |
 | Encaminhar — não assinado | `warning` | Aviso + link para assinar no SEI |
+| Assinar despacho — erro ao obter link | `error` | Mensagem amigável |
 | Encaminhar — assinado e enviado | `success` | Processo encaminhado para {siglas do ambiente} com sucesso |
 | Erro SEI ou validação | `error` | Mensagem amigável |
 
@@ -131,6 +148,7 @@ Todas usam `reload: true` no JSON para o front recarregar e exibir `_modal_flash
 | Repositório | Arquivo |
 |-------------|---------|
 | sgdp | `app/services/api/sistema_de_licenca_premio/sync_processos_sei.py` (constantes unidades) |
+| sgdp | `app/services/api/sistema_de_licenca_premio/acoes_processo_lp.py` |
 | sgdp | `app/services/api/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |
 | sgdp | `app/routes/api/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |
 | Portal-SGDP | `app/services/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |
@@ -139,6 +157,7 @@ Todas usam `reload: true` no JSON para o front recarregar e exibir `_modal_flash
 
 ## Relacionado
 
+- [Ações por status e perfil](acoes-por-status-e-perfil.md)
 - [Despacho SUPLIC](despacho-suplic.md)
 - [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md)
 - [Fluxograma do processo](fluxograma-processo.md)
