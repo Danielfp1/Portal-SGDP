@@ -8,6 +8,7 @@ import traceback
 from datetime import date, datetime
 import unicodedata
 from holidays import Brazil
+import json
 import locale
 import ast
 from pathlib import Path
@@ -67,8 +68,10 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     buscar_aguardando_lancamento,
     verificar_arquivos,
     visualizar_arquivo,
-    encaminhar_email_solicitacao
+    encaminhar_email_solicitacao,
+    buscar_referencia
 )
+from app.services.sistema_de_atestados.lancar_rhnet import incluir_rhnet
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -1488,13 +1491,21 @@ def lancar_rhnet():
     """
 
     try:
-        data = request.get_json()
-        solicitacao_ids = data.get("solicitacao_ids", [])
+        # Busca folha_referencia
+        dados = buscar_referencia()
+        
+        if dados["status"] == "error":
+            logging.error(f"{dados['message']} - {dados['traceback']}")
+            flash(dados["message"], dados["status"])
+            return redirect(url_for("sistema_de_atestados.aguardando_lancamento_folha_page", **request.args))
+        
+        folha_referencia = dados.get("folha_referencia")
+        
+        data = request.get_json().get('solicitacoes', [])
+        
+        num_sucessos = incluir_rhnet(data, folha_referencia)
 
-        # Executa a lógica de lançamento no RHNet aqui
-        # ...
-
-        return jsonify({"status": "success", "message": f"{len(solicitacao_ids)} solicitação(ões) lançada(s) com sucesso!"})
+        return jsonify({"status": "success", "message": f"{num_sucessos} de {len(data)} solicitação(ões) lançada(s) com sucesso!"})
 
     except Exception as e:
         flash("Erro ao buscar solicitações para análise.", "error")
