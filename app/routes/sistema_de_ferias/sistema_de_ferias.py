@@ -37,20 +37,6 @@ sistema_de_ferias_blueprint = Blueprint('sistema_de_ferias', __name__)
 # ID da unidade da SUFOP no SEI (sufixo numérico da sigla SEDUC/SUFOP-06630)
 ID_UNIDADE_SUFOP = "06630"
 
-# ---------------------------------------------------------------------------
-# Classificação do processo de férias no SEI, usada por criar_processo_sei().
-#
-# PREENCHER ANTES DE USAR O BOTÃO "CRIAR". Enquanto ID_TIPO_PROCEDIMENTO_FERIAS
-# estiver vazio a rota recusa a criação: um processo aberto com o tipo errado
-# vira registro oficial no SEI e não se desfaz com um clique.
-#
-# Os ids saem do próprio SEI e podem ser consultados pelos endpoints
-# /api/sei_api/listar_tipos_procedimentos e /api/sei_api/listar_hipoteses_legais.
-# ---------------------------------------------------------------------------
-ID_TIPO_PROCEDIMENTO_FERIAS = "217"     # id do tipo de processo de férias
-NIVEL_ACESSO_FERIAS = "0"            # 0 público, 1 restrito, 2 sigiloso
-ID_HIPOTESE_LEGAL_FERIAS = ""        # obrigatório quando o nível de acesso não é público
-
 ################################################################################################################################################################################################
 # Rotas
 ################################################################################################################################################################################################
@@ -205,22 +191,13 @@ def criar_processo_sei():
         if not cpf or not vinculo:
             return jsonify({"status": "error", "message": "Informe o CPF e o vínculo do servidor."}), 400
 
-        # Guarda de segurança: sem a classificação definida, não se cria nada.
-        if not ID_TIPO_PROCEDIMENTO_FERIAS:
-            return jsonify({
-                "status": "error",
-                "message": "Tipo de processo de férias ainda não configurado no Portal. "
-                           "Defina ID_TIPO_PROCEDIMENTO_FERIAS antes de usar este botão.",
-            }), 501
-
         payload = {
                     "IdUnidade": ID_UNIDADE_SUFOP,
                     "Procedimento": {
-                        "IdTipoProcedimento": ID_TIPO_PROCEDIMENTO_FERIAS,
+                        "IdTipoProcedimento": "217",
                         "Especificacao": f"FÉRIAS - {nome} - VÍNCULO {vinculo}".strip(),
                         "Assuntos": [],
-                        "NivelAcesso": NIVEL_ACESSO_FERIAS,
-                        "IdHipoteseLegal": ID_HIPOTESE_LEGAL_FERIAS
+                        "NivelAcesso": "0",
                     },
                     # Documentos: []
                 }
