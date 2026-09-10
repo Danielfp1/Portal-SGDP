@@ -96,6 +96,8 @@ Quando o processo está em **Análise GEMOS** (`status_id` 4), o sistema:
 2. Gera o PDF de **modulação do servidor**.
 3. Anexa o PDF no processo SEI (unidade GEMOS `10994`).
 
+No `tfoot` da tabela MODULAÇÃO (e da de reagrupamento, se houver), o **Total de Aulas** fica na coluna **C.H.** — células vazias à esquerda até Disciplina; o restante da linha vazio. Não usar `colspan` em toda a tabela com alinhamento à direita.
+
 No fluxograma, a GEMOS produz **MODULAÇÃO do Servidor** (e o despacho de resposta à Regional). As chaves previstas em `eventos_json` para essa etapa são `evento_anexo_gemos` (PDF) e `evento_despacho_gemos` (despacho).
 
 A view já é lida no painel (`sgdp` → `dashboard_matriz.py`, `VIEW_NAME = "carga_horaria_matriz_modulada_analitico"`), com colunas de lotação, vínculo, carga horária matriz × modulada, horários e situação do servidor.

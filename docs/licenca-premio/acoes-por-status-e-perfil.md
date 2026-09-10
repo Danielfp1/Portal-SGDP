@@ -24,7 +24,7 @@ Cards da home: esta tela é card ativo para qualquer perfil LP. Os demais cards 
 | 4 | Análise GEMOS | GEMOS 8 | Gerar despacho + anexo MDL → Encaminhar SUPLIC | não |
 | 5 | Cálculo | SUPLIC | Cálculo + ficha de análise | sim |
 | 6–7 | Secretária / Indeferido | — | — | não |
-| 8 | Despacho Concessório | SUPLIC | Gerar despacho concessório → Encaminhar SGDP | não |
+| 8 | Despacho Concessório | SUPLIC | Validar `eventos_json` → pedir eventos faltantes → Gerar despacho concessório → Encaminhar SGDP | previsto |
 | 9–10 | RH NET / Despacho Conclusivo | SGDP 10 | Lançar RH NET, print, anexo, despacho conclusivo | não |
 | 11 | Finalizado | — | sem ação | — |
 
@@ -80,6 +80,10 @@ SUPLIC (2, 3) ou Desenvolvedor (11):
 
 Clique em **Gerar ficha de análise** abre [ficha-de-analise.md](ficha-de-analise.md) (`vinculo_id` + `processo`). **Emitir PDF** só pré-visualiza. **Enviar ao SEI** inclui o PDF no processo.
 
+## Status 8 (previsto)
+
+Antes de gerar o **Despacho Concessório**, a API confere `eventos_json`. Chaves mínimas: `evento_requerimento` e `evento_ficha_analise`. Se alguma estiver nula, o Portal pede os números ao analista (modal/aviso, sem `alert()`), valida com `validar_evento_documento` e grava no JSON. Sem esses eventos o despacho não é gerado.
+
 ## Fora de escopo
 
-Botões e rotas de CORSET, GEMOS, concessório, RH NET. Certidão continua no fluxo atual até a entrega CORSET.
+Botões e rotas de CORSET, GEMOS, RH NET. O concessório entra na entrega do status 8 (validação de eventos + geração). Certidão continua no fluxo atual até a entrega CORSET.
