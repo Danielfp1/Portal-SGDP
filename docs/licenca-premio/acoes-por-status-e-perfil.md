@@ -1,6 +1,6 @@
 # Licença Prêmio — Ações por status e perfil
 
-**Data:** 09/09/2026  
+**Data:** 11/09/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 
 A coluna **Ação** da listagem é decidida pela API (`acoes[]` por linha). O JS só desenha o que veio no payload. Clique nas rotas atuais; a API **revalida** perfil + status + eventos (esconder o botão não é segurança).
@@ -21,7 +21,7 @@ Cards da home: esta tela é card ativo para qualquer perfil LP. Os demais cards 
 | 1 | Atribuído | SUPLIC 2 e 3 | Gerar despacho → Assinar despacho → Encaminhar | sim |
 | 2 | Análise CORSET | CORSET 5 | Verificar PAD → Gerar certidão → Encaminhar GEMOS (4) ou SUPLIC (3) | não |
 | 3 | Consta PAD | (definir na entrega CORSET/SUPLIC) | — | não |
-| 4 | Análise GEMOS | GEMOS 8 | Gerar despacho + anexo MDL → Encaminhar SUPLIC | não |
+| 4 | Análise GEMOS | GEMOS 8 | Gerar despacho + anexo MDL → Encaminhar SUPLIC | só `gerar_relatorio_de_modulacao` (PDF) |
 | 5 | Cálculo | SUPLIC | Cálculo + ficha de análise | sim |
 | 6–7 | Secretária / Indeferido | — | — | não |
 | 8 | Despacho Concessório | SUPLIC | Validar `eventos_json` → pedir eventos faltantes → Gerar despacho concessório → Encaminhar SGDP | previsto |
@@ -52,6 +52,7 @@ IDs estáveis (JS e rotas POST usam o `id`; o rótulo é só UI):
 - `assinar_despacho`
 - `encaminhar`
 - `gerar_ficha`
+- `gerar_relatorio_de_modulacao`
 
 Campos já existentes na row (`evento_despacho_suplic`, `despacho_assinado`, `link_documento`) permanecem para o handler.
 
@@ -80,10 +81,21 @@ SUPLIC (2, 3) ou Desenvolvedor (11):
 
 Clique em **Gerar ficha de análise** abre [ficha-de-analise.md](ficha-de-analise.md) (`vinculo_id` + `processo`). **Emitir PDF** só pré-visualiza. **Enviar ao SEI** inclui o PDF no processo.
 
+## Status 4 (implementado — só PDF)
+
+GEMOS (8) ou Desenvolvedor (11):
+
+| Condição | `id` | Rótulo |
+|----------|------|--------|
+| sem `evento_anexo_gemos` e com `vinculo_id` | `gerar_relatorio_de_modulacao` | Gerar relatório de modulação |
+| com `evento_anexo_gemos` | — | coluna `—` |
+
+Clique abre [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md) (`vinculo_id` + `processo`). Despacho de resposta à Regional e Encaminhar SUPLIC ficam para a próxima entrega GEMOS.
+
 ## Status 8 (previsto)
 
 Antes de gerar o **Despacho Concessório**, a API confere `eventos_json`. Chaves mínimas: `evento_requerimento` e `evento_ficha_analise`. Se alguma estiver nula, o Portal pede os números ao analista (modal/aviso, sem `alert()`), valida com `validar_evento_documento` e grava no JSON. Sem esses eventos o despacho não é gerado.
 
 ## Fora de escopo
 
-Botões e rotas de CORSET, GEMOS, RH NET. O concessório entra na entrega do status 8 (validação de eventos + geração). Certidão continua no fluxo atual até a entrega CORSET.
+Botões e rotas de CORSET, RH NET, despacho GEMOS e Encaminhar SUPLIC no status 4. O concessório entra na entrega do status 8 (validação de eventos + geração). Certidão continua no fluxo atual até a entrega CORSET.

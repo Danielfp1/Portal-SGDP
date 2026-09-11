@@ -1,8 +1,8 @@
-﻿# Licença Prêmio — Certidão CORSET e modulação GEMOS
+﻿# Licença Prêmio — Certidão CORSET e relatório de modulação
 
 **Data:** 20/08/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`  
-**Status:** certidão CORSET em uso; preview mock do PDF de modulação GEMOS no Portal; anexo SEI em desenvolvimento  
+**Status:** certidão CORSET em uso; PDF do relatório de modulação (view → PDF → SEI) e preview mock no Portal; despacho GEMOS ainda não entra nesta entrega  
 **Tela:** Sistema de Aposentadoria → `/sistema_de_aposentadoria/aposentadoria`
 
 A sigla da unidade é **CORSET** (Corregedoria Setorial, `IdUnidade` `16095`). A tela vive no blueprint de Cadastro de Processos, exposto em `/sistema_de_aposentadoria`.
@@ -16,7 +16,7 @@ Ao gerar a **Certidão de Licença Prêmio** no Sistema de Aposentadoria, o SGDP
 3. Atualiza `status_id` para **3** (Consta PAD) ou **4** (Análise GEMOS).
 4. Se o processo ainda não estiver em `SGDP_SISTEMA_LP_PROCESSOS`, cria a linha.
 
-Na etapa **GEMOS** (`status_id` 4), o sistema consulta a view `carga_horaria_matriz_modulada_analitico`, gera o PDF de modulação e anexa no SEI.
+Na etapa **GEMOS** (`status_id` 4), o sistema consulta a view `carga_horaria_matriz_modulada_analitico`, gera o PDF do relatório de modulação e anexa no SEI.
 
 Não confundir com a certidão de **aposentadoria** no mesmo modal (essa não atualiza a tabela LP).
 
@@ -88,32 +88,42 @@ Se não houver linha com aquele `processo`, o service cria com:
 - `status_id` = 3 ou 4 (regra acima)
 - `eventos_json` = schema padrão com `evento_certidao_corset` preenchido
 
-## Etapa GEMOS — PDF de modulação
+## Etapa GEMOS — PDF do relatório de modulação
 
 Quando o processo está em **Análise GEMOS** (`status_id` 4), o sistema:
 
 1. Consulta a view de banco `carga_horaria_matriz_modulada_analitico` (mesma base usada no dashboard de matriz do painel SGDP).
-2. Gera o PDF de **modulação do servidor**.
+2. Gera o PDF do **relatório de modulação**.
 3. Anexa o PDF no processo SEI (unidade GEMOS `10994`).
 
-No `tfoot` da tabela MODULAÇÃO (e da de reagrupamento, se houver), o **Total de Aulas** fica na coluna **C.H.** — células vazias à esquerda até Disciplina; o restante da linha vazio. Não usar `colspan` em toda a tabela com alinhamento à direita.
+No `tfoot` da tabela MODULAÇÃO (e da de reagrupamento, se houver), o rótulo **Total de Aulas** ocupa as 8 colunas à esquerda (Unidade até Disciplina, `colspan="8"`, alinhado à esquerda). Só o **número** fica na coluna **C.H.** As 5 colunas à direita continuam visíveis e vazias, sem borda interna entre rótulo e número. Não usar `colspan="14"` na linha inteira.
 
-No fluxograma, a GEMOS produz **MODULAÇÃO do Servidor** (e o despacho de resposta à Regional). As chaves previstas em `eventos_json` para essa etapa são `evento_anexo_gemos` (PDF) e `evento_despacho_gemos` (despacho).
+No fluxograma, a GEMOS produz o **relatório de modulação** (e o despacho de resposta à Regional). As chaves previstas em `eventos_json` para essa etapa são `evento_anexo_gemos` (PDF) e `evento_despacho_gemos` (despacho).
 
 A view já é lida no painel (`sgdp` → `dashboard_matriz.py`, `VIEW_NAME = "carga_horaria_matriz_modulada_analitico"`), com colunas de lotação, vínculo, carga horária matriz × modulada, horários e situação do servidor.
 
+Entrada operacional: botão **Gerar relatório de modulação** em [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md) (status 4, perfil GEMOS 8 ou Desenvolvedor 11). Abre `GET /relatorio_de_modulacao?vinculo_id=&processo=`. **Emitir PDF** só pré-visualiza. **Enviar ao SEI** inclui o PDF (Tipo R, série `808`, unidade GEMOS `10994`) e grava `evento_anexo_gemos`. Sem linhas na view: mensagem clara, sem anexo.
+
+O despacho de resposta à Regional (`evento_despacho_gemos`) **não** é gerado nesta entrega.
+
+Campos que a view não tem (comparativo financeiro, porte da lotação, escolaridade detalhada, **data da modulação**) saem vazios no PDF live. `NM_TABELA_MODULACAO` é o nome da tabela de origem (situação da modulação), não uma data — não vai na coluna Data da Modulação. `graduacao` preenche o curso, se vier. Cargo usa `cargo_id` e `nivel_salarial` do vínculo.
+
 ### Preview mock no Portal
 
-Há um card **Modulação GEMOS** na home do Sistema de Licença Prêmio (nível Desenvolvedor). A página `/sistema_de_licenca_premio/modulacao_gemos` gera um PDF de teste no layout do **Relatório de Modulação do Servidor**, com dados mocados da servidora `491.091.891-49`.
+Há um card **Relatório de modulação** na home (nível Desenvolvedor, sem query). A mesma página gera um PDF de teste no layout do **Relatório de Modulação do Servidor**, com dados mocados da servidora `491.091.891-49`. O `tfoot` do mock já coloca o rótulo mesclado à esquerda e o número sob **C.H.**
 
-O campo **Cargo** segue `cargo_id` (1–4 = Classe I–IV; 5–8 = Nível A–D; demais = descrição + Referência). O valor de Nível/Referência vem de `SGDP_VINCULOS.nivel_salarial` (no mock: `C`). A consulta live da view e o anexo no SEI ainda não entram nesse fluxo.
+O campo **Cargo** segue `cargo_id` (1–4 = Classe I–IV; 5–8 = Nível A–D; demais = descrição + Referência). O valor de Nível/Referência vem de `SGDP_VINCULOS.nivel_salarial` (no mock: `C`).
 
 | Função | Camada | Rota |
 |--------|--------|------|
-| Card / página | Portal | `GET /sistema_de_licenca_premio/modulacao_gemos` |
-| PDF de teste | Portal | `GET /sistema_de_licenca_premio/preview_pdf_modulacao_gemos` |
+| Card / página | Portal | `GET /sistema_de_licenca_premio/relatorio_de_modulacao` |
+| PDF de teste | Portal | `GET /sistema_de_licenca_premio/preview_pdf_relatorio_de_modulacao` |
+| PDF real (preview) | Portal | `POST /sistema_de_licenca_premio/emitir_relatorio_de_modulacao` |
+| Enviar ao SEI | Portal | `POST /sistema_de_licenca_premio/enviar_relatorio_de_modulacao` |
+| Dados da view | API | `POST /api/sistema_de_licenca_premio/buscar_dados_relatorio_de_modulacao` |
+| Anexo SEI | API | `POST /api/sistema_de_licenca_premio/enviar_relatorio_de_modulacao` |
 
-Arquivos do preview: `pagina_modulacao_gemos.html`, `pdf/modulacao_gemos.html`, `mocks/preview_pdf_modulacao_gemos.py`, `pdf_builder.build_modulacao_gemos_pdf`.
+Arquivos: `pagina_relatorio_de_modulacao.html`, `pdf/relatorio_de_modulacao.html`, `mocks/preview_pdf_relatorio_de_modulacao.py`, `pdf_builder.build_relatorio_de_modulacao_pdf`, `relatorio_de_modulacao_lp.py`. Detalhe da API: [`relatorio-de-modulacao.md`](../../../sgdp/docs/licenca-premio/relatorio-de-modulacao.md).
 
 ## Rotas
 
@@ -141,14 +151,15 @@ Arquivos:
 |-------------|---------|
 | Portal-SGDP | `app/routes/sistema_de_cadastro_de_processos/sistema_de_cadastro_de_processos.py` |
 | Portal-SGDP | `app/services/sistema_de_cadastro_de_processos/criar_documento.py` |
-| Portal-SGDP | `app/routes/sistema_de_licenca_premio/sistema_de_licenca_premio.py` (preview mock GEMOS) |
-| Portal-SGDP | `app/services/sistema_de_licenca_premio/pdf_builder.py` (`build_modulacao_gemos_pdf`) |
-| sgdp | `app/services/api/sistema_de_licenca_premio/sistema_de_licenca_premio.py` (`registar_evento_criado_service`) |
+| Portal-SGDP | `app/routes/sistema_de_licenca_premio/sistema_de_licenca_premio.py` (GEMOS) |
+| Portal-SGDP | `app/services/sistema_de_licenca_premio/pdf_builder.py` (`build_relatorio_de_modulacao_pdf`) |
+| sgdp | `app/services/api/sistema_de_licenca_premio/ocorrencias_lp.py` (`registar_evento_criado_service`) |
+| sgdp | `app/services/api/sistema_de_licenca_premio/relatorio_de_modulacao_lp.py` |
 | sgdp | `app/services/painel_sgdp/dashboard_matriz.py` (view de modulação) |
 
 ## Documentação relacionada
 
-- [Fluxograma do processo](fluxograma-processo.md) — CORSET (certidão PAD) e GEMOS (modulação)
+- [Fluxograma do processo](fluxograma-processo.md) — CORSET (certidão PAD) e GEMOS (relatório de modulação)
 - [Despacho SUPLIC](despacho-suplic.md) — documento que a certidão referencia
 - [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md) — schema de `eventos_json`
 - [Siglas e unidades SEI](../../../sgdp/docs/siglas-e-unidades-sei.md) — CORSET `16095`, GEMOS `10994`

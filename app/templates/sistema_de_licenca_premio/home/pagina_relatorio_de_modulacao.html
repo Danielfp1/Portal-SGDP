@@ -1,0 +1,194 @@
+{% extends 'sistema_de_licenca_premio/utils/_layout.html' %}
+
+{% block lp_content %}
+
+<div class="d-flex flex-column" style="min-height: 70vh;">
+    <div class="d-flex justify-content-center align-items-start flex-grow-1">
+        <div class="w-100 px-2" style="max-width: 900px;">
+
+            <h2 class="text-center my-3 fs-4">Relatório de modulação</h2>
+
+            {% if pode_enviar_sei %}
+            <p class="text-muted text-center mb-3" style="font-size:0.85rem;">
+                Processo <strong>{{ processo }}</strong>.
+                <strong>Emitir PDF</strong> só pré-visualiza.
+                <strong>Enviar ao SEI</strong> anexa o relatório de modulação no processo (unidade GEMOS).
+            </p>
+            {% else %}
+            <p class="text-muted text-center mb-3" style="font-size:0.85rem;">
+                PDF de teste com dados mocados (layout). Para anexar no SEI, abra pela listagem
+                Processos Atribuídos a Mim (status Análise GEMOS).
+            </p>
+            {% endif %}
+
+            <div id="alerta-relatorio-de-modulacao" class="alert alert-danger d-none" role="alert"></div>
+
+            <div class="d-flex justify-content-center mt-2 gap-3 flex-wrap">
+                {% if pode_enviar_sei %}
+                <button
+                    type="button"
+                    id="btn-emitir-relatorio-de-modulacao"
+                    class="btn btn-sm btn-success px-4 border-0"
+                >
+                    Emitir PDF
+                </button>
+                <button
+                    type="button"
+                    id="btn-enviar-relatorio-de-modulacao"
+                    class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0"
+                >
+                    Enviar ao SEI
+                </button>
+                {% else %}
+                <button
+                    type="button"
+                    id="btn-preview-relatorio-de-modulacao"
+                    class="btn btn-sm btn-primary border-0 px-4"
+                >
+                    PDF de teste
+                </button>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% include 'sistema_de_licenca_premio/utils/_modal_pdf_preview.html' %}
+{% include 'sistema_de_licenca_premio/utils/_scripts_pdf_modal_utils.html' %}
+
+<div
+    id="lp-relatorio-de-modulacao-boot"
+    data-vinculo-id="{{ vinculo_id or '' | e }}"
+    data-processo="{{ processo or '' | e }}"
+    data-pdf-url="{{ url_for('sistema_de_licenca_premio.preview_pdf_relatorio_de_modulacao') | e }}"
+    data-emitir-url="{{ url_for('sistema_de_licenca_premio.emitir_relatorio_de_modulacao') | e }}"
+    data-enviar-url="{{ url_for('sistema_de_licenca_premio.enviar_relatorio_de_modulacao') | e }}"
+    data-url-voltar="{{ url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim') | e }}"
+    hidden
+></div>
+<script>
+    (function() {
+        var boot = document.getElementById('lp-relatorio-de-modulacao-boot');
+        var alerta = document.getElementById('alerta-relatorio-de-modulacao');
+        var btnPreview = document.getElementById('btn-preview-relatorio-de-modulacao');
+        var btnEmitir = document.getElementById('btn-emitir-relatorio-de-modulacao');
+        var btnEnviar = document.getElementById('btn-enviar-relatorio-de-modulacao');
+
+        var vinculoId = boot ? boot.getAttribute('data-vinculo-id') : '';
+        var processo = boot ? boot.getAttribute('data-processo') : '';
+        var pdfUrl = boot ? boot.getAttribute('data-pdf-url') : '';
+        var urlEmitir = boot ? boot.getAttribute('data-emitir-url') : '';
+        var urlEnviar = boot ? boot.getAttribute('data-enviar-url') : '';
+        var urlVoltar = boot ? boot.getAttribute('data-url-voltar') : '';
+
+        function mostrarErro(msg) {
+            if (!alerta) return;
+            alerta.textContent = msg || 'Não foi possível carregar o PDF.';
+            alerta.classList.remove('d-none');
+        }
+
+        function ocultarErro() {
+            if (alerta) alerta.classList.add('d-none');
+        }
+
+        function payloadProcesso() {
+            return { vinculo_id: vinculoId, processo: processo };
+        }
+
+        if (btnPreview) {
+            btnPreview.addEventListener('click', function() {
+                ocultarErro();
+                if (!pdfUrl) {
+                    mostrarErro('Endereço da pré-visualização indisponível. Atualize a página.');
+                    return;
+                }
+                btnPreview.disabled = true;
+                window.licencaPremioFetchPdfBlob(pdfUrl)
+                    .then(function(blob) {
+                        if (typeof window.licencaPremioAbrirPdfNoModal !== 'function') {
+                            throw new Error('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
+                        }
+                        window.licencaPremioAbrirPdfNoModal(blob, 'preview_relatorio_de_modulacao.pdf');
+                    })
+                    .catch(function(err) {
+                        mostrarErro(err && err.message ? err.message : 'Erro de conexão ao carregar o PDF.');
+                    })
+                    .finally(function() {
+                        btnPreview.disabled = false;
+                    });
+            });
+        }
+
+        if (btnEmitir) {
+            btnEmitir.addEventListener('click', function() {
+                ocultarErro();
+                if (!vinculoId || !processo || !urlEmitir) {
+                    mostrarErro('Processo ou vínculo não informado.');
+                    return;
+                }
+                btnEmitir.disabled = true;
+                window.licencaPremioFetchPdfBlob(urlEmitir, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payloadProcesso()),
+                })
+                    .then(function(blob) {
+                        if (typeof window.licencaPremioAbrirPdfNoModal !== 'function') {
+                            throw new Error('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
+                        }
+                        window.licencaPremioAbrirPdfNoModal(blob, 'relatorio_de_modulacao.pdf');
+                    })
+                    .catch(function(err) {
+                        mostrarErro(err && err.message ? err.message : 'Erro ao emitir a modulação.');
+                    })
+                    .finally(function() {
+                        btnEmitir.disabled = false;
+                    });
+            });
+        }
+
+        if (btnEnviar) {
+            btnEnviar.addEventListener('click', function() {
+                ocultarErro();
+                if (!vinculoId || !processo || !urlEnviar) {
+                    mostrarErro('Processo ou vínculo não informado.');
+                    return;
+                }
+                btnEnviar.disabled = true;
+                if (btnEmitir) btnEmitir.disabled = true;
+                fetch(urlEnviar, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payloadProcesso()),
+                })
+                    .then(function(resp) {
+                        return resp.json().then(function(data) {
+                            return { ok: resp.ok, data: data || {} };
+                        });
+                    })
+                    .then(function(result) {
+                        var data = result.data || {};
+                        if (data.reload) {
+                            window.location.href = data.redirect || urlVoltar || window.location.href;
+                            return;
+                        }
+                        if (data.status === 'success') {
+                            window.location.href = data.redirect || urlVoltar || window.location.href;
+                            return;
+                        }
+                        mostrarErro(data.message || 'Erro ao enviar a modulação ao SEI.');
+                    })
+                    .catch(function() {
+                        mostrarErro('Erro ao enviar a modulação ao SEI. Tente novamente.');
+                    })
+                    .finally(function() {
+                        btnEnviar.disabled = false;
+                        if (btnEmitir) btnEmitir.disabled = false;
+                    });
+            });
+        }
+    })();
+</script>
+
+{% endblock %}

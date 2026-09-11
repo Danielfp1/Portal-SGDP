@@ -244,7 +244,7 @@
 
 {% block lp_content %}
 
-<div id="lp-meus-boot" data-url-listar="{{ url_listar }}" data-url-link-processo="{{ url_link_processo }}" data-url-salvar-despacho="{{ url_salvar_despacho }}" data-url-validar-evento="{{ url_validar_evento_documento }}" data-url-listar-documentos="{{ url_listar_documentos_processo }}" data-url-verificar-encaminhar="{{ url_verificar_encaminhar }}" data-url-link-documento="{{ url_link_documento }}" data-url-ficha-analise="{{ url_ficha_analise }}" hidden></div>
+<div id="lp-meus-boot" data-url-listar="{{ url_listar }}" data-url-link-processo="{{ url_link_processo }}" data-url-salvar-despacho="{{ url_salvar_despacho }}" data-url-validar-evento="{{ url_validar_evento_documento }}" data-url-listar-documentos="{{ url_listar_documentos_processo }}" data-url-verificar-encaminhar="{{ url_verificar_encaminhar }}" data-url-link-documento="{{ url_link_documento }}" data-url-ficha-analise="{{ url_ficha_analise }}" data-url-relatorio-de-modulacao="{{ url_relatorio_de_modulacao }}" hidden></div>
 
 <div class="lp-meus-outer">
     <div class="lp-meus-layout">
@@ -467,6 +467,7 @@
         var urlVerificarEncaminhar = boot ? (boot.getAttribute('data-url-verificar-encaminhar') || '') : '';
         var urlLinkDocumento = boot ? (boot.getAttribute('data-url-link-documento') || '') : '';
         var urlFichaAnalise = boot ? (boot.getAttribute('data-url-ficha-analise') || '') : '';
+        var urlRelatorioDeModulacao = boot ? (boot.getAttribute('data-url-relatorio-de-modulacao') || '') : '';
 
         var tbody = document.getElementById('lp-meus-tbody');
         var alerta = document.getElementById('lp-meus-alerta-erro');
@@ -751,6 +752,15 @@
                 return;
             }
 
+            var btnRelatorioModulacao = ev.target.closest('.lp-btn-gerar-relatorio-de-modulacao');
+            if (btnRelatorioModulacao && tbody.contains(btnRelatorioModulacao)) {
+                abrirRelatorioDeModulacao(
+                    btnRelatorioModulacao.dataset.processo || '',
+                    btnRelatorioModulacao.dataset.vinculoId || ''
+                );
+                return;
+            }
+
             var btnAbrir = ev.target.closest('.lp-processo-abrir-sei');
             if (!btnAbrir || !tbody.contains(btnAbrir) || btnAbrir.disabled) return;
 
@@ -829,7 +839,8 @@
                 gerar_despacho: { classe: 'lp-btn-gerar-despacho' },
                 assinar_despacho: { classe: 'lp-btn-assinar' },
                 encaminhar: { classe: 'lp-btn-encaminhar' },
-                gerar_ficha: { classe: 'lp-btn-gerar-ficha' }
+                gerar_ficha: { classe: 'lp-btn-gerar-ficha' },
+                gerar_relatorio_de_modulacao: { classe: 'lp-btn-gerar-relatorio-de-modulacao' }
             };
             var meta = acao && acao.id ? mapa[acao.id] : null;
             if (!meta) {
@@ -858,6 +869,9 @@
                 }
             }
             if (acao.id === 'gerar_ficha') {
+                btn.dataset.vinculoId = r.vinculo_id != null ? String(r.vinculo_id) : '';
+            }
+            if (acao.id === 'gerar_relatorio_de_modulacao') {
                 btn.dataset.vinculoId = r.vinculo_id != null ? String(r.vinculo_id) : '';
             }
             td.appendChild(btn);
@@ -906,6 +920,15 @@
             if (vinculoId) params.set('vinculo_id', vinculoId);
             var query = params.toString();
             window.location.href = urlFichaAnalise + (query ? ('?' + query) : '');
+        }
+
+        function abrirRelatorioDeModulacao(processo, vinculoId) {
+            if (!urlRelatorioDeModulacao) return;
+            var params = new URLSearchParams();
+            if (processo) params.set('processo', processo);
+            if (vinculoId) params.set('vinculo_id', vinculoId);
+            var query = params.toString();
+            window.location.href = urlRelatorioDeModulacao + (query ? ('?' + query) : '');
         }
 
         function abrirDocumentoParaAssinar(btn) {

@@ -101,7 +101,7 @@ O Portal monta flash `success` com link clicável a partir de `link_documento`.
 - Corpo jurídico dinâmico (quinquênios / períodos de gozo)
 - Preenchimento de Data do Documento e assinaturas
 - Despacho concessório (quinquênios/licenças concedidos) — documento distinto no fluxograma
-- Demais chaves de `eventos_json` da etapa GEMOS (`evento_despacho_gemos`, `evento_anexo_gemos`). Certidão CORSET: [certidao-corset-e-modulacao-gemos.md](certidao-corset-e-modulacao-gemos.md)
+- Demais chaves de `eventos_json` da etapa GEMOS (`evento_despacho_gemos`, `evento_anexo_gemos`). Certidão CORSET: [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md)
 
 ## Arquivos no código
 

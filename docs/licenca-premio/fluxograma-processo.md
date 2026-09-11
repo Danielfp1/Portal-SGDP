@@ -67,4 +67,4 @@ Ver [siglas-e-unidades-sei.md](../../../sgdp/docs/siglas-e-unidades-sei.md) (sig
 
 - [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md)
 - [Despacho SUPLIC (SEI)](despacho-suplic.md)
-- [Certidão CORSET e modulação GEMOS](certidao-corset-e-modulacao-gemos.md)
+- [Certidão CORSET e relatório de modulação](certidao-corset-e-relatorio-de-modulacao.md)

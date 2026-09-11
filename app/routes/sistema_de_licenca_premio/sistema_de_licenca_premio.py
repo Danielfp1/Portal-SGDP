@@ -15,6 +15,7 @@ from app.services.sistema_de_licenca_premio.utils import (
     PROCESSO_DEBUG_LP,
     USUARIO_LP_ATRIBUIDOR_SUPLIC,
     acesso_acoes_despacho_suplic_lp,
+    acesso_acoes_gemos_lp,
     acesso_exclusivo_lp,
     e_usuario_debug_lp,
     possui_acesso_desenvolvedor_lp,
@@ -41,7 +42,9 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     gerar_ficha_de_analise_pdf_bytes,
     enviar_ficha_de_analise_lp_bff_service,
     gerar_preview_pdf_local_bytes,
-    gerar_preview_pdf_modulacao_gemos_bytes,
+    gerar_preview_pdf_relatorio_de_modulacao_bytes,
+    gerar_relatorio_de_modulacao_pdf_bytes,
+    enviar_relatorio_de_modulacao_lp_bff_service,
     incluir_afastamento_lp_manual_calculo_service,
     listar_processos_atribuicao_service,
     consulta_processo_lp_service,
@@ -172,14 +175,34 @@ def buscar_dados_ficha():
         return jsonify({"status": "error", "message": str(error)}), 500
 
 
-@sistema_de_licenca_premio_blueprint.route("/modulacao_gemos", methods=["GET"])
+@sistema_de_licenca_premio_blueprint.route("/relatorio_de_modulacao", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
-def modulacao_gemos_page():
-    """Página de pré-visualização do PDF de modulação GEMOS (mock)."""
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def relatorio_de_modulacao_page():
+    """Página do relatório de modulação: mock (card) ou PDF real + envio SEI (listagem)."""
+    if not acesso_acoes_gemos_lp():
+        return _resposta_acoes_gemos_negada(json_response=False)
+
+    vinculo_id = (request.args.get("vinculo_id") or "").strip()
+    processo = (request.args.get("processo") or "").strip()
+
+    if processo and not vinculo_id:
+        flash(
+            "Processo sem vínculo. Associe o interessado antes de gerar o relatório de modulação.",
+            "error",
+        )
+        return redirect(url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim"))
+
+    voltar_href = url_for("sistema_de_licenca_premio.home_page")
+    if processo and vinculo_id:
+        voltar_href = url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim")
+
     return render_template(
-        "sistema_de_licenca_premio/home/pagina_modulacao_gemos.html",
-        voltar_href=url_for("sistema_de_licenca_premio.home_page"),
+        "sistema_de_licenca_premio/home/pagina_relatorio_de_modulacao.html",
+        vinculo_id=vinculo_id,
+        processo=processo,
+        pode_enviar_sei=bool(processo and vinculo_id),
+        voltar_href=voltar_href,
     )
 
 
@@ -245,6 +268,15 @@ def _resposta_acoes_despacho_negada(json_response: bool):
 
 def _resposta_acoes_ficha_negada(json_response: bool):
     mensagem = "O usuário não possui permissão para a ficha de análise."
+    if json_response:
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
+    flash(mensagem, "error")
+    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+
+
+def _resposta_acoes_gemos_negada(json_response: bool):
+    mensagem = "O usuário não possui permissão para o relatório de modulação."
     if json_response:
         flash(mensagem, "error")
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
@@ -332,6 +364,7 @@ def processos_atribuidos_a_mim():
         url_verificar_encaminhar=url_for("sistema_de_licenca_premio.verificar_encaminhar_processo"),
         url_link_documento=url_for("sistema_de_licenca_premio.get_link_documento"),
         url_ficha_analise=url_for("sistema_de_licenca_premio.ficha_de_analise_page"),
+        url_relatorio_de_modulacao=url_for("sistema_de_licenca_premio.relatorio_de_modulacao_page"),
         voltar_href=url_for("sistema_de_licenca_premio.home_page"),
     )
 
@@ -590,19 +623,103 @@ def preview_pdf_local_arquivo():
     return _responder_pdf_inline(pdf_bytes, "preview_ficha_de_analise.pdf")
 
 
-@sistema_de_licenca_premio_blueprint.route("/preview_pdf_modulacao_gemos", methods=["GET"])
+@sistema_de_licenca_premio_blueprint.route("/preview_pdf_relatorio_de_modulacao", methods=["GET"])
 @login_requerido()
-def preview_pdf_modulacao_gemos():
-    """Devolve o PDF de teste da modulação GEMOS para uso com ``fetch``."""
+def preview_pdf_relatorio_de_modulacao():
+    """Devolve o PDF de teste do relatório de modulação para uso com ``fetch``."""
     if not possui_acesso_desenvolvedor_lp():
         return resposta_acesso_negado_pdf()
 
     try:
-        pdf_bytes = gerar_preview_pdf_modulacao_gemos_bytes()
+        pdf_bytes = gerar_preview_pdf_relatorio_de_modulacao_bytes()
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
 
-    return _responder_pdf_inline(pdf_bytes, "preview_modulacao_gemos.pdf")
+    return _responder_pdf_inline(pdf_bytes, "preview_relatorio_de_modulacao.pdf")
+
+
+@sistema_de_licenca_premio_blueprint.route("/emitir_relatorio_de_modulacao", methods=["POST"])
+@login_requerido()
+def emitir_relatorio_de_modulacao():
+    """Gera o PDF do relatório de modulação a partir da view (preview). Não escreve no SEI."""
+    if not acesso_acoes_gemos_lp():
+        return resposta_acesso_negado_pdf()
+
+    payload = request.get_json(silent=True) or {}
+    vinculo_id = str(payload.get("vinculo_id") or "").strip()
+    processo = str(payload.get("processo") or "").strip()
+    usuario = (session.get("servidor") or {}).get("nome") or ""
+
+    try:
+        pdf_bytes = gerar_relatorio_de_modulacao_pdf_bytes(vinculo_id, processo, usuario=usuario)
+    except (RuntimeError, ValueError) as error:
+        return jsonify({"status": "error", "message": str(error)}), 400
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+    return _responder_pdf_inline(pdf_bytes, "relatorio_de_modulacao.pdf")
+
+
+@sistema_de_licenca_premio_blueprint.route("/enviar_relatorio_de_modulacao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def enviar_relatorio_de_modulacao():
+    """Gera o PDF do relatório de modulação e inclui no SEI via API SGDP. Flash + reload só no sucesso."""
+    if not acesso_acoes_gemos_lp():
+        return _resposta_acoes_gemos_negada(json_response=True)
+
+    payload = request.get_json(silent=True) or {}
+    vinculo_id = str(payload.get("vinculo_id") or "").strip()
+    processo = str(payload.get("processo") or "").strip()
+
+    if not vinculo_id:
+        return jsonify({"status": "error", "message": "Vínculo não informado."}), 400
+    if not processo:
+        return jsonify({"status": "error", "message": "Processo não informado."}), 400
+
+    usuario = (session.get("servidor") or {}).get("nome") or ""
+    try:
+        pdf_bytes = gerar_relatorio_de_modulacao_pdf_bytes(vinculo_id, processo, usuario=usuario)
+    except (RuntimeError, ValueError) as error:
+        return jsonify({"status": "error", "message": str(error)}), 400
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+    try:
+        vinculo_id_int = int(vinculo_id)
+    except (TypeError, ValueError):
+        return jsonify({"status": "error", "message": "Vínculo inválido."}), 400
+
+    conteudo_pdf = base64.b64encode(pdf_bytes).decode("utf-8")
+    try:
+        resultado = enviar_relatorio_de_modulacao_lp_bff_service(
+            processo=processo,
+            vinculo_id=vinculo_id_int,
+            conteudo_pdf=conteudo_pdf,
+        )
+        if resultado.get("status") == "success":
+            mensagem_base = resultado.get("message") or (
+                "Relatório de modulação gerado e incluído no SEI com sucesso."
+            )
+            flash(
+                _mensagem_flash_com_link(mensagem_base, resultado.get("link_documento")),
+                "success",
+            )
+            return jsonify({
+                "status": "success",
+                "message": mensagem_base,
+                "reload": True,
+                "redirect": url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim"),
+            })
+
+        mensagem = resultado.get("message") or "Erro ao enviar o relatório de modulação."
+        http_status = resultado.get("http_status") or 400
+        return jsonify({"status": "error", "message": mensagem}), http_status
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao enviar o relatório de modulação.",
+        }), 500
 
 
 @sistema_de_licenca_premio_blueprint.route("/buscar_dados_do_servidor", methods=["POST"])
