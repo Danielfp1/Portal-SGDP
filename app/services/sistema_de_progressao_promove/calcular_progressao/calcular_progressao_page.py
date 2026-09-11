@@ -51,11 +51,22 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
                 if response["status"] == "error":
                     return {"status": "error", "message": response["message"], "data": "error"}
                 data = response["data"]
-                servidor["pontos_excedentes"] = round(max(0, data.get("pontos", 0) - 48) if data else 0, 4)
                 if not dt_inicio_pontos or (not dt_inicio_pontos and data and data.get("atualizado_em")):
                     dt_inicio_pontos = datetime.strptime(data.get("atualizado_em"), "%a, %d %b %Y %H:%M:%S %Z").strftime("%Y-%m-%d") if data else "2025-02-01"
                 servidor["dt_inicio_pontos"] = dt_inicio_pontos
                 servidor["dt_enquadramento"] = DT_ENQUADRAMENTO if not dt_enquadramento else dt_enquadramento
+
+                pontuacao_ultima_evolucao = data.get("pontos") if data.get("pontos") else 0
+                response = read_intersticio_ultima_evolucao(vinculo=servidor["vinculo_vinculo"])
+                match response:
+                    case 18:
+                        servidor["pontos_excedentes"] = max(0, round((pontuacao_ultima_evolucao - 48), 4))
+                    case 15:
+                        servidor["pontos_excedentes"] = max(0, round((pontuacao_ultima_evolucao - 48), 4))
+                    case 12:
+                        servidor["pontos_excedentes"] = max(0, round((pontuacao_ultima_evolucao - 96), 4))
+                    case _:
+                        servidor["pontos_excedentes"] = 0
 
                 # Pontuações realizadas em aceleradores
                 pontuacao_carreira_titulacoes, pontuacao_carreira_assuncoes = buscar_pontuacoes_titulacoes_assuncoes_service(int(servidor["vinculo_vinculo"]))
@@ -479,6 +490,27 @@ def read_servidor_nivel_salarial(vinculo: int | str) -> str:
 
     except Exception as e:
         logging.error("Erro Service: read_servidor_nivel_salarial. Erro: %s", e)
+        raise
+    else:
+        return data
+
+
+def read_intersticio_ultima_evolucao(vinculo: str | int) -> int:
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/read_intersticio_ultima_evolucao",
+                                        params={
+                                            "vinculo_servidor": vinculo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            logging.error("Erro Service: read_intersticio_ultima_evolucao. Erro: Não foi possível consultar o interstício da última evolução do servidor da requisição.")
+            raise ValueError("Não foi possível buscar o interstício da última evolução do servidor.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Erro Service: read_intersticio_ultima_evolucao. Erro: %s", e)
         raise
     else:
         return data
