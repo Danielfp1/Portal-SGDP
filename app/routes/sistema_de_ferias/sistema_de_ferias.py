@@ -69,15 +69,13 @@ def incluir_oficio_ferias(processo, nome, cpf, cargo, lotacao):
     endereco_assunto = f"""
     <p class="Texto_Alinhado_Esquerda_Espaçamento_Simples">À Sua Senhoria</p>
     <p class="Texto_Alinhado_Esquerda_Espaçamento_Simples">Sr.(ª) <b>{servidor}</b></p>
-    <p class="Texto_Alinhado_Esquerda_Espaçamento_Simples">CPF {documento_cpf}, cargo {cargo_servidor}</p>
+    <p class="Texto_Alinhado_Esquerda_Espaçamento_Simples">CPF <b>{documento_cpf}</b>, cargo <b>{cargo_servidor}</b></p>
     <p class="Texto_Alinhado_Esquerda_Espaçamento_Simples">{unidade}</p>
     <p class="Texto_Alinhado_Esquerda_Espaçamento_Simples">Secretaria de Estado da Educação</p>
     <p class="Texto_Alinhado_Esquerda_Espaçamento_Simples">5ª Avenida, n.º 212, Quadra 71, Lote 10, S/C - Setor Leste Vila Nova - Goiânia - GO - CEP 74643-030.</p>
     <br>
     <p class="Tabela_Texto_Alinhado_Esquerda"><b>Assunto: Férias regulamentares - SEDUC Centralizada.</b></p>
     """
-
-    separador = """<br>"""
 
     vocativo = """<p class="Texto_Justificado_Recuo_Primeira_Linha">Prezado(a) Servidor(a),</p>"""
 
