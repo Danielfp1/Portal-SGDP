@@ -65,8 +65,8 @@
             <table class="table table-hover table-zebra align-middle mb-0" id="tabela-atestados">
                 <thead class="table-light">
                     <tr>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
-                            Data de Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 5%; cursor: pointer;">
+                            Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
                             Data do Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
@@ -75,13 +75,16 @@
                             Servidor<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
-                            Vínculo(s)<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                            Lotação<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
-                            Tipo de Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                            Vínculo(s)<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
-                            Horas Abonadas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                            Tipo de Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 7%; cursor: pointer;">
+                            Horas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                         <th class="text-center text-secondary py-3" style="width: 5%;">
                             Ações
@@ -96,7 +99,8 @@
                     <tr>
                         <td class="text-center" id="td_data_cadastro_{{ loop.index }}">{{ linha.data_cadastro }}</td>
                         <td class="text-center" id="td_data_inicio_{{ loop.index }}">{{ linha.data_inicio }}</td>
-                        <td class="text-center" id="td_servidor_nome_{{ loop.index }}">{{ linha.servidor_nome }}</td>
+                        <td class="text-center" id="td_servidor_nome_{{ loop.index }}">{{ linha.cpf }}<br>{{ linha.servidor_nome }}</td>
+                        <td class="text-center" id="td_unidade_lotacao_{{ loop.index }}">{{ linha.unidade_lotacao }}</td>
                         <td class="text-center" id="td_vinculos_{{ loop.index }}">
                             {{ linha.vinculos | join(' / <br>') | safe }}
                         </td>
