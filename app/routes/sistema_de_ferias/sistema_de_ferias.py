@@ -3,6 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import html
 import logging
 import traceback
 
@@ -33,6 +34,108 @@ from app.config.requests import requests_session
 ################################################################################################################################################################################################
 
 sistema_de_ferias_blueprint = Blueprint('sistema_de_ferias', __name__)
+
+# Base da API do SEI. Os dois passos da criação — gerar o processo e incluir o
+# ofício — precisam apontar para a MESMA instância: com bases diferentes, o
+# documento seria criado num SEI que não tem o processo recém-gerado.
+API_SEI = "https://sgdp.educacao.go.gov.br/api/sei_api"
+
+################################################################################################################################################################################################
+# Funções auxiliares
+################################################################################################################################################################################################
+
+def incluir_oficio_ferias(processo, nome, cpf, cargo, lotacao):
+    """
+    Inclui o ofício de férias regulamentares no processo recém-criado no SEI.
+
+    As seções seguem, na ordem, o modelo de ofício da SUFOP:
+    Data do Documento, Endereçamento-assunto, Separador de Seções 1, Vocativo,
+    Separador de Seções 2 e Corpo do Texto. Os nomes precisam bater exatamente
+    com os do modelo — o SEI casa o conteúdo pelo nome da seção.
+
+    Returns:
+        str | None: número do documento gerado, ou None se a inclusão falhar.
+    """
+
+    # O conteúdo vai como HTML: os dados do servidor são escapados para um
+    # apóstrofo ou "&" no nome não quebrar a marcação do documento.
+    servidor = html.escape(nome or "")
+    documento_cpf = html.escape(cpf or "")
+    cargo_servidor = html.escape(cargo or "")
+    unidade = html.escape(lotacao or "")
+
+    data_documento = """<br><p class="Tabela_Texto_Alinhado_Direita">Goiânia, data da assinatura eletrônica.</p><br>"""
+
+    endereco_assunto = f"""
+    <p class="Texto_Alinhado_Esquerda_Espaçamento_Simples">À Sua Senhoria</p>
+    <p class="Texto_Alinhado_Esquerda_Espaçamento_Simples">Sr.(ª) <b>{servidor}</b></p>
+    <p class="Texto_Alinhado_Esquerda_Espaçamento_Simples">CPF {documento_cpf}, cargo {cargo_servidor}</p>
+    <p class="Texto_Alinhado_Esquerda_Espaçamento_Simples">{unidade}</p>
+    <p class="Texto_Alinhado_Esquerda_Espaçamento_Simples">Secretaria de Estado da Educação</p>
+    <p class="Texto_Alinhado_Esquerda_Espaçamento_Simples">5ª Avenida, n.º 212, Quadra 71, Lote 10, S/C - Setor Leste Vila Nova - Goiânia - GO - CEP 74643-030.</p>
+    <br>
+    <p class="Tabela_Texto_Alinhado_Esquerda"><b>Assunto: Férias regulamentares - SEDUC Centralizada.</b></p>
+    """
+
+    separador = """<br>"""
+
+    vocativo = """<p class="Texto_Justificado_Recuo_Primeira_Linha">Prezado(a) Servidor(a),</p>"""
+
+    corpo_texto = """
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">Com cordiais cumprimentos, a Superintendência de Gestão e Desenvolvimento de Pessoas informa sobre a alteração na autuação e trâmite de processo administrativo comum que trata da concessão de férias regulamentadas pela Lei n.º 13.909, de 25 de setembro de 2001, Lei n.º 20.756, de 28 de janeiro de 2020 e Lei n.º 20.918, de 21 de dezembro de 2020, bem como Decreto n.º 9.802, de 26 de janeiro de 2021.</p>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">A partir do mês de agosto de 2024, os servidores lotados na unidade centralizada da Secretaria de Estado da Educação são responsáveis pela tramitação do seu próprio processo administrativo comum, com o objetivo de requerer férias. Isso significa que, cada servidor é responsável pelo seu próprio requerimento de férias, devendo seguir as orientações apresentadas neste ofício.</p>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">Esclarece que o servidor detentor de cargo efetivo ou comissionado deve, obrigatoriamente, requerer férias com um período mínimo de 60 (sessenta) dias, tendo em vista que a natureza do cargo ocupado por este servidor obriga que a Gerência de Folha de Pagamento e Registros Funcionais lance a ocorrência de férias no contracheque do servidor um mês antes, conforme disciplina o art. 17, do Decreto n.º 9.802, de 26 de janeiro de 2021, sendo que os requerimentos recebidos em desacordo com o prazo instituído no caput do art. 17 serão retornados à unidade requisitante para adequação.</p>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">Já o servidor detentor de cargo temporário poderá requer férias com um período mínimo de 60 (sessenta) dias, contudo, a ocorrência de férias será lançada apenas no mês de usufruto das férias regulamentadas, portanto, o servidor contratado temporariamente terá até o prazo no calendário de fechamento da folha de pagamento para tramitar seu processo administrativo comum em que requer o usufruto de férias.</p>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">Nesse viés, compete a cada servidor lotado na unidade da centralizada da Secretaria de Estado da Educação solicitar, mediante requerimento administrativo autorização à chefia imediata o usufruto das férias; após autorizo formal da chefia no requerimento, enviar os autos à Supervisão de Folha de Pagamento da Gerência de Folha de Pagamento e Registros Funcionais, unidade SEI SEDUC/SUFOP-06630, para trâmites finais de lançamento da ocorrência de afastamento no Sistema de Recursos Humanos do Estado de Goiás - RHNet, bem como lançamento da rubrica no contracheque do servidor.</p>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">Assim, de forma a facilitar o procedimento de autuação de processo administrativo comum, a Superintendência de Gestão e Desenvolvimento de Pessoas informa que irá autuar um processo individual para cada servidor, ficando a cargo desta unidade administrativa informar a cada unidade administrativa da Centralizada os números de processos gerados.</p>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">Salienta que, o servidor deverá salvar o número do processo administrativo comum, tendo em vista que deverá usar o mesmo processo para os requerimentos de férias no futuro.</p>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">Dito isso, as chefias imediatas dos servidores deverão manter o controle e fiscalização dos requerimentos administrativos de férias, visando evitar transtornos causados por vários afastamentos ao mesmo tempo, sendo que a Superintendência de Gestão e Desenvolvimento de Pessoas sugere que em período de usufruto de férias, sempre tenha um servidor apto a substituir o servidor afastado.</p>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">Essa medida será adotada, visando otimizar o serviço e análise dos processos administrativos que tratam de férias, de forma a evitar transtornos para o servidor e para este departamento, portanto, informa que a partir da assinatura da carta de férias pelas chefias e departamento responsáveis, o período de usufruto de férias não poderá ser alterado, sendo de total responsabilidade do servidor a análise e escolha do período correto de afastamento para férias.</p>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">Nesse segmento, apenas em caso de <u>emergência pública, calamidade pública, comoção interna, convocação para júri, serviço militar ou eleitoral, licença para tratamento da saúde prejudicada, licença-maternidade ou licença-paternidade</u> poderá ensejar a suspensão às férias em usufruto, ou seja, qualquer outro tipo de afastamento que não esteja no rol mencionado anteriormente, não configura suspensão de férias já concedida.</p>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">A Superintendência de Gestão e Desenvolvimento de Pessoas conta com a compreensão de todos e informa que encontra-se disponível para sanar toda e qualquer dúvida que surja, sendo que seu atendimento pode ser presencial das 8h às 18h, e por telefone pelo número (62) 3220-9588.</p>
+    <br>
+    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">Respeitosamente,</p>
+    <br><br><br>
+    <p class="Tabela_Texto_Centralizado"><b>HUDSON AMARAU DE OLIVEIRA</b></p>
+    <p class="Tabela_Texto_Centralizado">Superintendente de Gestão e Desenvolvimento de Pessoas</p>
+    <br><br>
+    """
+
+    payload = {
+        "IdUnidade": "06630",
+        "Documento": {
+            "Interessados": [{"Nome": nome}],
+            "IdProcedimento": str(processo),
+            "Tipo": "G",
+            "IdSerie": "290",
+            "NivelAcesso": "0",
+            "ConteudoSecoes": [
+                {"Nome": "Data do Documento", "Conteudo": data_documento},
+                {"Nome": "Endereçamento-assunto", "Conteudo": endereco_assunto},
+                {"Nome": "Separador de Seções 1", "Conteudo": separador},
+                {"Nome": "Vocativo", "Conteudo": vocativo},
+                {"Nome": "Separador de Seções 2", "Conteudo": separador},
+                {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+            ],
+        },
+    }
+
+    try:
+
+        response = requests_session.post(f"{API_SEI}/incluir_documento", json=payload)
+        resposta = response.json() if response.content else {}
+
+        if resposta.get("status") != "success":
+            logging.error(
+                f"A API do SEI não incluiu o ofício no processo {processo}: "
+                f"{resposta.get('message')} {resposta.get('traceback')}")
+            return None
+
+        return (resposta.get("data") or {}).get("DocumentoFormatado")
+
+    except Exception as e:
+        logging.error(f"Erro ao incluir o ofício de férias no processo {processo}: {e}\n{traceback.format_exc()}")
+        return None
 
 ################################################################################################################################################################################################
 # Rotas
@@ -184,6 +287,8 @@ def criar_processo_sei():
         cpf = (dados.get("cpf") or "").strip()
         vinculo = str(dados.get("vinculo") or "").strip()
         nome = (dados.get("nome") or "").strip()
+        cargo = (dados.get("cargo") or "").strip()
+        lotacao = (dados.get("lotacao") or "").strip()
 
         if not cpf or not vinculo:
             return jsonify({"status": "error", "message": "Informe o CPF e o vínculo do servidor."}), 400
@@ -200,7 +305,7 @@ def criar_processo_sei():
                 }
 
         response = requests_session.post(
-            'https://sgdp.educacao.go.gov.br/api/sei_api/gerar_procedimento',
+            f"{API_SEI}/gerar_procedimento",
             json=payload
         )
 
@@ -218,10 +323,26 @@ def criar_processo_sei():
         if not processo:
             return jsonify({"status": "error", "message": "O SEI não devolveu o número do processo criado."}), 502
 
+        # Ofício de férias, incluído no processo logo após a criação.
+        documento = incluir_oficio_ferias(processo, nome, cpf, cargo, lotacao)
+
+        # Falhar aqui NÃO invalida o passo anterior: o processo já existe no SEI.
+        # Devolver erro faria o usuário clicar de novo e abrir um segundo
+        # processo para o mesmo servidor, então avisamos sem derrubar o sucesso.
+        if not documento:
+            return jsonify({
+                "status": "success",
+                "processo": processo,
+                "documento": None,
+                "message": f"Processo {processo} criado no SEI, mas o ofício não pôde ser incluído. "
+                           "Inclua o documento manualmente.",
+            }), 200
+
         return jsonify({
             "status": "success",
             "processo": processo,
-            "message": f"Processo {processo} criado no SEI.",
+            "documento": documento,
+            "message": f"Processo {processo} criado no SEI com o ofício {documento}.",
         }), 200
 
     except Exception as e:

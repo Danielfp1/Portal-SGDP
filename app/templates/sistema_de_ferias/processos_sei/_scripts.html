@@ -687,10 +687,13 @@ async function criarProcessoSei(botao) {
     const resultado = await pedirJson('/sistema_de_ferias/processos_sei/criar_processo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        // cargo e lotação alimentam o endereçamento do ofício incluído no processo
         body: JSON.stringify({
             cpf: formatarCpf(el('inputCpfCriarProcesso')?.value),
             vinculo: v.vinculo,
-            nome: servidorCriarProcesso
+            nome: servidorCriarProcesso,
+            cargo: v.cargo || '',
+            lotacao: lotacaoDoVinculo(v)
         })
     });
 
