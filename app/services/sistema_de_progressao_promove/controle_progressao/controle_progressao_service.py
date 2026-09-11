@@ -232,6 +232,8 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
             response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/incluir_documentos_progressao",
                                             json=payload,
                                             timeout=600)
+            logging.info(str(response))
+
             response = response.json()
 
         except Exception as e:
