@@ -59,6 +59,7 @@
             });
 
             const isAcompanhamento = categoriaSelecionada && categoriaSelecionada.value === 'acompanhamento';
+            const isComparecimento = categoriaSelecionada && categoriaSelecionada.value === 'comparecimento';
             
             if (isAcompanhamento) {
                 radioParentesco.style.display = "block";
@@ -130,6 +131,75 @@
                     opcaoDias.hidden = false;
                 }
             }
+
+            if (isComparecimento) {
+                // Exibe os checkboxes apenas em atestados de comparecimento
+                document.getElementById('wrapper_chk_nome_profissional')?.classList.remove('d-none');
+                document.getElementById('wrapper_chk_registro_profissional')?.classList.remove('d-none');
+                document.getElementById('wrapper_chk_especialidade')?.classList.remove('d-none');
+            } else {
+                // Esconde e restaura o estado padrão para outros tipos de atestado
+                resetNaoConstaCheckboxes();
+            }
+        }
+
+        // Função invocada ao clicar em qualquer checkbox "Não consta"
+       function toggleNaoConsta(inputId, checkbox) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+
+            if (checkbox.checked) {
+                // Guardamos o valor anterior
+                input.dataset.valorAnterior = input.value;
+
+                // Atribui o valor e remove a obrigatoriedade da validação
+                input.value = "Não consta";
+                input.required = false;
+                input.readOnly = true;
+
+                // Impede foco e clique no input
+                input.style.pointerEvents = "none";
+                input.style.backgroundColor = "#e9ecef"; // Cor cinza padrão do Bootstrap para desativado
+                input.tabIndex = -1; // Impede navegação via tecla TAB
+            } else {
+                // Restaura as configurações normais de edição
+                input.value = input.dataset.valorAnterior || "";
+                input.required = true;
+                input.readOnly = false;
+
+                // Libera a interação do usuário
+                input.style.pointerEvents = "auto";
+                input.style.backgroundColor = "";
+                input.removeAttribute("tabIndex");
+            }
+        }
+
+        // Reset para restaurar o estado padrão dos checkboxes e inputs
+        function resetNaoConstaCheckboxes() {
+            const campos = ['nome_profissional', 'registro_profissional', 'especialidade'];
+            campos.forEach(campoId => {
+                const wrapper = document.getElementById(`wrapper_chk_${campoId}`);
+                const chk = document.getElementById(`chk_nao_consta_${campoId}`);
+                const input = document.getElementById(campoId);
+            
+                if (wrapper) wrapper.classList.add('d-none');
+                if (chk) chk.checked = false;
+                if (input) {
+                    // Se o valor ficou como "Não consta" do estado anterior, limpa o campo
+                    if (input.value === "Não consta") {
+                        input.value = input.dataset.valorAnterior || "";
+                    }
+                    
+                    // Restaura as configurações normais de edição
+                    input.required = true;
+                    input.readOnly = false;
+                    
+                    // Libera a interação do usuário
+                    input.style.pointerEvents = "auto";
+                    input.style.backgroundColor = "";
+                    input.removeAttribute("tabIndex");
+                }
+            });
         }
 
         // Exibe a unidade e chefe do(s) vínculo(s) selecionado(s)
@@ -609,6 +679,17 @@
         // Chama a função ao selecionar um período
         document.getElementById('duracao_periodo').addEventListener('change', verificarQuantidadeAtestados);
         document.getElementById('tipo_periodo').addEventListener('change', verificarQuantidadeAtestados);
+
+        // Gerencia checkboxes de "Não consta"
+        document.getElementById('chk_nao_consta_nome_profissional').addEventListener('change', function() {
+            toggleNaoConsta('nome_profissional', this)
+        });
+        document.getElementById('chk_nao_consta_registro_profissional').addEventListener('change', function() {
+            toggleNaoConsta('registro_profissional', this)
+        });
+        document.getElementById('chk_nao_consta_especialidade').addEventListener('change', function() {
+            toggleNaoConsta('especialidade', this)
+        });
 
         // Executa as funções pela primeira vez quando a página carrega
         atualizarChefias()
