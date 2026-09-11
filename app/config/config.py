@@ -456,6 +456,7 @@ def initialize_models():
     from app.models.sistema_de_ferias.ProcessoFerias import ProcessoFerias
     from app.models.sistema_de_documentos_sei.HistoricoGeaads import HistoricoGeaads
     from app.models.sistema_de_documentos_sei.ParametroSistema import ParametroSistema
+    from app.models.sistema_de_cadastro_de_processos.HistoricoFuncional import HistoricoFuncional
 
 def configure_db(app) -> None:
     """
