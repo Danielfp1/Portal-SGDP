@@ -10,27 +10,39 @@
     <p>Férias já registradas nos processos SEI da SUFOP.</p>
   </header>
 
-  <div class="toolbar">
+ 
+  <form class="toolbar" method="GET" action="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page') }}">
     <div class="search-wrap align-center">
-      <!-- Campos-isca: absorvem o preenchimento automático de credenciais do
-           navegador para que ele não faça isso no campo de busca real. -->
+
       <input type="text" name="username" tabindex="-1" aria-hidden="true"
              autocomplete="username" style="position:absolute;opacity:0;height:0;width:0;pointer-events:none;">
       <input type="password" name="password" tabindex="-1" aria-hidden="true"
              autocomplete="new-password" style="position:absolute;opacity:0;height:0;width:0;pointer-events:none;">
-      <input type="search" id="searchInput" name="busca-consultar-ferias"
+      <input type="search" id="searchInput" name="query" value="{{ query or '' }}"
              placeholder="Buscar por processo, servidor ou CPF"
              autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
              data-lpignore="true" data-form-type="other" data-1p-ignore
              readonly>
-      <button class="search-btn" id="searchBtn" aria-label="Buscar">
+      <button class="search-btn" type="submit" aria-label="Buscar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="7"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
       </button>
     </div>
-  </div>
+
+    <div class="toolbar-actions">
+      <div class="select-wrap">
+        <label for="filtroAno" class="sr-only">Período aquisitivo</label>
+        <select id="filtroAno" name="ano" onchange="this.form.submit()">
+          <option value="">Todos os períodos</option>
+          {% for a in anos %}
+            <option value="{{ a }}" {% if ano == a | string %}selected{% endif %}>{{ a }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+  </form>
 
   <div class="table-wrap">
     <table>
@@ -47,6 +59,11 @@
         </tr>
       </thead>
       <tbody id="tableBody">
+        {% if ferias | length == 0 %}
+          <tr>
+            <td colspan="8" class="empty-row">Nenhum registro encontrado para esta busca.</td>
+          </tr>
+        {% endif %}
         {% for registro in ferias %}
           {% set processo = registro.get('processo', '') %}
           <tr data-search="{{ (processo ~ ' ' ~ registro.get('nome', '') ~ ' ' ~ registro.get('cpf', '') ~ ' ' ~ registro.get('vinculo', '')) | lower }}"
@@ -135,7 +152,29 @@
     </table>
   </div>
 
-  <p class="empty-state" id="emptyState" hidden>Nenhum resultado encontrado para esta busca.</p>
+  <!-- Paginação: os links carregam query e ano adiante, senão o filtro se
+       perderia ao virar de página. -->
+  {% set total_paginas = pages if pages and pages > 0 else 1 %}
+  <nav class="paginacao" aria-label="Navegação entre páginas">
+    {% if page > 1 %}
+      <a class="paginacao-link"
+         href="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page', query=query, ano=ano, page=page - 1) }}">&laquo; Anterior</a>
+    {% else %}
+      <span class="paginacao-link is-desativado">&laquo; Anterior</span>
+    {% endif %}
+
+    <span class="paginacao-info">
+      Página {{ page }} de {{ total_paginas }}
+      {% if total %}<span class="paginacao-total">· {{ total }} registro{{ 's' if total != 1 }}</span>{% endif %}
+    </span>
+
+    {% if page < total_paginas %}
+      <a class="paginacao-link"
+         href="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page', query=query, ano=ano, page=page + 1) }}">Próxima &raquo;</a>
+    {% else %}
+      <span class="paginacao-link is-desativado">Próxima &raquo;</span>
+    {% endif %}
+  </nav>
 
 </div>
 {% endblock %}

@@ -57,16 +57,23 @@ def buscar_dados_ferias_por_processo_service(processo):
         logging.error(f"Erro ao buscar dados das férias: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar dados das férias."}
 
-def buscar_ferias_cadastradas_service():
+def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano=""):
     """
     Service responsável por buscar na API as férias
     já cadastradas nos processos SEI da SUFOP.
+
+    Args:
+        page (int): página desejada, começando em 1.
+        page_size (int): quantos períodos aquisitivos por página.
+        query (str): busca livre por processo, servidor, CPF ou vínculo.
+        ano (str): ano de início do período aquisitivo; vazio traz todos.
     """
 
     try:
 
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_ferias_cadastradas",
+            params={"page": page, "page_size": page_size, "query": query, "ano": ano},
         )
 
         response.raise_for_status()
@@ -84,18 +91,6 @@ def verificar_vinculos_por_cpf_service(cpf):
     Consulta na API os vínculos de um servidor a partir do CPF e retorna,
     para cada vínculo, a indicação de se já existe (ou não) um processo de
     férias associado. Usado pelo modal "Criar processo" da página de Processos SEI.
-
-    Resposta esperada da API:
-        {
-            "status": "success",
-            "servidor": {"cpf": "...", "nome": "..."},
-            "vinculos": [
-                {"vinculo": 123, "cargo": "...", "lotacao": "...", "situacao": "...",
-                 "tem_processo": true, "processo": "202500012345678"},
-                {"vinculo": 456, "cargo": "...", "lotacao": "...", "situacao": "...",
-                 "tem_processo": false, "processo": null}
-            ]
-        }
     """
 
     try:

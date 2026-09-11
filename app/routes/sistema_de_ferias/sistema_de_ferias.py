@@ -34,9 +34,6 @@ from app.config.requests import requests_session
 
 sistema_de_ferias_blueprint = Blueprint('sistema_de_ferias', __name__)
 
-# ID da unidade da SUFOP no SEI (sufixo numérico da sigla SEDUC/SUFOP-06630)
-ID_UNIDADE_SUFOP = "06630"
-
 ################################################################################################################################################################################################
 # Rotas
 ################################################################################################################################################################################################
@@ -192,7 +189,7 @@ def criar_processo_sei():
             return jsonify({"status": "error", "message": "Informe o CPF e o vínculo do servidor."}), 400
 
         payload = {
-                    "IdUnidade": ID_UNIDADE_SUFOP,
+                    "IdUnidade": "06630",
                     "Procedimento": {
                         "IdTipoProcedimento": "217",
                         "Especificacao": f"FÉRIAS - {nome} - VÍNCULO {vinculo}".strip(),
@@ -252,7 +249,7 @@ def get_link_processo():
 
     try:
         # Consulta o protocolo na API do SEI para recuperar o link de acesso
-        response_documento = requisicao_consultar_processo(ID_UNIDADE_SUFOP, protocolo)
+        response_documento = requisicao_consultar_processo("06630", protocolo)
         response_documento_data = response_documento.json() if response_documento.content else {}
 
         if response_documento_data.get("status") != "success":
@@ -280,15 +277,32 @@ def consultar_ferias_sei_page():
     """
         Rota para a página de consulta das férias já cadastradas nos processos SEI.
 
-        - /consultar_ferias_sei (GET)
+        - /consultar_ferias_sei?page=1&query=...&ano=... (GET)
+
+        A busca, o filtro por ano do período aquisitivo e a paginação são
+        resolvidos pela API; aqui só repassamos os parâmetros da URL e
+        devolvemos ao template o que veio de lá.
 
         Returns:
             render_template: Template HTML da página de consulta de férias SEI.
     """
 
     try:
-        
-        data = buscar_ferias_cadastradas_service()
+
+        page = request.args.get("page", 1, type=int)
+        query = (request.args.get("query") or "").strip()
+        ano = (request.args.get("ano") or "").strip()
+
+        # A navegação pode chegar em page=0 pelo link "anterior" da primeira página
+        if page < 1:
+            page = 1
+
+        data = buscar_ferias_cadastradas_service(
+            page=page,
+            page_size=10,
+            query=query,
+            ano=ano,
+        )
 
         if data["status"] != "success":
             flash(data["message"], "error")
@@ -297,6 +311,12 @@ def consultar_ferias_sei_page():
         return render_template(
             "sistema_de_ferias/consultar_ferias_sei/consultar_ferias_sei.html",
             ferias=data["ferias_cadastradas"],
+            anos=data.get("anos") or [],
+            page=data.get("page", page),
+            pages=data.get("pages", 1),
+            total=data.get("total", len(data["ferias_cadastradas"])),
+            query=query,
+            ano=ano,
         )
 
     except Exception as e:
@@ -372,19 +392,7 @@ def editar_ferias():
     - /editar_ferias (POST)
 
     Recebe um período aquisitivo inteiro, com todas as suas parcelas de gozo,
-    e encaminha para o service responsável pela comunicação com a API:
-
-        {
-            "id": <id do registro clicado>,
-            "cpf": "...", "nome": "...", "vinculo": "...",
-            "processo": "...", "observacao": "...",
-            "inicio_aquisitivo": "2024-01-01", "fim_aquisitivo": "2024-12-30",
-            "parcelas": [
-                {"id": 12, "parcela": 1, "pg_inicio": "...", "pg_fim": "...", "dias": 15},
-                {"id": null, "parcela": 2, "pg_inicio": "...", "pg_fim": "...", "dias": 15}
-            ],
-            "parcelas_removidas": [13]
-        }
+    e encaminha para o service responsável pela comunicação com a API.
     """
 
     try:
