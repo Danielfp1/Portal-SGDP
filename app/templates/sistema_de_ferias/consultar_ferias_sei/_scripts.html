@@ -517,10 +517,7 @@ document.addEventListener('DOMContentLoaded', () => {
         reiniciarParcelasEdicao([]);
     }
 
-    // Busca: quem filtra é o servidor, então o campo só precisa submeter o
-    // formulário. O `readonly` inicial impede que o navegador trate o campo
-    // como login e o preencha sozinho; sai no primeiro foco. Diferente da
-    // versão anterior, o valor NÃO é limpo: agora ele vem da própria URL.
+    // O input de busca na tabela começa como readonly para evitar digitação
     const searchInput = document.getElementById('searchInput');
     if (searchInput) {
         const tornarEditavel = () => searchInput.removeAttribute('readonly');
