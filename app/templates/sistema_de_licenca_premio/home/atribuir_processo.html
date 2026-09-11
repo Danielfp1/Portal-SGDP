@@ -1,4 +1,4 @@
-{% extends 'base/template/template.html' %}
+{% extends 'sistema_de_licenca_premio/utils/_layout.html' %}
 
 {% block head %}
 <style>
@@ -91,7 +91,7 @@
     }
 
     #lp-processo-tabela col.lp-col-assunto {
-        width: 30%;
+        width: 23%;
     }
 
     #lp-processo-tabela col.lp-col-marcadores {
@@ -108,6 +108,10 @@
 
     #lp-processo-tabela col.lp-col-processo {
         width: 12%;
+    }
+
+    #lp-processo-tabela col.lp-col-status {
+        width: 8rem;
     }
 
     #lp-processo-tabela col.lp-col-interessados {
@@ -432,7 +436,7 @@
 </style>
 {% endblock %}
 
-{% block content %}
+{% block lp_content %}
 
 <div id="lp-processo-boot"
      data-url-listar="{{ url_listar }}"
@@ -473,6 +477,13 @@
                         <option value="todos" selected>Todos</option>
                     </select>
                 </div>
+                <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center">
+                    <label for="lp-processo-filtro-status" class="form-label small mb-1 text-muted">Status</label>
+                    <select class="form-select form-select-sm" id="lp-processo-filtro-status" aria-label="Filtrar por status">
+                        <option value="todos" selected>Todos</option>
+                        <option value="sem_status">Sem status LP</option>
+                    </select>
+                </div>
                 <div class="lp-filtro-busca">
                     <label for="lp-processo-busca-processo" class="form-label small mb-0 text-muted">Número do processo</label>
                     <div class="lp-busca-processo-wrap justify-content-center">
@@ -492,6 +503,7 @@
                             <col class="lp-col-data-envio" />
                             <col class="lp-col-assunto" />
                             <col class="lp-col-processo" />
+                            <col class="lp-col-status" />
                             <col class="lp-col-interessados" />
                             <col class="lp-col-cpf" />
                             <col class="lp-col-marcadores" />
@@ -505,6 +517,7 @@
                                 <th class="text-center" scope="col">Data Envio</th>
                                 <th class="text-center" scope="col">Assunto</th>
                                 <th class="text-center" scope="col">Processo</th>
+                                <th class="text-center" scope="col">Status</th>
                                 <th class="text-center" scope="col">Interessados</th>
                                 <th class="text-center" scope="col">CPF</th>
                                 <th class="text-center" scope="col">Marcadores</th>
@@ -516,7 +529,7 @@
                         <tbody id="lp-processo-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(9) %}
+                                {% for j in range(10) %}
                                 <td>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder lp-skeleton col-10"></span>
@@ -566,6 +579,7 @@
         <td class="text-center lp-cell-data"></td>
         <td class="lp-cell-assunto"></td>
         <td class="text-center lp-cell-processo"></td>
+        <td class="text-center lp-cell-status"></td>
         <td class="lp-cell-interessados"></td>
         <td class="text-center lp-cell-cpf"></td>
         <td class="lp-cell-marcadores small"></td>
@@ -609,11 +623,12 @@
         var spanPaginas = document.getElementById('lp-processo-paginas');
 
         var selFiltroAtribuicao = document.getElementById('lp-processo-filtro-atribuicao');
+        var selFiltroStatus = document.getElementById('lp-processo-filtro-status');
         var inputBuscaProcesso = document.getElementById('lp-processo-busca-processo');
         var btnBuscarProcesso = document.getElementById('lp-processo-btn-buscar');
 
         var PER_PAGE = 10;
-        var NUM_COLS_TABELA = 9;
+        var NUM_COLS_TABELA = 10;
         var DEBOUNCE_BUSCA_MS = 400;
         var debounceBuscaTimer = null;
         var MAX_BUSCA_DIGITOS = 15;
@@ -933,10 +948,60 @@
                 fa = 'todos';
             }
 
+            var fs = 'todos';
+
+            if (selFiltroStatus && selFiltroStatus.value) {
+                fs = String(selFiltroStatus.value).trim();
+            }
+
+            if (!fs) {
+                fs = 'todos';
+            }
+
             return {
                 filtro_atribuicao: fa,
+                filtro_status: fs,
                 numero_processo: inputBuscaProcesso ? soDigitosBusca(inputBuscaProcesso.value) : ''
             };
+        }
+
+        function preencherSelectStatus(opcoes) {
+
+            if (!selFiltroStatus) {
+                return;
+            }
+
+            var atual = selFiltroStatus.value || 'todos';
+
+            selFiltroStatus.innerHTML = '';
+
+            function addOpt(value, label) {
+                var opt = document.createElement('option');
+                opt.value = value;
+                opt.textContent = label;
+                selFiltroStatus.appendChild(opt);
+            }
+
+            addOpt('todos', 'Todos');
+
+            (opcoes || []).forEach(function(item) {
+                if (!item || item.id == null) {
+                    return;
+                }
+                addOpt(String(item.id), item.status != null ? String(item.status) : String(item.id));
+            });
+
+            addOpt('sem_status', 'Sem status LP');
+
+            var existe = false;
+            for (var i = 0; i < selFiltroStatus.options.length; i++) {
+                if (selFiltroStatus.options[i].value === atual) {
+                    existe = true;
+                    break;
+                }
+            }
+
+            selFiltroStatus.value = existe ? atual : 'todos';
         }
 
         function agendarRecarregarPorBusca() {
@@ -1271,6 +1336,17 @@
                     tds[3].appendChild(dash);
                 }
 
+                // Status (ProcessoLP vigente; sem linha → traço)
+                var textoStatus = r.status != null ? String(r.status).trim() : '';
+                if (textoStatus) {
+                    tds[4].textContent = textoStatus;
+                } else {
+                    var dashStatus = document.createElement('span');
+                    dashStatus.className = 'text-muted';
+                    dashStatus.textContent = '—';
+                    tds[4].appendChild(dashStatus);
+                }
+
                 // Interessados
                 var textoInt = r.interessados != null ? String(r.interessados).trim() : '';
                 var LIMITE_CHARS_INT = 80;
@@ -1303,19 +1379,19 @@
                     containerInt.textContent = textoInt;
                 }
 
-                tds[4].appendChild(containerInt);
+                tds[5].appendChild(containerInt);
 
                 // CPF
-                tds[5].textContent = r.cpf != null ? String(r.cpf) : '';
+                tds[6].textContent = r.cpf != null ? String(r.cpf) : '';
 
                 // Marcadores
-                tds[6].textContent = r.marcadores != null ? String(r.marcadores) : '';
+                tds[7].textContent = r.marcadores != null ? String(r.marcadores) : '';
 
                 // Observação
-                tds[7].textContent = r.observacao != null ? String(r.observacao) : '';
+                tds[8].textContent = r.observacao != null ? String(r.observacao) : '';
 
                 // Atribuição
-                var tdAtrib = tds[8];
+                var tdAtrib = tds[9];
                 var enc = encodeURIComponent(procRaw);
 
                 if (atribuicaoProcessoPreenchida(r.atribuicao)) {
@@ -1417,6 +1493,8 @@
 
             limparErro();
 
+            preencherSelectStatus(data.status_opcoes);
+
             state.rowsAll = data.rows || [];
             state.usuariosAtribuicao = data.usuarios_atribuicao || [];
             state.niveisElegiveisAtribuicao = data.niveis_elegiveis_atribuicao || [];
@@ -1442,6 +1520,7 @@
                     },
                     body: JSON.stringify({
                         filtro_atribuicao: filtros.filtro_atribuicao,
+                        filtro_status: filtros.filtro_status,
                         numero_processo: filtros.numero_processo
                     }),
                 })
@@ -1515,6 +1594,14 @@
         if (selFiltroAtribuicao) {
 
             selFiltroAtribuicao.addEventListener('change', function() {
+
+                recarregarDoServidor();
+            });
+        }
+
+        if (selFiltroStatus) {
+
+            selFiltroStatus.addEventListener('change', function() {
 
                 recarregarDoServidor();
             });

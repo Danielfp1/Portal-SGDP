@@ -1451,7 +1451,8 @@ def inserir_documento_service(
                     json={
                         "numero_processo": numero_processo, 
                         "documento_gerado": documento_gerado, 
-                        "status_processo": status_processo
+                        "status_processo": status_processo,
+                        "numero_vinculo": numero_vinculo
                     } 
                 )
 

@@ -1,7 +1,23 @@
 <script>
-    function abrirModalAssinaturas(id, processo){
-        document.getElementById("textoModalAssinar").innerText = "Tem certeza que deseja encmainhar o processo: " + processo + "?";
+    function abrirModalAssinaturas(id, processo, nome, status, pontuacao, nivelAtual, nivelProgredir){
+        limparCampos()
+
+        document.getElementById("nomeServidorAssinar").innerText = nome;
+        document.getElementById("processoAssinar").innerText = processo;
+        document.getElementById("pontuacaoAssinar").innerText = pontuacao;
+        document.getElementById("nivelAtualAssinar").innerText = nivelAtual;
+        document.getElementById("nivelProgredirAssinar").innerText = nivelProgredir;
         document.getElementById("inputProcessoAssinar").value = processo;
         document.getElementById("idSolicitacaoAssinar").value = id;
+    }
+
+    function limparCampos(){
+        document.getElementById("nomeServidorAssinar").innerText = "-";
+        document.getElementById("processoAssinar").innerText = "-";
+        document.getElementById("pontuacaoAssinar").innerText = "-";
+        document.getElementById("nivelAtualAssinar").innerText = "-";
+        document.getElementById("nivelProgredirAssinar").innerText = "-";
+        document.getElementById("inputProcessoAssinar").value = "";
+        document.getElementById("idSolicitacaoAssinar").value = "";
     }
 </script>

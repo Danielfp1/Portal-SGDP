@@ -1,0 +1,121 @@
+﻿# Licença Prêmio — Despacho SUPLIC
+
+**Status:** implementado (inclusão no SEI via botão **Gerar despacho**).  
+**Data:** 05/08/2026
+
+Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade SUPLIC, status Atribuído). Não confundir com o Despacho Concessório (quinquênios/licenças concedidos) do fluxograma.
+
+## Fluxo implementado
+
+Na tela **Processos Atribuídos a Mim** (status `1` / Atribuído):
+
+1. Botão **Gerar despacho** abre modal (vínculo, meses opcional + **Não especificar meses**, select de documento de requerimento — ou **Informar número…**). Não há campo de documento da CRE.
+2. Portal monta HTML a partir do template em Z: (`montar_conteudo_secoes_despacho_suplic`).
+3. API LP persiste `ProcessoLP` + `RegistroInteressados`, inclui documento no SEI e grava `evento_despacho_suplic` — **transação atômica** (rollback se o SEI falhar).
+4. **Não** altera `status_id`.
+5. Flash de sucesso inclui **link clicável** para o documento (`link_documento` retornado pelo SEI).
+
+Detalhes da tela e validação dos números de documento: [processos-atribuidos-a-mim.md](processos-atribuidos-a-mim.md). Encaminhamento: [encaminhar-processo-suplic.md](encaminhar-processo-suplic.md).
+
+## Contexto técnico
+
+| Item | Valor |
+|------|--------|
+| Template (runtime) | `Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\despacho_suplic_licenca_premio.html` |
+| Template (git) | [`templates/despacho_suplic_licenca_premio.html`](templates/despacho_suplic_licenca_premio.html) — cópia versionada; sincronizar com Z: ao alterar o HTML |
+| Montagem HTML | `Portal-SGDP/app/services/sistema_de_licenca_premio/despacho_suplic.py` |
+| Quem lê Z: | **Só o Portal** — a API não tem acesso à pasta Z |
+| Inclusão SEI | **Só via API** (`sei_api` / namespace LP), com JWT repassado (`_headers_sei`) |
+| Endpoint | `POST /api/sistema_de_licenca_premio/salvar_dados_despacho` (BFF Portal correspondente) |
+| `IdUnidade` | `12479` (SEDUC/SUPLIC-12479) |
+| `IdSerie` | `291` (Despacho) |
+| `NivelAcesso` | `0` (público) |
+| `NomeArvore` | omitido — na árvore do SEI aparece só **Despacho** (série 291), sem nome complementar |
+| Seções | `Endereçamento-assunto` (placeholders) + `Corpo do Texto` (fixo no template, inclui `@nome_analista@` se presente); `Data do Documento` e `Nome e cargo/função do servidor` vazios (SEI preenche assinatura) |
+| Chave em `eventos_json` | `evento_despacho_suplic` (= `DocumentoFormatado` retornado pelo SEI) |
+
+### Placeholders do template (Endereçamento-assunto)
+
+| Placeholder | Origem |
+|-------------|--------|
+| `@cpf@` | CPF formatado (`buscar_dados_do_servidor`) |
+| `@cargo@` | primeira parte de `cargo_atual` (antes de ` - `) |
+| `@lotacao@` | `lotacao` dos dados do servidor |
+| `@assunto@` | fixo `Licença-prêmio` |
+| `@nome_analista@` | nome do analista logado (`session["servidor"]["nome"]` no Portal), como está no cadastro (em geral CAIXA ALTA) |
+| `@nome_interessado@` / `@nome_servidor@` | Marcadores **do template da série Despacho no SEI** (não estão no HTML em Z:). Resolvidos enviando `Interessados: [{"Nome": "<nome do vínculo>"}]` no `incluir_documento` (API LP) |
+
+O Corpo do Texto no template é fixo (encaminhamento à Gerência de Modulação e à Corregedoria Setorial). Corresponde ao documento **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** do [fluxograma](fluxograma-processo.md). Não confundir com o `despacho_suplic` do **Cadastro de Processos** (fluxo distinto, corpo editável no modal). Não incluir `DESPACHO Nº…` nem bloco de assinatura no HTML — o SEI gera número e assinatura eletrônica.
+
+### Payload (Portal → API)
+
+O browser envia apenas os campos do modal; o Portal acrescenta `conteudo_secoes` antes de chamar a API:
+
+```json
+{
+  "processo": "00000.000000/2026-00",
+  "vinculo_id": 12345,
+  "qtd_meses_solicitado": 3,
+  "evento_requerimento": "12345678",
+  "conteudo_secoes": [
+    {"Nome": "Endereçamento-assunto", "Conteudo": "..."},
+    {"Nome": "Corpo do Texto", "Conteudo": "..."},
+    {"Nome": "Data do Documento", "Conteudo": ""},
+    {"Nome": "Nome e cargo/função do servidor", "Conteudo": ""}
+  ]
+}
+```
+
+`qtd_meses_solicitado` é opcional: `0` se o campo estiver vazio ou se **Não especificar meses** estiver marcado. O HTML do despacho não cita meses. O payload **não** inclui `evento_cre` — essa chave saiu de `eventos_json`.
+
+### Comportamento de erro
+
+- **Rollback:** falha no SEI → nada é gravado no banco.
+- **Idempotência:** se `evento_despacho_suplic` já existir → HTTP 409, sem duplicar documento.
+- **Acesso negado SEI:** processo precisa estar aberto na unidade `12479`.
+
+```mermaid
+flowchart LR
+    Botao["Botão Gerar despacho"] --> Portal["Portal: ler Z + replace"]
+    Portal --> ApiLp["API LP JWT"]
+    ApiLp --> SeiApi["sei_api/incluir_documento"]
+    SeiApi --> SEI["SEI SOAP"]
+    ApiLp --> Gravar["commit ProcessoLP + evento_despacho_suplic"]
+```
+
+### Resposta de sucesso (API)
+
+```json
+{
+  "status": "success",
+  "message": "Despacho gerado e incluído no SEI com sucesso.",
+  "evento_despacho_suplic": "12345678",
+  "link_documento": "https://sei.service.go.gov.br/..."
+}
+```
+
+O Portal monta flash `success` com link clicável a partir de `link_documento`.
+
+## Fora de escopo (features futuras)
+
+- Corpo jurídico dinâmico (quinquênios / períodos de gozo)
+- Preenchimento de Data do Documento e assinaturas
+- Despacho concessório (quinquênios/licenças concedidos) — documento distinto no fluxograma
+- Demais chaves de `eventos_json` da etapa GEMOS (`evento_despacho_gemos`, `evento_anexo_gemos`). Certidão CORSET: [certidao-corset-e-modulacao-gemos.md](certidao-corset-e-modulacao-gemos.md)
+
+## Arquivos no código
+
+| Repositório | Arquivo |
+|-------------|---------|
+| Portal-SGDP | `app/services/sistema_de_licenca_premio/despacho_suplic.py` |
+| Portal-SGDP | `app/routes/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |
+| sgdp | `app/services/api/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |
+| sgdp | `app/routes/api/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |
+
+## Relacionado
+
+- [Sync processos SEI](../../../sgdp/docs/licenca-premio/sync-processos-sei.md)
+- [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md)
+- [Encaminhar processo SUPLIC](encaminhar-processo-suplic.md)
+- [Vínculo do interessado](../../../sgdp/docs/licenca-premio/vinculo-interessado.md)
+- [Fluxograma do processo](fluxograma-processo.md)

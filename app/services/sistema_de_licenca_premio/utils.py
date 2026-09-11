@@ -4,33 +4,13 @@ from __future__ import annotations
 
 from flask import jsonify, session
 
-_PARTICULAS_NOME_PROPRIO = frozenset({"de", "da", "do", "dos", "das", "e"})
 SISTEMA_LP = "Sistema de Licença Prêmio"
 NIVEL_DESENVOLVEDOR_LP = 11
-
-
-def formatar_nome_proprio(nome: str) -> str:
-    """
-    Formata nome em title case, mantendo partículas minúsculas no meio do nome.
-    """
-    texto = str(nome or "").strip()
-    if not texto:
-        return ""
-
-    palavras_formatadas: list[str] = []
-    for indice, palavra in enumerate(texto.split()):
-        palavra_minuscula = palavra.lower()
-        if indice > 0 and palavra_minuscula in _PARTICULAS_NOME_PROPRIO:
-            palavras_formatadas.append(palavra_minuscula)
-            continue
-
-        palavras_formatadas.append(
-            palavra_minuscula[0].upper() + palavra_minuscula[1:]
-            if palavra_minuscula
-            else palavra_minuscula
-        )
-
-    return " ".join(palavras_formatadas)
+USUARIO_LP_ANALISTA_SUPLIC = 2
+USUARIO_LP_ATRIBUIDOR_SUPLIC = 3
+LP_LIBERADO_PARA_UNIDADES = False
+USUARIOS_DEBUG_LP_IDS = frozenset({124, 15, 185})
+PROCESSO_DEBUG_LP = "202500006057372"
 
 
 def formatar_data_br(valor: object) -> str:
@@ -80,6 +60,40 @@ def possui_acesso_desenvolvedor_lp() -> bool:
             return True
 
     return False
+
+
+def e_usuario_debug_lp() -> bool:
+    """True se o usuario logado pode ver o atalho de debug LP."""
+    try:
+        return int(session.get("usuario", {}).get("id")) in USUARIOS_DEBUG_LP_IDS
+    except (TypeError, ValueError):
+        return False
+
+
+def acesso_exclusivo_lp(*niveis_alvo: int) -> bool:
+    """
+    True se o caller é Desenvolvedor (11) ou, no lançamento, um dos níveis-alvo.
+
+    Papéis LP são exclusivos (igualdade de ID). Preview: só 11.
+    """
+    try:
+        nivel = int(session.get("nivel_acesso_atual", {}).get("id"))
+    except (TypeError, ValueError):
+        return False
+
+    if nivel == NIVEL_DESENVOLVEDOR_LP:
+        return True
+    if LP_LIBERADO_PARA_UNIDADES and nivel in niveis_alvo:
+        return True
+    return False
+
+
+def acesso_acoes_despacho_suplic_lp() -> bool:
+    """Gerar, Assinar e Encaminhar despacho: 11; no lançamento também SUPLIC (2 e 3)."""
+    return acesso_exclusivo_lp(
+        USUARIO_LP_ANALISTA_SUPLIC,
+        USUARIO_LP_ATRIBUIDOR_SUPLIC,
+    )
 
 
 def resposta_acesso_negado_pdf():

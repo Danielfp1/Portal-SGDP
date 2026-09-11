@@ -15,7 +15,11 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
         assinatura_gerente_geaads=None,
         cargo_gerente_geaads=None,
         nome_superintendente_sgdp=None,
-        cargo_superintendente_sgdp=None
+        cargo_superintendente_sgdp=None,
+        num_bloco_assinatura_supvf=None,
+        num_bloco_assinatura_geaads_sgdp=None,
+        num_bloco_assinatura_geaads_gab=None,
+        num_bloco_interno_geaads=None
     ):
 
     processo = dados_vinculo.get("processo")
@@ -102,7 +106,8 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
                 nome_servidor=nome_servidor, vinculo=vinculo, cargo=cargo, cre=cre, formacao_avancada=formacao_avancada, letra_servidor=letra_servidor, cpf_servidor=cpf_servidor,
                 lotacao=lotacao, municipio=municipio, data_efetivo_exercicio=data_efetivo_exercicio, data_nomeacao=data_nomeacao, frase_efetivo_exercicio=frase_efetivo_exercicio, frase_nomeacao=frase_nomeacao,
                 status=status, vinculo_id=vinculo_id,
-                assinatura_supervisora=assinatura_supervisora, cargo_supervisora=cargo_supervisora, nome_gerente=nome_gerente, cargo_gerente=cargo_gerente, numero_doc=numero_doc
+                assinatura_supervisora=assinatura_supervisora, cargo_supervisora=cargo_supervisora, nome_gerente=nome_gerente, cargo_gerente=cargo_gerente, numero_doc=numero_doc,
+                num_bloco_assinatura_supvf=num_bloco_assinatura_supvf
             )
 
             return {"status": "success"}
@@ -112,7 +117,8 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
                 nome_servidor=nome_servidor, vinculo=vinculo, cargo=cargo, cre=cre, formacao_avancada=formacao_avancada, letra_servidor=letra_servidor, cpf_servidor=cpf_servidor,
                 lotacao=lotacao, municipio=municipio, data_efetivo_exercicio=data_efetivo_exercicio, data_nomeacao=data_nomeacao, frase_efetivo_exercicio=frase_efetivo_exercicio, frase_nomeacao=frase_nomeacao,
                 status=status, vinculo_id=vinculo_id,
-                assinatura_supervisora=assinatura_supervisora, cargo_supervisora=cargo_supervisora, nome_gerente=nome_gerente, cargo_gerente=cargo_gerente, numero_doc=numero_doc
+                assinatura_supervisora=assinatura_supervisora, cargo_supervisora=cargo_supervisora, nome_gerente=nome_gerente, cargo_gerente=cargo_gerente, numero_doc=numero_doc,
+                num_bloco_assinatura_supvf=num_bloco_assinatura_supvf
             )
 
             return {"status": "success"}
@@ -124,7 +130,10 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
                 assinatura_gerente_geaads=assinatura_gerente_geaads,
                 cargo_gerente_geaads=cargo_gerente_geaads,
                 nome_superintendente_sgdp=nome_superintendente_sgdp,
-                cargo_superintendente_sgdp=cargo_superintendente_sgdp
+                cargo_superintendente_sgdp=cargo_superintendente_sgdp,
+                num_bloco_assinatura_geaads_sgdp=num_bloco_assinatura_geaads_sgdp,
+                num_bloco_assinatura_geaads_gab=num_bloco_assinatura_geaads_gab,
+                num_bloco_interno_geaads=num_bloco_interno_geaads
             )
 
             return {"status": "success"}
@@ -168,3 +177,64 @@ def start_new_driver_session(download_dir=None):
     driver.maximize_window()
 
     return driver
+
+def start_new_driver_session(download_dir=None):
+    options = webdriver.ChromeOptions()
+    options.add_experimental_option('excludeSwitches', ['enable-logging'])
+
+    prefs = {
+        "download.prompt_for_download": False,
+        "download.directory_upgrade": True,
+        "plugins.always_open_pdf_externally": True 
+    }
+
+    if download_dir:
+        prefs["download.default_directory"] = download_dir
+        
+    options.add_experimental_option("prefs", prefs)
+    
+    # ADD THESE MISSING FLAGS
+    options.add_argument("--kiosk-printing")
+    options.add_argument('--disable-gpu')
+    options.add_argument('--no-sandbox')
+    options.add_argument('--disable-dev-shm-usage')
+
+    # REMOVE ChromeDriverManager().install()
+    driver = webdriver.Chrome(options=options)
+    driver.maximize_window()
+
+    return driver
+
+# def start_new_driver_session(download_dir=None):
+#     """
+#     Starts a new Selenium WebDriver session with automatic ChromeDriver management.
+    
+#     Args:
+#         download_dir (str, optional): The absolute path for the download directory. 
+#                                       Defaults to None, which uses the browser's default.
+    
+#     Returns:
+#         webdriver.Chrome: The configured WebDriver instance.
+#     """
+
+#     options = webdriver.ChromeOptions()
+#     options.add_experimental_option('excludeSwitches', ['enable-logging'])
+
+#     prefs = {
+#         "download.prompt_for_download": False,
+#         "download.directory_upgrade": True,
+#         "plugins.always_open_pdf_externally": True 
+#     }
+    
+#     if download_dir:
+#         prefs["savefile.default_directory"] = download_dir
+        
+#     options.add_experimental_option("prefs", prefs)
+#     options.add_argument("--kiosk-printing")
+
+#     service = ChromeService(ChromeDriverManager().install())
+    
+#     driver = webdriver.Chrome(service=service, options=options)
+#     driver.maximize_window()
+
+#     return driver

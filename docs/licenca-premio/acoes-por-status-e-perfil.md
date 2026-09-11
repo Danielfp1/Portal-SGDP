@@ -1,0 +1,85 @@
+# Licença Prêmio — Ações por status e perfil
+
+**Data:** 09/09/2026  
+**Repositórios:** `sgdp`, `Portal-SGDP`
+
+A coluna **Ação** da listagem é decidida pela API (`acoes[]` por linha). O JS só desenha o que veio no payload. Clique nas rotas atuais; a API **revalida** perfil + status + eventos (esconder o botão não é segurança).
+
+Cards da home: esta tela é card ativo para qualquer perfil LP. Os demais cards continuam em Jinja (`acesso_exclusivo_lp`). A tabela em `processos_atribuidos_a_mim.html` é preenchida por `fetch` JSON — Jinja não vê as linhas.
+
+## Princípios
+
+- Um botão por vez (nesta entrega, `acoes` tem 0 ou 1 item).
+- A API decide; o JS mapeia `id` → classe CSS / `dataset` / texto.
+- O clique revalida no servidor.
+- Desenvolvedor (11) vê as ações do perfil **dono** daquele status.
+
+## Matriz (implementado vs previsto)
+
+| status_id | Status | Perfil dono | Sequência prevista | Nesta entrega |
+|-----------|--------|-------------|--------------------|---------------|
+| 1 | Atribuído | SUPLIC 2 e 3 | Gerar despacho → Assinar despacho → Encaminhar | sim |
+| 2 | Análise CORSET | CORSET 5 | Verificar PAD → Gerar certidão → Encaminhar GEMOS (4) ou SUPLIC (3) | não |
+| 3 | Consta PAD | (definir na entrega CORSET/SUPLIC) | — | não |
+| 4 | Análise GEMOS | GEMOS 8 | Gerar despacho + anexo MDL → Encaminhar SUPLIC | não |
+| 5 | Cálculo | SUPLIC | Cálculo + ficha de análise | sim |
+| 6–7 | Secretária / Indeferido | — | — | não |
+| 8 | Despacho Concessório | SUPLIC | Gerar despacho concessório → Encaminhar SGDP | não |
+| 9–10 | RH NET / Despacho Conclusivo | SGDP 10 | Lançar RH NET, print, anexo, despacho conclusivo | não |
+| 11 | Finalizado | — | sem ação | — |
+
+Status 3, 6 e 7 sem sequência fechada — TBD na entrega correspondente.
+
+## Listagem
+
+A tela **Processos Atribuídos a Mim** é acessível a qualquer perfil do sistema 48 e filtra `analista_id` = caller. A coluna Ação varia pelo resolver. Filas CORSET/GEMOS/SGDP (por `status_id` da unidade, não “a mim”) ficam fora desta entrega.
+
+Sem `acoes` (ou lista vazia) → coluna mostra `—`.
+
+## Payload
+
+Cada row da listagem inclui `acoes`:
+
+```json
+"acoes": [
+  { "id": "assinar_despacho", "rotulo": "Assinar despacho" }
+]
+```
+
+IDs estáveis (JS e rotas POST usam o `id`; o rótulo é só UI):
+
+- `gerar_despacho`
+- `assinar_despacho`
+- `encaminhar`
+- `gerar_ficha`
+
+Campos já existentes na row (`evento_despacho_suplic`, `despacho_assinado`, `link_documento`) permanecem para o handler.
+
+## Status 1 (implementado)
+
+SUPLIC (2, 3) ou Desenvolvedor (11):
+
+| Condição | `id` | Rótulo |
+|----------|------|--------|
+| sem `evento_despacho_suplic` | `gerar_despacho` | Gerar despacho |
+| com evento e documento **não** assinado | `assinar_despacho` | Assinar despacho |
+| com evento e documento **assinado** | `encaminhar` | Encaminhar |
+
+Demais perfis e demais status → `[]`.
+
+Resolver na API: `resolver_acoes_processo_lp` em `acoes_processo_lp.py`. Clique: [processos-atribuidos-a-mim.md](processos-atribuidos-a-mim.md) e [encaminhar-processo-suplic.md](encaminhar-processo-suplic.md).
+
+## Status 5 (implementado)
+
+SUPLIC (2, 3) ou Desenvolvedor (11):
+
+| Condição | `id` | Rótulo |
+|----------|------|--------|
+| sem `evento_ficha_analise` e com `vinculo_id` | `gerar_ficha` | Gerar ficha de análise |
+| com `evento_ficha_analise` | — | coluna `—` |
+
+Clique em **Gerar ficha de análise** abre [ficha-de-analise.md](ficha-de-analise.md) (`vinculo_id` + `processo`). **Emitir PDF** só pré-visualiza. **Enviar ao SEI** inclui o PDF no processo.
+
+## Fora de escopo
+
+Botões e rotas de CORSET, GEMOS, concessório, RH NET. Certidão continua no fluxo atual até a entrega CORSET.
