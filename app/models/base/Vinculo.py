@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
     from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
     from app.models.sistema_de_ferias.ProcessoFerias import ProcessoFerias
+    from app.models.sistema_de_cadastro_de_processos.HistoricoFuncional import HistoricoFuncional
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -130,6 +131,7 @@ class Vinculo(db.Model):
     sei_interessados:                   Mapped["RegistroInteressados"] = db.relationship("RegistroInteressados", back_populates='vinculo', foreign_keys='RegistroInteressados.vinculo_id')
     ferias_solicitadas:                 Mapped[List["SolicitacaoFerias"]] = db.relationship("SolicitacaoFerias", back_populates='vinculo')
     processo_ferias:                    Mapped["ProcessoFerias"] = db.relationship("ProcessoFerias", back_populates='vinculo')
+    historico_funcional:                Mapped[List["HistoricoFuncional"]] = db.relationship("HistoricoFuncional", back_populates='vinculo')
 
 # =================================================================================================================================================================
 # Métodos da classe

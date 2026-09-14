@@ -1,5 +1,6 @@
 import os
 import re
+import time
 import base64
 import logging
 from pathlib import Path
@@ -231,7 +232,11 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
             response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/incluir_documentos_progressao",
                                             json=payload,
                                             timeout=600)
+            logging.info(str(response.text))
+
             response = response.json()
+            logging.info(response.get("message"))
+            logging.info(response.get("data"))
 
         except Exception as e:
             logging.error("Erro incluir_documentos_service. Erro: %s", e)
@@ -784,29 +789,76 @@ def excluir_progressao_service(id_progressao: str):
     return data
 
 
-def calcular_pontuacao_validados_service():
+def calcular_pontuacao_validados_service(nro_processo: str | int):
     try:
-        nro_processo = "202600006086993"
+        nro_processo = int(202600006083562)
         status = "AGUARDANDO ANÁLISE - COMISSÃO"
 
         dados_progressao = buscar_progressoes_solicitadas(query=nro_processo, status=status, page=1)
         if dados_progressao.get("status") != "success":
             raise
-        dados_solicitacao = dados_progressao.get("solicitacoes")[0]
+        dados_progressao = dados_progressao.get("solicitacoes")
+        if not dados_progressao:
+            return {"status": "success", "message": "O recálculo não foi realizado, porém não houve nenhum erro no tratamento da solicitação. O processo requisitado não possui nenhuma solicitação em aberto.", "data": ""}
+
+        dados_solicitacao = dados_progressao[0]
+        dados_calculo = estruturar_aceleradores_recalculo(dados_solicitacao=dados_solicitacao)
+        response = calcular_progressao(dados_form=dados_calculo)
+        pontuacao_total_recalculada = response[0]
+        logs = response[2]
+
+    except Exception as e:
+        logging.error("Erro Service: calcular_pontuacao_validados_service. Erro: %s", e)
+        return {"status": "error", "message": "Erro no recalculo da pontuação do processo requisitado.", "data": "error"}
+    else:
+        try:
+            response = salvar_nova_pontuacao_aceleradores(id_solicitacao=dados_progressao[0].get("id_solicitacao"), logs=logs)
+            if not response:
+                raise Exception("Não foi possível salvar as novas pontuações dos aceleradores no banco de dados.")
+
+            tentativa = 0
+            while tentativa < 5:
+                try:
+                    response = requests_session.put(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/update_pontuacao_progressao",
+                                                    json={
+                                                        "id_solicitacao": dados_progressao[0].get("id_solicitacao"),
+                                                        "pontuacao_total": pontuacao_total_recalculada
+                                                }, timeout=300)
+                    response = response.json()
+                    if response.get("status") != "success":
+                        raise ConnectionError("Não foi possível editar a pontuação da progressão requisitada.")
+                
+                except Exception as e:
+                    logging.error(f"Erro service: calcular_pontuacao_validados_service. Tentativa: {tentativa}. Erro: %s", e)
+                    tentativa = tentativa + 1
+                    if tentativa < 5:
+                        time.sleep(1)
+                    else:
+                        raise
+                else:
+                    tentativa = 5
+
+        except Exception as e:
+            return {"status": "error", "message": f"{e}", "data": "error"}
+        else:
+            return {"status": "success", "message": "A pontuação da solicitação requisitada foi recalculada e atualizada com sucesso!", "data": pontuacao_total_recalculada}
 
 
+def estruturar_aceleradores_recalculo(dados_solicitacao: dict) -> dict:
+    try:
         dados_aceleradores = dados_solicitacao.get("dados_aceleradores")
         dados_aceleradores = {k: v for d in dados_aceleradores for k, v in d.items()}
-        dados_servidor = dados_solicitacao.get("efetivo_exercicio").get("dados_documento").get("afastamentos_nao_considerados_efetivo_exercicio")
+        dados_servidor = dados_solicitacao.get("dados_pessoais").get("servidor")
+        servidor_efetivo_exercicio = dados_solicitacao.get("efetivo_exercicio").get("dados_documento")
 
         dados_calculo = dict()
-        # dados_form["afastamentos"]
-        # dados_form["dt_inicio_pontos"]
 
         dados_calculo["vinculo_servidor"] = dados_servidor["vinculo_efetivo"]
         dados_calculo["aposentadoria_especial"] = dados_servidor["aposentadoria_especial"]
         dados_calculo["nivel_atual"] = dados_servidor["nivel_atual"]
-        dados_calculo["afastamentos"] = dados_solicitacao.get("efetivo")
+        dados_calculo["afastamentos"] = servidor_efetivo_exercicio.get("afastamentos_nao_considerados_efetivo_exercicio")
+        dados_calculo["dt_inicio_pontos"] = servidor_efetivo_exercicio.get("dt_inicio_pontos")
+        dados_calculo["dt_fim_pontos"] = servidor_efetivo_exercicio.get("dt_fim_pontos")
 
         acelerador = dados_aceleradores.get("Aperfeiçoamento", {}).get("aperfeicoamentos", {}).get("aperfeicoamentos", [])
         acelerador = [aperfeicoamento for aperfeicoamento in acelerador if aperfeicoamento.get("validacao_chefia") == "True"]
@@ -856,25 +908,159 @@ def calcular_pontuacao_validados_service():
         acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef")]
         dados_calculo["cultivar"] = acelerador
 
-        acelerador = dados_aceleradores.get("Mensais - Contratos", {}).get("agente_contratacao", {}).get("atuacoes", [])
-        processos_atuados = []
-        for atuacao in acelerador:
-            for processo in atuacao.get("processos_atuados"):
-                if processo.get("validacao_chefia") == True:
-                    processos_atuados.append(processo)
-            atuacao["processos_atuados"] = processos_atuados
-
-        acelerador = [atuacao for atuacao in acelerador for agente in atuacao.get("processos_atuados") if agente.get("validacao_chefia") == "True"]
-        dados_calculo["agente"] = acelerador
-
-        acelerador = dados_aceleradores.get("Mensais - Contratos", {}).get("gestor_fiscal", {}).get("atuacoes", [])
-        acelerador = [atuacao for atuacao in acelerador for agente in atuacao.get("processos_atuados") if agente.get("validacao_chefia") == "True"]
-        dados_calculo["gestor"] = acelerador
+        # Especificamente para contratos e convênios a faixa é ajustada nas validações da chefia imediata
+        dados_calculo["agente"] = dados_aceleradores.get("Mensais - Contratos", {}).get("agente_contratacao", {}).get("atuacoes", [])
+        dados_calculo["gestor"] = dados_aceleradores.get("Mensais - Contratos", {}).get("gestor_fiscal", {}).get("atuacoes", [])
 
     except Exception as e:
-        ...
+        logging.error("Erro Service: estruturar_aceleradores_recalculo. Erro: %s", e)
+        raise
     else:
-        response = calcular_progressao(dados_form=dados_calculo)
-        print(response[0])
-        print(dados_solicitacao.get("pontos"))
-        return
+        return dados_calculo
+
+
+def salvar_nova_pontuacao_aceleradores(id_solicitacao: int, logs: dict) -> dict:
+    try:
+        # Busca os tipos de aceleradores presentes naquela solicitação
+        response = buscar_tipos_aceleradores_service(id_solicitacao=id_solicitacao)
+        if response.get("status") != "success":
+            logging.error("Erro service: salvar_nova_pontuacao_aceleradores. Erro: Não foi possível discriminar os tipos de aceleradores presente na solicitação requisitada.")
+            raise Exception("Erro service: salvar_nova_pontuacao_aceleradores. Erro: Não foi possível discriminar os tipos de aceleradores presente na solicitação requisitada.")
+        tipos_aceleradores = response.get("data")
+
+        for tipo in tipos_aceleradores:
+            # Busca os aceleradores daquele tipo de acelerador
+            response = buscar_dados_aceleradores_service(id_progressao=id_solicitacao, acelerador=tipo)
+            if response.get("status") != "success":
+                raise ConnectionError(f"Não foi possível ler os dados de acelerador requisitado. A atualização de pontos dos aceleradores {tipo} não foi realizada.")
+            aceleradores_progressao = response.get("dados").get("aceleradores")
+
+            # Titulações acadêmicas e aperfeiçoamentos retornam listas
+            pontuacao_total = 0 # Pontuação total daquele tipo de acelerador atualizado
+            if isinstance(aceleradores_progressao, dict):
+                for k, v in aceleradores_progressao.items():
+                    iterator = iter(logs[k])
+                    next(iterator)
+                    logs_lookup = {item["id"]: item for item in logs[k][next(iterator)]}
+
+                    pontuacao_subtipo_total = 0 # Pontuação total daquele subtipo de acelerador atualizado
+                    for ui, acelerador in enumerate(v):
+                        pontuacao_acelerador = logs_lookup[acelerador["id"]]["pontuacao"] if acelerador.get("id") in logs_lookup.keys() else 0
+                        aceleradores_progressao[k][ui]["pontuacao"] = pontuacao_acelerador
+                        pontuacao_total = round(pontuacao_total + pontuacao_acelerador, 4)
+                        pontuacao_subtipo_total = round(pontuacao_subtipo_total + pontuacao_acelerador, 4)
+            else:
+                subtipo = "titulacoes_academicas" if tipo == "Titulação Acadêmica" else "aperfeicoamentos"
+                iterator = iter(logs[subtipo])
+                next(iterator)
+                logs_lookup = {item["id"]: item for item in logs[subtipo][next(iterator)]}
+
+                pontuacao_subtipo_total = 0 # Pontuação total daquele subtipo de acelerador atualizado
+                for ui, acelerador in enumerate(aceleradores_progressao):
+                    pontuacao_acelerador = logs_lookup[acelerador["id"]]["pontuacao"] if acelerador.get("id") in logs_lookup.keys() else 0
+                    aceleradores_progressao[ui]["pontuacao"] = pontuacao_acelerador
+                    pontuacao_total = round(pontuacao_total + pontuacao_acelerador, 4)
+                    pontuacao_subtipo_total = round(pontuacao_subtipo_total + pontuacao_acelerador, 4)
+
+            # Tenta editar 5 vezes antes de falhar a operação
+            tentativas = 0
+            while tentativas < 5:
+                try:
+                    match tipo:
+                        case "Mensais - Contratos":
+                            response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/editar_atuacoes_mensais_contratos_convenios", json={ "id_progressao": id_solicitacao, "atuacoes_mensais_contratos_convenios": aceleradores_progressao }, timeout=300)
+                        case "Mensais - Geral":
+                            response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/editar_atuacoes_mensais_geral", json={ "id_progressao": id_solicitacao, "atuacoes_mensais_geral": aceleradores_progressao }, timeout=300)
+                        case "Atuações Únicas":
+                            response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/editar_atuacoes_unicas", json={ "id_progressao": id_solicitacao, "atuacoes_unicas": aceleradores_progressao }, timeout=300)
+                        case "Titulação Acadêmica":
+                            response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/editar_titulos", json={ "id_progressao": id_solicitacao, "titulos": aceleradores_progressao }, timeout=300)
+                        case "Aperfeiçoamento":
+                            response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/editar_aperfeicoamentos", json={ "id_progressao": id_solicitacao, "aperfeicoamentos": aceleradores_progressao }, timeout=300)
+
+                    response = response.json() 
+                    if response.get("status") != "success":
+                        raise ConnectionError(f"Erro: Erro na edição dos aceleradores requisitados; tipo requisitado: {tipo}.")
+
+                except Exception as e:
+                    logging.error(f"Erro service: salvar_nova_pontuacao_aceleradores. Erro: %s", e)
+                    tentativas = tentativas + 1
+                    if tentativas < 5:
+                        time.sleep(1)
+                    else:
+                        raise ConnectionError(f"Erro: Erro na edição dos aceleradores requisitados; tipo requisitado: {tipo}.")
+                else:
+                    tentativas = 5
+
+                    tentativas_pontuacao_total = 0
+                    while tentativas_pontuacao_total < 5:
+                        try:
+                            response = update_pontuacao_total_service(id_solicitacao=id_solicitacao, pontuacao_total=pontuacao_total, tipo_acelerador=tipo)
+
+                            if response.get("status") != "success":
+                                raise ConnectionError(f"Não foi possível atualizar a pontuação total do acelerador requisitado. Acelerador requisitado: {tipo}")
+
+                        except Exception as e:
+                            logging.error(f"Erro service: salvar_nova_pontuacao_aceleradores. Erro: Não foi possível atualizar a pontuação total do acelerador requisitado; tentativa: {tentativas_pontuacao_total}. Erro: %s", e)
+                            tentativas_pontuacao_total = tentativas_pontuacao_total + 1
+                            if tentativas_pontuacao_total < 5:
+                                time.sleep(1)
+                            else:
+                                raise
+                        else:
+                            tentativas_pontuacao_total = 5
+    
+    except Exception as e:
+        logging.error("Erro service: salvar_nova_pontuacao_aceleradores. Erro: Não foi possível salvar as novas pontuações dos aceleradores no banco de dados. Erro: %s", e)
+        return False
+    else:
+        return True
+
+
+def buscar_tipos_aceleradores_service(id_solicitacao: int) -> dict:
+    try:
+        id_solicitacao = int(id_solicitacao)
+
+        response = requests_session.get(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/read_tipos_aceleradores",
+                                params={
+                                    "id_solicitacao": id_solicitacao
+                                },
+                                timeout=300)
+        response = response.json() 
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível buscar os tipos de aceleradores da solicitação requisitada.")
+
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Erro service: buscar_tipos_aceleradores_service. Erro: %s", e)
+        return {"status": "error", "message": "Não foi possível buscar os tipos de aceleradores da solicitação requisitada.", "data": "error"}
+    else:
+        return {"status": "success", "message": "Tipos de aceleradores da solicitação requisitada buscados com sucesso!", "data": data}
+
+
+def update_pontuacao_total_service(id_solicitacao: int | str, pontuacao_total: float | str, tipo_acelerador: str) -> dict:
+    try:
+        id_solicitacao = int(id_solicitacao)
+        pontuacao_total = float(pontuacao_total)
+        if tipo_acelerador not in ("Mensais - Contratos", "Mensais - Geral", "Atuações Únicas", "Titulação Acadêmica", "Aperfeiçoamento"):
+            raise ValueError("Tipo de acelerador enviado para a atualização da pontuação total inválido ou ausente.")
+
+        response = requests_session.put(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/update_pontuacao_total",
+                                json={
+                                    "id_solicitacao": id_solicitacao,
+                                    "pontuacao_total": pontuacao_total,
+                                    "tipo_acelerador": tipo_acelerador
+                                },
+                                timeout=300)
+        response = response.json() 
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar a pontuação total da solicitação requisitada.")
+
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Erro service: update_pontuacao_total_service. Erro: %s", e)
+        return {"status": "error", "message": "Não foi possível atualizar a pontuação total da solicitação requisitada.", "data": "error"}
+    else:
+        return {"status": "success", "message": "Pontuação total da solicitação requisitada atualizada com sucesso!", "data": data}
