@@ -187,7 +187,7 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
             caminho_documentos = rf"Z:\SUPGDP\SISTEMA_SGDP\PROGRESSAO_PROMOVE\{nome_servidor}"
         else:    
             caminho_documentos = rf"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\PROGRESSAO_PROMOVE\{nome_servidor}"
-        documentos = []
+        anexos = []
 
         if os.path.exists(caminho_documentos) and os.path.isdir(caminho_documentos):
             # Loopa todos os diretórios do servidor
@@ -205,43 +205,116 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
                             file_binary = file.read()
                             encoded_binary = base64.b64encode(file_binary).decode('utf-8')
 
-                            documentos.append((tipo_documento, (doc, file_id_acelerador, file_subtipo, encoded_binary))) # Salva o arquivo em uma lista
+                            anexos.append((tipo_documento, (doc, file_id_acelerador, file_subtipo, encoded_binary))) # Salva o arquivo em uma lista
 
-        if not documentos:
+        if not anexos:
             raise ValueError("Documentos para a requisição inválidos ou inexistentes.")
 
-        acesso_sistema = None
+        nivel_acesso_id = None
         for acesso in session["acessos"]:
             if acesso["sistema_id"] == 49:
-                acesso_sistema = acesso["nivel_acesso_id"]
+                nivel_acesso_id = acesso["nivel_acesso_id"]
 
     except Exception as e:
         logging.error("Erro incluir_documentos_service. Erro: %s", e)
         return {"status": "error", "message": "Dados da requisição não enviados ou inválidos.", "data": "error"}, 500
     else:
         try:
-            payload = {
-                "id_solicitacao": id_solicitacao,
-                "nro_processo": nro_processo,
-                "vinculo_servidor": vinculo_servidor,
-                "cpf_servidor": cpf_servidor,
-                "nome_servidor": nome_servidor,
-                "documentos": documentos,
-                "acesso_sistema": acesso_sistema
-            }
-            response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/incluir_documentos_progressao",
-                                            json=payload,
-                                            timeout=600)
-            logging.info(str(response.text))
+            response =  buscar_dados_pessoais_progressao_service(solicitacao_id=id_solicitacao)
+            if response["status"] != "success":
+                raise Exception("Error service: incluir_documentos_progressao_service. Erro: Erro na leitura de dados pessoais da solicitação.")
+            response = response.get("data")
+            identificacao_servidor = response.get("identificacao_servidor")
+            identificacao_chefia = response.get("identificacao_chefia")
 
-            response = response.json()
-            logging.info(response.get("message"))
-            logging.info(response.get("data"))
+            try:
+                documentos_incluidos_sei = list()
+                documentacoes_sei = set()
+
+                for ui, anexo in enumerate(anexos):
+                    tentativa = 0
+                    while tentativa < 5:
+                        try:
+                            response = incluir_anexo_documentacao_sei_service(id_procedimento=nro_processo, id_progressao=id_solicitacao, documento=anexo, nivel_acesso_id=nivel_acesso_id, vinculo_servidor=vinculo_servidor)
+                            if response.get("status") != "success":
+                                raise ConnectionError("Erro na inclusão de anexo no bloco do servidor para a progressão requisitada.")
+                            tentativa = 5
+
+                        except Exception as e:
+                            logging.error(f"Service error: incluir_documentos_service. Error: {e}. Tentativa: {tentativa + 1}")
+                            tentativa = tentativa + 1
+                            if tentativa >= 5:
+                                raise
+                            time.sleep(1)
+
+                    anexos[ui] = None
+                    response = response.get("data")
+                    anexo_incluido = response.get("DocumentoFormatado")
+                    tipo_anexo_incluido = response.get("tipo_documento")
+
+                    documentos_incluidos_sei.append(anexo_incluido)
+                    documentacoes_sei.add(tipo_anexo_incluido)
+
+            except Exception as e:
+                logging.error("Service error: incluir_documentos_service. Error: %s", e)
+                raise
+            else:
+                for documentacao in documentacoes_sei:
+                    tentativa = 0
+                    while tentativa < 5:
+                        try:
+                            response = incluir_documento_documentacao_sei_service(id_solicitacao=id_solicitacao, nro_processo=nro_processo, tipo_documento=documentacao, identificacao_servidor=identificacao_servidor, identificacao_chefia=identificacao_chefia, nivel_acesso_id=nivel_acesso_id, vinculo_servidor=vinculo_servidor)
+                            if response.get("status") != "success":
+                                raise ConnectionError("Erro na inclusão do documento no bloco do servidor para a progressão requisitada.")
+                            tentativa = 5
+
+                        except Exception as e:
+                            logging.error(f"Service error: incluir_documentos_service. Error: {e}. Tentativa: {tentativa + 1}")
+                            tentativa = tentativa + 1
+                            if tentativa >= 5:
+                                raise
+                            time.sleep(1)
+
+                    # Se foi incluído nessa operação adiciona a lista de inclusos. Em caso de erros deleta todos os documentos incluídos na operação.
+                    response = response.get("data")
+                    documento_formatado = response.get("DocumentoFormatado")
+                    documentos_incluidos_sei.append(documento_formatado)
 
         except Exception as e:
+            tentativa = 5
+            while tentativa < 5:
+                try:
+                    response = remover_validacao_aceleradores_service(id_solicitacao=id_solicitacao, documentos_incluidos_sei=documentos_incluidos_sei )
+                    if response.get("status") != "success":
+                        raise ConnectionError("Erro na remoção de validações de inclusão ao SEI dos aceleradores da progressão solicitada.")
+
+                except Exception as e:
+                    logging.error("Service error: incluir_documentos_service. Erro: %s", e)
+                    tentativa = tentativa + 1
+                    if tentativa >= 5:
+                        raise
+                    time.sleep(1)
+
             logging.error("Erro incluir_documentos_service. Erro: %s", e)
             return {"status": "error", "message": "Falha na inclusão de documentos no processo SEI.", "data": "error"}, 500
         else:
+            tentativa = 0
+            while tentativa < 5:
+                try:
+                    response = update_progressao_status_service(id_solicitacao=id_solicitacao, status="AGUARDANDO ASSINATURAS - SERVIDOR")
+
+                    if response.get("status") != "success":
+                        raise ConnectionError("Não foi possível atualizar o status da solicitação requisitada.")
+
+                except Exception as e:
+                    logging.error("Service error: incluir_documentos_service. Erro: %s", e)
+                    tentativa = tentativa + 1
+                    if tentativa >= 5:
+                        raise
+                    time.sleep(1)
+                else:
+                    tentativa = 5
+
             return {"status": "success", "message": "Documentos incluídos com sucesso no processo SEI.", "data": response.get("data")}
 
 
@@ -640,6 +713,7 @@ def salvar_dados_pessoais_service(dados: dict):
 
     return response
 
+
 def validar_comissao_service(progressao_id: int, avaliacoes: dict, acelerador: str):
     """
     Service que envia a análise feita pela comissão
@@ -650,6 +724,7 @@ def validar_comissao_service(progressao_id: int, avaliacoes: dict, acelerador: s
 
     return response
 
+
 def buscar_dados_chefia_service(cpf: str):
     """
     Service que busca os dados da chefia através do CPF informado
@@ -659,6 +734,7 @@ def buscar_dados_chefia_service(cpf: str):
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_dados_chefia?cpf={cpf}', headers={"Content-Type": "application/json"})
 
     return response.json()
+
 
 def encaminhar_para_chefia_service(id_solicitacao: int, processo: int):
     """
@@ -735,6 +811,7 @@ def encaminhar_para_chefia_service(id_solicitacao: int, processo: int):
     except Exception as e:
         return {"status": "error", "message": f"Não foi possível encaminhar para a chefia - {str(e)}"}
     
+
 def encaminhar_email_chefia(processo: int, unidade_id: int, nome_chefia: str, nome_servidor: str, mdl_chefia: int, unidade_chefia: str, email_chefia: str):
     """
     Monta a mensagem do corpo do email e faz a requisição para a API 
@@ -773,6 +850,7 @@ def encaminhar_email_chefia(processo: int, unidade_id: int, nome_chefia: str, no
 
     except Exception as e:
         return {"status": "error", "message": f"Não foi possivel enviar o email - {str(e)}"}
+
 
 def excluir_progressao_service(id_progressao: str):
     """
@@ -1064,3 +1142,94 @@ def update_pontuacao_total_service(id_solicitacao: int | str, pontuacao_total: f
         return {"status": "error", "message": "Não foi possível atualizar a pontuação total da solicitação requisitada.", "data": "error"}
     else:
         return {"status": "success", "message": "Pontuação total da solicitação requisitada atualizada com sucesso!", "data": data}
+
+
+def buscar_dados_pessoais_progressao_service(solicitacao_id: int) -> dict:
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/read_dados_pessoais_solicitacao",
+                                params={
+                                    "id_solicitacao": solicitacao_id,
+                                },
+                                timeout=300)
+        response = response.json() 
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a leitura de dados pessoais da solicitação requisitada.")
+
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: buscar_dados_pessoais_service. Error: %s", e)
+        return {"status": "error", "message": "Erro na busca de dados pessoais da solicitação requisitada.", "data": "error"}
+    else:
+        return {"status": "success", "message": "Dados pessoais da solicitação requisitada buscados com sucesso!", "data": data}
+
+
+def incluir_anexo_documentacao_sei_service(id_procedimento: int, id_progressao: int, nivel_acesso_id: int, vinculo_servidor: int, documento):
+    try:
+        response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/incluir_anexo_documentacao_sei",
+                                json={
+                                    "id_procedimento": id_procedimento,
+                                    "id_progressao": id_progressao,
+                                    "nivel_acesso_id": nivel_acesso_id,
+                                    "vinculo_servidor": vinculo_servidor,
+                                    "documento": documento
+                                },
+                                timeout=300)
+        response = response.json() 
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a leitura de dados pessoais da solicitação requisitada.")
+
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: incluir_anexo_documentacao_sei_service. Erro: %s", e)
+        raise
+    else:
+        return {"status": "success", "message": "Anexo incluso ao processo com sucesso!", "data": data}
+
+
+def incluir_documento_documentacao_sei_service(id_solicitacao: int, nro_processo: int, tipo_documento: str, identificacao_servidor: dict, identificacao_chefia: dict, nivel_acesso_id: int, vinculo_servidor: int):
+    try:
+        response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/incluir_documento_documentacao_sei",
+                                json={
+                                    "id_progressao": id_solicitacao,
+                                    "id_procedimento": nro_processo,
+                                    "identificacao_servidor": identificacao_servidor,
+                                    "identificacao_chefia": identificacao_chefia,
+                                    "nivel_acesso_id": nivel_acesso_id,
+                                    "vinculo_servidor": vinculo_servidor,
+                                    "tipo_documento": tipo_documento
+                                },
+                                timeout=300)
+        response = response.json() 
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a leitura de dados pessoais da solicitação requisitada.")
+
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: incluir_documento_documentacao_sei_service. Erro: %s", e)
+        raise
+    else:
+        return {"status": "success", "message": "Documento incluso ao processo com sucesso!", "data": data}
+
+
+def update_progressao_status_service(id_solicitacao: int, status: str) -> dict:
+    try:
+        response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/update_progressao_status",
+                                json={
+                                    "id_solicitacao": id_solicitacao,
+                                    "status": status
+                                },
+                                timeout=300)
+        response = response.json() 
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a atualização de status da solicitação requisitada.")
+
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: update_progressao_status_service. Erro: %s", e)
+        raise
+    else:
+        return {"status": "success", "message": "Status do processo atualizado com sucesso!", "data": data}

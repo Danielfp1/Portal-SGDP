@@ -313,7 +313,7 @@ def buscar_justificativas(solicitacao_id):
     except Exception as e:
         logging.error(f'Erro ao buscar justificativas da solicitação: {str(e)}\n{traceback.format_exc()}')
 
-def editar_solicitacao(editor, solicitacao_id, vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, justificativa_id, atestado_file, parentesco_file, cpf):
+def editar_solicitacao(editor, solicitacao_id, vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, justificativa_id, atestado_file, parentesco_file, cpf, entrega_fora_do_prazo):
     """
     Editar uma solicitação de atestado.
     """
@@ -362,7 +362,8 @@ def editar_solicitacao(editor, solicitacao_id, vinculos, categoria_atestado, par
             'justificativa_id': justificativa_id,
             'atestado_file': atestado_file_data,
             'parentesco_file': parentesco_file_data,
-            'cpf': cpf
+            'cpf': cpf,
+            'entrega_fora_do_prazo': entrega_fora_do_prazo
         }
         
         api_url = f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_solicitacao"

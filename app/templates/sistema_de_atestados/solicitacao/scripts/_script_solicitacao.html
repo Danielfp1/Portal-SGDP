@@ -649,6 +649,7 @@
 
             if (dataEscolhida < dataLimite) {
                 justificativa.required = true;
+                document.getElementById('entrega_fora_do_prazo').value = "True";
 
                 const divJustificativaObrigatoriaExistente = document.getElementById('justificativa_obrigatoria');
 
@@ -663,6 +664,7 @@
 
             } else {
                 justificativa.required = false;
+                document.getElementById('entrega_fora_do_prazo').value = "False";
 
                 const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
                 if (divJustificativaObrigatoria) divJustificativa.removeChild(divJustificativaObrigatoria);
