@@ -171,12 +171,10 @@
             <div class="row g-3 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
                     <label for="data_de_inicio" class="form-label fw-bold text-secondary">Data de Início</label>
-                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control form-control-lg fs-6"
-                        value="{{ dados_editar.data_inicio }}" max="{{ hoje }}" data-feriados='{{ feriados|tojson }}'
-                        required />
+                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control form-control-lg fs-6" value="{{ dados_editar.data_inicio }}" max="{{ hoje }}" data-feriados='{{ feriados|tojson }}' required />
+                    <input type="hidden" id="entrega_fora_do_prazo" name="entrega_fora_do_prazo" value="{{ dados_editar.fora_do_prazo }}">
                 </div>
 
-                <input type="hidden" id="fora_do_prazo" value="{{ dados_editar.fora_do_prazo }}">
                 <input type="hidden" id="data_cadastro" value="{{ dados_editar.data_cadastro }}">
 
                 <div class="col-12 col-md-6">

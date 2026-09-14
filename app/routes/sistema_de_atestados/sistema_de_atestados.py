@@ -560,6 +560,9 @@ def criar_solicitacao_page():
             registro_profissional = request.form.get("registro_profissional", default=None)
             especialidade = request.form.get("especialidade", default=None)
             data_consulta = request.form.get("data_consulta", default=None)
+            
+            entrega_fora_do_prazo = request.form.get("entrega_fora_do_prazo", default=None)
+            entrega_fora_do_prazo = True if entrega_fora_do_prazo == "True" else False
 
             justificativa = request.form.get("justificativa", default=None)
             if not justificativa:
@@ -567,12 +570,6 @@ def criar_solicitacao_page():
 
             atestado_file = request.files.get("atestado_file")
             parentesco_file = request.files.get("parentesco_file")
-
-            # Verifica se o atestado foi submetido dentro do prazo de 3 dias úteis
-            if (hoje - datetime.strptime(data_inicio, "%Y-%m-%d").date()).days > 3:
-                entrega_fora_do_prazo = True
-            else:
-                entrega_fora_do_prazo = False
 
             solicitacoes_agrupadas = {}
 
@@ -840,6 +837,9 @@ def editar_solicitacao_page():
             especialidade = request.form.get("especialidade")
             data_consulta = request.form.get("data_consulta")
             
+            entrega_fora_do_prazo = request.form.get("entrega_fora_do_prazo")
+            entrega_fora_do_prazo = True if entrega_fora_do_prazo == "True" else False
+            
             info_chefia = buscar_chefia_unidade(vinculos[0])
             if info_chefia["status"] == "error":
                 logging.error(
@@ -883,7 +883,8 @@ def editar_solicitacao_page():
                 justificativa_id,
                 atestado_file,
                 parentesco_file,
-                session["servidor"]["cpf"]
+                session["servidor"]["cpf"],
+                entrega_fora_do_prazo
             )
 
             if status_editar["status"] == "error":
