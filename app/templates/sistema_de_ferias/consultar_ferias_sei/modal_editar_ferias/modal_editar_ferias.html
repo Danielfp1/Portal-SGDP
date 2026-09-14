@@ -1,6 +1,3 @@
-{% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ferias/processos_sei/styles.css') }}">
-{% endblock %}
 <div class="custom-modal-overlay" id="modalEdicaoOverlay">
   <div class="custom-modal modal-lg">
 
@@ -45,15 +42,15 @@
           </div>
         </div>
 
-        <!-- Linha 3: Lotação + Cargo -->
+        <!-- Linha 3: Lotação + Cargo (somente leitura: a edição da API não grava estes campos) -->
         <div class="form-row grid-2-1">
           <div class="form-group">
             <label for="editInputLotacao" class="form-label">LOTAÇÃO:</label>
-            <input type="text" id="editInputLotacao" name="lotacao" class="form-control-custom">
+            <input type="text" id="editInputLotacao" name="lotacao" class="form-control-custom" readonly>
           </div>
           <div class="form-group">
             <label for="editInputCargo" class="form-label">CARGO:</label>
-            <input type="text" id="editInputCargo" name="cargo" class="form-control-custom">
+            <input type="text" id="editInputCargo" name="cargo" class="form-control-custom" readonly>
           </div>
         </div>
 

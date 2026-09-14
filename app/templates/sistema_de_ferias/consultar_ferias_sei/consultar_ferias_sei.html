@@ -1,6 +1,9 @@
 {% extends 'base/template/template.html' %}
 {% block head %}
 <!-- Reaproveita o mesmo design system do módulo (fonte única de estilo) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ferias/processos_sei/styles.css') }}">
 {% endblock %}
 {% block content %}
@@ -41,6 +44,19 @@
           {% endfor %}
         </select>
       </div>
+
+      <!-- O status filtrado é o do período, o mesmo que aparece no badge da linha -->
+      <div class="select-wrap">
+        <label for="filtroStatus" class="sr-only">Status</label>
+        <select id="filtroStatus" name="status" onchange="this.form.submit()">
+          <option value="">Todos os status</option>
+          {# O status escolhido continua na lista mesmo que a API não o devolva mais. #}
+          {% set opcoes_status = status_disponiveis + ([status] if status and status not in status_disponiveis else []) %}
+          {% for s in opcoes_status %}
+            <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
     </div>
   </form>
 
@@ -55,19 +71,18 @@
           <th>vínculo</th>
           <th>Início Aquisitivo</th>
           <th>Fim Aquisitivo</th>
+          <th>status</th>
           <th>ações</th>
         </tr>
       </thead>
-      <tbody id="tableBody">
-        {% if ferias | length == 0 %}
-          <tr>
-            <td colspan="8" class="empty-row">Nenhum registro encontrado para esta busca.</td>
-          </tr>
-        {% endif %}
+      <tbody>
         {% for registro in ferias %}
           {% set processo = registro.get('processo', '') %}
-          <tr data-search="{{ (processo ~ ' ' ~ registro.get('nome', '') ~ ' ' ~ registro.get('cpf', '') ~ ' ' ~ registro.get('vinculo', '')) | lower }}"
-          data-ferias='{{ registro | tojson }}'>
+          {% set parcelas = registro.parcelas or [] %}
+
+          {% set statuses = parcelas | map(attribute='status') | map('default', 'Pendente', true) | list %}
+          {% set status_periodo = 'Pendente' if (not statuses or 'Pendente' in statuses) else statuses | unique | join(' / ') %}
+          <tr data-ferias='{{ registro | tojson }}'>
           <!-- Abre a faixa de parcelas na linha logo abaixo -->
           <td class="cell-toggle">
             <button type="button" class="parcelas-toggle" aria-expanded="false"
@@ -84,8 +99,10 @@
           <td class="cell-vinculo">{{ registro.vinculo }}</td>
           <td class="cell-data">{{ registro.inicio_aquisitivo }}</td>
           <td class="cell-data">{{ registro.fim_aquisitivo }}</td>
-          
-          
+          <td class="cell-status">
+            <span class="badge {{ status_periodo | lower }}">{{ status_periodo }}</span>
+          </td>
+
             <td>
               <div class="actions-cell">
                 <!-- Abrir o processo no SEI -->
@@ -108,29 +125,34 @@
                   </svg>
                   Editar
                 </button>
-
-                <!-- Excluir definitivamente o cadastro de férias -->
-                <button type="button" class="row-btn row-btn--excluir" onclick="excluirFerias(this)">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    <line x1="10" y1="11" x2="10" y2="17"></line>
-                    <line x1="14" y1="11" x2="14" y2="17"></line>
-                  </svg>
-                  Excluir
-                </button>
               </div>
             </td>
           </tr>
 
           <tr class="parcelas-detalhe" hidden>
-            <td colspan="8">
+            <td colspan="9">
               <div class="parcelas-grid">
-                {% for p in registro.parcelas or [] %}
-                  <div class="parcela-card">
+                {% for p in parcelas %}
+                  {% set status_parcela = p.status or 'Pendente' %}
+                  <div class="parcela-card" data-parcela-id="{{ p.id }}">
                     <div class="parcela-card__topo">
                       <span class="parcela-card__titulo">{{ loop.index }}ª parcela</span>
-                      <span class="parcela-card__dias">{{ p.dias }} dias</span>
+                      <div class="parcela-card__acoes">
+                        <span class="parcela-card__dias">{{ p.dias }} dias</span>
+                        <!-- Exclui só esta parcela: o período aquisitivo segue
+                             na lista com as demais. -->
+                        <button type="button" class="row-btn row-btn--excluir parcela-card__excluir"
+                                title="Excluir esta parcela"
+                                aria-label="Excluir a {{ loop.index }}ª parcela de gozo"
+                                onclick="excluirParcela(this)">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            <line x1="10" y1="11" x2="10" y2="17"></line>
+                            <line x1="14" y1="11" x2="14" y2="17"></line>
+                          </svg>
+                        </button>
+                      </div>
                     </div>
                     <dl class="parcela-card__dados">
                       <div>
@@ -142,23 +164,31 @@
                         <dd>{{ p.fim_gozo }}</dd>
                       </div>
                     </dl>
+                    <div class="parcela-card__rodape">
+                      <span class="parcela-card__rotulo">Status</span>
+                      <span class="badge {{ status_parcela | lower }}">{{ status_parcela }}</span>
+                    </div>
                   </div>
                 {% endfor %}
               </div>
             </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="9" class="empty-row">Nenhum registro encontrado para esta busca.</td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 
-  <!-- Paginação: os links carregam query e ano adiante, senão o filtro se
-       perderia ao virar de página. -->
+  <!-- Paginação: os links carregam query, ano e status adiante, senão o filtro
+       se perderia ao virar de página. -->
   {% set total_paginas = pages if pages and pages > 0 else 1 %}
   <nav class="paginacao" aria-label="Navegação entre páginas">
     {% if page > 1 %}
       <a class="paginacao-link"
-         href="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page', query=query, ano=ano, page=page - 1) }}">&laquo; Anterior</a>
+         href="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page', query=query, ano=ano, status=status, page=page - 1) }}">&laquo; Anterior</a>
     {% else %}
       <span class="paginacao-link is-desativado">&laquo; Anterior</span>
     {% endif %}
@@ -170,13 +200,14 @@
 
     {% if page < total_paginas %}
       <a class="paginacao-link"
-         href="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page', query=query, ano=ano, page=page + 1) }}">Próxima &raquo;</a>
+         href="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page', query=query, ano=ano, status=status, page=page + 1) }}">Próxima &raquo;</a>
     {% else %}
       <span class="paginacao-link is-desativado">Próxima &raquo;</span>
     {% endif %}
   </nav>
 
 </div>
-{% endblock %}
+{# Dentro do bloco: fora dele o Jinja emite os includes antes do doctype, sem CSS. #}
 {% include 'sistema_de_ferias/consultar_ferias_sei/modal_editar_ferias/modal_editar_ferias.html' %}
 {% include 'sistema_de_ferias/consultar_ferias_sei/_scripts.html' %}
+{% endblock %}

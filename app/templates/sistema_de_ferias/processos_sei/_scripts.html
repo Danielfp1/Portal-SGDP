@@ -142,7 +142,7 @@ async function buscarVinculosPorCpf(inputId, hintId, textoCarregando, textoErro)
     }
 
     const vinculos = resultado.data.vinculos || [];
-    const nome = (resultado.data.servidor && resultado.data.servidor.nome) || '';
+    const nome = resultado.data.servidor?.nome || '';
 
     if (vinculos.length === 0) {
         definirHint(hintId, `${nome ? nome + ': ' : ''}nenhum vínculo encontrado para este CPF.`, 'error');
@@ -153,30 +153,27 @@ async function buscarVinculosPorCpf(inputId, hintId, textoCarregando, textoErro)
 }
 
 /**
- * Lista de vínculos usada nos dois modais. Com `clicavel`, cada item vira um
- * botão de escolha (modal de cadastro); sem ele, é só leitura (criar processo).
+ * Lista de vínculos usada nos dois modais. Cada item é um botão de escolha,
+ * identificado pelo índice do vínculo em `data-indice`.
  */
-function renderarVinculos(containerId, vinculos, clicavel) {
+function renderarVinculos(containerId, vinculos) {
     const container = el(containerId);
     if (!container) return;
 
-    const tag = clicavel ? 'button' : 'div';
-
     container.innerHTML = vinculos.map((v, i) => {
-        const extra = clicavel ? ` type="button" data-indice="${i}"` : '';
         const descricao = [v.cargo, lotacaoDoVinculo(v), v.situacao]
             .filter(Boolean).map(escaparHtml).join(' · ');
         const status = v.tem_processo
             ? `<span class="cp-badge cp-badge--ok">Com processo${v.processo ? ' ' + escaparHtml(v.processo) : ''}</span>`
             : '<span class="cp-badge cp-badge--pendente">Sem processo</span>';
 
-        return `<${tag} class="cp-item"${extra}>
+        return `<button class="cp-item" type="button" data-indice="${i}">
                   <div class="cp-item__info">
                     <strong>Vínculo ${escaparHtml(v.vinculo ?? '—')}</strong>
                     ${descricao ? `<span>${descricao}</span>` : ''}
                   </div>
                   ${status}
-                </${tag}>`;
+                </button>`;
     }).join('');
 
     container.hidden = false;
@@ -199,9 +196,6 @@ const CAMPOS_DATA = {
     paInicio: 'inicio_aquisitivo', paFim: 'fim_aquisitivo'
 };
 
-// Identificação do servidor: travada quando o processo já vem vinculado.
-const CAMPOS_SERVIDOR = ['inputCpf', 'inputNome', 'inputVinculo', 'inputLotacao', 'inputCargo'];
-
 // Duração do período aquisitivo, usada para completar uma ponta a partir da outra.
 const DIAS_PERIODO_AQUISITIVO = 364;
 
@@ -211,10 +205,11 @@ const MIN_DIAS_PARCELA = 5;
 const MAX_DIAS_TOTAL = 30;
 
 /**
- * Trava (ou libera) os dados do servidor junto com a busca por CPF.
+ * Trava (ou libera) os dados de identificação do servidor (os mesmos campos de
+ * CAMPOS_TEXTO) junto com a busca por CPF.
  */
 function travarDadosServidor(travado) {
-    CAMPOS_SERVIDOR.forEach((id) => el(id)?.toggleAttribute('readonly', travado));
+    Object.keys(CAMPOS_TEXTO).forEach((id) => el(id)?.toggleAttribute('readonly', travado));
 
     const botaoBuscar = el('btnBuscarCpf');
     if (botaoBuscar) botaoBuscar.disabled = travado;
@@ -260,28 +255,24 @@ function definirAvisoParcelas(mensagem) {
  * das regras só na hora de salvar.
  */
 function atualizarResumoParcelas() {
-    const linhas = linhasDeParcela();
+    const quantidade = linhasDeParcela().length;
 
-    const total = linhas.reduce((soma, linha) => {
-        const dias = calcularDias(
-            linha.querySelector('[data-parcela-inicio]').value,
-            linha.querySelector('[data-parcela-fim]').value
-        );
-        return soma + (dias || 0);
-    }, 0);
+    // Linhas em branco ficam fora da lista, mas somariam 0 dias de qualquer forma.
+    const parcelas = lerParcelas();
+    const total = parcelas.reduce((soma, p) => soma + (p.dias || 0), 0);
 
     // No limite de parcelas o botão some, em vez de ficar visível e inerte.
     const botaoAdicionar = el('btnAdicionarParcela');
-    if (botaoAdicionar) botaoAdicionar.hidden = linhas.length >= MAX_PARCELAS;
+    if (botaoAdicionar) botaoAdicionar.hidden = quantidade >= MAX_PARCELAS;
 
     definirHint(
         'parcelasResumo',
-        `${total} de ${MAX_DIAS_TOTAL} dias distribuídos em ${linhas.length} parcela${linhas.length > 1 ? 's' : ''}.`,
+        `${total} de ${MAX_DIAS_TOTAL} dias distribuídos em ${quantidade} parcela${quantidade > 1 ? 's' : ''}.`,
         'loading'
     );
 
     // Crítica ao vivo, para o usuário ver a regra sendo quebrada na hora
-    definirAvisoParcelas(validarParcelas(lerParcelas(), true));
+    definirAvisoParcelas(validarParcelas(parcelas, true));
 }
 
 /** Recalcula o campo DIAS de uma linha a partir das suas datas. */
@@ -310,6 +301,7 @@ function adicionarParcela(dados) {
     if (dados) {
         inicio.value = dataDoRegistro(dados, 'inicio_gozo');
         fim.value = dataDoRegistro(dados, 'fim_gozo');
+        linha.querySelector('[data-parcela-dias]').value = calcularDias(inicio.value, fim.value) ?? '';
     }
 
     [inicio, fim].forEach((campo) => {
@@ -317,7 +309,7 @@ function adicionarParcela(dados) {
     });
 
     container.appendChild(linha);
-    atualizarDiasDaParcela(linha);
+    // A renumeração já recalcula o resumo e a crítica das parcelas.
     renumerarParcelas();
 
     return linha;
@@ -342,7 +334,7 @@ function reiniciarParcelas(lista) {
 
     container.innerHTML = '';
 
-    if (!lista || lista.length === 0) {
+    if (!lista?.length) {
         adicionarParcela();
         return;
     }
@@ -352,7 +344,7 @@ function reiniciarParcelas(lista) {
 
 /** Devolve as parcelas preenchidas no formato que a API espera. */
 function lerParcelas() {
-    return Array.from(document.querySelectorAll('#parcelasGozo .parcela-row'))
+    return linhasDeParcela()
         .map((linha) => ({
             pg_inicio: linha.querySelector('[data-parcela-inicio]').value,
             pg_fim: linha.querySelector('[data-parcela-fim]').value
@@ -485,7 +477,7 @@ async function buscarServidorPorCpfCadastro() {
 
     definirValor('inputNome', achado.nome);
     vinculosCadastro = achado.vinculos;
-    renderarVinculos('cadastroVinculosResultado', achado.vinculos, true);
+    renderarVinculos('cadastroVinculosResultado', achado.vinculos);
 
     // Um único vínculo já preenche o formulário; vários exigem a escolha do usuário.
     if (achado.vinculos.length === 1) {
@@ -526,7 +518,7 @@ async function abrirModalCadastro(processo) {
         return;
     }
 
-    const servidores = (resultado.data?.dados_servidor?.servidores) || [];
+    const servidores = resultado.data?.dados_servidor?.servidores || [];
     const jaVinculado = servidores.length > 0;
 
     // Usa o vínculo mais recente (a consulta já vem ordenada por fim_aquisitivo desc)
@@ -554,7 +546,7 @@ async function enviarCadastroFerias(form) {
 
     // Sem CPF e vínculo a API não consegue resolver a qual servidor as férias
     // pertencem — é justamente o caso dos processos ainda não vinculados.
-    if (!dados.cpf || !String(dados.vinculo || '').trim()) {
+    if (!dados.cpf || !dados.vinculo?.trim()) {
         definirHint('cadastroCpfHint', 'Informe o CPF e o vínculo do servidor antes de cadastrar.', 'error');
         el('inputCpf')?.focus();
         return;
@@ -641,7 +633,7 @@ async function verificarVinculosCpf() {
         `${achado.nome ? achado.nome + ': ' : ''}selecione o vínculo que vai receber o processo.`,
         'ok'
     );
-    renderarVinculos('criarProcessoResultado', achado.vinculos, true);
+    renderarVinculos('criarProcessoResultado', achado.vinculos);
 }
 
 /** Marca o vínculo clicado na lista e libera o botão "Criar". */
@@ -786,8 +778,8 @@ function filtrarTabela(termo) {
     let visiveis = 0;
 
     document.querySelectorAll('#tableBody tr').forEach((tr) => {
-        const alvo = (tr.getAttribute('data-search') || tr.textContent || '').toLowerCase();
-        const mostrar = t === '' || alvo.includes(t);
+        // data-search já chega em minúsculas do template
+        const mostrar = t === '' || (tr.dataset.search || '').includes(t);
         tr.hidden = !mostrar;
         if (mostrar) visiveis++;
     });

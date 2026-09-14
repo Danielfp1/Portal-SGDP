@@ -20,12 +20,13 @@ from app.services.sistema_de_ferias.sistema_de_ferias import (
     verificar_vinculos_por_cpf_service,
     editar_ferias_service,
     excluir_ferias_service,
+    vincular_processo_service,
     # Extração dos processos pela API: modelo desativado, mantido para poder
     # voltar a ele em atualizar_processos_sei(). Ver a docstring daquela rota.
     atualizar_processos_sei_service,  # noqa: F401
 )
 from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei_sufop import atualizar_processos_sei_sufop
-from app.utils.sei_API_utils import requisicao_consultar_processo, requisicao_gerar_processo
+from app.utils.sei_API_utils import requisicao_consultar_processo
 
 from app.config.requests import requests_session
 
@@ -176,7 +177,7 @@ def processos_sei_page():
     """
     
     try:
-        data =  buscar_processos_sei_service()
+        data = buscar_processos_sei_service()
 
         if data["status"] != "success":
             flash(data["message"], "error")
@@ -254,10 +255,7 @@ def verificar_vinculos_por_cpf():
 
         resultado = verificar_vinculos_por_cpf_service(cpf)
 
-        if resultado["status"] != "success":
-            return jsonify(resultado), 404
-
-        return jsonify(resultado), 200
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 404)
 
     except Exception as e:
         logging.error("Erro ao verificar vínculos por CPF: " + str(e) + '\n' + traceback.format_exc())
@@ -293,20 +291,17 @@ def criar_processo_sei():
             return jsonify({"status": "error", "message": "Informe o CPF e o vínculo do servidor."}), 400
 
         payload = {
-                    "IdUnidade": "06630",
-                    "Procedimento": {
-                        "IdTipoProcedimento": "217",
-                        "Especificacao": f"FÉRIAS - {nome} - VÍNCULO {vinculo}".strip(),
-                        "Assuntos": [],
-                        "NivelAcesso": "0",
-                    },
-                    # Documentos: []
-                }
+            "IdUnidade": "06630",
+            "Procedimento": {
+                "IdTipoProcedimento": "217",
+                "Especificacao": f"FÉRIAS - {nome} - VÍNCULO {vinculo}".strip(),
+                "Assuntos": [],
+                "NivelAcesso": "0",
+            },
+            # Documentos: []
+        }
 
-        response = requests_session.post(
-            f"{API_SEI}/gerar_procedimento",
-            json=payload
-        )
+        response = requests_session.post(f"{API_SEI}/gerar_procedimento", json=payload)
 
         resposta = response.json() if response.content else {}
 
@@ -322,26 +317,32 @@ def criar_processo_sei():
         if not processo:
             return jsonify({"status": "error", "message": "O SEI não devolveu o número do processo criado."}), 502
 
-        # Ofício de férias, incluído no processo logo após a criação.
         documento = incluir_oficio_ferias(processo, nome, cpf, cargo, lotacao)
 
-        # Falhar aqui NÃO invalida o passo anterior: o processo já existe no SEI.
-        # Devolver erro faria o usuário clicar de novo e abrir um segundo
-        # processo para o mesmo servidor, então avisamos sem derrubar o sucesso.
+        vinculado = vincular_processo_service(
+            {"processo": processo, "cpf": cpf, "vinculo": vinculo},
+            session['usuario']['id'],
+        )
+
+        pendencias = []
+
         if not documento:
-            return jsonify({
-                "status": "success",
-                "processo": processo,
-                "documento": None,
-                "message": f"Processo {processo} criado no SEI, mas o ofício não pôde ser incluído. "
-                           "Inclua o documento manualmente.",
-            }), 200
+            pendencias.append("o ofício não pôde ser incluído")
+
+        if vinculado.get("status") != "success":
+            pendencias.append(f"o servidor não foi vinculado ({vinculado.get('message')})")
 
         return jsonify({
             "status": "success",
             "processo": processo,
             "documento": documento,
-            "message": f"Processo {processo} criado no SEI com o ofício {documento}.",
+            "message": (
+                f"Processo {processo} criado no SEI, mas {' e '.join(pendencias)}. "
+                "Resolva a pendência antes de cadastrar as férias."
+            ) if pendencias else (
+                f"Processo {processo} criado no SEI com o ofício {documento} "
+                "e vinculado ao servidor. Ele entra na lista no próximo \"Atualizar\"."
+            ),
         }), 200
 
     except Exception as e:
@@ -397,11 +398,11 @@ def consultar_ferias_sei_page():
     """
         Rota para a página de consulta das férias já cadastradas nos processos SEI.
 
-        - /consultar_ferias_sei?page=1&query=...&ano=... (GET)
+        - /consultar_ferias_sei?page=1&query=...&ano=...&status=... (GET)
 
-        A busca, o filtro por ano do período aquisitivo e a paginação são
-        resolvidos pela API; aqui só repassamos os parâmetros da URL e
-        devolvemos ao template o que veio de lá.
+        A busca, os filtros por ano do período aquisitivo e por status e a
+        paginação são resolvidos pela API; aqui só repassamos os parâmetros
+        da URL e devolvemos ao template o que veio de lá.
 
         Returns:
             render_template: Template HTML da página de consulta de férias SEI.
@@ -409,19 +410,18 @@ def consultar_ferias_sei_page():
 
     try:
 
-        page = request.args.get("page", 1, type=int)
+        # A navegação pode chegar em page=0 pelo link "anterior" da primeira página
+        page = max(request.args.get("page", 1, type=int), 1)
         query = (request.args.get("query") or "").strip()
         ano = (request.args.get("ano") or "").strip()
-
-        # A navegação pode chegar em page=0 pelo link "anterior" da primeira página
-        if page < 1:
-            page = 1
+        status = (request.args.get("status") or "").strip()
 
         data = buscar_ferias_cadastradas_service(
             page=page,
             page_size=10,
             query=query,
             ano=ano,
+            status=status,
         )
 
         if data["status"] != "success":
@@ -432,11 +432,13 @@ def consultar_ferias_sei_page():
             "sistema_de_ferias/consultar_ferias_sei/consultar_ferias_sei.html",
             ferias=data["ferias_cadastradas"],
             anos=data.get("anos") or [],
+            status_disponiveis=data.get("status_disponiveis") or [],
             page=data.get("page", page),
             pages=data.get("pages", 1),
             total=data.get("total", len(data["ferias_cadastradas"])),
             query=query,
             ano=ano,
+            status=status,
         )
 
     except Exception as e:
@@ -461,10 +463,7 @@ def buscar_dados_ferias_por_processo():
         resultado = buscar_dados_ferias_por_processo_service(processo)
         
         # Retorna a resposta em formato JSON para o JavaScript
-        if resultado["status"] != "success":
-            return jsonify(resultado), 404
-        
-        return jsonify(resultado), 200
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 404)
 
     except Exception as e:
         logging.error("Erro ao buscar os dados do servidor: " + str(e) + '\n' + traceback.format_exc())
@@ -493,10 +492,7 @@ def cadastrar_ferias():
 
         resultado = cadastrar_ferias_service(dados, session['usuario']['id'])
 
-        if resultado["status"] != "success":
-            return jsonify(resultado), 400
-
-        return jsonify(resultado), 200
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
 
     except Exception as e:
         logging.error("Erro ao cadastrar férias: " + str(e) + "\n" + traceback.format_exc())
@@ -527,10 +523,7 @@ def editar_ferias():
 
         resultado = editar_ferias_service(dados, session['usuario']['id'])
 
-        if resultado["status"] != "success":
-            return jsonify(resultado), 400
-
-        return jsonify(resultado), 200
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
 
     except Exception as e:
         logging.error("Erro ao editar o cadastro de férias: " + str(e) + "\n" + traceback.format_exc())
@@ -560,10 +553,7 @@ def excluir_ferias():
 
         resultado = excluir_ferias_service(ferias_ids, session['usuario']['id'])
 
-        if resultado["status"] != "success":
-            return jsonify(resultado), 400
-
-        return jsonify(resultado), 200
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
 
     except Exception as e:
         logging.error("Erro ao excluir o cadastro de férias: " + str(e) + "\n" + traceback.format_exc())

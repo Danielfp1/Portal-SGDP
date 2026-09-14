@@ -1,5 +1,8 @@
 {% extends 'base/template/template.html' %}
 {% block head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ferias/processos_sei/styles.css') }}">
 {% endblock %}
 {% block content %}
@@ -73,7 +76,7 @@
       </thead>
       <tbody id="tableBody">
         {% for processo in processos %}
-          <tr data-search="{{ processo.processo }} {{ processo.nome }} {{ processo.vinculo }} {{ processo.cpf }} {{ processo.data }}">
+          <tr data-search="{{ (processo.processo ~ ' ' ~ processo.nome ~ ' ' ~ processo.vinculo ~ ' ' ~ processo.cpf ~ ' ' ~ processo.data) | lower }}">
             <td class="cell-id">{{ processo.processo }}</td>
             <td class="cell-servidor">{{ processo.nome | default("-") }}</td>
             <td class="cell-vinculo">{{ processo.vinculo | default("-") }}</td>
@@ -111,7 +114,8 @@
   <p class="empty-state" id="emptyState" hidden>Nenhum resultado encontrado para esta busca.</p>
 
 </div>
-{% endblock %}
+{# Dentro do bloco: fora dele o Jinja emite os includes antes do doctype, sem CSS. #}
 {% include 'sistema_de_ferias/processos_sei/modal_cadastro/modal_cadastro.html' %}
 {% include 'sistema_de_ferias/processos_sei/modal_criar_processo/modal_criar_processo.html' %}
 {% include 'sistema_de_ferias/processos_sei/_scripts.html' %}
+{% endblock %}

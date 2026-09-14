@@ -12,14 +12,17 @@ const ROTAS = {
  * Retorna null (já avisando o usuário) quando o atributo está ausente ou inválido.
  */
 function lerRegistroDaLinha(botao) {
-    const tr = botao.closest('tr');
+    // Os botões dos cartões ficam na linha de detalhe, que não carrega o JSON:
+    // nesse caso o registro está na linha do servidor, logo acima.
+    const tr = botao.closest('tr[data-ferias]')
+        || botao.closest('tr')?.previousElementSibling;
 
     try {
         const dados = JSON.parse(tr?.getAttribute('data-ferias') || '{}');
 
         // Cada linha é um período aquisitivo, com as parcelas de gozo
         // aninhadas. Sem elas não há o que editar nem o que excluir.
-        if (!dados.parcelas || dados.parcelas.length === 0) {
+        if (!dados.parcelas?.length) {
             alert('Registro sem parcelas de gozo. Recarregue a página e tente novamente.');
             return null;
         }
@@ -51,6 +54,17 @@ function calcularDias(inicioIso, fimIso) {
 const MAX_PARCELAS = 3;
 const MIN_DIAS_PARCELA = 5;
 const MAX_DIAS_TOTAL = 30;
+
+// Campos do modal de edição e a chave correspondente no registro (e no payload).
+// Os de data passam por dataDoRegistro ao preencher; os demais vão direto.
+const CAMPOS_EDICAO = {
+    editInputCpf: 'cpf', editInputNome: 'nome', editInputVinculo: 'vinculo',
+    editInputLotacao: 'lotacao', editInputCargo: 'cargo',
+    editInputObservacao: 'observacao', editInputProcesso: 'processo'
+};
+const CAMPOS_DATA_EDICAO = {
+    editPaInicio: 'inicio_aquisitivo', editPaFim: 'fim_aquisitivo'
+};
 
 /* Ids das parcelas que estavam no banco quando o modal abriu. O que sumir
    desta lista na hora de salvar é uma parcela que o usuário removeu. */
@@ -87,29 +101,25 @@ function definirAvisoParcelasEdicao(mensagem) {
  * chegar no limite de parcelas.
  */
 function atualizarResumoParcelasEdicao() {
-    const linhas = linhasDeParcelaEdicao();
+    const quantidade = linhasDeParcelaEdicao().length;
 
-    const total = linhas.reduce((soma, linha) => {
-        const dias = calcularDias(
-            linha.querySelector('[data-parcela-inicio]').value,
-            linha.querySelector('[data-parcela-fim]').value
-        );
-        return soma + (dias || 0);
-    }, 0);
+    // Linhas em branco ficam fora da lista, mas somariam 0 dias de qualquer forma.
+    const parcelas = lerParcelasEdicao();
+    const total = parcelas.reduce((soma, p) => soma + (p.dias || 0), 0);
 
     // No limite de parcelas o botão some, em vez de ficar visível e inerte.
     const botaoAdicionar = document.getElementById('btnAdicionarParcelaEdicao');
-    if (botaoAdicionar) botaoAdicionar.hidden = linhas.length >= MAX_PARCELAS;
+    if (botaoAdicionar) botaoAdicionar.hidden = quantidade >= MAX_PARCELAS;
 
     const resumo = document.getElementById('editParcelasResumo');
     if (resumo) {
         resumo.className = 'form-hint is-loading';
         resumo.textContent =
-            `${total} de ${MAX_DIAS_TOTAL} dias distribuídos em ${linhas.length} parcela${linhas.length > 1 ? 's' : ''}.`;
+            `${total} de ${MAX_DIAS_TOTAL} dias distribuídos em ${quantidade} parcela${quantidade > 1 ? 's' : ''}.`;
     }
 
     // Mostra em tempo real se há algum erro nas parcelas, sem esperar o "salvar" do formulário.
-    definirAvisoParcelasEdicao(validarParcelasEdicao(lerParcelasEdicao(), true));
+    definirAvisoParcelasEdicao(validarParcelasEdicao(parcelas, true));
 }
 
 /** Recalcula o campo DIAS de uma linha a partir das suas datas. */
@@ -147,6 +157,7 @@ function adicionarParcelaEdicao(dados, forcar) {
         linha.dataset.parcelaId = dados.id ?? '';
         inicio.value = dataDoRegistro(dados, 'inicio_gozo');
         fim.value = dataDoRegistro(dados, 'fim_gozo');
+        linha.querySelector('[data-parcela-dias]').value = calcularDias(inicio.value, fim.value) ?? '';
     }
 
     [inicio, fim].forEach((campo) => {
@@ -154,7 +165,7 @@ function adicionarParcelaEdicao(dados, forcar) {
     });
 
     container.appendChild(linha);
-    atualizarDiasDaParcelaEdicao(linha);
+    // A renumeração já recalcula o resumo e a crítica das parcelas.
     renumerarParcelasEdicao();
 
     return linha;
@@ -180,7 +191,7 @@ function reiniciarParcelasEdicao(lista) {
     container.innerHTML = '';
     idsOriginaisEdicao = (lista || []).map((item) => item.id).filter(Boolean);
 
-    if (!lista || lista.length === 0) {
+    if (!lista?.length) {
         adicionarParcelaEdicao();
         return;
     }
@@ -268,15 +279,14 @@ async function abrirProcessoSei(processo) {
         const response = await fetch(ROTAS.linkProcesso, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ processo: processo })
+            body: JSON.stringify({ processo })
         });
 
-        let data = null;
-        try { data = await response.json(); } catch (e) { data = null; }
+        const data = await response.json().catch(() => null);
 
-        if (!response.ok || !data || data.status !== 'success' || !data.link) {
+        if (!response.ok || data?.status !== 'success' || !data.link) {
             aba?.close();
-            alert((data && data.message) || `Não foi possível abrir o processo no SEI (erro ${response.status}).`);
+            alert(data?.message || `Não foi possível abrir o processo no SEI (erro ${response.status}).`);
             return;
         }
 
@@ -301,16 +311,9 @@ function definirHintCpfEdicao(mensagem, estado) {
     hint.className = 'form-hint' + (estado ? ` is-${estado}` : '');
 }
 
-function abrirModalEdicaoOverlay() {
-    const overlay = document.getElementById('modalEdicaoOverlay');
-    if (overlay) overlay.classList.add('open');
-}
-
 function fecharModalEdicao() {
-    const overlay = document.getElementById('modalEdicaoOverlay');
-    if (overlay) overlay.classList.remove('open');
-    const form = document.getElementById('formEdicaoFerias');
-    if (form) form.reset();
+    document.getElementById('modalEdicaoOverlay')?.classList.remove('open');
+    document.getElementById('formEdicaoFerias')?.reset();
     definirHintCpfEdicao('', '');
     definirAvisoParcelasEdicao('');
     // O reset() não remove as linhas clonadas: é preciso recriar a seção.
@@ -337,25 +340,21 @@ function abrirModalEdicao(botao) {
     // O grupo não tem id próprio: a 1ª parcela serve de registro de referência
     // para a API localizar o período aquisitivo.
     document.getElementById('editId').value = dados.parcelas[0].id ?? '';
-    document.getElementById('editInputCpf').value = dados.cpf ?? '';
-    document.getElementById('editInputNome').value = dados.nome ?? '';
-    document.getElementById('editInputVinculo').value = dados.vinculo ?? '';
-    document.getElementById('editInputLotacao').value = dados.lotacao ?? '';
-    document.getElementById('editInputCargo').value = dados.cargo ?? '';
-    document.getElementById('editPaInicio').value = dataDoRegistro(dados, 'inicio_aquisitivo');
-    document.getElementById('editPaFim').value = dataDoRegistro(dados, 'fim_aquisitivo');
-    document.getElementById('editInputObservacao').value = dados.observacao ?? '';
-    document.getElementById('editInputProcesso').value = dados.processo ?? '';
+    Object.entries(CAMPOS_EDICAO).forEach(([id, chave]) => {
+        document.getElementById(id).value = dados[chave] ?? '';
+    });
+    Object.entries(CAMPOS_DATA_EDICAO).forEach(([id, chave]) => {
+        document.getElementById(id).value = dataDoRegistro(dados, chave);
+    });
 
     reiniciarParcelasEdicao(dados.parcelas);
 
+    const varias = dados.parcelas.length > 1;
     definirHintCpfEdicao(
-        dados.parcelas.length > 1
-            ? `Este período aquisitivo tem ${dados.parcelas.length} parcelas de gozo. Todas são salvas juntas.`
-            : '',
-        dados.parcelas.length > 1 ? 'loading' : ''
+        varias ? `Este período aquisitivo tem ${dados.parcelas.length} parcelas de gozo. Todas são salvas juntas.` : '',
+        varias ? 'loading' : ''
     );
-    abrirModalEdicaoOverlay();
+    overlay.classList.add('open');
 }
 
 /* Rebusca dados do servidor pelo CPF (opcional, dentro da edição) */
@@ -371,11 +370,10 @@ async function rebuscarServidorPorCpf() {
     definirHintCpfEdicao('Buscando servidor…', 'loading');
     try {
         const response = await fetch(`${ROTAS.verificarVinculos}?cpf=${encodeURIComponent(cpf)}`, { method: 'GET' });
-        let data = null;
-        try { data = await response.json(); } catch (e) { data = null; }
+        const data = await response.json().catch(() => null);
 
-        if (!response.ok || !data || data.status !== 'success') {
-            definirHintCpfEdicao((data && data.message) || 'Servidor não encontrado para este CPF.', 'error');
+        if (!response.ok || data?.status !== 'success') {
+            definirHintCpfEdicao(data?.message || 'Servidor não encontrado para este CPF.', 'error');
             return;
         }
 
@@ -391,7 +389,7 @@ async function rebuscarServidorPorCpf() {
         const atual = campoVinculo.value.trim();
         const v = vinculos.find((item) => String(item.vinculo) === atual) || vinculos[0];
 
-        document.getElementById('editInputNome').value = (data.servidor && data.servidor.nome) || '';
+        document.getElementById('editInputNome').value = data.servidor?.nome || '';
         campoVinculo.value = v.vinculo ?? '';
         document.getElementById('editInputLotacao').value = v.lotacao ?? '';
         document.getElementById('editInputCargo').value = v.cargo ?? '';
@@ -408,72 +406,81 @@ function coletarDadosEdicao() {
     // Parcelas que estavam no banco e não estão mais no formulário: o usuário
     // as removeu, então a API precisa apagá-las.
     const idsMantidos = parcelas.map((p) => p.id).filter(Boolean);
-    const parcelasRemovidas = idsOriginaisEdicao.filter((id) => !idsMantidos.includes(id));
 
     return {
         // Number pelo mesmo motivo do id das parcelas, e para ficar igual ao
-        // que excluirFerias() já envia.
+        // que excluirParcela() já envia.
         id: Number(document.getElementById('editId').value) || null,
-        cpf: document.getElementById('editInputCpf').value.trim(),
-        nome: document.getElementById('editInputNome').value.trim(),
-        vinculo: document.getElementById('editInputVinculo').value.trim(),
-        lotacao: document.getElementById('editInputLotacao').value.trim(),
-        cargo: document.getElementById('editInputCargo').value.trim(),
-        inicio_aquisitivo: document.getElementById('editPaInicio').value,
-        fim_aquisitivo: document.getElementById('editPaFim').value,
-        observacao: document.getElementById('editInputObservacao').value.trim(),
-        processo: document.getElementById('editInputProcesso').value.trim(),
-        parcelas: parcelas,
-        parcelas_removidas: parcelasRemovidas
+        // trim() não altera os campos de data, que já vêm no formato ISO.
+        ...Object.fromEntries(
+            Object.entries({ ...CAMPOS_EDICAO, ...CAMPOS_DATA_EDICAO })
+                .map(([id, chave]) => [chave, document.getElementById(id).value.trim()])
+        ),
+        parcelas,
+        parcelas_removidas: idsOriginaisEdicao.filter((id) => !idsMantidos.includes(id))
     };
 }
 
 /* ---------------------------------------------------------------------------
- *  Exclusão de um cadastro de férias
+ *  Exclusão de uma parcela de gozo
  * ------------------------------------------------------------------------- */
-async function excluirFerias(botao) {
+
+/**
+ * Exclui a parcela do cartão em que o botão está — e só ela. O período
+ * aquisitivo permanece na lista com as demais parcelas.
+ */
+async function excluirParcela(botao) {
     const dados = lerRegistroDaLinha(botao);
     if (!dados) return;
 
+    const id = Number(botao.closest('.parcela-card')?.dataset.parcelaId) || null;
+    const posicao = dados.parcelas.findIndex((p) => p.id === id) + 1;
+    const parcela = dados.parcelas[posicao - 1];
+
+    if (!parcela) {
+        alert('Parcela não identificada. Recarregue a página e tente novamente.');
+        return;
+    }
+
     const servidor = dados.nome || 'este servidor';
     const processo = dados.processo ? ` (processo ${dados.processo})` : '';
-    const quantas = dados.parcelas.length;
 
-    // Ação irreversível: exige confirmação explícita. A linha é o período
-    // aquisitivo inteiro, então a contagem deixa claro quanto será apagado.
+    // Ação irreversível: exige confirmação explícita, repetindo as datas para o
+    // usuário conferir que é a parcela certa.
     const confirmou = confirm(
-        `Excluir definitivamente as férias de ${servidor}${processo}?\n\n`
-        + `${quantas} parcela${quantas > 1 ? 's' : ''} de gozo ser${quantas > 1 ? 'ão' : 'á'} apagada${quantas > 1 ? 's' : ''}. `
+        `Excluir a ${posicao}ª parcela de gozo de ${servidor}${processo}?\n\n`
+        + `${parcela.inicio_gozo} a ${parcela.fim_gozo} · ${parcela.dias} dias.\n`
+        + (dados.parcelas.length === 1
+            ? 'É a única parcela deste período aquisitivo: o cadastro inteiro sai da lista.\n'
+            : '')
         + 'Esta ação não pode ser desfeita.'
     );
     if (!confirmou) return;
 
     const conteudoOriginal = botao.innerHTML;
     botao.disabled = true;
-    botao.textContent = 'EXCLUINDO…';
+    botao.textContent = '…';
 
     try {
         const response = await fetch(ROTAS.excluirFerias, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            // Apaga o período inteiro: a linha da tabela deixou de ser uma
-            // parcela isolada.
-            body: JSON.stringify({ ids: dados.parcelas.map((p) => p.id) })
+            // A rota recebe uma lista; aqui vai um único id.
+            body: JSON.stringify({ ids: [parcela.id] })
         });
 
-        let data = null;
-        try { data = await response.json(); } catch (e) { data = null; }
+        const data = await response.json().catch(() => null);
 
-        if (!response.ok || !data || data.status !== 'success') {
-            alert((data && data.message) || `Não foi possível excluir o cadastro (erro ${response.status}).`);
+        if (!response.ok || data?.status !== 'success') {
+            alert(data?.message || `Não foi possível excluir a parcela (erro ${response.status}).`);
             return;
         }
 
-        alert(data.message || 'Cadastro de férias excluído com sucesso.');
+        alert(data.message || 'Parcela de gozo excluída com sucesso.');
         window.location.reload();
 
     } catch (error) {
-        console.error('Erro ao excluir o cadastro de férias:', error);
+        console.error('Erro ao excluir a parcela de gozo:', error);
         alert('Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.');
     } finally {
         botao.disabled = false;
@@ -488,7 +495,7 @@ async function excluirFerias(botao) {
 /** Abre ou fecha a faixa de parcelas que segue a linha do servidor. */
 function alternarParcelas(botao) {
     const detalhe = botao.closest('tr').nextElementSibling;
-    if (!detalhe || !detalhe.classList.contains('parcelas-detalhe')) return;
+    if (!detalhe?.classList.contains('parcelas-detalhe')) return;
 
     detalhe.hidden = !detalhe.hidden;
     botao.setAttribute('aria-expanded', String(!detalhe.hidden));
@@ -499,12 +506,10 @@ function alternarParcelas(botao) {
  * ------------------------------------------------------------------------- */
 document.addEventListener('DOMContentLoaded', () => {
 
-    const btnBuscarCpf = document.getElementById('btnBuscarCpfEdicao');
-    if (btnBuscarCpf) btnBuscarCpf.addEventListener('click', rebuscarServidorPorCpf);
+    document.getElementById('btnBuscarCpfEdicao')?.addEventListener('click', rebuscarServidorPorCpf);
 
     // Parcelas de gozo: adicionar e remover
-    const btnAdicionarParcela = document.getElementById('btnAdicionarParcelaEdicao');
-    if (btnAdicionarParcela) btnAdicionarParcela.addEventListener('click', () => adicionarParcelaEdicao());
+    document.getElementById('btnAdicionarParcelaEdicao')?.addEventListener('click', () => adicionarParcelaEdicao());
 
     // Delegação: os botões de remover nascem em linhas clonadas
     const containerParcelas = document.getElementById('editParcelasGozo');
@@ -527,66 +532,59 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Fechar ao clicar fora / ESC
     const overlay = document.getElementById('modalEdicaoOverlay');
-    if (overlay) overlay.addEventListener('click', (e) => { if (e.target === overlay) fecharModalEdicao(); });
+    overlay?.addEventListener('click', (e) => { if (e.target === overlay) fecharModalEdicao(); });
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            const ov = document.getElementById('modalEdicaoOverlay');
-            if (ov && ov.classList.contains('open')) fecharModalEdicao();
-        }
+        if (e.key === 'Escape' && overlay?.classList.contains('open')) fecharModalEdicao();
     });
 
     // Envio da edição
     const form = document.getElementById('formEdicaoFerias');
-    if (form) {
-        form.addEventListener('submit', async function (event) {
-            event.preventDefault();
+    form?.addEventListener('submit', async (event) => {
+        event.preventDefault();
 
-            const dados = coletarDadosEdicao();
-            if (!dados.id) {
-                alert('Registro sem identificador. Recarregue a página e tente novamente.');
+        const dados = coletarDadosEdicao();
+        if (!dados.id) {
+            alert('Registro sem identificador. Recarregue a página e tente novamente.');
+            return;
+        }
+
+        const erroParcelas = validarParcelasEdicao(dados.parcelas);
+        definirAvisoParcelasEdicao(erroParcelas);
+        if (erroParcelas) {
+            containerParcelas?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+
+        const btn = form.querySelector('.btn-salvar');
+        const textoOriginal = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'SALVANDO…';
+
+        try {
+            const response = await fetch(ROTAS.editarFerias, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dados)
+            });
+
+            const data = await response.json().catch(() => null);
+
+            if (!response.ok || data?.status !== 'success') {
+                alert(data?.message || `Não foi possível salvar as alterações (erro ${response.status}).`);
                 return;
             }
 
-            const erroParcelas = validarParcelasEdicao(dados.parcelas);
-            if (erroParcelas) {
-                definirAvisoParcelasEdicao(erroParcelas);
-                document.getElementById('editParcelasGozo')
-                    ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                return;
-            }
+            alert(data.message || 'Alterações salvas com sucesso.');
+            fecharModalEdicao();
+            window.location.reload();
 
-            definirAvisoParcelasEdicao('');
-
-            const btn = form.querySelector('.btn-salvar');
-            const textoOriginal = btn ? btn.textContent : '';
-            if (btn) { btn.disabled = true; btn.textContent = 'SALVANDO…'; }
-
-            try {
-                const response = await fetch(ROTAS.editarFerias, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(dados)
-                });
-
-                let data = null;
-                try { data = await response.json(); } catch (e) { data = null; }
-
-                if (!response.ok || !data || data.status !== 'success') {
-                    alert((data && data.message) || `Não foi possível salvar as alterações (erro ${response.status}).`);
-                    return;
-                }
-
-                alert(data.message || 'Alterações salvas com sucesso.');
-                fecharModalEdicao();
-                window.location.reload();
-
-            } catch (error) {
-                console.error('Erro ao salvar alterações:', error);
-                alert('Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.');
-            } finally {
-                if (btn) { btn.disabled = false; btn.textContent = textoOriginal; }
-            }
-        });
-    }
+        } catch (error) {
+            console.error('Erro ao salvar alterações:', error);
+            alert('Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = textoOriginal;
+        }
+    });
 });
 </script>

@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 :root{
 --bg: #EEF1F7;
 --header-bg-1: #16213E;
@@ -400,6 +398,11 @@ padding: 5px 12px;
 border-radius: 999px;
 font-size: 12px;
 font-weight: 700;
+/* Neutro por padrão: um status ainda sem cor própria continua parecendo um
+   badge, em vez de virar texto solto. */
+background: #EEF1F7;
+color: var(--text-secondary);
+white-space: nowrap;
 }
 .badge::before{
 content:"";
@@ -505,9 +508,11 @@ border: 1px solid var(--border);
 border-left: 3px solid var(--green);
 border-radius: var(--radius-sm);
 padding: 14px 16px;
+/* Afasta o cartão da linha do servidor, logo acima */
+margin-top: 10px;
 }
 
-/* Cabeçalho do cartão: identificação à esquerda, total de dias à direita */
+/* Cabeçalho do cartão: identificação à esquerda; dias e excluir à direita */
 .parcela-card__topo{
 display:flex;
 align-items:center;
@@ -517,6 +522,22 @@ margin-bottom: 12px;
 padding-bottom: 10px;
 border-bottom: 1px solid var(--border);
 }
+
+/* Em cartão estreito o par "dias + excluir" desce inteiro para a 2ª linha */
+.parcela-card__acoes{
+display:flex;
+align-items:center;
+gap: 8px;
+flex-shrink:0;
+}
+
+/* Excluir da parcela: só o ícone, redondo, sem rótulo — a identificação do que
+   será apagado é o próprio cartão em que ele está. */
+.parcela-card__excluir{
+padding: 7px;
+border-radius: 50%;
+}
+.parcela-card__excluir svg{ width:14px; height:14px; }
 
 .parcela-card__titulo{
 font-size: 11.5px;
@@ -559,6 +580,27 @@ font-weight: 600;
 color: var(--text-primary);
 white-space: nowrap;
 }
+
+/* Rodapé do cartão: situação da parcela */
+.parcela-card__rodape{
+display:flex;
+align-items:center;
+justify-content: space-between;
+gap: 10px;
+margin-top: 12px;
+padding-top: 10px;
+border-top: 1px solid var(--border);
+}
+
+.parcela-card__rotulo{
+font-size: 11px;
+text-transform: uppercase;
+letter-spacing: .05em;
+color: var(--text-secondary);
+}
+
+/* Coluna "status" da tabela */
+.cell-status{ white-space: nowrap; }
 
 /* Editar — âmbar (ação de correção sobre algo já existente) */
 .row-btn--editar{ background: var(--edit-soft); color: var(--edit-dark); }
