@@ -408,8 +408,7 @@ function coletarDadosEdicao() {
     const idsMantidos = parcelas.map((p) => p.id).filter(Boolean);
 
     return {
-        // Number pelo mesmo motivo do id das parcelas, e para ficar igual ao
-        // que excluirParcela() já envia.
+
         id: Number(document.getElementById('editId').value) || null,
         // trim() não altera os campos de data, que já vêm no formato ISO.
         ...Object.fromEntries(
