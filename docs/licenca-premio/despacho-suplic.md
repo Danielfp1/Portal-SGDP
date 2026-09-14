@@ -1,21 +1,21 @@
 ﻿# Licença Prêmio — Despacho SUPLIC
 
-**Status:** implementado (inclusão no SEI via botão **Gerar despacho**).  
-**Data:** 05/08/2026
+**Status:** implementado (inclusão no SEI via botão **Elaborar despacho** / **Incluir no SEI**).  
+**Data:** 14/09/2026
 
-Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade SUPLIC, status Atribuído). Não confundir com o Despacho Concessório (quinquênios/licenças concedidos) do fluxograma.
+Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade SUPLIC, status Análise SUPLIC). Não confundir com o Despacho Concessório (quinquênios/licenças concedidos) do fluxograma.
 
 ## Fluxo implementado
 
-Na tela **Processos Atribuídos a Mim** (status `1` / Atribuído):
+Na página **Análise** (status `1` / Análise SUPLIC), depois do vínculo:
 
-1. Botão **Gerar despacho** abre modal (vínculo, meses opcional + **Não especificar meses**, select de documento de requerimento — ou **Informar número…**). Não há campo de documento da CRE.
+1. O botão **Elaborar despacho** abre o modal **Despacho** (meses opcional + **Não especificar meses**, select de documento de requerimento — ou **Informar número…**). Não há campo de documento da CRE nem segunda busca de CPF/vínculo.
 2. Portal monta HTML a partir do template em Z: (`montar_conteudo_secoes_despacho_suplic`).
-3. API LP persiste `ProcessoLP` + `RegistroInteressados`, inclui documento no SEI e grava `evento_despacho_suplic` — **transação atômica** (rollback se o SEI falhar).
+3. API LP persiste `ProcessoLP` + `RegistroInteressados`, inclui documento no SEI e grava `evento_despacho_suplic` — **transação atômica** (rollback se o SEI falhar). O footer do modal é **Incluir no SEI**.
 4. **Não** altera `status_id`.
-5. Flash de sucesso inclui **link clicável** para o documento (`link_documento` retornado pelo SEI).
+5. Flash de sucesso inclui **link clicável** para o documento (`link_documento` retornado pelo SEI). Volta à listagem, onde a ação passa a **Assinar despacho**.
 
-Detalhes da tela e validação dos números de documento: [processos-atribuidos-a-mim.md](processos-atribuidos-a-mim.md). Encaminhamento: [encaminhar-processo-suplic.md](encaminhar-processo-suplic.md).
+Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](ficha-de-analise.md) e [processos-atribuidos-a-mim.md](processos-atribuidos-a-mim.md). Encaminhamento: [encaminhar-processo-suplic.md](encaminhar-processo-suplic.md).
 
 ## Contexto técnico
 
@@ -76,7 +76,7 @@ O browser envia apenas os campos do modal; o Portal acrescenta `conteudo_secoes`
 
 ```mermaid
 flowchart LR
-    Botao["Botão Gerar despacho"] --> Portal["Portal: ler Z + replace"]
+    Botao["Botão Elaborar despacho"] --> Portal["Portal: ler Z + replace"]
     Portal --> ApiLp["API LP JWT"]
     ApiLp --> SeiApi["sei_api/incluir_documento"]
     SeiApi --> SEI["SEI SOAP"]

@@ -351,7 +351,7 @@
     <div class="modal-dialog modal-dialog-scrollable modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title fs-6" id="modal-gerar-despacho-label">Gerar despacho</h5>
+                <h5 class="modal-title fs-6" id="modal-gerar-despacho-label">Despacho</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             {% if e_debug_sandbox_lp %}
@@ -449,7 +449,7 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
                 <button id="btn-modal-gerar-despacho" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0">
-                    Gerar despacho
+                    Incluir no SEI
                 </button>
             </div>
         </div>
@@ -743,11 +743,12 @@
                 return;
             }
 
-            var btnFicha = ev.target.closest('.lp-btn-gerar-ficha');
+            var btnFicha = ev.target.closest('.lp-btn-gerar-ficha, .lp-btn-analisar');
             if (btnFicha && tbody.contains(btnFicha)) {
                 abrirFichaAnalise(
                     btnFicha.dataset.processo || '',
-                    btnFicha.dataset.vinculoId || ''
+                    btnFicha.dataset.vinculoId || '',
+                    btnFicha.dataset.cpf || ''
                 );
                 return;
             }
@@ -836,6 +837,7 @@
             var acoes = Array.isArray(r.acoes) ? r.acoes : [];
             var acao = acoes[0];
             var mapa = {
+                analisar: { classe: 'lp-btn-analisar' },
                 gerar_despacho: { classe: 'lp-btn-gerar-despacho' },
                 assinar_despacho: { classe: 'lp-btn-assinar' },
                 encaminhar: { classe: 'lp-btn-encaminhar' },
@@ -856,7 +858,7 @@
             btn.className = 'btn btn-sm btn-primary bg-custom-green-1 border-0 ' + meta.classe;
             btn.textContent = acao.rotulo || '';
             btn.dataset.processo = r.processo != null ? String(r.processo) : '';
-            if (acao.id === 'gerar_despacho') {
+            if (acao.id === 'gerar_despacho' || acao.id === 'analisar' || acao.id === 'gerar_ficha') {
                 btn.dataset.cpf = r.cpf != null ? String(r.cpf) : '';
             }
             if (acao.id === 'assinar_despacho') {
@@ -868,7 +870,7 @@
                     btn.dataset.linkDocumento = String(r.link_documento);
                 }
             }
-            if (acao.id === 'gerar_ficha') {
+            if (acao.id === 'gerar_ficha' || acao.id === 'analisar') {
                 btn.dataset.vinculoId = r.vinculo_id != null ? String(r.vinculo_id) : '';
             }
             if (acao.id === 'gerar_relatorio_de_modulacao') {
@@ -913,11 +915,12 @@
                 });
         }
 
-        function abrirFichaAnalise(processo, vinculoId) {
+        function abrirFichaAnalise(processo, vinculoId, cpf) {
             if (!urlFichaAnalise) return;
             var params = new URLSearchParams();
             if (processo) params.set('processo', processo);
             if (vinculoId) params.set('vinculo_id', vinculoId);
+            if (cpf) params.set('cpf', cpf);
             var query = params.toString();
             window.location.href = urlFichaAnalise + (query ? ('?' + query) : '');
         }

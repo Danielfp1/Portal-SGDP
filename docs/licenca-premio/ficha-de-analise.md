@@ -1,23 +1,43 @@
-# Ficha de Análise — Licença Prêmio
+# Análise — Licença Prêmio
 
-**Data:** 09/09/2026  
+**Data:** 14/09/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 
-A **Ficha de Análise** é o documento principal gerado durante a análise de um processo de Licença-Prêmio pela SUPLIC. Ela substitui o formulário do antigo sistema legado em Access que gerava o mesmo PDF.
+A página **Análise** muda conforme o `status_id` do processo (IDs não mudam):
 
-O cálculo no PDF usa os quinquênios já persistidos (`buscar_quinquenios`). A tela **Cálculo** da home não muda nesta entrega.
+- **1 Análise SUPLIC:** vínculo, servidor, tabelas de cálculo, **Recalcular** e **Elaborar despacho**. Sem cards Dados do Processo / Movimentações, sem **Emitir PDF** e sem **Enviar ao SEI**.
+- **5 Ficha de análise:** os cards da ficha, **Emitir PDF** e **Enviar ao SEI**. Sem **Recalcular** e sem **Elaborar despacho**.
+
+O PDF continua sendo o documento principal da SUPLIC (substituto do Access). O cálculo no PDF usa os quinquênios já persistidos (`buscar_quinquenios`). A tela **Cálculo** da home permanece como via avulsa (sem processo).
 
 ## Onde acessar
 
 ```
+GET /sistema_de_licenca_premio/ficha_de_analise?processo=<protocolo-sei>&cpf=<cpf>
 GET /sistema_de_licenca_premio/ficha_de_analise?vinculo_id=<id>&processo=<protocolo-sei>
 ```
 
-Entrada principal: botão **Gerar ficha de análise** em [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md) (status 5). Sem `vinculo_id` na query, com `processo` presente: flash `error` e redirect para a listagem.
+Entrada principal: botão **Analisar** em [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md). Status 1: `processo` e `cpf`; `vinculo_id` na query se a row já tiver. Status 5: `vinculo_id` + `processo`.
 
-O card da home continua apontando para a mesma rota (sem query). **Enviar ao SEI** só aparece quando `vinculo_id` e `processo` vêm na URL.
+O card da home continua apontando para a mesma rota (sem query). `buscar_dados_ficha` devolve `status_id`: **Recalcular** e **Elaborar despacho** só no status 1 (depois do vínculo); cards da ficha, **Emitir PDF** e **Enviar ao SEI** só no status 5.
 
-`voltar_href`: listagem, se a tela abriu pela query; senão, home do LP.
+`voltar_href`: listagem, se a tela abriu com `processo`; senão, home do LP.
+
+## Vínculo no status 1
+
+Sem `vinculo_id` na URL, a página não redireciona. O analista busca o servidor (CPF da linha pré-preenche) e escolhe o vínculo. `POST /sistema_de_licenca_premio/associar_vinculo` grava `ProcessoLP.vinculo_id` e `RegistroInteressados`, sem incluir documento no SEI. A listagem continua **Analisar** até existir despacho.
+
+## Recalcular (status 1)
+
+Com vínculo escolhido, **Recalcular** dispara `POST /sistema_de_licenca_premio/calcular_vinculo` (`vinculo_id`). O Portal calcula quinquênios daquele vínculo (averbação, afastamentos, `incluir_quinquenios`) e marca LPs usufruídas de 90 dias (`marcar_lp_usufruidas`). Não usa ocorrências com `sujeito_confirmacao` nem `tipo_de_ocorrencia` com `registro_manual` (quinquênios e contagem de LP). Não importa os scripts de lote (`calculo.py` / `marcar_lp_usurfruidos.py` — SQL no import). Serviço: `calculo_vinculo_lp.py`. Sucesso: flash + `reload: true` para atualizar as tabelas. Erro: alerta inline. O botão fica centralizado entre as tabelas de afastamentos e de quinquênios.
+
+## Elaborar despacho (status 1)
+
+Com vínculo escolhido, o botão **Elaborar despacho** abre o modal **Despacho**: meses (opcional) + **Não especifica**, documento de requerimento, footer **Incluir no SEI**. Não há segunda busca de CPF/vínculo. POST: `salvar_dados_despacho`. Sucesso: flash + volta à listagem (ação vira **Assinar despacho**). Detalhe: [despacho-suplic.md](despacho-suplic.md).
+
+## Cálculo (inline)
+
+Após o vínculo, três tabelas na própria página (sem modal), nesta ordem: ocorrências de afastamentos, quinquênios e licenças-prêmio concedidas. Mesmas rotas de `/calculo`. Não há inclusão manual de LP. No status 1, **Recalcular** (entre afastamentos e quinquênios) grava de novo os quinquênios e as LPs usufruídas daquele vínculo.
 
 ## Campos e fontes
 
@@ -35,7 +55,7 @@ O card da home continua apontando para a mesma rota (sem query). **Enviar ao SEI
 
 Esses dados são carregados via `POST /sistema_de_licenca_premio/buscar_dados_ficha` ao abrir a página.
 
-### Card 2 — Dados do Processo
+### Card 2 — Dados do Processo (só status 5)
 
 | Campo | Origem | Editável |
 |---|---|---|
@@ -51,7 +71,7 @@ Esses dados são carregados via `POST /sistema_de_licenca_premio/buscar_dados_fi
 
 > **Nº Evento**: se `evento_requerimento` estiver nulo no `ProcessoLP.eventos_json`, um aviso amarelo aparece solicitando que o analista preencha. O número é necessário para o **Despacho Concessório**.
 
-### Card 3 — Movimentações
+### Card 3 — Movimentações (só status 5)
 
 Datas dos atos administrativos. Campos: Contrata, Nomeia, Exonera, Rescinde, Enquadra, Opção, Cancela Opção.
 
@@ -99,18 +119,27 @@ Sucesso: flash `success` com link do documento e redirect para Processos Atribu�
 | Rota | Método | Descrição |
 |---|---|---|
 | `/sistema_de_licenca_premio/ficha_de_analise` | GET | Abre a tela |
-| `/sistema_de_licenca_premio/buscar_dados_ficha` | POST | Retorna dados consolidados para pré-preenchimento |
+| `/sistema_de_licenca_premio/associar_vinculo` | POST | Grava `vinculo_id` no ProcessoLP (sem SEI) |
+| `/sistema_de_licenca_premio/calcular_vinculo` | POST | Recalcula quinquênios e marca LP usufruídas de um vínculo (status 1) |
+| `/sistema_de_licenca_premio/salvar_dados_despacho` | POST | Inclui despacho SUPLIC no SEI (status 1) |
+| `/sistema_de_licenca_premio/buscar_dados_ficha` | POST | Retorna dados consolidados para pré-preenchimento (`status_id` incluso) |
 | `/sistema_de_licenca_premio/emitir_ficha_de_analise` | POST | Gera e retorna o PDF (preview) |
 | `/sistema_de_licenca_premio/enviar_ficha_de_analise` | POST | Gera o PDF e inclui no SEI |
 
 ## Fluxo
 
 ```
-Processos Atribuídos a Mim (status 5)
-    → clica "Gerar ficha de análise"
+Processos Atribuídos a Mim (status 1 Análise SUPLIC)
+    → clica "Analisar"
+    → GET /ficha_de_analise?processo=&cpf=[&vinculo_id=]
+    → se sem vínculo: escolhe → POST associar_vinculo
+    → tabelas de cálculo; Recalcular; Elaborar despacho
+    → sem Dados do Processo / Movimentações / Emitir PDF / Enviar ao SEI
+Processos Atribuídos a Mim (status 5 Ficha de análise)
+    → clica "Analisar"
     → GET /ficha_de_analise?vinculo_id=&processo=
     → JS busca dados consolidados (servidor + ProcessoLP + RankingLP)
-    → analista ajusta o necessário
+    → cards da ficha visíveis
     → Emitir PDF → preview no modal
     → Enviar ao SEI → PDF no processo + evento_ficha_analise
 ```

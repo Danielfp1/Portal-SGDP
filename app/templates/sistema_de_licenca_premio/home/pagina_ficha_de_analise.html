@@ -110,20 +110,90 @@
         color: #495057;
         margin-bottom: 0.2rem;
     }
+
+    .lp-despacho-meses-input {
+        width: 6.5rem;
+        max-width: 6.5rem;
+        flex: 0 0 6.5rem;
+    }
+
+    .lp-despacho-ajuda-evento-gif {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        max-height: 120px;
+        object-fit: contain;
+    }
+
+    @media (min-width: 768px) {
+        .lp-despacho-ajuda-evento {
+            border-left: 1px solid var(--bs-border-color);
+            padding-left: 0.75rem;
+        }
+    }
 </style>
 {% endblock %}
 
 {% block lp_content %}
 <div class="ficha-container py-4 px-2">
 
-    <h1 class="fs-5 fw-semibold mb-1">Ficha de Análise</h1>
-    <p class="text-muted mb-4" style="font-size:0.82rem;">
-        Preencha os campos necessários e clique em <strong>Emitir PDF</strong> para pré-visualizar.
-        Dados em fundo verde são preenchidos automaticamente pelo sistema.
-        {% if pode_enviar_sei %}
-        Use <strong>Enviar ao SEI</strong> para incluir o PDF no processo.
-        {% endif %}
+    {% if processo %}
+    <p class="mb-3">
+        <a href="{{ voltar_href }}" class="small text-decoration-none">&larr; Voltar para Processos Atribuídos a Mim</a>
     </p>
+    {% endif %}
+
+    <h1 class="fs-5 fw-semibold mb-1">Análise</h1>
+    <p id="lp-analise-subtitulo" class="text-muted mb-4" style="font-size:0.82rem;">
+        Confira o cálculo do servidor após selecionar o vínculo.
+    </p>
+
+    {% if processo and not vinculo_id %}
+    <div class="ficha-card" id="lp-analise-busca">
+        <div class="ficha-card-header">
+            <h2>Vínculo</h2>
+            <p class="ficha-card-subtitle">Busque o servidor e selecione o vínculo deste processo.</p>
+        </div>
+        <div class="ficha-card-body">
+            <form id="form-busca-cpf" class="input-group mb-2">
+                <input id="input-termo" type="text" class="form-control form-control-sm" placeholder="CPF ou nome do servidor" aria-label="Pesquisar">
+                <button class="btn btn-sm btn-primary bg-custom-green-1 border-0" type="submit">
+                    Procurar
+                </button>
+            </form>
+            <h6 id="nome-servidor" class="my-2 text-center"></h6>
+            <div id="bloco-vinculo" class="mb-0" style="display: none;">
+                <label for="select-vinculo" class="form-label mb-1">Vínculo</label>
+                <select id="select-vinculo" class="form-select form-select-sm">
+                    <option value="">Digite o CPF ou nome e clique em Procurar</option>
+                </select>
+                <div id="bloco-detalhes-servidor" class="card mt-3 d-none">
+                    <div class="card-body py-2">
+                        <h6 id="detalhes" class="my-2 text-center">Detalhes do Servidor(a)</h6>
+                        <div class="large py-1">
+                            <div><strong>CPF:</strong> <span id="detalhe-servidor-cpf">-</span></div>
+                            <div><strong>Idade:</strong> <span id="detalhe-servidor-idade">-</span></div>
+                            <div><strong>Sexo:</strong> <span id="detalhe-servidor-sexo">-</span></div>
+                            <div><strong>Cargo:</strong> <span id="detalhe-vinculo-cargo">-</span></div>
+                            <div><strong>Função:</strong> <span id="detalhe-funcao">-</span></div>
+                            <div><strong>Lotação:</strong> <span id="detalhe-vinculo-lotacao">-</span></div>
+                            <div><strong>CRE:</strong> <span id="detalhe-vinculo-cre">-</span></div>
+                            <div><strong>Data de início do vínculo:</strong> <span id="detalhe-vinculo-data-inicio">-</span></div>
+                            <div><strong>Tempo de serviço:</strong> <span id="detalhe-vinculo-tempo-servico">-</span></div>
+                            <div><strong>Data de início da função:</strong> <span id="detalhe-funcao-data-inicio">-</span></div>
+                            <div><strong>Tempo na função:</strong> <span id="detalhe-funcao-tempo">-</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="lp-analise-vinculo-alerta" class="alert alert-danger py-2 px-3 small d-none mt-3 mb-0" role="alert"></div>
+            <input id="data_inicio" type="hidden" aria-hidden="true">
+            <input id="data_fim" type="hidden" aria-hidden="true">
+            <button id="btn-limpar" type="button" class="d-none" aria-hidden="true"></button>
+            <button id="btn-relatorio" type="button" class="d-none" aria-hidden="true"></button>
+        </div>
+    </div>
+    {% endif %}
 
     {# ── Card 1: Servidor ── #}
     <div class="ficha-card">
@@ -143,6 +213,16 @@
         </div>
     </div>
 
+    <div class="ficha-card{% if not vinculo_id %} d-none{% endif %}" id="lp-listas-calculo-inline">
+        <div class="ficha-card-header">
+            <h2>Cálculo</h2>
+            <p class="ficha-card-subtitle">Afastamentos, quinquênios e licenças-prêmio já concedidas.</p>
+        </div>
+        <div class="ficha-card-body">
+            {% include 'sistema_de_licenca_premio/home/_listas_calculo_lp.html' %}
+        </div>
+    </div>
+
     {# ── Card 2: Dados do Processo ── #}
     <form id="form-ficha-de-analise">
         <input id="vinculo_id" name="vinculo_id" type="hidden" value="{{ vinculo_id or '' }}">
@@ -152,7 +232,7 @@
         <input id="nomeia_hidden" name="nomeia" type="hidden">
         <input id="analista_nome_hidden" name="analista_nome" type="hidden">
 
-    <div class="ficha-card">
+    <div class="ficha-card d-none" id="lp-ficha-card-processo">
         <div class="ficha-card-header">
             <h2>Dados do Processo</h2>
             <p class="ficha-card-subtitle">Campos em verde são preenchidos pelo sistema; edite se necessário.</p>
@@ -244,7 +324,7 @@
     </div>
 
     {# ── Card 3: Movimentações ── #}
-    <div class="ficha-card">
+    <div class="ficha-card d-none" id="lp-ficha-card-movimentacoes">
         <div class="ficha-card-header">
             <h2>Movimentações</h2>
             <p class="ficha-card-subtitle">Datas dos atos administrativos vinculados a este processo. Preencha somente os aplicáveis.</p>
@@ -287,35 +367,109 @@
     <div id="emitir-erro" class="alert alert-danger py-2 mb-2 d-none" role="alert" style="font-size:0.85rem;"></div>
 
     <div class="d-flex align-items-center gap-3 mt-2 flex-wrap">
+        <button id="btn-elaborar-despacho" type="button"
+                class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0 d-none">
+            Elaborar despacho
+        </button>
         <button id="btn-emitir-ficha-de-analise" type="button"
-                class="btn btn-sm btn-success px-4 border-0">
+                class="btn btn-sm btn-success px-4 border-0 d-none">
             Emitir PDF
         </button>
-        {% if pode_enviar_sei %}
         <button id="btn-enviar-ficha-sei" type="button"
-                class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0">
+                class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0 d-none">
             Enviar ao SEI
         </button>
-        {% endif %}
     </div>
 
     </form>{# /form-ficha-de-analise #}
 
 </div>
 
+<div class="modal fade" id="lp-analise-modal-despacho" tabindex="-1" aria-labelledby="lp-analise-modal-despacho-label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fs-6" id="lp-analise-modal-despacho-label">Despacho</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="lp-analise-despacho-alerta" class="alert alert-danger py-2 px-3 small d-none mb-3" role="alert"></div>
+                <div class="mb-3">
+                    <label for="lp-analise-despacho-meses" class="form-label mb-1">Quantidade de meses pedido:</label>
+                    <div class="d-flex align-items-center gap-3">
+                        <input id="lp-analise-despacho-meses" type="number" class="form-control form-control-sm lp-despacho-meses-input" min="1" step="1">
+                        <div class="form-check mb-0">
+                            <input class="form-check-input" type="checkbox" id="lp-analise-despacho-saldo-integral" value="1">
+                            <label class="form-check-label" for="lp-analise-despacho-saldo-integral">Não especifica</label>
+                        </div>
+                    </div>
+                    <p class="form-text small mb-0">Marque se o servidor requer todas as licenças-prêmio disponíveis.</p>
+                </div>
+                <div class="row g-3 mb-1 align-items-start">
+                    <div class="col-md-7">
+                        <div class="mb-0">
+                            <label for="lp-analise-despacho-select-requerimento" class="form-label mb-1">Documento de requerimento</label>
+                            <select id="lp-analise-despacho-select-requerimento" class="form-select form-select-sm" aria-label="Documento de requerimento">
+                                <option value="">Selecione o documento</option>
+                            </select>
+                            <input id="lp-analise-despacho-evento-requerimento" type="text" class="form-control form-control-sm mt-2 d-none" placeholder="Número do documento" autocomplete="off">
+                            <div id="lp-analise-despacho-feedback-requerimento" class="form-text small d-none"></div>
+                        </div>
+                        <div id="lp-analise-despacho-lista-aviso" class="form-text small text-muted mt-2 d-none"></div>
+                    </div>
+                    <div class="col-md-5 d-none" id="lp-analise-despacho-ajuda-wrap">
+                        <div class="lp-despacho-ajuda-evento">
+                            <p class="form-label mb-1 small fw-semibold">Como copiar no SEI</p>
+                            <p class="small text-muted mb-2">
+                                Número entre parênteses na árvore
+                                (ex.: <em>Licença Prêmio (91384145)</em> → <strong>91384145</strong>).
+                            </p>
+                            <img src="{{ url_for('static', filename='sistema_de_licenca_premio/home/assets/copiar_num_evento.gif') }}" alt="Demonstração: selecionar o número do documento entre parênteses na árvore de documentos do SEI" class="img-fluid rounded border lp-despacho-ajuda-evento-gif" loading="lazy">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button id="lp-analise-despacho-incluir" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0">
+                    Incluir no SEI
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% include 'sistema_de_licenca_premio/utils/_modal_pdf_preview.html' %}
 {% include 'sistema_de_licenca_premio/utils/_scripts_pdf_modal_utils.html' %}
+{% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}
+{% include 'utils/_scripts_datas.html' %}
+{% include 'utils/_scripts_busca_vinculos.html' %}
 
 <div
     id="lp-ficha-boot"
     data-vinculo-id="{{ vinculo_id or '' | e }}"
     data-processo="{{ processo or '' | e }}"
+    data-cpf="{{ cpf or '' | e }}"
     data-url-dados-ficha="{{ url_for('sistema_de_licenca_premio.buscar_dados_ficha') | e }}"
     data-emitir-url="{{ url_for('sistema_de_licenca_premio.emitir_ficha_de_analise') | e }}"
     data-enviar-url="{{ url_for('sistema_de_licenca_premio.enviar_ficha_de_analise') | e }}"
-    data-url-voltar="{{ url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim') | e }}"
+    data-url-associar="{{ url_for('sistema_de_licenca_premio.associar_vinculo_processo') | e }}"
+    data-url-calcular-vinculo="{{ url_for('sistema_de_licenca_premio.calcular_vinculo') | e }}"
+    data-url-salvar-despacho="{{ url_for('sistema_de_licenca_premio.salvar_dados_despacho') | e }}"
+    data-url-validar-evento="{{ url_for('sistema_de_licenca_premio.validar_evento_documento') | e }}"
+    data-url-listar-documentos="{{ url_for('sistema_de_licenca_premio.listar_documentos_processo') | e }}"
+    data-url-voltar="{{ voltar_href | e }}"
     hidden
 ></div>
+<div
+    id="lp-calculo-boot"
+    data-vinculo-id="{{ vinculo_id or '' | e }}"
+    data-url-quinquenios="{{ url_for('sistema_de_licenca_premio.buscar_quinquenios') | e }}"
+    data-url-lp-usufruidas="{{ url_for('sistema_de_licenca_premio.buscar_lp_usufruidas') | e }}"
+    data-url-afastamentos="{{ url_for('sistema_de_licenca_premio.buscar_afastamentos_lp_novo') | e }}"
+    hidden
+></div>
+{% include 'sistema_de_licenca_premio/home/_scripts_listas_calculo_lp.html' %}
 
 <script>
 (function () {
@@ -323,18 +477,52 @@
 
     var boot          = document.getElementById('lp-ficha-boot');
     var form          = document.getElementById('form-ficha-de-analise');
+    var btnCalcular   = document.getElementById('btn-calcular-vinculo');
+    var wrapRecalcular = document.getElementById('lp-recalcular-wrap');
+    var btnElaborarDespacho = document.getElementById('btn-elaborar-despacho');
     var btnEmitir     = document.getElementById('btn-emitir-ficha-de-analise');
     var btnEnviarSei  = document.getElementById('btn-enviar-ficha-sei');
     var avisoEvento   = document.getElementById('aviso-evento');
     var emitirErro    = document.getElementById('emitir-erro');
     var gridServidor  = document.getElementById('servidor-grid');
+    var blocoListas   = document.getElementById('lp-listas-calculo-inline');
+    var subtituloAnalise = document.getElementById('lp-analise-subtitulo');
+    var cardProcesso  = document.getElementById('lp-ficha-card-processo');
+    var cardMovimentacoes = document.getElementById('lp-ficha-card-movimentacoes');
+    var alertaVinculo = document.getElementById('lp-analise-vinculo-alerta');
+    var selectVinculo = document.getElementById('select-vinculo');
+    var inputVinculo  = document.getElementById('vinculo_id');
+    var bootCalculo   = document.getElementById('lp-calculo-boot');
 
     var vinculoId   = boot ? boot.getAttribute('data-vinculo-id') : '';
     var processo    = boot ? boot.getAttribute('data-processo')   : '';
+    var cpfInicial  = boot ? boot.getAttribute('data-cpf')        : '';
     var urlDados    = boot ? boot.getAttribute('data-url-dados-ficha') : '';
     var urlEmitir   = boot ? boot.getAttribute('data-emitir-url')      : '';
     var urlEnviar   = boot ? boot.getAttribute('data-enviar-url')     : '';
+    var urlAssociar = boot ? boot.getAttribute('data-url-associar')   : '';
+    var urlCalcularVinculo = boot ? boot.getAttribute('data-url-calcular-vinculo') : '';
+    var urlSalvarDespacho = boot ? boot.getAttribute('data-url-salvar-despacho') : '';
+    var urlValidarEvento = boot ? boot.getAttribute('data-url-validar-evento') : '';
+    var urlListarDocumentos = boot ? boot.getAttribute('data-url-listar-documentos') : '';
     var urlVoltar   = boot ? boot.getAttribute('data-url-voltar')     : '';
+    var STATUS_ATRIBUIDO = 1;
+    var STATUS_CALCULO = 5;
+    var fichaStatusId = null;
+    var VAL_INFORMAR_NUMERO = '__outro__';
+    var listarDocumentosSeq = 0;
+    var estadoValidacaoRequerimento = { valor: '', valido: null };
+
+    var modalDespacho = document.getElementById('lp-analise-modal-despacho');
+    var alertaModalDespacho = document.getElementById('lp-analise-despacho-alerta');
+    var inputMesesDespacho = document.getElementById('lp-analise-despacho-meses');
+    var checkboxSaldoIntegral = document.getElementById('lp-analise-despacho-saldo-integral');
+    var selectEventoReq = document.getElementById('lp-analise-despacho-select-requerimento');
+    var inputEventoReq = document.getElementById('lp-analise-despacho-evento-requerimento');
+    var feedbackEventoReq = document.getElementById('lp-analise-despacho-feedback-requerimento');
+    var avisoListaDocumentos = document.getElementById('lp-analise-despacho-lista-aviso');
+    var ajudaEventoWrap = document.getElementById('lp-analise-despacho-ajuda-wrap');
+    var btnIncluirDespacho = document.getElementById('lp-analise-despacho-incluir');
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
@@ -418,17 +606,126 @@
         setInputClass('mov_nomeia', !!data.data_inicio_vinculo);
     }
 
-    // ── Busca dados ao carregar ────────────────────────────────────────────
+    function definirVinculoAtual(id) {
+        vinculoId = String(id || '').trim();
+        if (inputVinculo) inputVinculo.value = vinculoId;
+        if (boot) boot.setAttribute('data-vinculo-id', vinculoId);
+        if (bootCalculo) bootCalculo.setAttribute('data-vinculo-id', vinculoId);
+        if (blocoListas && vinculoId) blocoListas.classList.remove('d-none');
+    }
+
+    function atualizarSubtitulo(status) {
+        if (!subtituloAnalise) return;
+        if (status === STATUS_ATRIBUIDO) {
+            subtituloAnalise.innerHTML =
+                'Confira o cálculo do servidor. <strong>Recalcular</strong> atualiza quinquênios e LPs usufruídas deste vínculo. Depois, <strong>Elaborar despacho</strong>.';
+            return;
+        }
+        if (status === STATUS_CALCULO) {
+            subtituloAnalise.innerHTML =
+                'Confira o cálculo e preencha a ficha. <strong>Emitir PDF</strong> só pré-visualiza. Use <strong>Enviar ao SEI</strong> para incluir o PDF no processo.';
+            return;
+        }
+        subtituloAnalise.textContent = 'Confira o cálculo do servidor após selecionar o vínculo.';
+    }
+
+    function atualizarBotaoEnviarSei(statusId) {
+        if (statusId !== undefined) fichaStatusId = statusId;
+        var status = Number(fichaStatusId);
+        var temContexto = !!vinculoId && !!processo;
+        var ehAnaliseSuplic = status === STATUS_ATRIBUIDO;
+        var ehFichaAnalise = status === STATUS_CALCULO;
+        var mostrarFicha = ehFichaAnalise && temContexto;
+        var mostrarAnalise = ehAnaliseSuplic && temContexto;
+
+        if (cardProcesso) cardProcesso.classList.toggle('d-none', !mostrarFicha);
+        if (cardMovimentacoes) cardMovimentacoes.classList.toggle('d-none', !mostrarFicha);
+        if (btnEmitir) {
+            btnEmitir.classList.toggle('d-none', !mostrarFicha);
+            btnEmitir.disabled = !mostrarFicha;
+        }
+        if (btnEnviarSei) btnEnviarSei.classList.toggle('d-none', !mostrarFicha);
+        if (wrapRecalcular) wrapRecalcular.classList.toggle('d-none', !mostrarAnalise);
+        if (btnElaborarDespacho) btnElaborarDespacho.classList.toggle('d-none', !mostrarAnalise);
+        atualizarSubtitulo(ehAnaliseSuplic || ehFichaAnalise ? status : null);
+    }
+
+    function mostrarAlertaVinculo(msg) {
+        if (!alertaVinculo) return;
+        if (!msg) {
+            alertaVinculo.textContent = '';
+            alertaVinculo.classList.add('d-none');
+            return;
+        }
+        alertaVinculo.textContent = msg;
+        alertaVinculo.classList.remove('d-none');
+    }
+
+    function formatarCpfMascara(valor) {
+        var digitos = String(valor || '').replace(/\D/g, '').slice(0, 11);
+        if (digitos.length !== 11) return String(valor || '');
+        return digitos.slice(0, 3) + '.' + digitos.slice(3, 6) + '.' +
+            digitos.slice(6, 9) + '-' + digitos.slice(9);
+    }
+
+    function preencherBuscaCpf() {
+        var inputTermo = document.getElementById('input-termo');
+        var formBusca = document.getElementById('form-busca-cpf');
+        var digitos = String(cpfInicial || '').replace(/\D/g, '');
+        if (!inputTermo || digitos.length !== 11) return;
+        inputTermo.value = formatarCpfMascara(cpfInicial);
+        inputTermo.dispatchEvent(new Event('input', { bubbles: true }));
+        if (formBusca) {
+            formBusca.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        }
+    }
+
+    function associarVinculo(id) {
+        if (!processo || !urlAssociar || !id) return Promise.resolve(true);
+        mostrarAlertaVinculo('');
+        return fetch(urlAssociar, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ processo: processo, vinculo_id: Number(id) }),
+        })
+        .then(function (r) {
+            return r.json().then(function (data) {
+                return { ok: r.ok, data: data || {} };
+            });
+        })
+        .then(function (result) {
+            if (!result.ok || result.data.status !== 'success') {
+                mostrarAlertaVinculo(result.data.message || 'Não foi possível associar o vínculo.');
+                return false;
+            }
+            definirVinculoAtual(id);
+            return true;
+        })
+        .catch(function () {
+            mostrarAlertaVinculo('Erro ao associar o vínculo.');
+            return false;
+        });
+    }
 
     function carregarDados() {
-        if (!vinculoId || !processo || !urlDados) {
-            if (gridServidor) {
+        if (!vinculoId || !urlDados) {
+            if (gridServidor && processo && !vinculoId) {
+                gridServidor.innerHTML =
+                    '<div class="text-muted" style="font-size:0.85rem;">' +
+                    'Selecione o vínculo acima para carregar os dados do servidor.' +
+                    '</div>';
+            } else if (gridServidor && !processo) {
                 gridServidor.innerHTML =
                     '<div class="col-span-3 text-warning" style="font-size:0.85rem;">' +
                     'Acesse esta página a partir de um processo LP (vínculo e processo são obrigatórios).' +
                     '</div>';
             }
-            if (btnEmitir) btnEmitir.disabled = true;
+            atualizarBotaoEnviarSei(null);
+            return;
+        }
+
+        if (!processo) {
+            atualizarBotaoEnviarSei(null);
             return;
         }
 
@@ -450,12 +747,52 @@
             }
             renderServidor(resp.data);
             preencherCamposProcesso(resp.data);
+            atualizarBotaoEnviarSei(resp.data && resp.data.status_id);
         })
         .catch(function () {
             if (gridServidor) {
                 gridServidor.innerHTML =
                     '<div style="font-size:0.85rem;color:#842029;">Erro de conexão ao carregar dados do servidor.</div>';
             }
+        });
+    }
+
+    // ── Calcular vínculo (status 1) ───────────────────────────────────────
+
+    if (btnCalcular) {
+        btnCalcular.addEventListener('click', function () {
+            if (!vinculoId || !urlCalcularVinculo) {
+                mostrarErroFicha('Selecione um vínculo para calcular.');
+                return;
+            }
+            btnCalcular.disabled = true;
+            btnCalcular.textContent = 'Recalculando…';
+            if (emitirErro) emitirErro.classList.add('d-none');
+            fetch(urlCalcularVinculo, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vinculo_id: Number(vinculoId) }),
+            })
+            .then(function (resp) {
+                return resp.json().then(function (data) {
+                    return { ok: resp.ok, data: data || {} };
+                });
+            })
+            .then(function (result) {
+                var data = result.data || {};
+                if (data.reload) {
+                    window.location.reload();
+                    return;
+                }
+                mostrarErroFicha(data.message || 'Erro ao calcular o vínculo.');
+            })
+            .catch(function () {
+                mostrarErroFicha('Erro ao calcular o vínculo. Tente novamente.');
+            })
+            .finally(function () {
+                btnCalcular.disabled = false;
+                btnCalcular.textContent = 'Recalcular';
+            });
         });
     }
 
@@ -566,9 +903,388 @@
         });
     }
 
+    // ── Modal Elaborar despacho (status 1) ────────────────────────────────
+
+    function setAlertaModalDespacho(msg) {
+        if (!alertaModalDespacho) return;
+        if (!msg) {
+            alertaModalDespacho.textContent = '';
+            alertaModalDespacho.classList.add('d-none');
+            return;
+        }
+        alertaModalDespacho.textContent = msg;
+        alertaModalDespacho.classList.remove('d-none');
+    }
+
+    function selectEstaModoManual() {
+        return !!(selectEventoReq && selectEventoReq.value === VAL_INFORMAR_NUMERO);
+    }
+
+    function atualizarVisibilidadeAjudaEvento() {
+        if (!ajudaEventoWrap) return;
+        ajudaEventoWrap.classList.toggle('d-none', !selectEstaModoManual());
+    }
+
+    function setModoManualEvento(manual) {
+        if (inputEventoReq) {
+            inputEventoReq.classList.toggle('d-none', !manual);
+            if (!manual) inputEventoReq.value = '';
+        }
+        atualizarVisibilidadeAjudaEvento();
+    }
+
+    function limparFeedbackEvento() {
+        if (inputEventoReq) inputEventoReq.classList.remove('is-valid', 'is-invalid');
+        if (selectEventoReq) selectEventoReq.classList.remove('is-valid', 'is-invalid');
+        if (feedbackEventoReq) {
+            feedbackEventoReq.textContent = '';
+            feedbackEventoReq.classList.add('d-none');
+            feedbackEventoReq.classList.remove('text-danger', 'text-success');
+        }
+    }
+
+    function textoOpcaoDocumento(item) {
+        var nome = (item && item.nome) ? String(item.nome) : 'Documento';
+        var doc = (item && item.documento) ? String(item.documento) : '';
+        var unidade = '';
+        if (item) {
+            unidade = String(item.unidade_sigla || item.unidade_nome || '').trim();
+        }
+        var rotulo = nome + (doc ? (' (' + doc + ')') : '');
+        return unidade ? (rotulo + ' — ' + unidade) : rotulo;
+    }
+
+    function setAvisoListaDocumentos(mensagem) {
+        if (!avisoListaDocumentos) return;
+        if (!mensagem) {
+            avisoListaDocumentos.textContent = '';
+            avisoListaDocumentos.classList.add('d-none');
+            return;
+        }
+        avisoListaDocumentos.textContent = mensagem;
+        avisoListaDocumentos.classList.remove('d-none');
+    }
+
+    function preencherSelectDocumentos(documentos, placeholder) {
+        if (!selectEventoReq) return;
+        selectEventoReq.innerHTML = '';
+        var optVazio = document.createElement('option');
+        optVazio.value = '';
+        optVazio.textContent = placeholder || 'Selecione o documento';
+        selectEventoReq.appendChild(optVazio);
+        (documentos || []).forEach(function (item) {
+            if (!item || !item.documento) return;
+            var opt = document.createElement('option');
+            opt.value = String(item.documento);
+            opt.textContent = textoOpcaoDocumento(item);
+            selectEventoReq.appendChild(opt);
+        });
+        var optOutro = document.createElement('option');
+        optOutro.value = VAL_INFORMAR_NUMERO;
+        optOutro.textContent = 'Informar número…';
+        selectEventoReq.appendChild(optOutro);
+        selectEventoReq.value = '';
+        selectEventoReq.disabled = false;
+        setModoManualEvento(false);
+    }
+
+    function listarDocumentosDoProcesso() {
+        var seq = ++listarDocumentosSeq;
+        preencherSelectDocumentos([], 'Carregando…');
+        if (selectEventoReq) selectEventoReq.disabled = true;
+        setAvisoListaDocumentos('');
+
+        if (!urlListarDocumentos || !processo) {
+            preencherSelectDocumentos([], 'Selecione o documento');
+            setAvisoListaDocumentos('Não foi possível listar os documentos. Use Informar número…');
+            return;
+        }
+
+        fetch(urlListarDocumentos, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ processo: processo }),
+        })
+        .then(function (resp) {
+            return resp.json().then(function (data) {
+                return { ok: resp.ok, data: data || {} };
+            });
+        })
+        .then(function (result) {
+            if (seq !== listarDocumentosSeq) return;
+            var data = result.data || {};
+            var docs = Array.isArray(data.documentos) ? data.documentos : [];
+            if (!result.ok || data.status !== 'success') {
+                preencherSelectDocumentos([], 'Selecione o documento');
+                setAvisoListaDocumentos(
+                    data.message || 'Não foi possível listar os documentos. Use Informar número…'
+                );
+                return;
+            }
+            preencherSelectDocumentos(docs, 'Selecione o documento');
+            if (!docs.length) {
+                setAvisoListaDocumentos('Nenhum documento encontrado. Use Informar número…');
+            }
+        })
+        .catch(function () {
+            if (seq !== listarDocumentosSeq) return;
+            preencherSelectDocumentos([], 'Selecione o documento');
+            setAvisoListaDocumentos('Falha ao listar documentos. Use Informar número…');
+        });
+    }
+
+    function definirFeedbackEventoInvalido(mensagem) {
+        if (inputEventoReq) {
+            inputEventoReq.classList.remove('is-valid');
+            inputEventoReq.classList.add('is-invalid');
+        }
+        if (selectEventoReq) {
+            selectEventoReq.classList.remove('is-valid');
+            selectEventoReq.classList.add('is-invalid');
+        }
+        if (feedbackEventoReq) {
+            feedbackEventoReq.textContent = mensagem || 'Número do documento inválido.';
+            feedbackEventoReq.classList.remove('d-none', 'text-success');
+            feedbackEventoReq.classList.add('text-danger');
+        }
+        estadoValidacaoRequerimento = {
+            valor: inputEventoReq ? String(inputEventoReq.value || '').trim() : '',
+            valido: false,
+        };
+    }
+
+    function definirFeedbackEventoValido(data) {
+        var doc = data.documento_formatado || (inputEventoReq ? inputEventoReq.value : '');
+        var serie = data.serie_nome || 'Documento';
+        var html = serie + ' — ' + doc;
+        if (data.link) {
+            html += ' · <a href="' + data.link + '" target="_blank" rel="noopener noreferrer">Abrir no SEI</a>';
+        }
+        if (inputEventoReq) {
+            inputEventoReq.classList.remove('is-invalid');
+            inputEventoReq.classList.add('is-valid');
+        }
+        if (selectEventoReq) {
+            selectEventoReq.classList.remove('is-invalid');
+            selectEventoReq.classList.add('is-valid');
+        }
+        if (feedbackEventoReq) {
+            feedbackEventoReq.innerHTML = html;
+            feedbackEventoReq.classList.remove('d-none', 'text-danger');
+            feedbackEventoReq.classList.add('text-success');
+        }
+        estadoValidacaoRequerimento = { valor: String(doc || '').trim(), valido: true };
+    }
+
+    function validarEventoNoBlur() {
+        if (!urlValidarEvento) return;
+        var evento = inputEventoReq ? String(inputEventoReq.value || '').trim() : '';
+        if (!evento) {
+            limparFeedbackEvento();
+            estadoValidacaoRequerimento = { valor: '', valido: null };
+            return;
+        }
+        if (estadoValidacaoRequerimento.valido === true && estadoValidacaoRequerimento.valor === evento) {
+            return;
+        }
+        if (!processo) {
+            definirFeedbackEventoInvalido('Processo não informado.');
+            return;
+        }
+        fetch(urlValidarEvento, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ processo: processo, evento: evento }),
+        })
+        .then(function (resp) {
+            return resp.json().then(function (data) {
+                return { ok: resp.ok, data: data || {} };
+            });
+        })
+        .then(function (result) {
+            var data = result.data || {};
+            if (!result.ok || data.status !== 'success') {
+                definirFeedbackEventoInvalido(data.message || 'Erro ao validar número do documento no SEI.');
+                return;
+            }
+            if (data.valido) {
+                definirFeedbackEventoValido(data);
+                return;
+            }
+            definirFeedbackEventoInvalido(data.message || 'Número do documento inválido.');
+        })
+        .catch(function () {
+            definirFeedbackEventoInvalido('Falha ao validar número do documento no SEI.');
+        });
+    }
+
+    function onChangeSelectEvento() {
+        var valor = selectEventoReq ? String(selectEventoReq.value || '') : '';
+        limparFeedbackEvento();
+        estadoValidacaoRequerimento = { valor: '', valido: null };
+        if (valor === VAL_INFORMAR_NUMERO) {
+            setModoManualEvento(true);
+            if (inputEventoReq) {
+                inputEventoReq.value = '';
+                inputEventoReq.focus();
+            }
+            return;
+        }
+        setModoManualEvento(false);
+        if (inputEventoReq) inputEventoReq.value = valor;
+        if (valor) validarEventoNoBlur();
+    }
+
+    function aplicarSaldoIntegralNoCampoMeses() {
+        if (!inputMesesDespacho) return;
+        inputMesesDespacho.disabled = !!(checkboxSaldoIntegral && checkboxSaldoIntegral.checked);
+    }
+
+    function obterQtdMesesSolicitado() {
+        if (checkboxSaldoIntegral && checkboxSaldoIntegral.checked) {
+            return { ok: true, valor: 0 };
+        }
+        var meses = inputMesesDespacho ? String(inputMesesDespacho.value || '').trim() : '';
+        if (!meses) return { ok: true, valor: 0 };
+        var n = Number(meses);
+        if (isNaN(n)) {
+            return { ok: false, mensagem: 'Quantidade de meses pedido inválida.' };
+        }
+        if (n < 0) {
+            return { ok: false, mensagem: 'Quantidade de meses pedido não pode ser negativa.' };
+        }
+        return { ok: true, valor: n === 0 ? 0 : Math.trunc(n) };
+    }
+
+    function abrirModalElaborarDespacho() {
+        if (!modalDespacho || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
+        setAlertaModalDespacho('');
+        if (inputMesesDespacho) {
+            inputMesesDespacho.value = '';
+            inputMesesDespacho.disabled = false;
+        }
+        if (checkboxSaldoIntegral) checkboxSaldoIntegral.checked = false;
+        limparFeedbackEvento();
+        estadoValidacaoRequerimento = { valor: '', valido: null };
+        bootstrap.Modal.getOrCreateInstance(modalDespacho).show();
+        listarDocumentosDoProcesso();
+    }
+
+    function salvarDadosDespacho() {
+        if (!urlSalvarDespacho) {
+            setAlertaModalDespacho('URL de salvamento não configurada.');
+            return;
+        }
+        var mesesResultado = obterQtdMesesSolicitado();
+        var eventoReq = inputEventoReq ? String(inputEventoReq.value || '').trim() : '';
+        if (!processo) {
+            setAlertaModalDespacho('Processo não informado.');
+            return;
+        }
+        if (!vinculoId) {
+            setAlertaModalDespacho('Selecione um vínculo.');
+            return;
+        }
+        if (!mesesResultado.ok) {
+            setAlertaModalDespacho(mesesResultado.mensagem);
+            return;
+        }
+        if (!eventoReq) {
+            setAlertaModalDespacho('Selecione ou informe o documento de requerimento.');
+            return;
+        }
+        if (
+            (inputEventoReq && inputEventoReq.classList.contains('is-invalid')) ||
+            (selectEventoReq && selectEventoReq.classList.contains('is-invalid'))
+        ) {
+            setAlertaModalDespacho('Corrija o documento de requerimento antes de continuar.');
+            return;
+        }
+
+        setAlertaModalDespacho('');
+        if (btnIncluirDespacho) btnIncluirDespacho.disabled = true;
+
+        fetch(urlSalvarDespacho, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                processo: processo,
+                vinculo_id: Number(vinculoId),
+                qtd_meses_solicitado: mesesResultado.valor,
+                evento_requerimento: eventoReq,
+            }),
+        })
+        .then(function (resp) {
+            return resp.json().then(function (data) {
+                return { ok: resp.ok, data: data || {} };
+            });
+        })
+        .then(function (result) {
+            var data = result.data || {};
+            if (data.reload) {
+                window.location.href = urlVoltar || window.location.href;
+                return;
+            }
+            setAlertaModalDespacho(data.message || 'Não foi possível salvar os dados do despacho.');
+        })
+        .catch(function () {
+            setAlertaModalDespacho('Falha ao salvar dados do despacho.');
+        })
+        .finally(function () {
+            if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
+        });
+    }
+
+    if (btnElaborarDespacho) {
+        btnElaborarDespacho.addEventListener('click', abrirModalElaborarDespacho);
+    }
+    if (btnIncluirDespacho) {
+        btnIncluirDespacho.addEventListener('click', salvarDadosDespacho);
+    }
+    if (checkboxSaldoIntegral) {
+        checkboxSaldoIntegral.addEventListener('change', aplicarSaldoIntegralNoCampoMeses);
+    }
+    if (selectEventoReq) {
+        selectEventoReq.addEventListener('change', onChangeSelectEvento);
+    }
+    if (inputEventoReq) {
+        inputEventoReq.addEventListener('blur', validarEventoNoBlur);
+        inputEventoReq.addEventListener('input', function () {
+            limparFeedbackEvento();
+            estadoValidacaoRequerimento = { valor: '', valido: null };
+        });
+    }
+
     // ── Init ──────────────────────────────────────────────────────────────
 
-    document.addEventListener('DOMContentLoaded', carregarDados);
+    if (selectVinculo) {
+        selectVinculo.addEventListener('change', function () {
+            var opt = selectVinculo.options[selectVinculo.selectedIndex];
+            var id = opt ? (opt.getAttribute('data-vinculo-id') || '') : '';
+            if (!id) return;
+            associarVinculo(id).then(function (ok) {
+                if (!ok) return;
+                carregarDados();
+                if (typeof window.licencaPremioCarregarListasCalculo === 'function') {
+                    window.licencaPremioCarregarListasCalculo(id);
+                }
+            });
+        });
+        var observerVinculo = new MutationObserver(function () {
+            var opt = selectVinculo.options[selectVinculo.selectedIndex];
+            var id = opt ? (opt.getAttribute('data-vinculo-id') || '') : '';
+            if (!id || id === vinculoId) return;
+            selectVinculo.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        observerVinculo.observe(selectVinculo, { childList: true });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        carregarDados();
+        if (!vinculoId && processo) {
+            preencherBuscaCpf();
+        }
+    });
 
 })();
 </script>

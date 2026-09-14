@@ -1,8 +1,6 @@
 import sys
 import os
 import pandas as pd
-from datetime import datetime, timedelta, date
-from dateutil.relativedelta import relativedelta
 from requests import RequestException, Timeout
 from itertools import islice
 from sqlalchemy import create_engine
@@ -14,6 +12,9 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '../../..'))
 from app.config.requests import requests_session
 from app.config.config import create_context
 from app.config.db import db
+from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
+    contar_lp_usufruidas_90_dias,
+)
 
 string_de_conexao = os.getenv('DATABASE_URI')
 engine = create_engine(string_de_conexao)
@@ -87,31 +88,7 @@ def checar_lp_usufruidas(lista_vinculos: list[int]) -> dict:
     resultado = {}
 
     for vinculo_id, registros in registros_por_vinculo.items():
-
-        # Ordenar por data de início
-        registros = sorted(registros, key=lambda x: x["data_de_inicio"])
-
-        lp_usufruidos = 0
-        acumulado_dias = 0
-
-        for item in registros:
-
-            inicio = item["data_de_inicio"]
-            if isinstance(inicio, str):
-                inicio = datetime.strptime(inicio, "%Y-%m-%d").date()
-
-            fim = item["data_de_termino"]
-            if isinstance(fim, str):
-                fim = datetime.strptime(fim, "%Y-%m-%d").date()
-
-            dias_intervalo = (fim - inicio).days + 1
-            acumulado_dias += dias_intervalo
-
-            while acumulado_dias >= 90:
-                lp_usufruidos += 1
-                acumulado_dias -= 90
-
-        resultado[int(vinculo_id)] = lp_usufruidos
+        resultado[int(vinculo_id)] = contar_lp_usufruidas_90_dias(registros)
 
     return resultado
 

@@ -6,7 +6,7 @@
 
 A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **do usuário logado** a partir de `SGDP_SISTEMA_LP_PROCESSOS` (`analista_id` = `Usuario.id` do caller). Qualquer perfil com acesso ao sistema 48 abre a tela e vê só os processos atribuídos a ele. Não usa mais a coluna `ProcessosSEI.atribuicao` nem o botão **Atualizar do SEI**.
 
-**Gerar despacho**, **Assinar despacho**, **Encaminhar** e **Gerar ficha de análise** são ações da SUPLIC: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Preview das ações: só o 11 (`LP_LIBERADO_PARA_UNIDADES = False`). Papéis são exclusivos.
+**Analisar** (status 1 ou 5), **Assinar despacho** e **Encaminhar** são ações da SUPLIC na listagem: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). **Elaborar despacho** fica na página Análise. A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Preview das ações: só o 11 (`LP_LIBERADO_PARA_UNIDADES = False`). Papéis são exclusivos.
 
 ## Acesso
 
@@ -73,7 +73,7 @@ Função: `buscar_processos_atribuidos_a_mim_service()`
       "id": 1,
       "processo": "000012345678901",
       "status_id": 1,
-      "status": "Atribuído",
+      "status": "Análise SUPLIC",
       "data_inicio": "01/01/2026",
       "observacao": "",
       "vinculo_id": 12345,
@@ -165,7 +165,7 @@ Status 1 (SUPLIC 2 e 3, ou 11):
 
 | `id` | Condição | Botão |
 |------|----------|-------|
-| `gerar_despacho` | sem `evento_despacho_suplic` | **Gerar despacho** |
+| `analisar` | sem `evento_despacho_suplic` (com ou sem `vinculo_id`) | **Analisar** |
 | `assinar_despacho` | com evento e documento **não** assinado (ou falha na consulta SEI) | **Assinar despacho** |
 | `encaminhar` | com evento e documento **assinado** | **Encaminhar** |
 
@@ -173,9 +173,9 @@ Status 5 (SUPLIC 2 e 3, ou 11):
 
 | `id` | Condição | Botão |
 |------|----------|-------|
-| `gerar_ficha` | sem `evento_ficha_analise` e com `vinculo_id` | **Gerar ficha de análise** |
+| `gerar_ficha` | sem `evento_ficha_analise` e com `vinculo_id` | **Analisar** |
 
-Clique em **Gerar ficha de análise** abre `GET /ficha_de_analise?vinculo_id=&processo=`. Sem `vinculo_id`, a GET grava flash `error` e redireciona para esta listagem. Com `evento_ficha_analise` já gravado, a coluna mostra `—`. Detalhe da tela e do envio ao SEI: [ficha-de-analise.md](ficha-de-analise.md).
+Clique em **Analisar** (status 5) abre `GET /ficha_de_analise?vinculo_id=&processo=`. Clique em **Analisar** (status 1) abre `GET /ficha_de_analise?processo=&cpf=` e inclui `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor e grava com `associar_vinculo`. **Recalcular** e **Elaborar despacho** ficam na página Análise (status 1). Cards da ficha e **Enviar ao SEI** só no status 5. Com `evento_ficha_analise` já gravado, a coluna mostra `—`. Detalhe da tela: [ficha-de-analise.md](ficha-de-analise.md).
 
 Status 4 (GEMOS 8 ou 11):
 
@@ -187,26 +187,15 @@ Clique abre `GET /relatorio_de_modulacao?vinculo_id=&processo=`. Com `evento_ane
 
 Campos `evento_despacho_suplic`, `despacho_assinado` e `link_documento` continuam na row para o handler. Matriz status × perfil: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Verificação de assinatura e flash: [encaminhar-processo-suplic.md](encaminhar-processo-suplic.md).
 
-#### Modal Gerar despacho (status 1)
+#### Modal Despacho
 
-Ao clicar em **Gerar despacho**, abre um modal Bootstrap com:
+O ponto de entrada é a [página Análise](ficha-de-analise.md) (status 1, depois do vínculo). Detalhe do POST e do HTML: [despacho-suplic.md](despacho-suplic.md).
 
-1. **Seletor de vínculo** — mesmo padrão da tela de Cálculo (`calculo.html`):
-   - busca por CPF ou nome (`_scripts_busca_vinculos.html` + endpoint `relatorio_de_ocorrencias.buscar_dados_do_servidor`);
-   - select de vínculos;
-   - card **Detalhes do Servidor(a)**;
-   - modal de homônimos (`_modal_selecao_servidor.html`) quando a busca for por nome.
-   - Se a linha tiver CPF, o modal pré-preenche e dispara a busca ao abrir.
-2. **Quantidade de meses pedido** (`input number` estreito, opcional) — na mesma linha, à direita, checkbox **Não especificar meses** (*Marque se o servidor requer todas as licenças-prêmio disponíveis.*). Marcada: desabilita o input. Campo vazio ou checkbox marcada grava `qtd_meses_solicitado = 0`. Sem coluna/flag nova. O HTML do despacho SUPLIC não cita meses.
-3. **Documento de requerimento** — um `<select>` com a lista de documentos do processo (nome, número e unidade que incluiu). A API **não** classifica escola vs CRE. Opção **Informar número…** revela o input de texto já existente. **Não há campo Documento da CRE** — a chave `evento_cre` foi removida de `eventos_json`.
-4. **Ajuda — número do documento no SEI** — GIF (`copiar_num_evento.gif`) visível **só** no modo **Informar número…**. O número é o valor **entre parênteses** na árvore do processo (ex.: `Licença Prêmio (91384145)` → informar `91384145`).
-5. Botão **Gerar despacho** no footer — monta HTML (Portal), inclui documento no SEI e grava no banco (transação atômica). Ver [despacho-suplic.md](despacho-suplic.md).
+Usuários do sandbox de debug (`usuario_id` 124, 15 e 185) ainda veem a barra no modal legado da listagem; o modal da página Análise não a inclui.
 
-Usuários do sandbox de debug (`usuario_id` 124, 15 e 185) veem uma barra no modal para informar outro número de processo, listar os documentos dele e voltar ao da linha (**Linha**). Listagem, validação e **Gerar despacho** usam o número escolhido.
+A **análise** abre a partir desta listagem (status 1, com ou sem vínculo, ou status 5). **Elaborar despacho** usa o modal da página Análise (meses + requerimento; o vínculo já está na tela).
 
-A **ficha de análise** abre a partir desta listagem (status 5). O modal **Gerar despacho** não a usa.
-
-**Layout do modal (campos inferiores):** após vínculo e **Detalhes do Servidor(a)** vem o alerta inline `#modal-despacho-alerta`; em seguida meses pedido; por fim linha em duas colunas — select de documento de requerimento (esquerda) e bloco de ajuda com GIF (direita, oculto até o modo manual).
+**Layout do modal na Análise:** alerta inline; meses pedido; linha em duas colunas — select de documento de requerimento (esquerda) e bloco de ajuda com GIF (direita, oculto até o modo manual).
 
 Ao abrir o modal, `POST listar_documentos_processo` preenche os selects. Texto da opção: `nome (documento) — unidade`. Lista vazia ou erro SEI: aviso no modal; o analista usa **Informar número…**. Timeout do BFF ~120s (várias consultas SEI).
 
@@ -319,7 +308,7 @@ Não há operação SOAP de assinar: a assinatura continua na tela do SEI.
 2. API valida `status_id = 1` e `evento_despacho_suplic` no banco; consulta assinaturas no SEI de novo (unidade **12479**).
 3. **Não assinado** (listagem desatualizada): flash `warning` com link para o documento + reload (sem `enviar_processo`).
 4. **Assinado:** `enviar_processo` SUPLIC (`12479`) → **SGDP** (`15916`, teste), `SinManterAbertoUnidade = N`; `status_id` → **2** (*Análise CORSET*); flash `success` + reload.
-5. Após encaminhamento, o processo sai de **Atribuído** — coluna Ação mostra `—`.
+5. Após encaminhamento, o processo sai de **Análise SUPLIC** — coluna Ação mostra `—`.
 
 Detalhes e constantes: [encaminhar-processo-suplic.md](encaminhar-processo-suplic.md). Produção futura: destino CORSET (`16095`).
 
@@ -344,14 +333,14 @@ A chave **`evento_cre` foi removida**. O modal não coleta documento da CRE; a A
 
 | Chave | Status |
 |-------|--------|
-| `evento_requerimento` | Gravado pelo modal **Gerar despacho** (select ou número informado pelo analista) |
+| `evento_requerimento` | Gravado pelo modal **Despacho** (select ou número informado pelo analista) |
 | `evento_despacho_suplic` | Gravado pela API ao incluir despacho SUPLIC no SEI |
 | `evento_certidao_corset` | Gravado ao gerar a Certidão LP no Sistema de Aposentadoria |
 | `evento_despacho_gemos` | Despacho GEMOS (modulação) |
 | `evento_anexo_gemos` | PDF do relatório de modulação anexado no SEI |
 | `evento_ficha_analise` | Gravado ao incluir a Ficha de Análise no SEI (status 5) |
 
-O save do modal **Gerar despacho** preenche `evento_requerimento` e `evento_despacho_suplic`. A certidão CORSET preenche `evento_certidao_corset` e avança o `status_id` para 3 ou 4. Detalhes: [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md).
+O save do modal **Despacho** preenche `evento_requerimento` e `evento_despacho_suplic`. A certidão CORSET preenche `evento_certidao_corset` e avança o `status_id` para 3 ou 4. Detalhes: [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md).
 
 Documentos criados no SEI por unidade (mesma lista do [fluxograma](fluxograma-processo.md#documentos-criados-no-sei-por-unidade); os IDs de evento correspondentes devem ir em `eventos_json` quando a inclusão via API existir):
 
@@ -393,13 +382,13 @@ Outros `status_id` receberão botões em entregas futuras.
 6. Entrar com Desenvolvedor sem processos — mensagem *"Nenhum processo atribuído a você."*
 7. Network: Portal → `/api/sistema_de_licenca_premio/get_link_processo` (não `/api/sei_api` no browser).
 8. Em **Atribuir Processo**, o clique no número do processo comporta-se igual (abre SEI).
-9. Processo com status **Atribuído** (`status_id = 1`): coluna Ação mostra **Gerar despacho**; status **Cálculo** (`status_id = 5`) com vínculo e sem ficha no SEI mostra **Gerar ficha de análise**; demais status mostram `—`.
-10. Clicar **Gerar despacho** — modal abre; o select de requerimento carrega a lista (nome + unidade); GIF de ajuda **oculto** até **Informar número…**; com CPF na linha, select/detalhes de vínculo carregam; Procurar por CPF/nome funciona como no Cálculo. **Não** há campo Documento da CRE.
-11. Preencher vínculo, escolher (ou informar) o documento de requerimento → **Gerar despacho** → flash success com **link clicável** para o documento + reload; CPF na listagem e `RegistroInteressados` atualizados; `ProcessoLP` com meses/`eventos_json` incluindo `evento_despacho_suplic` e **sem** `evento_cre`. Meses vazio ou **Não especificar meses** grava `qtd_meses_solicitado = 0`; valor `3` grava `3`.
+9. Processo com status **Análise SUPLIC** (`status_id = 1`) sem despacho: coluna Ação mostra **Analisar** (com ou sem vínculo); status **Ficha de análise** (`status_id = 5`) com vínculo e sem ficha no SEI mostra **Analisar**; demais status mostram `—`.
+10. Clicar **Analisar** (status 1) abre a página Análise; com vínculo na row, as tabelas já carregam. Sem Dados do Processo/Movimentações. **Recalcular** atualiza quinquênios e LPs daquele vínculo. **Elaborar despacho** abre o modal **Despacho** (meses + requerimento; GIF oculto até **Informar número…**). **Não** há campo Documento da CRE.
+11. Escolher (ou informar) o documento de requerimento → **Incluir no SEI** → flash success com **link clicável** para o documento e volta à listagem; `ProcessoLP` com meses/`eventos_json` incluindo `evento_despacho_suplic` e **sem** `evento_cre`. Meses vazio ou **Não especificar meses** grava `qtd_meses_solicitado = 0`; valor `3` grava `3`.
 12. No SEI: documento na árvore como **Despacho** (série 291), placeholders corretos no Endereçamento e `@nome_analista@` com o nome do analista logado.
 13. Simular processo fechado na unidade SUPLIC → alerta inline no modal; banco inalterado (rollback).
 14. Segundo clique com despacho já gerado → alerta inline informando que o despacho já existe.
-15. Sem vínculo/documento de requerimento → alerta inline no modal (sem reload). Meses vazio é válido.
+15. Sem documento de requerimento → alerta inline no modal (sem reload). Meses vazio é válido.
 16. Escolher na lista (ou blur no modo manual) com número **válido** do processo → feedback verde com tipo + link *Abrir no SEI*.
 17. **Informar número…** com número **inexistente** → feedback vermelho (*não encontrado no SEI*).
 18. **Informar número…** com número de **outro processo** → feedback vermelho (*não pertence a este processo*).
@@ -410,14 +399,14 @@ Outros `status_id` receberão botões em entregas futuras.
 23. Assinar despacho no SEI e recarregar a lista → coluna Ação mostra **Encaminhar**.
 24. Clicar **Encaminhar** → flash **success**; processo na **SGDP**; `ProcessoLP.status_id = 2`.
 25. Após encaminhamento, coluna Ação mostra `—` (sem botão Encaminhar).
-26. Alerta inline do modal aparece **abaixo** de Detalhes do Servidor e **acima** de meses/campos de documento.
-27. Filtro **Atribuído** (`status_id = 1`) mostra só essas linhas.
+26. Alerta inline do modal da Análise aparece **acima** de meses/campos de documento.
+27. Filtro **Análise SUPLIC** (`status_id = 1`) mostra só essas linhas.
 28. Busca pelo número (ou trecho de dígitos) acha a linha.
 29. Status **Todos** e campo de número vazio voltam à lista completa do analista.
 30. Network: cada row da listagem traz `acoes` (`id` + `rotulo`); sem `if status_id === 1` no JS.
 31. Perfil SUPLIC (2 ou 3) no lançamento, ou 11 no preview, vê o botão do status 1; POST de despacho com perfil sem permissão → 403 + flash.
-32. Status **Cálculo** (`status_id = 5`) com `vinculo_id` e sem `evento_ficha_analise` → **Gerar ficha de análise**.
-33. Clicar **Gerar ficha de análise** abre a ficha com `vinculo_id` e `processo`; **Voltar** retorna a esta listagem.
+32. Status **Ficha de análise** (`status_id = 5`) com `vinculo_id` e sem `evento_ficha_analise` → **Analisar**.
+33. Clicar **Analisar** (status 1) abre a página com `processo` e `cpf`; se a row tiver `vinculo_id`, também o envia. Sem vínculo, a busca aparece. **Voltar** retorna a esta listagem. Status 5 abre já com `vinculo_id` e `processo`.
 34. **Emitir PDF** só abre o preview; **Enviar ao SEI** inclui o PDF, flash com link, `evento_ficha_analise` gravado, `status_id` permanece 5.
 35. Após enviar, a coluna Ação do status 5 mostra `—`.
 36. Segundo **Enviar ao SEI** → alerta inline (HTTP 409); banco e SEI sem documento duplicado.

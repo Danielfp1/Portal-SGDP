@@ -66,113 +66,10 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
-                <div class="mb-4">
-                    <h6 class="fw-semibold text-primary mb-2">Quinquênios</h6>
-                    <div id="quinquenios-loading" class="py-2 text-muted d-none">Carregando...</div>
-                    <div id="quinquenios-erro" class="py-2 text-danger d-none"></div>
-                    <div id="quinquenios-vazio" class="py-2 text-muted d-none">Nenhum registro</div>
-                    <div id="quinquenios-tabela-wrap" class="border rounded overflow-hidden d-none">
-                        <div class="table-responsive">
-                            <table class="table table-sm table-borderless mb-0 align-middle text-center">
-                                <thead class="table-light border-bottom">
-                                    <tr>
-                                        <th class="fw-medium">Ordem</th>
-                                        <th class="fw-medium">Início</th>
-                                        <th class="fw-medium">Fim</th>
-                                        <th class="fw-medium">Status</th>
-                                        <th class="fw-medium">Justificativa</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="quinquenios-tbody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="mb-4">
-                    <h6 class="fw-semibold text-primary mb-2">Ocorrências de Afastamentos</h6>
-                    <div id="afastamentos-loading" class="py-2 text-muted d-none">Carregando...</div>
-                    <div id="afastamentos-erro" class="py-2 text-danger d-none"></div>
-                    <div id="afastamentos-vazio" class="py-2 text-muted d-none">Nenhum registro</div>
-                    <div id="afastamentos-tabela-wrap" class="border rounded overflow-hidden d-none">
-                        <div class="table-responsive">
-                            <table class="table table-sm table-borderless mb-0 align-middle text-center">
-                                <thead class="table-light border-bottom">
-                                    <tr>
-                                        <th class="fw-medium">Data início</th>
-                                        <th class="fw-medium">Data término</th>
-                                        <th class="fw-medium">Tipo ocorrência</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="afastamentos-tbody"></tbody>
-                            </table>
-                        </div>
-                        <div id="afastamentos-legenda" class="d-none align-items-center gap-2 px-3 py-2 border-top" style="background-color: #fffbeb; border-color: #fde68a !important; color: #374151;">
-                            <span class="d-inline-block rounded-1 border border-warning" style="width: 12px; height: 12px; background-color: #fde047;"></span>
-                            <span>Ocorrência sujeita a confirmação</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="mb-1">
-                    <h6 class="fw-semibold text-primary mb-2">Licenças Prêmio Concedidas</h6>
-                    <div id="lp-usufruidas-loading" class="py-2 text-muted d-none">Carregando...</div>
-                    <div id="lp-usufruidas-erro" class="py-2 text-danger d-none"></div>
-                    <div id="lp-usufruidas-vazio" class="py-2 text-muted d-none">Nenhum registro</div>
-                    <div id="lp-usufruidas-tabela-wrap" class="border rounded overflow-hidden d-none">
-                        <div class="table-responsive">
-                            <table class="table table-sm table-borderless mb-0 align-middle text-center">
-                                <thead class="table-light border-bottom">
-                                    <tr>
-                                        <th class="fw-medium">Data início</th>
-                                        <th class="fw-medium">Data término</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="lp-usufruidas-tbody"></tbody>
-                            </table>
-                        </div>
-                        <div id="lp-usufruidas-legenda" class="d-none align-items-center gap-2 px-3 py-2 border-top" style="background-color: #fffbeb; border-color: #fde68a !important; color: #374151;">
-                            <span class="d-inline-block rounded-1 border border-warning" style="width: 12px; height: 12px; background-color: #fde047;"></span>
-                            <span>Ocorrência sujeita a confirmação</span>
-                        </div>
-                    </div>
-                    <div class="d-flex justify-content-center mt-3">
-                        <button id="btn-abrir-inclusao-lp" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0">
-                            Adicionar novo registro de Licença Prêmio
-                        </button>
-                    </div>
-                </div>
+                {% include 'sistema_de_licenca_premio/home/_listas_calculo_lp.html' %}
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" id="modal-inclusao-lp" tabindex="-1" aria-labelledby="modal-inclusao-lp-label" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fs-6" id="modal-inclusao-lp-label">Adicionar Licença Prêmio</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
-            </div>
-            <div class="modal-body">
-                <div id="inclusao-lp-erro" class="alert alert-danger py-2 px-3 d-none" role="alert"></div>
-                <div class="mb-3">
-                    <label for="inclusao-lp-data-inicio" class="form-label mb-1">Data início</label>
-                    <input id="inclusao-lp-data-inicio" type="text" class="form-control form-control-sm" placeholder="DD/MM/AAAA" maxlength="10" inputmode="numeric" autocomplete="off">
-                </div>
-                <div class="mb-1">
-                    <label for="inclusao-lp-data-fim" class="form-label mb-1">Data fim</label>
-                    <input id="inclusao-lp-data-fim" type="text" class="form-control form-control-sm" placeholder="DD/MM/AAAA" maxlength="10" inputmode="numeric" autocomplete="off">
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button id="btn-confirmar-inclusao-lp" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0">
-                    Incluir
-                </button>
             </div>
         </div>
     </div>
@@ -183,7 +80,6 @@
     data-url-quinquenios="{{ url_for('sistema_de_licenca_premio.buscar_quinquenios') | e }}"
     data-url-lp-usufruidas="{{ url_for('sistema_de_licenca_premio.buscar_lp_usufruidas') | e }}"
     data-url-afastamentos="{{ url_for('sistema_de_licenca_premio.buscar_afastamentos_lp_novo') | e }}"
-    data-url-incluir-lp="{{ url_for('sistema_de_licenca_premio.incluir_afastamento_lp_manual') | e }}"
     hidden
 ></div>
 

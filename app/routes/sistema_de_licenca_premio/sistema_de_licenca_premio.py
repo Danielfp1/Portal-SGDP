@@ -37,6 +37,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     listar_documentos_processo_lp_service,
     verificar_encaminhar_processo_lp_service,
     salvar_dados_despacho_lp_service,
+    associar_vinculo_processo_lp_bff_service,
     sync_processos_sei_lp_service,
     buscar_quinquenios_calculo_service,
     gerar_ficha_de_analise_pdf_bytes,
@@ -54,6 +55,10 @@ from app.services.sistema_de_licenca_premio.debug_sandbox_lp import (
     atualizar_perfil_debug_sandbox_lp_bff,
     atualizar_processo_debug_sandbox_lp_bff,
     buscar_debug_sandbox_lp_bff,
+)
+from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
+    calcular_vinculo_lp_service,
+    usuario_id_da_sessao,
 )
 
 ################################################################################################################################################################################################
@@ -128,17 +133,11 @@ def ficha_de_analise_page():
     vinculo = (request.args.get("vinculo") or "").strip()
     vinculo_id = (request.args.get("vinculo_id") or "").strip()
     processo = (request.args.get("processo") or "").strip()
+    cpf = (request.args.get("cpf") or "").strip()
     nivel_acesso_id = session.get("nivel_acesso_atual", {}).get("id", 0)
 
-    if processo and not vinculo_id:
-        flash(
-            "Processo sem vínculo. Associe o interessado antes de gerar a ficha.",
-            "error",
-        )
-        return redirect(url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim"))
-
     voltar_href = url_for("sistema_de_licenca_premio.home_page")
-    if processo and vinculo_id:
+    if processo:
         voltar_href = url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim")
 
     return render_template(
@@ -146,6 +145,7 @@ def ficha_de_analise_page():
         vinculo=vinculo,
         vinculo_id=vinculo_id,
         processo=processo,
+        cpf=cpf,
         nivel_acesso_id=nivel_acesso_id,
         pode_enviar_sei=bool(processo and vinculo_id),
         voltar_href=voltar_href,
@@ -382,6 +382,86 @@ def processos_atribuidos_a_mim_listar():
         return jsonify(resultado), status_code
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/associar_vinculo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def associar_vinculo_processo():
+    """Proxy BFF: grava vinculo_id no ProcessoLP sem incluir documento no SEI."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
+    dados = request.get_json(silent=True) or {}
+    vinculo_id = dados.get("vinculo_id")
+    processo = (dados.get("processo") or "").strip()
+    if vinculo_id in (None, "", 0):
+        return jsonify({
+            "status": "error",
+            "message": "Selecione um vínculo.",
+        }), 400
+    if not processo:
+        return jsonify({
+            "status": "error",
+            "message": "Processo não informado.",
+        }), 400
+    try:
+        resultado = associar_vinculo_processo_lp_bff_service({
+            "processo": processo,
+            "vinculo_id": vinculo_id,
+        })
+        if resultado.get("status") == "success":
+            return jsonify({
+                "status": "success",
+                "message": resultado.get("message") or "Vínculo associado ao processo.",
+                "vinculo_id": resultado.get("vinculo_id") or vinculo_id,
+            })
+        mensagem = resultado.get("message") or "Erro ao associar o vínculo."
+        http_status = resultado.get("http_status") or 400
+        return jsonify({"status": "error", "message": mensagem}), http_status
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao associar o vínculo.",
+        }), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/calcular_vinculo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def calcular_vinculo():
+    """Calcula quinquênios e marca LP usufruídas de um único vínculo."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
+    dados = request.get_json(silent=True) or {}
+    vinculo_id = dados.get("vinculo_id")
+    usuario_id = usuario_id_da_sessao()
+    if vinculo_id in (None, "", 0):
+        return jsonify({
+            "status": "error",
+            "message": "Selecione um vínculo.",
+        }), 400
+    if not usuario_id:
+        return jsonify({
+            "status": "error",
+            "message": "Usuário não identificado.",
+        }), 400
+    try:
+        resultado = calcular_vinculo_lp_service(vinculo_id, usuario_id)
+        if resultado.get("status") == "success":
+            flash(resultado.get("message") or "Cálculo atualizado para este servidor.", "success")
+            return jsonify({
+                "status": "success",
+                "message": resultado.get("message"),
+                "reload": True,
+            })
+        mensagem = resultado.get("message") or "Erro ao calcular o vínculo."
+        http_status = resultado.get("http_status") or 400
+        return jsonify({"status": "error", "message": mensagem}), http_status
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao calcular o vínculo.",
+        }), 500
 
 
 @sistema_de_licenca_premio_blueprint.route("/salvar_dados_despacho", methods=["POST"])
