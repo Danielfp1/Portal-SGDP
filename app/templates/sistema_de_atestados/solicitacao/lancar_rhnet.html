@@ -137,7 +137,7 @@
                         </td>
                         <td class="text-center" id="td_data_cadastro_{{ loop.index }}">{{ linha.data_cadastro }}</td>
                         <td class="text-center" id="td_data_inicio_{{ loop.index }}">{{ linha.data_inicio }}</td>
-                        <td class="text-center" id="td_servidor_nome_{{ loop.index }}">{{ linha.cpf }}<br>{{ linha.servidor_nome }}</td>
+                        <td class="text-center" id="td_servidor_nome_{{ loop.index }}"><span class="badge bg-secondary-subtle text-dark border border-secondary-subtle fw-bold" style="font-size: 0.90rem;">{{ linha.cpf }}</span><br>{{ linha.servidor_nome }}</td>
                         <td class="text-center" id="td_unidade_lotacao_{{ loop.index }}">{{ linha.unidade_lotacao }}</td>
                         <td class="text-center" id="td_vinculos_{{ loop.index }}">
                             {% for vinculo in linha.vinculos %}

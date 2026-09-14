@@ -352,41 +352,51 @@
                         const containerJustificativas = document.getElementById('modal-lista-justificativas');
                         containerJustificativas.innerHTML = '';
 
-                        if (justificativas && justificativas.length > 0) {
-                            justificativas.forEach((j, idx) => {
-                                const bordaDestaque = idx === 0 ? 'border-primary bg-white' : '';
+                        if (justificativas) {
 
-                                const htmlJustificativa = `
-                                    <div class="list-group-item list-group-item-light p-3 border rounded mb-2 ${bordaDestaque}">
-                                        <div class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
-                                            <span>
-                                                <strong>Autor:</strong> ${j.autor}
-                                            </span>
-                                            <span><i class="bi bi-clock-history"></i> ${j.atualizado_em}</span>
-                                        </div>
-                                        <p class="mb-0 text-dark small mt-2" style="white-space: pre-wrap;">${j.justificativa}</p>
-                                    </div>
-                                `;
-                                containerJustificativas.insertAdjacentHTML('beforeend', htmlJustificativa);
-                            });
+                            justificativas.forEach(
+                                (j, idx) => {
+
+                                    let htmlJustificativa
+
+                                    if (j.entidade == "Sistema") {
+                                        htmlJustificativa = `
+                                            <div class="d-flex justify-content-center list-group-item list-group-item-light p-3 border rounded mb-2">
+                                                <span class="mb-0 text-dark small">
+                                                    <i class="bi bi-clock-history"></i> Atestado <strong>${j.justificativa}</strong> por ${j.autor} em ${j.atualizado_em}.
+                                                </span>
+                                            </div>
+                                        `;
+                                    } else {
+
+                                        const bordaDestaque = idx === 0 ? 'border-primary bg-white' : '';
+
+                                        htmlJustificativa = `
+                                            <div class="list-group-item-light p-3 border rounded mb-2 ${bordaDestaque}">
+                                                <div class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
+                                                    <span>
+                                                        <strong>Autor:</strong> ${j.autor}
+                                                    </span>
+                                                    <span><i class="bi bi-clock-history"></i> ${j.atualizado_em}</span>
+                                                </div>
+                                                <p class="mb-0 text-dark small mt-2" style="white-space: pre-wrap;">${j.justificativa}</p>
+                                            </div>
+                                        `;
+                                    }
+
+                                    containerJustificativas.insertAdjacentHTML('beforeend', htmlJustificativa);
+                                }
+                            );
 
                         } else {
+
                             containerJustificativas.innerHTML = `
                                 <div class="alert alert-light border text-center text-muted py-3">
-                                    <i class="bi bi-chat-left-x me-2"></i> Nenhuma justificativa registrada.
+                                    <i class="bi bi-chat-left-x me-2"></i>
+                                    Nenhuma justificativa registrada.
                                 </div>
                             `;
                         }
-
-                        const containerCriadoEm = document.getElementById('modal-criado-em');
-
-                        containerCriadoEm.innerHTML = `
-                            <div class="d-flex list-group-item justify-content-center list-group-item-light p-3 border rounded mb-2">
-                                <span class="mb-0 text-dark small">
-                                    <i class="bi bi-clock-history"></i> Atestado submetido em ${dados.criado_em}.
-                                </span>
-                            </div>
-                        `;
 
                         const elementoModal = document.getElementById('modalVisualizarSolicitacao');
                         const modalBootstrap = bootstrap.Modal.getOrCreateInstance(elementoModal);

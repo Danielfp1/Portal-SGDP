@@ -400,25 +400,20 @@
                     <label class="d-block fw-bold text-secondary small text-uppercase mb-2">Histórico de Justificativas e Observações:</label>
                     <div class="list-group">
                         {% for j in justificativas %}
-                        <div class="list-group-item list-group-item-light p-3 border rounded mb-2">
-                            <div
-                                class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
-                                <span><strong>Autor:</strong> {{ j['autor'] }}</span>
-                                <span><i class="bi bi-clock-history"></i> {{ j['atualizado_em'] }}</span>
-                            </div>
-                            <p class="mb-0 text-dark small" style="white-space: pre-wrap;">{{ j['justificativa'] }}</p>
-                        </div>
+                            {% if j['entidade'] == "Sistema" %}
+                                <div class="d-flex justify-content-center list-group-item list-group-item-light p-3 border rounded mb-2">
+                                    <span class="mb-0 text-dark small" style="white-space: pre-wrap;"><i class="bi bi-clock-history"></i> Atestado <strong>{{ j['justificativa'] }}</strong> por {{ j['autor'] }} em {{ j['atualizado_em'] }}.</span>
+                                </div>
+                            {% else %}
+                                <div class="list-group-item-light p-3 border rounded mb-2">
+                                    <div class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
+                                        <span><strong>Autor:</strong> {{ j['autor'] }}</span>
+                                        <span><i class="bi bi-clock-history"></i> {{ j['atualizado_em'] }}</span>
+                                    </div>
+                                    <p class="mb-0 text-dark small" style="white-space: pre-wrap;">{{ j['justificativa'] }}</p>
+                                </div>
+                            {% endif %}
                         {% endfor %}
-
-                        {% if justificativas | length == 0 %}
-                        <div class="list-group-item list-group-item-light p-3 border rounded mb-2">
-                            <p class="mb-0 text-dark small" style="white-space: pre-wrap;">Sem justificativas ou observações.</p>
-                        </div>
-                        {% endif %}
-
-                        <div class="d-flex justify-content-center list-group-item-light p-3 border rounded mb-2">
-                            <span class="mb-0 text-dark small" style="white-space: pre-wrap;"><i class="bi bi-clock-history"></i> Atestado submetido em {{ dados_analisar.criado_em[0] }}.</span>
-                        </div>
                     </div>
                 </div>
             </div>
