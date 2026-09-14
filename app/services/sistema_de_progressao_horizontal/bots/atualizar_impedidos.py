@@ -7,6 +7,8 @@ from sqlalchemy import create_engine, text, and_
 from sqlalchemy.exc import SQLAlchemyError, DBAPIError
 from app.config.db import db
 from app.models.sistema_de_progressao_horizontal.ProgressaoHorizontal import ProgressaoHorizontal
+from app.config.requests import requests_session
+import os
 
 def execute_with_retry(query_func, max_retries=10, base_delay=1):
     """Lógica de retry para evitar falhas por Deadlock no SQL Server."""
@@ -26,7 +28,8 @@ def execute_with_retry(query_func, max_retries=10, base_delay=1):
     raise last_error
 
 def atualizar_impedidos_service():
-    db_path = r"C:\Users\70462036103\Documents\Database1.accdb"
+    # db_path = r"C:\Users\70462036103\Documents\Database1.accdb"
+    db_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb"
     
     # Lista de ocorrências que geram impedimento
     lista_total_impedimento = [
@@ -64,53 +67,89 @@ def atualizar_impedidos_service():
         "VINCULO_NAO_ENCONTRADO"
     ]
 
-    engine_access = create_engine(f"access+pyodbc:///?odbc_connect={urllib.parse.quote_plus(f'DRIVER={{Microsoft Access Driver (*.mdb, *.accdb)}};DBQ={db_path};')}")
+# Conecta ao Access
+    conn_str = f"DRIVER={{Microsoft Access Driver (*.mdb, *.accdb)}};DBQ={db_path};"
+    engine_access = create_engine(f"access+pyodbc:///?odbc_connect={urllib.parse.quote_plus(conn_str)}")
 
-    try:
-        # 1. Busca dados do Access
-        df_access = pd.read_sql("SELECT vinculo, ocorr FROM ResultadoBuscarAfastamentos", engine_access)
-        if df_access.empty:
-            return 0
+    # 1. Busca dados do Access
+    df_access = pd.read_sql("SELECT vinculo, ocorr FROM ResultadoBuscarAfastamentos", engine_access)
+    if df_access.empty:
+        return {"sucesso": 0, "message": "Nenhum dado no Access"}
 
-        df_access['vinculo'] = df_access['vinculo'].astype(str).str.strip()
+    df_access['vinculo'] = df_access['vinculo'].astype(str).str.strip()
+        
+    # 2. Filtra e agrupa
+    df_impedidos = df_access[df_access['ocorr'].isin(lista_total_impedimento)].copy()
+    if df_impedidos.empty:
+        return {"sucesso": 0, "message": "Nenhum impedimento encontrado"}
+
+    dict_impedimentos = df_impedidos.groupby('vinculo')['ocorr'].apply(
+        lambda x: ", ".join(sorted(list(set(x))))[:40]
+    ).to_dict()
+
+    # 3. Monta o Payload JSON
+    payload_registros = [
+        {"vinculo": vinc, "razao": razao} for vinc, razao in dict_impedimentos.items()
+    ]
+
+    # 4. Envia para a API (Usando POST)
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_progressao_horizontal/salvar_impedidos",
+        json={"registros": payload_registros}
+    )
+
+    if response.status_code != 200:
+        raise Exception(f"Erro ao comunicar com a API: {response.text}")
+
+    return response.json()
+
+    # engine_access = create_engine(f"access+pyodbc:///?odbc_connect={urllib.parse.quote_plus(f'DRIVER={{Microsoft Access Driver (*.mdb, *.accdb)}};DBQ={db_path};')}")
+
+    # try:
+    #     # 1. Busca dados do Access
+    #     df_access = pd.read_sql("SELECT vinculo, ocorr FROM ResultadoBuscarAfastamentos", engine_access)
+    #     if df_access.empty:
+    #         return 0
+
+    #     df_access['vinculo'] = df_access['vinculo'].astype(str).str.strip()
          
-        # 2. Filtra apenas as ocorrências impeditivas e agrupa por vínculo
-        df_impedidos = df_access[df_access['ocorr'].isin(lista_total_impedimento)].copy()
-        if df_impedidos.empty:
-            return 0
+    #     # 2. Filtra apenas as ocorrências impeditivas e agrupa por vínculo
+    #     df_impedidos = df_access[df_access['ocorr'].isin(lista_total_impedimento)].copy()
+    #     if df_impedidos.empty:
+    #         return 0
 
-        # Concatena múltiplas razões se houver e trunca em 40 chars
-        dict_impedimentos = df_impedidos.groupby('vinculo')['ocorr'].apply(
-            lambda x: ", ".join(sorted(list(set(x))))[:40]
-        ).to_dict()
+    #     # Concatena múltiplas razões se houver e trunca em 40 chars
+    #     dict_impedimentos = df_impedidos.groupby('vinculo')['ocorr'].apply(
+    #         lambda x: ", ".join(sorted(list(set(x))))[:40]
+    #     ).to_dict()
 
-        # 3. Atualiza o SQL Server apenas onde impedido == 0
-        if dict_impedimentos:
-            def update_db():
-                agora = datetime.now()
-                count_atualizados = 0
-                for vinc, razao in dict_impedimentos.items():
-                    # Adicionada a condição 'AND impedido = 0' para preservar impedimentos existentes
-                    result = db.session.execute(
-                        text("""
-                            UPDATE SGDP_SISTEMA_PROGRESSAO_HORIZONTAL 
-                            SET impedido = 1, razao_impedido = :r, atualizado_em = :a 
-                            WHERE vinculo = :v 
-                            AND tipo_prof IN (1,2,3,4,5,6,7,8) 
-                            AND impedido = 0
-                        """),
-                        {"r": razao, "a": agora, "v": vinc}
-                    )
-                    if result.rowcount > 0:
-                        count_atualizados += 1
+    #     # 3. Atualiza o SQL Server apenas onde impedido == 0
+    #     if dict_impedimentos:
+    #         def update_db():
+    #             agora = datetime.now()
+    #             count_atualizados = 0
+    #             for vinc, razao in dict_impedimentos.items():
+    #                 # Adicionada a condição 'AND impedido = 0' para preservar impedimentos existentes
+    #                 result = db.session.execute(
+    #                     text("""
+    #                         UPDATE SGDP_SISTEMA_PROGRESSAO_HORIZONTAL 
+    #                         SET impedido = 1, razao_impedido = :r, atualizado_em = :a 
+    #                         WHERE vinculo = :v 
+    #                         AND tipo_prof IN (1,2,3,4,5,6,7,8) 
+    #                         AND impedido = 0
+    #                     """),
+    #                     {"r": razao, "a": agora, "v": vinc}
+    #                 )
+    #                 if result.rowcount > 0:
+    #                     count_atualizados += 1
                 
-                db.session.commit()
-                return count_atualizados
+    #             db.session.commit()
+    #             return count_atualizados
 
-            return execute_with_retry(update_db)
+    #         return execute_with_retry(update_db)
 
-        return 0
+    #     return 0
 
-    except Exception as e:
-        db.session.rollback()
-        raise e
+    # except Exception as e:
+    #     db.session.rollback()
+    #     raise e

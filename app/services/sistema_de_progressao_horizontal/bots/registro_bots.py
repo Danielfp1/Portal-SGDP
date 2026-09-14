@@ -4,7 +4,8 @@ import pandas as pd
 import os
 
 def get_last_run_time(bot_name):
-    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+    # connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb;"
     try:
         with pyodbc.connect(connection_string) as conn:
             cursor = conn.cursor()
@@ -31,7 +32,8 @@ def get_last_run_time(bot_name):
         return None
 
 def get_record_count(table_name):
-    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+    # connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb;"
     with pyodbc.connect(connection_string) as conn:
         try:
             cursor = conn.cursor()
@@ -44,7 +46,8 @@ def get_record_count(table_name):
             return 0
 
 def get_busca_manual_count():
-    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+    # connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb;"
     try:
         with pyodbc.connect(connection_string) as conn:
             cursor = conn.cursor()
@@ -66,7 +69,8 @@ def get_busca_manual_count():
 #  NOVA FUNÇÃO: Total de CPFs únicos (compatível com Access)
 def get_busca_manual_total():
     """Retorna total de CPFs únicos na tabela BuscarAfastamentos"""
-    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+    #connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb;"
     try:
         with pyodbc.connect(connection_string) as conn:
             cursor = conn.cursor()
@@ -82,7 +86,8 @@ def get_busca_manual_total():
         return 0
     
 def get_tempo_afastamento_count():
-    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+    # connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb;"
     try:
         with pyodbc.connect(connection_string) as conn:
             cursor = conn.cursor()
@@ -104,7 +109,8 @@ def get_tempo_afastamento_count():
 #  NOVA FUNÇÃO: Total de CPFs únicos com afastamento (compatível com Access)
 def get_tempo_afastamento_total():
     """Retorna total de CPFs únicos na tabela ResultadoBuscarAfastamentos"""
-    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+    # connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb;"
     try:
         with pyodbc.connect(connection_string) as conn:
             cursor = conn.cursor()

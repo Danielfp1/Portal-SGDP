@@ -8,7 +8,8 @@ import sqlalchemy_access
 from dateutil.relativedelta import relativedelta
 
 def calculo_tempo_afastamento():
-    db_path = r"C:\Users\70462036103\Documents\Database1.accdb"
+    # db_path = r"C:\Users\70462036103\Documents\Database1.accdb"
+    db_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb"
     prog_horizontal_path = r"C:\Users\70462036103\Desktop\ProgHorizontal.xlsx"
     dados_progressao_path = r"C:\Users\70462036103\Desktop\RelatorioEstendidoPH.xlsx"
     output_path = r"C:\Users\70462036103\Desktop\ContagemTempoAfastamento.xlsx"
