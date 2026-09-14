@@ -235,6 +235,8 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
             logging.info(str(response.text))
 
             response = response.json()
+            logging.info(response.get("message"))
+            logging.info(response.get("data"))
 
         except Exception as e:
             logging.error("Erro incluir_documentos_service. Erro: %s", e)
