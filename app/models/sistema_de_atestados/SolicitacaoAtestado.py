@@ -37,7 +37,7 @@ class SolicitacaoAtestado(db.Model):
     folha_referencia_id:            Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"), nullable=True) # Id referente a folha de referência atual
     categoria:                      Mapped[str] = mapped_column(String(50)) # Categoria do atestado (acompanhemento familiar, médico, comparecimento).
     parentesco:                     Mapped[Optional[str]] = mapped_column(String(50), nullable=True) # Parentesco do beneficiário do atestado com o servidor, caso o atestado seja de acompanhamento familiar.
-    codigo_ocorrencia:              Mapped[int] = mapped_column() # Código de ocorrência do atestado, referente ao tipo de atestado.
+    codigo_ocorrencia:              Mapped[int] = mapped_column(nullable=True) # Código de ocorrência do atestado, referente ao tipo de atestado.
     nome_profissional:              Mapped[str] = mapped_column(String(255), server_default=text("'-'")) # Nome do profissional responsável pelo atestado
     registro_profissional:          Mapped[str] = mapped_column(String(50), server_default=text("'-'")) # Registro do profissional no Conselho Regional (CRM, CRO, CRP, RQE, etc.)
     especialidade:                  Mapped[Optional[str]] = mapped_column(String(50), nullable=True) # Especialização do profissional
