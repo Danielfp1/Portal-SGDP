@@ -85,6 +85,7 @@
                 "<td>" + formatarDataBr(q.inicio) + "</td>" +
                 "<td>" + formatarDataBr(q.fim) + "</td>" +
                 "<td>" + textoOuTraco(q.status_q) + "</td>" +
+                "<td>" + (estaSujeitoConfirmacao(q.usufruida) ? "Sim" : "-") + "</td>" +
                 "<td>" + textoOuTraco(q.justificativa) + "</td>";
             tbody.appendChild(tr);
         });
