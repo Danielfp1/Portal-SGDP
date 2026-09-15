@@ -8,6 +8,7 @@ output/
 teste.py
 teste.txt
 .env*
+!.env.example
 relatorio.xlsx
 
 # Created by https://www.toptal.com/developers/gitignore/api/visualstudiocode,python,flask
