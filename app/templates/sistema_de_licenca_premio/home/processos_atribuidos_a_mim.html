@@ -244,7 +244,7 @@
 
 {% block lp_content %}
 
-<div id="lp-meus-boot" data-url-listar="{{ url_listar }}" data-url-link-processo="{{ url_link_processo }}" data-url-salvar-despacho="{{ url_salvar_despacho }}" data-url-validar-evento="{{ url_validar_evento_documento }}" data-url-listar-documentos="{{ url_listar_documentos_processo }}" data-url-verificar-encaminhar="{{ url_verificar_encaminhar }}" data-url-link-documento="{{ url_link_documento }}" data-url-ficha-analise="{{ url_ficha_analise }}" hidden></div>
+<div id="lp-meus-boot" data-url-listar="{{ url_listar }}" data-url-link-processo="{{ url_link_processo }}" data-url-salvar-despacho="{{ url_salvar_despacho }}" data-url-validar-evento="{{ url_validar_evento_documento }}" data-url-listar-documentos="{{ url_listar_documentos_processo }}" data-url-verificar-encaminhar="{{ url_verificar_encaminhar }}" data-url-link-documento="{{ url_link_documento }}" data-url-ficha-analise="{{ url_ficha_analise }}" data-url-relatorio-de-modulacao="{{ url_relatorio_de_modulacao }}" hidden></div>
 
 <div class="lp-meus-outer">
     <div class="lp-meus-layout">
@@ -351,7 +351,7 @@
     <div class="modal-dialog modal-dialog-scrollable modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title fs-6" id="modal-gerar-despacho-label">Gerar despacho</h5>
+                <h5 class="modal-title fs-6" id="modal-gerar-despacho-label">Despacho</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             {% if e_debug_sandbox_lp %}
@@ -449,7 +449,7 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
                 <button id="btn-modal-gerar-despacho" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0">
-                    Gerar despacho
+                    Incluir no SEI
                 </button>
             </div>
         </div>
@@ -467,6 +467,7 @@
         var urlVerificarEncaminhar = boot ? (boot.getAttribute('data-url-verificar-encaminhar') || '') : '';
         var urlLinkDocumento = boot ? (boot.getAttribute('data-url-link-documento') || '') : '';
         var urlFichaAnalise = boot ? (boot.getAttribute('data-url-ficha-analise') || '') : '';
+        var urlRelatorioDeModulacao = boot ? (boot.getAttribute('data-url-relatorio-de-modulacao') || '') : '';
 
         var tbody = document.getElementById('lp-meus-tbody');
         var alerta = document.getElementById('lp-meus-alerta-erro');
@@ -742,11 +743,21 @@
                 return;
             }
 
-            var btnFicha = ev.target.closest('.lp-btn-gerar-ficha');
+            var btnFicha = ev.target.closest('.lp-btn-gerar-ficha, .lp-btn-analisar');
             if (btnFicha && tbody.contains(btnFicha)) {
                 abrirFichaAnalise(
                     btnFicha.dataset.processo || '',
-                    btnFicha.dataset.vinculoId || ''
+                    btnFicha.dataset.vinculoId || '',
+                    btnFicha.dataset.cpf || ''
+                );
+                return;
+            }
+
+            var btnRelatorioModulacao = ev.target.closest('.lp-btn-gerar-relatorio-de-modulacao');
+            if (btnRelatorioModulacao && tbody.contains(btnRelatorioModulacao)) {
+                abrirRelatorioDeModulacao(
+                    btnRelatorioModulacao.dataset.processo || '',
+                    btnRelatorioModulacao.dataset.vinculoId || ''
                 );
                 return;
             }
@@ -826,10 +837,12 @@
             var acoes = Array.isArray(r.acoes) ? r.acoes : [];
             var acao = acoes[0];
             var mapa = {
+                analisar: { classe: 'lp-btn-analisar' },
                 gerar_despacho: { classe: 'lp-btn-gerar-despacho' },
                 assinar_despacho: { classe: 'lp-btn-assinar' },
                 encaminhar: { classe: 'lp-btn-encaminhar' },
-                gerar_ficha: { classe: 'lp-btn-gerar-ficha' }
+                gerar_ficha: { classe: 'lp-btn-gerar-ficha' },
+                gerar_relatorio_de_modulacao: { classe: 'lp-btn-gerar-relatorio-de-modulacao' }
             };
             var meta = acao && acao.id ? mapa[acao.id] : null;
             if (!meta) {
@@ -845,7 +858,7 @@
             btn.className = 'btn btn-sm btn-primary bg-custom-green-1 border-0 ' + meta.classe;
             btn.textContent = acao.rotulo || '';
             btn.dataset.processo = r.processo != null ? String(r.processo) : '';
-            if (acao.id === 'gerar_despacho') {
+            if (acao.id === 'gerar_despacho' || acao.id === 'analisar' || acao.id === 'gerar_ficha') {
                 btn.dataset.cpf = r.cpf != null ? String(r.cpf) : '';
             }
             if (acao.id === 'assinar_despacho') {
@@ -857,7 +870,10 @@
                     btn.dataset.linkDocumento = String(r.link_documento);
                 }
             }
-            if (acao.id === 'gerar_ficha') {
+            if (acao.id === 'gerar_ficha' || acao.id === 'analisar') {
+                btn.dataset.vinculoId = r.vinculo_id != null ? String(r.vinculo_id) : '';
+            }
+            if (acao.id === 'gerar_relatorio_de_modulacao') {
                 btn.dataset.vinculoId = r.vinculo_id != null ? String(r.vinculo_id) : '';
             }
             td.appendChild(btn);
@@ -899,13 +915,23 @@
                 });
         }
 
-        function abrirFichaAnalise(processo, vinculoId) {
+        function abrirFichaAnalise(processo, vinculoId, cpf) {
             if (!urlFichaAnalise) return;
             var params = new URLSearchParams();
             if (processo) params.set('processo', processo);
             if (vinculoId) params.set('vinculo_id', vinculoId);
+            if (cpf) params.set('cpf', cpf);
             var query = params.toString();
             window.location.href = urlFichaAnalise + (query ? ('?' + query) : '');
+        }
+
+        function abrirRelatorioDeModulacao(processo, vinculoId) {
+            if (!urlRelatorioDeModulacao) return;
+            var params = new URLSearchParams();
+            if (processo) params.set('processo', processo);
+            if (vinculoId) params.set('vinculo_id', vinculoId);
+            var query = params.toString();
+            window.location.href = urlRelatorioDeModulacao + (query ? ('?' + query) : '');
         }
 
         function abrirDocumentoParaAssinar(btn) {

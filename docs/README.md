@@ -19,7 +19,7 @@ Spec das **telas** já implementadas.
 - [Despacho SUPLIC](licenca-premio/despacho-suplic.md)
 - [Encaminhar processo SUPLIC](licenca-premio/encaminhar-processo-suplic.md)
 - [Ficha de análise](licenca-premio/ficha-de-analise.md)
-- [Certidão CORSET e modulação GEMOS](licenca-premio/certidao-corset-e-modulacao-gemos.md)
+- [Certidão CORSET e relatório de modulação](licenca-premio/certidao-corset-e-relatorio-de-modulacao.md)
 
 ## Relatório de Ocorrências
 

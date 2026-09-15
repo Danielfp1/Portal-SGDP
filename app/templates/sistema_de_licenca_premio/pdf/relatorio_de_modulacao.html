@@ -106,14 +106,32 @@
             background: var(--cor-linha-par);
         }
 
-        /* ── Total de Aulas ── */
-        .total-aulas {
-            text-align: right;
+        /* ── Total de Aulas: rótulo mesclado à esquerda; número na C.H. ── */
+        .tabela td.total-aulas {
             font-weight: bold;
             font-size: 8pt;
             padding: 2pt 5pt;
-            border: 0.4pt solid var(--cor-borda);
             background: var(--cor-linha-impar);
+        }
+
+        .tabela td.total-aulas-rotulo {
+            text-align: right;
+            border-right: none;
+        }
+
+        .tabela td.total-aulas-rotulo2 {
+            text-align: right;
+            border-left: none;
+        }
+
+        .tabela td.total-aulas-numero {
+            text-align: center;
+            border-left: none;
+            border-right: none;
+        }
+
+        .tabela tfoot td:not(.total-aulas) {
+            border: none;
         }
 
         /* ── Barra Quantidade ── */
@@ -301,13 +319,15 @@
                 <td>{{ item.SUBSTITUICAO }}</td>
                 <td>{{ item.DATA_INICIO }}</td>
                 <td>{{ item.DATA_TERMINO }}</td>
-                <td>{{ item.NM_TABELA_MODULACAO }}</td>
+                <td>{{ item.data_modulacao }}</td>
             </tr>
             {% endfor %}
         </tbody>
         <tfoot>
             <tr>
-                <td colspan="14" class="total-aulas">Total de Aulas: {{ dados.total_aulas }}</td>
+                <td colspan="8" class="total-aulas total-aulas-rotulo">Total de Aulas:</td>
+                <td class="total-aulas total-aulas-numero">{{ dados.total_aulas }}</td>
+                <td colspan="5" class="total-aulas total-aulas-rotulo2"></td>
             </tr>
         </tfoot>
     </table>
@@ -350,13 +370,15 @@
                 <td>{{ item.SUBSTITUICAO }}</td>
                 <td>{{ item.DATA_INICIO }}</td>
                 <td>{{ item.DATA_TERMINO }}</td>
-                <td>{{ item.NM_TABELA_MODULACAO }}</td>
+                <td>{{ item.data_modulacao }}</td>
             </tr>
             {% endfor %}
         </tbody>
         <tfoot>
             <tr>
-                <td colspan="14" class="total-aulas">Total de Aulas: {{ dados.total_aulas_reagrupamento }}</td>
+                <td colspan="8" class="total-aulas total-aulas-rotulo">Total de Aulas:</td>
+                <td class="total-aulas total-aulas-numero">{{ dados.total_aulas_reagrupamento }}</td>
+                <td colspan="5" class="total-aulas total-aulas-rotulo2"></td>
             </tr>
         </tfoot>
     </table>

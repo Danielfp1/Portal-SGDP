@@ -1,4 +1,4 @@
-"""Dados mockados para preview local do PDF de modulação GEMOS.
+"""Dados mockados para preview local do PDF do relatório de modulação.
 
 Espelha o relatório RHNet (Consultar Modulação Servidor) da servidora
 491.091.891-49, com chaves alinhadas à view carga_horaria_matriz_modulada_analitico.
@@ -64,7 +64,7 @@ mock = {
             "SUBSTITUICAO": "Não",
             "DATA_INICIO": "02/01/2026",
             "DATA_TERMINO": "31/12/2026",
-            "NM_TABELA_MODULACAO": "21/01/2026",
+            "data_modulacao": "21/01/2026",
         },
         {
             "VINCULO_SEGPLAN": "225361",
@@ -81,7 +81,7 @@ mock = {
             "SUBSTITUICAO": "Não",
             "DATA_INICIO": "02/01/2026",
             "DATA_TERMINO": "31/12/2026",
-            "NM_TABELA_MODULACAO": "21/01/2026",
+            "data_modulacao": "21/01/2026",
         },
         {
             "VINCULO_SEGPLAN": "225361",
@@ -98,7 +98,7 @@ mock = {
             "SUBSTITUICAO": "Não",
             "DATA_INICIO": "02/01/2026",
             "DATA_TERMINO": "31/12/2026",
-            "NM_TABELA_MODULACAO": "21/01/2026",
+            "data_modulacao": "21/01/2026",
         },
         {
             "VINCULO_SEGPLAN": "225361",
@@ -115,7 +115,7 @@ mock = {
             "SUBSTITUICAO": "Não",
             "DATA_INICIO": "02/01/2026",
             "DATA_TERMINO": "31/12/2026",
-            "NM_TABELA_MODULACAO": "21/01/2026",
+            "data_modulacao": "21/01/2026",
         },
         {
             "VINCULO_SEGPLAN": "225361",
@@ -132,7 +132,7 @@ mock = {
             "SUBSTITUICAO": "Não",
             "DATA_INICIO": "02/01/2026",
             "DATA_TERMINO": "31/12/2026",
-            "NM_TABELA_MODULACAO": "21/01/2026",
+            "data_modulacao": "21/01/2026",
         },
         {
             "VINCULO_SEGPLAN": "225361",
@@ -149,7 +149,7 @@ mock = {
             "SUBSTITUICAO": "Não",
             "DATA_INICIO": "02/01/2026",
             "DATA_TERMINO": "31/12/2026",
-            "NM_TABELA_MODULACAO": "21/01/2026",
+            "data_modulacao": "21/01/2026",
         },
         {
             "VINCULO_SEGPLAN": "225361",
@@ -166,7 +166,7 @@ mock = {
             "SUBSTITUICAO": "Não",
             "DATA_INICIO": "02/01/2026",
             "DATA_TERMINO": "31/12/2026",
-            "NM_TABELA_MODULACAO": "21/01/2026",
+            "data_modulacao": "21/01/2026",
         },
         {
             "VINCULO_SEGPLAN": "225361",
@@ -183,7 +183,7 @@ mock = {
             "SUBSTITUICAO": "Não",
             "DATA_INICIO": "02/01/2026",
             "DATA_TERMINO": "31/12/2026",
-            "NM_TABELA_MODULACAO": "21/01/2026",
+            "data_modulacao": "21/01/2026",
         },
     ],
     "total_aulas": 30,
