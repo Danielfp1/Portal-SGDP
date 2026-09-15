@@ -37,7 +37,7 @@ Com vínculo escolhido, o botão **Elaborar despacho** abre o modal **Despacho**
 
 ## Cálculo (inline)
 
-Após o vínculo, três tabelas na própria página (sem modal), nesta ordem: ocorrências de afastamentos, quinquênios e licenças-prêmio concedidas. Mesmas rotas de `/calculo`. Não há inclusão manual de LP. No status 1, **Recalcular** (entre afastamentos e quinquênios) grava de novo os quinquênios e as LPs usufruídas daquele vínculo.
+Após o vínculo, três tabelas na própria página (sem modal), nesta ordem: ocorrências de afastamentos, quinquênios e licenças-prêmio concedidas. Mesmas rotas de `/calculo`. A tabela de afastamentos traz data início, data término, quantidade de dias (intervalo inclusivo, campo `dias` de `buscar_afastamentos_lp_novo`) e tipo da ocorrência. A tabela de quinquênios traz ordem, início, fim, status, se foi usufruído (`Quinquenios.usufruida` — `Sim` ou `-`) e justificativa. O flag `usufruida` é preenchido no Recalcular por blocos de 90 dias (`marcar_lp_usufruidas`), não pela procedure de meses do ranking. Não há inclusão manual de LP. No status 1, **Recalcular** (entre afastamentos e quinquênios) grava de novo os quinquênios e as LPs usufruídas daquele vínculo.
 
 ## Campos e fontes
 
