@@ -133,6 +133,7 @@ def _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos, df_rubricas,
     # Substitui os valores nulos por None
     df_servidores = df_servidores.replace({pd.NA: None, '': None, "-": None})
     df_sem_vinculo = df_sem_vinculo.replace({pd.NA: None, '': None, "-": None})
+    df_servidores['cargo_contrato_temporario'] = df_servidores['cargo_contrato_temporario'].str.replace('\x96', '–', regex=False)
 
     # Converte as datas para o formato correto
     df_servidores['data_nascimento'] = df_servidores['data_nascimento'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
