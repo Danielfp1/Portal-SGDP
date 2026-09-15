@@ -434,6 +434,12 @@ def calcular_vinculo():
         return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
     vinculo_id = dados.get("vinculo_id")
+    afastamentos_confirmados = dados.get("afastamentos_confirmados")
+    lp_confirmadas = dados.get("lp_confirmadas")
+    if not isinstance(afastamentos_confirmados, list):
+        afastamentos_confirmados = []
+    if not isinstance(lp_confirmadas, list):
+        lp_confirmadas = []
     usuario_id = usuario_id_da_sessao()
     if vinculo_id in (None, "", 0):
         return jsonify({
@@ -446,7 +452,12 @@ def calcular_vinculo():
             "message": "Usuário não identificado.",
         }), 400
     try:
-        resultado = calcular_vinculo_lp_service(vinculo_id, usuario_id)
+        resultado = calcular_vinculo_lp_service(
+            vinculo_id,
+            usuario_id,
+            afastamentos_confirmados=afastamentos_confirmados,
+            lp_confirmadas=lp_confirmadas,
+        )
         if resultado.get("status") == "success":
             flash(resultado.get("message") or "Cálculo atualizado para este servidor.", "success")
             return jsonify({

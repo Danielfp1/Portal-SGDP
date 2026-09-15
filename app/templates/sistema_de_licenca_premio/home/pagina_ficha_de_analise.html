@@ -646,6 +646,7 @@
         }
         if (btnEnviarSei) btnEnviarSei.classList.toggle('d-none', !mostrarFicha);
         if (wrapRecalcular) wrapRecalcular.classList.toggle('d-none', !mostrarAnalise);
+        if (blocoListas) blocoListas.classList.toggle('lp-modo-confirmar', mostrarAnalise);
         if (btnElaborarDespacho) btnElaborarDespacho.classList.toggle('d-none', !mostrarAnalise);
         atualizarSubtitulo(ehAnaliseSuplic || ehFichaAnalise ? status : null);
     }
@@ -768,10 +769,20 @@
             btnCalcular.disabled = true;
             btnCalcular.textContent = 'Recalculando…';
             if (emitirErro) emitirErro.classList.add('d-none');
+            if (typeof window.licencaPremioSalvarConfirmados === 'function') {
+                window.licencaPremioSalvarConfirmados();
+            }
+            var confirmados = typeof window.licencaPremioColetarConfirmados === 'function'
+                ? window.licencaPremioColetarConfirmados()
+                : { afastamentos: [], lp: [] };
             fetch(urlCalcularVinculo, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ vinculo_id: Number(vinculoId) }),
+                body: JSON.stringify({
+                    vinculo_id: Number(vinculoId),
+                    afastamentos_confirmados: confirmados.afastamentos || [],
+                    lp_confirmadas: confirmados.lp || [],
+                }),
             })
             .then(function (resp) {
                 return resp.json().then(function (data) {

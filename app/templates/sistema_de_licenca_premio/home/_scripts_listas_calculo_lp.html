@@ -101,6 +101,67 @@
         return false;
     }
 
+    function chaveConfirmados(vinculoId) {
+        return "lp-confirmados-" + vinculoId;
+    }
+
+    function lerConfirmados(vinculoId) {
+        var vazio = { afastamentos: [], lp: [] };
+        if (!vinculoId) return vazio;
+        try {
+            var raw = sessionStorage.getItem(chaveConfirmados(vinculoId));
+            if (!raw) return vazio;
+            var parsed = JSON.parse(raw);
+            return {
+                afastamentos: Array.isArray(parsed.afastamentos) ? parsed.afastamentos.map(Number) : [],
+                lp: Array.isArray(parsed.lp) ? parsed.lp.map(Number) : [],
+            };
+        } catch (e) {
+            return vazio;
+        }
+    }
+
+    function coletarConfirmados() {
+        function ids(lista) {
+            return Array.prototype.map.call(
+                document.querySelectorAll('input.lp-check-confirmar[data-lista="' + lista + '"]:checked'),
+                function (el) { return Number(el.value); }
+            ).filter(function (n) { return n > 0; });
+        }
+        return { afastamentos: ids("afastamentos"), lp: ids("lp") };
+    }
+
+    function gravarConfirmados(vinculoId) {
+        if (!vinculoId) return;
+        sessionStorage.setItem(chaveConfirmados(vinculoId), JSON.stringify(coletarConfirmados()));
+    }
+
+    function idEstaMarcado(listaIds, id) {
+        var n = Number(id);
+        if (!n) return false;
+        return listaIds.indexOf(n) !== -1;
+    }
+
+    function celulaConfirmar(id, lista, sujeitoConfirmacao, marcado) {
+        if (sujeitoConfirmacao) {
+            if (id === null || id === undefined || id === "") {
+                return "<td class=\"lp-col-confirmar\"></td>";
+            }
+            var checked = marcado ? " checked" : "";
+            return (
+                "<td class=\"lp-col-confirmar\">" +
+                "<input type=\"checkbox\" class=\"form-check-input mx-auto lp-check-confirmar\" data-lista=\"" +
+                lista + "\" value=\"" + id + "\"" + checked + ">" +
+                "</td>"
+            );
+        }
+        return (
+            "<td class=\"lp-col-confirmar\">" +
+            "<input type=\"checkbox\" class=\"form-check-input mx-auto\" checked disabled>" +
+            "</td>"
+        );
+    }
+
     function renderLpUsufruidas(lista) {
         var tbody = document.getElementById("lp-usufruidas-tbody");
         var legenda = document.getElementById("lp-usufruidas-legenda");
@@ -114,16 +175,19 @@
             }
             return;
         }
+        var marcados = lerConfirmados(vinculoIdAtual()).lp;
         var temConfirmacao = false;
         lista.forEach(function (item) {
             var tr = document.createElement("tr");
-            if (estaSujeitoConfirmacao(item.sujeito_confirmacao)) {
+            var sujeitoConfirmacao = estaSujeitoConfirmacao(item.sujeito_confirmacao);
+            if (sujeitoConfirmacao) {
                 tr.className = "table-warning";
                 temConfirmacao = true;
             }
             tr.innerHTML =
                 "<td>" + formatarDataBr(item.data_de_inicio) + "</td>" +
-                "<td>" + formatarDataBr(item.data_de_termino) + "</td>";
+                "<td>" + formatarDataBr(item.data_de_termino) + "</td>" +
+                celulaConfirmar(item.id, "lp", sujeitoConfirmacao, idEstaMarcado(marcados, item.id));
             tbody.appendChild(tr);
         });
         setEstadoSecao("lp-usufruidas", "tabela");
@@ -151,6 +215,7 @@
             }
             return;
         }
+        var marcados = lerConfirmados(vinculoIdAtual()).afastamentos;
         var temConfirmacao = false;
         lista.forEach(function (a) {
             var tr = document.createElement("tr");
@@ -163,7 +228,8 @@
                 "<td>" + formatarDataBr(a.data_de_inicio) + "</td>" +
                 "<td>" + formatarDataBr(a.data_de_termino) + "</td>" +
                 "<td>" + textoOuTraco(a.dias) + "</td>" +
-                "<td>" + textoOuTraco(a.tipo_de_ocorrencia) + "</td>";
+                "<td>" + textoOuTraco(a.tipo_de_ocorrencia) + "</td>" +
+                celulaConfirmar(a.id, "afastamentos", sujeitoConfirmacao, idEstaMarcado(marcados, a.id));
             tbody.appendChild(tr);
         });
         setEstadoSecao("afastamentos", "tabela");
@@ -240,6 +306,16 @@
     }
 
     window.licencaPremioCarregarListasCalculo = carregarListas;
+    window.licencaPremioColetarConfirmados = coletarConfirmados;
+    window.licencaPremioSalvarConfirmados = function () {
+        gravarConfirmados(vinculoIdAtual());
+    };
+
+    document.addEventListener("change", function (ev) {
+        var alvo = ev.target;
+        if (!alvo || !alvo.classList || !alvo.classList.contains("lp-check-confirmar")) return;
+        gravarConfirmados(vinculoIdAtual());
+    });
 
     if (select) {
         select.addEventListener("change", function () {
