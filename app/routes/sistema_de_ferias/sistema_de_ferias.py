@@ -12,8 +12,10 @@ from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
+from app.services.sistema_de_ferias.automacoes import ETAPAS, ROTULOS, executar_etapa_service, status_da_automacao
 from app.services.sistema_de_ferias.sistema_de_ferias import (
     buscar_processos_sei_service,
+    listar_automacoes_service,
     buscar_dados_ferias_por_processo_service,
     cadastrar_ferias_service,
     buscar_ferias_cadastradas_service,
@@ -557,4 +559,83 @@ def excluir_ferias():
 
     except Exception as e:
         logging.error("Erro ao excluir o cadastro de férias: " + str(e) + "\n" + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
+@sistema_de_ferias_blueprint.route("/automacoes")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def automacoes_page():
+    """
+    Rota para a página de automações.
+
+    - /automacoes (GET)
+
+    Lista as solicitações que ainda não concluíram a esteira de automações, com
+    o status e o resultado de cada etapa vindos do campo `automacoes`.
+    """
+
+    try:
+
+        data = listar_automacoes_service()
+
+        if data["status"] != "success":
+            flash(data["message"], "error")
+            return redirect(url_for("sistema_de_ferias.home_page"))
+
+        # O status resolvido vai pronto para o template, que também o usa no data-status da linha.
+        solicitacoes = [
+            {**item, "automacao_status": status_da_automacao(item.get("automacoes"))}
+            for item in data.get("solicitacoes") or []
+        ]
+
+        return render_template(
+            "sistema_de_ferias/automacoes/automacoes.html",
+            solicitacoes=solicitacoes,
+            rotulos=ROTULOS,
+            # Sem a função de execução, que não é serializável para o JavaScript.
+            etapas={acao: {chave: etapa[chave] for chave in ("exige", "rotulo", "verbo")} for acao, etapa in ETAPAS.items()},
+        )
+
+    except Exception as e:
+
+        flash("Erro na rota principal.", "error")
+        logging.error('Erro ao buscar as automações de férias: ' + str(e) + '\n' + traceback.format_exc())
+
+    return redirect(url_for("sistema_de_ferias.home_page"))
+
+@sistema_de_ferias_blueprint.route("/automacoes/<acao>", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def executar_automacao(acao):
+    """
+    Endpoint acionado pelos botões da página de automações.
+
+    - /automacoes/<acao> (POST): recebe {"ids": [...]} e executa a etapa em cada
+      solicitação, devolvendo o resultado de cada uma.
+
+    A elegibilidade é validada no servidor, registro a registro.
+    """
+
+    try:
+
+        if acao not in ETAPAS:
+            return jsonify({"status": "error", "message": "Ação inválida."}), 400
+
+        try:
+            ids = [int(item) for item in (request.get_json(silent=True) or {}).get("ids") or []]
+        except (TypeError, ValueError):
+            return jsonify({"status": "error", "message": "Solicitação inválida."}), 400
+
+        if not ids:
+            return jsonify({"status": "error", "message": "Nenhuma solicitação informada."}), 400
+
+        usuario_id = session['usuario']['id']
+
+        return jsonify({
+            "status": "success",
+            "resultados": [executar_etapa_service(acao, solicitacao_id, usuario_id) for solicitacao_id in ids],
+        }), 200
+
+    except Exception as e:
+        logging.error("Erro ao executar a automação de férias: " + str(e) + "\n" + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500

@@ -1,0 +1,259 @@
+<script>
+/* ===========================================================================
+ *  Helpers genéricos
+ * ========================================================================= */
+
+const el = (id) => document.getElementById(id);
+
+/* Etapas e rótulos vêm do mesmo mapa que o servidor usa para validar. */
+const ETAPAS = {{ etapas | tojson }};
+const ROTULOS = {{ rotulos | tojson }};
+
+/**
+ * fetch + parse de JSON que nunca lança: falha de rede vira status 0 e corpo
+ * não-JSON (ex.: redirecionamento da tela de login) vira data null.
+ */
+async function pedirJson(url, options) {
+    try {
+        const response = await fetch(url, options);
+        const data = await response.json().catch(() => null);
+        return { ok: response.ok, status: response.status, data };
+
+    } catch (falhaDeRede) {
+        console.error('Falha de rede em', url, falhaDeRede);
+        return { ok: false, status: 0, data: null };
+    }
+}
+
+/** Devolve null quando deu tudo certo, ou a mensagem de erro pronta para exibir. */
+function erroDe(resultado, padrao) {
+    if (resultado.ok && resultado.data && resultado.data.status === 'success') return null;
+    if (resultado.data && resultado.data.message) return resultado.data.message;
+    if (resultado.status === 0) return 'Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.';
+    return `${padrao} (erro ${resultado.status}).`;
+}
+
+function escaparHtml(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
+
+/** Mensagem do resumo, abaixo dos botões. Estados: error, ok, loading. */
+function definirHint(id, mensagem, estado) {
+    const hint = el(id);
+    if (!hint) return;
+    hint.textContent = mensagem || '';
+    hint.className = 'form-hint' + (estado ? ` is-${estado}` : '');
+}
+
+function alternarOverlay(id, aberto) {
+    el(id)?.classList.toggle('open', aberto);
+}
+
+function aoClicar(id, handler) {
+    el(id)?.addEventListener('click', handler);
+}
+
+/* ===========================================================================
+ *  Seleção das linhas
+ * ========================================================================= */
+
+function linhas() {
+    return Array.from(document.querySelectorAll('#tableBody tr[data-id]'));
+}
+
+function selecionadas() {
+    return linhas().filter((tr) => tr.querySelector('.selecao-linha')?.checked);
+}
+
+/** Linhas marcadas que estão no status exigido pela ação. */
+function elegiveis(acao) {
+    return selecionadas().filter((tr) => tr.dataset.status === ETAPAS[acao].exige);
+}
+
+/**
+ * Sincroniza contador, checkbox do cabeçalho e botões com a seleção atual.
+ * Um botão só habilita quando há ao menos uma linha marcada elegível.
+ */
+function atualizarSelecao() {
+    const todas = linhas();
+    const marcadas = selecionadas();
+
+    todas.forEach((tr) => tr.classList.toggle('is-selecionada', tr.querySelector('.selecao-linha').checked));
+
+    const cabecalho = el('selecionarTodos');
+    if (cabecalho) {
+        cabecalho.checked = todas.length > 0 && marcadas.length === todas.length;
+        cabecalho.indeterminate = marcadas.length > 0 && marcadas.length < todas.length;
+    }
+
+    el('contadorSelecao').textContent = marcadas.length === 0
+        ? 'nenhuma selecionada'
+        : `${marcadas.length} selecionada${marcadas.length > 1 ? 's' : ''}`;
+
+    document.querySelectorAll('.barra-acoes__botoes [data-acao]').forEach((botao) => {
+        const inativo = elegiveis(botao.dataset.acao).length === 0;
+        botao.disabled = inativo;
+        // Estado próprio: o :disabled do design system usa cursor de carregamento.
+        botao.classList.toggle('btn-toolbar--inativo', inativo);
+    });
+}
+
+/* ===========================================================================
+ *  Atualização das linhas com o resultado
+ * ========================================================================= */
+
+/** Mesma leitura da macro do template: "-", ou a mensagem em verde/vermelho. */
+function textoDaEtapa(dados) {
+    if (!dados) return '<span class="etapa-vazia">-</span>';
+
+    const classe = dados.situacao === 'erro' ? 'etapa--erro' : 'etapa--ok';
+    const partes = [`<span class="etapa ${classe}" title="${escaparHtml(dados.mensagem)}">${escaparHtml(dados.mensagem)}</span>`];
+
+    if (dados.assinada_em) partes.push('<span class="etapa etapa--ok">· assinado</span>');
+    if (dados.erro) partes.push(`<span class="etapa etapa--erro" title="${escaparHtml(dados.erro)}">${escaparHtml(dados.erro)}</span>`);
+
+    return partes.join(' ');
+}
+
+function atualizarLinha(tr, resultado) {
+    const automacoes = resultado.automacoes || {};
+
+    ['concessao', 'rhnet', 'despacho'].forEach((campo) => {
+        const celula = tr.querySelector(`[data-celula="${campo}"]`);
+        if (celula) celula.innerHTML = textoDaEtapa(automacoes[campo]);
+    });
+
+    if (!resultado.status) return;
+
+    tr.dataset.status = resultado.status;
+    const badge = tr.querySelector('[data-celula="status"] .badge');
+    if (badge) {
+        badge.className = `badge ${resultado.status === 'concluido' ? 'aprovado' : 'pendente'}`;
+        badge.textContent = ROTULOS[resultado.status] || resultado.status;
+    }
+}
+
+/* ===========================================================================
+ *  Execução das ações
+ * ========================================================================= */
+
+// Ação aguardando a confirmação no modal.
+let acaoPendente = '';
+
+function fecharModalConfirmacao() {
+    alternarOverlay('modalConfirmacaoOverlay', false);
+    acaoPendente = '';
+}
+
+/** Abre a confirmação dizendo quantas linhas entram e quantas ficam de fora. */
+function abrirModalConfirmacao(acao) {
+    const etapa = ETAPAS[acao];
+    const aptas = elegiveis(acao).length;
+    const ignoradas = selecionadas().length - aptas;
+    if (aptas === 0) return;
+
+    acaoPendente = acao;
+
+    el('confirmacaoTitulo').textContent = etapa.rotulo.toUpperCase();
+    el('confirmacaoTexto').textContent =
+        `${etapa.verbo} de ${aptas} solicita${aptas > 1 ? 'ções' : 'ção'}?`
+        + (ignoradas > 0
+            ? ` ${ignoradas} selecionada${ignoradas > 1 ? 's estão' : ' está'} em outra etapa e ser${ignoradas > 1 ? 'ão' : 'á'} ignorada${ignoradas > 1 ? 's' : ''}.`
+            : '');
+    el('btnConfirmarAcao').textContent = etapa.rotulo;
+
+    alternarOverlay('modalConfirmacaoOverlay', true);
+}
+
+/** Trava a tela enquanto o lote roda, para não disparar a mesma etapa duas vezes. */
+function travarTela(travado) {
+    document.querySelectorAll('.selecao-linha, #selecionarTodos').forEach((campo) => { campo.disabled = travado; });
+    document.querySelectorAll('.barra-acoes__botoes [data-acao]').forEach((botao) => { botao.disabled = travado; });
+    if (!travado) atualizarSelecao();
+}
+
+/**
+ * Executa a etapa nas linhas elegíveis, uma requisição por solicitação: a
+ * assinatura abre o navegador e demora, então a tela mostra o progresso e
+ * atualiza cada linha assim que a resposta chega.
+ */
+async function executarAcao(acao) {
+    const etapa = ETAPAS[acao];
+    const alvos = elegiveis(acao);
+    if (alvos.length === 0) return;
+
+    const botao = document.querySelector(`.barra-acoes__botoes [data-acao="${acao}"]`);
+    const conteudoOriginal = botao.innerHTML;
+
+    travarTela(true);
+    definirHint('resumoAcoes', '', '');
+
+    const totais = { sucesso: 0, erro: 0, ignorado: 0 };
+    const mensagensDeErro = [];
+
+    for (const [indice, tr] of alvos.entries()) {
+        botao.innerHTML = `<span>${escaparHtml(etapa.rotulo)} ${indice + 1} de ${alvos.length}…</span>`;
+
+        const resposta = await pedirJson(`/sistema_de_ferias/automacoes/${acao}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids: [Number(tr.dataset.id)] })
+        });
+
+        const erro = erroDe(resposta, 'Não foi possível executar a automação');
+        const resultado = erro ? { resultado: 'erro', mensagem: erro } : resposta.data.resultados[0];
+
+        totais[resultado.resultado] = (totais[resultado.resultado] || 0) + 1;
+
+        if (!erro) atualizarLinha(tr, resultado);
+
+        // Quem avançou sai da seleção; quem falhou continua marcado para nova tentativa.
+        if (resultado.resultado === 'sucesso') {
+            tr.querySelector('.selecao-linha').checked = false;
+        } else {
+            mensagensDeErro.push(`${tr.dataset.id}: ${resultado.mensagem}`);
+        }
+    }
+
+    botao.innerHTML = conteudoOriginal;
+    travarTela(false);
+
+    const resumo = `${totais.sucesso} com sucesso, ${totais.erro} com erro e ${totais.ignorado} ignorada(s).`;
+    definirHint('resumoAcoes', mensagensDeErro.length ? `${resumo} ${mensagensDeErro.join(' | ')}` : resumo,
+        totais.erro > 0 ? 'error' : 'ok');
+}
+
+/* ===========================================================================
+ *  Inicialização
+ * ========================================================================= */
+document.addEventListener('DOMContentLoaded', () => {
+
+    // Delegação: a seleção de qualquer linha recalcula contador e botões
+    aoClicar('tableBody', (e) => { if (e.target.classList.contains('selecao-linha')) atualizarSelecao(); });
+
+    aoClicar('selecionarTodos', (e) => {
+        linhas().forEach((tr) => { tr.querySelector('.selecao-linha').checked = e.target.checked; });
+        atualizarSelecao();
+    });
+
+    document.querySelectorAll('.barra-acoes__botoes [data-acao]').forEach((botao) => {
+        botao.addEventListener('click', () => abrirModalConfirmacao(botao.dataset.acao));
+    });
+
+    aoClicar('btnConfirmarAcao', () => {
+        const acao = acaoPendente;
+        fecharModalConfirmacao();
+        if (acao) executarAcao(acao);
+    });
+
+    // Fechar clicando no fundo escurecido / ESC
+    aoClicar('modalConfirmacaoOverlay', (e) => { if (e.target.id === 'modalConfirmacaoOverlay') fecharModalConfirmacao(); });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && el('modalConfirmacaoOverlay')?.classList.contains('open')) fecharModalConfirmacao();
+    });
+
+    atualizarSelecao();
+});
+</script>

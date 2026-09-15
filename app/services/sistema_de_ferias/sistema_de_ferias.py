@@ -236,3 +236,63 @@ def atualizar_processos_sei_service():
     """
 
     return requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/atualizar_processos_sei").json()
+
+def listar_automacoes_service(ids=None):
+    """
+    Busca na API as solicitações de férias que ainda não concluíram a esteira de
+    automações, com o campo `automacoes` de cada uma.
+
+    Args:
+        ids (list | None): quando informado, traz só essas solicitações. É o que
+            a execução de uma etapa usa para reler o registro antes de agir.
+    """
+
+    try:
+
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/listar_automacoes",
+            params={"ids": ",".join(str(item) for item in ids)} if ids else None,
+        )
+
+        data = response.json() if response.content else {}
+
+        return data if data.get("status") else {
+            "status": "error",
+            "message": data.get("msg") or f"A API não respondeu à busca das automações (erro {response.status_code}).",
+        }
+
+    except Exception as e:
+        logging.error(f"Erro ao listar as automações de férias: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar as automações de férias."}
+
+def salvar_automacao_service(solicitacao_id, status_esperado, automacoes, usuario_id):
+    """
+    Grava na API o campo `automacoes` de uma solicitação.
+
+    `status_esperado` é o status que o registro tinha quando a etapa começou: a
+    API recusa a gravação se ele já tiver mudado, para que dois usuários não
+    executem a mesma etapa em duplicidade.
+    """
+
+    try:
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/salvar_automacao",
+            json={
+                "id": solicitacao_id,
+                "status_esperado": status_esperado,
+                "automacoes": automacoes,
+                "usuario_id": usuario_id,
+            },
+        )
+
+        data = response.json() if response.content else {}
+
+        return data if data.get("status") else {
+            "status": "error",
+            "message": data.get("msg") or f"A API não respondeu à gravação da automação (erro {response.status_code}).",
+        }
+
+    except Exception as e:
+        logging.error(f"Erro ao salvar a automação de férias: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao salvar o resultado da automação."}

@@ -1,0 +1,85 @@
+/* Tela Automações — só o que é desta tela. A base (tokens, painel, tabela, badges,
+   botões e modais) vem de sistema_de_ferias/processos_sei/styles.css. */
+
+/* Coluna de seleção: estreita, como a .cell-toggle da consulta de férias */
+.cell-selecao{
+width: 1%;
+padding-right: 4px;
+}
+
+.cell-selecao input[type="checkbox"]{
+width: 16px;
+height: 16px;
+margin: 0;
+cursor: pointer;
+vertical-align: middle;
+accent-color: var(--accent);
+}
+
+.cell-selecao input[type="checkbox"]:focus-visible{
+outline: 2px solid var(--accent);
+outline-offset: 2px;
+}
+
+.cell-selecao input[type="checkbox"]:disabled{ cursor: progress; }
+
+tbody tr.is-selecionada,
+tbody tr.is-selecionada:hover{ background: var(--accent-soft); }
+
+/* Status e etapas quebram linha, como no esboço, para caber em telas de 1366px */
+.cell-status .badge{ white-space: normal; line-height: 1.3; }
+
+.cell-etapa{
+white-space: normal;
+min-width: 110px;
+max-width: 180px;
+font-size: 13px;
+}
+
+.etapa{ display: inline; }
+.etapa--ok{ color: var(--green-dark); }
+.etapa--erro{ color: var(--rejected-text); display: block; }
+.etapa-vazia{ color: var(--text-muted); }
+
+/* Barra de ações: fica visível no rodapé mesmo com a tabela comprida */
+.barra-acoes{
+position: sticky;
+bottom: 0;
+z-index: 1;
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 10px;
+margin-top: 16px;
+padding: 14px 16px;
+background: var(--surface);
+border-top: 1px solid var(--border);
+}
+
+.barra-acoes__contador{
+font-size: 13px;
+font-weight: 600;
+color: var(--text-secondary);
+}
+
+.barra-acoes__botoes{
+display: flex;
+flex-wrap: wrap;
+justify-content: center;
+gap: 12px;
+}
+
+.barra-acoes .form-hint{
+margin: 0;
+text-align: center;
+}
+
+/* Sem seleção elegível: o :disabled do design system usa cursor de carregamento */
+.btn-toolbar.btn-toolbar--inativo:disabled{ cursor: not-allowed; }
+
+.confirmacao-texto{
+margin: 0;
+font-size: 15px;
+line-height: 1.5;
+color: var(--text-primary);
+}
