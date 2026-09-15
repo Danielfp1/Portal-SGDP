@@ -29,6 +29,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_afastamentos_lp_calculo_service,
     buscar_dados_do_servidor_service,
     buscar_dados_ficha_bff_service,
+    buscar_lp_averbacoes_calculo_service,
     buscar_lp_usufruidas_calculo_service,
     buscar_processos_atribuidos_a_mim_service,
     get_link_processo_lp_service,
@@ -869,6 +870,22 @@ def buscar_afastamentos_lp_novo():
     payload = request.get_json(silent=True) or {}
     try:
         resultado = buscar_afastamentos_lp_calculo_service(payload.get("vinculo_id"))
+        status_code = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), status_code
+    except ValueError as error:
+        return jsonify({"status": "error", "message": str(error)}), 400
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/buscar_lp_averbacoes", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def buscar_lp_averbacoes():
+    """Proxy: averbações LP do vínculo para a página de cálculo."""
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = buscar_lp_averbacoes_calculo_service(payload.get("vinculo_id"))
         status_code = 200 if resultado.get("status") == "success" else 500
         return jsonify(resultado), status_code
     except ValueError as error:

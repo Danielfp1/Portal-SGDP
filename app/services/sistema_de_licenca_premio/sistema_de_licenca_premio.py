@@ -596,6 +596,18 @@ def buscar_afastamentos_lp_calculo_service(vinculo_id: int | str) -> Dict[str, A
     return response.json() or {}
 
 
+def buscar_lp_averbacoes_calculo_service(vinculo_id: int | str) -> Dict[str, Any]:
+    """Encaminha a busca de averbações LP para a API SGDP."""
+    vinculo_id_int = _vinculo_id_int(vinculo_id)
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_averbacoes",
+        json={"vinculo_id": vinculo_id_int},
+        timeout=60,
+    )
+    response.raise_for_status()
+    return response.json() or {}
+
+
 def incluir_afastamento_lp_manual_calculo_service(
     vinculo_id: int | str,
     data_de_inicio: str,

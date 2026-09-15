@@ -11,6 +11,7 @@
     var urlQuinquenios = boot.getAttribute("data-url-quinquenios") || "";
     var urlLpUsufruidas = boot.getAttribute("data-url-lp-usufruidas") || "";
     var urlAfastamentos = boot.getAttribute("data-url-afastamentos") || "";
+    var urlAverbacoes = boot.getAttribute("data-url-averbacoes") || "";
     var modoModal = !!(btnDetalhes && modalEl);
     var modal = modoModal ? bootstrap.Modal.getOrCreateInstance(modalEl) : null;
 
@@ -53,7 +54,7 @@
     }
 
     function limparListas() {
-        ["quinquenios", "afastamentos", "lp-usufruidas"].forEach(function (prefixo) {
+        ["quinquenios", "averbacoes", "afastamentos", "lp-usufruidas"].forEach(function (prefixo) {
             var tbody = document.getElementById(prefixo + "-tbody");
             if (tbody) tbody.innerHTML = "";
             setEstadoSecao(prefixo, "vazio");
@@ -90,6 +91,26 @@
             tbody.appendChild(tr);
         });
         setEstadoSecao("quinquenios", "tabela");
+    }
+
+    function renderAverbacoes(lista) {
+        var tbody = document.getElementById("averbacoes-tbody");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+        if (!lista.length) {
+            setEstadoSecao("averbacoes", "vazio");
+            return;
+        }
+        lista.forEach(function (item) {
+            var tr = document.createElement("tr");
+            tr.innerHTML =
+                "<td>" + formatarDataBr(item.data_de_inicio) + "</td>" +
+                "<td>" + formatarDataBr(item.data_de_termino) + "</td>" +
+                "<td>" + textoOuTraco(item.dias) + "</td>" +
+                "<td>" + textoOuTraco(item.tipo_de_ocorrencia) + "</td>";
+            tbody.appendChild(tr);
+        });
+        setEstadoSecao("averbacoes", "tabela");
     }
 
     function estaSujeitoConfirmacao(valor) {
@@ -262,6 +283,7 @@
             return;
         }
         setEstadoSecao("quinquenios", "loading");
+        setEstadoSecao("averbacoes", "loading");
         setEstadoSecao("afastamentos", "loading");
         setEstadoSecao("lp-usufruidas", "loading");
 
@@ -277,6 +299,18 @@
             })
             .catch(function () {
                 setEstadoSecao("quinquenios", "erro", "Erro ao carregar quinquênios");
+            });
+
+        postJson(urlAverbacoes, payload)
+            .then(function (res) {
+                if (!res.ok || res.data.status !== "success") {
+                    setEstadoSecao("averbacoes", "erro", res.data.message || "Erro ao carregar averbações");
+                    return;
+                }
+                renderAverbacoes(res.data.data || []);
+            })
+            .catch(function () {
+                setEstadoSecao("averbacoes", "erro", "Erro ao carregar averbações");
             });
 
         postJson(urlAfastamentos, payload)

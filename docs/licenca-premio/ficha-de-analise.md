@@ -1,6 +1,6 @@
 # Análise — Licença Prêmio
 
-**Data:** 14/09/2026  
+**Data:** 15/09/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 
 A página **Análise** muda conforme o `status_id` do processo (IDs não mudam):
@@ -37,7 +37,7 @@ Com vínculo escolhido, o botão **Elaborar despacho** abre o modal **Despacho**
 
 ## Cálculo (inline)
 
-Após o vínculo, três tabelas na própria página (sem modal), nesta ordem: ocorrências de afastamentos, licenças-prêmio concedidas e quinquênios. Mesmas rotas de `/calculo`. A tabela de afastamentos traz data início, data término, quantidade de dias (intervalo inclusivo, campo `dias` de `buscar_afastamentos_lp_novo`), tipo da ocorrência e, no status 1, **Confirmar** no fim. Linhas amarelas (`sujeito_confirmacao`) têm checkbox editável; as demais já vêm marcadas e travadas. A tabela de quinquênios traz ordem, início, fim, status, se foi usufruído (`Quinquenios.usufruida` — `Sim` ou `-`) e justificativa. O flag `usufruida` é preenchido no Recalcular por blocos de 90 dias (`marcar_lp_usufruidas`), não pela procedure de meses do ranking. Não há inclusão manual de LP. No status 1, **Recalcular** (entre LP concedidas e quinquênios) grava de novo os quinquênios e as LPs usufruídas daquele vínculo.
+Após o vínculo, quatro tabelas na própria página (sem modal), nesta ordem: averbações, ocorrências de afastamentos, licenças-prêmio concedidas e quinquênios. Mesmas rotas de `/calculo`. A tabela de averbações (`POST /sistema_de_licenca_premio/buscar_lp_averbacoes`) lista as ocorrências do mesmo filtro do Recalcular: tipo *Averbação de Tempo de Serviço Público para Concessão de Gratificação Adicional por Tempo de Serviço*, sem invalidação. Colunas: data início, data término, dias (intervalo inclusivo, campo `dias`) e tipo. Sem coluna Confirmar — averbação sempre entra no cálculo. Sem registro: *Nenhum registro*. A tabela de afastamentos traz data início, data término, quantidade de dias (intervalo inclusivo, campo `dias` de `buscar_afastamentos_lp_novo`), tipo da ocorrência e, no status 1, **Confirmar** no fim. Linhas amarelas (`sujeito_confirmacao`) têm checkbox editável; as demais já vêm marcadas e travadas. A tabela de quinquênios traz ordem, início, fim, status, se foi usufruído (`Quinquenios.usufruida` — `Sim` ou `-`) e justificativa. O flag `usufruida` é preenchido no Recalcular por blocos de 90 dias (`marcar_lp_usufruidas`), não pela procedure de meses do ranking. Não há inclusão manual de LP. No status 1, **Recalcular** (entre LP concedidas e quinquênios) grava de novo os quinquênios e as LPs usufruídas daquele vínculo.
 
 ## Campos e fontes
 
@@ -123,6 +123,7 @@ Sucesso: flash `success` com link do documento e redirect para Processos Atribu�
 | `/sistema_de_licenca_premio/calcular_vinculo` | POST | Recalcula quinquênios e marca LP usufruídas de um vínculo (status 1) |
 | `/sistema_de_licenca_premio/salvar_dados_despacho` | POST | Inclui despacho SUPLIC no SEI (status 1) |
 | `/sistema_de_licenca_premio/buscar_dados_ficha` | POST | Retorna dados consolidados para pré-preenchimento (`status_id` incluso) |
+| `/sistema_de_licenca_premio/buscar_lp_averbacoes` | POST | Lista averbações do vínculo (tabelas de cálculo) |
 | `/sistema_de_licenca_premio/emitir_ficha_de_analise` | POST | Gera e retorna o PDF (preview) |
 | `/sistema_de_licenca_premio/enviar_ficha_de_analise` | POST | Gera o PDF e inclui no SEI |
 
