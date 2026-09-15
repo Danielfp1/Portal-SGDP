@@ -39,5 +39,5 @@ class Encaminhamento(db.Model):
 # =================================================================================================================================================================
 
     unidade_lotacao:            Mapped["Unidade"] = db.relationship("Unidade", foreign_keys=[unidade_lotacao_id], back_populates="encaminhamento_lotacao")
-    unidade_superior:           Mapped["Unidade"] = db.relationship("Unidade", foreign_keys=[unidade_superior_id], back_populates="encaminhamento_superior")
+    unidade_superior:           Mapped["Unidade"] = db.relationship("Unidade", foreign_keys=[unidade_superior_id], back_populates="encaminhamentos_recebidos")
     encaminhamento_vinculos:    Mapped[List["EncaminhamentoVinculo"]] = db.relationship("EncaminhamentoVinculo", back_populates="encaminhamento")
