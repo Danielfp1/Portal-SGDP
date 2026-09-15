@@ -1,0 +1,526 @@
+"""Cálculo de quinquênios e marcação de LP usufruídas para um vínculo.
+
+Extraído de app/scripts/licença_premio/calculo.py e marcar_lp_usurfruidos.py
+sem SQL no import. Scripts de lote reutilizam as funções daqui.
+"""
+
+from __future__ import annotations
+
+import os
+from datetime import date, datetime, timedelta
+from itertools import groupby
+from typing import Any, Callable, Dict, List, Optional, Set
+
+from dateutil.relativedelta import relativedelta
+from flask import session
+from sqlalchemy.orm import joinedload
+
+from app.config.requests import requests_session
+from app.models.base.Vinculo import Vinculo
+
+API_TIMEOUT = 60
+API_TIMEOUT_GRAVAR = 120
+
+
+def _api_base() -> str:
+    return (os.getenv("API_BASE_URL") or "").rstrip("/")
+
+
+def _eh_sujeito_confirmacao(valor: Any) -> bool:
+    if valor is True or valor == 1:
+        return True
+    if isinstance(valor, str):
+        return valor.strip().lower() in ("true", "1")
+    return False
+
+
+def _ids_confirmados_set(ids: Optional[List[Any]]) -> Set[int]:
+    resultado: Set[int] = set()
+    if not ids:
+        return resultado
+    for valor in ids:
+        try:
+            resultado.add(int(valor))
+        except (TypeError, ValueError):
+            continue
+    return resultado
+
+
+def _id_do_item(item: Dict[str, Any]) -> Optional[int]:
+    try:
+        if item.get("id") is None:
+            return None
+        return int(item.get("id"))
+    except (TypeError, ValueError):
+        return None
+
+
+def ocorrencia_entra_no_calculo(
+    item: Dict[str, Any],
+    ids_confirmados: Optional[Set[int]] = None,
+) -> bool:
+    """Quinquênios e LP usufruídas ignoram pendentes de confirmação e registro manual.
+
+    Item amarelo (`sujeito_confirmacao`) entra se o `id` estiver em `ids_confirmados`
+    (Recalcular da ficha). Nesse caso também vale `registro_manual`.
+    """
+    ids = ids_confirmados or set()
+    if _eh_sujeito_confirmacao(item.get("sujeito_confirmacao")):
+        item_id = _id_do_item(item)
+        return item_id is not None and item_id in ids
+    tipo = str(item.get("tipo_de_ocorrencia") or "")
+    if "registro_manual" in tipo.lower():
+        return False
+    return True
+
+
+def filtrar_ocorrencias_do_calculo(
+    lista: List[Dict[str, Any]],
+    ids_confirmados: Optional[Set[int]] = None,
+) -> List[Dict[str, Any]]:
+    ids = ids_confirmados if isinstance(ids_confirmados, set) else _ids_confirmados_set(ids_confirmados)
+    return [item for item in lista if ocorrencia_entra_no_calculo(item, ids)]
+
+
+def calcular_status(licencas: Dict[str, int]) -> str:
+    status = ""
+    licencas_limite = {
+        "LIP": 30,
+        "LAC": 30,
+        "LMB": 60,
+        "LMA": 90,
+        "DISP": 30,
+    }
+    total = sum(licencas.values())
+    if total == 0:
+        return "ADQUIRIDO"
+    for chave in licencas_limite:
+        limite = licencas_limite.get(chave, 0)
+        atual = licencas.get(chave, 0)
+        if atual > limite:
+            return "INTERROMPIDO"
+        if atual <= limite:
+            status = "SUSPENSO - ADQUIRIDO"
+    return status
+
+
+def normalizar_intervalos(
+    lista: List[Dict[str, Any]],
+    ids_confirmados: Optional[Set[int]] = None,
+) -> List[Dict[str, Any]]:
+    def parse(a):
+        a = dict(a)
+        a["_inicio"] = datetime.strptime(a["data_de_inicio"], "%Y-%m-%d").date()
+        a["_fim"] = datetime.strptime(a["data_de_termino"], "%Y-%m-%d").date()
+        return a
+
+    itens = [parse(a) for a in filtrar_ocorrencias_do_calculo(lista, ids_confirmados)]
+    itens.sort(key=lambda x: (x.get("tipo_afastamento") or "", x["_inicio"], x["_fim"]))
+    resultado_final = []
+
+    for _tipo, grupo in groupby(itens, key=lambda x: x.get("tipo_afastamento")):
+        grupo_filtrado = list(grupo)
+        grupo_filtrado.sort(key=lambda x: x["_inicio"])
+        merged = []
+        for item in grupo_filtrado:
+            if not merged:
+                merged.append(item)
+                continue
+            last = merged[-1]
+            if item["_inicio"] <= last["_fim"]:
+                if item["_fim"] > last["_fim"]:
+                    last["_fim"] = item["_fim"]
+                    last["data_de_termino"] = last["_fim"].strftime("%Y-%m-%d")
+            else:
+                merged.append(item)
+        resultado_final.extend(merged)
+
+    resultado_final.sort(key=lambda x: x["_inicio"])
+    for r in resultado_final:
+        r.pop("_inicio", None)
+        r.pop("_fim", None)
+    return resultado_final
+
+
+def _post_json(path: str, payload: Dict[str, Any], timeout: int = API_TIMEOUT) -> Any:
+    response = requests_session.post(
+        f"{_api_base()}{path}",
+        json=payload,
+        timeout=timeout,
+    )
+    dados = response.json() if response.content else {}
+    if response.status_code >= 400:
+        if isinstance(dados, dict):
+            dados.setdefault("status", "error")
+            dados.setdefault("message", f"Falha HTTP {response.status_code} em {path}.")
+            dados["http_status"] = response.status_code
+            return dados
+        return {
+            "status": "error",
+            "message": f"Falha HTTP {response.status_code} em {path}.",
+            "http_status": response.status_code,
+        }
+    return dados
+
+
+def _parse_data(valor: Any) -> Optional[date]:
+    if valor is None:
+        return None
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    if isinstance(valor, str):
+        return datetime.strptime(valor[:10], "%Y-%m-%d").date()
+    return None
+
+
+def checar_lp_meses(
+    lista_vinculos_id: List[int],
+    on_erro: Optional[Callable[..., None]] = None,
+    lp_confirmadas: Optional[List[Any]] = None,
+) -> int:
+    """Total de meses de LP (30 dias = 1 mês), incluindo o dia inicial."""
+    ids_lp = _ids_confirmados_set(lp_confirmadas)
+    try:
+        data = _post_json(
+            "/api/sistema_de_licenca_premio/buscar_lp_usufruidas",
+            {"vinculos_id": lista_vinculos_id},
+        )
+        if isinstance(data, dict) and data.get("status") == "error":
+            if on_erro:
+                on_erro(
+                    "buscar_lp_usufruidas",
+                    data.get("message") or "",
+                    vinculo_id=lista_vinculos_id[0] if lista_vinculos_id else None,
+                    traceback=data.get("traceback"),
+                )
+            return 0
+        itens = data if isinstance(data, list) else (data.get("data") if isinstance(data, dict) else [])
+        if not isinstance(itens, list):
+            itens = []
+        itens = filtrar_ocorrencias_do_calculo(itens, ids_lp)
+    except Exception as exc:
+        if on_erro:
+            on_erro(
+                "buscar_lp_usufruidas",
+                str(exc),
+                vinculo_id=lista_vinculos_id[0] if lista_vinculos_id else None,
+            )
+        return 0
+
+    itens = sorted(itens, key=lambda x: x.get("data_de_inicio") or "")
+    total_dias = 0
+    for item in itens:
+        inicio = _parse_data(item.get("data_de_inicio"))
+        fim = _parse_data(item.get("data_de_termino"))
+        if not inicio or not fim:
+            continue
+        total_dias += (fim - inicio).days + 1
+    return round(total_dias / 30)
+
+
+def contar_lp_usufruidas_90_dias(
+    itens: List[Dict[str, Any]],
+    ids_confirmados: Optional[Set[int]] = None,
+) -> int:
+    """Quantidade de LPs de 90 dias, na mesma regra do script marcar_lp_usurfruidos."""
+    registros = sorted(
+        filtrar_ocorrencias_do_calculo(itens, ids_confirmados),
+        key=lambda x: x.get("data_de_inicio") or "",
+    )
+    lp_usufruidos = 0
+    acumulado_dias = 0
+    for item in registros:
+        inicio = _parse_data(item.get("data_de_inicio"))
+        fim = _parse_data(item.get("data_de_termino"))
+        if not inicio or not fim:
+            continue
+        acumulado_dias += (fim - inicio).days + 1
+        while acumulado_dias >= 90:
+            lp_usufruidos += 1
+            acumulado_dias -= 90
+    return lp_usufruidos
+
+
+def montar_payload_calculo_vinculo(
+    vinculo_id: int,
+    cpf: str,
+    cargo: str,
+    data_inicio: date,
+    data_nascimento: Optional[date],
+    usuario_id: int,
+    on_erro: Optional[Callable[..., None]] = None,
+    afastamentos_confirmados: Optional[List[Any]] = None,
+    lp_confirmadas: Optional[List[Any]] = None,
+) -> Optional[Dict[str, Any]]:
+    """Monta o payload de incluir_quinquenios para um vínculo (lógica de calculo.py)."""
+    ids_afastamentos = _ids_confirmados_set(afastamentos_confirmados)
+    if "Professor" in (cargo or ""):
+        data_marco = date(2020, 4, 28)
+        tipo_cargo = "Prof"
+    else:
+        data_marco = date(2020, 7, 30)
+        tipo_cargo = "Admin"
+
+    inicio = data_inicio
+    resposta_averb = _post_json(
+        "/api/sistema_de_licenca_premio/buscar_lp_averbacoes",
+        {"vinculo_id": vinculo_id},
+    )
+    if isinstance(resposta_averb, dict) and resposta_averb.get("status") == "error":
+        if on_erro:
+            on_erro(
+                "averbacao",
+                resposta_averb.get("message") or "",
+                vinculo_id=vinculo_id,
+                traceback=resposta_averb.get("traceback"),
+            )
+        return None
+    averbacoes_data = []
+    if isinstance(resposta_averb, dict):
+        averbacoes_data = resposta_averb.get("data") or []
+
+    dias_de_averbacao = 0
+    for averbacao in averbacoes_data:
+        inicio_averb = _parse_data(averbacao.get("data_de_inicio"))
+        fim_averb = _parse_data(averbacao.get("data_de_termino"))
+        if inicio_averb and fim_averb:
+            dias_de_averbacao += (fim_averb - inicio_averb).days + 1
+
+    data_marco_original = data_marco
+    if dias_de_averbacao > 0:
+        data_marco = data_marco + timedelta(days=dias_de_averbacao)
+
+    lista_quinquenios: List[Dict[str, Any]] = []
+    justificativa = ""
+    ordem = 0
+    fim = inicio + relativedelta(years=5) - relativedelta(days=1)
+    status = ""
+    inicio_de_cargo = inicio
+    status_ultimo = None
+
+    while fim < data_marco:
+        inicio_str = inicio.strftime("%Y-%m-%d")
+        fim_str = fim.strftime("%Y-%m-%d")
+        resposta = _post_json(
+            "/api/sistema_de_licenca_premio/buscar_afastamentos_lp_novo",
+            {"vinculo_id": vinculo_id, "inicio": inicio_str, "fim": fim_str},
+        )
+        if isinstance(resposta, dict) and resposta.get("status") == "error":
+            if on_erro:
+                on_erro(
+                    "afastamentos",
+                    resposta.get("message") or "",
+                    vinculo_id=vinculo_id,
+                    traceback=resposta.get("traceback"),
+                )
+            return None
+        afastamentos_data = []
+        if isinstance(resposta, dict):
+            afastamentos_data = resposta.get("data") or []
+
+        licencas = {
+            "LIP": 0,
+            "LAC": 0,
+            "LMB": 0,
+            "LMA": 0,
+            "DISP": 0,
+            "VERIFICAR": 0,
+        }
+        total_dias = 0
+        if afastamentos_data:
+            afastamentos = normalizar_intervalos(afastamentos_data, ids_afastamentos)
+            for afastamento in afastamentos:
+                inicio_afast = _parse_data(afastamento.get("data_de_inicio"))
+                fim_afast = _parse_data(afastamento.get("data_de_termino"))
+                if not inicio_afast or not fim_afast:
+                    continue
+                tipo_afastamento = afastamento.get("tipo_afastamento")
+                dias = (fim_afast + relativedelta(days=1) - inicio_afast).days
+                if tipo_afastamento in licencas:
+                    licencas[tipo_afastamento] += dias
+                status = calcular_status(licencas)
+                if status == "INTERROMPIDO":
+                    fim = fim_afast
+                    justificativa = afastamento.get("tipo_afastamento") or ""
+                    total_dias = sum(licencas.values())
+                    break
+                total_dias = sum(licencas.values())
+            if status != "INTERROMPIDO":
+                fim = fim + relativedelta(days=total_dias)
+        else:
+            status = "ADQUIRIDO"
+
+        if not status_ultimo or status_ultimo != "INTERROMPIDO":
+            ordem += 1
+
+        status_ultimo = status
+        nova_linha = {
+            "ordem_quinquenio": ordem,
+            "inicio": inicio.strftime("%Y-%m-%d"),
+            "fim": fim.strftime("%Y-%m-%d"),
+            "status_q": status,
+            "justificativa": justificativa,
+            "usufruida": False,
+            "tipo_cargo": tipo_cargo,
+        }
+        lista_quinquenios.append(nova_linha)
+        justificativa = ""
+        inicio = fim + relativedelta(days=1)
+        fim += relativedelta(years=5)
+
+    if dias_de_averbacao > 0:
+        adquiridos = [q for q in lista_quinquenios if "ADQUIRIDO" in (q.get("status_q") or "")]
+        if adquiridos:
+            ultimo = adquiridos[-1]
+            fim_ultimo = _parse_data(ultimo["fim"])
+            if fim_ultimo and fim_ultimo > data_marco_original:
+                texto_averb = f"AVERBAÇÃO: {dias_de_averbacao} dias"
+                if ultimo.get("justificativa"):
+                    ultimo["justificativa"] += " | " + texto_averb
+                else:
+                    ultimo["justificativa"] = texto_averb
+
+    partes_descricao = [
+        f"{q['ordem_quinquenio']}º | {(q.get('status_q') or '').strip()} | {(q.get('justificativa') or '').strip()}"
+        for q in lista_quinquenios
+    ]
+    descricao = "\n".join(p for p in partes_descricao if p)
+    meses_lp_usufruidos = checar_lp_meses(
+        [vinculo_id],
+        on_erro=on_erro,
+        lp_confirmadas=lp_confirmadas,
+    )
+    meses_adquiridos = len(
+        [q for q in lista_quinquenios if "ADQUIRIDO" in (q.get("status_q") or "")]
+    ) * 3
+    tempo_de_servico = (date.today() - inicio_de_cargo).days
+    idade_dias = None
+    if data_nascimento:
+        idade_dias = (date.today() - data_nascimento).days
+
+    return {
+        "usuario_id": usuario_id,
+        "vinculo_id_calculado": vinculo_id,
+        "descricao": descricao,
+        "meses_adquiridos": meses_adquiridos,
+        "meses_usufruidos": meses_lp_usufruidos,
+        "tempo_de_servico": tempo_de_servico,
+        "idade_dias": idade_dias,
+        "tipo_cargo": tipo_cargo,
+        "quinquenios": lista_quinquenios,
+    }
+
+
+def _carregar_vinculo(vinculo_id: int) -> Optional[Vinculo]:
+    return (
+        Vinculo.query.options(
+            joinedload(Vinculo.servidor),
+            joinedload(Vinculo.cargo),
+        )
+        .filter(Vinculo.id == vinculo_id)
+        .first()
+    )
+
+
+def calcular_vinculo_lp_service(
+    vinculo_id: Any,
+    usuario_id: Any,
+    afastamentos_confirmados: Optional[List[Any]] = None,
+    lp_confirmadas: Optional[List[Any]] = None,
+) -> Dict[str, Any]:
+    """Calcula quinquênios de um vínculo, grava e marca LPs usufruídas."""
+    try:
+        vinculo_id_int = int(vinculo_id)
+    except (TypeError, ValueError):
+        return {"status": "error", "message": "vinculo_id inválido."}
+    try:
+        usuario_id_int = int(usuario_id)
+    except (TypeError, ValueError):
+        return {"status": "error", "message": "Usuário não identificado."}
+
+    vinculo = _carregar_vinculo(vinculo_id_int)
+    if not vinculo:
+        return {"status": "error", "message": "Vínculo não encontrado."}
+    data_inicio = _parse_data(vinculo.data_inicio)
+    if not data_inicio:
+        return {"status": "error", "message": "Vínculo sem data de início."}
+
+    servidor = vinculo.servidor
+    cargo = vinculo.cargo
+    payload = montar_payload_calculo_vinculo(
+        vinculo_id=vinculo_id_int,
+        cpf=(servidor.cpf if servidor else "") or "",
+        cargo=(cargo.descricao if cargo else "") or "",
+        data_inicio=data_inicio,
+        data_nascimento=servidor.data_nascimento if servidor else None,
+        usuario_id=usuario_id_int,
+        afastamentos_confirmados=afastamentos_confirmados,
+        lp_confirmadas=lp_confirmadas,
+    )
+    if not payload:
+        return {
+            "status": "error",
+            "message": "Não foi possível calcular os quinquênios deste vínculo.",
+        }
+
+    gravacao = _post_json(
+        "/api/sistema_de_licenca_premio/incluir_quinquenios",
+        {"usuario_id": usuario_id_int, "data": [payload]},
+        timeout=API_TIMEOUT_GRAVAR,
+    )
+    if isinstance(gravacao, dict) and gravacao.get("status") == "error":
+        return {
+            "status": "error",
+            "message": gravacao.get("message") or "Erro ao gravar quinquênios.",
+            "http_status": gravacao.get("http_status") or 400,
+        }
+
+    lp_resp = _post_json(
+        "/api/sistema_de_licenca_premio/buscar_lp_usufruidas",
+        {"vinculos_id": [vinculo_id_int]},
+    )
+    itens = []
+    if isinstance(lp_resp, list):
+        itens = lp_resp
+    elif isinstance(lp_resp, dict):
+        if lp_resp.get("status") == "error":
+            return {
+                "status": "error",
+                "message": lp_resp.get("message") or "Erro ao buscar LP usufruídas.",
+                "http_status": lp_resp.get("http_status") or 400,
+            }
+        itens = lp_resp.get("data") or []
+
+    quantidade = contar_lp_usufruidas_90_dias(
+        itens if isinstance(itens, list) else [],
+        _ids_confirmados_set(lp_confirmadas),
+    )
+    marcacao = _post_json(
+        "/api/sistema_de_licenca_premio/marcar_lp_usufruidas",
+        {"data": [{"vinculo_id": vinculo_id_int, "quantidade_lp_usufruidas": quantidade}]},
+        timeout=API_TIMEOUT_GRAVAR,
+    )
+    if isinstance(marcacao, dict) and marcacao.get("status") == "error":
+        return {
+            "status": "error",
+            "message": marcacao.get("message") or "Erro ao marcar LP usufruídas.",
+            "http_status": marcacao.get("http_status") or 400,
+        }
+
+    return {
+        "status": "success",
+        "message": "Cálculo atualizado para este servidor.",
+        "vinculo_id": vinculo_id_int,
+        "quinquenios": len(payload.get("quinquenios") or []),
+        "lp_usufruidas": quantidade,
+    }
+
+
+def usuario_id_da_sessao() -> Optional[int]:
+    usuario = session.get("usuario") or {}
+    try:
+        return int(usuario.get("id"))
+    except (TypeError, ValueError):
+        return None

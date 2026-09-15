@@ -4,26 +4,16 @@
     var select = document.getElementById("select-vinculo");
     var btnDetalhes = document.getElementById("btn-detalhes");
     var modalEl = document.getElementById("modal-detalhes-lp");
-    var modalInclusaoEl = document.getElementById("modal-inclusao-lp");
-    var btnAbrirInclusao = document.getElementById("btn-abrir-inclusao-lp");
-    var btnConfirmarInclusao = document.getElementById("btn-confirmar-inclusao-lp");
-    var inputDataInicio = document.getElementById("inclusao-lp-data-inicio");
-    var inputDataFim = document.getElementById("inclusao-lp-data-fim");
-    var inclusaoErro = document.getElementById("inclusao-lp-erro");
+    var blocoInline = document.getElementById("lp-listas-calculo-inline");
 
-    if (!boot || !select || !btnDetalhes || !modalEl) return;
+    if (!boot) return;
 
     var urlQuinquenios = boot.getAttribute("data-url-quinquenios") || "";
     var urlLpUsufruidas = boot.getAttribute("data-url-lp-usufruidas") || "";
     var urlAfastamentos = boot.getAttribute("data-url-afastamentos") || "";
-    var urlIncluirLp = boot.getAttribute("data-url-incluir-lp") || "";
-    var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-    var modalInclusao = modalInclusaoEl
-        ? bootstrap.Modal.getOrCreateInstance(modalInclusaoEl)
-        : null;
-
-    var MAX_DIAS_LP_MANUAL = 93;
-    var regexData = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+    var urlAverbacoes = boot.getAttribute("data-url-averbacoes") || "";
+    var modoModal = !!(btnDetalhes && modalEl);
+    var modal = modoModal ? bootstrap.Modal.getOrCreateInstance(modalEl) : null;
 
     function formatarDataBr(valor) {
         if (!valor) return "-";
@@ -33,37 +23,6 @@
         return partes[2] + "/" + partes[1] + "/" + partes[0];
     }
 
-    function formatarDataIso(data) {
-        var ano = data.getFullYear();
-        var mes = String(data.getMonth() + 1).padStart(2, "0");
-        var dia = String(data.getDate()).padStart(2, "0");
-        return ano + "-" + mes + "-" + dia;
-    }
-
-    function formatarDataComMascara(valor) {
-        var digitos = String(valor || "").replace(/\D/g, "").slice(0, 8);
-        if (digitos.length <= 2) return digitos;
-        if (digitos.length <= 4) return digitos.slice(0, 2) + "/" + digitos.slice(2);
-        return digitos.slice(0, 2) + "/" + digitos.slice(2, 4) + "/" + digitos.slice(4);
-    }
-
-    function parseDataBr(valor) {
-        var texto = String(valor || "").trim();
-        var match = texto.match(regexData);
-        if (!match) return null;
-        var dia = Number(match[1]);
-        var mes = Number(match[2]);
-        var ano = Number(match[3]);
-        var data = new Date(ano, mes - 1, dia);
-        var dataValida =
-            data.getFullYear() === ano &&
-            data.getMonth() === (mes - 1) &&
-            data.getDate() === dia;
-        if (!dataValida) return null;
-        data.setHours(0, 0, 0, 0);
-        return data;
-    }
-
     function textoOuTraco(valor) {
         if (valor === null || valor === undefined) return "-";
         var t = String(valor).trim();
@@ -71,9 +30,12 @@
     }
 
     function vinculoIdAtual() {
-        var opt = select.options[select.selectedIndex];
-        if (!opt) return "";
-        return opt.getAttribute("data-vinculo-id") || "";
+        if (select && select.selectedIndex >= 0) {
+            var opt = select.options[select.selectedIndex];
+            var fromSelect = opt ? (opt.getAttribute("data-vinculo-id") || "") : "";
+            if (fromSelect) return fromSelect;
+        }
+        return (boot.getAttribute("data-vinculo-id") || "").trim();
     }
 
     function setEstadoSecao(prefixo, estado, mensagemErro) {
@@ -92,7 +54,7 @@
     }
 
     function limparListas() {
-        ["quinquenios", "afastamentos", "lp-usufruidas"].forEach(function (prefixo) {
+        ["quinquenios", "averbacoes", "afastamentos", "lp-usufruidas"].forEach(function (prefixo) {
             var tbody = document.getElementById(prefixo + "-tbody");
             if (tbody) tbody.innerHTML = "";
             setEstadoSecao(prefixo, "vazio");
@@ -124,10 +86,101 @@
                 "<td>" + formatarDataBr(q.inicio) + "</td>" +
                 "<td>" + formatarDataBr(q.fim) + "</td>" +
                 "<td>" + textoOuTraco(q.status_q) + "</td>" +
+                "<td>" + (estaSujeitoConfirmacao(q.usufruida) ? "Sim" : "-") + "</td>" +
                 "<td>" + textoOuTraco(q.justificativa) + "</td>";
             tbody.appendChild(tr);
         });
         setEstadoSecao("quinquenios", "tabela");
+    }
+
+    function renderAverbacoes(lista) {
+        var tbody = document.getElementById("averbacoes-tbody");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+        if (!lista.length) {
+            setEstadoSecao("averbacoes", "vazio");
+            return;
+        }
+        lista.forEach(function (item) {
+            var tr = document.createElement("tr");
+            tr.innerHTML =
+                "<td>" + formatarDataBr(item.data_de_inicio) + "</td>" +
+                "<td>" + formatarDataBr(item.data_de_termino) + "</td>" +
+                "<td>" + textoOuTraco(item.dias) + "</td>" +
+                "<td>" + textoOuTraco(item.tipo_de_ocorrencia) + "</td>";
+            tbody.appendChild(tr);
+        });
+        setEstadoSecao("averbacoes", "tabela");
+    }
+
+    function estaSujeitoConfirmacao(valor) {
+        if (valor === true || valor === 1) return true;
+        if (typeof valor === "string") {
+            var normalizado = valor.trim().toLowerCase();
+            return normalizado === "true" || normalizado === "1";
+        }
+        return false;
+    }
+
+    function chaveConfirmados(vinculoId) {
+        return "lp-confirmados-" + vinculoId;
+    }
+
+    function lerConfirmados(vinculoId) {
+        var vazio = { afastamentos: [], lp: [] };
+        if (!vinculoId) return vazio;
+        try {
+            var raw = sessionStorage.getItem(chaveConfirmados(vinculoId));
+            if (!raw) return vazio;
+            var parsed = JSON.parse(raw);
+            return {
+                afastamentos: Array.isArray(parsed.afastamentos) ? parsed.afastamentos.map(Number) : [],
+                lp: Array.isArray(parsed.lp) ? parsed.lp.map(Number) : [],
+            };
+        } catch (e) {
+            return vazio;
+        }
+    }
+
+    function coletarConfirmados() {
+        function ids(lista) {
+            return Array.prototype.map.call(
+                document.querySelectorAll('input.lp-check-confirmar[data-lista="' + lista + '"]:checked'),
+                function (el) { return Number(el.value); }
+            ).filter(function (n) { return n > 0; });
+        }
+        return { afastamentos: ids("afastamentos"), lp: ids("lp") };
+    }
+
+    function gravarConfirmados(vinculoId) {
+        if (!vinculoId) return;
+        sessionStorage.setItem(chaveConfirmados(vinculoId), JSON.stringify(coletarConfirmados()));
+    }
+
+    function idEstaMarcado(listaIds, id) {
+        var n = Number(id);
+        if (!n) return false;
+        return listaIds.indexOf(n) !== -1;
+    }
+
+    function celulaConfirmar(id, lista, sujeitoConfirmacao, marcado) {
+        if (sujeitoConfirmacao) {
+            if (id === null || id === undefined || id === "") {
+                return "<td class=\"lp-col-confirmar\"></td>";
+            }
+            var checked = marcado ? " checked" : "";
+            return (
+                "<td class=\"lp-col-confirmar\">" +
+                "<input type=\"checkbox\" class=\"form-check-input mx-auto lp-check-confirmar\" data-lista=\"" +
+                lista + "\" value=\"" + id + "\"" + checked + ">" +
+                "</td>"
+            );
+        }
+        return (
+            "<td class=\"lp-col-confirmar\">" +
+            "<input type=\"checkbox\" class=\"form-check-input mx-auto\" checked disabled>" +
+            "</td>"
+        );
     }
 
     function renderLpUsufruidas(lista) {
@@ -143,16 +196,19 @@
             }
             return;
         }
+        var marcados = lerConfirmados(vinculoIdAtual()).lp;
         var temConfirmacao = false;
         lista.forEach(function (item) {
             var tr = document.createElement("tr");
-            if (estaSujeitoConfirmacao(item.sujeito_confirmacao)) {
+            var sujeitoConfirmacao = estaSujeitoConfirmacao(item.sujeito_confirmacao);
+            if (sujeitoConfirmacao) {
                 tr.className = "table-warning";
                 temConfirmacao = true;
             }
             tr.innerHTML =
                 "<td>" + formatarDataBr(item.data_de_inicio) + "</td>" +
-                "<td>" + formatarDataBr(item.data_de_termino) + "</td>";
+                "<td>" + formatarDataBr(item.data_de_termino) + "</td>" +
+                celulaConfirmar(item.id, "lp", sujeitoConfirmacao, idEstaMarcado(marcados, item.id));
             tbody.appendChild(tr);
         });
         setEstadoSecao("lp-usufruidas", "tabela");
@@ -165,15 +221,6 @@
                 legenda.classList.remove("d-flex");
             }
         }
-    }
-
-    function estaSujeitoConfirmacao(valor) {
-        if (valor === true || valor === 1) return true;
-        if (typeof valor === "string") {
-            var normalizado = valor.trim().toLowerCase();
-            return normalizado === "true" || normalizado === "1";
-        }
-        return false;
     }
 
     function renderAfastamentos(lista) {
@@ -189,6 +236,7 @@
             }
             return;
         }
+        var marcados = lerConfirmados(vinculoIdAtual()).afastamentos;
         var temConfirmacao = false;
         lista.forEach(function (a) {
             var tr = document.createElement("tr");
@@ -200,7 +248,9 @@
             tr.innerHTML =
                 "<td>" + formatarDataBr(a.data_de_inicio) + "</td>" +
                 "<td>" + formatarDataBr(a.data_de_termino) + "</td>" +
-                "<td>" + textoOuTraco(a.tipo_de_ocorrencia) + "</td>";
+                "<td>" + textoOuTraco(a.dias) + "</td>" +
+                "<td>" + textoOuTraco(a.tipo_de_ocorrencia) + "</td>" +
+                celulaConfirmar(a.id, "afastamentos", sujeitoConfirmacao, idEstaMarcado(marcados, a.id));
             tbody.appendChild(tr);
         });
         setEstadoSecao("afastamentos", "tabela");
@@ -228,7 +278,12 @@
     }
 
     function carregarListas(vinculoId) {
+        if (!vinculoId) {
+            limparListas();
+            return;
+        }
         setEstadoSecao("quinquenios", "loading");
+        setEstadoSecao("averbacoes", "loading");
         setEstadoSecao("afastamentos", "loading");
         setEstadoSecao("lp-usufruidas", "loading");
 
@@ -244,6 +299,18 @@
             })
             .catch(function () {
                 setEstadoSecao("quinquenios", "erro", "Erro ao carregar quinquênios");
+            });
+
+        postJson(urlAverbacoes, payload)
+            .then(function (res) {
+                if (!res.ok || res.data.status !== "success") {
+                    setEstadoSecao("averbacoes", "erro", res.data.message || "Erro ao carregar averbações");
+                    return;
+                }
+                renderAverbacoes(res.data.data || []);
+            })
+            .catch(function () {
+                setEstadoSecao("averbacoes", "erro", "Erro ao carregar averbações");
             });
 
         postJson(urlAfastamentos, payload)
@@ -272,138 +339,38 @@
             });
     }
 
-    function limparFormularioInclusao() {
-        if (inputDataInicio) {
-            inputDataInicio.value = "";
-            inputDataInicio.classList.remove("is-invalid");
-        }
-        if (inputDataFim) {
-            inputDataFim.value = "";
-            inputDataFim.classList.remove("is-invalid");
-        }
-        if (inclusaoErro) {
-            inclusaoErro.textContent = "";
-            inclusaoErro.classList.add("d-none");
-        }
-    }
+    window.licencaPremioCarregarListasCalculo = carregarListas;
+    window.licencaPremioColetarConfirmados = coletarConfirmados;
+    window.licencaPremioSalvarConfirmados = function () {
+        gravarConfirmados(vinculoIdAtual());
+    };
 
-    function mostrarErroInclusao(mensagem) {
-        if (!inclusaoErro) return;
-        inclusaoErro.textContent = mensagem || "Não foi possível incluir o registro.";
-        inclusaoErro.classList.remove("d-none");
-    }
-
-    function validarDatasInclusao() {
-        if (inputDataInicio) inputDataInicio.classList.remove("is-invalid");
-        if (inputDataFim) inputDataFim.classList.remove("is-invalid");
-
-        var inicioStr = inputDataInicio ? String(inputDataInicio.value || "").trim() : "";
-        var fimStr = inputDataFim ? String(inputDataFim.value || "").trim() : "";
-
-        if (!inicioStr || !fimStr) {
-            if (!inicioStr && inputDataInicio) inputDataInicio.classList.add("is-invalid");
-            if (!fimStr && inputDataFim) inputDataFim.classList.add("is-invalid");
-            return { ok: false, mensagem: "Informe Data início e Data fim." };
-        }
-
-        var dataInicio = parseDataBr(inicioStr);
-        var dataFim = parseDataBr(fimStr);
-
-        if (!dataInicio) {
-            if (inputDataInicio) inputDataInicio.classList.add("is-invalid");
-            return { ok: false, mensagem: "Data início inválida. Use o formato DD/MM/AAAA." };
-        }
-        if (!dataFim) {
-            if (inputDataFim) inputDataFim.classList.add("is-invalid");
-            return { ok: false, mensagem: "Data fim inválida. Use o formato DD/MM/AAAA." };
-        }
-        if (dataInicio > dataFim) {
-            if (inputDataInicio) inputDataInicio.classList.add("is-invalid");
-            if (inputDataFim) inputDataFim.classList.add("is-invalid");
-            return { ok: false, mensagem: "Data início deve ser menor ou igual à data fim." };
-        }
-
-        var diffDias = Math.round((dataFim - dataInicio) / (1000 * 60 * 60 * 24));
-        if (diffDias >= MAX_DIAS_LP_MANUAL) {
-            if (inputDataInicio) inputDataInicio.classList.add("is-invalid");
-            if (inputDataFim) inputDataFim.classList.add("is-invalid");
-            return {
-                ok: false,
-                mensagem: "O período não pode ter 93 dias ou mais (máximo permitido: menos de 3 meses).",
-            };
-        }
-
-        return {
-            ok: true,
-            dataInicioIso: formatarDataIso(dataInicio),
-            dataFimIso: formatarDataIso(dataFim),
-        };
-    }
-
-    select.addEventListener("change", limparListas);
-
-    btnDetalhes.addEventListener("click", function () {
-        limparListas();
-        modal.show();
-        carregarListas(vinculoIdAtual());
+    document.addEventListener("change", function (ev) {
+        var alvo = ev.target;
+        if (!alvo || !alvo.classList || !alvo.classList.contains("lp-check-confirmar")) return;
+        gravarConfirmados(vinculoIdAtual());
     });
 
-    if (btnAbrirInclusao && modalInclusao && inputDataInicio && inputDataFim && btnConfirmarInclusao) {
-        inputDataInicio.addEventListener("input", function () {
-            inputDataInicio.value = formatarDataComMascara(inputDataInicio.value);
-        });
-        inputDataFim.addEventListener("input", function () {
-            inputDataFim.value = formatarDataComMascara(inputDataFim.value);
-        });
-
-        btnAbrirInclusao.addEventListener("click", function () {
-            limparFormularioInclusao();
-            modalInclusao.show();
-        });
-
-        modalInclusaoEl.addEventListener("hidden.bs.modal", function () {
-            if (modalEl.classList.contains("show")) {
-                document.body.classList.add("modal-open");
-            }
-        });
-
-        btnConfirmarInclusao.addEventListener("click", function () {
-            if (inclusaoErro) inclusaoErro.classList.add("d-none");
-
-            var vinculoId = vinculoIdAtual();
-            if (!vinculoId) {
-                mostrarErroInclusao("Selecione um vínculo antes de incluir o registro.");
+    if (select) {
+        select.addEventListener("change", function () {
+            if (modoModal) {
+                limparListas();
                 return;
             }
-
-            var validacao = validarDatasInclusao();
-            if (!validacao.ok) {
-                mostrarErroInclusao(validacao.mensagem);
-                return;
-            }
-
-            btnConfirmarInclusao.disabled = true;
-            postJson(urlIncluirLp, {
-                vinculo_id: Number(vinculoId),
-                data_de_inicio: validacao.dataInicioIso,
-                data_de_termino: validacao.dataFimIso,
-            })
-                .then(function (res) {
-                    if (!res.ok || res.data.status !== "success") {
-                        mostrarErroInclusao(res.data.message || "Não foi possível incluir o registro.");
-                        return;
-                    }
-                    limparFormularioInclusao();
-                    modalInclusao.hide();
-                    carregarListas(vinculoId);
-                })
-                .catch(function () {
-                    mostrarErroInclusao("Erro ao incluir registro de Licença-Prêmio.");
-                })
-                .finally(function () {
-                    btnConfirmarInclusao.disabled = false;
-                });
+            carregarListas(vinculoIdAtual());
         });
+    }
+
+    if (modoModal && btnDetalhes) {
+        btnDetalhes.addEventListener("click", function () {
+            limparListas();
+            modal.show();
+            carregarListas(vinculoIdAtual());
+        });
+    }
+
+    if (blocoInline && vinculoIdAtual()) {
+        carregarListas(vinculoIdAtual());
     }
 })();
 </script>

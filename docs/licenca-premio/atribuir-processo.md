@@ -49,13 +49,13 @@ O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem
   "status": "success",
   "total": 2,
   "status_opcoes": [
-    { "id": 1, "status": "Atribuído" }
+    { "id": 1, "status": "Análise SUPLIC" }
   ],
   "rows": [
     {
       "processo": "000012345678901",
       "status_id": 1,
-      "status": "Atribuído",
+      "status": "Análise SUPLIC",
       "atribuicao": "12345"
     },
     {

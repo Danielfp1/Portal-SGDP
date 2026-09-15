@@ -22,10 +22,10 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 # Imports locais
 from app.config.requests import requests_session
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
-from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_modulacao_gemos import mock as mock_modulacao_gemos
+from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_relatorio_de_modulacao import mock as mock_relatorio_de_modulacao
 from app.services.sistema_de_licenca_premio.pdf_builder import (
     build_ficha_de_analise_pdf,
-    build_modulacao_gemos_pdf,
+    build_relatorio_de_modulacao_pdf,
 )
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
 
@@ -42,9 +42,9 @@ def gerar_preview_pdf_local_bytes(tamanho: str) -> bytes:
     return build_ficha_de_analise_pdf(preview_data)
 
 
-def gerar_preview_pdf_modulacao_gemos_bytes() -> bytes:
-    """Gera bytes do PDF de teste da modulação GEMOS (mock da servidora de referência)."""
-    return build_modulacao_gemos_pdf(mock_modulacao_gemos)
+def gerar_preview_pdf_relatorio_de_modulacao_bytes() -> bytes:
+    """Gera bytes do PDF de teste do relatório de modulação (mock da servidora de referência)."""
+    return build_relatorio_de_modulacao_pdf(mock_relatorio_de_modulacao)
 
 
 def listar_processos_atribuicao_service(
@@ -329,6 +329,30 @@ def salvar_dados_despacho_lp_service(payload: Dict[str, Any]) -> Dict[str, Any]:
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
+def associar_vinculo_processo_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha a associação de vínculo ao processo para a API SGDP."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/associar_vinculo",
+        json=payload or {},
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao associar o vínculo (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
 def enviar_ficha_de_analise_lp_bff_service(
     processo: str,
     vinculo_id: int,
@@ -359,6 +383,88 @@ def enviar_ficha_de_analise_lp_bff_service(
         dados["http_status"] = response.status_code
         return dados
     return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def enviar_relatorio_de_modulacao_lp_bff_service(
+    processo: str,
+    vinculo_id: int,
+    conteudo_pdf: str,
+) -> Dict[str, Any]:
+    """Encaminha o PDF do relatório de modulação para inclusão no SEI via API SGDP."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/enviar_relatorio_de_modulacao",
+        json={
+            "processo": processo,
+            "vinculo_id": vinculo_id,
+            "conteudo_pdf": conteudo_pdf,
+        },
+        timeout=120,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao enviar o relatório de modulação (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def buscar_dados_relatorio_de_modulacao_bff_service(
+    vinculo_id: int | str,
+    processo: str,
+) -> Dict[str, Any]:
+    """Proxy BFF: payload do PDF do relatório de modulação a partir da view de matriz."""
+    if vinculo_id in (None, "", 0):
+        raise ValueError("vinculo_id não informado")
+    if not processo or not str(processo).strip():
+        raise ValueError("processo não informado")
+
+    try:
+        vinculo_id_int = int(vinculo_id)
+    except (TypeError, ValueError) as error:
+        raise ValueError("vinculo_id deve ser numérico") from error
+
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_dados_relatorio_de_modulacao",
+        json={"vinculo_id": vinculo_id_int, "processo": str(processo).strip()},
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault("message", "Falha ao buscar o relatório de modulação na matriz.")
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def gerar_relatorio_de_modulacao_pdf_bytes(
+    vinculo_id: int | str,
+    processo: str,
+    usuario: str = "",
+) -> bytes:
+    """Busca a view via API e gera o PDF do relatório de modulação."""
+    resposta = buscar_dados_relatorio_de_modulacao_bff_service(vinculo_id, processo)
+    if resposta.get("status") != "success" or not resposta.get("data"):
+        mensagem = resposta.get("message") or "Não foi possível montar o relatório de modulação."
+        raise RuntimeError(mensagem)
+    payload = dict(resposta["data"])
+    if usuario:
+        payload["usuario"] = usuario
+    return build_relatorio_de_modulacao_pdf(payload)
 
 
 def sync_processos_sei_lp_service() -> Dict[str, Any]:
@@ -483,6 +589,18 @@ def buscar_afastamentos_lp_calculo_service(vinculo_id: int | str) -> Dict[str, A
     vinculo_id_int = _vinculo_id_int(vinculo_id)
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_afastamentos_lp_novo",
+        json={"vinculo_id": vinculo_id_int},
+        timeout=60,
+    )
+    response.raise_for_status()
+    return response.json() or {}
+
+
+def buscar_lp_averbacoes_calculo_service(vinculo_id: int | str) -> Dict[str, Any]:
+    """Encaminha a busca de averbações LP para a API SGDP."""
+    vinculo_id_int = _vinculo_id_int(vinculo_id)
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_averbacoes",
         json={"vinculo_id": vinculo_id_int},
         timeout=60,
     )
