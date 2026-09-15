@@ -15,6 +15,31 @@ from pathlib import Path
 
 BASE_PATH = Path("/mnt/heman/Prod")
 
+DIAS_SEMANA = {
+    "Monday": "Segunda-feira",
+    "Tuesday": "Terça-feira",
+    "Wednesday": "Quarta-feira",
+    "Thursday": "Quinta-feira",
+    "Friday": "Sexta-feira",
+    "Saturday": "Sábado",
+    "Sunday": "Domingo",
+}
+
+MESES = {
+    "January": "Janeiro",
+    "February": "Fevereiro",
+    "March": "Março",
+    "April": "Abril",
+    "May": "Maio",
+    "June": "Junho",
+    "July": "Julho",
+    "August": "Agosto",
+    "September": "Setembro",
+    "October": "Outubro",
+    "November": "Novembro",
+    "December": "Dezembro",
+}
+
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session, send_file
 
@@ -706,15 +731,26 @@ def editar_solicitacao_page():
 
                 justificativa["autor"] = justificativa["autor"].title()
                 
-                locale.setlocale(locale.LC_TIME, 'C')
-                  
                 date_obj = datetime.strptime(justificativa["atualizado_em"], '%a, %d %b %Y %H:%M:%S %Z')
-
-                locale.setlocale(locale.LC_TIME, 'pt_BR.UTF-8')
                 
-                dia = date_obj.strftime('%d/%m/%Y') if justificativa["entidade"] == "Sistema" else date_obj.strftime('%A, %d de %B de %Y')
-                hora = date_obj.strftime('%H:%M')
-                justificativa["atualizado_em"] = dia + " às " + hora
+                if justificativa["entidade"] == "Sistema":
+                    data_formatada = date_obj.strftime('%d/%m/%Y')
+                    
+                else:
+                
+                    dia_ing = date_obj.strftime('%A')
+                    mes_ing = date_obj.strftime('%B')
+                    dia_pt = DIAS_SEMANA.get(dia_ing, dia_ing)
+                    mes_pt = MESES.get(mes_ing, mes_ing)
+                
+                    dia_formatado = date_obj.strftime('%d')
+                    ano_formatado = date_obj.strftime('%Y')
+                    
+                    data_formatada = f"{dia_pt}, {dia_formatado} de {mes_pt} de {ano_formatado}"
+                    
+                hora_formatada = date_obj.strftime('%H:%M')
+
+                justificativa["atualizado_em"] = f"{data_formatada} às {hora_formatada}"
 
             data = buscar_vinculos_usuario(session["usuario"]["servidor_id"])
 
@@ -950,16 +986,27 @@ def visualizar_solicitacao_modal():
         for justificativa in justificativas:
 
             justificativa["autor"] = justificativa["autor"].title()
-            
-            locale.setlocale(locale.LC_TIME, 'C')
                 
             date_obj = datetime.strptime(justificativa["atualizado_em"], '%a, %d %b %Y %H:%M:%S %Z')
             
-            locale.setlocale(locale.LC_TIME, 'pt_BR.UTF-8')
+            if justificativa["entidade"] == "Sistema":
+                data_formatada = date_obj.strftime('%d/%m/%Y')
+                
+            else:
             
-            dia = date_obj.strftime('%d/%m/%Y') if justificativa["entidade"] == "Sistema" else date_obj.strftime('%A, %d de %B de %Y')
-            hora = date_obj.strftime('%H:%M')
-            justificativa["atualizado_em"] = dia + " às " + hora
+                dia_ing = date_obj.strftime('%A')
+                mes_ing = date_obj.strftime('%B')
+                dia_pt = DIAS_SEMANA.get(dia_ing, dia_ing)
+                mes_pt = MESES.get(mes_ing, mes_ing)
+            
+                dia_formatado = date_obj.strftime('%d')
+                ano_formatado = date_obj.strftime('%Y')
+                
+                data_formatada = f"{dia_pt}, {dia_formatado} de {mes_pt} de {ano_formatado}"
+                
+            hora_formatada = date_obj.strftime('%H:%M')
+
+            justificativa["atualizado_em"] = f"{data_formatada} às {hora_formatada}"
 
         # Arquivos de atestado e comprovante de parentesco
         url_atestado = url_for(
@@ -1141,15 +1188,26 @@ def analisar_solicitacao_page():
 
                 justificativa["autor"] = justificativa["autor"].title()
                 
-                locale.setlocale(locale.LC_TIME, 'C')
-                
                 date_obj = datetime.strptime(justificativa["atualizado_em"], '%a, %d %b %Y %H:%M:%S %Z')
+                
+                if justificativa["entidade"] == "Sistema":
+                    data_formatada = date_obj.strftime('%d/%m/%Y')
+                    
+                else:
+                
+                    dia_ing = date_obj.strftime('%A')
+                    mes_ing = date_obj.strftime('%B')
+                    dia_pt = DIAS_SEMANA.get(dia_ing, dia_ing)
+                    mes_pt = MESES.get(mes_ing, mes_ing)
+                
+                    dia_formatado = date_obj.strftime('%d')
+                    ano_formatado = date_obj.strftime('%Y')
+                    
+                    data_formatada = f"{dia_pt}, {dia_formatado} de {mes_pt} de {ano_formatado}"
+                    
+                hora_formatada = date_obj.strftime('%H:%M')
 
-                locale.setlocale(locale.LC_TIME, 'pt_BR.UTF-8')
-                            
-                dia = date_obj.strftime('%d/%m/%Y') if justificativa["entidade"] == "Sistema" else date_obj.strftime('%A, %d de %B de %Y')
-                hora = date_obj.strftime('%H:%M')
-                justificativa["atualizado_em"] = dia + " às " + hora
+                justificativa["atualizado_em"] = f"{data_formatada} às {hora_formatada}"
 
             # Arquivos de atestado e comprovante de parentesco
             url_atestado = url_for(
@@ -1328,15 +1386,26 @@ def analisar_solicitacao_folha_page():
 
                 justificativa["autor"] = justificativa["autor"].title()
                 
-                locale.setlocale(locale.LC_TIME, 'C')
-                
                 date_obj = datetime.strptime(justificativa["atualizado_em"], '%a, %d %b %Y %H:%M:%S %Z')
+                
+                if justificativa["entidade"] == "Sistema":
+                    data_formatada = date_obj.strftime('%d/%m/%Y')
+                    
+                else:
+                
+                    dia_ing = date_obj.strftime('%A')
+                    mes_ing = date_obj.strftime('%B')
+                    dia_pt = DIAS_SEMANA.get(dia_ing, dia_ing)
+                    mes_pt = MESES.get(mes_ing, mes_ing)
+                
+                    dia_formatado = date_obj.strftime('%d')
+                    ano_formatado = date_obj.strftime('%Y')
+                    
+                    data_formatada = f"{dia_pt}, {dia_formatado} de {mes_pt} de {ano_formatado}"
+                    
+                hora_formatada = date_obj.strftime('%H:%M')
 
-                locale.setlocale(locale.LC_TIME, 'pt_BR.UTF-8')
-                            
-                dia = date_obj.strftime('%d/%m/%Y') if justificativa["entidade"] == "Sistema" else date_obj.strftime('%A, %d de %B de %Y')
-                hora = date_obj.strftime('%H:%M')
-                justificativa["atualizado_em"] = dia + " às " + hora
+                justificativa["atualizado_em"] = f"{data_formatada} às {hora_formatada}"
 
             # Arquivos de atestado e comprovante de parentesco
             url_atestado = url_for(
