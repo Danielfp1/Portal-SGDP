@@ -1177,7 +1177,7 @@ def incluir_anexo_documentacao_sei_service(id_procedimento: int, id_progressao: 
                                 timeout=300)
         response = response.json() 
         if response.get("status") != "success":
-            raise ConnectionError("Não foi possível realizar a leitura de dados pessoais da solicitação requisitada.")
+            raise ConnectionError("Não foi possível realizar a inclusão do anexo no processo da solicitação requisitada.")
 
         data = response.get("data")
 
