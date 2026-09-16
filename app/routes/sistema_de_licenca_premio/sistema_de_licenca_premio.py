@@ -695,11 +695,17 @@ def get_link_documento():
     if not acesso_acoes_despacho_suplic_lp():
         return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
+    inline = bool(dados.get("inline"))
     protocolo_documento = (dados.get("protocolo_documento") or "").strip()
-    if not protocolo_documento:
-        mensagem = "Protocolo do documento não informado."
+
+    def _erro_link_documento(mensagem: str, http_status: int):
+        if inline:
+            return jsonify({"status": "error", "message": mensagem}), http_status
         flash(mensagem, "error")
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+
+    if not protocolo_documento:
+        return _erro_link_documento("Protocolo do documento não informado.", 400)
 
     try:
         resultado = get_link_documento_lp_service(protocolo_documento)
@@ -707,13 +713,10 @@ def get_link_documento():
             return jsonify({"status": "success", "link": resultado["link"]})
 
         mensagem = resultado.get("message") or "Link do documento não encontrado."
-        flash(mensagem, "error")
         http_status = resultado.get("http_status") or 404
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+        return _erro_link_documento(mensagem, http_status)
     except Exception:
-        mensagem = "Erro ao recuperar o link do documento."
-        flash(mensagem, "error")
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
+        return _erro_link_documento("Erro ao recuperar o link do documento.", 500)
 
 
 @sistema_de_licenca_premio_blueprint.route("/sync_processos_sei", methods=["POST"])
