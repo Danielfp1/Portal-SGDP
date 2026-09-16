@@ -12,7 +12,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
-from app.services.sistema_de_ferias.automacoes import ETAPAS, ROTULOS, executar_etapa_service, status_da_automacao
+from app.services.sistema_de_ferias.automacoes import ETAPAS, ROTULOS, automacao_inicial, executar_etapa_service, status_da_automacao
 from app.services.sistema_de_ferias.sistema_de_ferias import (
     buscar_processos_sei_service,
     listar_automacoes_service,
@@ -20,8 +20,11 @@ from app.services.sistema_de_ferias.sistema_de_ferias import (
     cadastrar_ferias_service,
     buscar_ferias_cadastradas_service,
     verificar_vinculos_por_cpf_service,
+    buscar_parcelas_lancadas_service,
     editar_ferias_service,
     excluir_ferias_service,
+    confirmar_ferias_service,
+    desfazer_confirmacao_service,
     vincular_processo_service,
     # Extração dos processos pela API: modelo desativado, mantido para poder
     # voltar a ele em atualizar_processos_sei(). Ver a docstring daquela rota.
@@ -261,6 +264,38 @@ def verificar_vinculos_por_cpf():
 
     except Exception as e:
         logging.error("Erro ao verificar vínculos por CPF: " + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
+@sistema_de_ferias_blueprint.route("/processos_sei/parcelas_lancadas", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def buscar_parcelas_lancadas():
+    """
+    Endpoint acionado pelo modal de cadastro de férias da página de Processos SEI.
+
+    - /processos_sei/parcelas_lancadas?cpf=...&vinculo=...&inicio_aquisitivo=...&fim_aquisitivo=... (GET)
+
+    Retorna as parcelas de gozo do período aquisitivo que já estão lançadas no
+    RHNet. O modal as mostra bloqueadas e, no cadastro, a API as grava como
+    "Concluído" junto das parcelas novas.
+    """
+
+    try:
+
+        parametros = {
+            chave: (request.args.get(chave) or "").strip()
+            for chave in ("cpf", "vinculo", "inicio_aquisitivo", "fim_aquisitivo")
+        }
+
+        if not all(parametros.values()):
+            return jsonify({"status": "error", "message": "Informe CPF, vínculo e período aquisitivo."}), 400
+
+        resultado = buscar_parcelas_lancadas_service(**parametros)
+
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 404)
+
+    except Exception as e:
+        logging.error("Erro ao buscar parcelas já lançadas: " + str(e) + '\n' + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
 @sistema_de_ferias_blueprint.route("/processos_sei/criar_processo", methods=["POST"])
@@ -559,6 +594,66 @@ def excluir_ferias():
 
     except Exception as e:
         logging.error("Erro ao excluir o cadastro de férias: " + str(e) + "\n" + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
+@sistema_de_ferias_blueprint.route("/confirmar_ferias", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def confirmar_ferias():
+    """
+    Endpoint acionado pelo botão "Confirmar" da página de consulta de férias.
+
+    - /confirmar_ferias (POST): recebe {"ids": [...]} com as parcelas pendentes
+      de um período aquisitivo.
+
+    O JSON inicial da esteira é montado aqui, com o usuário da sessão, e não no
+    navegador. Com ele gravado, as parcelas passam a "Em andamento" e entram na
+    página de automações.
+    """
+
+    try:
+
+        dados = request.get_json(silent=True) or {}
+        ferias_ids = dados.get("ids") or []
+
+        if not ferias_ids:
+            return jsonify({"status": "error", "message": "Nenhuma parcela informada."}), 400
+
+        usuario_id = session['usuario']['id']
+        resultado = confirmar_ferias_service(ferias_ids, automacao_inicial(usuario_id), usuario_id)
+
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
+
+    except Exception as e:
+        logging.error("Erro ao confirmar as férias: " + str(e) + "\n" + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
+@sistema_de_ferias_blueprint.route("/desfazer_confirmacao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def desfazer_confirmacao():
+    """
+    Endpoint acionado pelo botão "Desfazer" da página de consulta de férias.
+
+    - /desfazer_confirmacao (POST): recebe {"ids": [...]} com parcelas em
+      andamento que ainda aguardam a concessão; elas voltam para "Pendente" e
+      saem da página de automações.
+    """
+
+    try:
+
+        dados = request.get_json(silent=True) or {}
+        ferias_ids = dados.get("ids") or []
+
+        if not ferias_ids:
+            return jsonify({"status": "error", "message": "Nenhuma parcela informada."}), 400
+
+        resultado = desfazer_confirmacao_service(ferias_ids, session['usuario']['id'])
+
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
+
+    except Exception as e:
+        logging.error("Erro ao desfazer a confirmação das férias: " + str(e) + "\n" + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
 @sistema_de_ferias_blueprint.route("/automacoes")

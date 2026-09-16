@@ -413,6 +413,10 @@ background: currentColor;
 .badge.pendente{ background: var(--amber-bg); color: var(--amber-text); }
 .badge.aprovado{ background: var(--approved-bg); color: var(--approved-text); }
 .badge.rejeitado{ background: var(--rejected-bg); color: var(--rejected-text); }
+/* Parcela já lançada no RHNet quando foi cadastrada (a classe vem de status | lower) */
+.badge.concluído{ background: var(--approved-bg); color: var(--approved-text); }
+/* Confirmada e na esteira de automações. O | lower de "Em andamento" gera duas classes. */
+.badge.em.andamento{ background: var(--accent-soft); color: var(--accent-dark); }
 
 /* Coluna de ações — mantém tudo alinhado à esquerda e sem quebra */
 .actions-cell{ display:flex; align-items:center; gap:8px; }
@@ -612,6 +616,33 @@ color: var(--text-secondary);
 .row-btn--excluir:hover{ background: #FBD5D5; }
 .row-btn--excluir:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--rejected-bg); }
 .row-btn--excluir:disabled{ opacity:.6; cursor: progress; }
+
+/* Confirmar férias: leva as parcelas pendentes para a esteira de automações */
+.row-btn--confirmar{ background: var(--green-soft); color: var(--green-dark); }
+.row-btn--confirmar:hover{ background: #D8F5E4; }
+.row-btn--confirmar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--green-soft); }
+
+/* Desfazer a confirmação: ação de volta, sem cor de destaque */
+.row-btn--desfazer{ background: #EEF1F7; color: var(--text-secondary); }
+.row-btn--desfazer:hover{ background: #E2E7F0; }
+.row-btn--desfazer:focus-visible{ outline:none; box-shadow: 0 0 0 3px #EEF1F7; }
+
+/* Texto e lista dos modais de confirmação (consulta de férias e automações) */
+.confirmacao-texto{
+margin: 0;
+font-size: 15px;
+line-height: 1.5;
+color: var(--text-primary);
+}
+
+.confirmacao-lista{
+margin: 12px 0 0;
+padding-left: 20px;
+font-size: 14px;
+line-height: 1.6;
+color: var(--text-secondary);
+font-variant-numeric: tabular-nums;
+}
 
 /* Botão fantasma para navegação secundária (ex.: link discreto) */
 .btn.btn-primary{ /* preserva o botão Bootstrap já usado, sem quebrar o layout */
@@ -1001,6 +1032,15 @@ transition: background .15s ease, transform .1s ease;
   border-radius: 50%;
 }
 .parcela-remover svg { width: 14px; height: 14px; }
+
+/* Parcela já lançada: badge colado ao número, em vez de centralizado pelo
+   space-between do cabeçalho, e rótulo esmaecido como os campos readonly. */
+.parcela-status {
+  margin-right: auto;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.parcela-row.is-bloqueada .parcela-numero { color: var(--text-secondary); }
 
 /* Crítica das parcelas, ao lado do título "PERÍODO GOZO:" */
 .section-aviso {

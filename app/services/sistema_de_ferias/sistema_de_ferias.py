@@ -117,6 +117,36 @@ def verificar_vinculos_por_cpf_service(cpf):
         logging.error(f"Erro ao verificar vínculos por CPF: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao verificar os vínculos do servidor."}
 
+def buscar_parcelas_lancadas_service(cpf, vinculo, inicio_aquisitivo, fim_aquisitivo):
+    """
+    Consulta na API as parcelas de gozo do período aquisitivo que já estão
+    lançadas no RHNet (SGDP_FERIAS). O modal de cadastro as exibe bloqueadas,
+    para o usuário não cadastrar de novo uma parcela que já existe.
+    """
+
+    try:
+
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_parcelas_lancadas",
+            params={
+                "cpf": cpf,
+                "vinculo": vinculo,
+                "inicio_aquisitivo": inicio_aquisitivo,
+                "fim_aquisitivo": fim_aquisitivo,
+            },
+        )
+
+        data = response.json() if response.content else {}
+
+        return data if data.get("status") else {
+            "status": "error",
+            "message": data.get("msg") or f"A API não respondeu à busca das parcelas já lançadas (erro {response.status_code}).",
+        }
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar parcelas já lançadas: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar as parcelas já lançadas."}
+
 def cadastrar_ferias_service(dados, usuario_id):
     """
     Service responsável por encaminhar os dados
@@ -224,6 +254,59 @@ def excluir_ferias_service(ferias_ids, usuario_id):
     except Exception as e:
         logging.error(f"Erro ao excluir o cadastro de férias: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao excluir o cadastro de férias."}
+
+def confirmar_ferias_service(ferias_ids, automacoes, usuario_id):
+    """
+    Service responsável por pedir à API a confirmação das parcelas pendentes de
+    um período: cada uma grava o JSON inicial da esteira (`automacoes`) e passa
+    a "Em andamento", o que a faz aparecer na página de automações.
+
+    Acionado pelo botão "Confirmar" da página de consulta de férias.
+    """
+
+    try:
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/confirmar_ferias",
+            json={"ids": ferias_ids, "automacoes": automacoes, "usuario_id": usuario_id},
+        )
+
+        data = response.json() if response.content else {}
+
+        return data if data.get("status") else {
+            "status": "error",
+            "message": data.get("msg") or f"A API não respondeu à confirmação (erro {response.status_code}).",
+        }
+
+    except Exception as e:
+        logging.error(f"Erro ao confirmar as férias: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao confirmar as férias."}
+
+def desfazer_confirmacao_service(ferias_ids, usuario_id):
+    """
+    Service responsável por pedir à API que devolva para "Pendente" parcelas
+    confirmadas que ainda não tiveram a concessão gerada, tirando-as da esteira.
+
+    Acionado pelo botão "Desfazer" da página de consulta de férias.
+    """
+
+    try:
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/desfazer_confirmacao",
+            json={"ids": ferias_ids, "usuario_id": usuario_id},
+        )
+
+        data = response.json() if response.content else {}
+
+        return data if data.get("status") else {
+            "status": "error",
+            "message": data.get("msg") or f"A API não respondeu ao desfazer da confirmação (erro {response.status_code}).",
+        }
+
+    except Exception as e:
+        logging.error(f"Erro ao desfazer a confirmação das férias: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao desfazer a confirmação das férias."}
 
 def atualizar_processos_sei_service():
     """

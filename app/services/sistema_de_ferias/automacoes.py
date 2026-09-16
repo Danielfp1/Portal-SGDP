@@ -192,6 +192,21 @@ def status_da_automacao(automacoes):
 
     return (automacoes or {}).get("status") or STATUS_INICIAL
 
+def automacao_inicial(usuario_id):
+    """
+    JSON pré-pronto gravado em `automacoes` quando as férias são confirmadas na página de consulta: é o que
+    coloca a parcela na esteira. As etapas saem do próprio mapa ETAPAS, então uma etapa nova entra aqui sozinha.
+    """
+
+    return {
+        "status": STATUS_INICIAL,
+        "confirmacao": {
+            "confirmado_em": datetime.now().isoformat(timespec="seconds"),
+            "usuario_id": usuario_id,
+        },
+        **{etapa["campo"]: None for etapa in ETAPAS.values()},
+    }
+
 def _registro_da_etapa(etapa, automacoes, situacao, mensagem, usuario_id, extras=None):
     """
     Monta o valor do campo da etapa. Sempre um dicionário novo: o SQLAlchemy não

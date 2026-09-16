@@ -97,6 +97,10 @@
                 <span class="section-aviso" id="parcelasAviso" aria-live="assertive" hidden></span>
               </span>
 
+              <!-- Parcelas do período já lançadas no RHNet (SGDP_FERIAS). Entram na
+                   lista abaixo bloqueadas e contam no total de dias. -->
+              <p class="form-hint" id="parcelasLancadasHint" aria-live="polite"></p>
+
               <div id="parcelasGozo"></div>
 
               <!-- Total de dias distribuído (informativo, sem crítica) -->
@@ -136,6 +140,9 @@
   <div class="parcela-row">
     <div class="parcela-cabecalho">
       <span class="parcela-numero" data-parcela-numero>1ª parcela</span>
+
+      <!-- Só aparece na parcela já lançada no RHNet, que não se edita nem remove -->
+      <span class="badge concluído parcela-status" data-parcela-status hidden>Concluído</span>
 
       <button type="button" class="row-btn row-btn--excluir parcela-remover"
               title="Remover esta parcela" aria-label="Remover esta parcela" data-parcela-remover>

@@ -76,10 +76,3 @@ text-align: center;
 
 /* Sem seleção elegível: o :disabled do design system usa cursor de carregamento */
 .btn-toolbar.btn-toolbar--inativo:disabled{ cursor: not-allowed; }
-
-.confirmacao-texto{
-margin: 0;
-font-size: 15px;
-line-height: 1.5;
-color: var(--text-primary);
-}

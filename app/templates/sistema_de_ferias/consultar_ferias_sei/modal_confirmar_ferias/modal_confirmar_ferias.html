@@ -1,0 +1,28 @@
+<!-- Confirmação dos botões "Confirmar" e "Desfazer" da tabela: o mesmo modal
+     serve às duas ações, com título, texto e rótulo trocados pelo script. -->
+<div class="custom-modal-overlay" id="modalConfirmarFeriasOverlay">
+  <div class="custom-modal custom-modal--sm">
+
+    <!-- Cabeçalho -->
+    <div class="modal-header">
+      <h2 id="confirmarFeriasTitulo">CONFIRMAR FÉRIAS</h2>
+      <button type="button" class="modal-close-icon" onclick="fecharModalConfirmarFerias()">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Servidor, processo e o efeito da ação -->
+      <p class="confirmacao-texto" id="confirmarFeriasTexto"></p>
+
+      <!-- Parcelas que a ação alcança: "Nª parcela · início a fim · N dias" -->
+      <ul class="confirmacao-lista" id="confirmarFeriasLista"></ul>
+    </div>
+
+    <!-- Rodapé -->
+    <div class="modal-footer">
+      <button type="button" class="btn-fechar" onclick="fecharModalConfirmarFerias()">CANCELAR</button>
+      <!-- O rótulo muda conforme a ação: CONFIRMAR ou DESFAZER -->
+      <button type="button" class="btn-fechar btn-salvar" id="btnConfirmarFerias">CONFIRMAR</button>
+    </div>
+
+  </div>
+</div>
