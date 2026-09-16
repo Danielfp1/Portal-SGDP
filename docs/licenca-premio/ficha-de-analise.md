@@ -33,7 +33,7 @@ Com vínculo escolhido, **Recalcular** dispara `POST /sistema_de_licenca_premio/
 
 ## Elaborar despacho (status 1)
 
-Com vínculo escolhido, o botão **Elaborar despacho** abre o modal **Despacho**: meses (opcional) + **Não especifica**, documento de requerimento. Footer do primeiro passo: **Visualizar**. O preview (mesmo modal) mostra Endereçamento e Corpo editáveis; **Voltar** | **Incluir no SEI**. Não há segunda busca de CPF/vínculo. Preview: `POST preview_despacho` (sem SEI). Inclusão: `POST salvar_dados_despacho` com `conteudo_secoes` editado. Sucesso: flash + volta à listagem (ação vira **Assinar despacho**). Detalhe: [despacho-suplic.md](despacho-suplic.md).
+Com vínculo escolhido, o botão **Elaborar despacho** abre o modal **Despacho**: meses (opcional) + **Não especifica**, documento de requerimento. Footer do primeiro passo: **Visualizar**. O preview (mesmo modal) mostra Endereçamento e Corpo editáveis; **Citar documento** (eventos do `eventos_json` + requerimento do passo 1) insere o número com link do SEI; **Voltar** | **Incluir no SEI**. Não há segunda busca de CPF/vínculo. Preview: `POST preview_despacho` (sem SEI). Inclusão: `POST salvar_dados_despacho` com `conteudo_secoes` editado. Sucesso: flash + volta à listagem (ação vira **Assinar despacho**). Detalhe: [despacho-suplic.md](despacho-suplic.md).
 
 ## Cálculo (inline)
 
@@ -125,7 +125,8 @@ Sucesso: flash `success` com link do documento e redirect para Processos Atribu�
 | `/sistema_de_licenca_premio/calcular_vinculo` | POST | Recalcula quinquênios e marca LP usufruídas de um vínculo (status 1) |
 | `/sistema_de_licenca_premio/preview_despacho` | POST | Monta o HTML do despacho para conferência/edição (status 1; sem SEI) |
 | `/sistema_de_licenca_premio/salvar_dados_despacho` | POST | Inclui despacho SUPLIC no SEI (status 1); aceita `conteudo_secoes` editado |
-| `/sistema_de_licenca_premio/buscar_dados_ficha` | POST | Retorna dados consolidados para pré-preenchimento (`status_id` incluso) |
+| `/sistema_de_licenca_premio/buscar_dados_ficha` | POST | Retorna dados consolidados (`status_id` e `eventos` preenchidos) |
+| `/sistema_de_licenca_premio/get_link_documento` | POST | `LinkAcesso` de um documento; `"inline": true` no preview do despacho (sem reload) |
 | `/sistema_de_licenca_premio/buscar_lp_averbacoes` | POST | Lista averbações do vínculo (tabelas de cálculo) |
 | `/sistema_de_licenca_premio/emitir_ficha_de_analise` | POST | Gera e retorna o PDF (preview) |
 | `/sistema_de_licenca_premio/enviar_ficha_de_analise` | POST | Gera o PDF e inclui no SEI |
