@@ -1,7 +1,7 @@
 ﻿# Licença Prêmio — Despacho SUPLIC
 
 **Status:** implementado (inclusão no SEI via botão **Elaborar despacho** / **Incluir no SEI**).  
-**Data:** 14/09/2026
+**Data:** 16/09/2026
 
 Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade SUPLIC, status Análise SUPLIC). Não confundir com o Despacho Concessório (quinquênios/licenças concedidos) do fluxograma.
 
@@ -23,6 +23,7 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 |------|--------|
 | Template (runtime) | `Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\despacho_suplic_licenca_premio.html` |
 | Template (git) | [`templates/despacho_suplic_licenca_premio.html`](templates/despacho_suplic_licenca_premio.html) — cópia versionada; sincronizar com Z: ao alterar o HTML |
+| Template prorrogação sem saldo (ainda **não** usado pelo Elaborar despacho) | Runtime: `Z:\...\templates-sei\despacho_suplic_prorrogacao_sem_saldo.html`. Git: [`templates/despacho_suplic_prorrogacao_sem_saldo.html`](templates/despacho_suplic_prorrogacao_sem_saldo.html) |
 | Montagem HTML | `Portal-SGDP/app/services/sistema_de_licenca_premio/despacho_suplic.py` |
 | Quem lê Z: | **Só o Portal** — a API não tem acesso à pasta Z |
 | Inclusão SEI | **Só via API** (`sei_api` / namespace LP), com JWT repassado (`_headers_sei`) |
@@ -45,7 +46,11 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | `@nome_analista@` | nome do analista logado (`session["servidor"]["nome"]` no Portal), como está no cadastro (em geral CAIXA ALTA) |
 | `@nome_interessado@` / `@nome_servidor@` | Marcadores **do template da série Despacho no SEI** (não estão no HTML em Z:). Resolvidos enviando `Interessados: [{"Nome": "<nome do vínculo>"}]` no `incluir_documento` (API LP) |
 
-O Corpo do Texto no template é fixo (encaminhamento à Gerência de Modulação e à Corregedoria Setorial). Corresponde ao documento **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** do [fluxograma](fluxograma-processo.md). Não confundir com o `despacho_suplic` do **Cadastro de Processos** (fluxo distinto, corpo editável no modal). Não incluir `DESPACHO Nº…` nem bloco de assinatura no HTML — o SEI gera número e assinatura eletrônica.
+O Corpo do Texto no template **usado pelo Elaborar despacho** é fixo (encaminhamento à Gerência de Modulação e à Corregedoria Setorial). Corresponde ao documento **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** do [fluxograma](fluxograma-processo.md). Não confundir com o `despacho_suplic` do **Cadastro de Processos** (fluxo distinto, corpo editável no modal). Não incluir `DESPACHO Nº…` nem bloco de assinatura eletrônica no HTML — o SEI gera número e assinatura.
+
+Há um segundo HTML, **prorrogação sem saldo** (`despacho_suplic_prorrogacao_sem_saldo.html`): ciência à CRE quando o 1º quinquênio já foi usufruído (03 meses) e o 2º e 3º foram interrompidos por mais de 90 dias de licença médica. O botão **Elaborar despacho** **ainda não** lê esse arquivo (`TEMPLATE_DESPACHO_SUPLIC` continua no GEMOS/CORSET).
+
+Placeholders extras nesse HTML (corpo): `@evento_requerimento@`, `@evento_ficha@`, `@nome_cre@`. Números de evento em texto, sem âncora SEI. Rodapé: `@nome_analista@` + Analista; linhas Ciente / Data para ciência na CRE.
 
 ### Payload (Portal → API)
 
