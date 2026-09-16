@@ -8,11 +8,16 @@ from dateutil.relativedelta import relativedelta
 
 from .mapping_calculo_progressao import *
 
+data_fim_pontuacao = None
 
 def calcular_progressao(dados_form: dict):
     from .calcular_progressao_page import buscar_pontuacoes_titulacoes_assuncoes_service
 
     try:
+        global data_fim_pontuacao
+        if data_fim_pontuacao is not None:
+            data_fim_pontuacao = None
+         
         soma_titulacoes_carreira = 0
         soma_assuncoes_carreira = 0
         pontos_nivel = NIVEIS[dados_form["nivel_atual"]]
@@ -37,6 +42,8 @@ def calcular_progressao(dados_form: dict):
         # Busca as datas
         dt_inicio_pontos = validar_datas(dados_form["dt_inicio_pontos"])
         dt_fim_pontos = validar_datas(dados_form["dt_fim_pontos"]) if dados_form.get("dt_fim_pontos") else validar_datas()
+        if dados_form.get("dt_fim_pontos"):
+            data_fim_pontuacao = validar_datas(dados_form["dt_fim_pontos"])
         # Desconta os afastamentos registrados
         dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_pontos, dt_fim_item=dt_fim_pontos, afastamentos=dados_form["afastamentos"])
         _dt_fim_pontos = dt_fim_pontos + timedelta(days=1) if relativedelta((dt_fim_pontos + timedelta(days=1)), dt_inicio_pontos).days == 0 else dt_fim_pontos
@@ -641,10 +648,13 @@ def calcular_pontuacao_doutoral(mapping: dict = POS_DOUTORAL_NO_ORGAO, req_obrig
 
 
 def validar_datas(data: str = None) -> datetime.date:
-    dia_atual = datetime.today().date()
+    dia_atual = datetime.today().date() if data_fim_pontuacao is None else data_fim_pontuacao
 
     if data is None:
-        return dia_atual.replace(day=1) - relativedelta(days=1)
+        if data_fim_pontuacao is None:
+            return dia_atual.replace(day=1) - relativedelta(days=1)
+        else:
+            return data_fim_pontuacao
     else:
         data = converter_dt_str_date(data=data)
 
@@ -652,7 +662,7 @@ def validar_datas(data: str = None) -> datetime.date:
             logging.error("Dado de \"Data Fim\" inserido inválido ou incorreto. Data inserida: \"%s\"; Data atual: \"%s\"", data, dia_atual)
             raise KeyError("Dado de \"Data Fim\" inserido inválido ou incorreto.")
 
-        if data.year == dia_atual.year and data.month == dia_atual.month:
+        if data.year == dia_atual.year and data.month == dia_atual.month and data_fim_pontuacao is None:
             return data.replace(day=1) - relativedelta(days=1)
     return data
 
@@ -1280,42 +1290,20 @@ def nenhuma_concomitancia_self(raw_items, mapping_tipo, mapping, afastamentos, s
                     # claimed_intervals_conselhos_comites.update(new_entries)
                 # ====================================================================================== #
                 elif item.get("prioritarias"):
-                    next_ranges = []
-                    for start, end in current_ranges:
-                        # Break the current range into individual days or check sub-intervals 
-                        # to find where the overlap count with claimed_intervals_conselhos_comites is strictly less than 2.
-                        
-                        # Gather all unique boundary points of history items that intersect with this range
-                        points = {start, end + timedelta(days=1)}
-                        for cs, ce in claimed_intervals_prioritarias:
-                            if max(start, cs) <= min(end, ce):
-                                points.add(max(start, cs))
-                                points.add(min(end, ce) + timedelta(days=1))
-                        
-                        sorted_points = sorted(list(points))
-                        
-                        # Check each sub-interval between consecutive boundary points
-                        sub_start = start
-                        for i in range(len(sorted_points) - 1):
-                            sub_s = sorted_points[i]
-                            sub_e = sorted_points[i+1] - timedelta(days=1)
-                            
-                            if sub_s > sub_e:
-                                continue
-                            if sub_s < start or sub_e > end:
-                                continue
-                                
-                            # Count how many historical intervals cover this specific sub-interval
-                            overlap_count = sum(
-                                1 for cs, ce in claimed_intervals_prioritarias 
-                                if cs <= sub_s and ce >= sub_e
-                            )
-                            
-                            # If it overlaps less than 2 times, it is allowed to score!
-                            if overlap_count < 2:
-                                next_ranges.append((sub_s, sub_e))
-                                
-                    current_ranges = next_ranges
+                    for claimed_start, claimed_end in claimed_intervals_prioritarias:
+                        next_ranges = []
+                        for start, end in current_ranges:
+                            overlap_start = max(start, claimed_start)
+                            overlap_end = min(end, claimed_end)
+                
+                            if overlap_start <= overlap_end:
+                                if start < overlap_start:
+                                    next_ranges.append((start, overlap_start - timedelta(days=1)))
+                                if end > overlap_end:
+                                    next_ranges.append((overlap_end + timedelta(days=1), end))
+                            else:
+                                next_ranges.append((start, end))
+                        current_ranges = next_ranges
                 # ====================================================================================== #
                 else:
                     for claimed_start, claimed_end in claimed_intervals:
@@ -1365,7 +1353,7 @@ def nenhuma_concomitancia_self(raw_items, mapping_tipo, mapping, afastamentos, s
                             claimed_intervals_prioritarias.append((start, end))
                         if item.get("contratos_convenios"):
                             claimed_intervals_contratos_duas_concomitantes.append((start, end))
-                        if not item.get("contratos_convenios") and not item.get("conselhos"):
+                        if not item.get("contratos_convenios") and not item.get("conselhos") and not item.get("prioritarias"):
                             claimed_intervals.append((start, end))
                             if item.get("fcrg_grg_redecon"):
                                 claimed_intervals_fcrg_grg_redecon.append((start, end))
