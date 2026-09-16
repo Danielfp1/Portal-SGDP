@@ -1,4 +1,7 @@
 <script>
+/* ===========================================================================
+ *  Constantes e estado
+ * ========================================================================= */
 
 const ROTAS = {
     editarFerias: '/sistema_de_ferias/editar_ferias',
@@ -8,50 +11,6 @@ const ROTAS = {
     linkProcesso: '/sistema_de_ferias/get_link_processo',
     verificarVinculos: '/sistema_de_ferias/processos_sei/verificar_vinculos'
 };
-
-/**
- * Lê o JSON do registro embutido em data-ferias na linha do botão clicado.
- * Retorna null (já avisando o usuário) quando o atributo está ausente ou inválido.
- */
-function lerRegistroDaLinha(botao) {
-    // Os botões dos cartões ficam na linha de detalhe, que não carrega o JSON:
-    // nesse caso o registro está na linha do servidor, logo acima.
-    const tr = botao.closest('tr[data-ferias]')
-        || botao.closest('tr')?.previousElementSibling;
-
-    try {
-        const dados = JSON.parse(tr?.getAttribute('data-ferias') || '{}');
-
-        // Cada linha é um período aquisitivo, com as parcelas de gozo
-        // aninhadas. Sem elas não há o que editar nem o que excluir.
-        if (!dados.parcelas?.length) {
-            alert('Registro sem parcelas de gozo. Recarregue a página e tente novamente.');
-            return null;
-        }
-
-        return dados;
-
-    } catch (e) {
-        console.error('data-ferias inválido:', e);
-        alert('Não foi possível ler os dados deste registro.');
-        return null;
-    }
-}
-
-function dataDoRegistro(registro, chave) {
-    return String(registro?.[`${chave}_iso`] ?? '').slice(0, 10);
-}
-
-function calcularDias(inicioIso, fimIso) {
-    if (!inicioIso || !fimIso) return null;
-
-    const inicio = new Date(`${inicioIso}T00:00:00Z`);
-    const fim = new Date(`${fimIso}T00:00:00Z`);
-    if (isNaN(inicio.getTime()) || isNaN(fim.getTime())) return null;
-
-    const dias = Math.round((fim - inicio) / 86400000) + 1;
-    return dias > 0 ? dias : null;
-}
 
 const MAX_PARCELAS = 3;
 const MIN_DIAS_PARCELA = 5;
@@ -80,9 +39,112 @@ const CAMPOS_DATA_EDICAO = {
     editPaInicio: 'inicio_aquisitivo', editPaFim: 'fim_aquisitivo'
 };
 
+// Ações do modal de confirmação: "Confirmar" leva as parcelas pendentes do
+// período para a esteira de automações; "Desfazer" devolve para Pendente as
+// que ainda aguardam a concessão. O JSON da esteira é montado no servidor.
+const ACOES_CONFIRMACAO = {
+    confirmar: {
+        titulo: 'CONFIRMAR FÉRIAS',
+        botao: 'CONFIRMAR',
+        rota: ROTAS.confirmarFerias,
+        pergunta: 'Confirmar as férias de',
+        // Status vazio conta como pendente, igual ao badge da tabela
+        elegivel: (p) => !p.status || p.status === STATUS_PENDENTE,
+        efeito: (varias) => varias
+            ? 'As parcelas abaixo entram na página de automações e passam a "Em andamento".'
+            : 'A parcela abaixo entra na página de automações e passa a "Em andamento".'
+    },
+    desfazer: {
+        titulo: 'DESFAZER CONFIRMAÇÃO',
+        botao: 'DESFAZER',
+        rota: ROTAS.desfazerConfirmacao,
+        pergunta: 'Desfazer a confirmação das férias de',
+        elegivel: (p) => p.status === STATUS_EM_ANDAMENTO && (!p.etapa || p.etapa === ETAPA_INICIAL),
+        efeito: (varias) => varias
+            ? 'As parcelas abaixo voltam para "Pendente" e saem da página de automações.'
+            : 'A parcela abaixo volta para "Pendente" e sai da página de automações.'
+    }
+};
+
 /* Ids das parcelas que estavam no banco quando o modal abriu. O que sumir
    desta lista na hora de salvar é uma parcela que o usuário removeu. */
 let idsOriginaisEdicao = [];
+
+// Ação e parcelas aguardando o clique no botão do modal.
+let confirmacaoPendente = null;
+
+/* ===========================================================================
+ *  1. UI e modais — manipulação do DOM e interações da página
+ * ========================================================================= */
+
+/* ---------------------------------------------------------------------------
+ *  Modal de edição
+ * ------------------------------------------------------------------------- */
+
+function fecharModalEdicao() {
+    document.getElementById('modalEdicaoOverlay')?.classList.remove('open');
+    document.getElementById('formEdicaoFerias')?.reset();
+    definirHintCpfEdicao('', '');
+    definirAvisoParcelasEdicao('');
+    // O reset() não remove as linhas clonadas: é preciso recriar a seção.
+    reiniciarParcelasEdicao([]);
+}
+
+/**
+ * Preenche o modal com os dados de um registro.
+ * Recebe o próprio botão clicado e lê o JSON embutido em data-ferias da linha.
+ *
+ * A linha é um período aquisitivo inteiro, então a seção de gozo abre com todas
+ * as parcelas dele e o "salvar" reescreve o conjunto de uma vez.
+ */
+function abrirModalEdicao(botao) {
+    const overlay = document.getElementById('modalEdicaoOverlay');
+    if (!overlay) {
+        alert('Não foi possível abrir o formulário de edição. Recarregue a página e tente novamente.');
+        return;
+    }
+
+    const dados = lerRegistroDaLinha(botao);
+    if (!dados) return;
+
+    // O grupo não tem id próprio: a 1ª parcela serve de registro de referência
+    // para a API localizar o período aquisitivo.
+    document.getElementById('editId').value = dados.parcelas[0].id ?? '';
+    Object.entries(CAMPOS_EDICAO).forEach(([id, chave]) => {
+        document.getElementById(id).value = dados[chave] ?? '';
+    });
+    Object.entries(CAMPOS_DATA_EDICAO).forEach(([id, chave]) => {
+        document.getElementById(id).value = dataDoRegistro(dados, chave);
+    });
+
+    reiniciarParcelasEdicao(dados.parcelas);
+
+    // Parcela concluída ou em andamento prende também o período aquisitivo.
+    const bloqueadas = dados.parcelas.filter((p) => STATUS_BLOQUEADOS.includes(p.status));
+    Object.keys(CAMPOS_DATA_EDICAO).forEach((id) => { document.getElementById(id).readOnly = bloqueadas.length > 0; });
+
+    const avisos = [];
+    if (dados.parcelas.length > 1) {
+        avisos.push(`Este período aquisitivo tem ${dados.parcelas.length} parcelas de gozo. Todas são salvas juntas.`);
+    }
+    if (bloqueadas.length) {
+        const situacoes = [...new Set(bloqueadas.map((p) => p.status))].join(', ');
+        avisos.push(`${bloqueadas.length} parcela(s) bloqueada(s) (${situacoes}): as datas dela(s) e o período aquisitivo não podem ser alterados.`);
+    }
+    definirHintCpfEdicao(avisos.join(' '), avisos.length ? 'loading' : '');
+    overlay.classList.add('open');
+}
+
+function definirHintCpfEdicao(mensagem, estado) {
+    const hint = document.getElementById('editCpfHint');
+    if (!hint) return;
+    hint.textContent = mensagem || '';
+    hint.className = 'form-hint' + (estado ? ` is-${estado}` : '');
+}
+
+/* ---------------------------------------------------------------------------
+ *  Parcelas do modal de edição
+ * ------------------------------------------------------------------------- */
 
 function linhasDeParcelaEdicao() {
     return Array.from(document.querySelectorAll('#editParcelasGozo .parcela-row'));
@@ -238,6 +300,118 @@ function reiniciarParcelasEdicao(lista) {
     lista.forEach((item) => adicionarParcelaEdicao(item, true));
 }
 
+/* ---------------------------------------------------------------------------
+ *  Modal de confirmação das férias
+ * ------------------------------------------------------------------------- */
+
+function fecharModalConfirmarFerias() {
+    document.getElementById('modalConfirmarFeriasOverlay')?.classList.remove('open');
+    confirmacaoPendente = null;
+}
+
+/** Abre o modal listando as parcelas do período que a ação alcança. */
+function abrirModalConfirmarFerias(botao, acao) {
+    const config = ACOES_CONFIRMACAO[acao];
+    const dados = lerRegistroDaLinha(botao);
+    if (!config || !dados) return;
+
+    // A posição vem da lista completa, para bater com os cartões da faixa de parcelas.
+    const parcelas = dados.parcelas
+        .map((p, i) => ({ ...p, posicao: i + 1 }))
+        .filter(config.elegivel);
+
+    if (!parcelas.length) {
+        alert('Nenhuma parcela deste período está apta para esta ação. Recarregue a página e tente novamente.');
+        return;
+    }
+
+    confirmacaoPendente = { config, ids: parcelas.map((p) => p.id) };
+
+    const processo = dados.processo ? ` (processo ${dados.processo})` : '';
+    document.getElementById('confirmarFeriasTitulo').textContent = config.titulo;
+    document.getElementById('confirmarFeriasTexto').textContent =
+        `${config.pergunta} ${dados.nome || 'servidor não identificado'}${processo}? ${config.efeito(parcelas.length > 1)}`;
+
+    // textContent, e não innerHTML: as datas vêm do registro.
+    document.getElementById('confirmarFeriasLista').replaceChildren(...parcelas.map((p) => {
+        const item = document.createElement('li');
+        item.textContent = `${p.posicao}ª parcela · ${p.inicio_gozo} a ${p.fim_gozo} · ${p.dias} dias`;
+        return item;
+    }));
+
+    document.getElementById('btnConfirmarFerias').textContent = config.botao;
+    document.getElementById('modalConfirmarFeriasOverlay')?.classList.add('open');
+}
+
+/* ---------------------------------------------------------------------------
+ *  Tabela e faixa de parcelas
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Lê o JSON do registro embutido em data-ferias na linha do botão clicado.
+ * Retorna null (já avisando o usuário) quando o atributo está ausente ou inválido.
+ */
+function lerRegistroDaLinha(botao) {
+    // Os botões dos cartões ficam na linha de detalhe, que não carrega o JSON:
+    // nesse caso o registro está na linha do servidor, logo acima.
+    const tr = botao.closest('tr[data-ferias]')
+        || botao.closest('tr')?.previousElementSibling;
+
+    try {
+        const dados = JSON.parse(tr?.getAttribute('data-ferias') || '{}');
+
+        // Cada linha é um período aquisitivo, com as parcelas de gozo
+        // aninhadas. Sem elas não há o que editar nem o que excluir.
+        if (!dados.parcelas?.length) {
+            alert('Registro sem parcelas de gozo. Recarregue a página e tente novamente.');
+            return null;
+        }
+
+        return dados;
+
+    } catch (e) {
+        console.error('data-ferias inválido:', e);
+        alert('Não foi possível ler os dados deste registro.');
+        return null;
+    }
+}
+
+/** Abre ou fecha a faixa de parcelas que segue a linha do servidor. */
+function alternarParcelas(botao) {
+    const detalhe = botao.closest('tr').nextElementSibling;
+    if (!detalhe?.classList.contains('parcelas-detalhe')) return;
+
+    detalhe.hidden = !detalhe.hidden;
+    botao.setAttribute('aria-expanded', String(!detalhe.hidden));
+}
+
+/* ===========================================================================
+ *  2. Utilitários — máscaras, validações, regras locais e transformações
+ * ========================================================================= */
+
+/* ---------------------------------------------------------------------------
+ *  Datas
+ * ------------------------------------------------------------------------- */
+
+function dataDoRegistro(registro, chave) {
+    return String(registro?.[`${chave}_iso`] ?? '').slice(0, 10);
+}
+
+function calcularDias(inicioIso, fimIso) {
+    if (!inicioIso || !fimIso) return null;
+
+    const inicio = new Date(`${inicioIso}T00:00:00Z`);
+    const fim = new Date(`${fimIso}T00:00:00Z`);
+    if (isNaN(inicio.getTime()) || isNaN(fim.getTime())) return null;
+
+    const dias = Math.round((fim - inicio) / 86400000) + 1;
+    return dias > 0 ? dias : null;
+}
+
+/* ---------------------------------------------------------------------------
+ *  Leitura, crítica e payload da edição
+ * ------------------------------------------------------------------------- */
+
 /** Devolve as parcelas preenchidas no formato que a API espera. */
 function lerParcelasEdicao() {
     return linhasDeParcelaEdicao()
@@ -304,6 +478,30 @@ function validarParcelasEdicao(parcelas, aoVivo) {
     return null;
 }
 
+function coletarDadosEdicao() {
+    const parcelas = lerParcelasEdicao();
+
+    // Parcelas que estavam no banco e não estão mais no formulário: o usuário
+    // as removeu, então a API precisa apagá-las.
+    const idsMantidos = parcelas.map((p) => p.id).filter(Boolean);
+
+    return {
+
+        id: Number(document.getElementById('editId').value) || null,
+        // trim() não altera os campos de data, que já vêm no formato ISO.
+        ...Object.fromEntries(
+            Object.entries({ ...CAMPOS_EDICAO, ...CAMPOS_DATA_EDICAO })
+                .map(([id, chave]) => [chave, document.getElementById(id).value.trim()])
+        ),
+        parcelas,
+        parcelas_removidas: idsOriginaisEdicao.filter((id) => !idsMantidos.includes(id))
+    };
+}
+
+/* ===========================================================================
+ *  3. Chamadas — rotas do Portal e da API
+ * ========================================================================= */
+
 /* ---------------------------------------------------------------------------
  *  SEI — abrir o processo em nova aba
  * ------------------------------------------------------------------------- */
@@ -350,68 +548,8 @@ async function abrirProcessoSei(processo) {
 }
 
 /* ---------------------------------------------------------------------------
- *  Modal de edição
+ *  Modal de edição — rebusca do servidor pelo CPF
  * ------------------------------------------------------------------------- */
-function definirHintCpfEdicao(mensagem, estado) {
-    const hint = document.getElementById('editCpfHint');
-    if (!hint) return;
-    hint.textContent = mensagem || '';
-    hint.className = 'form-hint' + (estado ? ` is-${estado}` : '');
-}
-
-function fecharModalEdicao() {
-    document.getElementById('modalEdicaoOverlay')?.classList.remove('open');
-    document.getElementById('formEdicaoFerias')?.reset();
-    definirHintCpfEdicao('', '');
-    definirAvisoParcelasEdicao('');
-    // O reset() não remove as linhas clonadas: é preciso recriar a seção.
-    reiniciarParcelasEdicao([]);
-}
-
-/**
- * Preenche o modal com os dados de um registro.
- * Recebe o próprio botão clicado e lê o JSON embutido em data-ferias da linha.
- *
- * A linha é um período aquisitivo inteiro, então a seção de gozo abre com todas
- * as parcelas dele e o "salvar" reescreve o conjunto de uma vez.
- */
-function abrirModalEdicao(botao) {
-    const overlay = document.getElementById('modalEdicaoOverlay');
-    if (!overlay) {
-        alert('Não foi possível abrir o formulário de edição. Recarregue a página e tente novamente.');
-        return;
-    }
-
-    const dados = lerRegistroDaLinha(botao);
-    if (!dados) return;
-
-    // O grupo não tem id próprio: a 1ª parcela serve de registro de referência
-    // para a API localizar o período aquisitivo.
-    document.getElementById('editId').value = dados.parcelas[0].id ?? '';
-    Object.entries(CAMPOS_EDICAO).forEach(([id, chave]) => {
-        document.getElementById(id).value = dados[chave] ?? '';
-    });
-    Object.entries(CAMPOS_DATA_EDICAO).forEach(([id, chave]) => {
-        document.getElementById(id).value = dataDoRegistro(dados, chave);
-    });
-
-    reiniciarParcelasEdicao(dados.parcelas);
-
-    // Parcela concluída ou em andamento prende também o período aquisitivo.
-    const bloqueadas = dados.parcelas.filter((p) => STATUS_BLOQUEADOS.includes(p.status));
-    Object.keys(CAMPOS_DATA_EDICAO).forEach((id) => { document.getElementById(id).readOnly = bloqueadas.length > 0; });
-
-    const avisos = [];
-    if (dados.parcelas.length > 1) {
-        avisos.push(`Este período aquisitivo tem ${dados.parcelas.length} parcelas de gozo. Todas são salvas juntas.`);
-    }
-    if (bloqueadas.length) {
-        const situacoes = [...new Set(bloqueadas.map((p) => p.status))].join(', ');
-        avisos.push(`${bloqueadas.length} parcela(s) bloqueada(s) (${situacoes}): as datas dela(s) e o período aquisitivo não podem ser alterados.`);
-    }
-    definirHintCpfEdicao(avisos.join(' '), avisos.length ? 'loading' : '');
-    overlay.classList.add('open');
-}
 
 /* Rebusca dados do servidor pelo CPF (opcional, dentro da edição) */
 async function rebuscarServidorPorCpf() {
@@ -454,26 +592,6 @@ async function rebuscarServidorPorCpf() {
         console.error('Erro ao buscar servidor por CPF:', error);
         definirHintCpfEdicao('Erro ao conectar com o servidor. Tente novamente.', 'error');
     }
-}
-
-function coletarDadosEdicao() {
-    const parcelas = lerParcelasEdicao();
-
-    // Parcelas que estavam no banco e não estão mais no formulário: o usuário
-    // as removeu, então a API precisa apagá-las.
-    const idsMantidos = parcelas.map((p) => p.id).filter(Boolean);
-
-    return {
-
-        id: Number(document.getElementById('editId').value) || null,
-        // trim() não altera os campos de data, que já vêm no formato ISO.
-        ...Object.fromEntries(
-            Object.entries({ ...CAMPOS_EDICAO, ...CAMPOS_DATA_EDICAO })
-                .map(([id, chave]) => [chave, document.getElementById(id).value.trim()])
-        ),
-        parcelas,
-        parcelas_removidas: idsOriginaisEdicao.filter((id) => !idsMantidos.includes(id))
-    };
 }
 
 /* ---------------------------------------------------------------------------
@@ -550,76 +668,8 @@ async function excluirParcela(botao) {
 }
 
 /* ---------------------------------------------------------------------------
- *  Confirmação das férias — "Confirmar" leva as parcelas pendentes do período
- *  para a esteira de automações; "Desfazer" devolve para Pendente as que ainda
- *  aguardam a concessão. O JSON da esteira é montado no servidor.
+ *  Confirmação das férias
  * ------------------------------------------------------------------------- */
-
-const ACOES_CONFIRMACAO = {
-    confirmar: {
-        titulo: 'CONFIRMAR FÉRIAS',
-        botao: 'CONFIRMAR',
-        rota: ROTAS.confirmarFerias,
-        pergunta: 'Confirmar as férias de',
-        // Status vazio conta como pendente, igual ao badge da tabela
-        elegivel: (p) => !p.status || p.status === STATUS_PENDENTE,
-        efeito: (varias) => varias
-            ? 'As parcelas abaixo entram na página de automações e passam a "Em andamento".'
-            : 'A parcela abaixo entra na página de automações e passa a "Em andamento".'
-    },
-    desfazer: {
-        titulo: 'DESFAZER CONFIRMAÇÃO',
-        botao: 'DESFAZER',
-        rota: ROTAS.desfazerConfirmacao,
-        pergunta: 'Desfazer a confirmação das férias de',
-        elegivel: (p) => p.status === STATUS_EM_ANDAMENTO && (!p.etapa || p.etapa === ETAPA_INICIAL),
-        efeito: (varias) => varias
-            ? 'As parcelas abaixo voltam para "Pendente" e saem da página de automações.'
-            : 'A parcela abaixo volta para "Pendente" e sai da página de automações.'
-    }
-};
-
-// Ação e parcelas aguardando o clique no botão do modal.
-let confirmacaoPendente = null;
-
-function fecharModalConfirmarFerias() {
-    document.getElementById('modalConfirmarFeriasOverlay')?.classList.remove('open');
-    confirmacaoPendente = null;
-}
-
-/** Abre o modal listando as parcelas do período que a ação alcança. */
-function abrirModalConfirmarFerias(botao, acao) {
-    const config = ACOES_CONFIRMACAO[acao];
-    const dados = lerRegistroDaLinha(botao);
-    if (!config || !dados) return;
-
-    // A posição vem da lista completa, para bater com os cartões da faixa de parcelas.
-    const parcelas = dados.parcelas
-        .map((p, i) => ({ ...p, posicao: i + 1 }))
-        .filter(config.elegivel);
-
-    if (!parcelas.length) {
-        alert('Nenhuma parcela deste período está apta para esta ação. Recarregue a página e tente novamente.');
-        return;
-    }
-
-    confirmacaoPendente = { config, ids: parcelas.map((p) => p.id) };
-
-    const processo = dados.processo ? ` (processo ${dados.processo})` : '';
-    document.getElementById('confirmarFeriasTitulo').textContent = config.titulo;
-    document.getElementById('confirmarFeriasTexto').textContent =
-        `${config.pergunta} ${dados.nome || 'servidor não identificado'}${processo}? ${config.efeito(parcelas.length > 1)}`;
-
-    // textContent, e não innerHTML: as datas vêm do registro.
-    document.getElementById('confirmarFeriasLista').replaceChildren(...parcelas.map((p) => {
-        const item = document.createElement('li');
-        item.textContent = `${p.posicao}ª parcela · ${p.inicio_gozo} a ${p.fim_gozo} · ${p.dias} dias`;
-        return item;
-    }));
-
-    document.getElementById('btnConfirmarFerias').textContent = config.botao;
-    document.getElementById('modalConfirmarFeriasOverlay')?.classList.add('open');
-}
 
 async function enviarConfirmacaoFerias(botao) {
     if (!confirmacaoPendente) return;
@@ -656,22 +706,11 @@ async function enviarConfirmacaoFerias(botao) {
     }
 }
 
-/* ---------------------------------------------------------------------------
- *  Faixa de parcelas
- * ------------------------------------------------------------------------- */
-
-/** Abre ou fecha a faixa de parcelas que segue a linha do servidor. */
-function alternarParcelas(botao) {
-    const detalhe = botao.closest('tr').nextElementSibling;
-    if (!detalhe?.classList.contains('parcelas-detalhe')) return;
-
-    detalhe.hidden = !detalhe.hidden;
-    botao.setAttribute('aria-expanded', String(!detalhe.hidden));
-}
-
-/* ---------------------------------------------------------------------------
+/* ===========================================================================
  *  Inicialização
- * ------------------------------------------------------------------------- */
+ *  O envio do formulário de edição fica no handler de submit, abaixo.
+ * ========================================================================= */
+
 document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btnBuscarCpfEdicao')?.addEventListener('click', rebuscarServidorPorCpf);

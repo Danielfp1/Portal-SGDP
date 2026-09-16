@@ -1,82 +1,63 @@
 <script>
 /* ===========================================================================
- *  Helpers genéricos
+ *  Constantes e estado
  * ========================================================================= */
 
+// Campos do modal preenchidos a partir do servidor devolvido pela API. Os de
+// data passam por dataDoRegistro; os demais vão direto.
+const CAMPOS_TEXTO = {
+    inputCpf: 'cpf', inputNome: 'nome', inputVinculo: 'vinculo',
+    inputLotacao: 'lotacao', inputCargo: 'cargo'
+};
+
+const CAMPOS_DATA = {
+    paInicio: 'inicio_aquisitivo', paFim: 'fim_aquisitivo'
+};
+
+// Duração do período aquisitivo, usada para completar uma ponta a partir da outra.
+const DIAS_PERIODO_AQUISITIVO = 364;
+
+// Regras de fracionamento das férias
+const MAX_PARCELAS = 3;
+const MIN_DIAS_PARCELA = 5;
+const MAX_DIAS_TOTAL = 30;
+
+// Status da parcela que já estava lançada no RHNet: não se edita nem se remove.
+const STATUS_CONCLUIDO = 'Concluído';
+
+// Modais da página, do mais interno para o mais externo: o ESC fecha o primeiro
+// que estiver aberto, e cada um fecha ao clique no próprio fundo escurecido.
+const MODAIS = [
+    ['modalCriarProcessoOverlay', fecharModalCriarProcesso],
+    ['modalCadastroOverlay', fecharModal]
+];
+
+// Vínculos da última busca por CPF feita dentro do modal de cadastro.
+let vinculosCadastro = [];
+
+// Cada consulta ganha um número: a resposta de uma consulta que já foi
+// superada (o usuário trocou as datas no meio do caminho) é descartada.
+let consultaLancadas = 0;
+
+// Servidor e vínculos da última busca feita neste modal, e qual deles está
+// selecionado para receber o processo.
+let vinculosCriarProcesso = [];
+let servidorCriarProcesso = '';
+let indiceVinculoCriarProcesso = -1;
+
+/* ===========================================================================
+ *  1. UI e modais — manipulação do DOM e interações da página
+ * ========================================================================= */
+
+/* ---------------------------------------------------------------------------
+ *  Helpers de DOM
+ * ------------------------------------------------------------------------- */
+
 const el = (id) => document.getElementById(id);
-
-/**
- * fetch + parse de JSON que nunca lança: falha de rede vira status 0 e corpo
- * não-JSON (ex.: redirecionamento da tela de login) vira data null. Por isso
- * nenhum chamador precisa de try/catch.
- */
-async function pedirJson(url, options) {
-    try {
-        const response = await fetch(url, options);
-        const data = await response.json().catch(() => null);
-        return { ok: response.ok, status: response.status, data };
-
-    } catch (falhaDeRede) {
-        console.error('Falha de rede em', url, falhaDeRede);
-        return { ok: false, status: 0, data: null };
-    }
-}
-
-/**
- * Devolve null quando deu tudo certo (HTTP ok + envelope {"status":"success"})
- * ou a mensagem de erro já pronta para exibir, preferindo a que veio da API.
- */
-function erroDe(resultado, padrao) {
-    if (resultado.ok && resultado.data && resultado.data.status === 'success') return null;
-    if (resultado.data && resultado.data.message) return resultado.data.message;
-    if (resultado.status === 0) return 'Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.';
-    return `${padrao} (erro ${resultado.status}).`;
-}
-
-function escaparHtml(valor) {
-    return String(valor ?? '').replace(/[&<>"']/g, (c) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
-}
-
-/** Aplica a máscara de CPF (000.000.000-00), mantendo só os 11 primeiros dígitos. */
-function formatarCpf(valor) {
-    return String(valor || '')
-        .replace(/\D/g, '')
-        .slice(0, 11)
-        .replace(/^(\d{3})(\d)/, '$1.$2')
-        .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
-        .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
-}
-
-function dataDoRegistro(registro, chave) {
-    return String(registro?.[`${chave}_iso`] ?? '').slice(0, 10);
-}
 
 function definirValor(id, valor) {
     const campo = el(id);
     if (campo) campo.value = valor ?? '';
-}
-
-function deslocarData(valorIso, dias) {
-    if (!valorIso) return '';
-
-    const data = new Date(`${valorIso}T00:00:00Z`);
-    if (isNaN(data.getTime())) return '';
-
-    data.setUTCDate(data.getUTCDate() + dias);
-    return data.toISOString().slice(0, 10);
-}
-
-function calcularDias(inicioIso, fimIso) {
-    if (!inicioIso || !fimIso) return null;
-
-    const inicio = new Date(`${inicioIso}T00:00:00Z`);
-    const fim = new Date(`${fimIso}T00:00:00Z`);
-    if (isNaN(inicio.getTime()) || isNaN(fim.getTime())) return null;
-
-    const dias = Math.round((fim - inicio) / 86400000) + 1;
-    return dias > 0 ? dias : null;
 }
 
 /** Mensagem inline abaixo de um campo. Estados: error, ok, loading. */
@@ -98,114 +79,101 @@ function limparLista(id) {
     container.innerHTML = '';
 }
 
-/* ===========================================================================
- *  Consulta de vínculos por CPF — compartilhada pelos dois modais
- * ========================================================================= */
-
-/**
- * Nome da lotação dentro de um vínculo. A API pode nomear esse dado de formas
- * diferentes conforme o join usado (SGDP_UNIDADES tem nome_folha e
- * nome_analitico), então aceitamos as variações mais prováveis.
- */
-function lotacaoDoVinculo(v) {
-    return v.lotacao ?? v.unidade ?? v.nome_folha ?? v.nome_analitico ?? '';
+function aoClicar(id, handler) {
+    el(id)?.addEventListener('click', handler);
 }
 
-/**
- * Valida o CPF do campo, consulta os vínculos do servidor e trata no hint todos
- * os caminhos de erro. Devolve {nome, vinculos} ou null quando não há o que exibir.
- */
-async function buscarVinculosPorCpf(inputId, hintId, textoCarregando, textoErro) {
-    const input = el(inputId);
-    const digitos = (input?.value || '').replace(/\D/g, '');
+/* ---------------------------------------------------------------------------
+ *  Modal de cadastro de férias
+ * ------------------------------------------------------------------------- */
 
-    // O banco guarda o CPF mascarado (000.000.000-00)
-    const cpf = formatarCpf(digitos);
-    if (input) input.value = cpf;
+function fecharModal() {
+    alternarOverlay('modalCadastroOverlay', false);
+    limparFormularioCadastro();
+}
 
-    if (digitos.length !== 11) {
-        definirHint(hintId, digitos ? 'CPF incompleto. Informe os 11 dígitos.' : 'Digite um CPF.', 'error');
-        input?.focus();
-        return null;
+function abrirModalCadastroVazio() {
+    limparFormularioCadastro();
+    alternarOverlay('modalCadastroOverlay', true);
+
+    definirHint('cadastroCpfHint', 'Informe o número do processo e o CPF do servidor, depois clique na seta para buscar o vínculo.', 'loading');
+    el('inputProcesso')?.focus();
+}
+
+async function abrirModalCadastro(processo) {
+    if (!processo) {
+        alert('Processo não identificado. Recarregue a página e tente novamente.');
+        return;
     }
 
-    definirHint(hintId, textoCarregando, 'loading');
+    limparFormularioCadastro();
 
     const resultado = await pedirJson(
-        `/sistema_de_ferias/processos_sei/verificar_vinculos?cpf=${encodeURIComponent(cpf)}`
+        `/sistema_de_ferias/buscar_dados_ferias_por_processo?processo=${encodeURIComponent(processo)}`
     );
 
-    const erro = erroDe(resultado, textoErro);
+    // 404 aqui não é falha: significa "processo ainda sem vínculo no banco".
+    const erro = resultado.status === 404
+        ? null
+        : erroDe(resultado, 'Não foi possível buscar os dados do processo');
+
     if (erro) {
-        definirHint(hintId, erro, 'error');
-        return null;
+        alert(erro);
+        return;
     }
 
-    const vinculos = resultado.data.vinculos || [];
-    const nome = resultado.data.servidor?.nome || '';
+    const servidores = resultado.data?.dados_servidor?.servidores || [];
+    const jaVinculado = servidores.length > 0;
 
-    if (vinculos.length === 0) {
-        definirHint(hintId, `${nome ? nome + ': ' : ''}nenhum vínculo encontrado para este CPF.`, 'error');
-        return null;
+    // Usa o vínculo mais recente (a consulta já vem ordenada por fim_aquisitivo desc)
+    preencherModal(servidores[0], processo);
+
+    // Dados que vieram do banco não se alteram por aqui; só o processo sem
+    // vínculo abre em branco e libera a busca por CPF.
+    travarDadosServidor(jaVinculado);
+    alternarOverlay('modalCadastroOverlay', true);
+
+    if (jaVinculado) {
+        definirHint('cadastroCpfHint', 'Servidor já vinculado a este processo: os dados de identificação não podem ser alterados aqui.', 'ok');
+        carregarParcelasLancadas();
+        return;
     }
 
-    return { nome, vinculos };
+    definirHint('cadastroCpfHint', 'Processo ainda não vinculado a um servidor. Informe o CPF e clique na seta para buscar.', 'loading');
+    el('inputCpf')?.focus();
+}
+
+function limparFormularioCadastro() {
+    el('formCadastroProcesso')?.reset();
+
+    vinculosCadastro = [];
+    travarDadosServidor(false);
+    definirHint('cadastroCpfHint', '', '');
+    limparLista('cadastroVinculosResultado');
+
+    // O reset() não remove as linhas clonadas: é preciso recriar a seção.
+    descartarParcelasLancadas();
+    reiniciarParcelas();
 }
 
 /**
- * Lista de vínculos usada nos dois modais. Cada item é um botão de escolha,
- * identificado pelo índice do vínculo em `data-indice`.
+ * Preenche o modal. O processo pode não ter vínculo associado no banco: nesse
+ * caso `servidor` vem vazio e o formulário abre em branco, tendo a busca por
+ * CPF como caminho para completar os dados.
  */
-function renderarVinculos(containerId, vinculos) {
-    const container = el(containerId);
-    if (!container) return;
+function preencherModal(servidor, processo) {
+    const s = servidor || {};
 
-    container.innerHTML = vinculos.map((v, i) => {
-        const descricao = [v.cargo, lotacaoDoVinculo(v), v.situacao]
-            .filter(Boolean).map(escaparHtml).join(' · ');
-        const status = v.tem_processo
-            ? `<span class="cp-badge cp-badge--ok">Com processo${v.processo ? ' ' + escaparHtml(v.processo) : ''}</span>`
-            : '<span class="cp-badge cp-badge--pendente">Sem processo</span>';
+    Object.entries(CAMPOS_TEXTO).forEach(([id, chave]) => definirValor(id, s[chave]));
+    Object.entries(CAMPOS_DATA).forEach(([id, chave]) => definirValor(id, dataDoRegistro(s, chave)));
 
-        return `<button class="cp-item" type="button" data-indice="${i}">
-                  <div class="cp-item__info">
-                    <strong>Vínculo ${escaparHtml(v.vinculo ?? '—')}</strong>
-                    ${descricao ? `<span>${descricao}</span>` : ''}
-                  </div>
-                  ${status}
-                </button>`;
-    }).join('');
+    // buscar_dados_ferias_por_processo devolve o período aquisitivo, não o gozo:
+    // sem parcelas a seção abre com uma linha em branco, para ser preenchida.
+    reiniciarParcelas(s.parcelas);
 
-    container.hidden = false;
+    definirValor('inputProcesso', processo);
+    definirValor('inputObservacao', '');
 }
-
-/* ===========================================================================
- *  Modal de cadastro de férias
- * ========================================================================= */
-
-// Vínculos da última busca por CPF feita dentro do modal de cadastro.
-let vinculosCadastro = [];
-
-// Campos do modal preenchidos a partir do servidor devolvido pela API. Os de
-// data passam por dataDoRegistro; os demais vão direto.
-const CAMPOS_TEXTO = {
-    inputCpf: 'cpf', inputNome: 'nome', inputVinculo: 'vinculo',
-    inputLotacao: 'lotacao', inputCargo: 'cargo'
-};
-const CAMPOS_DATA = {
-    paInicio: 'inicio_aquisitivo', paFim: 'fim_aquisitivo'
-};
-
-// Duração do período aquisitivo, usada para completar uma ponta a partir da outra.
-const DIAS_PERIODO_AQUISITIVO = 364;
-
-// Regras de fracionamento das férias
-const MAX_PARCELAS = 3;
-const MIN_DIAS_PARCELA = 5;
-const MAX_DIAS_TOTAL = 30;
-
-// Status da parcela que já estava lançada no RHNet: não se edita nem se remove.
-const STATUS_CONCLUIDO = 'Concluído';
 
 /**
  * Trava (ou libera) os dados de identificação do servidor (os mesmos campos de
@@ -218,9 +186,31 @@ function travarDadosServidor(travado) {
     if (botaoBuscar) botaoBuscar.disabled = travado;
 }
 
+/** Copia para o formulário os dados do vínculo escolhido na lista. */
+function aplicarVinculoNoCadastro(indice) {
+    const v = vinculosCadastro[indice];
+    if (!v) return;
+
+    definirValor('inputVinculo', v.vinculo);
+    definirValor('inputCargo', v.cargo);
+    definirValor('inputLotacao', lotacaoDoVinculo(v));
+    // Período aquisitivo mais recente do vínculo; fica em branco se ele não tiver férias registradas.
+    Object.entries(CAMPOS_DATA).forEach(([id, chave]) => definirValor(id, dataDoRegistro(v, chave)));
+
+    definirHint('cadastroCpfHint', `Vínculo ${v.vinculo} selecionado. Confira os demais campos e cadastre.`, 'ok');
+
+    document.querySelectorAll('#cadastroVinculosResultado .cp-item').forEach((item, i) => {
+        item.classList.toggle('is-selecionado', i === indice);
+    });
+
+    carregarParcelasLancadas();
+}
+
 /* ---------------------------------------------------------------------------
- *  Parcelas do período de gozo — o servidor pode fracionar as férias, então a
- *  seção aceita N períodos e todos são cadastrados num único envio.
+ *  Parcelas do período de gozo
+ *  O servidor pode fracionar as férias, então a seção aceita N períodos e
+ *  todos são cadastrados num único envio. As parcelas já lançadas no RHNet
+ *  (SGDP_FERIAS) entram bloqueadas, para não serem cadastradas de novo.
  * ------------------------------------------------------------------------- */
 
 function linhasDeParcela() {
@@ -379,6 +369,269 @@ function reiniciarParcelas(lista) {
     lista.forEach((item) => adicionarParcela(item));
 }
 
+/** Troca as linhas bloqueadas pelas da lista, sem mexer no que o usuário digitou. */
+function aplicarParcelasLancadas(lista) {
+    linhasDeParcela().filter(linhaBloqueada).forEach((linha) => linha.remove());
+    lista.forEach((item) => adicionarParcela(item, true));
+
+    const editaveis = linhasDeParcela().filter((linha) => !linhaBloqueada(linha));
+    const lancados = lista.reduce((soma, p) => soma + (p.dias || 0), 0);
+
+    if (lista.length >= MAX_PARCELAS || lancados >= MAX_DIAS_TOTAL) {
+        // Período esgotado: uma linha em branco só convidaria a digitar o que não cabe
+        editaveis.filter(linhaEmBranco).forEach((linha) => linha.remove());
+    } else if (!editaveis.length) {
+        adicionarParcela();
+    }
+
+    renumerarParcelas();
+}
+
+/** Tira da tela as parcelas lançadas e invalida a consulta em andamento. */
+function descartarParcelasLancadas() {
+    consultaLancadas++;
+    aplicarParcelasLancadas([]);
+    definirHint('parcelasLancadasHint', '', '');
+}
+
+/* ---------------------------------------------------------------------------
+ *  Modal "Criar processo"
+ *  Mostra, pelo CPF, quais vínculos do servidor já possuem processo de férias
+ *  e quais ainda não.
+ * ------------------------------------------------------------------------- */
+
+function fecharModalCriarProcesso() {
+    alternarOverlay('modalCriarProcessoOverlay', false);
+    definirValor('inputCpfCriarProcesso', '');
+    definirHint('criarProcessoHint', '', '');
+    limparLista('criarProcessoResultado');
+    reiniciarSelecaoCriarProcesso();
+}
+
+/** Zera a escolha e volta a travar o botão "Criar". */
+function reiniciarSelecaoCriarProcesso() {
+    vinculosCriarProcesso = [];
+    servidorCriarProcesso = '';
+    indiceVinculoCriarProcesso = -1;
+
+    const botao = el('btnCriarProcessoSei');
+    if (botao) botao.disabled = true;
+}
+
+/** Marca o vínculo clicado na lista e libera o botão "Criar". */
+function selecionarVinculoCriarProcesso(indice) {
+    const v = vinculosCriarProcesso[indice];
+    if (!v) return;
+
+    // Um vínculo que já tem processo não precisa de outro: abrir um segundo
+    // deixaria as férias do servidor divididas entre dois protocolos.
+    if (v.tem_processo) {
+        definirHint(
+            'criarProcessoHint',
+            `O vínculo ${v.vinculo} já possui o processo ${v.processo || ''}.`.trim(),
+            'error'
+        );
+        return;
+    }
+
+    indiceVinculoCriarProcesso = indice;
+
+    document.querySelectorAll('#criarProcessoResultado .cp-item').forEach((item, i) => {
+        item.classList.toggle('is-selecionado', i === indice);
+    });
+
+    definirHint('criarProcessoHint', `Vínculo ${v.vinculo} selecionado. Clique em CRIAR para abrir o processo no SEI.`, 'ok');
+
+    const botao = el('btnCriarProcessoSei');
+    if (botao) botao.disabled = false;
+}
+
+/* ---------------------------------------------------------------------------
+ *  Lista de vínculos — compartilhada pelos dois modais
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Lista de vínculos usada nos dois modais. Cada item é um botão de escolha,
+ * identificado pelo índice do vínculo em `data-indice`.
+ */
+function renderarVinculos(containerId, vinculos) {
+    const container = el(containerId);
+    if (!container) return;
+
+    container.innerHTML = vinculos.map((v, i) => {
+        const descricao = [v.cargo, lotacaoDoVinculo(v), v.situacao]
+            .filter(Boolean).map(escaparHtml).join(' · ');
+        const status = v.tem_processo
+            ? `<span class="cp-badge cp-badge--ok">Com processo${v.processo ? ' ' + escaparHtml(v.processo) : ''}</span>`
+            : '<span class="cp-badge cp-badge--pendente">Sem processo</span>';
+
+        return `<button class="cp-item" type="button" data-indice="${i}">
+                  <div class="cp-item__info">
+                    <strong>Vínculo ${escaparHtml(v.vinculo ?? '—')}</strong>
+                    ${descricao ? `<span>${descricao}</span>` : ''}
+                  </div>
+                  ${status}
+                </button>`;
+    }).join('');
+
+    container.hidden = false;
+}
+
+/* ---------------------------------------------------------------------------
+ *  Tabela, busca e campos com atalho
+ * ------------------------------------------------------------------------- */
+
+/** Filtro por processo, servidor ou CPF. */
+function filtrarTabela(termo) {
+    const t = (termo || '').trim().toLowerCase();
+    let visiveis = 0;
+
+    document.querySelectorAll('#tableBody tr').forEach((tr) => {
+        // data-search já chega em minúsculas do template
+        const mostrar = t === '' || (tr.dataset.search || '').includes(t);
+        tr.hidden = !mostrar;
+        if (mostrar) visiveis++;
+    });
+
+    const emptyState = el('emptyState');
+    if (emptyState) emptyState.hidden = visiveis !== 0;
+}
+
+function inicializarBusca() {
+    const searchInput = el('searchInput');
+    if (!searchInput) return;
+
+    // Alguns navegadores ignoram autocomplete="off" e tratam o campo como um
+    // formulário de login (oferecem credenciais / preenchem com um CPF salvo).
+    // Defesa: o input começa "readonly", impedindo o autofill no load, e só vira
+    // editável no primeiro foco/clique. Como reforço, limpa o que for injetado.
+    const tornarEditavel = () => searchInput.removeAttribute('readonly');
+    searchInput.addEventListener('focus', tornarEditavel);
+    searchInput.addEventListener('pointerdown', tornarEditavel);
+
+    const limparAutofill = () => {
+        if (searchInput.value === '') return;
+        searchInput.value = '';
+        filtrarTabela('');
+    };
+    [0, 200, 600].forEach((ms) => window.setTimeout(limparAutofill, ms));
+
+    searchInput.addEventListener('input', (e) => filtrarTabela(e.target.value));
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        filtrarTabela(searchInput.value);
+    });
+
+    aoClicar('searchBtn', () => filtrarTabela(searchInput.value));
+}
+
+/** Liga a máscara de CPF e o atalho Enter a um campo. */
+function ligarCampoCpf(id, aoConfirmar) {
+    const input = el(id);
+    if (!input) return;
+
+    input.addEventListener('input', (e) => {
+        e.target.value = formatarCpf(e.target.value);
+    });
+
+    input.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        aoConfirmar();
+    });
+}
+
+/* ===========================================================================
+ *  2. Utilitários — máscaras, validações, regras locais e transformações
+ * ========================================================================= */
+
+/* ---------------------------------------------------------------------------
+ *  Máscaras e formatação
+ * ------------------------------------------------------------------------- */
+
+/** Aplica a máscara de CPF (000.000.000-00), mantendo só os 11 primeiros dígitos. */
+function formatarCpf(valor) {
+    return String(valor || '')
+        .replace(/\D/g, '')
+        .slice(0, 11)
+        .replace(/^(\d{3})(\d)/, '$1.$2')
+        .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+        .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
+}
+
+function escaparHtml(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
+
+/**
+ * Nome da lotação dentro de um vínculo. A API pode nomear esse dado de formas
+ * diferentes conforme o join usado (SGDP_UNIDADES tem nome_folha e
+ * nome_analitico), então aceitamos as variações mais prováveis.
+ */
+function lotacaoDoVinculo(v) {
+    return v.lotacao ?? v.unidade ?? v.nome_folha ?? v.nome_analitico ?? '';
+}
+
+function dataDoRegistro(registro, chave) {
+    return String(registro?.[`${chave}_iso`] ?? '').slice(0, 10);
+}
+
+/* ---------------------------------------------------------------------------
+ *  Datas e regra do período aquisitivo (364 dias)
+ * ------------------------------------------------------------------------- */
+
+function deslocarData(valorIso, dias) {
+    if (!valorIso) return '';
+
+    const data = new Date(`${valorIso}T00:00:00Z`);
+    if (isNaN(data.getTime())) return '';
+
+    data.setUTCDate(data.getUTCDate() + dias);
+    return data.toISOString().slice(0, 10);
+}
+
+function calcularDias(inicioIso, fimIso) {
+    if (!inicioIso || !fimIso) return null;
+
+    const inicio = new Date(`${inicioIso}T00:00:00Z`);
+    const fim = new Date(`${fimIso}T00:00:00Z`);
+    if (isNaN(inicio.getTime()) || isNaN(fim.getTime())) return null;
+
+    const dias = Math.round((fim - inicio) / 86400000) + 1;
+    return dias > 0 ? dias : null;
+}
+
+/**
+ * Completa uma ponta do período aquisitivo a partir da outra, usando
+ * DIAS_PERIODO_AQUISITIVO à frente do início ou atrás do fim.
+ *
+ * Não há recursão entre os dois listeners porque atribuir `.value` por script
+ * não dispara o evento 'change'.
+ */
+function ligarPeriodoAquisitivo() {
+    const inicio = el('paInicio');
+    const fim = el('paFim');
+    if (!inicio || !fim) return;
+
+    // Período novo, parcelas lançadas possivelmente outras
+    inicio.addEventListener('change', () => {
+        if (inicio.value) fim.value = deslocarData(inicio.value, DIAS_PERIODO_AQUISITIVO);
+        carregarParcelasLancadas();
+    });
+
+    fim.addEventListener('change', () => {
+        if (fim.value) inicio.value = deslocarData(fim.value, -DIAS_PERIODO_AQUISITIVO);
+        carregarParcelasLancadas();
+    });
+}
+
+/* ---------------------------------------------------------------------------
+ *  Leitura e crítica das parcelas
+ * ------------------------------------------------------------------------- */
+
 /**
  * Devolve as parcelas preenchidas no formato que a API espera. As lançadas vêm
  * marcadas com `bloqueada`: contam na crítica, mas não vão no envio.
@@ -466,40 +719,144 @@ function validarParcelas(parcelas, aoVivo) {
     return null;
 }
 
+/* ===========================================================================
+ *  3. Chamadas — rotas do Portal e da API
+ * ========================================================================= */
+
 /* ---------------------------------------------------------------------------
- *  Parcelas já lançadas no RHNet (SGDP_FERIAS) — entram bloqueadas na seção de
- *  gozo, para o usuário ver o que já existe e não cadastrar a mesma parcela.
- *  No cadastro a API as grava como "Concluído" junto das novas.
+ *  Requisição e tratamento da resposta
  * ------------------------------------------------------------------------- */
 
-// Cada consulta ganha um número: a resposta de uma consulta que já foi
-// superada (o usuário trocou as datas no meio do caminho) é descartada.
-let consultaLancadas = 0;
+/**
+ * fetch + parse de JSON que nunca lança: falha de rede vira status 0 e corpo
+ * não-JSON (ex.: redirecionamento da tela de login) vira data null. Por isso
+ * nenhum chamador precisa de try/catch.
+ */
+async function pedirJson(url, options) {
+    try {
+        const response = await fetch(url, options);
+        const data = await response.json().catch(() => null);
+        return { ok: response.ok, status: response.status, data };
 
-/** Troca as linhas bloqueadas pelas da lista, sem mexer no que o usuário digitou. */
-function aplicarParcelasLancadas(lista) {
-    linhasDeParcela().filter(linhaBloqueada).forEach((linha) => linha.remove());
-    lista.forEach((item) => adicionarParcela(item, true));
+    } catch (falhaDeRede) {
+        console.error('Falha de rede em', url, falhaDeRede);
+        return { ok: false, status: 0, data: null };
+    }
+}
 
-    const editaveis = linhasDeParcela().filter((linha) => !linhaBloqueada(linha));
-    const lancados = lista.reduce((soma, p) => soma + (p.dias || 0), 0);
+/**
+ * Devolve null quando deu tudo certo (HTTP ok + envelope {"status":"success"})
+ * ou a mensagem de erro já pronta para exibir, preferindo a que veio da API.
+ */
+function erroDe(resultado, padrao) {
+    if (resultado.ok && resultado.data && resultado.data.status === 'success') return null;
+    if (resultado.data && resultado.data.message) return resultado.data.message;
+    if (resultado.status === 0) return 'Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.';
+    return `${padrao} (erro ${resultado.status}).`;
+}
 
-    if (lista.length >= MAX_PARCELAS || lancados >= MAX_DIAS_TOTAL) {
-        // Período esgotado: uma linha em branco só convidaria a digitar o que não cabe
-        editaveis.filter(linhaEmBranco).forEach((linha) => linha.remove());
-    } else if (!editaveis.length) {
-        adicionarParcela();
+/* ---------------------------------------------------------------------------
+ *  Vínculos por CPF
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Valida o CPF do campo, consulta os vínculos do servidor e trata no hint todos
+ * os caminhos de erro. Devolve {nome, vinculos} ou null quando não há o que exibir.
+ */
+async function buscarVinculosPorCpf(inputId, hintId, textoCarregando, textoErro) {
+    const input = el(inputId);
+    const digitos = (input?.value || '').replace(/\D/g, '');
+
+    // O banco guarda o CPF mascarado (000.000.000-00)
+    const cpf = formatarCpf(digitos);
+    if (input) input.value = cpf;
+
+    if (digitos.length !== 11) {
+        definirHint(hintId, digitos ? 'CPF incompleto. Informe os 11 dígitos.' : 'Digite um CPF.', 'error');
+        input?.focus();
+        return null;
     }
 
-    renumerarParcelas();
+    definirHint(hintId, textoCarregando, 'loading');
+
+    const resultado = await pedirJson(
+        `/sistema_de_ferias/processos_sei/verificar_vinculos?cpf=${encodeURIComponent(cpf)}`
+    );
+
+    const erro = erroDe(resultado, textoErro);
+    if (erro) {
+        definirHint(hintId, erro, 'error');
+        return null;
+    }
+
+    const vinculos = resultado.data.vinculos || [];
+    const nome = resultado.data.servidor?.nome || '';
+
+    if (vinculos.length === 0) {
+        definirHint(hintId, `${nome ? nome + ': ' : ''}nenhum vínculo encontrado para este CPF.`, 'error');
+        return null;
+    }
+
+    return { nome, vinculos };
 }
 
-/** Tira da tela as parcelas lançadas e invalida a consulta em andamento. */
-function descartarParcelasLancadas() {
-    consultaLancadas++;
-    aplicarParcelasLancadas([]);
-    definirHint('parcelasLancadasHint', '', '');
+/**
+ * Busca o servidor pelo CPF digitado no modal e preenche nome, vínculo, cargo,
+ * lotação e período aquisitivo. É o caminho usado quando o processo ainda não
+ * está vinculado no banco.
+ */
+async function buscarServidorPorCpfCadastro() {
+    // Campo travado significa processo já vinculado: nada a buscar. Necessário
+    // porque o atalho Enter dispara esta função mesmo com o botão desabilitado.
+    if (el('inputCpf')?.hasAttribute('readonly')) return;
+
+    vinculosCadastro = [];
+    limparLista('cadastroVinculosResultado');
+    // As lançadas na tela são do servidor da busca anterior
+    descartarParcelasLancadas();
+
+    const achado = await buscarVinculosPorCpf(
+        'inputCpf', 'cadastroCpfHint', 'Buscando servidor…', 'Não foi possível buscar o servidor'
+    );
+    if (!achado) return;
+
+    definirValor('inputNome', achado.nome);
+    vinculosCadastro = achado.vinculos;
+    renderarVinculos('cadastroVinculosResultado', achado.vinculos);
+
+    // Um único vínculo já preenche o formulário; vários exigem a escolha do usuário.
+    if (achado.vinculos.length === 1) {
+        aplicarVinculoNoCadastro(0);
+        return;
+    }
+
+    definirHint('cadastroCpfHint', `${achado.nome ? achado.nome + ': ' : ''}selecione abaixo o vínculo destas férias.`, 'ok');
 }
+
+async function verificarVinculosCpf() {
+    limparLista('criarProcessoResultado');
+    reiniciarSelecaoCriarProcesso();
+
+    const achado = await buscarVinculosPorCpf(
+        'inputCpfCriarProcesso', 'criarProcessoHint', 'Verificando vínculos…', 'Não foi possível verificar os vínculos'
+    );
+    if (!achado) return;
+
+    vinculosCriarProcesso = achado.vinculos;
+    servidorCriarProcesso = achado.nome;
+
+    definirHint(
+        'criarProcessoHint',
+        `${achado.nome ? achado.nome + ': ' : ''}selecione o vínculo que vai receber o processo.`,
+        'ok'
+    );
+    renderarVinculos('criarProcessoResultado', achado.vinculos);
+}
+
+/* ---------------------------------------------------------------------------
+ *  Cadastro de férias
+ *  No cadastro a API grava as parcelas já lançadas como "Concluído" junto das novas.
+ * ------------------------------------------------------------------------- */
 
 /**
  * Busca as parcelas do período aquisitivo já lançadas no RHNet para o CPF e
@@ -545,147 +902,6 @@ async function carregarParcelasLancadas() {
             : '',
         'loading'
     );
-}
-
-function limparFormularioCadastro() {
-    el('formCadastroProcesso')?.reset();
-
-    vinculosCadastro = [];
-    travarDadosServidor(false);
-    definirHint('cadastroCpfHint', '', '');
-    limparLista('cadastroVinculosResultado');
-
-    // O reset() não remove as linhas clonadas: é preciso recriar a seção.
-    descartarParcelasLancadas();
-    reiniciarParcelas();
-}
-
-function fecharModal() {
-    alternarOverlay('modalCadastroOverlay', false);
-    limparFormularioCadastro();
-}
-
-/**
- * Preenche o modal. O processo pode não ter vínculo associado no banco: nesse
- * caso `servidor` vem vazio e o formulário abre em branco, tendo a busca por
- * CPF como caminho para completar os dados.
- */
-function preencherModal(servidor, processo) {
-    const s = servidor || {};
-
-    Object.entries(CAMPOS_TEXTO).forEach(([id, chave]) => definirValor(id, s[chave]));
-    Object.entries(CAMPOS_DATA).forEach(([id, chave]) => definirValor(id, dataDoRegistro(s, chave)));
-
-    // buscar_dados_ferias_por_processo devolve o período aquisitivo, não o gozo:
-    // sem parcelas a seção abre com uma linha em branco, para ser preenchida.
-    reiniciarParcelas(s.parcelas);
-
-    definirValor('inputProcesso', processo);
-    definirValor('inputObservacao', '');
-}
-
-/** Copia para o formulário os dados do vínculo escolhido na lista. */
-function aplicarVinculoNoCadastro(indice) {
-    const v = vinculosCadastro[indice];
-    if (!v) return;
-
-    definirValor('inputVinculo', v.vinculo);
-    definirValor('inputCargo', v.cargo);
-    definirValor('inputLotacao', lotacaoDoVinculo(v));
-    // Período aquisitivo mais recente do vínculo; fica em branco se ele não tiver férias registradas.
-    Object.entries(CAMPOS_DATA).forEach(([id, chave]) => definirValor(id, dataDoRegistro(v, chave)));
-
-    definirHint('cadastroCpfHint', `Vínculo ${v.vinculo} selecionado. Confira os demais campos e cadastre.`, 'ok');
-
-    document.querySelectorAll('#cadastroVinculosResultado .cp-item').forEach((item, i) => {
-        item.classList.toggle('is-selecionado', i === indice);
-    });
-
-    carregarParcelasLancadas();
-}
-
-/**
- * Busca o servidor pelo CPF digitado no modal e preenche nome, vínculo, cargo,
- * lotação e período aquisitivo. É o caminho usado quando o processo ainda não
- * está vinculado no banco.
- */
-async function buscarServidorPorCpfCadastro() {
-    // Campo travado significa processo já vinculado: nada a buscar. Necessário
-    // porque o atalho Enter dispara esta função mesmo com o botão desabilitado.
-    if (el('inputCpf')?.hasAttribute('readonly')) return;
-
-    vinculosCadastro = [];
-    limparLista('cadastroVinculosResultado');
-    // As lançadas na tela são do servidor da busca anterior
-    descartarParcelasLancadas();
-
-    const achado = await buscarVinculosPorCpf(
-        'inputCpf', 'cadastroCpfHint', 'Buscando servidor…', 'Não foi possível buscar o servidor'
-    );
-    if (!achado) return;
-
-    definirValor('inputNome', achado.nome);
-    vinculosCadastro = achado.vinculos;
-    renderarVinculos('cadastroVinculosResultado', achado.vinculos);
-
-    // Um único vínculo já preenche o formulário; vários exigem a escolha do usuário.
-    if (achado.vinculos.length === 1) {
-        aplicarVinculoNoCadastro(0);
-        return;
-    }
-
-    definirHint('cadastroCpfHint', `${achado.nome ? achado.nome + ': ' : ''}selecione abaixo o vínculo destas férias.`, 'ok');
-}
-
-function abrirModalCadastroVazio() {
-    limparFormularioCadastro();
-    alternarOverlay('modalCadastroOverlay', true);
-
-    definirHint('cadastroCpfHint', 'Informe o número do processo e o CPF do servidor, depois clique na seta para buscar o vínculo.', 'loading');
-    el('inputProcesso')?.focus();
-}
-
-async function abrirModalCadastro(processo) {
-    if (!processo) {
-        alert('Processo não identificado. Recarregue a página e tente novamente.');
-        return;
-    }
-
-    limparFormularioCadastro();
-
-    const resultado = await pedirJson(
-        `/sistema_de_ferias/buscar_dados_ferias_por_processo?processo=${encodeURIComponent(processo)}`
-    );
-
-    // 404 aqui não é falha: significa "processo ainda sem vínculo no banco".
-    const erro = resultado.status === 404
-        ? null
-        : erroDe(resultado, 'Não foi possível buscar os dados do processo');
-
-    if (erro) {
-        alert(erro);
-        return;
-    }
-
-    const servidores = resultado.data?.dados_servidor?.servidores || [];
-    const jaVinculado = servidores.length > 0;
-
-    // Usa o vínculo mais recente (a consulta já vem ordenada por fim_aquisitivo desc)
-    preencherModal(servidores[0], processo);
-
-    // Dados que vieram do banco não se alteram por aqui; só o processo sem
-    // vínculo abre em branco e libera a busca por CPF.
-    travarDadosServidor(jaVinculado);
-    alternarOverlay('modalCadastroOverlay', true);
-
-    if (jaVinculado) {
-        definirHint('cadastroCpfHint', 'Servidor já vinculado a este processo: os dados de identificação não podem ser alterados aqui.', 'ok');
-        carregarParcelasLancadas();
-        return;
-    }
-
-    definirHint('cadastroCpfHint', 'Processo ainda não vinculado a um servidor. Informe o CPF e clique na seta para buscar.', 'loading');
-    el('inputCpf')?.focus();
 }
 
 async function enviarCadastroFerias(form) {
@@ -740,82 +956,9 @@ async function enviarCadastroFerias(form) {
     window.location.reload();
 }
 
-/* ===========================================================================
- *  Modal "Criar processo" — mostra, pelo CPF, quais vínculos do servidor já
- *  possuem processo de férias e quais ainda não.
- * ========================================================================= */
-
-// Servidor e vínculos da última busca feita neste modal, e qual deles está
-// selecionado para receber o processo.
-let vinculosCriarProcesso = [];
-let servidorCriarProcesso = '';
-let indiceVinculoCriarProcesso = -1;
-
-/** Zera a escolha e volta a travar o botão "Criar". */
-function reiniciarSelecaoCriarProcesso() {
-    vinculosCriarProcesso = [];
-    servidorCriarProcesso = '';
-    indiceVinculoCriarProcesso = -1;
-
-    const botao = el('btnCriarProcessoSei');
-    if (botao) botao.disabled = true;
-}
-
-function fecharModalCriarProcesso() {
-    alternarOverlay('modalCriarProcessoOverlay', false);
-    definirValor('inputCpfCriarProcesso', '');
-    definirHint('criarProcessoHint', '', '');
-    limparLista('criarProcessoResultado');
-    reiniciarSelecaoCriarProcesso();
-}
-
-async function verificarVinculosCpf() {
-    limparLista('criarProcessoResultado');
-    reiniciarSelecaoCriarProcesso();
-
-    const achado = await buscarVinculosPorCpf(
-        'inputCpfCriarProcesso', 'criarProcessoHint', 'Verificando vínculos…', 'Não foi possível verificar os vínculos'
-    );
-    if (!achado) return;
-
-    vinculosCriarProcesso = achado.vinculos;
-    servidorCriarProcesso = achado.nome;
-
-    definirHint(
-        'criarProcessoHint',
-        `${achado.nome ? achado.nome + ': ' : ''}selecione o vínculo que vai receber o processo.`,
-        'ok'
-    );
-    renderarVinculos('criarProcessoResultado', achado.vinculos);
-}
-
-/** Marca o vínculo clicado na lista e libera o botão "Criar". */
-function selecionarVinculoCriarProcesso(indice) {
-    const v = vinculosCriarProcesso[indice];
-    if (!v) return;
-
-    // Um vínculo que já tem processo não precisa de outro: abrir um segundo
-    // deixaria as férias do servidor divididas entre dois protocolos.
-    if (v.tem_processo) {
-        definirHint(
-            'criarProcessoHint',
-            `O vínculo ${v.vinculo} já possui o processo ${v.processo || ''}.`.trim(),
-            'error'
-        );
-        return;
-    }
-
-    indiceVinculoCriarProcesso = indice;
-
-    document.querySelectorAll('#criarProcessoResultado .cp-item').forEach((item, i) => {
-        item.classList.toggle('is-selecionado', i === indice);
-    });
-
-    definirHint('criarProcessoHint', `Vínculo ${v.vinculo} selecionado. Clique em CRIAR para abrir o processo no SEI.`, 'ok');
-
-    const botao = el('btnCriarProcessoSei');
-    if (botao) botao.disabled = false;
-}
+/* ---------------------------------------------------------------------------
+ *  Criar processo no SEI
+ * ------------------------------------------------------------------------- */
 
 /** Abre no SEI o processo de férias do vínculo selecionado. */
 async function criarProcessoSei(botao) {
@@ -856,9 +999,9 @@ async function criarProcessoSei(botao) {
     window.location.reload();
 }
 
-/* ===========================================================================
+/* ---------------------------------------------------------------------------
  *  Ações da tabela
- * ========================================================================= */
+ * ------------------------------------------------------------------------- */
 
 /** Abre o processo no SEI usando o LinkAcesso devolvido pela API. */
 async function abrirProcessoNoSEI(processo, botao) {
@@ -925,105 +1068,9 @@ async function atualizarProcessosSei(botao) {
     window.location.reload();
 }
 
-/** Filtro por processo, servidor ou CPF. */
-function filtrarTabela(termo) {
-    const t = (termo || '').trim().toLowerCase();
-    let visiveis = 0;
-
-    document.querySelectorAll('#tableBody tr').forEach((tr) => {
-        // data-search já chega em minúsculas do template
-        const mostrar = t === '' || (tr.dataset.search || '').includes(t);
-        tr.hidden = !mostrar;
-        if (mostrar) visiveis++;
-    });
-
-    const emptyState = el('emptyState');
-    if (emptyState) emptyState.hidden = visiveis !== 0;
-}
-
 /* ===========================================================================
  *  Inicialização
  * ========================================================================= */
-
-// Modais da página, do mais interno para o mais externo: o ESC fecha o primeiro
-// que estiver aberto, e cada um fecha ao clique no próprio fundo escurecido.
-const MODAIS = [
-    ['modalCriarProcessoOverlay', fecharModalCriarProcesso],
-    ['modalCadastroOverlay', fecharModal]
-];
-
-function aoClicar(id, handler) {
-    el(id)?.addEventListener('click', handler);
-}
-
-/**
- * Completa uma ponta do período aquisitivo a partir da outra, usando
- * DIAS_PERIODO_AQUISITIVO à frente do início ou atrás do fim.
- *
- * Não há recursão entre os dois listeners porque atribuir `.value` por script
- * não dispara o evento 'change'.
- */
-function ligarPeriodoAquisitivo() {
-    const inicio = el('paInicio');
-    const fim = el('paFim');
-    if (!inicio || !fim) return;
-
-    // Período novo, parcelas lançadas possivelmente outras
-    inicio.addEventListener('change', () => {
-        if (inicio.value) fim.value = deslocarData(inicio.value, DIAS_PERIODO_AQUISITIVO);
-        carregarParcelasLancadas();
-    });
-
-    fim.addEventListener('change', () => {
-        if (fim.value) inicio.value = deslocarData(fim.value, -DIAS_PERIODO_AQUISITIVO);
-        carregarParcelasLancadas();
-    });
-}
-
-/** Liga a máscara de CPF e o atalho Enter a um campo. */
-function ligarCampoCpf(id, aoConfirmar) {
-    const input = el(id);
-    if (!input) return;
-
-    input.addEventListener('input', (e) => {
-        e.target.value = formatarCpf(e.target.value);
-    });
-
-    input.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        aoConfirmar();
-    });
-}
-
-function inicializarBusca() {
-    const searchInput = el('searchInput');
-    if (!searchInput) return;
-
-    // Alguns navegadores ignoram autocomplete="off" e tratam o campo como um
-    // formulário de login (oferecem credenciais / preenchem com um CPF salvo).
-    // Defesa: o input começa "readonly", impedindo o autofill no load, e só vira
-    // editável no primeiro foco/clique. Como reforço, limpa o que for injetado.
-    const tornarEditavel = () => searchInput.removeAttribute('readonly');
-    searchInput.addEventListener('focus', tornarEditavel);
-    searchInput.addEventListener('pointerdown', tornarEditavel);
-
-    const limparAutofill = () => {
-        if (searchInput.value === '') return;
-        searchInput.value = '';
-        filtrarTabela('');
-    };
-    [0, 200, 600].forEach((ms) => window.setTimeout(limparAutofill, ms));
-
-    searchInput.addEventListener('input', (e) => filtrarTabela(e.target.value));
-    searchInput.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        filtrarTabela(searchInput.value);
-    });
-
-    aoClicar('searchBtn', () => filtrarTabela(searchInput.value));
-}
 
 document.addEventListener('DOMContentLoaded', () => {
     inicializarBusca();

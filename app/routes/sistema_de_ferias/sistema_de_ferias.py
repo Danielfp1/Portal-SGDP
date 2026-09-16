@@ -15,20 +15,20 @@ from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel
 from app.services.sistema_de_ferias.automacoes import ETAPAS, ROTULOS, automacao_inicial, executar_etapa_service, status_da_automacao
 from app.services.sistema_de_ferias.sistema_de_ferias import (
     buscar_processos_sei_service,
-    listar_automacoes_service,
+    # Extração dos processos pela API: modelo desativado, mantido para poder
+    # voltar a ele em atualizar_processos_sei(). Ver a docstring daquela rota.
+    atualizar_processos_sei_service,  # noqa: F401
+    verificar_vinculos_por_cpf_service,
+    vincular_processo_service,
     buscar_dados_ferias_por_processo_service,
+    buscar_parcelas_lancadas_service,
     cadastrar_ferias_service,
     buscar_ferias_cadastradas_service,
-    verificar_vinculos_por_cpf_service,
-    buscar_parcelas_lancadas_service,
     editar_ferias_service,
     excluir_ferias_service,
     confirmar_ferias_service,
     desfazer_confirmacao_service,
-    vincular_processo_service,
-    # Extração dos processos pela API: modelo desativado, mantido para poder
-    # voltar a ele em atualizar_processos_sei(). Ver a docstring daquela rota.
-    atualizar_processos_sei_service,  # noqa: F401
+    listar_automacoes_service,
 )
 from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei_sufop import atualizar_processos_sei_sufop
 from app.utils.sei_API_utils import requisicao_consultar_processo
@@ -36,7 +36,7 @@ from app.utils.sei_API_utils import requisicao_consultar_processo
 from app.config.requests import requests_session
 
 ################################################################################################################################################################################################
-# Blueprint
+# Blueprint e constantes
 ################################################################################################################################################################################################
 
 sistema_de_ferias_blueprint = Blueprint('sistema_de_ferias', __name__)
@@ -143,7 +143,7 @@ def incluir_oficio_ferias(processo, nome, cpf, cargo, lotacao):
         return None
 
 ################################################################################################################################################################################################
-# Rotas
+# Rotas — Home
 ################################################################################################################################################################################################
 
 @sistema_de_ferias_blueprint.route("/")
@@ -167,6 +167,84 @@ def home_page():
 
     # Renderiza a página
     return render_template("sistema_de_ferias/home/home.html", nivel_acesso=nivel_acesso)
+
+################################################################################################################################################################################################
+# Rotas — compartilhadas entre Processos SEI e a consulta de férias
+################################################################################################################################################################################################
+
+@sistema_de_ferias_blueprint.route("/get_link_processo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def get_link_processo():
+    """
+    Retorna a URL de acesso do protocolo no SEI para que o cliente possa abri-lo
+    em uma nova janela.
+
+    - /get_link_processo (POST): recebe {"processo": "..."} e devolve o LinkAcesso.
+
+    Consulta a API do SEI em /api/sei_api/consultar_processo, que responde no
+    """
+
+    dados = request.get_json(silent=True) or {}
+    protocolo = (dados.get("processo") or "").strip()
+
+    if not protocolo:
+        return jsonify({"status": "error", "message": "Número do processo não informado."}), 400
+
+    try:
+        # Consulta o protocolo na API do SEI para recuperar o link de acesso
+        response_documento = requisicao_consultar_processo("06630", protocolo)
+        response_documento_data = response_documento.json() if response_documento.content else {}
+
+        if response_documento_data.get("status") != "success":
+            logging.error(
+                "A API do SEI não retornou sucesso ao consultar o protocolo "
+                f"{protocolo}: {response_documento_data.get('message')}")
+            
+            return jsonify({"status": "error", "message": "Não foi possível consultar o protocolo no SEI."}), 502
+
+        link_processo = (response_documento_data.get("data") or {}).get("LinkAcesso")
+
+        if link_processo:
+            return jsonify({"status": "success", "link": link_processo}), 200
+
+        return jsonify({"status": "error", "message": "Link do processo não encontrado."}), 404
+
+    except Exception as e:
+        logging.error("Erro ao recuperar o link do processo: " + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro ao recuperar o link do processo."}), 500
+
+@sistema_de_ferias_blueprint.route("/processos_sei/verificar_vinculos", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def verificar_vinculos_por_cpf():
+    """
+    Endpoint acionado pelo modal "Criar processo" da página de Processos SEI.
+
+    - /processos_sei/verificar_vinculos?cpf=... (GET)
+
+    Recebe o CPF de um servidor e retorna os vínculos dele com a indicação
+    de quais já possuem um processo de férias associado e quais ainda não.
+    """
+
+    try:
+
+        cpf = request.args.get("cpf")
+
+        if not cpf:
+            return jsonify({"status": "error", "message": "Informe um CPF."}), 400
+
+        resultado = verificar_vinculos_por_cpf_service(cpf)
+
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 404)
+
+    except Exception as e:
+        logging.error("Erro ao verificar vínculos por CPF: " + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
+################################################################################################################################################################################################
+# Rotas — Processos SEI e cadastro de férias
+################################################################################################################################################################################################
 
 @sistema_de_ferias_blueprint.route("/processos_sei")
 @login_requerido()
@@ -237,66 +315,6 @@ def atualizar_processos_sei():
     except Exception as e:
         logging.error("Erro ao atualizar os processos SEI da SUFOP: " + str(e) + '\n' + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro no servidor ao atualizar os processos SEI."}), 500
-
-@sistema_de_ferias_blueprint.route("/processos_sei/verificar_vinculos", methods=["GET"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def verificar_vinculos_por_cpf():
-    """
-    Endpoint acionado pelo modal "Criar processo" da página de Processos SEI.
-
-    - /processos_sei/verificar_vinculos?cpf=... (GET)
-
-    Recebe o CPF de um servidor e retorna os vínculos dele com a indicação
-    de quais já possuem um processo de férias associado e quais ainda não.
-    """
-
-    try:
-
-        cpf = request.args.get("cpf")
-
-        if not cpf:
-            return jsonify({"status": "error", "message": "Informe um CPF."}), 400
-
-        resultado = verificar_vinculos_por_cpf_service(cpf)
-
-        return jsonify(resultado), (200 if resultado["status"] == "success" else 404)
-
-    except Exception as e:
-        logging.error("Erro ao verificar vínculos por CPF: " + str(e) + '\n' + traceback.format_exc())
-        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
-
-@sistema_de_ferias_blueprint.route("/processos_sei/parcelas_lancadas", methods=["GET"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def buscar_parcelas_lancadas():
-    """
-    Endpoint acionado pelo modal de cadastro de férias da página de Processos SEI.
-
-    - /processos_sei/parcelas_lancadas?cpf=...&vinculo=...&inicio_aquisitivo=...&fim_aquisitivo=... (GET)
-
-    Retorna as parcelas de gozo do período aquisitivo que já estão lançadas no
-    RHNet. O modal as mostra bloqueadas e, no cadastro, a API as grava como
-    "Concluído" junto das parcelas novas.
-    """
-
-    try:
-
-        parametros = {
-            chave: (request.args.get(chave) or "").strip()
-            for chave in ("cpf", "vinculo", "inicio_aquisitivo", "fim_aquisitivo")
-        }
-
-        if not all(parametros.values()):
-            return jsonify({"status": "error", "message": "Informe CPF, vínculo e período aquisitivo."}), 400
-
-        resultado = buscar_parcelas_lancadas_service(**parametros)
-
-        return jsonify(resultado), (200 if resultado["status"] == "success" else 404)
-
-    except Exception as e:
-        logging.error("Erro ao buscar parcelas já lançadas: " + str(e) + '\n' + traceback.format_exc())
-        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
 @sistema_de_ferias_blueprint.route("/processos_sei/criar_processo", methods=["POST"])
 @login_requerido()
@@ -386,47 +404,91 @@ def criar_processo_sei():
         logging.error("Erro ao criar o processo no SEI: " + str(e) + "\n" + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro no servidor ao criar o processo."}), 500
 
-@sistema_de_ferias_blueprint.route("/get_link_processo", methods=["POST"])
+@sistema_de_ferias_blueprint.route("/buscar_dados_ferias_por_processo", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def get_link_processo():
+def buscar_dados_ferias_por_processo():
     """
-    Retorna a URL de acesso do protocolo no SEI para que o cliente possa abri-lo
-    em uma nova janela.
-
-    - /get_link_processo (POST): recebe {"processo": "..."} e devolve o LinkAcesso.
-
-    Consulta a API do SEI em /api/sei_api/consultar_processo, que responde no
+    Endpoint para buscar dados do servidor atraves do processo informado.
     """
-
-    dados = request.get_json(silent=True) or {}
-    protocolo = (dados.get("processo") or "").strip()
-
-    if not protocolo:
-        return jsonify({"status": "error", "message": "Número do processo não informado."}), 400
-
     try:
-        # Consulta o protocolo na API do SEI para recuperar o link de acesso
-        response_documento = requisicao_consultar_processo("06630", protocolo)
-        response_documento_data = response_documento.json() if response_documento.content else {}
-
-        if response_documento_data.get("status") != "success":
-            logging.error(
-                "A API do SEI não retornou sucesso ao consultar o protocolo "
-                f"{protocolo}: {response_documento_data.get('message')}")
-            
-            return jsonify({"status": "error", "message": "Não foi possível consultar o protocolo no SEI."}), 502
-
-        link_processo = (response_documento_data.get("data") or {}).get("LinkAcesso")
-
-        if link_processo:
-            return jsonify({"status": "success", "link": link_processo}), 200
-
-        return jsonify({"status": "error", "message": "Link do processo não encontrado."}), 404
+        
+        processo = request.args.get("processo")
+        
+        # Executa o service
+        resultado = buscar_dados_ferias_por_processo_service(processo)
+        
+        # Retorna a resposta em formato JSON para o JavaScript
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 404)
 
     except Exception as e:
-        logging.error("Erro ao recuperar o link do processo: " + str(e) + '\n' + traceback.format_exc())
-        return jsonify({"status": "error", "message": "Erro ao recuperar o link do processo."}), 500
+        logging.error("Erro ao buscar os dados do servidor: " + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
+@sistema_de_ferias_blueprint.route("/processos_sei/parcelas_lancadas", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def buscar_parcelas_lancadas():
+    """
+    Endpoint acionado pelo modal de cadastro de férias da página de Processos SEI.
+
+    - /processos_sei/parcelas_lancadas?cpf=...&vinculo=...&inicio_aquisitivo=...&fim_aquisitivo=... (GET)
+
+    Retorna as parcelas de gozo do período aquisitivo que já estão lançadas no
+    RHNet. O modal as mostra bloqueadas e, no cadastro, a API as grava como
+    "Concluído" junto das parcelas novas.
+    """
+
+    try:
+
+        parametros = {
+            chave: (request.args.get(chave) or "").strip()
+            for chave in ("cpf", "vinculo", "inicio_aquisitivo", "fim_aquisitivo")
+        }
+
+        if not all(parametros.values()):
+            return jsonify({"status": "error", "message": "Informe CPF, vínculo e período aquisitivo."}), 400
+
+        resultado = buscar_parcelas_lancadas_service(**parametros)
+
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 404)
+
+    except Exception as e:
+        logging.error("Erro ao buscar parcelas já lançadas: " + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
+@sistema_de_ferias_blueprint.route("/cadastrar_ferias",methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias",descricao_nivel_minimo="Usuário")
+def cadastrar_ferias():
+    """
+    Endpoint responsável por cadastrar as férias.
+
+    - /cadastrar_ferias (POST)
+
+    Recebe os dados do formulário e encaminha
+    para o service responsável pela comunicação
+    com a API.
+    """
+
+    try:
+
+        dados = request.get_json(silent=True)
+
+        if not dados:
+            return jsonify({"status": "error","message": "Nenhum dado foi enviado."}), 400
+
+        resultado = cadastrar_ferias_service(dados, session['usuario']['id'])
+
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
+
+    except Exception as e:
+        logging.error("Erro ao cadastrar férias: " + str(e) + "\n" + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
+################################################################################################################################################################################################
+# Rotas — Consulta de férias cadastradas
+################################################################################################################################################################################################
 
 @sistema_de_ferias_blueprint.route("/consultar_ferias_sei")
 @login_requerido()
@@ -484,56 +546,6 @@ def consultar_ferias_sei_page():
         logging.error('Erro ao buscar as férias cadastradas: ' + str(e) + '\n' + traceback.format_exc())
 
     return redirect(url_for("sistema_de_ferias.home_page"))
-
-@sistema_de_ferias_blueprint.route("/buscar_dados_ferias_por_processo", methods=["GET"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def buscar_dados_ferias_por_processo():
-    """
-    Endpoint para buscar dados do servidor atraves do processo informado.
-    """
-    try:
-        
-        processo = request.args.get("processo")
-        
-        # Executa o service
-        resultado = buscar_dados_ferias_por_processo_service(processo)
-        
-        # Retorna a resposta em formato JSON para o JavaScript
-        return jsonify(resultado), (200 if resultado["status"] == "success" else 404)
-
-    except Exception as e:
-        logging.error("Erro ao buscar os dados do servidor: " + str(e) + '\n' + traceback.format_exc())
-        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
-    
-@sistema_de_ferias_blueprint.route("/cadastrar_ferias",methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Férias",descricao_nivel_minimo="Usuário")
-def cadastrar_ferias():
-    """
-    Endpoint responsável por cadastrar as férias.
-
-    - /cadastrar_ferias (POST)
-
-    Recebe os dados do formulário e encaminha
-    para o service responsável pela comunicação
-    com a API.
-    """
-
-    try:
-
-        dados = request.get_json(silent=True)
-
-        if not dados:
-            return jsonify({"status": "error","message": "Nenhum dado foi enviado."}), 400
-
-        resultado = cadastrar_ferias_service(dados, session['usuario']['id'])
-
-        return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
-
-    except Exception as e:
-        logging.error("Erro ao cadastrar férias: " + str(e) + "\n" + traceback.format_exc())
-        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
 @sistema_de_ferias_blueprint.route("/editar_ferias", methods=["POST"])
 @login_requerido()
@@ -655,6 +667,10 @@ def desfazer_confirmacao():
     except Exception as e:
         logging.error("Erro ao desfazer a confirmação das férias: " + str(e) + "\n" + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
+################################################################################################################################################################################################
+# Rotas — Automações
+################################################################################################################################################################################################
 
 @sistema_de_ferias_blueprint.route("/automacoes")
 @login_requerido()

@@ -10,12 +10,12 @@ import traceback
 # Imports locais
 from app.config.requests import requests_session
 
-################################################################################################################################################################################################
-# Services
-################################################################################################################################################################################################
-
 # Nenhum service usa raise_for_status: nos erros 4xx/5xx a `message` da API é o que o usuário precisa ver.
 # Resposta sem `status` (ex.: 401 do JWT, que traz `msg`) vira erro, para as rotas poderem ler resultado["status"].
+
+################################################################################################################################################################################################
+# Services — Processos SEI e vínculos
+################################################################################################################################################################################################
 
 def buscar_processos_sei_service():
 
@@ -40,57 +40,17 @@ def buscar_processos_sei_service():
         logging.error(f"Erro ao buscar processos SEI: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar os processos SEI."}
 
-def buscar_dados_ferias_por_processo_service(processo):
+def atualizar_processos_sei_service():
     """
-    Busca as informações do vinculo de acordo com o numero do processo
-    """
-    try:
-        response = requests_session.get(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_dados_ferias_por_processo",
-            params={"processo": processo},
-        )
+    Atualiza no banco de dados os processos abertos do SEI da unidade
+    SEDUC/SUFOP-06630. Feito para ser acionado pelo botão "Atualizar" da
+    página de Processos SEI do Sistema de Férias.
 
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à busca dos dados do processo (erro {response.status_code}).",
-        }
-
-    except Exception as e:
-        logging.error(f"Erro ao buscar dados das férias: {str(e)}\n{traceback.format_exc()}")
-        return {"status": "error", "message": "Erro ao buscar dados das férias."}
-
-def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", status=""):
-    """
-    Service responsável por buscar na API as férias
-    já cadastradas nos processos SEI da SUFOP.
-
-    Args:
-        page (int): página desejada, começando em 1.
-        page_size (int): quantos períodos aquisitivos por página.
-        query (str): busca livre por processo, servidor, CPF ou vínculo.
-        ano (str): ano de início do período aquisitivo; vazio traz todos.
-        status (str): status do período aquisitivo; vazio traz todos.
+    Returns:
+        dict: Mensagem de sucesso, quantidade de processos e horário da atualização.
     """
 
-    try:
-
-        response = requests_session.get(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_ferias_cadastradas",
-            params={"page": page, "page_size": page_size, "query": query, "ano": ano, "status": status},
-        )
-
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à busca das férias cadastradas (erro {response.status_code}).",
-        }
-
-    except Exception as e:
-        logging.error(f"Erro ao buscar férias cadastradas: {str(e)}\n{traceback.format_exc()}")
-        return {"status": "error", "message": "Erro ao buscar as férias cadastradas."}
+    return requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/atualizar_processos_sei").json()
 
 def verificar_vinculos_por_cpf_service(cpf):
     """
@@ -116,6 +76,60 @@ def verificar_vinculos_por_cpf_service(cpf):
     except Exception as e:
         logging.error(f"Erro ao verificar vínculos por CPF: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao verificar os vínculos do servidor."}
+
+def vincular_processo_service(dados, usuario_id):
+    """
+    Service responsável por pedir à API o registro da ligação entre o processo
+    recém-aberto no SEI e o vínculo do servidor, em
+    SGDP_SISTEMA_FERIAS_PROCESSOS_FERIAS.
+
+    Terceiro passo do botão "Criar" do modal "Criar processo". O endpoint é
+    idempotente: reenviar o mesmo processo devolve sucesso sem duplicar a
+    ligação.
+    """
+
+    try:
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/vincular_processo",
+            json={**dados, "usuario_id": usuario_id},
+        )
+
+        data = response.json() if response.content else {}
+
+        return data if data.get("status") else {
+            "status": "error",
+            "message": data.get("msg") or f"A API não respondeu à vinculação (erro {response.status_code}).",
+        }
+
+    except Exception as e:
+        logging.error(f"Erro ao vincular o processo ao servidor: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao vincular o processo ao servidor."}
+
+################################################################################################################################################################################################
+# Services — Cadastro de férias
+################################################################################################################################################################################################
+
+def buscar_dados_ferias_por_processo_service(processo):
+    """
+    Busca as informações do vinculo de acordo com o numero do processo
+    """
+    try:
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_dados_ferias_por_processo",
+            params={"processo": processo},
+        )
+
+        data = response.json() if response.content else {}
+
+        return data if data.get("status") else {
+            "status": "error",
+            "message": data.get("msg") or f"A API não respondeu à busca dos dados do processo (erro {response.status_code}).",
+        }
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar dados das férias: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar dados das férias."}
 
 def buscar_parcelas_lancadas_service(cpf, vinculo, inicio_aquisitivo, fim_aquisitivo):
     """
@@ -171,6 +185,41 @@ def cadastrar_ferias_service(dados, usuario_id):
         logging.error(f"Erro ao cadastrar férias: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao cadastrar férias."}
 
+################################################################################################################################################################################################
+# Services — Consulta e edição de férias
+################################################################################################################################################################################################
+
+def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", status=""):
+    """
+    Service responsável por buscar na API as férias
+    já cadastradas nos processos SEI da SUFOP.
+
+    Args:
+        page (int): página desejada, começando em 1.
+        page_size (int): quantos períodos aquisitivos por página.
+        query (str): busca livre por processo, servidor, CPF ou vínculo.
+        ano (str): ano de início do período aquisitivo; vazio traz todos.
+        status (str): status do período aquisitivo; vazio traz todos.
+    """
+
+    try:
+
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_ferias_cadastradas",
+            params={"page": page, "page_size": page_size, "query": query, "ano": ano, "status": status},
+        )
+
+        data = response.json() if response.content else {}
+
+        return data if data.get("status") else {
+            "status": "error",
+            "message": data.get("msg") or f"A API não respondeu à busca das férias cadastradas (erro {response.status_code}).",
+        }
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar férias cadastradas: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar as férias cadastradas."}
+
 def editar_ferias_service(dados, usuario_id):
     """
     Service responsável por encaminhar à API a edição de um período aquisitivo
@@ -199,35 +248,6 @@ def editar_ferias_service(dados, usuario_id):
         logging.error(f"Erro ao editar o cadastro de férias: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao editar o cadastro de férias."}
 
-def vincular_processo_service(dados, usuario_id):
-    """
-    Service responsável por pedir à API o registro da ligação entre o processo
-    recém-aberto no SEI e o vínculo do servidor, em
-    SGDP_SISTEMA_FERIAS_PROCESSOS_FERIAS.
-
-    Terceiro passo do botão "Criar" do modal "Criar processo". O endpoint é
-    idempotente: reenviar o mesmo processo devolve sucesso sem duplicar a
-    ligação.
-    """
-
-    try:
-
-        response = requests_session.post(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/vincular_processo",
-            json={**dados, "usuario_id": usuario_id},
-        )
-
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à vinculação (erro {response.status_code}).",
-        }
-
-    except Exception as e:
-        logging.error(f"Erro ao vincular o processo ao servidor: {str(e)}\n{traceback.format_exc()}")
-        return {"status": "error", "message": "Erro ao vincular o processo ao servidor."}
-
 def excluir_ferias_service(ferias_ids, usuario_id):
     """
     Service responsável por solicitar à API a exclusão definitiva das parcelas
@@ -254,6 +274,10 @@ def excluir_ferias_service(ferias_ids, usuario_id):
     except Exception as e:
         logging.error(f"Erro ao excluir o cadastro de férias: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao excluir o cadastro de férias."}
+
+################################################################################################################################################################################################
+# Services — Confirmação das férias
+################################################################################################################################################################################################
 
 def confirmar_ferias_service(ferias_ids, automacoes, usuario_id):
     """
@@ -308,17 +332,9 @@ def desfazer_confirmacao_service(ferias_ids, usuario_id):
         logging.error(f"Erro ao desfazer a confirmação das férias: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao desfazer a confirmação das férias."}
 
-def atualizar_processos_sei_service():
-    """
-    Atualiza no banco de dados os processos abertos do SEI da unidade
-    SEDUC/SUFOP-06630. Feito para ser acionado pelo botão "Atualizar" da
-    página de Processos SEI do Sistema de Férias.
-
-    Returns:
-        dict: Mensagem de sucesso, quantidade de processos e horário da atualização.
-    """
-
-    return requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/atualizar_processos_sei").json()
+################################################################################################################################################################################################
+# Services — Automações
+################################################################################################################################################################################################
 
 def listar_automacoes_service(ids=None):
     """

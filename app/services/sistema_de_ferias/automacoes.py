@@ -38,7 +38,7 @@ ROTULOS = {
 }
 
 # =================================================================================================================================================================
-# Execução de cada etapa
+# Auxiliares
 # =================================================================================================================================================================
 
 def _dados_do_sei(response, acao):
@@ -50,6 +50,33 @@ def _dados_do_sei(response, acao):
         raise RuntimeError(resposta.get("message") or f"A API do SEI não concluiu a {acao}.")
 
     return resposta.get("data") or {}
+
+def status_da_automacao(automacoes):
+    """Status da esteira; quem ainda não tem o campo entra no primeiro passo."""
+
+    return (automacoes or {}).get("status") or STATUS_INICIAL
+
+def _registro_da_etapa(etapa, automacoes, situacao, mensagem, usuario_id, extras=None):
+    """
+    Monta o valor do campo da etapa. Sempre um dicionário novo: o SQLAlchemy não
+    detecta alteração feita dentro do JSON já carregado.
+    """
+
+    if etapa["mesclar"]:
+        anterior = automacoes.get(etapa["campo"]) or {}
+        return {**anterior, "erro": mensagem} if situacao == "erro" else {**anterior, **(extras or {}), "erro": None}
+
+    return {
+        "situacao": situacao,
+        "mensagem": mensagem,
+        "executado_em": datetime.now().isoformat(timespec="seconds"),
+        "usuario_id": usuario_id,
+        **(extras or {}),
+    }
+
+# =================================================================================================================================================================
+# Execução de cada etapa
+# =================================================================================================================================================================
 
 def _executar_concessao(solicitacao, automacoes, usuario_id):
     """Inclui no processo o documento de concessão das férias, pela API do SEI."""
@@ -143,6 +170,7 @@ def _executar_despacho(solicitacao, automacoes, usuario_id):
 
 # =================================================================================================================================================================
 # Esteira das automações
+# O mapa precisa vir depois das funções de execução, que ele referencia.
 # =================================================================================================================================================================
 
 # Um único mapa com a elegibilidade e as transições: incluir uma etapa nova é editar este dicionário.
@@ -187,10 +215,9 @@ ETAPAS = {
     },
 }
 
-def status_da_automacao(automacoes):
-    """Status da esteira; quem ainda não tem o campo entra no primeiro passo."""
-
-    return (automacoes or {}).get("status") or STATUS_INICIAL
+# =================================================================================================================================================================
+# Services
+# =================================================================================================================================================================
 
 def automacao_inicial(usuario_id):
     """
@@ -205,24 +232,6 @@ def automacao_inicial(usuario_id):
             "usuario_id": usuario_id,
         },
         **{etapa["campo"]: None for etapa in ETAPAS.values()},
-    }
-
-def _registro_da_etapa(etapa, automacoes, situacao, mensagem, usuario_id, extras=None):
-    """
-    Monta o valor do campo da etapa. Sempre um dicionário novo: o SQLAlchemy não
-    detecta alteração feita dentro do JSON já carregado.
-    """
-
-    if etapa["mesclar"]:
-        anterior = automacoes.get(etapa["campo"]) or {}
-        return {**anterior, "erro": mensagem} if situacao == "erro" else {**anterior, **(extras or {}), "erro": None}
-
-    return {
-        "situacao": situacao,
-        "mensagem": mensagem,
-        "executado_em": datetime.now().isoformat(timespec="seconds"),
-        "usuario_id": usuario_id,
-        **(extras or {}),
     }
 
 def executar_etapa_service(acao, solicitacao_id, usuario_id):
