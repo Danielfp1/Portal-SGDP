@@ -458,6 +458,11 @@ def initialize_models():
     from app.models.sistema_de_documentos_sei.ParametroSistema import ParametroSistema
     from app.models.sistema_de_cadastro_de_processos.HistoricoFuncional import HistoricoFuncional
     from app.models.sistema_de_folha_de_pagamento.UnidadeComissionados import UnidadeComissionados
+    from app.models.sistema_de_folha_de_pagamento.TipoCargoComissionados import TipoCargoComissionados
+    from app.models.sistema_de_folha_de_pagamento.PostoComissionados import PostoComissionados
+    from app.models.sistema_de_folha_de_pagamento.OcupacaoComissionados import OcupacaoComissionados
+    from app.models.sistema_de_folha_de_pagamento.RemanejamentoComissionados import RemanejamentoComissionados
+    from app.models.sistema_de_folha_de_pagamento.HistoricoComissionados import HistoricoComissionados
 
 def configure_db(app) -> None:
     """
