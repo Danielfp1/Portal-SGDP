@@ -131,6 +131,22 @@
             padding-left: 0.75rem;
         }
     }
+
+    .lp-despacho-editor {
+        font-family: "Times New Roman", Times, serif;
+        font-size: 12pt;
+        min-height: 8rem;
+        border: 1px solid #dee2e6;
+        border-radius: 0.375rem;
+        padding: 0.75rem 1rem;
+        background: #fff;
+    }
+
+    .lp-despacho-editor:focus {
+        outline: 0;
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+    }
 </style>
 {% endblock %}
 
@@ -386,7 +402,7 @@
 </div>
 
 <div class="modal fade" id="lp-analise-modal-despacho" tabindex="-1" aria-labelledby="lp-analise-modal-despacho-label" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+    <div class="modal-dialog modal-dialog-scrollable modal-xl">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title fs-6" id="lp-analise-modal-despacho-label">Despacho</h5>
@@ -394,44 +410,59 @@
             </div>
             <div class="modal-body">
                 <div id="lp-analise-despacho-alerta" class="alert alert-danger py-2 px-3 small d-none mb-3" role="alert"></div>
-                <div class="mb-3">
-                    <label for="lp-analise-despacho-meses" class="form-label mb-1">Quantidade de meses pedido:</label>
-                    <div class="d-flex align-items-center gap-3">
-                        <input id="lp-analise-despacho-meses" type="number" class="form-control form-control-sm lp-despacho-meses-input" min="1" step="1">
-                        <div class="form-check mb-0">
-                            <input class="form-check-input" type="checkbox" id="lp-analise-despacho-saldo-integral" value="1">
-                            <label class="form-check-label" for="lp-analise-despacho-saldo-integral">Não especifica</label>
+                <div id="lp-analise-despacho-passo-campos">
+                    <div class="mb-3">
+                        <label for="lp-analise-despacho-meses" class="form-label mb-1">Quantidade de meses pedido:</label>
+                        <div class="d-flex align-items-center gap-3">
+                            <input id="lp-analise-despacho-meses" type="number" class="form-control form-control-sm lp-despacho-meses-input" min="1" step="1">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input" type="checkbox" id="lp-analise-despacho-saldo-integral" value="1">
+                                <label class="form-check-label" for="lp-analise-despacho-saldo-integral">Não especifica</label>
+                            </div>
+                        </div>
+                        <p class="form-text small mb-0">Marque se o servidor requer todas as licenças-prêmio disponíveis.</p>
+                    </div>
+                    <div class="row g-3 mb-1 align-items-start">
+                        <div class="col-md-7">
+                            <div class="mb-0">
+                                <label for="lp-analise-despacho-select-requerimento" class="form-label mb-1">Documento de requerimento</label>
+                                <select id="lp-analise-despacho-select-requerimento" class="form-select form-select-sm" aria-label="Documento de requerimento">
+                                    <option value="">Selecione o documento</option>
+                                </select>
+                                <input id="lp-analise-despacho-evento-requerimento" type="text" class="form-control form-control-sm mt-2 d-none" placeholder="Número do documento" autocomplete="off">
+                                <div id="lp-analise-despacho-feedback-requerimento" class="form-text small d-none"></div>
+                            </div>
+                            <div id="lp-analise-despacho-lista-aviso" class="form-text small text-muted mt-2 d-none"></div>
+                        </div>
+                        <div class="col-md-5 d-none" id="lp-analise-despacho-ajuda-wrap">
+                            <div class="lp-despacho-ajuda-evento">
+                                <p class="form-label mb-1 small fw-semibold">Como copiar no SEI</p>
+                                <p class="small text-muted mb-2">
+                                    Número entre parênteses na árvore
+                                    (ex.: <em>Licença Prêmio (91384145)</em> → <strong>91384145</strong>).
+                                </p>
+                                <img src="{{ url_for('static', filename='sistema_de_licenca_premio/home/assets/copiar_num_evento.gif') }}" alt="Demonstração: selecionar o número do documento entre parênteses na árvore de documentos do SEI" class="img-fluid rounded border lp-despacho-ajuda-evento-gif" loading="lazy">
+                            </div>
                         </div>
                     </div>
-                    <p class="form-text small mb-0">Marque se o servidor requer todas as licenças-prêmio disponíveis.</p>
                 </div>
-                <div class="row g-3 mb-1 align-items-start">
-                    <div class="col-md-7">
-                        <div class="mb-0">
-                            <label for="lp-analise-despacho-select-requerimento" class="form-label mb-1">Documento de requerimento</label>
-                            <select id="lp-analise-despacho-select-requerimento" class="form-select form-select-sm" aria-label="Documento de requerimento">
-                                <option value="">Selecione o documento</option>
-                            </select>
-                            <input id="lp-analise-despacho-evento-requerimento" type="text" class="form-control form-control-sm mt-2 d-none" placeholder="Número do documento" autocomplete="off">
-                            <div id="lp-analise-despacho-feedback-requerimento" class="form-text small d-none"></div>
-                        </div>
-                        <div id="lp-analise-despacho-lista-aviso" class="form-text small text-muted mt-2 d-none"></div>
-                    </div>
-                    <div class="col-md-5 d-none" id="lp-analise-despacho-ajuda-wrap">
-                        <div class="lp-despacho-ajuda-evento">
-                            <p class="form-label mb-1 small fw-semibold">Como copiar no SEI</p>
-                            <p class="small text-muted mb-2">
-                                Número entre parênteses na árvore
-                                (ex.: <em>Licença Prêmio (91384145)</em> → <strong>91384145</strong>).
-                            </p>
-                            <img src="{{ url_for('static', filename='sistema_de_licenca_premio/home/assets/copiar_num_evento.gif') }}" alt="Demonstração: selecionar o número do documento entre parênteses na árvore de documentos do SEI" class="img-fluid rounded border lp-despacho-ajuda-evento-gif" loading="lazy">
-                        </div>
-                    </div>
+                <div id="lp-analise-despacho-passo-preview" class="d-none">
+                    <p class="form-text small mb-2">Revise o texto. Clique para editar antes de incluir no SEI.</p>
+                    <p class="form-label mb-1 small fw-semibold">Endereçamento</p>
+                    <div id="lp-analise-despacho-editor-enderecamento" class="lp-despacho-editor mb-3" contenteditable="true"></div>
+                    <p class="form-label mb-1 small fw-semibold">Corpo do texto</p>
+                    <div id="lp-analise-despacho-editor-corpo" class="lp-despacho-editor" contenteditable="true"></div>
                 </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
-                <button id="lp-analise-despacho-incluir" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0">
+                <button id="lp-analise-despacho-voltar" type="button" class="btn btn-sm btn-outline-secondary d-none">
+                    Voltar
+                </button>
+                <button id="lp-analise-despacho-visualizar" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0">
+                    Visualizar
+                </button>
+                <button id="lp-analise-despacho-incluir" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0 d-none">
                     Incluir no SEI
                 </button>
             </div>
@@ -456,6 +487,7 @@
     data-url-associar="{{ url_for('sistema_de_licenca_premio.associar_vinculo_processo') | e }}"
     data-url-calcular-vinculo="{{ url_for('sistema_de_licenca_premio.calcular_vinculo') | e }}"
     data-url-salvar-despacho="{{ url_for('sistema_de_licenca_premio.salvar_dados_despacho') | e }}"
+    data-url-preview-despacho="{{ url_for('sistema_de_licenca_premio.preview_despacho') | e }}"
     data-url-validar-evento="{{ url_for('sistema_de_licenca_premio.validar_evento_documento') | e }}"
     data-url-listar-documentos="{{ url_for('sistema_de_licenca_premio.listar_documentos_processo') | e }}"
     data-url-voltar="{{ voltar_href | e }}"
@@ -504,6 +536,7 @@
     var urlAssociar = boot ? boot.getAttribute('data-url-associar')   : '';
     var urlCalcularVinculo = boot ? boot.getAttribute('data-url-calcular-vinculo') : '';
     var urlSalvarDespacho = boot ? boot.getAttribute('data-url-salvar-despacho') : '';
+    var urlPreviewDespacho = boot ? boot.getAttribute('data-url-preview-despacho') : '';
     var urlValidarEvento = boot ? boot.getAttribute('data-url-validar-evento') : '';
     var urlListarDocumentos = boot ? boot.getAttribute('data-url-listar-documentos') : '';
     var urlVoltar   = boot ? boot.getAttribute('data-url-voltar')     : '';
@@ -524,6 +557,12 @@
     var avisoListaDocumentos = document.getElementById('lp-analise-despacho-lista-aviso');
     var ajudaEventoWrap = document.getElementById('lp-analise-despacho-ajuda-wrap');
     var btnIncluirDespacho = document.getElementById('lp-analise-despacho-incluir');
+    var btnVisualizarDespacho = document.getElementById('lp-analise-despacho-visualizar');
+    var btnVoltarDespacho = document.getElementById('lp-analise-despacho-voltar');
+    var passoCamposDespacho = document.getElementById('lp-analise-despacho-passo-campos');
+    var passoPreviewDespacho = document.getElementById('lp-analise-despacho-passo-preview');
+    var editorEnderecamento = document.getElementById('lp-analise-despacho-editor-enderecamento');
+    var editorCorpo = document.getElementById('lp-analise-despacho-editor-corpo');
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
@@ -624,7 +663,7 @@
         }
         if (status === STATUS_CALCULO) {
             subtituloAnalise.innerHTML =
-                'Confira o cálculo e preencha a ficha. <strong>Emitir PDF</strong> só pré-visualiza. Use <strong>Enviar ao SEI</strong> para incluir o PDF no processo.';
+                'Confira o cálculo e preencha a ficha. <strong>Emitir PDF</strong> abre o preview. <strong>Enviar ao SEI</strong> no modal inclui o PDF no processo.';
             return;
         }
         subtituloAnalise.textContent = 'Confira o cálculo do servidor após selecionar o vínculo.';
@@ -826,6 +865,54 @@
         return payload;
     }
 
+    function enviarFichaAoSei(opcoes) {
+        opcoes = opcoes || {};
+        var payload = coletarPayload();
+        var mostrarErro = typeof opcoes.mostrarErro === 'function' ? opcoes.mostrarErro : mostrarErroFicha;
+        var botaoModal = opcoes.botao;
+
+        if (!payload.vinculo_id || !payload.processo || !urlEnviar) {
+            mostrarErro('Processo ou vínculo não informado.');
+            return;
+        }
+
+        if (botaoModal) botaoModal.disabled = true;
+        if (btnEnviarSei) btnEnviarSei.disabled = true;
+        if (btnEmitir) btnEmitir.disabled = true;
+        if (emitirErro) emitirErro.classList.add('d-none');
+
+        fetch(urlEnviar, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        })
+        .then(function (resp) {
+            return resp.json().then(function (data) {
+                return { ok: resp.ok, data: data || {} };
+            });
+        })
+        .then(function (result) {
+            var data = result.data || {};
+            if (data.reload) {
+                window.location.href = data.redirect || urlVoltar || window.location.href;
+                return;
+            }
+            if (data.status === 'success') {
+                window.location.href = data.redirect || urlVoltar || window.location.href;
+                return;
+            }
+            mostrarErro(data.message || 'Erro ao enviar a ficha ao SEI.');
+        })
+        .catch(function () {
+            mostrarErro('Erro ao enviar a ficha ao SEI. Tente novamente.');
+        })
+        .finally(function () {
+            if (botaoModal) botaoModal.disabled = false;
+            if (btnEnviarSei) btnEnviarSei.disabled = false;
+            if (btnEmitir) btnEmitir.disabled = false;
+        });
+    }
+
     if (btnEmitir) {
         btnEmitir.addEventListener('click', function () {
             var payload = coletarPayload();
@@ -847,7 +934,9 @@
                 if (typeof window.licencaPremioAbrirPdfNoModal !== 'function') {
                     throw new Error('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
                 }
-                window.licencaPremioAbrirPdfNoModal(blob, 'ficha_de_analise.pdf');
+                window.licencaPremioAbrirPdfNoModal(blob, 'ficha_de_analise.pdf', {
+                    onEnviarSei: enviarFichaAoSei,
+                });
             })
             .catch(function (err) {
                 var msg = (err && err.message) ? err.message : 'Erro ao emitir a ficha. Tente novamente.';
@@ -872,46 +961,7 @@
 
     if (btnEnviarSei) {
         btnEnviarSei.addEventListener('click', function () {
-            var payload = coletarPayload();
-
-            if (!payload.vinculo_id || !payload.processo || !urlEnviar) {
-                mostrarErroFicha('Processo ou vínculo não informado.');
-                return;
-            }
-
-            btnEnviarSei.disabled = true;
-            if (btnEmitir) btnEmitir.disabled = true;
-            if (emitirErro) emitirErro.classList.add('d-none');
-
-            fetch(urlEnviar, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
-            })
-            .then(function (resp) {
-                return resp.json().then(function (data) {
-                    return { ok: resp.ok, data: data || {} };
-                });
-            })
-            .then(function (result) {
-                var data = result.data || {};
-                if (data.reload) {
-                    window.location.href = data.redirect || urlVoltar || window.location.href;
-                    return;
-                }
-                if (data.status === 'success') {
-                    window.location.href = data.redirect || urlVoltar || window.location.href;
-                    return;
-                }
-                mostrarErroFicha(data.message || 'Erro ao enviar a ficha ao SEI.');
-            })
-            .catch(function () {
-                mostrarErroFicha('Erro ao enviar a ficha ao SEI. Tente novamente.');
-            })
-            .finally(function () {
-                btnEnviarSei.disabled = false;
-                if (btnEmitir) btnEmitir.disabled = false;
-            });
+            enviarFichaAoSei();
         });
     }
 
@@ -1168,18 +1218,109 @@
         return { ok: true, valor: n === 0 ? 0 : Math.trunc(n) };
     }
 
+    function mostrarPassoDespacho(passo) {
+        var ehPreview = passo === 'preview';
+        if (passoCamposDespacho) passoCamposDespacho.classList.toggle('d-none', ehPreview);
+        if (passoPreviewDespacho) passoPreviewDespacho.classList.toggle('d-none', !ehPreview);
+        if (btnVisualizarDespacho) btnVisualizarDespacho.classList.toggle('d-none', ehPreview);
+        if (btnVoltarDespacho) btnVoltarDespacho.classList.toggle('d-none', !ehPreview);
+        if (btnIncluirDespacho) btnIncluirDespacho.classList.toggle('d-none', !ehPreview);
+    }
+
+    function htmlDaSecaoDespacho(secoes, nome) {
+        if (!Array.isArray(secoes)) return '';
+        for (var i = 0; i < secoes.length; i++) {
+            var item = secoes[i] || {};
+            if (String(item.Nome || '') === nome) return String(item.Conteudo || '');
+        }
+        return '';
+    }
+
+    function validarCamposDespacho() {
+        var mesesResultado = obterQtdMesesSolicitado();
+        var eventoReq = inputEventoReq ? String(inputEventoReq.value || '').trim() : '';
+        if (!processo) {
+            return { ok: false, mensagem: 'Processo não informado.' };
+        }
+        if (!vinculoId) {
+            return { ok: false, mensagem: 'Selecione um vínculo.' };
+        }
+        if (!mesesResultado.ok) {
+            return { ok: false, mensagem: mesesResultado.mensagem };
+        }
+        if (!eventoReq) {
+            return { ok: false, mensagem: 'Selecione ou informe o documento de requerimento.' };
+        }
+        if (
+            (inputEventoReq && inputEventoReq.classList.contains('is-invalid')) ||
+            (selectEventoReq && selectEventoReq.classList.contains('is-invalid'))
+        ) {
+            return { ok: false, mensagem: 'Corrija o documento de requerimento antes de continuar.' };
+        }
+        return { ok: true, meses: mesesResultado.valor, evento: eventoReq };
+    }
+
     function abrirModalElaborarDespacho() {
         if (!modalDespacho || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
         setAlertaModalDespacho('');
+        mostrarPassoDespacho('campos');
         if (inputMesesDespacho) {
             inputMesesDespacho.value = '';
             inputMesesDespacho.disabled = false;
         }
         if (checkboxSaldoIntegral) checkboxSaldoIntegral.checked = false;
+        if (editorEnderecamento) editorEnderecamento.innerHTML = '';
+        if (editorCorpo) editorCorpo.innerHTML = '';
         limparFeedbackEvento();
         estadoValidacaoRequerimento = { valor: '', valido: null };
         bootstrap.Modal.getOrCreateInstance(modalDespacho).show();
         listarDocumentosDoProcesso();
+    }
+
+    function visualizarDespacho() {
+        if (!urlPreviewDespacho) {
+            setAlertaModalDespacho('URL de preview não configurada.');
+            return;
+        }
+        var campos = validarCamposDespacho();
+        if (!campos.ok) {
+            setAlertaModalDespacho(campos.mensagem);
+            return;
+        }
+        setAlertaModalDespacho('');
+        if (btnVisualizarDespacho) btnVisualizarDespacho.disabled = true;
+
+        fetch(urlPreviewDespacho, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ vinculo_id: Number(vinculoId) }),
+        })
+        .then(function (resp) {
+            return resp.json().then(function (data) {
+                return { ok: resp.ok, data: data || {} };
+            });
+        })
+        .then(function (result) {
+            var data = result.data || {};
+            if (!result.ok || data.status !== 'success') {
+                setAlertaModalDespacho(data.message || 'Não foi possível montar o preview do despacho.');
+                return;
+            }
+            var secoes = data.conteudo_secoes || [];
+            if (editorEnderecamento) {
+                editorEnderecamento.innerHTML = htmlDaSecaoDespacho(secoes, 'Endereçamento-assunto');
+            }
+            if (editorCorpo) {
+                editorCorpo.innerHTML = htmlDaSecaoDespacho(secoes, 'Corpo do Texto');
+            }
+            mostrarPassoDespacho('preview');
+        })
+        .catch(function () {
+            setAlertaModalDespacho('Falha ao montar o preview do despacho.');
+        })
+        .finally(function () {
+            if (btnVisualizarDespacho) btnVisualizarDespacho.disabled = false;
+        });
     }
 
     function salvarDadosDespacho() {
@@ -1187,34 +1328,21 @@
             setAlertaModalDespacho('URL de salvamento não configurada.');
             return;
         }
-        var mesesResultado = obterQtdMesesSolicitado();
-        var eventoReq = inputEventoReq ? String(inputEventoReq.value || '').trim() : '';
-        if (!processo) {
-            setAlertaModalDespacho('Processo não informado.');
+        var campos = validarCamposDespacho();
+        if (!campos.ok) {
+            setAlertaModalDespacho(campos.mensagem);
             return;
         }
-        if (!vinculoId) {
-            setAlertaModalDespacho('Selecione um vínculo.');
-            return;
-        }
-        if (!mesesResultado.ok) {
-            setAlertaModalDespacho(mesesResultado.mensagem);
-            return;
-        }
-        if (!eventoReq) {
-            setAlertaModalDespacho('Selecione ou informe o documento de requerimento.');
-            return;
-        }
-        if (
-            (inputEventoReq && inputEventoReq.classList.contains('is-invalid')) ||
-            (selectEventoReq && selectEventoReq.classList.contains('is-invalid'))
-        ) {
-            setAlertaModalDespacho('Corrija o documento de requerimento antes de continuar.');
+        var enderecamento = editorEnderecamento ? String(editorEnderecamento.innerHTML || '').trim() : '';
+        var corpo = editorCorpo ? String(editorCorpo.innerHTML || '').trim() : '';
+        if (!enderecamento || !corpo) {
+            setAlertaModalDespacho('Revise o endereçamento e o corpo do despacho antes de incluir no SEI.');
             return;
         }
 
         setAlertaModalDespacho('');
         if (btnIncluirDespacho) btnIncluirDespacho.disabled = true;
+        if (btnVoltarDespacho) btnVoltarDespacho.disabled = true;
 
         fetch(urlSalvarDespacho, {
             method: 'POST',
@@ -1222,8 +1350,12 @@
             body: JSON.stringify({
                 processo: processo,
                 vinculo_id: Number(vinculoId),
-                qtd_meses_solicitado: mesesResultado.valor,
-                evento_requerimento: eventoReq,
+                qtd_meses_solicitado: campos.meses,
+                evento_requerimento: campos.evento,
+                conteudo_secoes: [
+                    { Nome: 'Endereçamento-assunto', Conteudo: editorEnderecamento.innerHTML },
+                    { Nome: 'Corpo do Texto', Conteudo: editorCorpo.innerHTML },
+                ],
             }),
         })
         .then(function (resp) {
@@ -1244,14 +1376,30 @@
         })
         .finally(function () {
             if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
+            if (btnVoltarDespacho) btnVoltarDespacho.disabled = false;
         });
     }
 
     if (btnElaborarDespacho) {
         btnElaborarDespacho.addEventListener('click', abrirModalElaborarDespacho);
     }
+    if (btnVisualizarDespacho) {
+        btnVisualizarDespacho.addEventListener('click', visualizarDespacho);
+    }
+    if (btnVoltarDespacho) {
+        btnVoltarDespacho.addEventListener('click', function () {
+            setAlertaModalDespacho('');
+            mostrarPassoDespacho('campos');
+        });
+    }
     if (btnIncluirDespacho) {
         btnIncluirDespacho.addEventListener('click', salvarDadosDespacho);
+    }
+    if (modalDespacho) {
+        modalDespacho.addEventListener('hidden.bs.modal', function () {
+            mostrarPassoDespacho('campos');
+            setAlertaModalDespacho('');
+        });
     }
     if (checkboxSaldoIntegral) {
         checkboxSaldoIntegral.addEventListener('change', aplicarSaldoIntegralNoCampoMeses);

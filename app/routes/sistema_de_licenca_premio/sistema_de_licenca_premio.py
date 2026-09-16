@@ -23,6 +23,7 @@ from app.services.sistema_de_licenca_premio.utils import (
 )
 from app.services.sistema_de_licenca_premio.despacho_suplic import (
     MontagemDespachoSuplicError,
+    conteudo_secoes_editado_ou_none,
     montar_conteudo_secoes_despacho_suplic,
 )
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
@@ -476,11 +477,45 @@ def calcular_vinculo():
         }), 500
 
 
+@sistema_de_licenca_premio_blueprint.route("/preview_despacho", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def preview_despacho():
+    """Monta o HTML do despacho SUPLIC para o analista conferir/editar. Não chama o SEI."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
+    dados = request.get_json(silent=True) or {}
+    vinculo_id = dados.get("vinculo_id")
+    if vinculo_id in (None, "", 0):
+        return jsonify({
+            "status": "error",
+            "message": "Selecione um vínculo.",
+        }), 400
+
+    try:
+        nome_analista = (session.get("servidor") or {}).get("nome")
+        conteudo_secoes = montar_conteudo_secoes_despacho_suplic(
+            vinculo_id,
+            nome_analista=nome_analista,
+        )
+        return jsonify({"status": "success", "conteudo_secoes": conteudo_secoes})
+    except MontagemDespachoSuplicError as error:
+        return jsonify({"status": "error", "message": str(error)}), 400
+    except (ValueError, RuntimeError) as error:
+        mensagem = str(error) or "Erro ao buscar dados do servidor para montar o despacho."
+        return jsonify({"status": "error", "message": mensagem}), 400
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao montar o preview do despacho.",
+        }), 500
+
+
 @sistema_de_licenca_premio_blueprint.route("/salvar_dados_despacho", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def salvar_dados_despacho():
-    """Proxy BFF: monta HTML, grava dados do modal e inclui despacho no SEI. Flash + reload só no sucesso."""
+    """Proxy BFF: monta HTML (ou usa o editado), grava dados do modal e inclui despacho no SEI. Flash + reload só no sucesso."""
     if not acesso_acoes_despacho_suplic_lp():
         return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
@@ -499,11 +534,15 @@ def salvar_dados_despacho():
         }), 400
 
     try:
-        nome_analista = (session.get("servidor") or {}).get("nome")
-        dados["conteudo_secoes"] = montar_conteudo_secoes_despacho_suplic(
-            vinculo_id,
-            nome_analista=nome_analista,
-        )
+        secoes_editadas = conteudo_secoes_editado_ou_none(dados.get("conteudo_secoes"))
+        if secoes_editadas is not None:
+            dados["conteudo_secoes"] = secoes_editadas
+        else:
+            nome_analista = (session.get("servidor") or {}).get("nome")
+            dados["conteudo_secoes"] = montar_conteudo_secoes_despacho_suplic(
+                vinculo_id,
+                nome_analista=nome_analista,
+            )
     except MontagemDespachoSuplicError as error:
         return jsonify({"status": "error", "message": str(error)}), 400
     except (ValueError, RuntimeError) as error:

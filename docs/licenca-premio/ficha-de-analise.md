@@ -1,6 +1,6 @@
 # Análise — Licença Prêmio
 
-**Data:** 15/09/2026  
+**Data:** 16/09/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 
 A página **Análise** muda conforme o `status_id` do processo (IDs não mudam):
@@ -33,7 +33,7 @@ Com vínculo escolhido, **Recalcular** dispara `POST /sistema_de_licenca_premio/
 
 ## Elaborar despacho (status 1)
 
-Com vínculo escolhido, o botão **Elaborar despacho** abre o modal **Despacho**: meses (opcional) + **Não especifica**, documento de requerimento, footer **Incluir no SEI**. Não há segunda busca de CPF/vínculo. POST: `salvar_dados_despacho`. Sucesso: flash + volta à listagem (ação vira **Assinar despacho**). Detalhe: [despacho-suplic.md](despacho-suplic.md).
+Com vínculo escolhido, o botão **Elaborar despacho** abre o modal **Despacho**: meses (opcional) + **Não especifica**, documento de requerimento. Footer do primeiro passo: **Visualizar**. O preview (mesmo modal) mostra Endereçamento e Corpo editáveis; **Voltar** | **Incluir no SEI**. Não há segunda busca de CPF/vínculo. Preview: `POST preview_despacho` (sem SEI). Inclusão: `POST salvar_dados_despacho` com `conteudo_secoes` editado. Sucesso: flash + volta à listagem (ação vira **Assinar despacho**). Detalhe: [despacho-suplic.md](despacho-suplic.md).
 
 ## Cálculo (inline)
 
@@ -81,7 +81,7 @@ Datas dos atos administrativos. Campos: Contrata, Nomeia, Exonera, Rescinde, Enq
 
 Rota: `POST /sistema_de_licenca_premio/emitir_ficha_de_analise`
 
-**Emitir PDF** só pré-visualiza no modal. Não escreve no SEI.
+**Emitir PDF** abre o preview no modal. Não escreve no SEI. O footer do modal traz **Enviar ao SEI** (mesmo POST de envio). Fechar ou Baixar não inclui documento. O PDF em si não é editável.
 
 O PDF é montado por `gerar_ficha_de_analise_pdf_bytes` que:
 
@@ -112,7 +112,9 @@ O Portal gera o mesmo PDF do preview, envia em base64 para a API LP e a API incl
 
 A API revalida perfil SUPLIC, `status_id = 5`, `analista_id` = caller, `vinculo_id` do `ProcessoLP` e ausência de `evento_ficha_analise`. Já existe o evento → HTTP 409. Falha no SEI → rollback. **Não** altera `status_id`.
 
-Sucesso: flash `success` com link do documento e redirect para Processos Atribuídos a Mim. Erro: alerta inline na ficha (sem `alert()`).
+O envio parte do footer **Enviar ao SEI** no modal do PDF (após **Emitir PDF**). A página ainda tem o mesmo botão, com o mesmo POST.
+
+Sucesso: flash `success` com link do documento e redirect para Processos Atribuídos a Mim. Erro: alerta no modal do PDF (ou inline na ficha, se o clique for na página). Sem `alert()`.
 
 ## Endpoints BFF
 
@@ -121,7 +123,8 @@ Sucesso: flash `success` com link do documento e redirect para Processos Atribu�
 | `/sistema_de_licenca_premio/ficha_de_analise` | GET | Abre a tela |
 | `/sistema_de_licenca_premio/associar_vinculo` | POST | Grava `vinculo_id` no ProcessoLP (sem SEI) |
 | `/sistema_de_licenca_premio/calcular_vinculo` | POST | Recalcula quinquênios e marca LP usufruídas de um vínculo (status 1) |
-| `/sistema_de_licenca_premio/salvar_dados_despacho` | POST | Inclui despacho SUPLIC no SEI (status 1) |
+| `/sistema_de_licenca_premio/preview_despacho` | POST | Monta o HTML do despacho para conferência/edição (status 1; sem SEI) |
+| `/sistema_de_licenca_premio/salvar_dados_despacho` | POST | Inclui despacho SUPLIC no SEI (status 1); aceita `conteudo_secoes` editado |
 | `/sistema_de_licenca_premio/buscar_dados_ficha` | POST | Retorna dados consolidados para pré-preenchimento (`status_id` incluso) |
 | `/sistema_de_licenca_premio/buscar_lp_averbacoes` | POST | Lista averbações do vínculo (tabelas de cálculo) |
 | `/sistema_de_licenca_premio/emitir_ficha_de_analise` | POST | Gera e retorna o PDF (preview) |
@@ -141,8 +144,8 @@ Processos Atribuídos a Mim (status 5 Ficha de análise)
     → GET /ficha_de_analise?vinculo_id=&processo=
     → JS busca dados consolidados (servidor + ProcessoLP + RankingLP)
     → cards da ficha visíveis
-    → Emitir PDF → preview no modal
-    → Enviar ao SEI → PDF no processo + evento_ficha_analise
+    → Emitir PDF → preview no modal (footer Enviar ao SEI)
+    → Enviar ao SEI (modal) → PDF no processo + evento_ficha_analise
 ```
 
 ## Permissões

@@ -1,6 +1,6 @@
 ﻿# Licença Prêmio — Despacho SUPLIC
 
-**Status:** implementado (inclusão no SEI via botão **Elaborar despacho** / **Incluir no SEI**).  
+**Status:** implementado (preview editável e inclusão no SEI via **Elaborar despacho** → **Visualizar** → **Incluir no SEI**).  
 **Data:** 16/09/2026
 
 Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade SUPLIC, status Análise SUPLIC). Não confundir com o Despacho Concessório (quinquênios/licenças concedidos) do fluxograma.
@@ -10,10 +10,11 @@ Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade 
 Na página **Análise** (status `1` / Análise SUPLIC), depois do vínculo:
 
 1. O botão **Elaborar despacho** abre o modal **Despacho** (meses opcional + **Não especificar meses**, select de documento de requerimento — ou **Informar número…**). Não há campo de documento da CRE nem segunda busca de CPF/vínculo.
-2. Portal monta HTML a partir do template em Z: (`montar_conteudo_secoes_despacho_suplic`).
-3. API LP persiste `ProcessoLP` + `RegistroInteressados`, inclui documento no SEI e grava `evento_despacho_suplic` — **transação atômica** (rollback se o SEI falhar). O footer do modal é **Incluir no SEI**.
-4. **Não** altera `status_id`.
-5. Flash de sucesso inclui **link clicável** para o documento (`link_documento` retornado pelo SEI). Volta à listagem, onde a ação passa a **Assinar despacho**.
+2. **Visualizar** chama `POST /sistema_de_licenca_premio/preview_despacho` (mesmo gate SUPLIC). O Portal monta o HTML a partir do template em Z: (`montar_conteudo_secoes_despacho_suplic`) e devolve as seções. **Não** chama o SEI. Fechar ou **Voltar** também não inclui documento.
+3. O mesmo modal troca para o passo de preview: duas áreas `contenteditable` (Endereçamento e Corpo), Times 12pt / classes do template. O analista pode editar o HTML.
+4. **Incluir no SEI** envia `salvar_dados_despacho` com `conteudo_secoes` das áreas editadas. A API LP persiste `ProcessoLP` + `RegistroInteressados`, inclui o documento no SEI e grava `evento_despacho_suplic` — **transação atômica** (rollback se o SEI falhar).
+5. **Não** altera `status_id`.
+6. Flash de sucesso inclui **link clicável** para o documento (`link_documento` retornado pelo SEI). Volta à listagem, onde a ação passa a **Assinar despacho**.
 
 Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](ficha-de-analise.md) e [processos-atribuidos-a-mim.md](processos-atribuidos-a-mim.md). Encaminhamento: [encaminhar-processo-suplic.md](encaminhar-processo-suplic.md).
 
@@ -27,7 +28,8 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | Montagem HTML | `Portal-SGDP/app/services/sistema_de_licenca_premio/despacho_suplic.py` |
 | Quem lê Z: | **Só o Portal** — a API não tem acesso à pasta Z |
 | Inclusão SEI | **Só via API** (`sei_api` / namespace LP), com JWT repassado (`_headers_sei`) |
-| Endpoint | `POST /api/sistema_de_licenca_premio/salvar_dados_despacho` (BFF Portal correspondente) |
+| Preview (sem SEI) | `POST /sistema_de_licenca_premio/preview_despacho` (só Portal) |
+| Endpoint inclusão | `POST /api/sistema_de_licenca_premio/salvar_dados_despacho` (BFF Portal correspondente) |
 | `IdUnidade` | `12479` (SEDUC/SUPLIC-12479) |
 | `IdSerie` | `291` (Despacho) |
 | `NivelAcesso` | `0` (público) |
@@ -52,9 +54,9 @@ Há um segundo HTML, **prorrogação sem saldo** (`despacho_suplic_prorrogacao_s
 
 Placeholders extras nesse HTML (corpo): `@evento_requerimento@`, `@evento_ficha@`, `@nome_cre@`. Números de evento em texto, sem âncora SEI. Rodapé: `@nome_analista@` + Analista; linhas Ciente / Data para ciência na CRE.
 
-### Payload (Portal → API)
+### Payload (browser → Portal → API)
 
-O browser envia apenas os campos do modal; o Portal acrescenta `conteudo_secoes` antes de chamar a API:
+No passo **Incluir no SEI**, o browser envia os campos do modal **e** `conteudo_secoes` com o HTML das duas áreas editáveis. O BFF usa esse HTML se Endereçamento e Corpo vierem preenchidos (`conteudo_secoes_editado_ou_none`); senão monta o template como no preview.
 
 ```json
 {
@@ -71,7 +73,7 @@ O browser envia apenas os campos do modal; o Portal acrescenta `conteudo_secoes`
 }
 ```
 
-`qtd_meses_solicitado` é opcional: `0` se o campo estiver vazio ou se **Não especificar meses** estiver marcado. O HTML do despacho não cita meses. O payload **não** inclui `evento_cre` — essa chave saiu de `eventos_json`.
+`qtd_meses_solicitado` é opcional: `0` se o campo estiver vazio ou se **Não especificar meses** estiver marcado. O HTML do despacho não cita meses. O payload **não** inclui `evento_cre` — essa chave saiu de `eventos_json`. O browser envia só Endereçamento e Corpo; o BFF completa as duas seções vazias (data e nome/cargo) antes da API.
 
 ### Comportamento de erro
 
@@ -81,7 +83,9 @@ O browser envia apenas os campos do modal; o Portal acrescenta `conteudo_secoes`
 
 ```mermaid
 flowchart LR
-    Botao["Botão Elaborar despacho"] --> Portal["Portal: ler Z + replace"]
+    Campos["Meses e requerimento"] --> Preview["POST preview_despacho"]
+    Preview --> Editor["HTML editavel"]
+    Editor --> Portal["POST salvar_dados_despacho"]
     Portal --> ApiLp["API LP JWT"]
     ApiLp --> SeiApi["sei_api/incluir_documento"]
     SeiApi --> SEI["SEI SOAP"]

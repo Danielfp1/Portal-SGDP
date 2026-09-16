@@ -11,8 +11,8 @@
             {% if pode_enviar_sei %}
             <p class="text-muted text-center mb-3" style="font-size:0.85rem;">
                 Processo <strong>{{ processo }}</strong>.
-                <strong>Emitir PDF</strong> só pré-visualiza.
-                <strong>Enviar ao SEI</strong> anexa o relatório de modulação no processo (unidade GEMOS).
+                <strong>Emitir PDF</strong> abre o preview.
+                <strong>Enviar ao SEI</strong> no modal anexa o relatório de modulação no processo (unidade GEMOS).
             </p>
             {% else %}
             <p class="text-muted text-center mb-3" style="font-size:0.85rem;">
@@ -120,6 +120,51 @@
             });
         }
 
+        function enviarRelatorioAoSei(opcoes) {
+            opcoes = opcoes || {};
+            var mostrarErroModal = typeof opcoes.mostrarErro === 'function' ? opcoes.mostrarErro : mostrarErro;
+            var botaoModal = opcoes.botao;
+
+            ocultarErro();
+            if (!vinculoId || !processo || !urlEnviar) {
+                mostrarErroModal('Processo ou vínculo não informado.');
+                return;
+            }
+            if (botaoModal) botaoModal.disabled = true;
+            if (btnEnviar) btnEnviar.disabled = true;
+            if (btnEmitir) btnEmitir.disabled = true;
+            fetch(urlEnviar, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payloadProcesso()),
+            })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data || {} };
+                    });
+                })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (data.reload) {
+                        window.location.href = data.redirect || urlVoltar || window.location.href;
+                        return;
+                    }
+                    if (data.status === 'success') {
+                        window.location.href = data.redirect || urlVoltar || window.location.href;
+                        return;
+                    }
+                    mostrarErroModal(data.message || 'Erro ao enviar a modulação ao SEI.');
+                })
+                .catch(function() {
+                    mostrarErroModal('Erro ao enviar a modulação ao SEI. Tente novamente.');
+                })
+                .finally(function() {
+                    if (botaoModal) botaoModal.disabled = false;
+                    if (btnEnviar) btnEnviar.disabled = false;
+                    if (btnEmitir) btnEmitir.disabled = false;
+                });
+        }
+
         if (btnEmitir) {
             btnEmitir.addEventListener('click', function() {
                 ocultarErro();
@@ -137,7 +182,9 @@
                         if (typeof window.licencaPremioAbrirPdfNoModal !== 'function') {
                             throw new Error('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
                         }
-                        window.licencaPremioAbrirPdfNoModal(blob, 'relatorio_de_modulacao.pdf');
+                        window.licencaPremioAbrirPdfNoModal(blob, 'relatorio_de_modulacao.pdf', {
+                            onEnviarSei: enviarRelatorioAoSei,
+                        });
                     })
                     .catch(function(err) {
                         mostrarErro(err && err.message ? err.message : 'Erro ao emitir a modulação.');
@@ -150,42 +197,7 @@
 
         if (btnEnviar) {
             btnEnviar.addEventListener('click', function() {
-                ocultarErro();
-                if (!vinculoId || !processo || !urlEnviar) {
-                    mostrarErro('Processo ou vínculo não informado.');
-                    return;
-                }
-                btnEnviar.disabled = true;
-                if (btnEmitir) btnEmitir.disabled = true;
-                fetch(urlEnviar, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payloadProcesso()),
-                })
-                    .then(function(resp) {
-                        return resp.json().then(function(data) {
-                            return { ok: resp.ok, data: data || {} };
-                        });
-                    })
-                    .then(function(result) {
-                        var data = result.data || {};
-                        if (data.reload) {
-                            window.location.href = data.redirect || urlVoltar || window.location.href;
-                            return;
-                        }
-                        if (data.status === 'success') {
-                            window.location.href = data.redirect || urlVoltar || window.location.href;
-                            return;
-                        }
-                        mostrarErro(data.message || 'Erro ao enviar a modulação ao SEI.');
-                    })
-                    .catch(function() {
-                        mostrarErro('Erro ao enviar a modulação ao SEI. Tente novamente.');
-                    })
-                    .finally(function() {
-                        btnEnviar.disabled = false;
-                        if (btnEmitir) btnEmitir.disabled = false;
-                    });
+                enviarRelatorioAoSei();
             });
         }
     })();
