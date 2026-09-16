@@ -41,7 +41,8 @@
             });
         };
 
-        window.licencaPremioAbrirPdfNoModal = function(blob, nomeDoArquivo) {
+        window.licencaPremioAbrirPdfNoModal = function(blob, nomeDoArquivo, opcoes) {
+            opcoes = opcoes || {};
             const nome = (nomeDoArquivo && String(nomeDoArquivo).trim())
                 ? String(nomeDoArquivo).trim()
                 : 'documento.pdf';
@@ -49,6 +50,8 @@
             const modalPdfEl = document.getElementById('modal-pdf-preview-licenca-premio');
             const iframe = document.getElementById('modal-pdf-preview-licenca-premio-iframe');
             const dl = document.getElementById('modal-pdf-download-licenca-premio');
+            const btnEnviarSei = document.getElementById('modal-pdf-enviar-sei-licenca-premio');
+            const erroEnviarSei = document.getElementById('modal-pdf-enviar-erro-licenca-premio');
             if (!modalPdfEl || !iframe || !dl || !window.bootstrap || !window.bootstrap.Modal) {
                 URL.revokeObjectURL(objectUrl);
                 alert('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
@@ -65,12 +68,41 @@
                 iframe.removeAttribute('src');
                 dl.removeAttribute('href');
                 URL.revokeObjectURL(objectUrl);
+                if (btnEnviarSei) {
+                    btnEnviarSei.classList.add('d-none');
+                    btnEnviarSei.onclick = null;
+                    btnEnviarSei.disabled = false;
+                }
+                if (erroEnviarSei) {
+                    erroEnviarSei.classList.add('d-none');
+                    erroEnviarSei.textContent = '';
+                }
                 limparPdfPreviewModalLicencaPremio = null;
             }
             limparPdfPreviewModalLicencaPremio = cleanup;
             iframe.src = objectUrl;
             dl.href = objectUrl;
             dl.setAttribute('download', nome);
+            if (btnEnviarSei) {
+                var temEnvio = typeof opcoes.onEnviarSei === 'function';
+                btnEnviarSei.classList.toggle('d-none', !temEnvio);
+                btnEnviarSei.onclick = temEnvio
+                    ? function () {
+                        if (erroEnviarSei) {
+                            erroEnviarSei.classList.add('d-none');
+                            erroEnviarSei.textContent = '';
+                        }
+                        opcoes.onEnviarSei({
+                            botao: btnEnviarSei,
+                            mostrarErro: function (msg) {
+                                if (!erroEnviarSei) return;
+                                erroEnviarSei.textContent = msg || 'Erro ao enviar ao SEI.';
+                                erroEnviarSei.classList.remove('d-none');
+                            },
+                        });
+                    }
+                    : null;
+            }
             modalPdfEl.addEventListener('hidden.bs.modal', onHidden);
             window.bootstrap.Modal.getOrCreateInstance(modalPdfEl).show();
         };

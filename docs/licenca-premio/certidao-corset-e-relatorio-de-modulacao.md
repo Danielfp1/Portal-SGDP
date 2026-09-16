@@ -1,6 +1,6 @@
 ﻿# Licença Prêmio — Certidão CORSET e relatório de modulação
 
-**Data:** 20/08/2026  
+**Data:** 16/09/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`  
 **Status:** certidão CORSET em uso; PDF do relatório de modulação (view → PDF → SEI) e preview mock no Portal; despacho GEMOS ainda não entra nesta entrega  
 **Tela:** Sistema de Aposentadoria → `/sistema_de_aposentadoria/aposentadoria`
@@ -102,7 +102,7 @@ No fluxograma, a GEMOS produz o **relatório de modulação** (e o despacho de r
 
 A view já é lida no painel (`sgdp` → `dashboard_matriz.py`, `VIEW_NAME = "carga_horaria_matriz_modulada_analitico"`), com colunas de lotação, vínculo, carga horária matriz × modulada, horários e situação do servidor.
 
-Entrada operacional: botão **Gerar relatório de modulação** em [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md) (status 4, perfil GEMOS 8 ou Desenvolvedor 11). Abre `GET /relatorio_de_modulacao?vinculo_id=&processo=`. **Emitir PDF** só pré-visualiza. **Enviar ao SEI** inclui o PDF (Tipo R, série `808`, unidade GEMOS `10994`) e grava `evento_anexo_gemos`. Sem linhas na view: mensagem clara, sem anexo.
+Entrada operacional: botão **Gerar relatório de modulação** em [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md) (status 4, perfil GEMOS 8 ou Desenvolvedor 11). Abre `GET /relatorio_de_modulacao?vinculo_id=&processo=`. **Emitir PDF** abre o preview. O footer do modal traz **Enviar ao SEI** (mesmo POST de envio). A página ainda tem o mesmo botão. Inclui o PDF (Tipo R, série `808`, unidade GEMOS `10994`) e grava `evento_anexo_gemos`. Fechar ou Baixar não anexa. O PDF não é editável. Sem linhas na view: mensagem clara, sem anexo. O **PDF de teste** (home, sem processo) abre o mesmo modal **sem** o botão de envio.
 
 O despacho de resposta à Regional (`evento_despacho_gemos`) **não** é gerado nesta entrega.
 

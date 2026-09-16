@@ -119,3 +119,35 @@ def montar_conteudo_secoes_despacho_suplic(
         {"Nome": "Data do Documento", "Conteudo": ""},
         {"Nome": "Nome e cargo/função do servidor", "Conteudo": ""},
     ]
+
+
+def conteudo_secoes_editado_ou_none(payload_secoes: Any) -> list[dict[str, Any]] | None:
+    """
+    Se o analista enviou Endereçamento e Corpo preenchidos, devolve as quatro seções.
+    Caso contrário None — o BFF monta o template.
+    """
+    if not isinstance(payload_secoes, list) or not payload_secoes:
+        return None
+
+    por_nome: dict[str, str] = {}
+    for item in payload_secoes:
+        if not isinstance(item, dict):
+            continue
+        nome = str(item.get("Nome") or "").strip()
+        if not nome:
+            continue
+        por_nome[nome] = str(item.get("Conteudo") or "")
+
+    enderecamento = por_nome.get("Endereçamento-assunto")
+    corpo = por_nome.get("Corpo do Texto")
+    if enderecamento is None or corpo is None:
+        return None
+    if not enderecamento.strip() or not corpo.strip():
+        return None
+
+    return [
+        {"Nome": "Endereçamento-assunto", "Conteudo": enderecamento},
+        {"Nome": "Corpo do Texto", "Conteudo": corpo},
+        {"Nome": "Data do Documento", "Conteudo": ""},
+        {"Nome": "Nome e cargo/função do servidor", "Conteudo": ""},
+    ]
