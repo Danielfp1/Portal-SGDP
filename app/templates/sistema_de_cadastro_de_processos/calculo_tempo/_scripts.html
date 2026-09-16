@@ -5,7 +5,7 @@ const REQUISITOS_DETALHADOS = {
         F: { idade: 62, cont: 25 }, M: { idade: 65, cont: 25 }
     },
     "Art. 10, § 1º, inciso II da EC nº 103/2019 (incapacidade permanente)": {
-        F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 } // Definido por laudo
+        F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 }
     },
     "Art. 10, § 1º, inciso III da EC nº 103/2019 (compulsória)": {
         F: { idade: 75, cont: 0 }, M: { idade: 75, cont: 0 }
@@ -47,6 +47,12 @@ const REQUISITOS_DETALHADOS = {
     },
 
     // --- REGRAS PERMANENTES REVOGADAS (DIREITO ADQUIRIDO) ---
+    "Art. 40, § 1º, inciso I da CF/1988, com redação dada pela EC nº 41/2003 (invalidez permanente)": {
+        F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 }
+    },
+    "Art. 40, § 1º, inciso II da CF/1988, com redação dada pela EC nº 20/1998 (compulsória)": {
+        F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 }
+    },
     "Art. 40, § 1º, inciso III, alínea \"a\" da CF/1988, com redação dada pela EC nº 20/1998 (por idade e tempo de contribuição - benefício médio)": {
         F: { idade: 55, cont: 30 }, M: { idade: 60, cont: 35 }
     },
@@ -78,12 +84,27 @@ const REQUISITOS_DETALHADOS = {
     "Art. 97 da EC nº 85/2024 (PCD - com paridade)": {
         F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 }
     },
-    "Art. 97 da Lei Complementar nº 142/2013 da EC nº 85/2024 (PCD - sem paridade)": {
+    "Art. 97 da EC nº 85/2024 c/c LC nº 142/2013 (PCD - sem paridade)": {
         F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 }
     }
 };
 
-// Função para formatar números decimais com vírgula (ex: 153.3333 -> 153,33)
+// Matriz de Conversão PCD (Origem -> Destino)
+const FATORES_CONVERSAO_PCD = {
+    F: {
+        grave:    { grave: 1,    moderada: 1.2,  leve: 1.4,  ausente: 1.49 },
+        moderada: { grave: 0.83, moderada: 1,    leve: 1.17, ausente: 1.25 },
+        leve:     { grave: 0.71, moderada: 0.86, leve: 1,    ausente: 1.08 },
+        ausente:  { grave: 0.67, moderada: 0.8,  leve: 0.93, ausente: 1 }
+    },
+    M: {
+        grave:    { grave: 1,    moderada: 1.16, leve: 1.32, ausente: 1.41 },
+        moderada: { grave: 0.86, moderada: 1,    leve: 1.14, ausente: 1.20 },
+        leve:     { grave: 0.76, moderada: 0.88, leve: 1,    ausente: 1.06 },
+        ausente:  { grave: 0.71, moderada: 0.83, leve: 0.94, ausente: 1 }
+    }
+};
+
 const fmtDecimal = (val) => {
     return parseFloat(val).toLocaleString('pt-BR', {
         minimumFractionDigits: 2,
@@ -91,10 +112,8 @@ const fmtDecimal = (val) => {
     });
 };
 
-// Parse data no formato DD/MM/YYYY ou YYYY-MM-DD para um objeto Date
 const parseDataBR = (valor) => {
     if (!valor || typeof valor !== 'string') return new Date(NaN);
-
     const texto = valor.trim();
 
     const isoMatch = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -111,23 +130,13 @@ const parseDataBR = (valor) => {
         const dia = parseInt(parts[0], 10);
         const mes = parseInt(parts[1], 10) - 1;
         const ano = parseInt(parts[2], 10);
-
         const data = new Date(ano, mes, dia, 12, 0, 0);
         if (data.getFullYear() === ano && data.getMonth() === mes && data.getDate() === dia) {
             return data;
         }
     }
-
     return new Date(NaN);
 };
-
-// No carregamento ou após cálculos:
-const inputCH = document.getElementById('ch_mensal');
-if (inputCH && inputCH.value) {
-    // Se o valor vier com ponto do banco, converte e formata
-    const valorLimpo = inputCH.value.replace(',', '.');
-    inputCH.value = fmtDecimal(valorLimpo);
-}
 
 const MAPA_REGRAS_DETALHADAS = {
     "4": [
@@ -176,7 +185,6 @@ function atualizarOpcoesArtigo() {
     const base = document.getElementById('artigo_base').value;
     const especifico = document.getElementById('artigo_especifico');
     
-    // Limpa as opções atuais
     especifico.innerHTML = '<option value="" disabled selected>Selecione a regra...</option>';
     
     if (MAPA_REGRAS_DETALHADAS[base]) {
@@ -190,32 +198,18 @@ function atualizarOpcoesArtigo() {
     } else {
         especifico.disabled = true;
     }
-    
-    // Dispara o recálculo se necessário
     requestAnimationFrame(() => recalcularTudo());
 }
 
-// Captura a data atual e formata para dd/mm/yy
-    const hoje = new Date();
-    const dd = String(hoje.getDate()).padStart(2, '0');
-    const mm = String(hoje.getMonth() + 1).padStart(2, '0');
-    const yy = String(hoje.getFullYear()).slice(-2); // Pega apenas os 2 últimos dígitos do ano
-    
-    const campoDataAnalise = document.getElementById('data_analise');
-    if (campoDataAnalise) {
-        campoDataAnalise.value = `${dd}/${mm}/${yy}`;
-    }
-// Mapeamento de Requisitos (Exemplo Magistério Mulher - Ajuste conforme necessário)
 const REQUISITOS_ARTIGOS = {
-    "4":  { idade: 57, cont: 30, pontos: 93 },  // Pontos (2026)
-    "20": { idade: 57, cont: 30, pedagio: true }, // Pedágio 100%
-    "3":  { idade: 55, cont: 30, pontos: 85 },  // Regras Antigas
+    "4":  { idade: 57, cont: 30, pontos: 93 }, 
+    "20": { idade: 57, cont: 30, pedagio: true }, 
+    "3":  { idade: 55, cont: 30, pontos: 85 }, 
     "6":  { idade: 55, cont: 30, pontos: 85 },
-    "40": { idade: 62, cont: 25, pontos: 0 },   // Regra Geral
+    "40": { idade: 62, cont: 25, pontos: 0 }, 
     "10": { idade: 62, cont: 25, pontos: 0 }
 };
 
-// Formata para número decimal BR (1.234,56) - sem o símbolo R$ porque o HTML já tem o span
 const fmtValorDecimal = (val) => {
     return new Intl.NumberFormat('pt-BR', {
         minimumFractionDigits: 2,
@@ -223,30 +217,23 @@ const fmtValorDecimal = (val) => {
     }).format(parseFloat(val) || 0);
 };
 
-// Formata Número com separador de milhar (8.198)
 const fmtInt = (val) => {
     return new Intl.NumberFormat('pt-BR').format(parseInt(val) || 0);
 };
 
 const setTextIfPresent = (elementId, value) => {
     const el = document.getElementById(elementId);
-    if (el) {
-        el.textContent = value;
-    }
+    if (el) el.textContent = value;
 };
 
 const setHtmlIfPresent = (elementId, html) => {
     const el = document.getElementById(elementId);
-    if (el) {
-        el.innerHTML = html;
-    }
+    if (el) el.innerHTML = html;
 };
 
 const setClassIfPresent = (elementId, className) => {
     const el = document.getElementById(elementId);
-    if (el) {
-        el.className = className;
-    }
+    if (el) el.className = className;
 };
 
 function converterDiasParaAnosMesesDias(totalDias) {
@@ -256,66 +243,160 @@ function converterDiasParaAnosMesesDias(totalDias) {
     return `${anos} anos, ${meses} meses e ${dias} dias`;
 }
 
-// Remove formatação para cálculos (converte "1.234,56" para 1234.56)
 const limparFormatacao = (val) => {
     if (typeof val !== 'string') return val;
     return parseFloat(val.replace(/\./g, '').replace(',', '.')) || 0;
 };
 
 document.addEventListener('DOMContentLoaded', function() {
-    // Inicializa campos de exibição com data de hoje
+    // Inicializa a data de análise atual com segurança dentro do DOMContentLoaded
+    const hoje = new Date();
+    const dd = String(hoje.getDate()).padStart(2, '0');
+    const mm = String(hoje.getMonth() + 1).padStart(2, '0');
+    const yy = String(hoje.getFullYear()).slice(-2);
+    
+    const campoDataAnalise = document.getElementById('data_analise');
+    if (campoDataAnalise) {
+        campoDataAnalise.value = `${dd}/${mm}/${yy}`;
+    }
+
     const campoSimulacao = document.getElementById('data_simulacao');
-    if (campoSimulacao) {
+    if (campoSimulacao && !campoSimulacao.value) {
         campoSimulacao.valueAsDate = new Date();
     }
     
-    // Formata automaticamente todos os inputs de moeda ao carregar a página
     document.querySelectorAll('.input-moeda').forEach(input => {
-        // Pega o valor numérico puro vindo do backend (ex: 1500.5) e formata
         if (input.value) {
             input.value = fmtValorDecimal(input.value);
         }
     });
 
-    // NOVA LÓGICA: Calcula dias automaticamente ao preencher datas
-    const inputInicio = document.getElementById('add_oc_inicio');
-    const inputFim = document.getElementById('add_oc_fim');
-    const inputDias = document.getElementById('add_oc_dias');
-
-    function autoCalcularDias() {
-        if (inputInicio.value && inputFim.value) {
-            const d1 = new Date(inputInicio.value);
-            const d2 = new Date(inputFim.value);
-            if (!isNaN(d1) && !isNaN(d2) && d2 >= d1) {
-                const diffTime = Math.abs(d2 - d1);
-                const diasAuto = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-                inputDias.value = diasAuto; // Atualiza o campo Dias automaticamente
-            }
-        }
+    const inputCH = document.getElementById('ch_mensal');
+    if (inputCH && inputCH.value) {
+        const valorLimpo = inputCH.value.replace(',', '.');
+        inputCH.value = fmtDecimal(valorLimpo);
     }
 
-    if (inputInicio && inputFim && inputDias) {
-        inputInicio.addEventListener('change', autoCalcularDias);
-        inputFim.addEventListener('change', autoCalcularDias);
-        
-        // Se o usuário digitar os dias manualmente, limpa as datas
-        inputDias.addEventListener('input', function() {
-            if (this.value) {
-                inputInicio.value = '';
-                inputFim.value = '';
-            }
+    const inputInicio = document.getElementById('add_oc_inicio');
+    const inputFim = document.getElementById('add_oc_fim');
+    const inputAnos = document.getElementById('add_oc_anos');
+    const inputMeses = document.getElementById('add_oc_meses');
+    const inputDias = document.getElementById('add_oc_dias');
+
+    if (inputInicio && inputFim && inputAnos && inputMeses && inputDias) {
+        // Se preencher datas, limpa campos manuais (anos/meses/dias)
+        [inputInicio, inputFim].forEach(el => {
+            el.addEventListener('change', function() {
+                if (inputInicio.value && inputFim.value) {
+                    inputAnos.value = '';
+                    inputMeses.value = '';
+                    inputDias.value = '';
+                }
+            });
+        });
+
+        // Se preencher anos, meses ou dias, limpa as datas de início/fim
+        [inputAnos, inputMeses, inputDias].forEach(el => {
+            el.addEventListener('input', function() {
+                if (this.value) {
+                    inputInicio.value = '';
+                    inputFim.value = '';
+                }
+            });
         });
     }
 
-    requestAnimationFrame(() => recalcularTudo());
-    setTimeout(() => recalcularTudo(), 150);
+    // ==========================================================
+    // REHYDRATE: Restauração de Dados Salvos
+    // ==========================================================
+    const historicoSalvo = {{ historico_json | default('null') | safe }};
+
+    if (historicoSalvo) {
+        if (historicoSalvo.artigo_base) {
+            document.getElementById('artigo_base').value = historicoSalvo.artigo_base;
+            atualizarOpcoesArtigo(); 
+        }
+        
+        setTimeout(() => {
+            if (historicoSalvo.artigo_especifico) {
+                document.getElementById('artigo_especifico').value = historicoSalvo.artigo_especifico;
+            }
+            if (historicoSalvo.pcd_grau && document.getElementById('pcd_grau')) {
+                document.getElementById('pcd_grau').value = historicoSalvo.pcd_grau;
+            }
+            if (historicoSalvo.data_simulacao) {
+                document.getElementById('data_simulacao').value = historicoSalvo.data_simulacao;
+            }
+
+            if (historicoSalvo.observacoes && document.getElementById('observacoes_finais')) {
+                document.getElementById('observacoes_finais').value = historicoSalvo.observacoes;
+            }
+
+            if (historicoSalvo.periodos_celetistas && Array.isArray(historicoSalvo.periodos_celetistas)) {
+                historicoSalvo.periodos_celetistas.forEach(p => {
+                    adicionarLinhaCeletista(p.orgao, p.cargo, p.admissao, p.demissao, p.ctc);
+                });
+            }
+
+            const tbodyOcorrencias = document.getElementById('tbody_ocorrencias_calculo');
+            const linhasSistema = document.querySelectorAll('.row-ocorrencia[data-origem="sistema"]');
+            
+            let indexSistema = 0;
+
+            historicoSalvo.ocorrencias.forEach((oc) => {
+                if (oc.origem === "manual") {
+                    const tr = document.createElement('tr');
+                    tr.className = `row-ocorrencia ${oc.is_incluida ? 'row-incluida table-active' : 'row-excluida'} ${oc.tipo === 'subtrai' ? 'table-warning' : ''}`;
+                    tr.dataset.origem = "manual";
+                    tr.dataset.tipo = oc.tipo;
+                    tr.dataset.dias = oc.dias;
+                    tr.innerHTML = oc.html_content;
+                    tbodyOcorrencias.appendChild(tr);
+                } else {
+                    if (linhasSistema[indexSistema]) {
+                        const linha = linhasSistema[indexSistema];
+                        const btn = linha.querySelector('.btn-toggle-ocorrencia');
+
+                        if (oc.is_incluida) {
+                            linha.classList.add('row-incluida', 'table-active');
+                            linha.classList.remove('row-excluida');
+                            if(btn) {
+                                btn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Incluído';
+                                btn.classList.replace('btn-outline-primary', 'btn-success');
+                            }
+                        } else {
+                            linha.classList.remove('row-incluida', 'table-active');
+                            linha.classList.add('row-excluida');
+                            if(btn) {
+                                btn.innerHTML = '<i class="bi bi-plus-circle me-1"></i>Incluir';
+                                btn.classList.replace('btn-success', 'btn-outline-primary');
+                            }
+                        }
+                        indexSistema++;
+                    }
+                }
+            });
+
+            recalcularTudo();
+        }, 100);
+    } else {
+        requestAnimationFrame(() => recalcularTudo());
+        setTimeout(() => recalcularTudo(), 150);
+    }
+
+    const vinculoIdAtual = parseInt("{{ vinculo_id | default(0) }}", 10);
+    console.log("Vinculo ID detectado para relatórios:", vinculoIdAtual);
+    
+    if (vinculoIdAtual > 0) {
+        carregarDadosRelatorios(vinculoIdAtual);
+    } else {
+        console.warn("Vinculo ID inválido ou zerado, carregarDadosRelatorios ignorado.");
+    }
 });
 
-// Função auxiliar para calcular o requisito de pontos em uma data específica
 function calcularPontosParaData(dataRef, pontosBase, pontosMax) {
     if (!pontosBase) return 0;
     const ano = dataRef.getFullYear();
-    // A virada do ponto ocorre em 07 de Janeiro (conforme validado no Excel)
     const dataVirada = new Date(ano, 0, 7, 12, 0, 0);
     
     let adicionais = ano - 2019;
@@ -349,79 +430,60 @@ function recalcularTudo() {
     let dataNasc = parseDataBR("{{ servidor.data_nascimento_br }}");
     const dataReforma = new Date('2019-12-30T12:00:00');
 
-    // 1. Cria uma cópia da nomeação exclusiva para os Quinquênios
     let dataBaseQuinquenio = new Date(dataNom.getTime());
     let diasAverbacaoQuinquenio = 0;
 
-    // 2. Varre as ocorrências incluídas procurando a Averbação específica
     document.querySelectorAll('.row-ocorrencia.row-incluida').forEach(tr => {
         const textoLinha = (tr.innerText || "").toLowerCase();
-        
-        // Aceita tanto o nome longo da API quanto a string curta do front-end
         if (textoLinha.includes("averbação de tempo de serviço público para concessão de gratificação adicional") || 
             textoLinha.includes("averbação dentro da regra + grat") ||
             textoLinha.includes("averbação fora da regra + grat")) {
-            
-            // Puxa os dias do dataset (ex: 1719)
             const dias = parseInt(tr.dataset.dias) || 0;
             diasAverbacaoQuinquenio += dias;
         }
     });
 
-    // 3. Retroage a data base do Quinquênio se houver dias averbados
     if (diasAverbacaoQuinquenio > 0) {
         dataBaseQuinquenio.setDate(dataBaseQuinquenio.getDate() - diasAverbacaoQuinquenio);
     }
 
-    // 4. Gera a tabela de quinquênios a partir da nova data (Ex: 07/06/1999)
     autoGerarQuinquenios(dataBaseQuinquenio);
 
     if (isNaN(dataSim.getTime()) || isNaN(dataNom.getTime()) || isNaN(dataNasc.getTime())) return;
 
-    // ====================================================================
-    // A. CÁLCULOS INDEPENDENTES E CONGELAMENTO DE TEMPO (Art. 3)
-    // ====================================================================
     const isArt3 = artigoBase === "3";
-    
-    // Se for Artigo 3 (Direito Adquirido), o tempo congela estritamente na data da reforma!
-    const dataFimTempo = isArt3 ? dataReforma : dataSim;
+    const isDireitoAdquirido = ["3", "6", "2", "40"].includes(artigoBase); 
+    const dataFimTempo = isDireitoAdquirido ? dataReforma : dataSim;
 
     let diasIdadeSim = Math.floor((dataSim - dataNasc) / (1000 * 60 * 60 * 24)) + 1;
     let idadeAnosSim = Math.floor(diasIdadeSim / 365);
     let idadeNaReforma = calcularDiferencaAnos(dataNasc, dataReforma);
 
     let diasBrutos = Math.floor((dataFimTempo - dataNom) / (1000 * 60 * 60 * 24)) + 1;
-    if (diasBrutos < 0) diasBrutos = 0; // Prevenção se nomeado após a reforma
+    if (diasBrutos < 0) diasBrutos = 0;
 
     let saldoOcorrencias = 0;
     
-    // Varre TODAS as ocorrências (sem o filtro .row-incluida no selector)
     document.querySelectorAll('.row-ocorrencia').forEach(tr => {
         const dias = parseInt(tr.dataset.dias) || 0;
-        
         if (tr.classList.contains('row-incluida')) {
             saldoOcorrencias += (tr.dataset.tipo === 'soma' ? dias : -dias);
         } else if (tr.classList.contains('row-excluida')) {
-            saldoOcorrencias -= dias; // Subtração direta dos dias
+            saldoOcorrencias -= dias;
         }
     });
 
     const totalDiasLiquido = diasBrutos + saldoOcorrencias;
 
-    // Preenche os Cards Superiores
     setTextIfPresent('res_dias_totais', `${fmtInt(totalDiasLiquido)} dias`);
     setTextIfPresent('res_abatimentos', `${fmtInt(Math.abs(saldoOcorrencias))} dias`);
     if (typeof converterDiasParaAnosMesesDias === 'function') {
         setTextIfPresent('res_tempo_formatado', converterDiasParaAnosMesesDias(totalDiasLiquido));
     }
 
-    // Preenche as linhas Base e Líquido (Sempre Visíveis)
     preencherLinhaTempo('base', diasBrutos);
     preencherLinhaTempo('liquido', totalDiasLiquido);
 
-    // ====================================================================
-    // B. CONTROLE DE VISIBILIDADE DE REGRAS
-    // ====================================================================
     const temRegraValida = (artigoBase && regraTexto);
     const secao4 = document.getElementById('secao_4_fatores');
     
@@ -437,28 +499,35 @@ function recalcularTudo() {
 
     if (!temRegraValida) return;
 
-    // ====================================================================
-    // C. CÁLCULOS DEPENDENTES (Idade Congelada / Pontos / Pedágio / PCD)
-    // ====================================================================
     let config = null;
     if (regraTexto && REQUISITOS_DETALHADOS[regraTexto]) {
         config = REQUISITOS_DETALHADOS[regraTexto][sexoKey];
     }
 
-    // Exibe ou oculta a seção PCD dependendo da escolha
     const secaoPcd = document.getElementById('secao_pcd');
     if (secaoPcd) secaoPcd.classList.toggle('d-none', artigoBase !== "97");
 
-    // Lógica Dinâmica para o Art. 97 (Sobrescreve a config baseada no Grau)
+    let tempoAvaliacao = totalDiasLiquido;
+
     if (artigoBase === "97") {
         const pcdGrau = document.getElementById('pcd_grau')?.value || 'grave';
+        
         if (pcdGrau === "grave") config = { idade: 0, cont: sexoKey === 'M' ? 25 : 20, pontosBase: 0, pontosMax: 0 };
         else if (pcdGrau === "moderada") config = { idade: 0, cont: sexoKey === 'M' ? 29 : 24, pontosBase: 0, pontosMax: 0 };
         else if (pcdGrau === "leve") config = { idade: 0, cont: sexoKey === 'M' ? 33 : 28, pontosBase: 0, pontosMax: 0 };
         else if (pcdGrau === "idade") config = { idade: sexoKey === 'M' ? 60 : 55, cont: 15, pontosBase: 0, pontosMax: 0 };
+
+        if (pcdGrau !== "idade") {
+            const fatorDeConversao = FATORES_CONVERSAO_PCD[sexoKey]['ausente'][pcdGrau];
+            tempoAvaliacao = Math.floor(totalDiasLiquido * fatorDeConversao);
+
+            setTextIfPresent('res_dias_totais', `${fmtInt(tempoAvaliacao)} dias (Convertidos)`);
+            if (typeof converterDiasParaAnosMesesDias === 'function') {
+                setTextIfPresent('res_tempo_formatado', converterDiasParaAnosMesesDias(tempoAvaliacao));
+            }
+        }
     }
 
-    // Fallback de segurança se nenhuma config for carregada
     if (!config) {
         config = (sexoKey === 'M') 
             ? { idade: 65, cont: 35, pontosBase: 96, pontosMax: 105 } 
@@ -467,22 +536,20 @@ function recalcularTudo() {
 
     let diasPedagio = 0;
     let displayIdade = idadeAnosSim;
-    let displayPontoAt = Math.floor((diasIdadeSim + totalDiasLiquido) / 365);
+    let displayPontoAt = Math.floor((diasIdadeSim + tempoAvaliacao) / 365);
     let displayPontoReq = "---";
     let reqFinalParaBadge = 0;
 
-    // Variável crucial: Idade que será enviada para avaliação visual e dos Badges
-    let idadeAvaliacao = isArt3 ? idadeNaReforma : idadeAnosSim;
-    let anosContribuicaoTotal = Math.floor(totalDiasLiquido / 365);
+    let idadeAvaliacao = isDireitoAdquirido ? idadeNaReforma : idadeAnosSim;
+    let anosContribuicaoTotal = Math.floor(tempoAvaliacao / 365);
 
-    if (isArt3) {
+    if (isDireitoAdquirido) {
         setTextIfPresent('label_fator_ponto', 'Regra');
         
         let bonusIdade = 0;
-        // REGRA DE NEGÓCIO: Se sobram ANOS COMPLETOS de contribuição, empresta para a Idade
-        if (anosContribuicaoTotal > config.cont) {
+        if (isArt3 && anosContribuicaoTotal > config.cont) {
             bonusIdade = anosContribuicaoTotal - config.cont;
-            idadeAvaliacao += bonusIdade; // Soma virtualmente na idade
+            idadeAvaliacao += bonusIdade;
         }
 
         displayIdade = bonusIdade > 0 
@@ -540,7 +607,6 @@ function recalcularTudo() {
         }
     } else {
         setTextIfPresent('label_fator_ponto', 'Pontos (Idade + Cont.)');
-        // Previne chamadas nulas no caso do Art 97 onde não há sistema de pontos
         const pontosBase = config.pontosBase || 0;
         const pontosMax = config.pontosMax || 0;
         
@@ -560,20 +626,12 @@ function recalcularTudo() {
         }
     }
 
-    // ====================================================================
-    // D. ATUALIZAÇÃO DA UI (Lógica de Tabela e Badges)
-    // ====================================================================
     const DASHES = "-----------------";
-    
     let finalIdadeReq = config.idade > 0 ? config.idade : DASHES;
     let finalRegraAt = displayPontoAt;
     let finalRegraReq = displayPontoReq;
 
-    if (artigoBase === "40") {
-        finalIdadeReq = DASHES;
-        finalRegraAt = DASHES;
-        finalRegraReq = DASHES;
-    } else if (isArt3) {
+    if (isDireitoAdquirido) {
         finalRegraAt = DASHES;
         finalRegraReq = DASHES;
     } else if (artigoBase === "4") {
@@ -587,19 +645,124 @@ function recalcularTudo() {
     setTextIfPresent('f_ponto_at', finalRegraAt);
     setTextIfPresent('f_ponto_req', finalRegraReq);
 
-    // Avaliação Estrita de Cor para Idade
+    const divAlerta = document.getElementById('alerta_regra');
+    let msgAlerta = "";
+    const dataLimiteArt3 = new Date(1998, 11, 16, 23, 59, 59);
+
+    if (artigoBase === "3" && dataNom > dataLimiteArt3) {
+        msgAlerta = "DATA DE NOMEAÇÃO POSTERIOR A 16/12/1998 (Invalida o Art. 3º)";
+    } else if (idadeAnosSim >= 75) {
+        if (artigoBase === "10") {
+            msgAlerta = "SÓ PODERÁ PELA COMPULSÓRIA (Idade igual ou superior a 75 anos)";
+        } else {
+            msgAlerta = "NÃO PODERÁ POR INTEGRALIDADE E PARIDADE (Atingiu 75 anos - Aposentadoria Compulsória)";
+        }
+    }
+
+    if (divAlerta) {
+        if (msgAlerta !== "") {
+            divAlerta.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>${msgAlerta}`;
+            divAlerta.classList.remove('d-none');
+        } else {
+            divAlerta.classList.add('d-none');
+        }
+    }
+
+    const divSugestao = document.getElementById('painel_sugestao');
+    const ulRegras = document.getElementById('lista_regras_atingidas');
+    const divMelhor = document.getElementById('melhor_regra_destaque');
+    
+    if (divSugestao && ulRegras && divMelhor) {
+        let regrasAtingidas = [];
+        let isProf = document.getElementById('cargo_servidor')?.value.toUpperCase().includes("PROFESSOR");
+        
+        let diasAteReformaSug = Math.floor((dataReforma - dataNom) / (1000 * 60 * 60 * 24)) + 1;
+        let tempoTotalAte2019Sug = diasAteReformaSug + saldoOcorrencias; 
+        let anosCongeladoSug = Math.floor(tempoTotalAte2019Sug / 365);
+
+        Object.keys(REQUISITOS_DETALHADOS).forEach(nomeRegra => {
+            let cfg = REQUISITOS_DETALHADOS[nomeRegra][sexoKey];
+            if (!cfg || (cfg.idade === 0 && cfg.cont === 0)) return; 
+            
+            let isRegraMagisterio = nomeRegra.toLowerCase().includes("magistério");
+            if (isRegraMagisterio && !isProf) return;
+
+            let isDireitoAdq = nomeRegra.includes("CF/1988") || nomeRegra.includes("EC nº 41/2003") || nomeRegra.includes("EC nº 47/2005");
+            let isIntPar = nomeRegra.toLowerCase().includes("integralidade e paridade");
+            let atingiu = false;
+
+            if (isDireitoAdq) {
+                let idadeAval = idadeNaReforma;
+                if (nomeRegra.includes("Art. 3º")) {
+                    if (dataNom > dataLimiteArt3) return;
+                    let bonus = Math.max(0, anosCongeladoSug - cfg.cont);
+                    idadeAval += bonus;
+                }
+                if (anosCongeladoSug >= cfg.cont && idadeAval >= cfg.idade) {
+                    atingiu = true;
+                }
+            } else {
+                let anosAtual = Math.floor(totalDiasLiquido / 365);
+                if (nomeRegra.includes("pedágio")) {
+                    let faltava2019 = (cfg.cont * 365) - tempoTotalAte2019Sug;
+                    let pedagioDias = Math.max(0, faltava2019 * (cfg.pedagio || 1));
+                    let diasNecessarios = (cfg.cont * 365) + pedagioDias;
+
+                    if (totalDiasLiquido >= diasNecessarios && idadeAnosSim >= cfg.idade) {
+                        atingiu = true;
+                    }
+                } else if (nomeRegra.includes("pontos")) {
+                    if (anosAtual >= cfg.cont && idadeAnosSim >= cfg.idade) {
+                        let ptsAtuais = Math.floor((diasIdadeSim + totalDiasLiquido) / 365);
+                        let reqPontosHoje = calcularPontosParaData(dataSim, cfg.pontosBase, cfg.pontosMax);
+                        if (ptsAtuais >= reqPontosHoje) atingiu = true;
+                    }
+                } else if (nomeRegra.includes("Art. 10")) {
+                    if (anosAtual >= cfg.cont && idadeAnosSim >= cfg.idade) {
+                        atingiu = true;
+                    }
+                }
+            }
+
+            if (atingiu) {
+                regrasAtingidas.push({ nome: nomeRegra, isIntPar: isIntPar, isDireitoAdq: isDireitoAdq });
+            }
+        });
+
+        if (regrasAtingidas.length > 0) {
+            ulRegras.innerHTML = '';
+            let melhorRegra = null;
+
+            regrasAtingidas.forEach(r => {
+                let li = document.createElement('li');
+                li.innerHTML = `<i class="bi bi-check-circle text-success me-1"></i> ${r.nome}`;
+                ulRegras.appendChild(li);
+
+                if (!melhorRegra) {
+                    melhorRegra = r;
+                } else {
+                    if (r.isIntPar && !melhorRegra.isIntPar) {
+                        melhorRegra = r;
+                    } else if (r.isIntPar && melhorRegra.isIntPar && r.isDireitoAdq && !melhorRegra.isDireitoAdq) {
+                        melhorRegra = r;
+                    }
+                }
+            });
+
+            divMelhor.innerHTML = `<i class="bi bi-trophy-fill text-warning me-1"></i> <strong>Recomendação:</strong> O servidor possui os requisitos para a regra <u>${melhorRegra.nome}</u>, que oferece o cenário financeiro mais vantajoso.`;
+            divSugestao.classList.remove('d-none');
+        } else {
+            divSugestao.classList.add('d-none');
+        }
+    }
+
     let isIdadeInsuficiente = false;
-    if (isArt3) {
-        isIdadeInsuficiente = idadeNaReforma < config.idade;
-    } else if (artigoBase !== "40") {
-        isIdadeInsuficiente = idadeAnosSim < config.idade;
+    if (config.idade > 0) { 
+        isIdadeInsuficiente = idadeAvaliacao < config.idade;
     }
 
     setClassIfPresent('f_idade_at', isIdadeInsuficiente ? "text-danger fw-bold" : "text-success fw-bold");
     setClassIfPresent('f_cont_at', Math.floor(totalDiasLiquido / 365) < config.cont ? "text-danger fw-bold" : "text-success fw-bold");
-
-    // Para o Art. 3, o Resultado (Preenchido/Insuficiente) e a projeção de datas
-    // DEVEM usar a idade que o servidor tinha em 2019, não a idade atual
 
     atualizarBadges(
         idadeAvaliacao, 
@@ -623,7 +786,6 @@ function preverDatas(idade, cont, config, dataNasc, dataNom, saldoOcorrencias, d
     const pontoDataEl = document.getElementById('f_ponto_data');
     const DASHES = "-----------------";
 
-    // 1. Idade
     if (idadeDataEl) {
         if (artigoBase === "40" || idade >= config.idade || !config.idade) {
             idadeDataEl.textContent = DASHES;
@@ -634,7 +796,6 @@ function preverDatas(idade, cont, config, dataNasc, dataNom, saldoOcorrencias, d
         }
     }
 
-    // 2. Contribuição
     if (contDataEl) {
         let diasNecessarios = config.cont * 365;
         if (isArt20) diasNecessarios += diasPedagio;
@@ -648,12 +809,11 @@ function preverDatas(idade, cont, config, dataNasc, dataNom, saldoOcorrencias, d
         }
     }
 
-    // 3. Regra / Pontos
     if (pontoDataEl) {
         if (artigoBase === "40" || (artigoBase !== "4" && !isArt20)) {
             pontoDataEl.textContent = DASHES;
         } else if (isArt20) {
-            pontoDataEl.textContent = contDataEl.textContent; // O Pedágio ocorre na mesma data que finaliza a contribuição + pedágio
+            pontoDataEl.textContent = contDataEl.textContent; 
         } else {
             let sTotal = diasIdade + totalDiasContribAtual;
             let dProj = new Date(dataSim.getTime());
@@ -674,7 +834,6 @@ function preverDatas(idade, cont, config, dataNasc, dataNom, saldoOcorrencias, d
 function atualizarBadges(idade, cont, pontosAtuais, req, artigoBase, totalDiasLiquido, isArt20, diasPedagio) {
     const DASHES = '<span class="text-muted">-----------------</span>';
 
-    // 1. Badge Idade (=SEERRO(SE(OU(C13=40; C13="")...)
     if (artigoBase === "40" || !artigoBase || !req.idade) {
         setHtmlIfPresent('f_idade_res', DASHES);
     } else {
@@ -682,7 +841,6 @@ function atualizarBadges(idade, cont, pontosAtuais, req, artigoBase, totalDiasLi
             '<span class="badge bg-success">Preenchido</span>' : '<span class="badge bg-danger">Falta</span>');
     }
     
-    // 2. Badge Contribuição
     let contResHtml = '';
     const contValida = cont >= req.cont;
 
@@ -694,7 +852,6 @@ function atualizarBadges(idade, cont, pontosAtuais, req, artigoBase, totalDiasLi
         if (!contValida) {
             contResHtml = '<span class="badge bg-danger">Insuficiente</span>';
         } else if (totalDiasLiquido < 7300) {
-            // (K8+R22)<7300 (Menos de 20 anos de serviço público)
             contResHtml = '<span class="badge bg-warning text-dark" title="Menos de 20 anos (7300 dias) de serviço público">Observar Tempo Serviço Público</span>';
         } else {
             contResHtml = '<span class="badge bg-success">Preenchido</span>';
@@ -702,7 +859,6 @@ function atualizarBadges(idade, cont, pontosAtuais, req, artigoBase, totalDiasLi
     }
     setHtmlIfPresent('f_cont_res', contResHtml);
     
-    // 3. Badge Regra (Pontos / Fator / Pedágio)
     if (artigoBase === "40" || (!isArt20 && artigoBase !== "4")) {
         setHtmlIfPresent('f_ponto_res', DASHES);
     } else if (isArt20) {
@@ -738,51 +894,53 @@ function confirmarAddOcorrencia() {
     const tipo = document.getElementById('add_oc_tipo').value;
     const inicioStr = document.getElementById('add_oc_inicio').value;
     const fimStr = document.getElementById('add_oc_fim').value;
-    const diasInput = document.getElementById('add_oc_dias').value;
+    const anosInput = parseInt(document.getElementById('add_oc_anos').value) || 0;
+    const mesesInput = parseInt(document.getElementById('add_oc_meses').value) || 0;
+    const diasInput = parseInt(document.getElementById('add_oc_dias').value) || 0;
 
     let totalDias = 0;
+    let anos = 0;
+    let meses = 0;
+    let dias = 0;
     let displayInicio = "---------";
     let displayFim = "---------";
 
-    // 1. Verifica se o usuário preencheu os "Dias" diretamente
-    if (diasInput && parseInt(diasInput) > 0) {
-        totalDias = parseInt(diasInput);
-        if (inicioStr) displayInicio = inicioStr.split('-').reverse().join('/');
-        if (fimStr) displayFim = fimStr.split('-').reverse().join('/');
-    } 
-    // 2. Se não tem dias diretos, verifica se as duas datas foram preenchidas
-    else if (inicioStr && fimStr) {
-        const d1 = new Date(inicioStr);
-        const d2 = new Date(fimStr);
-        const diffTime = Math.abs(d2 - d1);
-        totalDias = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+    // Opção A: Preenchido por Início e Fim (calcula exato via calendário)
+    if (inicioStr && fimStr) {
+        const resultado = calcularDiferencaDatas(inicioStr, fimStr);
+        totalDias = resultado.totalDias;
+        anos = resultado.anos;
+        meses = resultado.meses;
+        dias = resultado.dias;
         displayInicio = inicioStr.split('-').reverse().join('/');
         displayFim = fimStr.split('-').reverse().join('/');
     } 
-    // 3. Se nenhum critério foi preenchido, aborta a função
-    else {
+    // Opção B: Preenchido manualmente por Anos, Meses e/ou Dias
+    else if (anosInput > 0 || mesesInput > 0 || diasInput > 0) {
+        // Conversão padrão: 1 ano = 365 dias, 1 mês = 30 dias
+        totalDias = (anosInput * 365) + (mesesInput * 30) + diasInput;
+        
+        anos = Math.floor(totalDias / 365);
+        const restoAnos = totalDias % 365;
+        meses = Math.floor(restoAnos / 30);
+        dias = restoAnos % 30;
+    } else {
+        alert("Preencha o período de Início e Fim ou informe os campos manuais de Anos/Meses/Dias.");
         return; 
     }
 
-    const anos = Math.floor(totalDias / 365);
-
-    // 1. Identifica o cargo atual no painel para aplicar a regra correta
     const cargoElement = document.getElementById('cargo_servidor');
     const cargoNome = (cargoElement && cargoElement.value) ? cargoElement.value.toUpperCase() : "";
     const isProfessor = cargoNome.includes("PROFESSOR") || cargoNome === "P";
 
-    // 2. Lógica de impacto dinâmico: Subtração baseada no Cargo
     let ehAfastamento = false;
-
     if (isProfessor) {
-        // Regra Professor: Amplo espectro de deduções
         ehAfastamento = tipo.includes("Afastamento") || 
                         tipo.includes("Exclusão") || 
                         tipo.includes("Readaptação") || 
                         tipo.includes("Licença") || 
                         tipo.includes("Disposição");
     } else {
-        // Regra Administrativo: Apenas "Afastamento" estrito deduz o tempo
         ehAfastamento = tipo.includes("Afastamento");
     }
 
@@ -795,7 +953,9 @@ function confirmarAddOcorrencia() {
             <td class="text-center">${displayInicio}</td>
             <td class="text-center">${displayFim}</td>
             <td class="text-center">${anos}</td>
-            <td class="text-center fw-bold ${corClasse}">${fmtInt(totalDias)}</td>
+            <td class="text-center">${meses}</td>
+            <td class="text-center">${dias}</td>
+            <td class="text-center fw-bold ${corClasse}">${totalDias}</td>
             <td class="text-center">
                 <button type="button" class="btn btn-xs btn-outline-danger py-0" onclick="this.closest('tr').remove(); recalcularTudo();" title="Remover do Cálculo" style="font-size: 0.65rem;">
                     <i class="bi bi-trash me-1"></i>Remover
@@ -806,16 +966,15 @@ function confirmarAddOcorrencia() {
 
     document.getElementById('tbody_ocorrencias_calculo').insertAdjacentHTML('beforeend', novaLinha);
     
+    // Limpeza de todos os campos de entrada
     document.getElementById('add_oc_inicio').value = '';
     document.getElementById('add_oc_fim').value = '';
+    document.getElementById('add_oc_anos').value = '';
+    document.getElementById('add_oc_meses').value = '';
     document.getElementById('add_oc_dias').value = '';
 
     recalcularTudo();
 }
-
-// ==========================================
-// REGRA DE NEGÓCIO: ADICIONAL DE TEMPO DE SERVIÇO / QUINQUÊNIOS
-// ==========================================
 
 let listQuinquenios = [];
 
@@ -833,9 +992,6 @@ function autoGerarQuinquenios(dataNom) {
     const cargoNome = (cargoElement && cargoElement.value) ? cargoElement.value.toUpperCase() : "";
     const isProfessor = cargoNome.includes("PROFESSOR") || cargoNome === "P";
 
-    // Limites Legais:
-    // Administrativo: 10% até 25/01/1996 | 5% até 26/07/2020
-    // Professor:      10% até 16/02/1997 | 5% até 28/04/2020
     const limite10 = isProfessor ? new Date(1997, 1, 16, 12, 0, 0) : new Date(1996, 0, 25, 12, 0, 0); 
     const limite5  = isProfessor ? new Date(2020, 3, 28, 12, 0, 0) : new Date(2020, 6, 26, 12, 0, 0);
 
@@ -844,14 +1000,10 @@ function autoGerarQuinquenios(dataNom) {
     let dataBase = new Date(dataNom.getTime()); 
     
     while (true) {
-        // Ao invés de somar 5 anos, soma-se exatamente 1825 dias (5 x 365).
-        // O JS subtrai automaticamente os dias extras dos anos bissextos na conversão do calendário.
         dataBase.setDate(dataBase.getDate() + 1825);
-        
         if (dataBase > limite5) break;
 
         let percentual = (dataBase <= limite10) ? 10 : 5;
-
         const dd = String(dataBase.getDate()).padStart(2, '0');
         const mm = String(dataBase.getMonth() + 1).padStart(2, '0');
         const yyyy = dataBase.getFullYear();
@@ -861,11 +1013,11 @@ function autoGerarQuinquenios(dataNom) {
             label: `${contador}º Adicional`,
             dataFimStr: `${dd}/${mm}/${yyyy}`,
             percentual: percentual,
-            isAuto: true // Sinalizador de proteção
+            isAuto: true
         });
 
         contador++;
-        if (contador > 15) break; // Trava de segurança 
+        if (contador > 15) break; 
     }
 
     renderizarTabelaQuinquenios();
@@ -877,19 +1029,17 @@ function renderizarTabelaQuinquenios() {
     
     tbody.innerHTML = '';
     let totalPercentual = 0;
-    let totalQtde10 = 0; // Contador para a coluna de 10%
-    let totalQtde5 = 0;  // Contador para a coluna de 5%
+    let totalQtde10 = 0; 
+    let totalQtde5 = 0;  
 
     if (listQuinquenios.length === 0) {
         tbody.innerHTML = '<tr id="row_empty_formacao"><td colspan="5" class="text-muted text-center py-3">Nenhum Adicional completado dentro do período aquisitivo válido.</td></tr>';
     } else {
         listQuinquenios.forEach(g => {
             totalPercentual += g.percentual;
-            
             let qtde10 = "-";
             let qtde5 = "-";
 
-            // Verifica o percentual e incrementa o contador correto
             if (g.percentual === 10) {
                 qtde10 = "1";
                 totalQtde10++;
@@ -910,15 +1060,12 @@ function renderizarTabelaQuinquenios() {
         });
     }
 
-    // Atualiza o total geral em porcentagem
     const displayTotal = document.getElementById('formacao_total_display');
     if (displayTotal) displayTotal.innerText = totalPercentual + "%";
     
-    // Atualiza o total numérico da coluna de 10% (mostra "-" se for 0)
     const displayTotal10 = document.getElementById('formacao_total_10_display');
     if (displayTotal10) displayTotal10.innerText = totalQtde10 > 0 ? totalQtde10 : "-";
 
-    // Atualiza o total numérico da coluna de 5% (mostra "-" se for 0)
     const displayTotal5 = document.getElementById('formacao_total_5_display');
     if (displayTotal5) displayTotal5.innerText = totalQtde5 > 0 ? totalQtde5 : "-";
 
@@ -964,8 +1111,8 @@ function adicionarFormacao() {
 
 function toggleInclusaoOcorrencia(btn) {
     const row = btn.closest('tr');
-    const isIncluida = row.classList.toggle('table-active'); // Destaca a linha
-    row.classList.toggle('row-incluida'); // Classe de controle para o cálculo
+    row.classList.toggle('table-active');
+    row.classList.toggle('row-incluida');
 
     if (row.classList.contains('row-incluida')) {
         btn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Incluído';
@@ -976,6 +1123,366 @@ function toggleInclusaoOcorrencia(btn) {
     }
 
     recalcularTudo();
+}
+
+async function salvarAnalise() {
+    const btnSalvar = document.getElementById('btn_salvar_analise');
+    if (btnSalvar) btnSalvar.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Salvando...';
+
+    const periodosCeletistas = [];
+    document.querySelectorAll('.linha-celetista').forEach(tr => {
+        periodosCeletistas.push({
+            orgao: tr.querySelector('.cl-orgao').value,
+            cargo: tr.querySelector('.cl-cargo').value,
+            admissao: tr.querySelector('.cl-admissao').value,
+            demissao: tr.querySelector('.cl-demissao').value,
+            ctc: tr.querySelector('.cl-ctc').value
+        });
+    });
+
+    // EVOLUÇÃO FUNCIONAL ATUALIZADA COM REF/NÍVEL
+    const evolucaoFuncional = [];
+    document.querySelectorAll('.linha-evolucao').forEach(tr => {
+        evolucaoFuncional.push({
+            cargo: tr.querySelector('.ev-cargo').value,
+            ref_nivel: tr.querySelector('.ev-ref-nivel').value,
+            ato: tr.querySelector('.ev-ato').value,
+            regime: tr.querySelector('.ev-regime').value,
+            data_partir: tr.querySelector('.ev-data').value
+        });
+    });
+
+    const licencasPremio = [];
+    document.querySelectorAll('.linha-licenca-premio').forEach(tr => {
+        licencasPremio.push({
+            ato: tr.querySelector('.lp-ato').value,
+            total_dias: parseInt(tr.querySelector('.lp-dias-totais').value) || 0,
+            anos: parseInt(tr.querySelector('.lp-anos').value) || 0,
+            meses: parseInt(tr.querySelector('.lp-meses').value) || 0,
+            dias: parseInt(tr.querySelector('.lp-dias').value) || 0
+        });
+    });
+
+    const payload = {
+        processo: "{{ processo_numero }}",
+        vinculo_id: parseInt("{{ servidor.vinculo_id }}"),
+        referencia_id: parseInt("{{ referencia_id }}"),
+        artigo_base: document.getElementById('artigo_base')?.value || "",
+        artigo_especifico: document.getElementById('artigo_especifico')?.value || "",
+        data_simulacao: document.getElementById('data_simulacao')?.value || "",
+        ch_mensal: document.getElementById('ch_mensal')?.value || "",
+        pcd_grau: document.getElementById('pcd_grau')?.value || "",
+        observacoes: document.getElementById('observacoes_finais')?.value || "",
+        periodos_celetistas: periodosCeletistas,
+        evolucao_funcional: evolucaoFuncional, // Incluído no payload
+        licencas_premio: licencasPremio,
+        ocorrencias: []
+    };
+
+    document.querySelectorAll('.row-ocorrencia').forEach(tr => {
+        payload.ocorrencias.push({
+            origem: tr.dataset.origem || "sistema",
+            tipo: tr.dataset.tipo,
+            dias: parseInt(tr.dataset.dias) || 0,
+            is_incluida: tr.classList.contains('row-incluida'),
+            html_content: tr.dataset.origem === "manual" ? tr.innerHTML : ""
+        });
+    });
+
+    try {
+        const response = await fetch('/sistema-de-cadastro-de-processos/salvar_historico', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            alert('Análise salva com sucesso!');
+        } else {
+            alert('Erro ao salvar: ' + data.message);
+        }
+    } catch (error) {
+        console.error("Erro na requisição:", error);
+        alert('Erro de comunicação com o servidor.');
+    } finally {
+        if (btnSalvar) btnSalvar.innerHTML = '<i class="bi bi-save me-2"></i>Salvar Análise';
+    }
+}
+
+function adicionarLinhaCeletista(orgao = "", cargo = "", admissao = "", demissao = "", ctc = "") {
+    const tbody = document.getElementById('tbody_periodos_celetistas');
+    const tr = document.createElement('tr');
+    tr.className = "linha-celetista";
+    
+    tr.innerHTML = `
+        <td><input type="text" class="form-control form-control-sm cl-orgao" placeholder="Órgão" value="${orgao}"></td>
+        <td><input type="text" class="form-control form-control-sm cl-cargo" placeholder="Cargo/Função" value="${cargo}"></td>
+        <td><input type="date" class="form-control form-control-sm cl-admissao" value="${admissao}"></td>
+        <td><input type="date" class="form-control form-control-sm cl-demissao" value="${demissao}"></td>
+        <td><input type="text" class="form-control form-control-sm cl-ctc" placeholder="Nº CTC" value="${ctc}"></td>
+        <td>
+            <button type="button" class="btn btn-sm btn-outline-danger py-0" onclick="this.closest('tr').remove()" title="Remover">
+                <i class="bi bi-trash"></i>
+            </button>
+        </td>
+    `;
+    tbody.appendChild(tr);
+}
+
+async function carregarDadosRelatorios(vinculoId) {
+    if (!vinculoId || vinculoId === "0") return;
+
+    try {
+        const respEv = await fetch('{{ url_for("sistema_de_cadastro_de_processos_calculo_tempo.portal_get_evolucao_funcional") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ vinculo_id: vinculoId })
+        });
+        const dataEv = await respEv.json();
+
+        const tbodyEvolucao = document.getElementById('tbody_evolucao_funcional');
+        if (respEv.ok && dataEv.evolucao && dataEv.evolucao.length > 0) {
+            renderizarTabelaEvolucao(dataEv.evolucao);
+        } else if (tbodyEvolucao) {
+            tbodyEvolucao.innerHTML = `<tr><td colspan="5" class="text-muted small">Nenhuma evolução funcional registrada pela API. Clique em "Adicionar Linha".</td></tr>`;
+        }
+
+        // Inicializa a tabela de licença-prêmio vazia ou com dados salvos se houver rehydration
+        const tbodyLp = document.getElementById('tbody_licenca_premio');
+        if (tbodyLp && tbodyLp.children.length === 0) {
+            tbodyLp.innerHTML = `<tr><td colspan="6" class="text-muted small">Nenhuma licença-prêmio adicionada manualmente. Clique em "Adicionar Licença".</td></tr>`;
+        }
+
+    } catch (error) {
+        console.error("Erro ao carregar relatórios dinâmicos:", error);
+    }
+}
+
+// Função geradora para o select de Regime Jurídico
+function gerarSelectRegime(valorSelecionado) {
+    const regAtual = valorSelecionado ? valorSelecionado.trim() : "Estatutário";
+    return `
+        <select class="form-select form-select-sm ev-regime text-center">
+            <option value="Estatutário" ${regAtual === 'Estatutário' ? 'selected' : ''}>Estatutário</option>
+            <option value="Celetista" ${regAtual === 'Celetista' ? 'selected' : ''}>Celetista</option>
+        </select>
+    `;
+}
+
+function renderizarTabelaEvolucao(listaEvolucao) {
+    const tbody = document.getElementById('tbody_evolucao_funcional');
+    if (!tbody) return;
+
+    if (!listaEvolucao || listaEvolucao.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-muted small">Nenhuma evolução funcional registrada.</td></tr>`;
+        return;
+    }
+
+    let html = '';
+    listaEvolucao.forEach((ev) => {
+        const selectCargoHtml = gerarSelectCargos(ev.cargo);
+        const selectRefNivelHtml = gerarSelectRefNivel(ev.ref_nivel);
+        const selectRegimeHtml = gerarSelectRegime(ev.regime);
+        const dataPartirLimpa = ev.data_partir ? ev.data_partir.trim() : '';
+
+        html += `
+            <tr class="linha-evolucao">
+                <td>${selectCargoHtml}</td>
+                <td>${selectRefNivelHtml}</td>
+                <td><input type="text" class="form-control form-control-sm ev-ato text-start" value="${ev.ato ? ev.ato.trim() : ''}" onblur="this.value = this.value.trim()"></td>
+                <td>${selectRegimeHtml}</td>
+                <td><input type="text" class="form-control form-control-sm ev-data text-center" value="${dataPartirLimpa}" placeholder="DD/MM/AAAA" onblur="this.value = this.value.trim()"></td>
+                <td>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-secondary py-0 px-1" onclick="moverLinhaEvolucao(this, -1)" title="Mover para cima"><i class="bi bi-chevron-up"></i></button>
+                        <button type="button" class="btn btn-outline-secondary py-0 px-1" onclick="moverLinhaEvolucao(this, 1)" title="Mover para baixo"><i class="bi bi-chevron-down"></i></button>
+                        <button type="button" class="btn btn-outline-danger py-0 px-1" onclick="this.closest('tr').remove()" title="Remover"><i class="bi bi-trash"></i></button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    });
+    tbody.innerHTML = html;
+}
+
+function adicionarLinhaEvolucao(cargo = "", refNivel = "", ato = "", regime = "Estatutário", dataPartir = "") {
+    const tbody = document.getElementById('tbody_evolucao_funcional');
+    if (tbody.querySelector('.text-muted')) {
+        tbody.innerHTML = '';
+    }
+    
+    const selectCargoHtml = gerarSelectCargos(cargo);
+    const selectRefNivelHtml = gerarSelectRefNivel(refNivel);
+    const selectRegimeHtml = gerarSelectRegime(regime);
+    
+    const tr = document.createElement('tr');
+    tr.className = "linha-evolucao";
+    tr.innerHTML = `
+        <td>${selectCargoHtml}</td>
+        <td>${selectRefNivelHtml}</td>
+        <td><input type="text" class="form-control form-control-sm ev-ato text-start" value="${ato ? ato.trim() : ''}" onblur="this.value = this.value.trim()"></td>
+        <td>${selectRegimeHtml}</td>
+        <td><input type="text" class="form-control form-control-sm ev-data text-center" value="${dataPartir ? dataPartir.trim() : ''}" placeholder="DD/MM/AAAA" onblur="this.value = this.value.trim()"></td>
+        <td>
+            <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-outline-secondary py-0 px-1" onclick="moverLinhaEvolucao(this, -1)" title="Mover para cima"><i class="bi bi-chevron-up"></i></button>
+                <button type="button" class="btn btn-outline-secondary py-0 px-1" onclick="moverLinhaEvolucao(this, 1)" title="Mover para baixo"><i class="bi bi-chevron-down"></i></button>
+                <button type="button" class="btn btn-outline-danger py-0 px-1" onclick="this.closest('tr').remove()" title="Remover"><i class="bi bi-trash"></i></button>
+            </div>
+        </td>
+    `;
+    tbody.appendChild(tr);
+}
+
+function moverLinhaEvolucao(button, direcao) {
+    const tr = button.closest('tr');
+    if (direcao === -1 && tr.previousElementSibling) {
+        tr.parentNode.insertBefore(tr, tr.previousElementSibling);
+    } else if (direcao === 1 && tr.nextElementSibling) {
+        tr.parentNode.insertBefore(tr.nextElementSibling, tr);
+    }
+}
+
+// Lista simplificada de Cargos Master
+const OPCOES_CARGOS_PADRAO = [
+    "Professor - I",
+    "Professor - II",
+    "Professor - III",
+    "Professor - IV",
+    "Professor, Classe I",
+    "Professor, Classe II",
+    "Professor, Classe III",
+    "Professor, Classe IV",
+    "Professor Assistente A",
+    "Professor Assistente B",
+    "Professor Assistente C",
+    "Professor Assistente D",
+    "Agente Administrativo Educacional de Apoio",
+    "Agente Administrativo Educacional Técnico",    // após a Lei n.º 22.493/2023 até S a partir de 01/01/2024
+    "Agente Administrativo Educacional Superior",
+];
+
+// Lista de Opções para Ref. / Nível
+const OPCOES_REF_NIVEL_PADRAO = [
+    "Base", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O",
+    "A-I", "A-II", "A-III", "B-I", "B-II", "B-III", "C-I", "C-II", "C-III",
+    "D-I", "D-II", "D-III", "E-I", "E-II", "E-III", "F-I", "F-II", "F-III",
+    "G-I", "G-II", "G-III", "H-I", "I-I", "J-I"
+];
+
+function gerarSelectCargos(valorSelecionado) {
+    let optionsHtml = `<option value="">Selecione o Cargo...</option>`;
+    let matched = false;
+
+    OPCOES_CARGOS_PADRAO.forEach(opt => {
+        const selected = (opt === valorSelecionado) ? 'selected' : '';
+        if (selected) matched = true;
+        optionsHtml += `<option value="${opt}" ${selected}>${opt}</option>`;
+    });
+
+    if (valorSelecionado && !matched) {
+        optionsHtml += `<option value="${valorSelecionado}" selected>${valorSelecionado} (Personalizado)</option>`;
+    }
+
+    return `<select class="form-select form-select-sm ev-cargo">${optionsHtml}</select>`;
+}
+
+function gerarSelectRefNivel(valorSelecionado) {
+    let optionsHtml = `<option value="">Ref/Nível...</option>`;
+    let matched = false;
+
+    OPCOES_REF_NIVEL_PADRAO.forEach(opt => {
+        const selected = (opt === valorSelecionado) ? 'selected' : '';
+        if (selected) matched = true;
+        optionsHtml += `<option value="${opt}" ${selected}>${opt}</option>`;
+    });
+
+    if (valorSelecionado && !matched) {
+        optionsHtml += `<option value="${valorSelecionado}" selected>${valorSelecionado}</option>`;
+    }
+
+    return `<select class="form-select form-select-sm ev-ref-nivel">${optionsHtml}</select>`;
+}
+
+// Funções de gerenciamento manual para Licença-Prêmio em Dobro
+function adicionarLinhaLicencaPremio(ato = "", totalDias = "", anos = "", meses = "", dias = "") {
+    const tbody = document.getElementById('tbody_licenca_premio');
+    if (tbody.querySelector('.text-muted')) {
+        tbody.innerHTML = '';
+    }
+    
+    const tr = document.createElement('tr');
+    tr.className = "linha-licenca-premio";
+    tr.innerHTML = `
+        <td><input type="text" class="form-control form-control-sm lp-ato text-start" value="${ato}" placeholder="Ex: Portaria nº 123/2020"></td>
+        <td><input type="number" class="form-control form-control-sm lp-dias-totais text-center" value="${totalDias}" oninput="calcularQuebraDiasLicenca(this)" placeholder="0"></td>
+        <td><input type="text" class="form-control form-control-sm lp-anos text-center bg-light" value="${anos}" readonly></td>
+        <td><input type="text" class="form-control form-control-sm lp-meses text-center bg-light" value="${meses}" readonly></td>
+        <td><input type="text" class="form-control form-control-sm lp-dias text-center bg-light" value="${dias}" readonly></td>
+        <td>
+            <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-outline-secondary py-0 px-1" onclick="moverLinhaLicenca(this, -1)" title="Mover para cima"><i class="bi bi-chevron-up"></i></button>
+                <button type="button" class="btn btn-outline-secondary py-0 px-1" onclick="moverLinhaLicenca(this, 1)" title="Mover para baixo"><i class="bi bi-chevron-down"></i></button>
+                <button type="button" class="btn btn-outline-danger py-0 px-1" onclick="this.closest('tr').remove()" title="Remover"><i class="bi bi-trash"></i></button>
+            </div>
+        </td>
+    `;
+    tbody.appendChild(tr);
+}
+
+// Auto-calcula Anos, Meses e Dias quando o usuário digita o total de dias
+function calcularQuebraDiasLicenca(inputDiasTotal) {
+    const tr = inputDiasTotal.closest('tr');
+    const total = parseInt(inputDiasTotal.value) || 0;
+    
+    const anos = Math.floor(total / 365);
+    const meses = Math.floor((total % 365) / 30);
+    const dias = (total % 365) % 30;
+
+    tr.querySelector('.lp-anos').value = anos;
+    tr.querySelector('.lp-meses').value = meses;
+    tr.querySelector('.lp-dias').value = dias;
+}
+
+function moverLinhaLicenca(button, direcao) {
+    const tr = button.closest('tr');
+    if (direcao === -1 && tr.previousElementSibling) {
+        tr.parentNode.insertBefore(tr, tr.previousElementSibling);
+    } else if (direcao === 1 && tr.nextElementSibling) {
+        tr.parentNode.insertBefore(tr.nextElementSibling, tr);
+    }
+}
+
+// Cálculo de dias das Ocorrências
+function calcularDiferencaDatas(dataInicio, dataFim) {
+    let d1 = new Date(dataInicio);
+    let d2 = new Date(dataFim);
+    
+    if (isNaN(d1) || isNaN(d2) || d2 < d1) return { anos: 0, meses: 0, dias: 0, totalDias: 0 };
+
+    // Total days inclusive of the end date (+ 1 day per public sector standard rules)
+    const diffTime = Math.abs(d2 - d1);
+    const totalDias = Math.round(diffTime / (1000 * 60 * 60 * 24)) + 1;
+
+    let anos = d2.getFullYear() - d1.getFullYear();
+    let meses = d2.getMonth() - d1.getMonth();
+    let dias = d2.getDate() - d1.getDate() + 1; // inclusive adjustment
+
+    if (dias < 0) {
+        meses--;
+        // Get days in previous month to balance accurately
+        const mesAnterior = new Date(d2.getFullYear(), d2.getMonth(), 0);
+        dias += mesAnterior.getDate();
+    }
+
+    if (meses < 0) {
+        anos--;
+        meses += 12;
+    }
+
+    return { anos, meses, dias, totalDias };
 }
 
 </script>
