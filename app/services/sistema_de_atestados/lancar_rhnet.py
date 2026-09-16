@@ -214,10 +214,10 @@ def incluir_rhnet (data, folha_referencia):
                             
                             e_sucesso = "sucesso" in mensagem_alerta.lower()
                             
-                            # Aceita mensagem de "Ocorrência não considerada para folha de pagamento..."
+                            # Aceita mensagem de "Ocorrência não considerada para folha de pagamento..." e "Não é permitido lançar ocorrência..."
                             if alert_is_present(driver):
                                 alert = driver.switch_to.alert
-                                if "ocorrência não considerada para folha de pagamento" in alert.text.lower():
+                                if "ocorrência não considerada para folha de pagamento" in alert.text.lower() or "Não é permitido lançar ocorrência" in alert.text.lower():
                                     alert.accept()
                                 else:
                                     raise Exception(alert.text)
@@ -377,10 +377,10 @@ def incluir_rhnet (data, folha_referencia):
                             
                             e_sucesso = "sucesso" in mensagem_alerta.lower()
                             
-                            # Aceita mensagem de "Ocorrência não considerada para folha de pagamento..."
+                            # Aceita mensagem de "Ocorrência não considerada para folha de pagamento..." e "Não é permitido lançar ocorrência..."
                             if alert_is_present(driver):
                                 alert = driver.switch_to.alert
-                                if "ocorrência não considerada para folha de pagamento" in alert.text.lower():
+                                if "ocorrência não considerada para folha de pagamento" in alert.text.lower() or "Não é permitido lançar ocorrência" in alert.text.lower():
                                     alert.accept()
                                 else:
                                     raise Exception(alert.text)
