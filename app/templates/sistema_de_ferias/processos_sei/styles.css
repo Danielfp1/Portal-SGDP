@@ -383,6 +383,8 @@ min-width: 190px;
 
 .cell-cpf{ font-variant-numeric: tabular-nums; color: var(--text-secondary); }
 .cell-vinculo{ font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+/* Sigla do usuário a quem o processo está atribuído no SEI */
+.cell-atribuicao{ color: var(--text-secondary); }
 
 /* Datas dos períodos aquisitivo e de gozo */
 .cell-data{
@@ -880,10 +882,6 @@ transition: background .15s ease, transform .1s ease;
   margin-bottom: 14px;
 }
 
-.row-cpf {
-  grid-template-columns: 280px;
-}
-
 .grid-2-1 {
   grid-template-columns: 2fr 1fr;
 }
@@ -1042,6 +1040,12 @@ transition: background .15s ease, transform .1s ease;
 }
 .parcela-row.is-bloqueada .parcela-numero { color: var(--text-secondary); }
 
+/* Documento SEI do pedido, abaixo das datas. O hint vazio não reserva altura,
+   senão cada parcela ganharia uma faixa em branco. */
+.parcela-documento { margin-top: 8px; }
+.parcela-documento .form-hint { min-height: 0; margin-top: 4px; }
+.parcela-documento .form-hint:empty { margin-top: 0; }
+
 /* Crítica das parcelas, ao lado do título "PERÍODO GOZO:" */
 .section-aviso {
   margin-left: 8px;
@@ -1152,9 +1156,6 @@ button.cp-item.is-selecionado{
 
 /* Responsividade para telas menores */
 @media (max-width: 720px) {
-    .row-cpf {
-        grid-template-columns: 1fr;
-    }
     .grid-2-1 {
         grid-template-columns: 1fr;
     }

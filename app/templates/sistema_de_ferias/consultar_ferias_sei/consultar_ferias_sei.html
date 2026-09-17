@@ -196,6 +196,11 @@
                         <dt>Fim</dt>
                         <dd>{{ p.fim_gozo }}</dd>
                       </div>
+                      {# Parcela lançada no RHNet ou cadastrada antes do campo existir não tem documento #}
+                      <div>
+                        <dt>Documento SEI</dt>
+                        <dd>{{ p.documento_sei or '—' }}</dd>
+                      </div>
                     </dl>
                     <div class="parcela-card__rodape">
                       <span class="parcela-card__rotulo">Status</span>

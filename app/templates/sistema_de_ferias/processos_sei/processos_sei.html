@@ -34,6 +34,14 @@
     </div>
 
     <div class="toolbar-actions">
+      <!-- As opções (siglas do SEI com a contagem) são montadas pelo script a partir das linhas da tabela -->
+      <div class="select-wrap">
+        <label for="filtroAtribuicao" class="sr-only">Atribuição</label>
+        <select id="filtroAtribuicao">
+          <option value="">Todas as atribuições</option>
+        </select>
+      </div>
+
       <button type="button" class="btn-toolbar btn-toolbar--ghost" id="btnAtualizarProcessos" title="Busca no SEI os processos abertos da SUFOP">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="23 4 23 10 17 10"></polyline>
@@ -71,16 +79,19 @@
           <th>servidor</th>
           <th>vinculo</th>
           <th>cpf</th>
+          <th>atribuição</th>
           <th>ações</th>
         </tr>
       </thead>
       <tbody id="tableBody">
         {% for processo in processos %}
-          <tr data-search="{{ (processo.processo ~ ' ' ~ processo.nome ~ ' ' ~ processo.vinculo ~ ' ' ~ processo.cpf ~ ' ' ~ processo.data) | lower }}">
+          <tr data-search="{{ (processo.processo ~ ' ' ~ processo.nome ~ ' ' ~ processo.vinculo ~ ' ' ~ processo.cpf ~ ' ' ~ processo.data) | lower }}"
+              data-atribuicao="{{ processo.atribuicao or '' }}">
             <td class="cell-id">{{ processo.processo }}</td>
             <td class="cell-servidor">{{ processo.nome | default("-") }}</td>
             <td class="cell-vinculo">{{ processo.vinculo | default("-") }}</td>
             <td class="cell-data">{{ processo.cpf | default("-") }}</td>
+            <td class="cell-atribuicao">{{ processo.atribuicao or "-" }}</td>
             <td>
               <div class="actions-cell">
                 <!-- Abrir o processo no SEI -->
@@ -111,7 +122,7 @@
     </table>
   </div>
 
-  <p class="empty-state" id="emptyState" hidden>Nenhum resultado encontrado para esta busca.</p>
+  <p class="empty-state" id="emptyState" hidden>Nenhum processo encontrado para esta busca ou atribuição.</p>
 
 </div>
 {# Dentro do bloco: fora dele o Jinja emite os includes antes do doctype, sem CSS. #}

@@ -32,6 +32,13 @@ const MODAIS = [
     ['modalCadastroOverlay', fecharModal]
 ];
 
+// Parâmetro da URL que guarda o filtro de atribuição: o reload feito depois de
+// cadastrar, criar ou atualizar abre a página já filtrada.
+const PARAM_ATRIBUICAO = 'atribuicao';
+
+// Valor do filtro (no select e na URL) dos processos sem ninguém atribuído no SEI.
+const SEM_ATRIBUICAO = 'sem-atribuicao';
+
 // Vínculos da última busca por CPF feita dentro do modal de cadastro.
 let vinculosCadastro = [];
 
@@ -128,6 +135,10 @@ async function abrirModalCadastro(processo) {
     // Usa o vínculo mais recente (a consulta já vem ordenada por fim_aquisitivo desc)
     preencherModal(servidores[0], processo);
 
+    // O processo veio da linha da tabela e os documentos SEI das parcelas são
+    // conferidos contra ele: só o "Cadastrar" do topo deixa digitá-lo.
+    el('inputProcesso')?.toggleAttribute('readonly', true);
+
     // Dados que vieram do banco não se alteram por aqui; só o processo sem
     // vínculo abre em branco e libera a busca por CPF.
     travarDadosServidor(jaVinculado);
@@ -148,6 +159,7 @@ function limparFormularioCadastro() {
 
     vinculosCadastro = [];
     travarDadosServidor(false);
+    el('inputProcesso')?.toggleAttribute('readonly', false);
     definirHint('cadastroCpfHint', '', '');
     limparLista('cadastroVinculosResultado');
 
@@ -252,6 +264,15 @@ function definirAvisoParcelas(mensagem) {
     aviso.hidden = !mensagem;
 }
 
+/** Mensagem abaixo do campo de documento SEI de uma parcela. Estados: error, ok, loading. */
+function definirHintDocumento(linha, mensagem, estado) {
+    const hint = linha.querySelector('[data-parcela-documento-hint]');
+    if (!hint) return;
+
+    hint.textContent = mensagem || '';
+    hint.className = 'form-hint' + (estado ? ` is-${estado}` : '');
+}
+
 /**
  * Mostra o total de dias já distribuído e trava o botão de adicionar ao chegar
  * no limite de parcelas. É o feedback que evita o usuário descobrir o estouro
@@ -308,6 +329,7 @@ function adicionarParcela(dados, bloqueada) {
     const linha = molde.content.firstElementChild.cloneNode(true);
     const inicio = linha.querySelector('[data-parcela-inicio]');
     const fim = linha.querySelector('[data-parcela-fim]');
+    const documento = linha.querySelector('[data-parcela-documento]');
 
     if (dados) {
         inicio.value = dataDoRegistro(dados, 'inicio_gozo');
@@ -327,10 +349,21 @@ function adicionarParcela(dados, bloqueada) {
             campo.readOnly = true;
             campo.tabIndex = -1;
         });
+        // A lançada no RHNet não tem documento do pedido
+        linha.querySelector('[data-parcela-documento-bloco]').hidden = true;
     } else {
         [inicio, fim].forEach((campo) => {
             campo.addEventListener('change', () => atualizarDiasDaParcela(linha));
         });
+
+        documento.addEventListener('input', () => {
+            documento.value = somenteDigitos(documento.value);
+            // Número mudou: a conferência anterior, e a que estiver em andamento, não valem mais
+            delete linha.dataset.documentoVerificado;
+            linha.dataset.consultaDocumento = Number(linha.dataset.consultaDocumento || 0) + 1;
+            definirHintDocumento(linha, '', '');
+        });
+        documento.addEventListener('change', () => verificarDocumentoDaParcela(linha));
     }
 
     // Lançadas vão antes da 1ª editável, na ordem em que chegam; editáveis, para o fim.
@@ -481,14 +514,20 @@ function renderarVinculos(containerId, vinculos) {
  *  Tabela, busca e campos com atalho
  * ------------------------------------------------------------------------- */
 
-/** Filtro por processo, servidor ou CPF. */
+/**
+ * Filtro por processo, servidor ou CPF, combinado com a atribuição escolhida
+ * no select: a linha só aparece quando atende aos dois.
+ */
 function filtrarTabela(termo) {
     const t = (termo || '').trim().toLowerCase();
+    const atribuicao = el('filtroAtribuicao')?.value || '';
     let visiveis = 0;
 
     document.querySelectorAll('#tableBody tr').forEach((tr) => {
         // data-search já chega em minúsculas do template
-        const mostrar = t === '' || (tr.dataset.search || '').includes(t);
+        const casaBusca = t === '' || (tr.dataset.search || '').includes(t);
+        const casaAtribuicao = atribuicao === '' || (tr.dataset.atribuicao || SEM_ATRIBUICAO) === atribuicao;
+        const mostrar = casaBusca && casaAtribuicao;
         tr.hidden = !mostrar;
         if (mostrar) visiveis++;
     });
@@ -526,6 +565,42 @@ function inicializarBusca() {
     aoClicar('searchBtn', () => filtrarTabela(searchInput.value));
 }
 
+/**
+ * Preenche o select com as siglas presentes na tabela e seleciona a que veio
+ * na URL. Uma sigla da URL que não está mais na lista (ex.: depois de
+ * "Atualizar") continua como opção, com (0), para explicar a tabela vazia.
+ */
+function montarFiltroAtribuicao() {
+    const select = el('filtroAtribuicao');
+    if (!select) return;
+
+    const contagem = contarAtribuicoes(document.querySelectorAll('#tableBody tr'));
+    const escolhida = atribuicaoDaUrl();
+
+    if (escolhida && !contagem.some(([valor]) => valor === escolhida)) {
+        contagem.push([escolhida, 0]);
+    }
+
+    contagem.forEach(([valor, quantidade]) => {
+        select.add(new Option(rotuloAtribuicao(valor, quantidade), valor));
+    });
+
+    select.value = escolhida;
+}
+
+function inicializarFiltroAtribuicao() {
+    const select = el('filtroAtribuicao');
+    if (!select) return;
+
+    montarFiltroAtribuicao();
+    filtrarTabela(el('searchInput')?.value);
+
+    select.addEventListener('change', () => {
+        history.replaceState(null, '', urlComAtribuicao(select.value));
+        filtrarTabela(el('searchInput')?.value);
+    });
+}
+
 /** Liga a máscara de CPF e o atalho Enter a um campo. */
 function ligarCampoCpf(id, aoConfirmar) {
     const input = el(id);
@@ -560,6 +635,11 @@ function formatarCpf(valor) {
         .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
 }
 
+/** Máscara do documento SEI: só números. */
+function somenteDigitos(valor) {
+    return String(valor ?? '').replace(/\D/g, '');
+}
+
 function escaparHtml(valor) {
     return String(valor ?? '').replace(/[&<>"']/g, (c) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -577,6 +657,49 @@ function lotacaoDoVinculo(v) {
 
 function dataDoRegistro(registro, chave) {
     return String(registro?.[`${chave}_iso`] ?? '').slice(0, 10);
+}
+
+/* ---------------------------------------------------------------------------
+ *  Filtro de atribuição
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Quantidade de linhas por atribuição, como pares [valor, quantidade]: siglas
+ * em ordem alfabética e SEM_ATRIBUICAO por último, só quando houver.
+ */
+function contarAtribuicoes(linhas) {
+    const contagem = new Map();
+
+    linhas.forEach((tr) => {
+        const valor = tr.dataset.atribuicao || SEM_ATRIBUICAO;
+        contagem.set(valor, (contagem.get(valor) || 0) + 1);
+    });
+
+    const semAtribuicao = contagem.get(SEM_ATRIBUICAO);
+    contagem.delete(SEM_ATRIBUICAO);
+
+    const pares = [...contagem].sort(([a], [b]) => a.localeCompare(b, 'pt-BR'));
+    if (semAtribuicao) pares.push([SEM_ATRIBUICAO, semAtribuicao]);
+
+    return pares;
+}
+
+function rotuloAtribuicao(valor, quantidade) {
+    return `${valor === SEM_ATRIBUICAO ? 'Sem atribuição' : valor} (${quantidade})`;
+}
+
+function atribuicaoDaUrl() {
+    return new URLSearchParams(window.location.search).get(PARAM_ATRIBUICAO) || '';
+}
+
+/** URL atual com o filtro de atribuição trocado; vazio tira o parâmetro. */
+function urlComAtribuicao(valor) {
+    const url = new URL(window.location.href);
+
+    if (valor) url.searchParams.set(PARAM_ATRIBUICAO, valor);
+    else url.searchParams.delete(PARAM_ATRIBUICAO);
+
+    return url.toString();
 }
 
 /* ---------------------------------------------------------------------------
@@ -642,7 +765,9 @@ function lerParcelas() {
             pg_inicio: linha.querySelector('[data-parcela-inicio]').value,
             pg_fim: linha.querySelector('[data-parcela-fim]').value,
             bloqueada: linhaBloqueada(linha),
-            dias: Number(linha.dataset.dias) || null
+            dias: Number(linha.dataset.dias) || null,
+            // Na lançada o campo fica escondido e vazio: vai null
+            documento_sei: Number(linha.querySelector('[data-parcela-documento]').value) || null
         }))
         // Linhas em branco sao descartadas: o usuario pode ter adicionado sem preencher
         .filter((p) => p.pg_inicio || p.pg_fim)
@@ -688,6 +813,10 @@ function validarParcelas(parcelas, aoVivo) {
         if (!p.bloqueada && p.dias < MIN_DIAS_PARCELA) {
             return `${p.parcela}ª parcela tem ${p.dias} dia(s): mínimo de ${MIN_DIAS_PARCELA}`;
         }
+        // Campo em branco só vira crítica na hora de enviar; a lançada não tem documento
+        if (!aoVivo && !p.bloqueada && !p.documento_sei) {
+            return `informe o documento SEI da ${p.parcela}ª parcela`;
+        }
     }
 
     // Em ordem de início: as lançadas ficam no topo da lista, mas uma parcela
@@ -717,6 +846,18 @@ function validarParcelas(parcelas, aoVivo) {
     }
 
     return null;
+}
+
+/**
+ * Chave "processo|documento" que a conferência no SEI grava na linha. Trocar o
+ * processo ou o documento muda a chave, e a conferência antiga deixa de valer.
+ */
+function chaveDocumento(linha) {
+    return `${(el('inputProcesso')?.value || '').trim()}|${linha.querySelector('[data-parcela-documento]').value}`;
+}
+
+function documentoJaVerificado(linha) {
+    return linha.dataset.documentoVerificado === chaveDocumento(linha);
 }
 
 /* ===========================================================================
@@ -854,6 +995,80 @@ async function verificarVinculosCpf() {
 }
 
 /* ---------------------------------------------------------------------------
+ *  Documento SEI das parcelas
+ *  Cada parcela nova informa o documento do pedido, que precisa existir no SEI
+ *  e pertencer ao processo do modal. A API confere de novo no cadastro.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Confere o documento da parcela no SEI e mostra o resultado abaixo do campo.
+ * Devolve a mensagem de erro, ou null quando o documento confere (ou o campo
+ * está vazio, que só é cobrado no envio).
+ */
+async function verificarDocumentoDaParcela(linha) {
+    const documento = linha.querySelector('[data-parcela-documento]').value;
+    const processo = (el('inputProcesso')?.value || '').trim();
+    const chave = chaveDocumento(linha);
+
+    delete linha.dataset.documentoVerificado;
+
+    if (!documento) {
+        definirHintDocumento(linha, '', '');
+        return null;
+    }
+
+    if (!processo) {
+        const mensagem = 'Informe o processo antes do documento.';
+        definirHintDocumento(linha, mensagem, 'error');
+        return mensagem;
+    }
+
+    // Cada consulta ganha um número: a resposta de uma consulta superada (o
+    // usuário mudou o número no meio do caminho) é descartada.
+    const consulta = Number(linha.dataset.consultaDocumento || 0) + 1;
+    linha.dataset.consultaDocumento = consulta;
+    definirHintDocumento(linha, 'Conferindo o documento no SEI…', 'loading');
+
+    const resultado = await pedirJson(`/sistema_de_ferias/validar_documento_sei?${new URLSearchParams({ processo, documento })}`);
+
+    if (Number(linha.dataset.consultaDocumento) !== consulta) return null;
+
+    const erro = erroDe(resultado, 'Não foi possível conferir o documento no SEI')
+        || (resultado.data.valido ? null : resultado.data.message || 'Documento não confere com o processo.');
+
+    if (erro) {
+        definirHintDocumento(linha, erro, 'error');
+        return erro;
+    }
+
+    linha.dataset.documentoVerificado = chave;
+    definirHintDocumento(linha, `${resultado.data.serie} ${resultado.data.documento}: confere com o processo.`, 'ok');
+    return null;
+}
+
+/**
+ * Antes do envio, confere as parcelas novas cujo documento ainda não foi
+ * conferido para o processo atual. Devolve a crítica curta do aviso das
+ * parcelas (o detalhe fica abaixo do campo) ou null.
+ */
+async function conferirDocumentosDasParcelas() {
+    // Mesma numeração de lerParcelas: linhas em branco não contam
+    const linhas = linhasDeParcela().filter((linha) => !linhaEmBranco(linha));
+
+    for (const [indice, linha] of linhas.entries()) {
+        if (linhaBloqueada(linha) || documentoJaVerificado(linha)) continue;
+
+        await verificarDocumentoDaParcela(linha);
+
+        if (!documentoJaVerificado(linha)) {
+            return `confira o documento SEI da ${indice + 1}ª parcela`;
+        }
+    }
+
+    return null;
+}
+
+/* ---------------------------------------------------------------------------
  *  Cadastro de férias
  *  No cadastro a API grava as parcelas já lançadas como "Concluído" junto das novas.
  * ------------------------------------------------------------------------- */
@@ -921,7 +1136,15 @@ async function enviarCadastroFerias(form) {
     // As parcelas não têm `name`, então não vêm no FormData: são lidas do DOM.
     const parcelas = lerParcelas();
 
-    const erroParcelas = validarParcelas(parcelas);
+    botaoSalvar.disabled = true;
+    botaoSalvar.textContent = 'CONFERINDO...';
+
+    // A conferência dos documentos no SEI é a crítica mais lenta: vem por último.
+    const erroParcelas = validarParcelas(parcelas) || await conferirDocumentosDasParcelas();
+
+    botaoSalvar.disabled = false;
+    botaoSalvar.textContent = 'CADASTRAR';
+
     if (erroParcelas) {
         definirAvisoParcelas(erroParcelas);
         el('parcelasGozo')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1074,6 +1297,7 @@ async function atualizarProcessosSei(botao) {
 
 document.addEventListener('DOMContentLoaded', () => {
     inicializarBusca();
+    inicializarFiltroAtribuicao();
 
     aoClicar('btnAtualizarProcessos', (e) => atualizarProcessosSei(e.currentTarget));
 
@@ -1081,6 +1305,13 @@ document.addEventListener('DOMContentLoaded', () => {
     aoClicar('btnBuscarCpf', buscarServidorPorCpfCadastro);
     ligarCampoCpf('inputCpf', buscarServidorPorCpfCadastro);
     ligarPeriodoAquisitivo();
+
+    // Só editável no "Cadastrar" do topo: trocar o processo reconfere os documentos já digitados
+    el('inputProcesso')?.addEventListener('change', () => {
+        linhasDeParcela()
+            .filter((linha) => !linhaBloqueada(linha) && linha.querySelector('[data-parcela-documento]').value)
+            .forEach((linha) => verificarDocumentoDaParcela(linha));
+    });
 
     // Parcelas do período de gozo
     aoClicar('btnAdicionarParcela', () => adicionarParcela());

@@ -9,7 +9,8 @@ const ROTAS = {
     confirmarFerias: '/sistema_de_ferias/confirmar_ferias',
     desfazerConfirmacao: '/sistema_de_ferias/desfazer_confirmacao',
     linkProcesso: '/sistema_de_ferias/get_link_processo',
-    verificarVinculos: '/sistema_de_ferias/processos_sei/verificar_vinculos'
+    verificarVinculos: '/sistema_de_ferias/processos_sei/verificar_vinculos',
+    validarDocumentoSei: '/sistema_de_ferias/validar_documento_sei'
 };
 
 const MAX_PARCELAS = 3;
@@ -177,6 +178,15 @@ function definirAvisoParcelasEdicao(mensagem) {
     aviso.hidden = !mensagem;
 }
 
+/** Mensagem abaixo do campo de documento SEI de uma parcela. Estados: error, ok, loading. */
+function definirHintDocumentoEdicao(linha, mensagem, estado) {
+    const hint = linha.querySelector('[data-parcela-documento-hint]');
+    if (!hint) return;
+
+    hint.textContent = mensagem || '';
+    hint.className = 'form-hint' + (estado ? ` is-${estado}` : '');
+}
+
 /**
  * Mostra o total de dias já distribuído e esconde o botão de adicionar ao
  * chegar no limite de parcelas.
@@ -234,6 +244,7 @@ function adicionarParcelaEdicao(dados, forcar) {
     const linha = molde.content.firstElementChild.cloneNode(true);
     const inicio = linha.querySelector('[data-parcela-inicio]');
     const fim = linha.querySelector('[data-parcela-fim]');
+    const documento = linha.querySelector('[data-parcela-documento]');
 
     if (dados) {
         // Sem id a parcela é nova e será criada; com id, atualizada no lugar.
@@ -241,6 +252,10 @@ function adicionarParcelaEdicao(dados, forcar) {
         inicio.value = dataDoRegistro(dados, 'inicio_gozo');
         fim.value = dataDoRegistro(dados, 'fim_gozo');
         linha.querySelector('[data-parcela-dias]').value = calcularDias(inicio.value, fim.value) ?? '';
+
+        documento.value = dados.documento_sei ?? '';
+        // O documento gravado já foi conferido no SEI, e o processo não muda na edição.
+        if (documento.value) linha.dataset.documentoVerificado = chaveDocumentoEdicao(linha);
     }
 
     if (STATUS_BLOQUEADOS.includes(dados?.status)) {
@@ -255,14 +270,25 @@ function adicionarParcelaEdicao(dados, forcar) {
         badge.textContent = dados.status;
         badge.className = `badge parcela-status ${dados.status.toLowerCase()}`;
         badge.hidden = false;
-        [inicio, fim].forEach((campo) => {
+        [inicio, fim, documento].forEach((campo) => {
             campo.readOnly = true;
             campo.tabIndex = -1;
         });
+        // A lançada no RHNet não tem documento do pedido: sem valor, o campo nem aparece
+        linha.querySelector('[data-parcela-documento-bloco]').hidden = !documento.value;
     } else {
         [inicio, fim].forEach((campo) => {
             campo.addEventListener('change', () => atualizarDiasDaParcelaEdicao(linha));
         });
+
+        documento.addEventListener('input', () => {
+            documento.value = somenteDigitos(documento.value);
+            // Número mudou: a conferência anterior, e a que estiver em andamento, não valem mais
+            delete linha.dataset.documentoVerificado;
+            linha.dataset.consultaDocumento = Number(linha.dataset.consultaDocumento || 0) + 1;
+            definirHintDocumentoEdicao(linha, '', '');
+        });
+        documento.addEventListener('change', () => verificarDocumentoDaParcelaEdicao(linha));
     }
 
     container.appendChild(linha);
@@ -390,6 +416,15 @@ function alternarParcelas(botao) {
  * ========================================================================= */
 
 /* ---------------------------------------------------------------------------
+ *  Máscaras
+ * ------------------------------------------------------------------------- */
+
+/** Máscara do documento SEI: só números. */
+function somenteDigitos(valor) {
+    return String(valor ?? '').replace(/\D/g, '');
+}
+
+/* ---------------------------------------------------------------------------
  *  Datas
  * ------------------------------------------------------------------------- */
 
@@ -422,7 +457,8 @@ function lerParcelasEdicao() {
             pg_inicio: linha.querySelector('[data-parcela-inicio]').value,
             pg_fim: linha.querySelector('[data-parcela-fim]').value,
             bloqueada: linhaBloqueada(linha),
-            dias: Number(linha.dataset.dias) || null
+            dias: Number(linha.dataset.dias) || null,
+            documento_sei: Number(linha.querySelector('[data-parcela-documento]').value) || null
         }))
         // Linhas em branco são descartadas: o usuário pode ter adicionado sem preencher
         .filter((p) => p.pg_inicio || p.pg_fim)
@@ -447,6 +483,10 @@ function validarParcelasEdicao(parcelas, aoVivo) {
         // A bloqueada não muda mais (e a lançada veio assim do RHNet): o mínimo só vale para as demais
         if (!p.bloqueada && p.dias < MIN_DIAS_PARCELA) {
             return `${p.parcela}ª parcela tem ${p.dias} dia(s): mínimo de ${MIN_DIAS_PARCELA}`;
+        }
+        // Só na hora de salvar, e também nas pendentes cadastradas antes do campo existir
+        if (!aoVivo && !p.bloqueada && !p.documento_sei) {
+            return `informe o documento SEI da ${p.parcela}ª parcela`;
         }
     }
 
@@ -476,6 +516,19 @@ function validarParcelasEdicao(parcelas, aoVivo) {
     }
 
     return null;
+}
+
+/**
+ * Chave "processo|documento" que a conferência no SEI grava na linha. Trocar o
+ * documento muda a chave, e a conferência antiga deixa de valer.
+ */
+function chaveDocumentoEdicao(linha) {
+    const processo = (document.getElementById('editInputProcesso')?.value || '').trim();
+    return `${processo}|${linha.querySelector('[data-parcela-documento]').value}`;
+}
+
+function documentoJaVerificadoEdicao(linha) {
+    return linha.dataset.documentoVerificado === chaveDocumentoEdicao(linha);
 }
 
 function coletarDadosEdicao() {
@@ -592,6 +645,92 @@ async function rebuscarServidorPorCpf() {
         console.error('Erro ao buscar servidor por CPF:', error);
         definirHintCpfEdicao('Erro ao conectar com o servidor. Tente novamente.', 'error');
     }
+}
+
+/* ---------------------------------------------------------------------------
+ *  Modal de edição — documento SEI das parcelas
+ *  Cada parcela pendente precisa do documento do pedido, que deve existir no
+ *  SEI e pertencer ao processo. A API confere de novo ao salvar.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Confere o documento da parcela no SEI e mostra o resultado abaixo do campo.
+ * Devolve a mensagem de erro, ou null quando o documento confere (ou o campo
+ * está vazio, que só é cobrado ao salvar).
+ */
+async function verificarDocumentoDaParcelaEdicao(linha) {
+    const documento = linha.querySelector('[data-parcela-documento]').value;
+    const processo = (document.getElementById('editInputProcesso')?.value || '').trim();
+    const chave = chaveDocumentoEdicao(linha);
+
+    delete linha.dataset.documentoVerificado;
+
+    if (!documento) {
+        definirHintDocumentoEdicao(linha, '', '');
+        return null;
+    }
+
+    if (!processo) {
+        const mensagem = 'Registro sem processo. Recarregue a página e tente novamente.';
+        definirHintDocumentoEdicao(linha, mensagem, 'error');
+        return mensagem;
+    }
+
+    // Cada consulta ganha um número: a resposta de uma consulta superada (o
+    // usuário mudou o número no meio do caminho) é descartada.
+    const consulta = Number(linha.dataset.consultaDocumento || 0) + 1;
+    linha.dataset.consultaDocumento = consulta;
+    definirHintDocumentoEdicao(linha, 'Conferindo o documento no SEI…', 'loading');
+
+    let mensagem;
+
+    try {
+        const response = await fetch(`${ROTAS.validarDocumentoSei}?${new URLSearchParams({ processo, documento })}`);
+        const data = await response.json().catch(() => null);
+
+        if (Number(linha.dataset.consultaDocumento) !== consulta) return null;
+
+        if (response.ok && data?.status === 'success' && data.valido) {
+            linha.dataset.documentoVerificado = chave;
+            definirHintDocumentoEdicao(linha, `${data.serie} ${data.documento}: confere com o processo.`, 'ok');
+            return null;
+        }
+
+        mensagem = data?.message || `Não foi possível conferir o documento no SEI (erro ${response.status}).`;
+
+    } catch (error) {
+        if (Number(linha.dataset.consultaDocumento) !== consulta) return null;
+
+        console.error('Erro ao conferir o documento SEI:', error);
+        mensagem = 'Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.';
+    }
+
+    definirHintDocumentoEdicao(linha, mensagem, 'error');
+    return mensagem;
+}
+
+/**
+ * Antes de salvar, confere as parcelas não bloqueadas cujo documento ainda não
+ * foi conferido. Devolve a crítica curta do aviso das parcelas (o detalhe fica
+ * abaixo do campo) ou null.
+ */
+async function conferirDocumentosEdicao() {
+    // Mesma numeração de lerParcelasEdicao: linhas em branco não contam
+    const linhas = linhasDeParcelaEdicao().filter((linha) =>
+        linha.querySelector('[data-parcela-inicio]').value || linha.querySelector('[data-parcela-fim]').value
+    );
+
+    for (const [indice, linha] of linhas.entries()) {
+        if (linhaBloqueada(linha) || documentoJaVerificadoEdicao(linha)) continue;
+
+        await verificarDocumentoDaParcelaEdicao(linha);
+
+        if (!documentoJaVerificadoEdicao(linha)) {
+            return `confira o documento SEI da ${indice + 1}ª parcela`;
+        }
+    }
+
+    return null;
 }
 
 /* ---------------------------------------------------------------------------
@@ -762,16 +901,21 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const erroParcelas = validarParcelasEdicao(dados.parcelas);
+        const btn = form.querySelector('.btn-salvar');
+        const textoOriginal = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'CONFERINDO…';
+
+        // A conferência dos documentos no SEI é a crítica mais lenta: vem por último.
+        const erroParcelas = validarParcelasEdicao(dados.parcelas) || await conferirDocumentosEdicao();
         definirAvisoParcelasEdicao(erroParcelas);
         if (erroParcelas) {
+            btn.disabled = false;
+            btn.textContent = textoOriginal;
             containerParcelas?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
         }
 
-        const btn = form.querySelector('.btn-salvar');
-        const textoOriginal = btn.textContent;
-        btn.disabled = true;
         btn.textContent = 'SALVANDO…';
 
         try {

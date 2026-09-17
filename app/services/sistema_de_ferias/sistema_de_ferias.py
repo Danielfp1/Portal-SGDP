@@ -161,6 +161,31 @@ def buscar_parcelas_lancadas_service(cpf, vinculo, inicio_aquisitivo, fim_aquisi
         logging.error(f"Erro ao buscar parcelas já lançadas: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar as parcelas já lançadas."}
 
+def validar_documento_sei_service(processo, documento):
+    """
+    Pergunta à API se o documento SEI existe e pertence ao processo. Usado pelo
+    campo de documento das parcelas nos modais de cadastro e de edição; a API
+    devolve `valido: False` com a `message` quando a regra não é atendida.
+    """
+
+    try:
+
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/validar_documento_sei",
+            params={"processo": processo, "documento": documento},
+        )
+
+        data = response.json() if response.content else {}
+
+        return data if data.get("status") else {
+            "status": "error",
+            "message": data.get("msg") or f"A API não respondeu à validação do documento SEI (erro {response.status_code}).",
+        }
+
+    except Exception as e:
+        logging.error(f"Erro ao validar o documento SEI: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao validar o documento SEI."}
+
 def cadastrar_ferias_service(dados, usuario_id):
     """
     Service responsável por encaminhar os dados

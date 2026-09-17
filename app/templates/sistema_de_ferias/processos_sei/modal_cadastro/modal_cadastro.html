@@ -10,8 +10,14 @@
     <form id="formCadastroProcesso" method="POST" action="">
       <div class="modal-body">
         
-        <!-- Linha 1: CPF + Botão de Busca -->
-        <div class="form-row row-cpf">
+        <!-- Linha 1: Processo + CPF com botão de busca, na mesma grade de Nome + Vínculo.
+             O processo trava quando o modal vem da linha da tabela: os documentos
+             SEI das parcelas são conferidos contra ele. -->
+        <div class="form-row grid-2-1">
+          <div class="form-group">
+            <label for="inputProcesso" class="form-label">PROCESSO:</label>
+            <input type="text" id="inputProcesso" name="processo" class="form-control-custom">
+          </div>
           <div class="form-group">
             <label for="inputCpf" class="form-label">CPF:</label>
             <div class="input-with-btn">
@@ -26,8 +32,8 @@
           </div>
         </div>
 
-        <!-- Hint e lista de vínculos ficam FORA do .row-cpf (coluna de 280px)
-             para ocuparem a largura inteira do modal. -->
+        <!-- Hint e lista de vínculos ficam FORA da linha 1 (o CPF ocupa só a
+             coluna estreita) para ocuparem a largura inteira do modal. -->
         <p class="form-hint" id="cadastroCpfHint" aria-live="polite"></p>
 
         <!-- Vínculos encontrados para o CPF: usado quando o processo ainda
@@ -58,7 +64,7 @@
           </div>
         </div>
 
-        <!-- Bloco Dividido em 2 Colunas (Aquisitivo / Gozo / Observação / Parcela / Processo) -->
+        <!-- Bloco Dividido em 2 Colunas (Aquisitivo / Observação / Gozo) -->
         <div class="form-grid-split">
           
           <!-- Coluna Esquerda -->
@@ -114,11 +120,6 @@
                 <span>Adicionar parcela</span>
               </button>
             </div>
-
-            <div class="form-group">
-              <label for="inputProcesso" class="form-label">PROCESSO:</label>
-              <input type="text" id="inputProcesso" name="processo" class="form-control-custom">
-            </div>
           </div>
 
         </div>
@@ -165,6 +166,17 @@
         <label>DIAS</label>
         <input type="text" class="form-control-custom" data-parcela-dias readonly tabindex="-1">
       </div>
+    </div>
+
+    <!-- Documento do pedido no SEI, conferido contra o processo ao sair do campo.
+         Escondido na parcela já lançada no RHNet, que não tem documento. -->
+    <div class="parcela-documento" data-parcela-documento-bloco>
+      <div class="inline-field">
+        <label>DOCUMENTO SEI</label>
+        <input type="text" class="form-control-custom" data-parcela-documento
+               inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Número do documento do pedido">
+      </div>
+      <p class="form-hint" data-parcela-documento-hint aria-live="polite"></p>
     </div>
   </div>
 </template>

@@ -13,8 +13,13 @@
 
       <div class="modal-body">
 
-        <!-- Linha 1: CPF + Botão de Busca -->
-        <div class="form-row row-cpf">
+        <!-- Linha 1: Processo + CPF com botão de busca, na mesma grade de Nome + Vínculo -->
+        <div class="form-row grid-2-1">
+          <div class="form-group">
+            <label for="editInputProcesso" class="form-label">PROCESSO:</label>
+            <!-- O número do processo não muda numa edição de férias: somente leitura -->
+            <input type="text" id="editInputProcesso" name="processo" class="form-control-custom" readonly>
+          </div>
           <div class="form-group">
             <label for="editInputCpf" class="form-label">CPF:</label>
             <div class="input-with-btn">
@@ -26,9 +31,11 @@
                 </svg>
               </button>
             </div>
-            <p class="form-hint" id="editCpfHint" aria-live="polite"></p>
           </div>
         </div>
+
+        <!-- Fora da linha 1 (o CPF ocupa só a coluna estreita) para ocupar a largura inteira do modal -->
+        <p class="form-hint" id="editCpfHint" aria-live="polite"></p>
 
         <!-- Linha 2: Nome + Vínculo -->
         <div class="form-row grid-2-1">
@@ -101,12 +108,6 @@
                 <span>Adicionar parcela</span>
               </button>
             </div>
-
-            <div class="form-group">
-              <label for="editInputProcesso" class="form-label">PROCESSO:</label>
-              <!-- O número do processo não muda numa edição de férias: somente leitura -->
-              <input type="text" id="editInputProcesso" name="processo" class="form-control-custom" readonly>
-            </div>
           </div>
 
         </div>
@@ -151,6 +152,17 @@
         <label>DIAS</label>
         <input type="text" class="form-control-custom" data-parcela-dias readonly tabindex="-1">
       </div>
+    </div>
+
+    <!-- Documento do pedido no SEI, conferido contra o processo ao sair do campo.
+         Só leitura na parcela bloqueada; escondido quando ela não tem documento. -->
+    <div class="parcela-documento" data-parcela-documento-bloco>
+      <div class="inline-field">
+        <label>DOCUMENTO SEI</label>
+        <input type="text" class="form-control-custom" data-parcela-documento
+               inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Número do documento do pedido">
+      </div>
+      <p class="form-hint" data-parcela-documento-hint aria-live="polite"></p>
     </div>
   </div>
 </template>

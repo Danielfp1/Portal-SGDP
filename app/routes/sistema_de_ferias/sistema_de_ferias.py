@@ -22,6 +22,7 @@ from app.services.sistema_de_ferias.sistema_de_ferias import (
     vincular_processo_service,
     buscar_dados_ferias_por_processo_service,
     buscar_parcelas_lancadas_service,
+    validar_documento_sei_service,
     cadastrar_ferias_service,
     buscar_ferias_cadastradas_service,
     editar_ferias_service,
@@ -242,6 +243,36 @@ def verificar_vinculos_por_cpf():
         logging.error("Erro ao verificar vínculos por CPF: " + str(e) + '\n' + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
+@sistema_de_ferias_blueprint.route("/validar_documento_sei", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def validar_documento_sei():
+    """
+    Endpoint acionado pelo campo de documento das parcelas, nos modais de
+    cadastro (Processos SEI) e de edição (consulta de férias).
+
+    - /validar_documento_sei?processo=...&documento=... (GET)
+
+    Responde 200 com `valido: False` e a `message` quando o documento não
+    existe ou é de outro processo; erro só quando o SEI não pôde ser consultado.
+    """
+
+    try:
+
+        processo = (request.args.get("processo") or "").strip()
+        documento = (request.args.get("documento") or "").strip()
+
+        if not processo or not documento:
+            return jsonify({"status": "error", "message": "Informe o processo e o documento SEI."}), 400
+
+        resultado = validar_documento_sei_service(processo, documento)
+
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 502)
+
+    except Exception as e:
+        logging.error("Erro ao validar o documento SEI: " + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
 ################################################################################################################################################################################################
 # Rotas — Processos SEI e cadastro de férias
 ################################################################################################################################################################################################
@@ -270,6 +301,7 @@ def processos_sei_page():
             "sistema_de_ferias/processos_sei/processos_sei.html",
             processos=data["processos"],
             quantidade=data["quantidade"],
+            voltar_href=url_for("sistema_de_ferias.home_page"),
         )
 
     except Exception as e:
@@ -538,6 +570,7 @@ def consultar_ferias_sei_page():
             query=query,
             ano=ano,
             status=status,
+            voltar_href=url_for("sistema_de_ferias.home_page"),
         )
 
     except Exception as e:
@@ -705,6 +738,7 @@ def automacoes_page():
             rotulos=ROTULOS,
             # Sem a função de execução, que não é serializável para o JavaScript.
             etapas={acao: {chave: etapa[chave] for chave in ("exige", "rotulo", "verbo")} for acao, etapa in ETAPAS.items()},
+            voltar_href=url_for("sistema_de_ferias.home_page"),
         )
 
     except Exception as e:
