@@ -166,7 +166,7 @@
                     <label for="duracao_periodo" class="form-label fw-bold text-secondary">Período de Afastamento</label>
                     <div class="input-group">
                         <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo"
-                            class="form-control form-control-lg fs-6" placeholder="Ex: 3" required>
+                            class="form-control form-control-lg fs-6" required>
                         <select class="form-select bg-light fs-6" name="tipo_periodo" id="tipo_periodo" style="max-width: 110px;">
                             <option value="horas" selected>Horas</option>
                             <option value="dias">Dias</option>
@@ -183,26 +183,44 @@
             <div class="row g-3 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
                     <label for="nome_profissional" class="form-label fw-bold text-secondary">Nome do Profissional</label>
-                    <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6"
-                        placeholder="Ex: Dr. João Silva" required>
-                </div>
+                    <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6" required>
 
+                    <div id="wrapper_chk_nome_profissional" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_nome_profissional">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_nome_profissional">
+                            Não consta
+                        </label>
+                    </div>
+                </div>
+            
                 <div class="col-12 col-md-6">
                     <label for="registro_profissional" class="form-label fw-bold text-secondary">Registro Conselho (CRM, CRO...)</label>
-                    <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6"
-                        placeholder="Ex: 12345/GO" required>
-                </div>
+                    <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6" required>
 
+                    <div id="wrapper_chk_registro_profissional" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_registro_profissional">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_registro_profissional">
+                            Não consta
+                        </label>
+                    </div>
+                </div>
+            
                 <div class="col-12 col-md-6">
                     <label for="especialidade" class="form-label fw-bold text-secondary">Especialidade</label>
-                    <input type="text" id="especialidade" name="especialidade" class="form-control form-control-lg fs-6"
-                        placeholder="Ex: Clínico Geral, Ortopedista..." required>
-                </div>
+                    <input type="text" id="especialidade" name="especialidade" class="form-control form-control-lg fs-6" required>
 
+                    <div id="wrapper_chk_especialidade" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_especialidade">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_especialidade">
+                            Não consta
+                        </label>
+                    </div>
+                </div>
+            
                 <div class="col-12 col-md-6">
                     <label for="data_consulta" class="form-label fw-bold text-secondary">Data da Consulta</label>
-                    <input type="date" id="data_consulta" name="data_consulta" class="form-control form-control-lg fs-6" value="{{ hoje }}"
-                        max="{{ hoje }}" required>
+                    <input type="date" id="data_consulta" name="data_consulta" class="form-control form-control-lg fs-6" value="{{ hoje }}" max="{{ hoje }}" required>
+                    <input type="hidden" id="entrega_fora_do_prazo" name="entrega_fora_do_prazo" value="False">
                 </div>
             </div>
 

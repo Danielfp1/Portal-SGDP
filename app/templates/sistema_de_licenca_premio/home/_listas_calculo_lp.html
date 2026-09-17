@@ -1,0 +1,110 @@
+<style>
+.lp-col-confirmar { display: none; }
+.lp-modo-confirmar .lp-col-confirmar { display: table-cell; }
+</style>
+<div class="mb-4">
+    <h6 class="fw-semibold text-primary mb-2">Averbações</h6>
+    <div id="averbacoes-loading" class="py-2 text-muted d-none">Carregando...</div>
+    <div id="averbacoes-erro" class="py-2 text-danger d-none"></div>
+    <div id="averbacoes-vazio" class="py-2 text-muted d-none">Nenhum registro</div>
+    <div id="averbacoes-tabela-wrap" class="border rounded overflow-hidden d-none">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle text-center">
+                <thead class="table-light border-bottom">
+                    <tr>
+                        <th class="fw-medium">Data início</th>
+                        <th class="fw-medium">Data término</th>
+                        <th class="fw-medium">Dias</th>
+                        <th class="fw-medium">Tipo ocorrência</th>
+                    </tr>
+                </thead>
+                <tbody id="averbacoes-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="mb-4">
+    <h6 class="fw-semibold text-primary mb-2">Ocorrências de Afastamentos</h6>
+    <div id="afastamentos-loading" class="py-2 text-muted d-none">Carregando...</div>
+    <div id="afastamentos-erro" class="py-2 text-danger d-none"></div>
+    <div id="afastamentos-vazio" class="py-2 text-muted d-none">Nenhum registro</div>
+    <div id="afastamentos-tabela-wrap" class="border rounded overflow-hidden d-none">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle text-center">
+                <thead class="table-light border-bottom">
+                    <tr>
+                        <th class="fw-medium">Data início</th>
+                        <th class="fw-medium">Data término</th>
+                        <th class="fw-medium">Dias</th>
+                        <th class="fw-medium">Tipo ocorrência</th>
+                        <th class="fw-medium lp-col-confirmar">Confirmar</th>
+                    </tr>
+                </thead>
+                <tbody id="afastamentos-tbody"></tbody>
+            </table>
+        </div>
+        <div id="afastamentos-legenda" class="d-none align-items-center gap-2 px-3 py-2 border-top" style="background-color: #fffbeb; border-color: #fde68a !important; color: #374151;">
+            <span class="d-inline-block rounded-1 border border-warning" style="width: 12px; height: 12px; background-color: #fde047;"></span>
+            <span>Ocorrência sujeita a confirmação. Marque Confirmar para incluir no Recalcular.</span>
+        </div>
+    </div>
+</div>
+
+<div class="mb-4">
+    <h6 class="fw-semibold text-primary mb-2">Licenças Prêmio Concedidas</h6>
+    <div id="lp-usufruidas-loading" class="py-2 text-muted d-none">Carregando...</div>
+    <div id="lp-usufruidas-erro" class="py-2 text-danger d-none"></div>
+    <div id="lp-usufruidas-vazio" class="py-2 text-muted d-none">Nenhum registro</div>
+    <div id="lp-usufruidas-tabela-wrap" class="border rounded overflow-hidden d-none">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle text-center">
+                <thead class="table-light border-bottom">
+                    <tr>
+                        <th class="fw-medium">Data início</th>
+                        <th class="fw-medium">Data término</th>
+                        <th class="fw-medium lp-col-confirmar">Confirmar</th>
+                    </tr>
+                </thead>
+                <tbody id="lp-usufruidas-tbody"></tbody>
+            </table>
+        </div>
+        <div id="lp-usufruidas-legenda" class="d-none align-items-center gap-2 px-3 py-2 border-top" style="background-color: #fffbeb; border-color: #fde68a !important; color: #374151;">
+            <span class="d-inline-block rounded-1 border border-warning" style="width: 12px; height: 12px; background-color: #fde047;"></span>
+            <span>Ocorrência sujeita a confirmação. Marque Confirmar para incluir no Recalcular.</span>
+        </div>
+    </div>
+</div>
+
+<div id="lp-recalcular-wrap" class="d-none my-3">
+    <div class="d-flex justify-content-center">
+        <button id="btn-calcular-vinculo" type="button"
+                class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0">
+            Recalcular
+        </button>
+    </div>
+</div>
+
+<div class="mb-1">
+    <h6 class="fw-semibold text-primary mb-2">Quinquênios</h6>
+    <div id="quinquenios-loading" class="py-2 text-muted d-none">Carregando...</div>
+    <div id="quinquenios-erro" class="py-2 text-danger d-none"></div>
+    <div id="quinquenios-vazio" class="py-2 text-muted d-none">Nenhum registro</div>
+    <div id="quinquenios-tabela-wrap" class="border rounded overflow-hidden d-none">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle text-center">
+                <thead class="table-light border-bottom">
+                    <tr>
+                        <th class="fw-medium">Ordem</th>
+                        <th class="fw-medium">Início</th>
+                        <th class="fw-medium">Fim</th>
+                        <th class="fw-medium">Status</th>
+                        <th class="fw-medium">Usufruída</th>
+                        <th class="fw-medium">Justificativa</th>
+                    </tr>
+                </thead>
+                <tbody id="quinquenios-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>

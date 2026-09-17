@@ -171,19 +171,17 @@
             <div class="row g-3 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
                     <label for="data_de_inicio" class="form-label fw-bold text-secondary">Data de Início</label>
-                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control form-control-lg fs-6"
-                        value="{{ dados_editar.data_inicio }}" max="{{ hoje }}" data-feriados='{{ feriados|tojson }}'
-                        required />
+                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control form-control-lg fs-6" value="{{ dados_editar.data_inicio }}" max="{{ hoje }}" data-feriados='{{ feriados|tojson }}' required />
+                    <input type="hidden" id="entrega_fora_do_prazo" name="entrega_fora_do_prazo" value="{{ dados_editar.fora_do_prazo }}">
                 </div>
 
-                <input type="hidden" id="fora_do_prazo" value="{{ dados_editar.fora_do_prazo }}">
                 <input type="hidden" id="data_cadastro" value="{{ dados_editar.data_cadastro }}">
 
                 <div class="col-12 col-md-6">
                     <label for="duracao_periodo" class="form-label fw-bold text-secondary">Período de Afastamento</label>
                     <div class="input-group">
                         <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo"
-                            class="form-control form-control-lg fs-6" value="{{ dados_editar.tempo_de_atestado }}" placeholder="Ex: 3" required>
+                            class="form-control form-control-lg fs-6" value="{{ dados_editar.tempo_de_atestado }}" required>
                         <select class="form-select bg-light fs-6" name="tipo_periodo" id="tipo_periodo" style="max-width: 110px;">
                             {% if 'hora' in dados_editar.tipo_periodo %}
                             <option value="horas" selected>Horas</option>
@@ -205,20 +203,38 @@
             <div class="row g-3 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
                     <label for="nome_profissional" class="form-label fw-bold text-secondary">Nome do Profissional</label>
-                    <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.nome_profissional }}"
-                        placeholder="Ex: Dr. João Silva" required>
+                    <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.nome_profissional }}" required>
+                
+                    <div id="wrapper_chk_nome_profissional" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_nome_profissional">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_nome_profissional">
+                            Não consta
+                        </label>
+                    </div>
                 </div>
 
                 <div class="col-12 col-md-6">
                     <label for="registro_profissional" class="form-label fw-bold text-secondary">Registro Conselho (CRM, CRO...)</label>
-                    <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.registro_profissional }}"
-                        placeholder="Ex: 12345/GO" required>
+                    <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.registro_profissional }}" required>
+                
+                    <div id="wrapper_chk_registro_profissional" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_registro_profissional">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_registro_profissional">
+                            Não consta
+                        </label>
+                    </div>
                 </div>
 
                 <div class="col-12 col-md-6">
                     <label for="especialidade" class="form-label fw-bold text-secondary">Especialidade</label>
-                    <input type="text" id="especialidade" name="especialidade" class="form-control form-control-lg fs-6" value="{{ dados_editar.especialidade }}"
-                        placeholder="Ex: Clínico Geral, Ortopedista..." required>
+                    <input type="text" id="especialidade" name="especialidade" class="form-control form-control-lg fs-6" value="{{ dados_editar.especialidade }}" required>
+            
+                    <div id="wrapper_chk_especialidade" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_especialidade">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_especialidade">
+                            Não consta
+                        </label>
+                    </div> 
                 </div>
 
                 <div class="col-12 col-md-6">
@@ -349,25 +365,20 @@
                     <small class="text-muted d-block mb-2 fw-semibold">Histórico de Justificativas e Observações:</small>
                     <div class="list-group">
                         {% for j in justificativas %}
-                        <div class="list-group-item list-group-item-light p-3 border rounded mb-2">
-                            <div
-                                class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
-                                <span><strong>Autor:</strong> {{ j['autor'] }}</span>
-                                <span><i class="bi bi-clock-history"></i> {{ j['atualizado_em'] }}</span>
-                            </div>
-                            <p class="mb-0 text-dark small" style="white-space: pre-wrap;">{{ j['justificativa'] }}</p>
-                        </div>
+                            {% if j['entidade'] == "Sistema" %}
+                                <div class="d-flex justify-content-center list-group-item list-group-item-light p-3 border rounded mb-2">
+                                    <span class="mb-0 text-dark small" style="white-space: pre-wrap;"><i class="bi bi-clock-history"></i> Atestado <strong>{{ j['justificativa'] }}</strong> por {{ j['autor'] }} em {{ j['atualizado_em'] }}.</span>
+                                </div>
+                            {% else %}
+                                <div class="list-group-item-light p-3 border rounded mb-2 {% if loop.index == 1 %} border-primary bg-white {% endif %}">
+                                    <div class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
+                                        <span><strong>Autor:</strong> {{ j['autor'] }}</span>
+                                        <span><i class="bi bi-clock-history"></i> {{ j['atualizado_em'] }}</span>
+                                    </div>
+                                    <p class="mb-0 text-dark small" style="white-space: pre-wrap;">{{ j['justificativa'] }}</p>
+                                </div>
+                            {% endif %}
                         {% endfor %}
-
-                        {% if justificativas | length == 0 %}
-                        <div class="list-group-item list-group-item-light p-3 border rounded mb-2">
-                            <p class="mb-0 text-dark small" style="white-space: pre-wrap;">Sem justificativas ou observações.</p>
-                        </div>
-                        {% endif %}
-
-                        <div class="d-flex justify-content-center list-group-item-light p-3 border rounded mb-2">
-                            <span class="mb-0 text-dark small" style="white-space: pre-wrap;"><i class="bi bi-clock-history"></i> Atestado submetido em {{ dados_editar.criado_em }}.</span>
-                        </div>
                     </div>
                 </div>
             </div>

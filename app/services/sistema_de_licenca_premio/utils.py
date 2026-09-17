@@ -8,6 +8,7 @@ SISTEMA_LP = "Sistema de Licença Prêmio"
 NIVEL_DESENVOLVEDOR_LP = 11
 USUARIO_LP_ANALISTA_SUPLIC = 2
 USUARIO_LP_ATRIBUIDOR_SUPLIC = 3
+USUARIO_LP_GEMOS = 8
 LP_LIBERADO_PARA_UNIDADES = False
 USUARIOS_DEBUG_LP_IDS = frozenset({124, 15, 185})
 PROCESSO_DEBUG_LP = "202500006057372"
@@ -94,6 +95,11 @@ def acesso_acoes_despacho_suplic_lp() -> bool:
         USUARIO_LP_ANALISTA_SUPLIC,
         USUARIO_LP_ATRIBUIDOR_SUPLIC,
     )
+
+
+def acesso_acoes_gemos_lp() -> bool:
+    """Relatório de modulação: 11; no lançamento também GEMOS (8)."""
+    return acesso_exclusivo_lp(USUARIO_LP_GEMOS)
 
 
 def resposta_acesso_negado_pdf():

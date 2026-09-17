@@ -5,15 +5,15 @@
 
 ## Objetivo
 
-Completar a UX do fluxo **Atribuído** após a geração do despacho SUPLIC:
+Completar a UX do fluxo **Análise SUPLIC** após a geração do despacho SUPLIC:
 
 1. Exibir link do documento ao criar o despacho no SEI.
-2. Trocar o botão **Gerar despacho** por **Assinar despacho** quando `evento_despacho_suplic` existir e o documento ainda não estiver assinado; **Encaminhar** só quando a consulta ao SEI confirmar a assinatura.
+2. Trocar o botão **Analisar** por **Assinar despacho** quando `evento_despacho_suplic` existir e o documento ainda não estiver assinado; **Encaminhar** só quando a consulta ao SEI confirmar a assinatura.
 3. Ao clicar **Encaminhar**, verificar assinatura do despacho de novo e, se assinado, encaminhar o processo no SEI.
 
 Não há operação SOAP de assinar. **Assinar despacho** abre o documento no SEI.
 
-As três ações (**Gerar despacho**, **Assinar despacho**, **Encaminhar**) vêm de `acoes[]` na listagem (um botão por vez). A tela é de qualquer perfil LP; as ações só nos processos atribuídos a quem está logado (`analista_id`) e só para SUPLIC — analista (2) e atribuidor (3) — além do Desenvolvedor (11). Preview das ações: só o 11. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md).
+As ações da listagem (**Analisar**, **Assinar despacho**, **Encaminhar**) vêm de `acoes[]` (um botão por vez). **Elaborar despacho** fica na página Análise. A tela é de qualquer perfil LP; as ações só nos processos atribuídos a quem está logado (`analista_id`) e só para SUPLIC — analista (2) e atribuidor (3) — além do Desenvolvedor (11). Preview das ações: só o 11. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md).
 
 **Fora de escopo nesta entrega:** `concluir_processo`, `evento_certidao_corset`. O texto do despacho SUPLIC cita GEMOS e CORSET por extenso; o **envio automático em teste** vai só para SGDP. Em produção o interruptor `LP_SEI_AMBIENTE = "producao"` manda para CORSET e GEMOS (lista `UnidadesDestino`).
 
@@ -33,11 +33,11 @@ No lançamento, trocar só `LP_SEI_AMBIENTE` para `"producao"`. Não espalhar ID
 
 ## Coluna Ação (`status_id = 1`)
 
-A API resolve em `acoes[]` (`gerar_despacho` / `assinar_despacho` / `encaminhar`). O JS só desenha `acoes[0]`.
+A API resolve em `acoes[]` (`analisar` / `assinar_despacho` / `encaminhar`). O JS só desenha `acoes[0]`.
 
 | Condição | `id` | Botão |
 |----------|------|-------|
-| `evento_despacho_suplic` vazio/ausente | `gerar_despacho` | **Gerar despacho** |
+| `evento_despacho_suplic` vazio | `analisar` | **Analisar** |
 | `evento_despacho_suplic` preenchido e documento **não** assinado (ou falha na consulta SEI) | `assinar_despacho` | **Assinar despacho** |
 | `evento_despacho_suplic` preenchido e documento **assinado** | `encaminhar` | **Encaminhar** |
 
@@ -47,37 +47,38 @@ A listagem consulta `consultar_documento` (unidade **12479**) só nas linhas Atr
 
 ```mermaid
 sequenceDiagram
-    participant UI as processos_atribuidos_a_mim
+    participant UI as pagina_analise
+    participant Lista as processos_atribuidos_a_mim
     participant Portal as Portal_BFF
     participant API as sgdp_LP_API
     participant SEI as sei_api
 
-    Note over UI: Gerar despacho
+    Note over UI: Elaborar despacho
     UI->>Portal: POST salvar_dados_despacho
     Portal->>API: incluir_documento + commit
     API-->>Portal: link_documento + evento
-    Portal-->>UI: flash success com link + reload
+    Portal-->>UI: flash success com link + volta a listagem
 
-    Note over UI: Assinar despacho
-    UI->>UI: window.open link_documento
-    Note over UI: se a row nao trouxe link
-    UI->>Portal: POST get_link_documento
+    Note over Lista: Assinar despacho
+    Lista->>Lista: window.open link_documento
+    Note over Lista: se a row nao trouxe link
+    Lista->>Portal: POST get_link_documento
     Portal->>API: consultar_documento
     API-->>Portal: LinkAcesso
-    Portal-->>UI: JSON success + link
-    UI->>UI: window.open link
+    Portal-->>Lista: JSON success + link
+    Lista->>Lista: window.open link
 
-    Note over UI: Encaminhar
-    UI->>Portal: POST verificar_encaminhar_processo
+    Note over Lista: Encaminhar
+    Lista->>Portal: POST verificar_encaminhar_processo
     Portal->>API: verificacao + envio
     API->>API: valida status_id=1, evento_despacho_suplic
     API->>SEI: consultar_documento Assinaturas IdUnidade 12479
     alt nao assinado
-        Portal-->>UI: flash warning com link + reload
+        Portal-->>Lista: flash warning com link + reload
     else assinado
         API->>SEI: enviar_processo 12479 -> destinos do LP_SEI_AMBIENTE
         API->>API: status_id=2, commit
-        Portal-->>UI: flash success + reload
+        Portal-->>Lista: flash success + reload
     end
 ```
 
@@ -90,7 +91,7 @@ sequenceDiagram
 | Portal BFF | `POST /sistema_de_licenca_premio/get_link_documento` | `{ "protocolo_documento": "..." }` |
 | API SGDP | `POST /api/sistema_de_licenca_premio/get_link_documento` | idem |
 
-Resposta de sucesso ao **Gerar despacho** (API e BFF):
+Resposta de sucesso ao **Incluir no SEI** (API e BFF):
 
 ```json
 {

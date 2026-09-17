@@ -4,7 +4,6 @@ import traceback
 import time
 import math
 import pandas as pd
-from itertools import groupby
 from datetime import datetime, timedelta, date
 from dateutil.relativedelta import relativedelta
 from requests import RequestException, Timeout
@@ -20,6 +19,11 @@ from app.config.requests import requests_session
 from app.config.config import create_context
 from app.config.db import db
 from app.models.base.Servidor import Servidor
+from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
+    calcular_status,
+    checar_lp_meses,
+    normalizar_intervalos,
+)
 
 string_de_conexao = os.getenv('DATABASE_URI')
 engine = create_engine(string_de_conexao)
@@ -96,35 +100,6 @@ df_TODOS = pd.read_sql_query(
     engine
 )
 
-def calcular_status(licencas):
-    status = "" 
-    licencas_limite={
-        "LIP" : 30,
-        "LAC" : 30,
-        "LMB" : 60,
-        "LMA" : 90,
-        "DISP" : 30
-    }
-
-    total = sum(licencas.values())
-
-    if total == 0:
-        status = "ADQUIRIDO" 
-    else:
-        for chave in licencas_limite:
-            limite = licencas_limite.get(chave,0)
-            atual = licencas.get(chave,0)
-
-            # Se algum valor for maior que o limite → INTERROMPIDO
-            if atual > limite:
-                return "INTERROMPIDO"
-
-            # Se algum valor for menor que o limite → SUSPENSO - ADQUIRIDO
-            if atual <= limite:
-                status = "SUSPENSO - ADQUIRIDO"
-    return status
-
-
 def batched(iterable, n):
     it = iter(iterable)
     while True:
@@ -132,152 +107,6 @@ def batched(iterable, n):
         if not chunk:
             break
         yield chunk
-
-def checar_lp_meses(lista_vinculos_id: list[int]) -> int:
-    """
-    Retorna a quantidade TOTAL de meses calculados a partir de dias
-    (30 dias = 1 mês, incluindo o dia inicial em cada intervalo)
-    """
-    try:
-        response = requests_session.post(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_usufruidas",
-            json={"vinculos_id": lista_vinculos_id},
-            timeout=API_TIMEOUT
-        )
-        response.raise_for_status()
-
-        data = response.json()
-        # Se a API retornar 200 mas com status "error" no JSON, trata como falha
-        if isinstance(data, dict) and data.get("status") == "error":
-            msg = data.get("message", "") or data.get("traceback", "")
-            tb = data.get("traceback")
-            vinculo_id = lista_vinculos_id[0] if len(lista_vinculos_id) == 1 else None
-            registrar_erro("buscar_lp_usufruidas", msg, vinculo_id=vinculo_id, traceback=tb)
-            print(f"Erro em buscar_lp_usufruidas: {data.get('message', '')}", flush=True)
-            print(f"Traceback da API: {data.get('traceback', '')}", flush=True)
-            return 0
-
-        itens = data if isinstance(data, list) else []
-    except (RequestException, Timeout, Exception) as e:
-        vinculo_id = lista_vinculos_id[0] if len(lista_vinculos_id) == 1 else None
-        tb_resp = None
-        if hasattr(e, 'response') and e.response is not None and e.response.content:
-            try:
-                body = e.response.json()
-                tb_resp = body.get("traceback")
-            except Exception:
-                pass
-        registrar_erro("buscar_lp_usufruidas", str(e), vinculo_id=vinculo_id, traceback=tb_resp or traceback.format_exc())
-        print(f"Erro ao buscar LP usufruídas: {e}", flush=True)
-        if hasattr(e, 'response') and e.response is not None and e.response.content:
-            try:
-                body = e.response.json()
-                if body.get("traceback"):
-                    print(f"Traceback da API: {body.get('traceback')}", flush=True)
-            except Exception:
-                print(f"Resposta da API: {e.response.text[:500]}", flush=True)
-        return 0
-
-    # Garante ordenação cronológica
-    itens = sorted(itens, key=lambda x: x.get("data_de_inicio", ""))
-
-    total_dias = 0
-
-    for item in itens:
-        inicio = item.get("data_de_inicio")
-        if not inicio:
-            continue
-        if isinstance(inicio, str):
-            inicio = datetime.strptime(inicio, "%Y-%m-%d").date()
-
-        fim = item.get("data_de_termino")
-        if not fim:
-            continue
-        if isinstance(fim, str):
-            fim = datetime.strptime(fim, "%Y-%m-%d").date()
-
-        # Calcula o total de dias incluindo o dia inicial
-        dias_intervalo = (fim - inicio).days + 1
-        total_dias += dias_intervalo
-
-    # Converte dias para meses (30 dias = 1 mês) com arredondamento
-    total_meses = round(total_dias / 30)
-
-    return total_meses
-
-
-def normalizar_intervalos(lista):
-    """
-    - Remove afastamentos sujeito_confirmacao=True que se sobrepõem a algum False.
-    - Mescla intervalos sobrepostos quando ambos são sujeito_confirmacao=False.
-    """
-    def parse(a):
-        a = dict(a)  # cópia para não alterar o original
-        a["_inicio"] = datetime.strptime(a["data_de_inicio"], "%Y-%m-%d").date()
-        a["_fim"]    = datetime.strptime(a["data_de_termino"], "%Y-%m-%d").date()
-        return a
-
-    def overlap(a, b):
-        # a e b já com _inicio e _fim em date
-        return a["_inicio"] <= b["_fim"] and b["_inicio"] <= a["_fim"]
-
-    # Converte datas
-    itens = [parse(a) for a in lista]
-
-    # Ordena por tipo, início, fim
-    itens.sort(key=lambda x: (x.get("tipo_afastamento") or "", x["_inicio"], x["_fim"]))
-
-    resultado_final = []
-
-    # Trata separado por tipo de afastamento
-    for tipo, grupo in groupby(itens, key=lambda x: x.get("tipo_afastamento")):
-        grupo = list(grupo)
-
-        falsos      = [g for g in grupo if not g.get("sujeito_confirmacao", False)]
-        verdadeiros = [g for g in grupo if g.get("sujeito_confirmacao", False)]
-
-        # 1) Joga fora os True que se sobrepõem a algum False
-        verdadeiros_filtrados = []
-        for v in verdadeiros:
-            if any(overlap(v, f) for f in falsos):
-                # há um False com intervalo sobreposto -> ignora esse True
-                continue
-            verdadeiros_filtrados.append(v)
-
-        grupo_filtrado = falsos + verdadeiros_filtrados
-        grupo_filtrado.sort(key=lambda x: x["_inicio"])
-
-        # 2) Mescla sobreposições entre False/False
-        merged = []
-        for item in grupo_filtrado:
-            if not merged:
-                merged.append(item)
-                continue
-
-            last = merged[-1]
-
-            # Só mescla se os dois forem sujeito_confirmacao=False e tiver sobreposição
-            if (not last.get("sujeito_confirmacao", False)
-                and not item.get("sujeito_confirmacao", False)
-                and item["_inicio"] <= last["_fim"]):
-                
-                # Mescla ajustando o fim
-                if item["_fim"] > last["_fim"]:
-                    last["_fim"] = item["_fim"]
-                    last["data_de_termino"] = last["_fim"].strftime("%Y-%m-%d")
-            else:
-                merged.append(item)
-
-        resultado_final.extend(merged)
-
-    # Ordena geral por data de início e remove campos auxiliares
-    resultado_final.sort(key=lambda x: x["_inicio"])
-    for r in resultado_final:
-        r.pop("_inicio", None)
-        r.pop("_fim", None)
-
-    return resultado_final
-
 
 def calcular_quinquenios(df, usuario_id):
     try:
@@ -474,7 +303,7 @@ def calcular_quinquenios(df, usuario_id):
             descricao = "\n".join(p for p in partes_descricao if p)
 
             # Conta a quantidade de meses usufruídos da Licença Prêmio
-            meses_lp_usufruidos = checar_lp_meses([vinculo_id])
+            meses_lp_usufruidos = checar_lp_meses([vinculo_id], on_erro=registrar_erro)
             meses_adquiridos = [quinquenio for quinquenio in lista_quinquenios if "ADQUIRIDO" in (quinquenio.get('status_q') or "")]
             meses_adquiridos = len(meses_adquiridos) * 3
             tempo_de_servico = (date.today() - inicio_de_cargo).days 

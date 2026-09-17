@@ -8,11 +8,16 @@ from dateutil.relativedelta import relativedelta
 
 from .mapping_calculo_progressao import *
 
+data_fim_pontuacao = None
 
 def calcular_progressao(dados_form: dict):
     from .calcular_progressao_page import buscar_pontuacoes_titulacoes_assuncoes_service
 
     try:
+        global data_fim_pontuacao
+        if data_fim_pontuacao is not None:
+            data_fim_pontuacao = None
+         
         soma_titulacoes_carreira = 0
         soma_assuncoes_carreira = 0
         pontos_nivel = NIVEIS[dados_form["nivel_atual"]]
@@ -37,14 +42,17 @@ def calcular_progressao(dados_form: dict):
         # Busca as datas
         dt_inicio_pontos = validar_datas(dados_form["dt_inicio_pontos"])
         dt_fim_pontos = validar_datas(dados_form["dt_fim_pontos"]) if dados_form.get("dt_fim_pontos") else validar_datas()
+        if dados_form.get("dt_fim_pontos"):
+            data_fim_pontuacao = validar_datas(dados_form["dt_fim_pontos"])
         # Desconta os afastamentos registrados
         dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_pontos, dt_fim_item=dt_fim_pontos, afastamentos=dados_form["afastamentos"])
         _dt_fim_pontos = dt_fim_pontos + timedelta(days=1) if relativedelta((dt_fim_pontos + timedelta(days=1)), dt_inicio_pontos).days == 0 else dt_fim_pontos
-        dt_fim_pontos_afastamentos_descontados = _dt_fim_pontos - timedelta(days=dias_descontados_afastamento)
-        periodo_exercicio = relativedelta(dt_fim_pontos_afastamentos_descontados, dt_inicio_pontos)
+        periodo_exercicio = relativedelta(_dt_fim_pontos, dt_inicio_pontos)
         periodo_progressao = relativedelta(_dt_fim_pontos, dt_inicio_pontos)
+        intersticio = relativedelta((dt_fim_pontos + timedelta(days=1)), dt_inicio_pontos)
+        intersticio = (intersticio.years * 12) + intersticio.months
 
-        pontuacao_unica, pontuacao_unica_afastamentos, minimo = calcular_pontuacao_efetivo_exercicio(periodo_exercicio=periodo_exercicio, afastamentos=dados_form["afastamentos"])
+        pontuacao_unica, pontuacao_unica_afastamentos, minimo = calcular_pontuacao_efetivo_exercicio(periodo_exercicio=periodo_exercicio, afastamentos=dados_form["afastamentos"], dias_descontados_afastamento=dias_descontados_afastamento)
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Efetivo exercício", "minimo": minimo})
         logs["efetivo_exercicio"] = {"dt_inicio_pontos": dados_form["dt_inicio_pontos"], "dt_fim_pontos": str(dt_fim_pontos), "periodo_progressao_anos": f"{periodo_progressao.years}", "periodo_progressao_meses": f"{periodo_progressao.months}", "periodo_progressao_dias": f"{periodo_progressao.days}", "periodo_efetivo_exercicio_anos": f"{periodo_exercicio.years}", "periodo_efetivo_exercicio_meses": f"{periodo_exercicio.months}", "periodo_efetivo_exercicio_dias": f"{periodo_exercicio.days}", "pontuacao_total": pontuacao_unica, "afastamentos_nao_considerados_efetivo_exercicio": dados_form.get("afastamentos", []), "periodos_substituido": substituicao}
@@ -186,6 +194,7 @@ def calcular_progressao(dados_form: dict):
             agente_contratacao=logs.get("agente_contratacao"),
             gestor_fiscal=logs.get("gestor_fiscal"),
             conselhos_comites=logs.get("conselhos_comites"),
+            prioritarias=logs.get("prioritarias"),
             afastamentos=dados_form["afastamentos"]
         )
 
@@ -198,9 +207,9 @@ def calcular_progressao(dados_form: dict):
             pontuacao_total = round((pontuacao_total + logs[acelerador].get("pontuacao_total")), 4)
 
         if dados_form.get("aposentadoria_especial") and (dados_form.get("aposentadoria_especial").lower() == "Possui direito".lower() or dados_form.get("aposentadoria_especial").lower() == "Não possui direito".lower()):
-            dados_form["aposentadoria_especial"] = True if dados_form.get("aposentadoria_especial").lower() == "Possui direito".lower() else "Não possui direito"
-        else:
-            raise KeyError("Chave de \"Aposentadoria Especial\" enviada incorreta ou inválida.")
+            dados_form["aposentadoria_especial"] = True if dados_form.get("aposentadoria_especial").lower() == "Possui direito".lower() else False
+        # else:
+            # raise KeyError("Chave de \"Aposentadoria Especial\" enviada incorreta ou inválida.")
 
         ################################################################################################################
         ####################################### VALIDAÇÃO DA PROGRESSÃO ################################################
@@ -218,10 +227,12 @@ def calcular_progressao(dados_form: dict):
         ################################################################################################################
 
         dados_form["pontuacao_total"] = pontuacao_total
+        intersticio = 15 if dados_form["aposentadoria_especial"] else 18 if intersticio >= 18 else 12 if pontuacao_total >= 96 else 0
         logs["progressao"] = {
             "nivel_atual": dados_form["nivel_atual"],
             "proximo_nivel": dados_form["proximo_nivel"],
-            "pontuacao_total": pontuacao_total
+            "pontuacao_total": pontuacao_total,
+            "intersticio": intersticio
         }
 
     except Exception as e:
@@ -236,7 +247,7 @@ def calcular_progressao(dados_form: dict):
 ################################################################################################################
 
 
-def calcular_pontuacao_efetivo_exercicio(mapping: dict = EFETIVO_EXERCICIO, req_obrigatorios: dict | float = REQ_OBRIGATORIOS, pontuacao: float = 0, periodo_exercicio: relativedelta = None, afastamentos = None) -> float:
+def calcular_pontuacao_efetivo_exercicio(mapping: dict = EFETIVO_EXERCICIO, req_obrigatorios: dict | float = REQ_OBRIGATORIOS, pontuacao: float = 0, periodo_exercicio: relativedelta = None, afastamentos = None, dias_descontados_afastamento: int = 0) -> float:
     try:
         pontuacao_efetivo_exercicio = 0
         pontuacao_afastamentos = 0
@@ -246,6 +257,7 @@ def calcular_pontuacao_efetivo_exercicio(mapping: dict = EFETIVO_EXERCICIO, req_
         pontuacao_mensal = round(pontuacao_mensal * mapping["mensal"], 4) if pontuacao_mensal > 0 else 0
         pontuacao_diaria = round(periodo_exercicio.days * mapping["diario"], 4) if periodo_exercicio.days > 0 else 0
         pontuacao_diaria = pontuacao_diaria if pontuacao_diaria < mapping["mensal"] else mapping["mensal"]
+        pontuacao_diaria = round(pontuacao_diaria - round(dias_descontados_afastamento * mapping["diario"], 4), 4)
 
         pontuacao_efetivo_exercicio = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
 
@@ -372,16 +384,16 @@ def calcular_pontuacao_titulacoes(mapping: dict = TITULACOES, req_obrigatorios: 
     try:
         pontuacao_titulacao = 0
 
-        dt_validacao_max = validar_datas()
+        # dt_validacao_max = validar_datas()
         for titulacao in titulacoes:
-            if not titulacao.get("dt_conclusao"):
-                logging.error("Não encontrada a data de validação da titulação. Titulação: %s", titulacao)
-                raise ValueError("Não encontrada a data de validação do titulação.")
+            # if not titulacao.get("dt_conclusao"):
+                # logging.error("Não encontrada a data de validação da titulação. Titulação: %s", titulacao)
+                # raise ValueError("Não encontrada a data de validação do titulação.")
 
-            titulacao["dt_conclusao"] = datetime.strptime(titulacao["dt_conclusao"], "%d/%m/%Y").date()
-            if titulacao["dt_conclusao"] > dt_validacao_max:
-                titulacao["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
-                continue
+            # titulacao["dt_conclusao"] = datetime.strptime(titulacao["dt_conclusao"], "%d/%m/%Y").date()
+            # if titulacao["dt_conclusao"] > dt_validacao_max:
+                # titulacao["pontuacao"] = "Invalidado: Dt. validação maior que a data máxima da simulação."
+                # continue
 
             # Calcula os pontos
             _pontuacao = mapping[titulacao["tipo_titulacao"]]
@@ -477,10 +489,13 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
                     periodo_item = relativedelta(dt_fim_item, dt_inicio_item)
 
                     # Calcula os pontos
-                    pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
-                    pontuacao_mensal = round(pontuacao_mensal * mapping[item["faixa"]], 4) if pontuacao_mensal > 0 else 0
-                    if periodo_item.days + inclusive >= 15:
-                        pontuacao_mensal = round(pontuacao_mensal + mapping[item["faixa"]], 4)
+                    if item.get("periodo"):
+                        pontuacao_mensal = round(pontuacao_mensal + mapping[item["faixa"]], 4) if int(item.get("periodo")) >= 15 else 0
+                    else:
+                        pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
+                        pontuacao_mensal = round(pontuacao_mensal * mapping[item["faixa"]], 4) if pontuacao_mensal > 0 else 0
+                        if periodo_item.days + inclusive >= 15:
+                            pontuacao_mensal = round(pontuacao_mensal + mapping[item["faixa"]], 4)
                     item["pontuacao"] = pontuacao_mensal
                     pontuacao_agente = round(pontuacao_agente + pontuacao_mensal, 4)
                 elif item["dt_inicio"] and item["dt_fim"]:
@@ -500,10 +515,13 @@ def calcular_pontuacao_agente(mapping: dict = AGENTE_CONTRATACAO_GESTOR_FISCAL_C
                     periodo_item = relativedelta(dt_fim_item, dt_inicio_item)
 
                     # Calcula os pontos
-                    pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
-                    pontuacao_mensal = round(pontuacao_mensal * mapping[item["faixa"]], 4) if pontuacao_mensal > 0 else 0
-                    if periodo_item.days + inclusive >= 15:
-                        pontuacao_mensal = round(pontuacao_mensal + mapping[item["faixa"]], 4)
+                    if item.get("periodo"):
+                        pontuacao_mensal = round(pontuacao_mensal + mapping[item["faixa"]], 4) if int(item.get("periodo")) >= 15 else 0
+                    else:
+                        pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
+                        pontuacao_mensal = round(pontuacao_mensal * mapping[item["faixa"]], 4) if pontuacao_mensal > 0 else 0
+                        if periodo_item.days + inclusive >= 15:
+                            pontuacao_mensal = round(pontuacao_mensal + mapping[item["faixa"]], 4)
                     item["pontuacao"] = pontuacao_mensal
                     pontuacao_agente = round(pontuacao_agente + pontuacao_mensal, 4)
 
@@ -630,10 +648,13 @@ def calcular_pontuacao_doutoral(mapping: dict = POS_DOUTORAL_NO_ORGAO, req_obrig
 
 
 def validar_datas(data: str = None) -> datetime.date:
-    dia_atual = datetime.today().date()
+    dia_atual = datetime.today().date() if data_fim_pontuacao is None else data_fim_pontuacao
 
     if data is None:
-        return dia_atual.replace(day=1) - relativedelta(days=1)
+        if data_fim_pontuacao is None:
+            return dia_atual.replace(day=1) - relativedelta(days=1)
+        else:
+            return data_fim_pontuacao
     else:
         data = converter_dt_str_date(data=data)
 
@@ -641,7 +662,7 @@ def validar_datas(data: str = None) -> datetime.date:
             logging.error("Dado de \"Data Fim\" inserido inválido ou incorreto. Data inserida: \"%s\"; Data atual: \"%s\"", data, dia_atual)
             raise KeyError("Dado de \"Data Fim\" inserido inválido ou incorreto.")
 
-        if data.year == dia_atual.year and data.month == dia_atual.month:
+        if data.year == dia_atual.year and data.month == dia_atual.month and data_fim_pontuacao is None:
             return data.replace(day=1) - relativedelta(days=1)
     return data
 
@@ -688,7 +709,6 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                     inclusive = 0
                 else:
                     inclusive = 1
-                dt_fim_item = dt_fim_item - timedelta(days=dias_descontados_afastamento)
                 periodo_item = relativedelta(dt_fim_item, dt_inicio_ajustado)
 
                 # Calcula os pontos
@@ -696,6 +716,7 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                 pontuacao_mensal = round(pontuacao_mensal * mapping[item[keyword]], 4) if pontuacao_mensal > 0 else 0
                 pontuacao_diaria = round((periodo_item.days + inclusive) * round((mapping[item[keyword]] / 30), 4), 4) if periodo_item.days > 0 else 0
                 pontuacao_diaria = pontuacao_diaria if pontuacao_diaria < mapping[item[keyword]] else mapping[item[keyword]]
+                pontuacao_diaria = round(pontuacao_diaria - round(dias_descontados_afastamento * round(mapping[item[keyword]] / 30, 4), 4), 4)
                 pontuacao_total_item = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
                 item["pontuacao"] = pontuacao_total_item
                 item["dt_inicio_considerada"] = str(dt_inicio_ajustado)
@@ -714,7 +735,6 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                     inclusive = 0
                 else:
                     inclusive = 1
-                dt_fim_item = dt_fim_item - timedelta(days=dias_descontados_afastamento)
                 periodo_item = relativedelta(dt_fim_item, dt_inicio_ajustado)
 
                 # Calcula os pontos
@@ -722,6 +742,7 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                 pontuacao_mensal = round(pontuacao_mensal * mapping[item[keyword]], 4) if pontuacao_mensal > 0 else 0
                 pontuacao_diaria = round((periodo_item.days + inclusive) * round((mapping[item[keyword]] / 30), 4), 4) if periodo_item.days > 0 else 0
                 pontuacao_diaria = pontuacao_diaria if pontuacao_diaria < mapping[item[keyword]] else mapping[item[keyword]]
+                pontuacao_diaria = round(pontuacao_diaria - round(dias_descontados_afastamento * round(mapping[item[keyword]] / 30, 4), 4), 4)
                 pontuacao_total_item = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
                 item["pontuacao"] = pontuacao_total_item
                 item["dt_inicio_considerada"] = str(dt_inicio_ajustado)
@@ -847,7 +868,7 @@ def validar_efetivo_exercicio(dt_inicio_item: datetime.date, dt_fim_item: dateti
     return dias_descontados
 
 
-def validar_assuncoes_concomitantes(cargo_em_comissao: dict, fcs_grats: dict, funcao_designada: dict, agente_contratacao: dict, gestor_fiscal: dict, conselhos_comites: dict, afastamentos: list):
+def validar_assuncoes_concomitantes(cargo_em_comissao: dict, fcs_grats: dict, funcao_designada: dict, agente_contratacao: dict, gestor_fiscal: dict, conselhos_comites: dict, prioritarias: dict, afastamentos: list):
     try:
         # ========================================================================== #
         # cargo_em_comissao, fcs_grats, funcao_designada -> nenhum concomitante
@@ -861,6 +882,7 @@ def validar_assuncoes_concomitantes(cargo_em_comissao: dict, fcs_grats: dict, fu
             atuacoes_04=agente_contratacao.get("atuacoes"), tipo_atuacoes_04="agente",
             atuacoes_05=gestor_fiscal.get("atuacoes"), tipo_atuacoes_05="gestor",
             atuacoes_06=conselhos_comites.get("atuacoes"), tipo_atuacoes_06="conselhos",
+            atuacoes_07=prioritarias.get("atuacoes"), tipo_atuacoes_07="Houve exercício",
             afastamentos=afastamentos
         )
 
@@ -905,7 +927,7 @@ def validar_assuncoes_concomitantes(cargo_em_comissao: dict, fcs_grats: dict, fu
         conselhos_comites["pontuacao_total"] = count
 
 
-def nenhuma_concomitancia_shared(atuacoes_01: dict, tipo_atuacoes_01: str, atuacoes_02: str, tipo_atuacoes_02: str, atuacoes_03: str, tipo_atuacoes_03: str, atuacoes_04, tipo_atuacoes_04, atuacoes_05, tipo_atuacoes_05, atuacoes_06, tipo_atuacoes_06, afastamentos: list):
+def nenhuma_concomitancia_shared(atuacoes_01: dict, tipo_atuacoes_01: str, atuacoes_02: str, tipo_atuacoes_02: str, atuacoes_03: str, tipo_atuacoes_03: str, atuacoes_04, tipo_atuacoes_04, atuacoes_05, tipo_atuacoes_05, atuacoes_06, tipo_atuacoes_06, atuacoes_07, tipo_atuacoes_07, afastamentos: list):
     try:
         copy_atuacoes_01 = copy.deepcopy(atuacoes_01)
         copy_atuacoes_02 = copy.deepcopy(atuacoes_02)
@@ -913,6 +935,7 @@ def nenhuma_concomitancia_shared(atuacoes_01: dict, tipo_atuacoes_01: str, atuac
         copy_atuacoes_04 = copy.deepcopy(atuacoes_04)
         copy_atuacoes_05 = copy.deepcopy(atuacoes_05)
         copy_atuacoes_06 = copy.deepcopy(atuacoes_06)
+        copy_atuacoes_07 = copy.deepcopy(atuacoes_07)
         lista_checar_concomitantes_shared = list()
 
         # ===================================================================================== #
@@ -953,6 +976,12 @@ def nenhuma_concomitancia_shared(atuacoes_01: dict, tipo_atuacoes_01: str, atuac
                 continue
             item["id"] = str(item["id"]) + f"_{tipo_atuacoes_06}"
             lista_checar_concomitantes_shared.append(item)
+
+        for item in copy_atuacoes_07:
+            if not item.get("pontuacao"):
+                continue
+            item["id"] = str(item["id"]) + f"_{tipo_atuacoes_07}"
+            lista_checar_concomitantes_shared.append(item)
         # ===================================================================================== #
 
         # Cálculo das validações de concomitância
@@ -986,6 +1015,10 @@ def nenhuma_concomitancia_shared(atuacoes_01: dict, tipo_atuacoes_01: str, atuac
                 for ui, atuacao in enumerate(atuacoes_06):
                     if atuacao.get("id") == int(re.match(r"^(\d+)_", item["id"]).group(1)):
                         atuacoes_06[ui]["pontuacao"] = response[i]
+            elif _tipo == tipo_atuacoes_07:
+                for ui, atuacao in enumerate(atuacoes_07):
+                    if atuacao.get("id") == int(re.match(r"^(\d+)_", item["id"]).group(1)):
+                        atuacoes_07[ui]["pontuacao"] = response[i]
         # ===================================================================================== #
 
     except Exception as e:
@@ -994,226 +1027,351 @@ def nenhuma_concomitancia_shared(atuacoes_01: dict, tipo_atuacoes_01: str, atuac
 
 
 def nenhuma_concomitancia_self(raw_items, mapping_tipo, mapping, afastamentos, self = True):
-    items = []
-    for idx, item in enumerate(raw_items):
-        rate = None
-        qt_processos = None
-        agente_gestor = None
-        conselhos_comites = False
-        contratos_convenios = False
-        _tipo = mapping_tipo if self else re.search(r"_(.*)", item["id"]).group(1)
-        match _tipo:
-            case "simbolo":
-                mapping = CARGO_EM_COMISSAO
-            case "valor":
-                mapping = FCS_GRATS
-            case "selecione":
-                mapping = FUNCAO_DESIGNADA
-            case "conselhos":
-                _tipo = "selecione"
-                conselhos_comites = True
-                rate = CONSELHO_COMITE_CAMARA_COMISSAO_GRUPO[item["selecione"]]
-            case x if x in ("gestor", "agente"):
-                agente_gestor = _tipo
-                _tipo = "faixa"
-                contratos_convenios = True
-                if x == "agente":
-                    qt_processos = item["qt_processos"]
-                rate = AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS[item["faixa"]]
+    try:
+        try:
+            items = []
+            for idx, item in enumerate(raw_items):
+                rate = None
+                qt_processos = None
+                prioritarias = False
+                agente_gestor = None
+                conselhos_comites = False
+                contratos_convenios = False
+                _tipo = mapping_tipo if self else re.search(r"_(.*)", item["id"]).group(1)
 
-        tipo = item[_tipo]
-        dt_inicio = item["dt_inicio_considerada"] if item.get("dt_inicio_considerada") else item["dt_inicio"]
-        dt_fim = item["dt_fim_calc"] if item.get("dt_fim_calc") else item["dt_fim"]
-        rate = mapping[tipo] if rate is None else rate
+                match _tipo:
+                    case "simbolo":
+                        mapping = CARGO_EM_COMISSAO
+                    case "valor":
+                        mapping = FCS_GRATS
+                    case "selecione":
+                        mapping = FUNCAO_DESIGNADA
+                    case "conselhos":
+                        _tipo = "selecione"
+                        conselhos_comites = True
+                        rate = CONSELHO_COMITE_CAMARA_COMISSAO_GRUPO[item["selecione"]]
+                    case x if x in ("gestor", "agente"):
+                        agente_gestor = _tipo
+                        _tipo = "faixa"
+                        contratos_convenios = True
+                        if x == "agente":
+                            qt_processos = item["qt_processos"]
+                        rate = AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS[item["faixa"]]
+                    case "Houve exercício":
+                        _tipo = "selecione"
+                        prioritarias = True
+                        rate = PRIORITARIA[item["selecione"]]
 
-        match _tipo:
-            case "simbolo": # Cargo em comissão
-                base_points = calcular_pontuacao_cargo_comissao(cargos_comissao=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "situacao": item["situacao"]}], afastamentos=afastamentos)
-            case "valor": # FCs e GRATs
-                base_points = calcular_pontuacao_fcs_grats(fcs_grats=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "situacao": item["situacao"]}], afastamentos=afastamentos)
-            case "selecione": # Função designada
-                if conselhos_comites:
-                    base_points = calcular_pontuacao_conselho(conselhos=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "situacao": item["situacao"]}], afastamentos=afastamentos)
-                else:
-                    base_points = calcular_pontuacao_funcao_designada(funcoes_designadas=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "situacao": item["situacao"]}], afastamentos=afastamentos)
-            case "faixa": # Contratos e convênios
-                base_points = calcular_pontuacao_agente(agentes=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "qt_processos": qt_processos, "situacao": item["situacao"]}], afastamentos=afastamentos, agentes_contratos=True if agente_gestor == "agente" else False)
+                tipo = item[_tipo]
+                dt_inicio = item["dt_inicio_considerada"] if item.get("dt_inicio_considerada") else item["dt_inicio"]
+                dt_fim = item["dt_fim_calc"] if item.get("dt_fim_calc") else item["dt_fim"]
+                rate = mapping[tipo] if rate is None else rate
+
+                match _tipo:
+                    case "simbolo": # Cargo em comissão
+                        base_points = calcular_pontuacao_cargo_comissao(cargos_comissao=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "situacao": item["situacao"]}], afastamentos=afastamentos)
+                    case "valor": # FCs e GRATs
+                        base_points = calcular_pontuacao_fcs_grats(fcs_grats=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "situacao": item["situacao"]}], afastamentos=afastamentos)
+                    case "selecione": # Função designada
+                        if conselhos_comites:
+                            base_points = calcular_pontuacao_conselho(conselhos=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "situacao": item["situacao"]}], afastamentos=afastamentos)
+                        elif prioritarias:
+                            base_points = calcular_pontuacao_prioritaria(prioritarias=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "situacao": item["situacao"]}], afastamentos=afastamentos)
+                        else:
+                            base_points = calcular_pontuacao_funcao_designada(funcoes_designadas=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "situacao": item["situacao"]}], afastamentos=afastamentos)
+                    case "faixa": # Contratos e convênios
+                        base_points = calcular_pontuacao_agente(agentes=[{"dt_inicio": dt_inicio, "dt_fim": dt_fim, _tipo: tipo, "qt_processos": qt_processos, "situacao": item["situacao"]}], afastamentos=afastamentos, agentes_contratos=True if agente_gestor == "agente" else False)
         
-        items.append({
-            "id": idx,
-            "tipo": tipo,
-            "keyword": _tipo,
-            "dt_inicio": dt_inicio,
-            "dt_fim": dt_fim,
-            "rate": rate,
-            "score": rate, # Priority criteria (highest score chosen)
-            "total_points": base_points,
-            "pontuacao_final": 0.0,
-            "fcrg_grg_redecon": item.get("fcrg_grg_redecon"),
-            "contratos_convenios": contratos_convenios,
-            "agente_gestor": agente_gestor,
-            "qt_processos": qt_processos,
-            "conselhos": conselhos_comites,
-            "situacao": item["situacao"]
-        })
+                items.append({
+                    "id": idx,
+                    "tipo": tipo,
+                    "keyword": _tipo,
+                    "dt_inicio": dt_inicio,
+                    "dt_fim": dt_fim,
+                    "rate": rate,
+                    "score": rate, # Priority criteria (highest score chosen)
+                    "total_points": base_points,
+                    "pontuacao_final": 0.0,
+                    "fcrg_grg_redecon": item.get("fcrg_grg_redecon"),
+                    "contratos_convenios": contratos_convenios,
+                    "agente_gestor": agente_gestor,
+                    "qt_processos": qt_processos,
+                    "conselhos": conselhos_comites,
+                    "prioritarias": prioritarias,
+                    "situacao": item["situacao"]
+                })
 
-    # Sort items by score descending (highest priority first)
-    sorted_items = sorted(items, key=lambda x: (x["score"], -x["conselhos"], x["total_points"]), reverse=True)
+            # Sort items by score descending (highest priority first)
+            sorted_items = sorted(items, key=lambda x: (x["score"], -x["conselhos"], x["total_points"]), reverse=True)
 
-    claimed_intervals = list()
-    claimed_intervals_fcrg_grg_redecon = list()
-    claimed_intervals_conselhos_comites = set()
-    claimed_intervals_contratos_convenios = list()
+        except Exception as e:
+            logging.error("Erro service: nenhuma_concomitancia_self. Erro: Erro no cálculo de prioridades e organização de prioridades. Erro: %s", e)
+            raise
 
-    for item in sorted_items:
-        _dt_inicio = validar_datas(item["dt_inicio"])
-        _dt_fim = validar_datas(item["dt_fim"])
-        current_ranges = [(_dt_inicio, _dt_fim)]
+        claimed_intervals = list()
+        claimed_intervals_prioritarias = list()
+        claimed_intervals_fcrg_grg_redecon = list()
+        claimed_intervals_conselhos_comites = list()
+        claimed_intervals_contratos_convenios = list()
+        claimed_intervals_contratos_duas_concomitantes = list()
+
+        try:
+            for item in sorted_items:
+                _dt_inicio = validar_datas(item["dt_inicio"])
+                _dt_fim = validar_datas(item["dt_fim"])
+                current_ranges = [(_dt_inicio, _dt_fim)]
         
-        # ====================================================================================== #
-        # Subtract already claimed periods belonging to higher-priority items
-        if item.get("fcrg_grg_redecon"):
-            for claimed_start, claimed_end in claimed_intervals + claimed_intervals_contratos_convenios:
-                next_ranges = []
-                for start, end in current_ranges:
-                    overlap_start = max(start, claimed_start)
-                    overlap_end = min(end, claimed_end)
+                # ====================================================================================== #
+                # Subtract already claimed periods belonging to higher-priority items
+                if item.get("fcrg_grg_redecon"):
+                    for claimed_start, claimed_end in claimed_intervals + claimed_intervals_contratos_convenios:
+                        next_ranges = []
+                        for start, end in current_ranges:
+                            overlap_start = max(start, claimed_start)
+                            overlap_end = min(end, claimed_end)
                 
-                    if overlap_start <= overlap_end:
-                        # Split the range into non-overlapping pieces remainder parts
-                        if start < overlap_start:
-                            next_ranges.append((start, overlap_start - timedelta(days=1)))
-                        if end > overlap_end:
-                            next_ranges.append((overlap_end + timedelta(days=1), end))
-                    else:
-                        next_ranges.append((start, end))
-                current_ranges = next_ranges
-        # ====================================================================================== #
-        elif item.get("contratos_convenios"):
-            for claimed_start, claimed_end in claimed_intervals_fcrg_grg_redecon:
-                next_ranges = []
-                for start, end in current_ranges:
-                    overlap_start = max(start, claimed_start)
-                    overlap_end = min(end, claimed_end)
+                            if overlap_start <= overlap_end:
+                                # Split the range into non-overlapping pieces remainder parts
+                                if start < overlap_start:
+                                    next_ranges.append((start, overlap_start - timedelta(days=1)))
+                                if end > overlap_end:
+                                    next_ranges.append((overlap_end + timedelta(days=1), end))
+                            else:
+                                next_ranges.append((start, end))
+                        current_ranges = next_ranges
+                # ====================================================================================== #
+                elif item.get("contratos_convenios"):
+                    for claimed_start, claimed_end in claimed_intervals_fcrg_grg_redecon:
+                        next_ranges = []
+                        for start, end in current_ranges:
+                            overlap_start = max(start, claimed_start)
+                            overlap_end = min(end, claimed_end)
 
-                    # Se possuir overlap com FCRG ou GRG da redecon reduz a pontuação
-                    if overlap_start <= overlap_end:
-                        if start < overlap_start:
-                            next_ranges.append((start, overlap_start - timedelta(days=1)))
-                        if end > overlap_end:
-                            next_ranges.append((overlap_end + timedelta(days=1), end))
-                    else:
-                        next_ranges.append((start, end))
+                            # Se possuir overlap com FCRG ou GRG da redecon reduz a pontuação
+                            if overlap_start <= overlap_end:
+                                if start < overlap_start:
+                                    next_ranges.append((start, overlap_start - timedelta(days=1)))
+                                if end > overlap_end:
+                                    next_ranges.append((overlap_end + timedelta(days=1), end))
+                            else:
+                                next_ranges.append((start, end))
+                        current_ranges = next_ranges
+
+                    # 3rd-occurrence restriction using claimed_intervals_contratos_duas_concomitantes
+                    # Evaluated AFTER FCRG/GRG reduction, only on surviving periods.
+                    next_ranges = []
+                    for start, end in current_ranges:
+                        # Gather unique boundary points of history items that intersect with this range
+                        points = {start, end + timedelta(days=1)}
+                        for cs, ce in claimed_intervals_contratos_duas_concomitantes:
+                            if max(start, cs) <= min(end, ce):
+                                points.add(max(start, cs))
+                                points.add(min(end, ce) + timedelta(days=1))
+                        
+                        sorted_points = sorted(list(points))
+                        
+                        # Check each sub-interval between consecutive boundary points
+                        for i in range(len(sorted_points) - 1):
+                            sub_s = sorted_points[i]
+                            sub_e = sorted_points[i+1] - timedelta(days=1)
+                            
+                            if sub_s > sub_e:
+                                continue
+                            if sub_s < start or sub_e > end:
+                                continue
+                                
+                            # Count how many historical successfully scored intervals cover this specific sub-interval
+                            overlap_count = sum(
+                                1 for cs, ce in claimed_intervals_contratos_duas_concomitantes 
+                                if cs <= sub_s and ce >= sub_e
+                            )
+                            
+                            # If it overlaps less than 2 times, allow it to score (drops the 3rd+ occurrence)
+                            if overlap_count < 2:
+                                next_ranges.append((sub_s, sub_e))
+                                
                     current_ranges = next_ranges
 
-            for claimed_start, claimed_end in claimed_intervals + claimed_intervals_contratos_convenios:
-                for start, end in current_ranges:
-                    overlap_start = max(start, claimed_start)
-                    overlap_end = min(end, claimed_end)
+                    for claimed_start, claimed_end in claimed_intervals + claimed_intervals_contratos_convenios:
+                        for start, end in current_ranges:
+                            overlap_start = max(start, claimed_start)
+                            overlap_end = min(end, claimed_end)
 
-                    # Se possuir overlap com as outras ocorrências armazena os intervalos nos intervals claimed de contratos
-                    # Apenas para o desconto das FCRG ou GRG; não subtraí pontuação dos contratos e convênios ou outras FCs/GRATs
-                    if overlap_start <= overlap_end:
-                        if start < overlap_start:
-                            claimed_intervals_contratos_convenios.append((start, overlap_start - timedelta(days=1)))
-                        if end > overlap_end:
-                            claimed_intervals_contratos_convenios.append((overlap_end + timedelta(days=1), end))
-                    else:
-                        claimed_intervals_contratos_convenios.append((start, end))
-        # ====================================================================================== #
-        elif item.get("conselhos"):
-            new_entries = set()  # Defer additions until after this item is done
-            for claimed_start, claimed_end in claimed_intervals_contratos_convenios:
-                next_ranges = []
-                for start, end in current_ranges:
-                    overlap_start = max(start, claimed_start)
-                    overlap_end = min(end, claimed_end)
-                    if overlap_start <= overlap_end:
-                        fragments = []
-                        found_in_set = False
-
-                        if start < overlap_start:
-                            interval = (start, overlap_start - timedelta(days=1))
-                            fragments.append(interval)
-                            if interval in claimed_intervals_conselhos_comites:
-                                found_in_set = True
+                            # Se possuir overlap com as outras ocorrências armazena os intervalos nos intervals claimed de contratos
+                            # Apenas para o desconto das FCRG ou GRG; não subtraí pontuação dos contratos e convênios ou outras FCs/GRATs
+                            if overlap_start <= overlap_end:
+                                if start < overlap_start:
+                                    claimed_intervals_contratos_convenios.append((start, overlap_start - timedelta(days=1)))
+                                if end > overlap_end:
+                                    claimed_intervals_contratos_convenios.append((overlap_end + timedelta(days=1), end))
                             else:
-                                new_entries.add(interval)
+                                claimed_intervals_contratos_convenios.append((start, end))
+                # ====================================================================================== #
+                elif item.get("conselhos"):
+                    next_ranges = []
+                    for start, end in current_ranges:
+                        # Break the current range into individual days or check sub-intervals 
+                        # to find where the overlap count with claimed_intervals_conselhos_comites is strictly less than 2.
+                        
+                        # Gather all unique boundary points of history items that intersect with this range
+                        points = {start, end + timedelta(days=1)}
+                        for cs, ce in claimed_intervals_conselhos_comites:
+                            if max(start, cs) <= min(end, ce):
+                                points.add(max(start, cs))
+                                points.add(min(end, ce) + timedelta(days=1))
+                        
+                        sorted_points = sorted(list(points))
+                        
+                        # Check each sub-interval between consecutive boundary points
+                        sub_start = start
+                        for i in range(len(sorted_points) - 1):
+                            sub_s = sorted_points[i]
+                            sub_e = sorted_points[i+1] - timedelta(days=1)
+                            
+                            if sub_s > sub_e:
+                                continue
+                            if sub_s < start or sub_e > end:
+                                continue
+                                
+                            # Count how many historical intervals cover this specific sub-interval
+                            overlap_count = sum(
+                                1 for cs, ce in claimed_intervals_conselhos_comites 
+                                if cs <= sub_s and ce >= sub_e
+                            )
+                            
+                            # If it overlaps less than 2 times, it is allowed to score!
+                            if overlap_count < 2:
+                                next_ranges.append((sub_s, sub_e))
+                                
+                    current_ranges = next_ranges
 
-                        if end > overlap_end:
-                            interval = (overlap_end + timedelta(days=1), end)
-                            fragments.append(interval)
-                            if interval in claimed_intervals_conselhos_comites:
-                                found_in_set = True
-                            else:
-                                new_entries.add(interval)
+                    # new_entries = set()  # Defer additions until after this item is done
+                    # for claimed_start, claimed_end in claimed_intervals_conselhos_comites:
+                        # next_ranges = []
+                        # for start, end in current_ranges:
+                            # overlap_start = max(start, claimed_start)
+                            # overlap_end = min(end, claimed_end)
+                            # if overlap_start <= overlap_end:
+                                # fragments = []
+                                # found_in_set = False
 
-                        # Handle case where overlap covers the entire range
-                        if not fragments:
-                            full_range = (start, end)
-                            if full_range in claimed_intervals_conselhos_comites:
-                                found_in_set = True
-                            else:
-                                new_entries.add(full_range)
+                                # if start < overlap_start:
+                                    # interval = (start, overlap_start - timedelta(days=1))
+                                    # fragments.append(interval)
+                                    # if interval in claimed_intervals_conselhos_comites:
+                                        # found_in_set = True
+                                    # else:
+                                        # new_entries.add(interval)
 
-                        if found_in_set:
-                            next_ranges.extend(fragments)
-                        else:
-                            next_ranges.append((start, end))
-                    else:
-                        next_ranges.append((start, end))
-                current_ranges = next_ranges
-            # Commit all new entries to the set AFTER this item is fully processed
-            claimed_intervals_conselhos_comites.update(new_entries)
-        # ====================================================================================== #
-        else:
-            for claimed_start, claimed_end in claimed_intervals:
-                next_ranges = []
-                for start, end in current_ranges:
-                    overlap_start = max(start, claimed_start)
-                    overlap_end = min(end, claimed_end)
+                                # if end > overlap_end:
+                                    # interval = (overlap_end + timedelta(days=1), end)
+                                    # fragments.append(interval)
+                                    # if interval in claimed_intervals_conselhos_comites:
+                                        # found_in_set = True
+                                    # else:
+                                        # new_entries.add(interval)
+
+                                # # Handle case where overlap covers the entire range
+                                # if not fragments:
+                                    # full_range = (start, end)
+                                    # if full_range in claimed_intervals_conselhos_comites:
+                                        # found_in_set = True
+                                    # else:
+                                        # new_entries.add(full_range)
+
+                                # if found_in_set:
+                                    # next_ranges.extend(fragments)
+                                # else:
+                                    # next_ranges.append((start, end))
+                            # else:
+                                # next_ranges.append((start, end))
+                        # current_ranges = next_ranges
+                    # # Commit all new entries to the set AFTER this item is fully processed
+                    # claimed_intervals_conselhos_comites.update(new_entries)
+                # ====================================================================================== #
+                elif item.get("prioritarias"):
+                    for claimed_start, claimed_end in claimed_intervals_prioritarias:
+                        next_ranges = []
+                        for start, end in current_ranges:
+                            overlap_start = max(start, claimed_start)
+                            overlap_end = min(end, claimed_end)
                 
-                    if overlap_start <= overlap_end:
-                        if start < overlap_start:
-                            next_ranges.append((start, overlap_start - timedelta(days=1)))
-                        if end > overlap_end:
-                            next_ranges.append((overlap_end + timedelta(days=1), end))
-                    else:
-                        next_ranges.append((start, end))
-                current_ranges = next_ranges
-        # ====================================================================================== #
-
-        # Calculate points for the remaining valid (non-overlapping) periods
-        item_final_points = 0.0
-        for start, end in current_ranges:
-            if start <= end:
-                s = datetime.strftime(start, "%d/%m/%Y")
-                e = datetime.strftime(end, "%d/%m/%Y")
-                match item["keyword"]:
-                    case "simbolo": # Cargo em comissão
-                        item_final_points += calcular_pontuacao_cargo_comissao(cargos_comissao=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "situacao": item["situacao"]}], afastamentos=afastamentos)
-                    case "valor": # FCs e GRATs
-                        item_final_points += calcular_pontuacao_fcs_grats(fcs_grats=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "situacao": item["situacao"]}], afastamentos=afastamentos)
-                    case "selecione": # Função designada
-                        if item["conselhos"] == True:
-                            item_final_points += calcular_pontuacao_conselho(conselhos=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "situacao": item["situacao"]}])
-                        else:
-                            item_final_points += calcular_pontuacao_funcao_designada(funcoes_designadas=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "situacao": item["situacao"]}], afastamentos=afastamentos)
-                    case "faixa": # Contratos e convênios
-                        item_final_points += calcular_pontuacao_agente(agentes=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "qt_processos": item["qt_processos"], "situacao": item["situacao"]}], afastamentos=afastamentos, agentes_contratos=True if item["agente_gestor"] == "agente" else False)
-                # Maintain a registry of claimed timeline intervals
-                if item.get("contratos_convenios") and not claimed_intervals_contratos_convenios:
-                    claimed_intervals_contratos_convenios.append((start, end))
-                if not item.get("contratos_convenios") and not item.get("conselhos"):
-                    claimed_intervals.append((start, end))
-                    if item.get("fcrg_grg_redecon"):
-                        claimed_intervals_fcrg_grg_redecon.append((start, end))
+                            if overlap_start <= overlap_end:
+                                if start < overlap_start:
+                                    next_ranges.append((start, overlap_start - timedelta(days=1)))
+                                if end > overlap_end:
+                                    next_ranges.append((overlap_end + timedelta(days=1), end))
+                            else:
+                                next_ranges.append((start, end))
+                        current_ranges = next_ranges
+                # ====================================================================================== #
+                else:
+                    for claimed_start, claimed_end in claimed_intervals:
+                        next_ranges = []
+                        for start, end in current_ranges:
+                            overlap_start = max(start, claimed_start)
+                            overlap_end = min(end, claimed_end)
                 
-        item["pontuacao_final"] = round(item_final_points, 4)
+                            if overlap_start <= overlap_end:
+                                if start < overlap_start:
+                                    next_ranges.append((start, overlap_start - timedelta(days=1)))
+                                if end > overlap_end:
+                                    next_ranges.append((overlap_end + timedelta(days=1), end))
+                            else:
+                                next_ranges.append((start, end))
+                        current_ranges = next_ranges
+                # ====================================================================================== #
 
-    # Reorder back to original input sequence
-    original_order_items = sorted(items, key=lambda x: x["id"])
-    pontuacoes_finais = dict()
-    for index, item in enumerate(original_order_items):
-        pontuacoes_finais[index] = item["pontuacao_final"]
-    return pontuacoes_finais
+                # Calculate points for the remaining valid (non-overlapping) periods
+                item_final_points = 0.0
+                for start, end in current_ranges:
+                    if start <= end:
+                        s = datetime.strftime(start, "%d/%m/%Y")
+                        e = datetime.strftime(end, "%d/%m/%Y")
+
+                        match item["keyword"]:
+                            case "simbolo": # Cargo em comissão
+                                item_final_points += calcular_pontuacao_cargo_comissao(cargos_comissao=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "situacao": item["situacao"]}], afastamentos=afastamentos)
+                            case "valor": # FCs e GRATs
+                                item_final_points += calcular_pontuacao_fcs_grats(fcs_grats=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "situacao": item["situacao"]}], afastamentos=afastamentos)
+                            case "selecione": # Função designada
+                                if item["conselhos"] == True:
+                                    item_final_points += calcular_pontuacao_conselho(conselhos=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "situacao": item["situacao"]}], afastamentos=afastamentos)
+                                elif item["prioritarias"] == True:
+                                    item_final_points += calcular_pontuacao_prioritaria(prioritarias=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "situacao": item["situacao"]}], afastamentos=afastamentos)
+                                else:
+                                    item_final_points += calcular_pontuacao_funcao_designada(funcoes_designadas=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "situacao": item["situacao"]}], afastamentos=afastamentos)
+                            case "faixa": # Contratos e convênios
+                                item_final_points += calcular_pontuacao_agente(agentes=[{"dt_inicio": s, "dt_fim": e, item["keyword"]: item["tipo"], "qt_processos": item["qt_processos"], "situacao": item["situacao"]}], afastamentos=afastamentos, agentes_contratos=True if item["agente_gestor"] == "agente" else False)
+
+                        # Maintain a registry of claimed timeline intervals
+                        if item.get("contratos_convenios") and not claimed_intervals_contratos_convenios:
+                            claimed_intervals_contratos_convenios.append((start, end))
+                        if item.get("conselhos"):
+                            claimed_intervals_conselhos_comites.append((start, end))
+                        if item.get("prioritarias"):
+                            claimed_intervals_prioritarias.append((start, end))
+                        if item.get("contratos_convenios"):
+                            claimed_intervals_contratos_duas_concomitantes.append((start, end))
+                        if not item.get("contratos_convenios") and not item.get("conselhos") and not item.get("prioritarias"):
+                            claimed_intervals.append((start, end))
+                            if item.get("fcrg_grg_redecon"):
+                                claimed_intervals_fcrg_grg_redecon.append((start, end))
+                
+                item["pontuacao_final"] = round(item_final_points, 4)
+
+            # Reorder back to original input sequence
+            original_order_items = sorted(items, key=lambda x: x["id"])
+            pontuacoes_finais = dict()
+            for index, item in enumerate(original_order_items):
+                pontuacoes_finais[index] = item["pontuacao_final"]
+        
+        except Exception as e:
+            logging.error("Erro service: nenhuma_concomitancia_self. Erro: Erro na realização dos cálculos da pontuações finais das concomitâncias. Erro: %s", e)
+            raise
+
+    except Exception as e:
+        logging.error("Erro service: nenhuma_concomitancia_self. Erro: Erro na realização dos recalculos de concomitâncias. Erro: %s", e)
+        raise
+    else:
+        return pontuacoes_finais

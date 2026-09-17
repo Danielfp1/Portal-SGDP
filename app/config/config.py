@@ -92,7 +92,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.7.8' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.7.9' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
@@ -106,8 +106,8 @@ def configure_flask(app) -> None:
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
-    app.config['Sistema de Progressão Promove'] = '1.0.6'
-    app.config['Sistema de Atestados'] = '1.0.0'
+    app.config['Sistema de Progressão Promove'] = '1.0.8'
+    app.config['Sistema de Atestados'] = '1.0.2'
     app.config['Sistema de Documentos SEI'] = '0.1.98'
     app.config['Sistema de Finanças'] = '1.0.3'
     app.config['Sistema de Licença Prêmio'] = '0.1.4'
@@ -456,6 +456,7 @@ def initialize_models():
     from app.models.sistema_de_ferias.ProcessoFerias import ProcessoFerias
     from app.models.sistema_de_documentos_sei.HistoricoGeaads import HistoricoGeaads
     from app.models.sistema_de_documentos_sei.ParametroSistema import ParametroSistema
+    from app.models.sistema_de_cadastro_de_processos.HistoricoFuncional import HistoricoFuncional
 
 def configure_db(app) -> None:
     """

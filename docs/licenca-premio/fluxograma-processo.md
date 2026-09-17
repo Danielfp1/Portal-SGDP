@@ -26,11 +26,11 @@ Abrir e editar no Excalidraw:
 
 Cobre o ciclo de análise do processo LP, alinhado aos status em `SGDP_SISTEMA_LP_PROCESSOS_STATUS`:
 
-1. **Atribuído** — gera despacho e encaminha o processo  
+1. **Análise SUPLIC** — calcula o vínculo (quinquênios e LPs), elabora o despacho e encaminha o processo  
 2. **Análise CORSET** — verifica PAD e gera certidão  
 3. **Consta PAD** / **Indeferido** — se houver PAD (ou análise da Secretária desfavorável), despacho de indeferimento e fim  
 4. **Análise GEMOS** — verifica se gera contrato (paralelo ao CORSET no diagrama)  
-5. **Cálculo** — calcula a licença-prêmio e gera a Ficha de análise  
+5. **Ficha de análise** — preenche a ficha, emite o PDF e envia ao SEI  
 6. **Análise Secretária** — favorável segue; desfavorável vai para indeferimento  
 7. **Despacho Concessório** — despacho com anexo da Ficha  
 8. **RH NET** — lançamento e captura de tela  
@@ -67,4 +67,4 @@ Ver [siglas-e-unidades-sei.md](../../../sgdp/docs/siglas-e-unidades-sei.md) (sig
 
 - [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md)
 - [Despacho SUPLIC (SEI)](despacho-suplic.md)
-- [Certidão CORSET e modulação GEMOS](certidao-corset-e-modulacao-gemos.md)
+- [Certidão CORSET e relatório de modulação](certidao-corset-e-relatorio-de-modulacao.md)

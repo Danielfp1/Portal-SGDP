@@ -38,40 +38,82 @@ calculo_tempo_blueprint = Blueprint(
 @calculo_tempo_blueprint.route("/calculo_tempo/<processo>/<int:vinculo_id>")
 @login_requerido()
 def portal_calculo_tempo(processo, vinculo_id):
-	servidor = {}
-	hist_raw = {"remunerados": [], "sem_remuneracao": [], "averbacoes": []}
+    servidor = {}
+    hist_raw = {"remunerados": [], "sem_remuneracao": [], "averbacoes": []}
+    
+    if vinculo_id > 0:
+        try:
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_calculo_tempo",
+                json={"vinculo_id": vinculo_id, "processo": processo},
+                timeout=10,
+            )
+            if response.status_code == 200:
+                data = response.json() or {}
+                servidor = data.get("servidor") or {}
+                
+                # Garante que evolucao_funcional exista no dict do servidor para o Jinja
+                if "evolucao_funcional" not in servidor:
+                    servidor["evolucao_funcional"] = []
 
-	if vinculo_id > 0:
-		try:
-			response = requests_session.post(
-				f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_calculo_tempo",
-				json={"vinculo_id": vinculo_id, "processo": processo},
-				timeout=10,
-			)
-			if response.status_code == 200:
-				data = response.json()
-				servidor = data.get("servidor") or {}
-				historico = data.get("historico") or {}
-				if isinstance(historico, dict):
-					hist_raw = historico.get("dados", historico)
-				else:
-					hist_raw = historico or hist_raw
-				if not isinstance(hist_raw, dict):
-					hist_raw = {
-						"remunerados": [],
-						"sem_remuneracao": [],
-						"averbacoes": [],
-					}
-			else:
-				print(f"Erro na rota portal: resposta {response.status_code}")
-		except Exception as e:
-			print(f"Erro na rota portal: {e}")
+                historico = data.get("historico") or {}
+                if isinstance(historico, dict):
+                    hist_raw = historico.get("dados", historico)
+                else:
+                    hist_raw = historico or hist_raw
+                    
+                if not isinstance(hist_raw, dict):
+                    hist_raw = {
+                        "remunerados": [],
+                        "sem_remuneracao": [],
+                        "averbacoes": [],
+                        "licencas_premio": []
+                    }
+                
+                # Assegura chaves de licenças prêmio se vierem no histórico ou raiz
+                if "licencas_premio" not in hist_raw:
+                    hist_raw["licencas_premio"] = data.get("licencas_premio", [])
+            else:
+                print(f"Erro na rota portal: resposta {response.status_code}")
+        except Exception as e:
+            print(f"Erro na rota portal: {e}")
+            traceback.print_exc() # Imprime o erro completo no console para debug
 
-	return render_template(
-		"sistema_de_cadastro_de_processos/calculo_tempo/calculo_tempo.html",
-		hide_btn_voltar=True,
-		servidor=servidor,
-		hist_raw=hist_raw,
-		processo=processo,
-		vinculo_id=vinculo_id,
-	)
+    return render_template(
+        "sistema_de_cadastro_de_processos/calculo_tempo/calculo_tempo.html",
+        hide_btn_voltar=True,
+        servidor=servidor,
+        hist_raw=hist_raw,
+        historico=hist_raw, # Passado para evitar erro na seção V
+        processo=processo,
+        vinculo_id=vinculo_id,
+    )
+
+@calculo_tempo_blueprint.route("/salvar_historico", methods=["POST"])
+@login_requerido()
+def salvar_historico_portal():
+    try:
+        dados = request.get_json()
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/salvar_historico",
+            json=dados
+        )
+        return jsonify(response.json()), response.status_code
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@calculo_tempo_blueprint.route("/get_evolucao_funcional", methods=["POST"])
+@login_requerido()
+def portal_get_evolucao_funcional():
+    try:
+        data = request.get_json() or {}
+        vinculo_id = data.get('vinculo_id')
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_evolucao_funcional",
+            json={"vinculo_id": vinculo_id}
+        )
+        return jsonify(response.json()), response.status_code
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500

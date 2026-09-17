@@ -1,22 +1,16 @@
 ﻿# Inclusão manual de Licença-Prêmio
 
-**Data:** 13/07/2026  
+**Data:** 14/09/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`  
 **Tela:** Cálculo → modal Detalhes → Licenças Prêmio Concedidas
 
-## Objetivo
+## Situação
 
-Permitir que o analista inclua manualmente um período de Licença-Prêmio em `SGDP_SISTEMA_LP_AFASTAMENTOS` quando o registro ainda não existe no RH / Ocorrências.
+A **UI foi removida**. A reunião da SUPLIC (09/09/2026) recusou incluir e alterar licenças no sistema: o histórico completo virá do **SALIS** até 2020.
 
-## Fluxo na interface
+O endpoint `POST /incluir_afastamento_lp_manual` permanece na API e no BFF, sem botão na tela.
 
-1. Buscar servidor e selecionar vínculo em **Cálculo**.
-2. Abrir **Detalhes**.
-3. Na seção **Licenças Prêmio Concedidas**, clicar em **Adicionar novo registro de Licença Prêmio**.
-4. Informar data início e data fim (`DD/MM/AAAA`).
-5. Em sucesso, o modal de inclusão fecha e as três listagens são recarregadas.
-
-## Endpoint
+## Endpoint (sem uso na interface)
 
 | Camada | Método | Rota |
 |--------|--------|------|

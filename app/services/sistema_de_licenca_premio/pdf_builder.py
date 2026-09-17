@@ -182,7 +182,7 @@ def _classe_romana_no_nome(cargo_nome: str) -> str | None:
     return None
 
 
-def formatar_cargo_modulacao_gemos(
+def formatar_cargo_relatorio_de_modulacao(
     cargo_id: Any,
     cargo_nome: str | None,
     nivel_salarial: str | None,
@@ -295,15 +295,15 @@ def build_ficha_de_analise_pdf(dados: dict[str, Any] | None) -> bytes:
     return _html_para_pdf(html, "Nao foi possivel gerar o PDF da ficha de analise.")
 
 
-def build_modulacao_gemos_pdf(dados: dict[str, Any] | None) -> bytes:
+def build_relatorio_de_modulacao_pdf(dados: dict[str, Any] | None) -> bytes:
     """
-    Converte o template HTML da modulação GEMOS em PDF.
+    Converte o template HTML do relatório de modulação em PDF.
 
     O rodapé (Gerado em / Usuário / Página N) é injetado via Playwright
     display_header_footer porque @page @bottom-left não é suportado pelo Chromium.
     """
     payload = dict(dados or {})
-    payload["cargo_formatado"] = formatar_cargo_modulacao_gemos(
+    payload["cargo_formatado"] = formatar_cargo_relatorio_de_modulacao(
         payload.get("cargo_id"),
         payload.get("CARGO"),
         payload.get("nivel_salarial"),
@@ -324,13 +324,13 @@ def build_modulacao_gemos_pdf(dados: dict[str, Any] | None) -> bytes:
     )
 
     html = render_template(
-        "sistema_de_licenca_premio/pdf/modulacao_gemos.html",
+        "sistema_de_licenca_premio/pdf/relatorio_de_modulacao.html",
         dados=payload,
     )
 
     return _html_para_pdf(
         html,
-        "Nao foi possivel gerar o PDF de modulacao GEMOS.",
+        "Nao foi possivel gerar o PDF do relatorio de modulacao.",
         landscape=True,
         display_header_footer=True,
         header_template="<div></div>",

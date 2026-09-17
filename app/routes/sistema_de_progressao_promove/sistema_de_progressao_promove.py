@@ -31,6 +31,7 @@ from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_prog
     detalhar_servidor_service,
     gerar_requisicao_progressao_service
 )
+from ...services.sistema_de_progressao_promove.controle_progressao.relatorios_progressao_service import gerar_relatorio_progressao_service
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
     buscar_dados_pessoais_service,
     buscar_lista_solicitados_service,
@@ -980,4 +981,19 @@ def excluir_progressao():
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def calcular_pontuacao_validados():
     # if request.method == "POST":
-    calcular_pontuacao_validados_service()
+        # json = request.get_json()
+        # if not json.get("nro_processo"):
+            # return {"status": "error", "response": "Dados necessários para a requisição não enviados ou enviados incorretos.", "data": "error"}, 400
+
+        response = calcular_pontuacao_validados_service(nro_processo=202600006083562)
+
+        if response.get("status") == "success":
+            return response, 200
+        return response, 500
+
+
+@sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_progressao", methods=["POST", "GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def gerar_relatorio_progressao():
+    response = gerar_relatorio_progressao_service()

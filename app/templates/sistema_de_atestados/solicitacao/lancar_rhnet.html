@@ -48,6 +48,7 @@
     </h2>
 
     <div class="row g-3 align-items-end mb-4">
+        <!-- Seção de Filtro -->
         <div class="col-12 col-sm-6 col-md-4">
             <label class="form-label small fw-bold text-muted mb-1">Filtrar por data do atestado</label>
             <div class="input-group">
@@ -57,7 +58,18 @@
                 <input type="date" id="fim" class="form-control" />
             </div>
         </div>
+
+        <!-- Seção de Ação para Lançamento -->
+        <div class="d-flex justify-content-between align-items-center mt-4 me-2 p-3 bg-light border rounded shadow-sm ms-auto style-launch-bar" style="width: 40%;">
+            <span class="text-muted fw-bold">
+                Selecionados: <span id="contador-selecionados" class="badge bg-primary fs-6">0</span>
+            </span>
+            <button type="button" class="btn btn-success btn-lg px-4" id="btn-lancar-rhnet" onclick="lancar_rhnet()">
+                <i class="bi bi-cloud-upload me-2"></i> Lançar no RHNet
+            </button>
+        </div>
     </div>
+
 
     <div class="card shadow-sm">
         <div class="table-responsive">
@@ -67,25 +79,28 @@
                         <th class="text-center py-3" style="width: 3%;">
                             <input type="checkbox" class="form-check-input" id="check-todos" title="Selecionar Todos">
                         </th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
-                            Data de Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 5%; cursor: pointer;">
+                            Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
                             Data do Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
+                        <th class="text-center text-secondary py-3 sortable" style="width: 9%; cursor: pointer;">
                             Servidor<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
+                            Lotação<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
                             Vínculo(s)<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
                             Tipo de Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
-                            Horas Abonadas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 7%; cursor: pointer;">
+                            Horas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
-                        <th class="text-center text-secondary py-3" style="width: 5%;">
+                        <th class="text-center text-secondary py-3" style="width: 2%;">
                             Ações
                         </th>
                         <th class="text-center text-secondary py-3" style="width: 5%;">
@@ -122,7 +137,8 @@
                         </td>
                         <td class="text-center" id="td_data_cadastro_{{ loop.index }}">{{ linha.data_cadastro }}</td>
                         <td class="text-center" id="td_data_inicio_{{ loop.index }}">{{ linha.data_inicio }}</td>
-                        <td class="text-center" id="td_servidor_nome_{{ loop.index }}">{{ linha.servidor_nome }}</td>
+                        <td class="text-center" id="td_servidor_nome_{{ loop.index }}"><span class="badge bg-secondary-subtle text-dark border border-secondary-subtle fw-bold" style="font-size: 0.90rem;">{{ linha.cpf }}</span><br>{{ linha.servidor_nome }}</td>
+                        <td class="text-center" id="td_unidade_lotacao_{{ loop.index }}">{{ linha.unidade_lotacao }}</td>
                         <td class="text-center" id="td_vinculos_{{ loop.index }}">
                             {% for vinculo in linha.vinculos %}
                                 <div class="mb-1">
@@ -236,15 +252,6 @@
         </div>
     </div>
 
-    <!-- Seção de Ação para Lançamento -->
-    <div class="d-flex justify-content-between align-items-center mt-4 p-3 bg-light border rounded shadow-sm ms-auto style-launch-bar" style="width: 40%;">
-        <span class="text-muted fw-bold">
-            Selecionados: <span id="contador-selecionados" class="badge bg-primary fs-6">0</span>
-        </span>
-        <button type="button" class="btn btn-success btn-lg px-4" id="btn-lancar-rhnet" onclick="lancar_rhnet()">
-            <i class="bi bi-cloud-upload me-2"></i> Lançar no RHNet
-        </button>
-    </div>
 </div>
 
 <div class="modal fade" id="modalPdf" tabindex="-1">

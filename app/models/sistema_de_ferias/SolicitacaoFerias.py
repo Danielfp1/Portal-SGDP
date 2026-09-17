@@ -20,6 +20,7 @@ from app.config.db import db
 if TYPE_CHECKING:
     from app.models.base.Vinculo import Vinculo
     from app.models.sistema_de_acessos.Usuario import Usuario
+    from app.models.base.Referencia import Referencia
 
 # =================================================================================================================================================================
 # Model de Solicitação de Férias
@@ -45,6 +46,8 @@ class SolicitacaoFerias(db.Model):
     usuario_id:                         Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id")) # Id referente ao usuário que fez o cadastro.
     atualizado_em:                      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                          Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
+    referencia_id:                      Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id")) # Indica a referência do pedido de férias.
+    automacoes:                         Mapped[Optional[dict]] = mapped_column(db.JSON) # Armazena os dados das automações do pedido de férias.
     
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
@@ -52,3 +55,4 @@ class SolicitacaoFerias(db.Model):
 
     vinculo:           Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='ferias_solicitadas')
     usuario:           Mapped["Usuario"] = db.relationship("Usuario", back_populates='ferias_cadastradas')
+    referencia:        Mapped["Referencia"] = db.relationship("Referencia", back_populates='ferias_lancadas')
