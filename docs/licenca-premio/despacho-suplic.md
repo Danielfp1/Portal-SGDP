@@ -9,9 +9,9 @@ Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade 
 
 Na página **Análise** (status `1` / Análise SUPLIC), depois do vínculo:
 
-1. O botão **Elaborar despacho** abre o modal **Despacho** (meses opcional + **Não especificar meses**, select de documento de requerimento — ou **Informar número…**). O select já aceita **Informar número…** na abertura; os números da árvore entram em seguida e os nomes/unidades completam o rótulo em segundo plano (sem travar o modal). Não há campo de documento da CRE nem segunda busca de CPF/vínculo.
+1. O botão **Elaborar despacho** abre o modal **Despacho** (meses opcional + **Não especificar meses**, select de documento de requerimento — ou **Informar número…**). O header mostra **Processo:** e o número abaixo do título (clique abre o SEI). O select já aceita **Informar número…** na abertura; os números da árvore entram em seguida e os nomes/unidades completam o rótulo em segundo plano (sem travar o modal). Não há campo de documento da CRE nem segunda busca de CPF/vínculo.
 2. **Visualizar** chama `POST /sistema_de_licenca_premio/preview_despacho` (mesmo gate SUPLIC). O Portal monta o HTML a partir do template em Z: (`montar_conteudo_secoes_despacho_suplic`) e devolve as seções. **Não** chama o SEI. Fechar ou **Voltar** também não inclui documento.
-3. O mesmo modal troca para o passo de preview: duas áreas `contenteditable` (Endereçamento e Corpo), Times 12pt / classes do template. O analista pode editar o HTML. **Citar documento** (select + **Inserir**) coloca o número como âncora com `LinkAcesso` no editor focado (senão no Corpo). O select usa os eventos preenchidos do `eventos_json` e o requerimento do passo 1. Sem a árvore inteira do processo.
+3. O mesmo modal troca para o passo de preview: duas áreas `contenteditable` (Endereçamento e Corpo), Times 12pt / classes do template. O analista pode editar o HTML. **Citar documento** (ícone SEI ao lado do select + **Inserir**) coloca o número como âncora com `LinkAcesso` no editor focado (senão no Corpo). O select usa os eventos preenchidos do `eventos_json` e o requerimento do passo 1. Sem a árvore inteira do processo.
 4. **Incluir no SEI** envia `salvar_dados_despacho` com `conteudo_secoes` das áreas editadas. A API LP persiste `ProcessoLP` + `RegistroInteressados`, inclui o documento no SEI e grava `evento_despacho_suplic` — **transação atômica** (rollback se o SEI falhar).
 5. **Não** altera `status_id`.
 6. Flash de sucesso inclui **link clicável** para o documento (`link_documento` retornado pelo SEI). Volta à listagem, onde a ação passa a **Assinar despacho**.
@@ -30,6 +30,7 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | Inclusão SEI | **Só via API** (`sei_api` / namespace LP), com JWT repassado (`_headers_sei`) |
 | Preview (sem SEI) | `POST /sistema_de_licenca_premio/preview_despacho` (só Portal) |
 | Link do documento (citação) | `POST /sistema_de_licenca_premio/get_link_documento` com `"inline": true` (sem flash/reload) |
+| Link do processo (header) | `POST /sistema_de_licenca_premio/get_link_processo` com `"inline": true` (sem flash/reload) |
 | Endpoint inclusão | `POST /api/sistema_de_licenca_premio/salvar_dados_despacho` (BFF Portal correspondente) |
 | `IdUnidade` | `12479` (SEDUC/SUPLIC-12479) |
 | `IdSerie` | `291` (Despacho) |

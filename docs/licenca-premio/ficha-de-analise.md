@@ -1,6 +1,6 @@
 # Análise — Licença Prêmio
 
-**Data:** 16/09/2026  
+**Data:** 17/09/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 
 A página **Análise** muda conforme o `status_id` do processo (IDs não mudam):
@@ -23,6 +23,8 @@ O card da home continua apontando para a mesma rota (sem query). `buscar_dados_f
 
 `voltar_href`: listagem, se a tela abriu com `processo`; senão, home do LP.
 
+Com `?processo=` na URL, o número aparece no topo (abaixo do título **Análise**) e, nos modais **Despacho** e preview do PDF, abaixo do título com o rótulo **Processo:**. Clique abre o processo no SEI (`POST /get_link_processo` com `"inline": true` — sem flash/reload). Falha: alerta na página, no modal Despacho ou no header do PDF, conforme o contexto. O input readonly **Nº Processo SEI** do card (status 5) permanece.
+
 ## Vínculo no status 1
 
 Sem `vinculo_id` na URL, a página não redireciona. O analista busca o servidor (CPF da linha pré-preenche) e escolhe o vínculo. `POST /sistema_de_licenca_premio/associar_vinculo` grava `ProcessoLP.vinculo_id` e `RegistroInteressados`, sem incluir documento no SEI. A listagem continua **Analisar** até existir despacho.
@@ -33,7 +35,7 @@ Com vínculo escolhido, **Recalcular** dispara `POST /sistema_de_licenca_premio/
 
 ## Elaborar despacho (status 1)
 
-Com vínculo escolhido, o botão **Elaborar despacho** abre o modal **Despacho**: meses (opcional) + **Não especifica**, documento de requerimento. Footer do primeiro passo: **Visualizar**. O preview (mesmo modal) mostra Endereçamento e Corpo editáveis; **Citar documento** (eventos do `eventos_json` + requerimento do passo 1) insere o número com link do SEI; **Voltar** | **Incluir no SEI**. Não há segunda busca de CPF/vínculo. Preview: `POST preview_despacho` (sem SEI). Inclusão: `POST salvar_dados_despacho` com `conteudo_secoes` editado. Sucesso: flash + volta à listagem (ação vira **Assinar despacho**). Detalhe: [despacho-suplic.md](despacho-suplic.md).
+Com vínculo escolhido, o botão **Elaborar despacho** abre o modal **Despacho**: meses (opcional) + **Não especifica**, documento de requerimento. Footer do primeiro passo: **Visualizar**. O preview (mesmo modal) mostra Endereçamento e Corpo editáveis; **Citar documento** (ícone SEI ao lado do select + **Inserir**; eventos do `eventos_json` + requerimento do passo 1) insere o número com link do SEI; **Voltar** | **Incluir no SEI**. Não há segunda busca de CPF/vínculo. Preview: `POST preview_despacho` (sem SEI). Inclusão: `POST salvar_dados_despacho` com `conteudo_secoes` editado. Sucesso: flash + volta à listagem (ação vira **Assinar despacho**). Detalhe: [despacho-suplic.md](despacho-suplic.md).
 
 ## Cálculo (inline)
 
@@ -127,6 +129,7 @@ Sucesso: flash `success` com link do documento e redirect para Processos Atribu�
 | `/sistema_de_licenca_premio/salvar_dados_despacho` | POST | Inclui despacho SUPLIC no SEI (status 1); aceita `conteudo_secoes` editado |
 | `/sistema_de_licenca_premio/buscar_dados_ficha` | POST | Retorna dados consolidados (`status_id` e `eventos` preenchidos) |
 | `/sistema_de_licenca_premio/get_link_documento` | POST | `LinkAcesso` de um documento; `"inline": true` no preview do despacho (sem reload) |
+| `/sistema_de_licenca_premio/get_link_processo` | POST | `LinkAcesso` do processo; `"inline": true` na Análise (sem reload). Listagens seguem com flash/reload |
 | `/sistema_de_licenca_premio/buscar_lp_averbacoes` | POST | Lista averbações do vínculo (tabelas de cálculo) |
 | `/sistema_de_licenca_premio/emitir_ficha_de_analise` | POST | Gera e retorna o PDF (preview) |
 | `/sistema_de_licenca_premio/enviar_ficha_de_analise` | POST | Gera o PDF e inclui no SEI |
