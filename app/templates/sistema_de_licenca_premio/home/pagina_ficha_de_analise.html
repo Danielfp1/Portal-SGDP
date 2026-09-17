@@ -147,6 +147,47 @@
         border-color: #86b7fe;
         box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
     }
+
+    .lp-processo-abrir-sei {
+        appearance: none;
+        -webkit-appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font: inherit;
+        font-variant-numeric: tabular-nums;
+        color: var(--bs-primary);
+        text-decoration: underline;
+        text-underline-offset: 0.12em;
+        cursor: pointer;
+        line-height: 1.35;
+        word-break: break-all;
+    }
+
+    .lp-processo-abrir-sei:hover {
+        color: var(--bs-link-hover-color, #0a58ca);
+    }
+
+    .lp-processo-abrir-sei:focus-visible {
+        outline: 2px solid var(--bs-primary);
+        outline-offset: 2px;
+        border-radius: 0.125rem;
+    }
+
+    .lp-processo-abrir-sei:disabled {
+        opacity: 0.65;
+        cursor: wait;
+    }
+
+    .lp-citar-documento-icone-sei {
+        width: 18px;
+        height: 18px;
+        object-fit: contain;
+        flex-shrink: 0;
+    }
 </style>
 {% endblock %}
 
@@ -160,6 +201,13 @@
     {% endif %}
 
     <h1 class="fs-5 fw-semibold mb-1">Análise</h1>
+    {% if processo %}
+    <p class="mb-1">
+        <span class="small text-muted me-1">Processo</span>
+        <button type="button" class="lp-processo-abrir-sei" title="Abrir processo no SEI" data-processo="{{ processo | e }}">{{ processo }}</button>
+    </p>
+    <div id="lp-analise-processo-alerta" class="alert alert-danger py-2 px-3 small d-none mb-3" role="alert"></div>
+    {% endif %}
     <p id="lp-analise-subtitulo" class="text-muted mb-4" style="font-size:0.82rem;">
         Confira o cálculo do servidor após selecionar o vínculo.
     </p>
@@ -404,8 +452,16 @@
 <div class="modal fade" id="lp-analise-modal-despacho" tabindex="-1" aria-labelledby="lp-analise-modal-despacho-label" aria-hidden="true">
     <div class="modal-dialog modal-dialog-scrollable modal-xl">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fs-6" id="lp-analise-modal-despacho-label">Despacho</h5>
+            <div class="modal-header align-items-start">
+                <div class="me-auto">
+                    <h5 class="modal-title fs-6 mb-0" id="lp-analise-modal-despacho-label">Despacho</h5>
+                    {% if processo %}
+                    <p class="mb-0 mt-1 small">
+                        <span class="text-muted me-1">Processo:</span>
+                        <button type="button" class="lp-processo-abrir-sei" title="Abrir processo no SEI" data-processo="{{ processo | e }}">{{ processo }}</button>
+                    </p>
+                    {% endif %}
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
@@ -453,9 +509,12 @@
                     <div class="d-flex align-items-end gap-2 flex-wrap mb-2">
                         <div class="flex-grow-1" style="min-width: 12rem;">
                             <label for="lp-analise-despacho-citar-select" class="form-label mb-1 small fw-semibold">Citar documento</label>
-                            <select id="lp-analise-despacho-citar-select" class="form-select form-select-sm">
-                                <option value="">Nenhum evento para citar</option>
-                            </select>
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="{{ url_for('static', filename='sistema_de_licenca_premio/home/assets/icone-sei.png') }}" alt="SEI" class="lp-citar-documento-icone-sei">
+                                <select id="lp-analise-despacho-citar-select" class="form-select form-select-sm">
+                                    <option value="">Nenhum evento para citar</option>
+                                </select>
+                            </div>
                         </div>
                         <button id="lp-analise-despacho-citar-inserir" type="button" class="btn btn-sm btn-outline-secondary" disabled>
                             Inserir
@@ -503,6 +562,7 @@
     data-url-listar-documentos="{{ url_for('sistema_de_licenca_premio.listar_documentos_processo') | e }}"
     data-url-detalhar-documentos="{{ url_for('sistema_de_licenca_premio.detalhar_documentos_processo') | e }}"
     data-url-link-documento="{{ url_for('sistema_de_licenca_premio.get_link_documento') | e }}"
+    data-url-link-processo="{{ url_for('sistema_de_licenca_premio.get_link_processo') | e }}"
     data-url-voltar="{{ voltar_href | e }}"
     hidden
 ></div>
@@ -554,6 +614,7 @@
     var urlListarDocumentos = boot ? boot.getAttribute('data-url-listar-documentos') : '';
     var urlDetalharDocumentos = boot ? boot.getAttribute('data-url-detalhar-documentos') : '';
     var urlLinkDocumento = boot ? boot.getAttribute('data-url-link-documento') : '';
+    var urlLinkProcesso = boot ? boot.getAttribute('data-url-link-processo') : '';
     var urlVoltar   = boot ? boot.getAttribute('data-url-voltar')     : '';
     var STATUS_ATRIBUIDO = 1;
     var STATUS_CALCULO = 5;
@@ -1001,6 +1062,96 @@
         }
         alertaModalDespacho.textContent = msg;
         alertaModalDespacho.classList.remove('d-none');
+    }
+
+    function limparErroLinkProcesso() {
+        setAlertaModalDespacho('');
+        var alertaPdf = document.getElementById('lp-pdf-modal-processo-alerta');
+        if (alertaPdf) {
+            alertaPdf.textContent = '';
+            alertaPdf.classList.add('d-none');
+        }
+        var alertaPagina = document.getElementById('lp-analise-processo-alerta');
+        if (alertaPagina) {
+            alertaPagina.textContent = '';
+            alertaPagina.classList.add('d-none');
+        }
+    }
+
+    function mostrarErroLinkProcesso(msg) {
+        var despachoAberto = modalDespacho && modalDespacho.classList.contains('show');
+        if (despachoAberto) {
+            setAlertaModalDespacho(msg);
+            return;
+        }
+        var modalPdf = document.getElementById('modal-pdf-preview-licenca-premio');
+        var alertaPdf = document.getElementById('lp-pdf-modal-processo-alerta');
+        if (modalPdf && modalPdf.classList.contains('show') && alertaPdf) {
+            alertaPdf.textContent = msg;
+            alertaPdf.classList.remove('d-none');
+            return;
+        }
+        var alertaPagina = document.getElementById('lp-analise-processo-alerta');
+        if (!alertaPagina) return;
+        alertaPagina.textContent = msg;
+        alertaPagina.classList.remove('d-none');
+    }
+
+    function criarBotaoProcessoSei(numero) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'lp-processo-abrir-sei';
+        btn.title = 'Abrir processo no SEI';
+        btn.setAttribute('data-processo', numero);
+        btn.textContent = numero;
+        return btn;
+    }
+
+    function preencherSlotProcessoPdf() {
+        var slot = document.getElementById('lp-pdf-modal-processo-slot');
+        if (!slot || !processo) return;
+        var rotulo = document.createElement('span');
+        rotulo.className = 'text-muted me-1';
+        rotulo.textContent = 'Processo:';
+        slot.replaceChildren(rotulo, criarBotaoProcessoSei(processo));
+    }
+
+    function abrirProcessoNoSEI(nroProcesso, btn) {
+        if (!urlLinkProcesso || !nroProcesso) {
+            mostrarErroLinkProcesso('URL do link do processo não configurada.');
+            return;
+        }
+        limparErroLinkProcesso();
+        if (btn) btn.disabled = true;
+
+        fetch(urlLinkProcesso, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ processo: nroProcesso, inline: true }),
+        })
+        .then(function (resp) {
+            return resp.json().then(function (data) {
+                return { ok: resp.ok, data: data || {} };
+            });
+        })
+        .then(function (result) {
+            var data = result.data || {};
+            if (data.reload) {
+                mostrarErroLinkProcesso(data.message || 'Não foi possível obter o link do processo.');
+                return;
+            }
+            if (!result.ok || data.status !== 'success' || !data.link) {
+                mostrarErroLinkProcesso(data.message || 'Não foi possível obter o link do processo.');
+                return;
+            }
+            window.open(data.link, '_blank');
+        })
+        .catch(function () {
+            mostrarErroLinkProcesso('Falha ao obter o link do processo.');
+        })
+        .finally(function () {
+            if (btn) btn.disabled = false;
+        });
     }
 
     function selectEstaModoManual() {
@@ -1783,6 +1934,8 @@
 
     // ── Init ──────────────────────────────────────────────────────────────
 
+    preencherSlotProcessoPdf();
+
     if (selectVinculo) {
         selectVinculo.addEventListener('change', function () {
             var opt = selectVinculo.options[selectVinculo.selectedIndex];
@@ -1805,7 +1958,16 @@
         observerVinculo.observe(selectVinculo, { childList: true });
     }
 
+    document.addEventListener('click', function (ev) {
+        var btnAbrirSei = ev.target.closest('.lp-processo-abrir-sei');
+        if (!btnAbrirSei || btnAbrirSei.disabled) return;
+        var numero = btnAbrirSei.getAttribute('data-processo') || '';
+        if (!numero) return;
+        abrirProcessoNoSEI(numero, btnAbrirSei);
+    });
+
     document.addEventListener('DOMContentLoaded', function () {
+        preencherSlotProcessoPdf();
         carregarDados();
         if (!vinculoId && processo) {
             preencherBuscaCpf();

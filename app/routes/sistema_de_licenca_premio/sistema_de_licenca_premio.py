@@ -694,11 +694,17 @@ def verificar_encaminhar_processo():
 def get_link_processo():
     """Proxy BFF: obtém LinkAcesso do processo via API SGDP (LP). Em erro, grava flash."""
     dados = request.get_json(silent=True) or {}
+    inline = bool(dados.get("inline"))
     processo = (dados.get("processo") or "").strip()
-    if not processo:
-        mensagem = "Número do processo não informado."
+
+    def _erro_link_processo(mensagem: str, http_status: int):
+        if inline:
+            return jsonify({"status": "error", "message": mensagem}), http_status
         flash(mensagem, "error")
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+
+    if not processo:
+        return _erro_link_processo("Número do processo não informado.", 400)
 
     try:
         resultado = get_link_processo_lp_service(processo)
@@ -706,13 +712,10 @@ def get_link_processo():
             return jsonify({"status": "success", "link": resultado["link"]})
 
         mensagem = resultado.get("message") or "Link do processo não encontrado."
-        flash(mensagem, "error")
         http_status = resultado.get("http_status") or 404
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+        return _erro_link_processo(mensagem, http_status)
     except Exception:
-        mensagem = "Erro ao recuperar o link do processo."
-        flash(mensagem, "error")
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
+        return _erro_link_processo("Erro ao recuperar o link do processo.", 500)
 
 
 @sistema_de_licenca_premio_blueprint.route("/get_link_documento", methods=["POST"])
