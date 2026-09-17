@@ -405,6 +405,17 @@ def incluir_rhnet (data, folha_referencia):
                             "usuario": session["usuario"]["id"],
                             "lancado_em": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                         })
+
+                        if len(driver.window_handles) > 1:
+                            driver.switch_to.window(driver.window_handles[1])
+                            driver.close()
+
+                            driver.switch_to.window(driver.window_handles[0])
+
+                        if alert_is_present(driver):
+                            alert = driver.switch_to.alert
+                            alert.accept()
+
                         break
                 
                 total_vinculos = len(solicitacao['vinculos'])
