@@ -37,6 +37,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     get_link_documento_lp_service,
     validar_evento_documento_lp_service,
     listar_documentos_processo_lp_service,
+    detalhar_documentos_processo_lp_service,
     verificar_encaminhar_processo_lp_service,
     salvar_dados_despacho_lp_service,
     associar_vinculo_processo_lp_bff_service,
@@ -363,6 +364,7 @@ def processos_atribuidos_a_mim():
         url_salvar_despacho=url_for("sistema_de_licenca_premio.salvar_dados_despacho"),
         url_validar_evento_documento=url_for("sistema_de_licenca_premio.validar_evento_documento"),
         url_listar_documentos_processo=url_for("sistema_de_licenca_premio.listar_documentos_processo"),
+        url_detalhar_documentos_processo=url_for("sistema_de_licenca_premio.detalhar_documentos_processo"),
         url_verificar_encaminhar=url_for("sistema_de_licenca_premio.verificar_encaminhar_processo"),
         url_link_documento=url_for("sistema_de_licenca_premio.get_link_documento"),
         url_ficha_analise=url_for("sistema_de_licenca_premio.ficha_de_analise_page"),
@@ -615,6 +617,32 @@ def listar_documentos_processo():
         return jsonify({
             "status": "error",
             "message": "Erro ao listar documentos do processo no SEI.",
+        }), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/detalhar_documentos_processo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def detalhar_documentos_processo():
+    """Proxy BFF: enriquece um lote de documentos do processo no SEI (sem flash)."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
+    dados = request.get_json(silent=True) or {}
+    processo = (dados.get("processo") or "").strip()
+    documentos = dados.get("documentos")
+    if not isinstance(documentos, list):
+        documentos = []
+
+    try:
+        resultado = detalhar_documentos_processo_lp_service(processo, documentos)
+        status_code = 200 if resultado.get("status") == "success" else (
+            resultado.get("http_status") or 500
+        )
+        return jsonify(resultado), status_code
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao detalhar documentos do processo no SEI.",
         }), 500
 
 

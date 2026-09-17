@@ -1,7 +1,7 @@
 ﻿# Licença Prêmio — Despacho SUPLIC
 
 **Status:** implementado (preview editável e inclusão no SEI via **Elaborar despacho** → **Visualizar** → **Incluir no SEI**).  
-**Data:** 16/09/2026
+**Data:** 17/09/2026
 
 Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade SUPLIC, status Análise SUPLIC). Não confundir com o Despacho Concessório (quinquênios/licenças concedidos) do fluxograma.
 
@@ -9,7 +9,7 @@ Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade 
 
 Na página **Análise** (status `1` / Análise SUPLIC), depois do vínculo:
 
-1. O botão **Elaborar despacho** abre o modal **Despacho** (meses opcional + **Não especificar meses**, select de documento de requerimento — ou **Informar número…**). Não há campo de documento da CRE nem segunda busca de CPF/vínculo.
+1. O botão **Elaborar despacho** abre o modal **Despacho** (meses opcional + **Não especificar meses**, select de documento de requerimento — ou **Informar número…**). O select já aceita **Informar número…** na abertura; os números da árvore entram em seguida e os nomes/unidades completam o rótulo em segundo plano (sem travar o modal). Não há campo de documento da CRE nem segunda busca de CPF/vínculo.
 2. **Visualizar** chama `POST /sistema_de_licenca_premio/preview_despacho` (mesmo gate SUPLIC). O Portal monta o HTML a partir do template em Z: (`montar_conteudo_secoes_despacho_suplic`) e devolve as seções. **Não** chama o SEI. Fechar ou **Voltar** também não inclui documento.
 3. O mesmo modal troca para o passo de preview: duas áreas `contenteditable` (Endereçamento e Corpo), Times 12pt / classes do template. O analista pode editar o HTML. **Citar documento** (select + **Inserir**) coloca o número como âncora com `LinkAcesso` no editor focado (senão no Corpo). O select usa os eventos preenchidos do `eventos_json` e o requerimento do passo 1. Sem a árvore inteira do processo.
 4. **Incluir no SEI** envia `salvar_dados_despacho` com `conteudo_secoes` das áreas editadas. A API LP persiste `ProcessoLP` + `RegistroInteressados`, inclui o documento no SEI e grava `evento_despacho_suplic` — **transação atômica** (rollback se o SEI falhar).

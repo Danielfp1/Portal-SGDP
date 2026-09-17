@@ -1,6 +1,6 @@
 ﻿# Licença Prêmio — Processos Atribuídos a Mim
 
-**Data:** 09/09/2026 (coluna Ação via `acoes[]`; status 5 = ficha de análise)  
+**Data:** 17/09/2026 (coluna Ação via `acoes[]`; status 5 = ficha de análise)  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 ## Contexto
 
@@ -23,12 +23,14 @@ A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **
 | Rota POST (salvar despacho) | `/sistema_de_licenca_premio/salvar_dados_despacho` (BFF Portal) |
 | Rota POST (validar número documento) | `/sistema_de_licenca_premio/validar_evento_documento` (BFF Portal) |
 | Rota POST (listar documentos do processo) | `/sistema_de_licenca_premio/listar_documentos_processo` (BFF Portal) |
+| Rota POST (detalhar documentos do processo) | `/sistema_de_licenca_premio/detalhar_documentos_processo` (BFF Portal) |
 | Rota POST (verificar encaminhar) | `/sistema_de_licenca_premio/verificar_encaminhar_processo` (BFF Portal) |
 | Rota POST (link documento) | `/sistema_de_licenca_premio/get_link_documento` (BFF Portal) |
 | API SGDP (link SEI) | `POST /api/sistema_de_licenca_premio/get_link_processo` |
 | API SGDP (salvar despacho) | `POST /api/sistema_de_licenca_premio/salvar_dados_despacho` |
 | API SGDP (validar número documento) | `POST /api/sistema_de_licenca_premio/validar_evento_documento` |
 | API SGDP (listar documentos do processo) | `POST /api/sistema_de_licenca_premio/listar_documentos_processo` |
+| API SGDP (detalhar documentos do processo) | `POST /api/sistema_de_licenca_premio/detalhar_documentos_processo` |
 | API SGDP (verificar encaminhar) | `POST /api/sistema_de_licenca_premio/verificar_encaminhar_processo` |
 | API SGDP (link documento) | `POST /api/sistema_de_licenca_premio/get_link_documento` |
 | Nível-alvo (tela) | Qualquer acesso ao sistema 48 |
@@ -197,20 +199,31 @@ A **análise** abre a partir desta listagem (status 1, com ou sem vínculo, ou s
 
 **Layout do modal na Análise:** alerta inline; meses pedido; linha em duas colunas — select de documento de requerimento (esquerda) e bloco de ajuda com GIF (direita, oculto até o modo manual).
 
-Ao abrir o modal, `POST listar_documentos_processo` preenche os selects. Texto da opção: `nome (documento) — unidade`. Lista vazia ou erro SEI: aviso no modal; o analista usa **Informar número…**. Timeout do BFF ~120s (várias consultas SEI).
+Ao abrir o modal, o select de requerimento já fica habilitado (**Informar número…** disponível na hora). Em seguida `POST listar_documentos_processo` preenche só os números (timeout do BFF ~30s). Os rótulos `nome (documento) — unidade` chegam depois, em lotes, via `POST detalhar_documentos_processo`; o JS só altera o texto da option, sem resetar a escolha. Lista vazia ou erro SEI: aviso no modal; o analista usa **Informar número…**. Fechar o modal, **Visualizar** ou **Incluir no SEI** cancela o detalhamento em andamento.
 
 #### Listar documentos do processo
 
-Somente leitura. Não substitui `validar_evento_documento`.
+Somente leitura. Não substitui `validar_evento_documento`. Duas fases: números na hora; nome e unidade em segundo plano.
 
 | Camada | Rota |
 |--------|------|
-| Portal BFF | `POST /sistema_de_licenca_premio/listar_documentos_processo` |
-| API SGDP | `POST /api/sistema_de_licenca_premio/listar_documentos_processo` |
+| Portal BFF (números) | `POST /sistema_de_licenca_premio/listar_documentos_processo` |
+| API SGDP (números) | `POST /api/sistema_de_licenca_premio/listar_documentos_processo` |
+| Portal BFF (rótulos) | `POST /sistema_de_licenca_premio/detalhar_documentos_processo` |
+| API SGDP (rótulos) | `POST /api/sistema_de_licenca_premio/detalhar_documentos_processo` |
 
-Body: `{ "processo": "<protocolo>" }`
+Fase 1 — body `{ "processo": "<protocolo>" }`. Timeout do BFF ~30s. A API chama só `sei_api/listar_documentos` (unidade `12479`) e devolve os protocolos:
 
-A API chama `sei_api/listar_documentos` (unidade `12479`) e, para cada protocolo, `consultar_documento` com `AndamentoGeracao=S`. Cada item:
+```json
+{
+  "status": "success",
+  "documentos": [
+    { "documento": "91384145" }
+  ]
+}
+```
+
+Fase 2 — body `{ "processo": "<protocolo>", "documentos": ["91384145", ...] }` (até 15 por lote). Timeout do BFF ~45s. A API chama `consultar_documento` com `AndamentoGeracao=S` e `Assinaturas=N`, em paralelo (pool pequeno). Cada item enriquecido:
 
 ```json
 {
@@ -226,7 +239,7 @@ A API chama `sei_api/listar_documentos` (unidade `12479`) e, para cada protocolo
 }
 ```
 
-`nome` vem de `Serie.Nome` (senão `Descricao`). Unidade vem de `AndamentoGeracao.Unidade`. Caller com acesso LP.
+`nome` vem de `Serie.Nome` (senão `Descricao`). Unidade vem de `AndamentoGeracao.Unidade`. Caller com acesso LP. Protocolo que falha no detalhe é omitido; o número continua no select.
 
 #### Validação de números de documento SEI
 
