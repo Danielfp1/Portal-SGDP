@@ -429,7 +429,7 @@
                                 <select id="lp-analise-despacho-select-requerimento" class="form-select form-select-sm" aria-label="Documento de requerimento">
                                     <option value="">Selecione o documento</option>
                                 </select>
-                                <input id="lp-analise-despacho-evento-requerimento" type="text" class="form-control form-control-sm mt-2 d-none" placeholder="Número do documento" autocomplete="off">
+                                <input id="lp-analise-despacho-evento-requerimento" type="text" class="form-control form-control-sm mt-2 d-none" placeholder="Número do documento" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
                                 <div id="lp-analise-despacho-feedback-requerimento" class="form-text small d-none"></div>
                             </div>
                             <div id="lp-analise-despacho-lista-aviso" class="form-text small text-muted mt-2 d-none"></div>
@@ -501,6 +501,7 @@
     data-url-preview-despacho="{{ url_for('sistema_de_licenca_premio.preview_despacho') | e }}"
     data-url-validar-evento="{{ url_for('sistema_de_licenca_premio.validar_evento_documento') | e }}"
     data-url-listar-documentos="{{ url_for('sistema_de_licenca_premio.listar_documentos_processo') | e }}"
+    data-url-detalhar-documentos="{{ url_for('sistema_de_licenca_premio.detalhar_documentos_processo') | e }}"
     data-url-link-documento="{{ url_for('sistema_de_licenca_premio.get_link_documento') | e }}"
     data-url-voltar="{{ voltar_href | e }}"
     hidden
@@ -551,13 +552,17 @@
     var urlPreviewDespacho = boot ? boot.getAttribute('data-url-preview-despacho') : '';
     var urlValidarEvento = boot ? boot.getAttribute('data-url-validar-evento') : '';
     var urlListarDocumentos = boot ? boot.getAttribute('data-url-listar-documentos') : '';
+    var urlDetalharDocumentos = boot ? boot.getAttribute('data-url-detalhar-documentos') : '';
     var urlLinkDocumento = boot ? boot.getAttribute('data-url-link-documento') : '';
     var urlVoltar   = boot ? boot.getAttribute('data-url-voltar')     : '';
     var STATUS_ATRIBUIDO = 1;
     var STATUS_CALCULO = 5;
     var fichaStatusId = null;
     var VAL_INFORMAR_NUMERO = '__outro__';
+    var TAMANHO_LOTE_DETALHAR = 12;
     var listarDocumentosSeq = 0;
+    var detalharAbortController = null;
+    var protocolosDetalhados = {};
     var estadoValidacaoRequerimento = { valor: '', valido: null };
     var eventosFicha = [];
     var editorDespachoFocado = null;
@@ -1026,8 +1031,9 @@
     }
 
     function textoOpcaoDocumento(item) {
-        var nome = (item && item.nome) ? String(item.nome) : 'Documento';
         var doc = (item && item.documento) ? String(item.documento) : '';
+        var nome = (item && item.nome) ? String(item.nome).trim() : '';
+        if (!nome) return doc;
         var unidade = '';
         if (item) {
             unidade = String(item.unidade_sigla || item.unidade_nome || '').trim();
@@ -1047,13 +1053,64 @@
         avisoListaDocumentos.classList.remove('d-none');
     }
 
+    function opcaoInformarNumero() {
+        var opt = document.createElement('option');
+        opt.value = VAL_INFORMAR_NUMERO;
+        opt.textContent = 'Informar número…';
+        return opt;
+    }
+
+    function selectTemValor(selectEl, valor) {
+        if (!selectEl) return false;
+        var opts = selectEl.options;
+        for (var i = 0; i < opts.length; i++) {
+            if (opts[i].value === valor) return true;
+        }
+        return false;
+    }
+
+    function restaurarSelecaoDocumento(valorSelect, valorInput, estavaManual) {
+        if (!selectEventoReq) return;
+        if (estavaManual) {
+            selectEventoReq.value = VAL_INFORMAR_NUMERO;
+            setModoManualEvento(true);
+            if (inputEventoReq) inputEventoReq.value = valorInput || '';
+            return;
+        }
+        if (valorSelect && selectTemValor(selectEventoReq, valorSelect)) {
+            selectEventoReq.value = valorSelect;
+            setModoManualEvento(false);
+            if (inputEventoReq) inputEventoReq.value = valorSelect;
+            return;
+        }
+        selectEventoReq.value = '';
+        setModoManualEvento(false);
+    }
+
+    function prepararSelectInicial() {
+        if (!selectEventoReq) return;
+        selectEventoReq.innerHTML = '';
+        var optVazio = document.createElement('option');
+        optVazio.value = '';
+        optVazio.textContent = 'Selecione o documento';
+        selectEventoReq.appendChild(optVazio);
+        selectEventoReq.appendChild(opcaoInformarNumero());
+        selectEventoReq.value = '';
+        selectEventoReq.disabled = false;
+        setModoManualEvento(false);
+    }
+
     function preencherSelectDocumentos(documentos, placeholder) {
         if (!selectEventoReq) return;
+        var valorSelect = String(selectEventoReq.value || '');
+        var valorInput = inputEventoReq ? String(inputEventoReq.value || '') : '';
+        var estavaManual = valorSelect === VAL_INFORMAR_NUMERO;
         selectEventoReq.innerHTML = '';
         var optVazio = document.createElement('option');
         optVazio.value = '';
         optVazio.textContent = placeholder || 'Selecione o documento';
         selectEventoReq.appendChild(optVazio);
+        selectEventoReq.appendChild(opcaoInformarNumero());
         (documentos || []).forEach(function (item) {
             if (!item || !item.documento) return;
             var opt = document.createElement('option');
@@ -1061,23 +1118,135 @@
             opt.textContent = textoOpcaoDocumento(item);
             selectEventoReq.appendChild(opt);
         });
-        var optOutro = document.createElement('option');
-        optOutro.value = VAL_INFORMAR_NUMERO;
-        optOutro.textContent = 'Informar número…';
-        selectEventoReq.appendChild(optOutro);
-        selectEventoReq.value = '';
         selectEventoReq.disabled = false;
-        setModoManualEvento(false);
+        restaurarSelecaoDocumento(valorSelect, valorInput, estavaManual);
+    }
+
+    function atualizarRotuloDocumento(item) {
+        if (!selectEventoReq || !item || !item.documento) return;
+        var valor = String(item.documento);
+        var opts = selectEventoReq.options;
+        for (var i = 0; i < opts.length; i++) {
+            if (opts[i].value !== valor) continue;
+            var patch = {
+                documento: item.documento,
+                nome: item.nome,
+                unidade_sigla: item.unidade_sigla,
+                unidade_nome: item.unidade_nome
+            };
+            if (!patch.unidade_sigla && !patch.unidade_nome) {
+                var atual = String(opts[i].textContent || '');
+                var sep = atual.indexOf(' — ');
+                if (sep !== -1) {
+                    patch.unidade_sigla = atual.slice(sep + 3).trim();
+                }
+            }
+            opts[i].textContent = textoOpcaoDocumento(patch);
+            return;
+        }
+    }
+
+    function abortarDetalharDocumentos() {
+        if (detalharAbortController) {
+            detalharAbortController.abort();
+            detalharAbortController = null;
+        }
+    }
+
+    function protocoloEscolhidoAtual() {
+        if (selectEventoReq && selectEventoReq.value === VAL_INFORMAR_NUMERO) {
+            return inputEventoReq ? String(inputEventoReq.value || '').trim() : '';
+        }
+        if (selectEventoReq && selectEventoReq.value) {
+            return String(selectEventoReq.value);
+        }
+        return inputEventoReq ? String(inputEventoReq.value || '').trim() : '';
+    }
+
+    function priorizarProtocoloEscolhido(protocolos) {
+        var escolhido = protocoloEscolhidoAtual();
+        if (!escolhido) return protocolos;
+        var resto = [];
+        var tem = false;
+        protocolos.forEach(function (p) {
+            if (p === escolhido) tem = true;
+            else resto.push(p);
+        });
+        return tem ? [escolhido].concat(resto) : protocolos;
+    }
+
+    function detalharDocumentosEmLotes(docs, seq, signal) {
+        if (!urlDetalharDocumentos || !processo) return Promise.resolve();
+        var protocolos = [];
+        (docs || []).forEach(function (item) {
+            var doc = item && item.documento ? String(item.documento) : '';
+            if (!doc || protocolosDetalhados[doc]) return;
+            protocolos.push(doc);
+        });
+        protocolos = priorizarProtocoloEscolhido(protocolos);
+        if (!protocolos.length) return Promise.resolve();
+        setAvisoListaDocumentos('Carregando nomes dos documentos…');
+
+        function proximoLote() {
+            if (seq !== listarDocumentosSeq) return Promise.resolve();
+            protocolos = priorizarProtocoloEscolhido(protocolos.filter(function (p) {
+                return !protocolosDetalhados[p];
+            }));
+            if (!protocolos.length) {
+                setAvisoListaDocumentos('');
+                return Promise.resolve();
+            }
+            var lote = protocolos.slice(0, TAMANHO_LOTE_DETALHAR);
+            protocolos = protocolos.slice(TAMANHO_LOTE_DETALHAR);
+            return fetch(urlDetalharDocumentos, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: processo, documentos: lote }),
+                signal: signal,
+            })
+            .then(function (resp) {
+                return resp.json().then(function (data) {
+                    return { ok: resp.ok, data: data || {} };
+                });
+            })
+            .then(function (result) {
+                if (seq !== listarDocumentosSeq) return;
+                var data = result.data || {};
+                var itens = Array.isArray(data.documentos) ? data.documentos : [];
+                if (!result.ok || data.status !== 'success') {
+                    setAvisoListaDocumentos(
+                        'Não foi possível carregar os nomes. Use o número ou Informar número…'
+                    );
+                    return;
+                }
+                itens.forEach(function (item) {
+                    if (!item || !item.documento) return;
+                    protocolosDetalhados[String(item.documento)] = true;
+                    atualizarRotuloDocumento(item);
+                });
+                return proximoLote();
+            });
+        }
+
+        return proximoLote().catch(function (err) {
+            if (err && err.name === 'AbortError') return;
+            if (seq !== listarDocumentosSeq) return;
+            setAvisoListaDocumentos(
+                'Não foi possível carregar os nomes. Use o número ou Informar número…'
+            );
+        });
     }
 
     function listarDocumentosDoProcesso() {
+        abortarDetalharDocumentos();
         var seq = ++listarDocumentosSeq;
-        preencherSelectDocumentos([], 'Carregando…');
-        if (selectEventoReq) selectEventoReq.disabled = true;
+        detalharAbortController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var signal = detalharAbortController ? detalharAbortController.signal : undefined;
+        protocolosDetalhados = {};
+        prepararSelectInicial();
         setAvisoListaDocumentos('');
 
         if (!urlListarDocumentos || !processo) {
-            preencherSelectDocumentos([], 'Selecione o documento');
             setAvisoListaDocumentos('Não foi possível listar os documentos. Use Informar número…');
             return;
         }
@@ -1086,6 +1255,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ processo: processo }),
+            signal: signal,
         })
         .then(function (resp) {
             return resp.json().then(function (data) {
@@ -1097,7 +1267,6 @@
             var data = result.data || {};
             var docs = Array.isArray(data.documentos) ? data.documentos : [];
             if (!result.ok || data.status !== 'success') {
-                preencherSelectDocumentos([], 'Selecione o documento');
                 setAvisoListaDocumentos(
                     data.message || 'Não foi possível listar os documentos. Use Informar número…'
                 );
@@ -1106,11 +1275,13 @@
             preencherSelectDocumentos(docs, 'Selecione o documento');
             if (!docs.length) {
                 setAvisoListaDocumentos('Nenhum documento encontrado. Use Informar número…');
+                return;
             }
+            return detalharDocumentosEmLotes(docs, seq, signal);
         })
-        .catch(function () {
+        .catch(function (err) {
+            if (err && err.name === 'AbortError') return;
             if (seq !== listarDocumentosSeq) return;
-            preencherSelectDocumentos([], 'Selecione o documento');
             setAvisoListaDocumentos('Falha ao listar documentos. Use Informar número…');
         });
     }
@@ -1156,6 +1327,12 @@
             feedbackEventoReq.classList.add('text-success');
         }
         estadoValidacaoRequerimento = { valor: String(doc || '').trim(), valido: true };
+        if (doc) {
+            atualizarRotuloDocumento({
+                documento: String(doc).trim(),
+                nome: serie,
+            });
+        }
     }
 
     function validarEventoNoBlur() {
@@ -1441,6 +1618,7 @@
         if (editorCorpo) editorCorpo.innerHTML = '';
         limparFeedbackEvento();
         estadoValidacaoRequerimento = { valor: '', valido: null };
+        abortarDetalharDocumentos();
         bootstrap.Modal.getOrCreateInstance(modalDespacho).show();
         listarDocumentosDoProcesso();
     }
@@ -1456,6 +1634,7 @@
             return;
         }
         setAlertaModalDespacho('');
+        abortarDetalharDocumentos();
         if (btnVisualizarDespacho) btnVisualizarDespacho.disabled = true;
 
         fetch(urlPreviewDespacho, {
@@ -1497,6 +1676,7 @@
             setAlertaModalDespacho('URL de salvamento não configurada.');
             return;
         }
+        abortarDetalharDocumentos();
         var campos = validarCamposDespacho();
         if (!campos.ok) {
             setAlertaModalDespacho(campos.mensagem);
@@ -1579,6 +1759,7 @@
     }
     if (modalDespacho) {
         modalDespacho.addEventListener('hidden.bs.modal', function () {
+            abortarDetalharDocumentos();
             mostrarPassoDespacho('campos');
             setAlertaModalDespacho('');
             editorDespachoFocado = null;
@@ -1593,6 +1774,8 @@
     if (inputEventoReq) {
         inputEventoReq.addEventListener('blur', validarEventoNoBlur);
         inputEventoReq.addEventListener('input', function () {
+            var soDigitos = String(inputEventoReq.value || '').replace(/\D/g, '').slice(0, 15);
+            if (inputEventoReq.value !== soDigitos) inputEventoReq.value = soDigitos;
             limparFeedbackEvento();
             estadoValidacaoRequerimento = { valor: '', valido: null };
         });

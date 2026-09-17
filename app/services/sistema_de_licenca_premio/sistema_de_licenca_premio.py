@@ -258,7 +258,7 @@ def listar_documentos_processo_lp_service(processo: str) -> Dict[str, Any]:
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/listar_documentos_processo",
         json={"processo": processo},
-        timeout=120,
+        timeout=30,
     )
     try:
         dados = response.json() if response.content else {}
@@ -271,6 +271,32 @@ def listar_documentos_processo_lp_service(processo: str) -> Dict[str, Any]:
         dados.setdefault(
             "message",
             f"Falha ao listar documentos (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def detalhar_documentos_processo_lp_service(processo: str, documentos: list) -> Dict[str, Any]:
+    """
+    Encaminha o detalhamento de um lote de documentos do processo no SEI para a API SGDP (BFF LP).
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/detalhar_documentos_processo",
+        json={"processo": processo, "documentos": documentos},
+        timeout=45,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao detalhar documentos (HTTP {response.status_code}).",
         )
         dados["http_status"] = response.status_code
         return dados
