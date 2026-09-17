@@ -15,28 +15,28 @@ from selenium.webdriver.common.by import By
 # Imports locais
  
 from app.config.requests import requests_session
-from app.utils.selenium_utils import iniciar_chrome, iniciar_firefox ,click, send_keys, switch_to_frame, select_option, find
+from app.utils.selenium_utils import iniciar_chrome, iniciar_firefox ,click, send_keys, switch_to_frame, select_option, find, switch_to_window
 from app.utils.exceptions import ErroAoGerarDareLiquido, ErroGerarDaresEconomia, ErroLiquidarEmpenho
 from app.utils.expresso_utils import realizar_login_with_credentials
 from app.scripts.gerof.dare import criar_pasta_processo, gerar_dare_liquido, valor_dare_valido, preencher_contribuinte, gerar_dares_eco, unir_pdfs, volta_efetuar_guia, enviar_dare_sei
 from app.scripts.gerof.liquidar_folha import liquidar_empenhos_folha
 from app.scripts.gerof.liquidar import liquidar_empenhos 
+from app.scripts.gerof.dare_geral import preencher_contribuinte_dare, gerar_dare, PASTA_BASE_DARE
 ################################################################################################################################################################################################
 # Services
 ################################################################################################################################################################################################
 
+PASTA_CONTROLE_LIQUIDAR_FOLHA= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar Folha")
+PASTA_CONTROLE_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar")
 
 #============================================
 # SERVICE GERAR DARE (FOLHA)
 #============================================
 
-PASTA_CONTROLE_LIQUIDAR_FOLHA= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar Folha")
-PASTA_CONTROLE_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar")
-
-def buscar_registros(arquivo, query, status, competencia):
+def buscar_registros(arquivo, query, status, competencia, tabela):
    try:
         registros=[]
-        df_todos= pd.read_excel(arquivo,"BASE")
+        df_todos= pd.read_excel(arquivo, tabela)
         df_todos.columns= df_todos.columns.str.strip()
 
         if status != "Todos":
@@ -283,3 +283,58 @@ def liquidar_empenhos_service(empenhos):
         if driver_liquidar:
             driver_liquidar.quit()
 
+#============================================
+# SERVICE GERAR DARE (GERAL)
+#============================================
+def gerar_dare_service(data_vencimento, processos):
+
+    driver_dare= None
+
+    try:
+        driver_dare= iniciar_chrome(download_path=r"Z:\SPF\GOF\Automações Gerof\Controle Dares\Download Dares")
+        driver_dare.maximize_window()
+        driver_dare.get("https://arr.economia.go.gov.br/arr-www/view/entradaContribuinte.jsf")
+
+        click(driver_dare, (By.ID, "frmEntradaContribuinte:entradaContribuinte2:10:botaoEmissaoDARE"))
+        switch_to_window(driver_dare, -1)
+        click(driver_dare, (By.XPATH, '//*[text()="Não Inscrito no Cadastro de Contribuintes do Estado de Goiás"]'))
+        click(driver_dare, (By.ID, "frmEmissao:apContribuinte:radioCPFCNPJ:0"))
+
+        processos_pendentes= [
+            processo
+            for processo in processos
+            if str(processo.get("Status", "")).strip().upper() != "ENVIADO"
+        ]
+
+        cont= 0
+        for processo in processos_pendentes:
+            try:
+                pasta_destino= PASTA_BASE_DARE
+                if cont == 0:
+                    preencher_contribuinte_dare(driver_dare, processo)
+                    cont= 1
+
+                caminho_dare= (pasta_destino / f"Dare_INSS_{processo["PROCESSO"]}.pdf")
+                if not caminho_dare.exists():
+                    gerar_dare(driver_dare, data_vencimento, processo["Valor"], processo, pasta_destino)
+
+                processo["Status"]= "Enviado"
+
+            except ErroGerarDaresEconomia as erro:
+                processo["Status"]= "Erro"
+                continue
+        return{
+            "message": "Geraação dos DAREs concluída.",
+            "status": "success",
+            "processos": processos
+        }
+    except Exception as erro:
+        return{
+            "message": f"Erro ao gerar DAREs: {erro}",
+            "status": "error",
+            "processos": processos
+        }
+
+    finally:
+        if driver_dare:
+            driver_dare.quit()

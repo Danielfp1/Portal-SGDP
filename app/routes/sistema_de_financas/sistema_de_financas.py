@@ -15,7 +15,7 @@ from pathlib import Path
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
 from app.utils.acessos_utils import get_nivel_acesso_usuario
-from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_financeiro, buscar_registros, liquidar_folha_service, liquidar_empenhos_service
+from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_financeiro, buscar_registros, liquidar_folha_service, liquidar_empenhos_service, gerar_dare_service
 ################################################################################################################################################################################################
 # Globais
 ################################################################################################################################################################################################
@@ -24,7 +24,8 @@ from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_fina
 sistema_de_financas_blueprint = Blueprint('sistema_de_financas', __name__)
 
 # Caminhos planilhas
-CAMINHO_PLANILHA_DARE= Path(r"Z:\SPF\GOF\Dares Folha\ControleEmissãoDARE.xlsx")
+CAMINHO_PLANILHA_DARE_RESSARCIMENTO= Path(r"Z:\SPF\GOF\Dares Folha\ControleEmissãoDARE.xlsx")
+CAMINHO_PLALINHA_DARE= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Dares\Dares\ControleDareGeral.xlsx")
 CAMINHO_PLANILHA_LIQUIDAR_FOLHA= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar Folha\ControleLiquidarFolha.xlsx")
 CAMINHO_PLANILHA_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar\ControleLiquidar.xlsx") 
 
@@ -49,9 +50,9 @@ def menu():
     except Exception as e:
         return render_template("base/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
     
-###################
-# Rotas Gerar Dare
-###################
+##################################
+# Rotas Gerar Dare Ressarcimento
+##################################
 
 @sistema_de_financas_blueprint.route("/gerar_dare_reassarcimento",methods=["GET","POST"])
 @login_requerido()
@@ -75,18 +76,18 @@ def gerar_dare_ressarcimento_page():
 
         if not diretorio or diretorio.filename == "":
             flash("Selecione um arquivo para importar.", "warning")
-            return render_template("sistema_de_financas/gerar_dare/gerar_dare_ressarcimento.html",registros=[], data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista)
+            return render_template("sistema_de_financas/gerar_dare_ressarcimento/gerar_dare_ressarcimento.html",registros=[], data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista)
 
         diretorio = request.files.get("caminho_planilha_ressarcimento")
 
-        caminho_planilha = CAMINHO_PLANILHA_DARE
+        caminho_planilha = CAMINHO_PLANILHA_DARE_RESSARCIMENTO
 
         diretorio.save(caminho_planilha)
 
 
-        registros = buscar_registros(caminho_planilha, "", "Pendente", "")
+        registros = buscar_registros(caminho_planilha, "", "Pendente", "", "")
         session["caminho_planilha_ressarcimento"]= diretorio.filename
-        return render_template("sistema_de_financas/gerar_dare/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, nome_arq=diretorio.filename, status_lista=status_lista)
+        return render_template("sistema_de_financas/gerar_dare_ressarcimento/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, nome_arq=diretorio.filename, status_lista=status_lista)
 
     data_liq= request.args.get("data_vencimento_liquido")
     data_dares= request.args.get("data_vencimento_dares")
@@ -94,9 +95,9 @@ def gerar_dare_ressarcimento_page():
     status= request.args.get("filtro-status", "Pendente") 
     competencia= request.args.get("filtro-mes")
 
-    registros = buscar_registros(CAMINHO_PLANILHA_DARE, query, status, competencia)
+    registros = buscar_registros(CAMINHO_PLANILHA_DARE_RESSARCIMENTO, query, status, competencia, "BASE")
 
-    return render_template("sistema_de_financas/gerar_dare/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista)
+    return render_template("sistema_de_financas/gerar_dare_ressarcimento/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista)
      
 
 @sistema_de_financas_blueprint.route("/gerar_dare_ress_automacao",methods=["POST"])
@@ -107,7 +108,7 @@ def gerar_dare_ress_automacao():
     ids_filtrados = request.form.getlist("buscar-ids")
     print("IDS FILTRADOS:", ids_filtrados)
 
-    caminho_planilha = CAMINHO_PLANILHA_DARE
+    caminho_planilha = CAMINHO_PLANILHA_DARE_RESSARCIMENTO
 
     data_vencimento_liquido = request.form.get("data_vencimento_liquido")
     data_vencimento_dares = request.form.get("data_vencimento_dares")
@@ -251,3 +252,81 @@ def baixar_modelo_liquidar():
         return redirect(url_for("sistema_de_financas.liquidar_page"))
 
     return send_file(CAMINHO_PLANILHA_MODELO_LIQUIDAR, as_attachment=True, download_name="Modelo_Liquidar.xlsx")
+
+
+
+
+##############################
+# Rotas Gerar Dare Geral
+############################## 
+
+@sistema_de_financas_blueprint.route("/gerar_dare",methods=["GET","POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def gerar_dare_page():
+
+    status_lista=[
+        "Pendente",
+        "Enviado",
+        "Todos"
+    ]
+
+    if request.method == "POST":
+        diretorio= request.files.get("caminho_planilha_dare")
+
+        if not diretorio or diretorio.filename == "":
+            flash("Selecione um arquivo para importar.", "warning")
+            return redirect(url_for("sistema_de_financas.gerar_dare_page"))
+
+        caminho_planilha= CAMINHO_PLALINHA_DARE
+        diretorio.save(caminho_planilha)
+
+        session["caminho_planilha_dare"]= diretorio.filename
+        flash("Planilha importada com sucesso!", "success")
+        return redirect(url_for("sistema_de_financas.gerar_dare_page"))
+
+    # GET
+    data_dares= request.args.get("data_vencimento_dares")
+    query= request.args.get("filtro-busca", "")
+    status= request.args.get("filtro-status", "Pendente")
+
+    registros= buscar_registros(CAMINHO_PLALINHA_DARE, query, status, "","DareGeral")
+    return render_template("sistema_de_financas/gerar_dare/gerar_dare.html", registros=registros, data_dares=data_dares, query=query, status=status, status_lista=status_lista, nome_arq= session.get("caminho_planilha_dare"))
+
+@sistema_de_financas_blueprint.route("/gerar_dare_automacao",methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def gerar_dare_automacao():
+    caminho_planilha= CAMINHO_PLALINHA_DARE
+    data_vencimento= request.form.get("data_vencimento_dares")
+
+    if not data_vencimento:
+        flash("Preencha o campo de data antes de gerar os DAREs.", "warning")
+        return redirect(url_for("sistema_de_financas.gerar_dare_page"))
+
+    ids_filtrados= request.form.getlist("buscar-ids")
+    if not ids_filtrados:
+        flash("Nenhum processo foi selecionado para gerar DARE.", "warning")
+        return redirect(url_for("sistema_de_financas.gerar_dare_page"))
+
+    ids_filtrados=[
+        int(id)
+        for id in ids_filtrados
+    ]
+
+    df= pd.read_excel(caminho_planilha, "DareGeral")
+    df.columns= df.columns.str.strip()
+
+    processos= []
+    for linha_excel in ids_filtrados:
+        row= df.iloc[linha_excel - 2]
+        processo= row.to_dict()
+        processo["id"]= linha_excel
+
+        processos.append(processo)
+
+    # chama o service
+    resultado= gerar_dare_service(data_vencimento, processos)
+    flash(resultado["message"], resultado["status"])
+
+    return redirect(url_for("sistema_de_financas.gerar_dare_page"))
