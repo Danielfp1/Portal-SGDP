@@ -85,9 +85,6 @@
           {% set status_periodo = 'Pendente' if (not statuses or 'Pendente' in statuses)
                                   else 'Em andamento' if 'Em andamento' in statuses
                                   else statuses | unique | join(' / ') %}
-          {# A confirmação só se desfaz enquanto a concessão não foi gerada #}
-          {% set desfaziveis = parcelas | selectattr('status', 'equalto', 'Em andamento')
-                                        | selectattr('etapa', 'in', [none, 'aguardando_concessao']) | list %}
           <tr data-ferias='{{ registro | tojson }}'>
           <!-- Abre a faixa de parcelas na linha logo abaixo -->
           <td class="cell-toggle">
@@ -131,32 +128,6 @@
                   </svg>
                   Editar
                 </button>
-
-                <!-- Envia as parcelas pendentes para a esteira de automações -->
-                {% if 'Pendente' in statuses %}
-                <button type="button" class="row-btn row-btn--confirmar"
-                        title="Confirmar as férias e enviar para as automações"
-                        onclick="abrirModalConfirmarFerias(this, 'confirmar')">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                  </svg>
-                  Confirmar
-                </button>
-                {% endif %}
-
-                <!-- Tira da esteira as parcelas confirmadas que ainda aguardam a concessão -->
-                {% if desfaziveis %}
-                <button type="button" class="row-btn row-btn--desfazer"
-                        title="Desfazer a confirmação e voltar para Pendente"
-                        onclick="abrirModalConfirmarFerias(this, 'desfazer')">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="1 4 1 10 7 10"></polyline>
-                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-                  </svg>
-                  Desfazer
-                </button>
-                {% endif %}
               </div>
             </td>
           </tr>
@@ -247,6 +218,5 @@
 </div>
 {# Dentro do bloco: fora dele o Jinja emite os includes antes do doctype, sem CSS. #}
 {% include 'sistema_de_ferias/consultar_ferias_sei/modal_editar_ferias/modal_editar_ferias.html' %}
-{% include 'sistema_de_ferias/consultar_ferias_sei/modal_confirmar_ferias/modal_confirmar_ferias.html' %}
 {% include 'sistema_de_ferias/consultar_ferias_sei/_scripts.html' %}
 {% endblock %}

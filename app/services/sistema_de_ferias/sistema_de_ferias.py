@@ -301,63 +301,6 @@ def excluir_ferias_service(ferias_ids, usuario_id):
         return {"status": "error", "message": "Erro ao excluir o cadastro de férias."}
 
 ################################################################################################################################################################################################
-# Services — Confirmação das férias
-################################################################################################################################################################################################
-
-def confirmar_ferias_service(ferias_ids, automacoes, usuario_id):
-    """
-    Service responsável por pedir à API a confirmação das parcelas pendentes de
-    um período: cada uma grava o JSON inicial da esteira (`automacoes`) e passa
-    a "Em andamento", o que a faz aparecer na página de automações.
-
-    Acionado pelo botão "Confirmar" da página de consulta de férias.
-    """
-
-    try:
-
-        response = requests_session.post(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/confirmar_ferias",
-            json={"ids": ferias_ids, "automacoes": automacoes, "usuario_id": usuario_id},
-        )
-
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à confirmação (erro {response.status_code}).",
-        }
-
-    except Exception as e:
-        logging.error(f"Erro ao confirmar as férias: {str(e)}\n{traceback.format_exc()}")
-        return {"status": "error", "message": "Erro ao confirmar as férias."}
-
-def desfazer_confirmacao_service(ferias_ids, usuario_id):
-    """
-    Service responsável por pedir à API que devolva para "Pendente" parcelas
-    confirmadas que ainda não tiveram a concessão gerada, tirando-as da esteira.
-
-    Acionado pelo botão "Desfazer" da página de consulta de férias.
-    """
-
-    try:
-
-        response = requests_session.post(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/desfazer_confirmacao",
-            json={"ids": ferias_ids, "usuario_id": usuario_id},
-        )
-
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu ao desfazer da confirmação (erro {response.status_code}).",
-        }
-
-    except Exception as e:
-        logging.error(f"Erro ao desfazer a confirmação das férias: {str(e)}\n{traceback.format_exc()}")
-        return {"status": "error", "message": "Erro ao desfazer a confirmação das férias."}
-
-################################################################################################################################################################################################
 # Services — Automações
 ################################################################################################################################################################################################
 

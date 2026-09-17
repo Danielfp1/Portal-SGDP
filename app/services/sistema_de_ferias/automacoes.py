@@ -10,6 +10,7 @@ import traceback
 from datetime import datetime
 
 # Imports locais
+from app.services.sistema_de_ferias.concessao import montar_corpo_concessao_ferias
 from app.services.sistema_de_ferias.sistema_de_ferias import listar_automacoes_service, salvar_automacao_service
 from app.utils.sei_API_utils import requisicao_incluir_despacho, requisicao_incluir_documento_generico_sei
 from app.utils.sei_utils import assinar_documento, realizar_login_with_credentials, trocar_unidade, verificar_por_aviso
@@ -22,8 +23,7 @@ from app.utils.selenium_utils import iniciar_chrome
 UNIDADE_SEI = "06630"                   # Código da SUFOP na API do SEI.
 UNIDADE_SEI_NOME = "SEDUC/SUFOP-06630"  # Nome da unidade no SEI, usado na troca de unidade do navegador.
 
-# TODO: confirmar o tipo de documento da concessão de férias no SEI (290 é o ofício usado na abertura do processo).
-ID_SERIE_CONCESSAO = 290
+ID_SERIE_CONCESSAO = 14174  # Tipo "Concessão de Férias" no SEI.
 
 # Status inicial da esteira, também usado para quem ainda não tem o campo `automacoes`.
 STATUS_INICIAL = "aguardando_concessao"
@@ -81,14 +81,8 @@ def _registro_da_etapa(etapa, automacoes, situacao, mensagem, usuario_id, extras
 def _executar_concessao(solicitacao, automacoes, usuario_id):
     """Inclui no processo o documento de concessão das férias, pela API do SEI."""
 
-    # TODO: texto provisório — conferir o modelo oficial da concessão de férias.
-    corpo = f"""
-    <p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">Concedo ao(à) servidor(a) <b>{html.escape(solicitacao.get('nome') or '')}</b>,
-    CPF <b>{html.escape(solicitacao.get('cpf') or '')}</b>, vínculo <b>{html.escape(str(solicitacao.get('vinculo') or ''))}</b>,
-    {solicitacao.get('dias') or ''} dia(s) de férias regulamentares referentes ao período aquisitivo de
-    {solicitacao.get('inicio_aquisitivo') or ''} a {solicitacao.get('fim_aquisitivo') or ''}, para gozo no período de
-    {solicitacao.get('inicio_gozo') or ''} a {solicitacao.get('fim_gozo') or ''}.</p>
-    """
+    # O texto é o modelo oficial mantido em Z:; a lei citada sai do tipo do grupo de cargo do servidor.
+    corpo = montar_corpo_concessao_ferias(solicitacao)
 
     dados = _dados_do_sei(
         requisicao_incluir_documento_generico_sei(
@@ -221,14 +215,14 @@ ETAPAS = {
 
 def automacao_inicial(usuario_id):
     """
-    JSON pré-pronto gravado em `automacoes` quando as férias são confirmadas na página de consulta: é o que
-    coloca a parcela na esteira. As etapas saem do próprio mapa ETAPAS, então uma etapa nova entra aqui sozinha.
+    Esqueleto do JSON gravado em `automacoes` na primeira etapa executada, para a parcela que ainda não tem o
+    campo. As etapas saem do próprio mapa ETAPAS, então uma etapa nova entra aqui sozinha.
     """
 
     return {
         "status": STATUS_INICIAL,
-        "confirmacao": {
-            "confirmado_em": datetime.now().isoformat(timespec="seconds"),
+        "inicio": {
+            "iniciada_em": datetime.now().isoformat(timespec="seconds"),
             "usuario_id": usuario_id,
         },
         **{etapa["campo"]: None for etapa in ETAPAS.values()},
@@ -257,7 +251,8 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id):
     if not solicitacao:
         return {**resposta, "resultado": "ignorado", "mensagem": "registro não está mais na esteira"}
 
-    automacoes = solicitacao.get("automacoes") or {}
+    # Parcela ainda pendente entra na esteira agora: nasce com o esqueleto, na etapa inicial.
+    automacoes = solicitacao.get("automacoes") or automacao_inicial(usuario_id)
     status_atual = status_da_automacao(automacoes)
     resposta.update({"automacoes": automacoes, "status": status_atual})
 

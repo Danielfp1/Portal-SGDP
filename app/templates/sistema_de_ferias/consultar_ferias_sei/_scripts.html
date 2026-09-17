@@ -6,8 +6,6 @@
 const ROTAS = {
     editarFerias: '/sistema_de_ferias/editar_ferias',
     excluirFerias: '/sistema_de_ferias/excluir_ferias',
-    confirmarFerias: '/sistema_de_ferias/confirmar_ferias',
-    desfazerConfirmacao: '/sistema_de_ferias/desfazer_confirmacao',
     linkProcesso: '/sistema_de_ferias/get_link_processo',
     verificarVinculos: '/sistema_de_ferias/processos_sei/verificar_vinculos',
     validarDocumentoSei: '/sistema_de_ferias/validar_documento_sei'
@@ -17,17 +15,13 @@ const MAX_PARCELAS = 3;
 const MIN_DIAS_PARCELA = 5;
 const MAX_DIAS_TOTAL = 30;
 
-const STATUS_PENDENTE = 'Pendente';
-// Confirmada nesta página: está na esteira de automações.
+// Etapa da esteira de automações já iniciada: há documento gerado no SEI.
 const STATUS_EM_ANDAMENTO = 'Em andamento';
 // Já lançada no RHNet quando foi cadastrada, ou com a esteira concluída.
 const STATUS_CONCLUIDO = 'Concluído';
 
 // Parcelas que não se editam nem se excluem (a API também recusa).
 const STATUS_BLOQUEADOS = [STATUS_CONCLUIDO, STATUS_EM_ANDAMENTO];
-
-// Etapa da esteira em que a confirmação ainda pode ser desfeita.
-const ETAPA_INICIAL = 'aguardando_concessao';
 
 // Campos do modal de edição e a chave correspondente no registro (e no payload).
 // Os de data passam por dataDoRegistro ao preencher; os demais vão direto.
@@ -40,39 +34,9 @@ const CAMPOS_DATA_EDICAO = {
     editPaInicio: 'inicio_aquisitivo', editPaFim: 'fim_aquisitivo'
 };
 
-// Ações do modal de confirmação: "Confirmar" leva as parcelas pendentes do
-// período para a esteira de automações; "Desfazer" devolve para Pendente as
-// que ainda aguardam a concessão. O JSON da esteira é montado no servidor.
-const ACOES_CONFIRMACAO = {
-    confirmar: {
-        titulo: 'CONFIRMAR FÉRIAS',
-        botao: 'CONFIRMAR',
-        rota: ROTAS.confirmarFerias,
-        pergunta: 'Confirmar as férias de',
-        // Status vazio conta como pendente, igual ao badge da tabela
-        elegivel: (p) => !p.status || p.status === STATUS_PENDENTE,
-        efeito: (varias) => varias
-            ? 'As parcelas abaixo entram na página de automações e passam a "Em andamento".'
-            : 'A parcela abaixo entra na página de automações e passa a "Em andamento".'
-    },
-    desfazer: {
-        titulo: 'DESFAZER CONFIRMAÇÃO',
-        botao: 'DESFAZER',
-        rota: ROTAS.desfazerConfirmacao,
-        pergunta: 'Desfazer a confirmação das férias de',
-        elegivel: (p) => p.status === STATUS_EM_ANDAMENTO && (!p.etapa || p.etapa === ETAPA_INICIAL),
-        efeito: (varias) => varias
-            ? 'As parcelas abaixo voltam para "Pendente" e saem da página de automações.'
-            : 'A parcela abaixo volta para "Pendente" e sai da página de automações.'
-    }
-};
-
 /* Ids das parcelas que estavam no banco quando o modal abriu. O que sumir
    desta lista na hora de salvar é uma parcela que o usuário removeu. */
 let idsOriginaisEdicao = [];
-
-// Ação e parcelas aguardando o clique no botão do modal.
-let confirmacaoPendente = null;
 
 /* ===========================================================================
  *  1. UI e modais — manipulação do DOM e interações da página
@@ -324,49 +288,6 @@ function reiniciarParcelasEdicao(lista) {
     }
 
     lista.forEach((item) => adicionarParcelaEdicao(item, true));
-}
-
-/* ---------------------------------------------------------------------------
- *  Modal de confirmação das férias
- * ------------------------------------------------------------------------- */
-
-function fecharModalConfirmarFerias() {
-    document.getElementById('modalConfirmarFeriasOverlay')?.classList.remove('open');
-    confirmacaoPendente = null;
-}
-
-/** Abre o modal listando as parcelas do período que a ação alcança. */
-function abrirModalConfirmarFerias(botao, acao) {
-    const config = ACOES_CONFIRMACAO[acao];
-    const dados = lerRegistroDaLinha(botao);
-    if (!config || !dados) return;
-
-    // A posição vem da lista completa, para bater com os cartões da faixa de parcelas.
-    const parcelas = dados.parcelas
-        .map((p, i) => ({ ...p, posicao: i + 1 }))
-        .filter(config.elegivel);
-
-    if (!parcelas.length) {
-        alert('Nenhuma parcela deste período está apta para esta ação. Recarregue a página e tente novamente.');
-        return;
-    }
-
-    confirmacaoPendente = { config, ids: parcelas.map((p) => p.id) };
-
-    const processo = dados.processo ? ` (processo ${dados.processo})` : '';
-    document.getElementById('confirmarFeriasTitulo').textContent = config.titulo;
-    document.getElementById('confirmarFeriasTexto').textContent =
-        `${config.pergunta} ${dados.nome || 'servidor não identificado'}${processo}? ${config.efeito(parcelas.length > 1)}`;
-
-    // textContent, e não innerHTML: as datas vêm do registro.
-    document.getElementById('confirmarFeriasLista').replaceChildren(...parcelas.map((p) => {
-        const item = document.createElement('li');
-        item.textContent = `${p.posicao}ª parcela · ${p.inicio_gozo} a ${p.fim_gozo} · ${p.dias} dias`;
-        return item;
-    }));
-
-    document.getElementById('btnConfirmarFerias').textContent = config.botao;
-    document.getElementById('modalConfirmarFeriasOverlay')?.classList.add('open');
 }
 
 /* ---------------------------------------------------------------------------
@@ -806,45 +727,6 @@ async function excluirParcela(botao) {
     }
 }
 
-/* ---------------------------------------------------------------------------
- *  Confirmação das férias
- * ------------------------------------------------------------------------- */
-
-async function enviarConfirmacaoFerias(botao) {
-    if (!confirmacaoPendente) return;
-    const { config, ids } = confirmacaoPendente;
-
-    const textoOriginal = botao.textContent;
-    botao.disabled = true;
-    botao.textContent = 'ENVIANDO…';
-
-    try {
-        const response = await fetch(config.rota, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ids })
-        });
-
-        const data = await response.json().catch(() => null);
-
-        if (!response.ok || data?.status !== 'success') {
-            alert(data?.message || `Não foi possível concluir a operação (erro ${response.status}).`);
-            return;
-        }
-
-        alert(data.message || 'Operação concluída com sucesso.');
-        fecharModalConfirmarFerias();
-        window.location.reload();
-
-    } catch (error) {
-        console.error('Erro ao enviar a confirmação das férias:', error);
-        alert('Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.');
-    } finally {
-        botao.disabled = false;
-        botao.textContent = textoOriginal;
-    }
-}
-
 /* ===========================================================================
  *  Inicialização
  *  O envio do formulário de edição fica no handler de submit, abaixo.
@@ -876,18 +758,12 @@ document.addEventListener('DOMContentLoaded', () => {
         searchInput.addEventListener('pointerdown', tornarEditavel);
     }
 
-    // Modal de confirmação das férias
-    document.getElementById('btnConfirmarFerias')?.addEventListener('click', (e) => enviarConfirmacaoFerias(e.currentTarget));
-
     // Fechar ao clicar fora / ESC
     const overlay = document.getElementById('modalEdicaoOverlay');
-    const overlayConfirmacao = document.getElementById('modalConfirmarFeriasOverlay');
     overlay?.addEventListener('click', (e) => { if (e.target === overlay) fecharModalEdicao(); });
-    overlayConfirmacao?.addEventListener('click', (e) => { if (e.target === overlayConfirmacao) fecharModalConfirmarFerias(); });
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
-        if (overlayConfirmacao?.classList.contains('open')) fecharModalConfirmarFerias();
-        else if (overlay?.classList.contains('open')) fecharModalEdicao();
+        if (overlay?.classList.contains('open')) fecharModalEdicao();
     });
 
     // Envio da edição

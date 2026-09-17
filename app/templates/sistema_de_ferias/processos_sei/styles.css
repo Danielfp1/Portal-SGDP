@@ -619,31 +619,12 @@ color: var(--text-secondary);
 .row-btn--excluir:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--rejected-bg); }
 .row-btn--excluir:disabled{ opacity:.6; cursor: progress; }
 
-/* Confirmar férias: leva as parcelas pendentes para a esteira de automações */
-.row-btn--confirmar{ background: var(--green-soft); color: var(--green-dark); }
-.row-btn--confirmar:hover{ background: #D8F5E4; }
-.row-btn--confirmar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--green-soft); }
-
-/* Desfazer a confirmação: ação de volta, sem cor de destaque */
-.row-btn--desfazer{ background: #EEF1F7; color: var(--text-secondary); }
-.row-btn--desfazer:hover{ background: #E2E7F0; }
-.row-btn--desfazer:focus-visible{ outline:none; box-shadow: 0 0 0 3px #EEF1F7; }
-
-/* Texto e lista dos modais de confirmação (consulta de férias e automações) */
+/* Texto do modal de confirmação das automações */
 .confirmacao-texto{
 margin: 0;
 font-size: 15px;
 line-height: 1.5;
 color: var(--text-primary);
-}
-
-.confirmacao-lista{
-margin: 12px 0 0;
-padding-left: 20px;
-font-size: 14px;
-line-height: 1.6;
-color: var(--text-secondary);
-font-variant-numeric: tabular-nums;
 }
 
 /* Botão fantasma para navegação secundária (ex.: link discreto) */
