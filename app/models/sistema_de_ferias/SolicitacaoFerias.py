@@ -44,10 +44,11 @@ class SolicitacaoFerias(db.Model):
     status:                             Mapped[str]  =  mapped_column() # Indica o status do pedido
     observacao:                         Mapped[Optional[str]] = mapped_column(String(255)) # Observações feitas pelo analista.
     usuario_id:                         Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id")) # Id referente ao usuário que fez o cadastro.
+    referencia_id:                      Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id")) # Indica a referência do pedido de férias.
+    documento_sei:                      Mapped[Optional[int]] = mapped_column() # Número do documento no SEI relacionado ao pedido de férias.
+    automacoes:                         Mapped[Optional[dict]] = mapped_column(db.JSON) # Armazena os dados das automações do pedido de férias.
     atualizado_em:                      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                          Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
-    referencia_id:                      Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id")) # Indica a referência do pedido de férias.
-    automacoes:                         Mapped[Optional[dict]] = mapped_column(db.JSON) # Armazena os dados das automações do pedido de férias.
     
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
