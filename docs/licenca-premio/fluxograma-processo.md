@@ -61,10 +61,11 @@ Ver [siglas-e-unidades-sei.md](../../../sgdp/docs/siglas-e-unidades-sei.md) (sig
 ### SGDP
 
 - **OCORRÊNCIA** no RH NET
-- **DESPACHO** — Encaminhamento concomitante CRE e SUCA
+- **DESPACHO** — Encaminhamento concomitante CRE e SUCA (`CriarDespachoFinal`; HTML versionado: [despacho-sgdp.md](despacho-sgdp.md))
 
 ## Documentação relacionada
 
 - [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md)
 - [Despacho SUPLIC (SEI)](despacho-suplic.md)
+- [Despacho conclusivo SGDP (SEI)](despacho-sgdp.md)
 - [Certidão CORSET e relatório de modulação](certidao-corset-e-relatorio-de-modulacao.md)

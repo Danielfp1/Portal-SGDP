@@ -25,6 +25,12 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | Template (runtime) | `Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\despacho_suplic_licenca_premio.html` |
 | Template (git) | [`templates/despacho_suplic_licenca_premio.html`](templates/despacho_suplic_licenca_premio.html) — cópia versionada; sincronizar com Z: ao alterar o HTML |
 | Template prorrogação sem saldo (ainda **não** usado pelo Elaborar despacho) | Runtime: `Z:\...\templates-sei\despacho_suplic_prorrogacao_sem_saldo.html`. Git: [`templates/despacho_suplic_prorrogacao_sem_saldo.html`](templates/despacho_suplic_prorrogacao_sem_saldo.html) |
+| Template concessório professor (ainda **não** usado pelo Elaborar despacho) | Runtime: `Z:\...\templates-sei\despacho_suplic_concessorio_professor.html`. Git: [`templates/despacho_suplic_concessorio_professor.html`](templates/despacho_suplic_concessorio_professor.html) |
+| Template concessório administrativo (ainda **não** usado pelo Elaborar despacho) | Runtime: `Z:\...\templates-sei\despacho_suplic_concessorio_administrativo.html`. Git: [`templates/despacho_suplic_concessorio_administrativo.html`](templates/despacho_suplic_concessorio_administrativo.html) |
+| Template concessório de prorrogação (ainda **não** usado pelo Elaborar despacho) | Runtime: `Z:\...\templates-sei\despacho_suplic_concessorio_prorrogacao.html`. Git: [`templates/despacho_suplic_concessorio_prorrogacao.html`](templates/despacho_suplic_concessorio_prorrogacao.html) |
+| Template indeferido professor (ainda **não** usado pelo Elaborar despacho) | Runtime: `Z:\...\templates-sei\despacho_suplic_indeferido_professor.html`. Git: [`templates/despacho_suplic_indeferido_professor.html`](templates/despacho_suplic_indeferido_professor.html) |
+| Template indeferido administrativo (ainda **não** usado pelo Elaborar despacho) | Runtime: `Z:\...\templates-sei\despacho_suplic_indeferido_administrativo.html`. Git: [`templates/despacho_suplic_indeferido_administrativo.html`](templates/despacho_suplic_indeferido_administrativo.html) |
+| Template conclusivo SGDP (unidade `15916`; **não** é SUPLIC) | Runtime: `Z:\...\templates-sei\despacho_sgdp_conclusivo.html`. Git: [`templates/despacho_sgdp_conclusivo.html`](templates/despacho_sgdp_conclusivo.html). Spec: [despacho-sgdp.md](despacho-sgdp.md) |
 | Montagem HTML | `Portal-SGDP/app/services/sistema_de_licenca_premio/despacho_suplic.py` |
 | Quem lê Z: | **Só o Portal** — a API não tem acesso à pasta Z |
 | Inclusão SEI | **Só via API** (`sei_api` / namespace LP), com JWT repassado (`_headers_sei`) |
@@ -55,6 +61,66 @@ O Corpo do Texto no template **usado pelo Elaborar despacho** é fixo (encaminha
 Há um segundo HTML, **prorrogação sem saldo** (`despacho_suplic_prorrogacao_sem_saldo.html`): ciência à CRE quando o 1º quinquênio já foi usufruído (03 meses) e o 2º e 3º foram interrompidos por mais de 90 dias de licença médica. O botão **Elaborar despacho** **ainda não** lê esse arquivo (`TEMPLATE_DESPACHO_SUPLIC` continua no GEMOS/CORSET).
 
 Placeholders extras nesse HTML (corpo): `@evento_requerimento@`, `@evento_ficha@`, `@nome_cre@`. Números de evento em texto, sem âncora SEI. Rodapé: `@nome_analista@` + Analista; linhas Ciente / Data para ciência na CRE.
+
+Há três HTML de **despacho concessório**, extraídos das funções Access `CriarDespacho` e `CriarDespachoProrrogacao` (unidade `12479`, `despachoNome` = Concessório). O Elaborar despacho **ainda não** os lê.
+
+| Arquivo | Quando (regra do Access) | Teor |
+|---------|--------------------------|------|
+| `despacho_suplic_concessorio_professor.html` | `CriarDespacho` se `tipoLicenca = "Administrativo"` e o cargo contém `Professor` | Lei nº 20.757 / Art. 3º ADT; ACATO sem encaminhar à SGDP |
+| `despacho_suplic_concessorio_administrativo.html` | demais casos de `CriarDespacho` | Lei nº 20.756 / Art. 290; ACATO e encaminhamento à SGDP |
+| `despacho_suplic_concessorio_prorrogacao.html` | `CriarDespachoProrrogacao` (uma variante só) | Requerimento de prorrogação + despacho concessório anterior; ACATO de prorrogação e encaminhamento à SGDP |
+
+Não confundir o concessório de prorrogação com `despacho_suplic_prorrogacao_sem_saldo.html` (ciência à CRE, sem ACATO).
+
+Há dois HTML de **despacho indeferido**, extraídos da função Access `CriarDespachoIndeferido` (unidade `12479`, `despachoNome` vazio — na árvore só **Despacho**). O Elaborar despacho **ainda não** os lê. Destino no teor: ciência à CRE (ou Centralizada) e à Supervisão de Cadastro Ativo e Inativo; sem ACATO e sem encaminhamento à SGDP.
+
+| Arquivo | Quando (regra do Access) | Teor |
+|---------|--------------------------|------|
+| `despacho_suplic_indeferido_professor.html` | `tipoLicenca = "Indeferido"` e o cargo contém `Professor` | Lei nº 20.757 / Art. 3º ADT (§ 1º a 4º); concurso 2022 / estágio probatório; substituição em regência; Lei 20.918; manifesta-se desfavorável |
+| `despacho_suplic_indeferido_administrativo.html` | demais casos da mesma função | Lei nº 20.756 / Art. 290º (§ 1º a 3º, sem § 4º); PSS não vigente / contratações emergenciais; manifesta-se desfavorável |
+
+Não confundir o indeferido com o concessório (ACATO/CONCEDO) nem com a prorrogação sem saldo (ciência à CRE sem indeferimento).
+
+Não confundir nenhum HTML desta spec com o **despacho conclusivo SGDP** (`despacho_sgdp_conclusivo.html`, Access `CriarDespachoFinal`, unidade `15916`, encaminhamento CRE e SUCA). Detalhe: [despacho-sgdp.md](despacho-sgdp.md).
+
+Cargo no Access: se contém `Professor -`, troca ` - ` por `, Classe ` (ex.: `Professor - IV` → `Professor, Classe IV`) **antes** de preencher `@cargo@`. Endereçamento inclui `@vinculo@`. Corpo do concessório simples: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@inicio_gozo@`; `@quinquenios@` (lista HTML dos períodos aquisitivos, gerada no Access a partir de `QUINQUENIOS_DESPACHOS`); bloco ACATO/CONCEDO com `@nome_servidor@`, `@cpf@`, `@qtd_meses@`, `@periodos@` (lista HTML de frações de 3 meses a partir de `dataIni`). Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
+
+`@quinquenios@` e `@periodos@` entram como blocos HTML (parágrafos `- …;` / `; e` / `.`), não como texto simples.
+
+Placeholders extras do concessório (além de `@cpf@`, `@cargo@`, `@lotacao@`, `@assunto@`, `@nome_servidor@`):
+
+| Placeholder | Origem no Access |
+|-------------|------------------|
+| `@vinculo@` | parâmetro `vinculo` |
+| `@link_acesso@` | `LinkAcesso` de `consultar_documento` no requerimento |
+| `@evento_requerimento@` | `referenciaSEI` (texto da âncora) |
+| `@inicio_gozo@` | `inicioGozo` em `CriarDespacho`; `dataIni` em `CriarDespachoProrrogacao` |
+| `@quinquenios@` | HTML montado de `QUINQUENIOS_DESPACHOS` |
+| `@qtd_meses@` | `insertMeses` |
+| `@periodos@` | HTML de frações de 3 meses a partir de `dataIni` |
+
+Placeholders só do concessório de prorrogação:
+
+| Placeholder | Origem no Access |
+|-------------|------------------|
+| `@link_acesso_concessorio@` | `LinkAcesso` da consulta ao despacho anterior (`eventoProrrog`) |
+| `@evento_concessorio@` | `eventoProrrog` (texto da âncora) |
+| `@quinquenios_ordinais@` | `textoCompleto` — ex.: `1º e 2º (primeiro e segundo)` |
+| `@periodos_usufruidos@` | `IPU` — períodos de gozo já usufruídos em linha (`… a … e de …`) |
+
+No Access, o `LinkAcesso` do concessório anterior lê a resposta da consulta do **requerimento** (`reqlink_sei`), não a da consulta de prorrogação; o HTML mapeia a origem pretendida (`eventoProrrog`). O assunto vivo da API é o mesmo `@assunto@` dos outros concessórios (`Licença-prêmio`).
+
+Cargo e endereçamento do indeferido seguem a mesma regra do concessório (`Professor -` → `, Classe `; `@vinculo@` no endereçamento). Corpo: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@nome_cre@` no encaminhamento. Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
+
+Placeholders extras do indeferido (além de `@cpf@`, `@cargo@`, `@lotacao@`, `@assunto@`, `@vinculo@`, `@link_acesso@`, `@evento_requerimento@`):
+
+| Placeholder | Origem no Access |
+|-------------|------------------|
+| `@nome_cre@` | `insertCRE` montado de `DadosModulacao.CoordReg` pelo vínculo: `CENTRALIZADA` → `Centralizada`; senão `Coordenação Regional de Educação de ` + `StrConv(Mid(CoordReg, 5), vbProperCase)`. O parâmetro `nomeCRE` da função **não** entra no HTML |
+
+No Access, `eventoProrrog` e `insertMeses` entram na assinatura da função e **não** no HTML. O número do documento gravado após a inclusão reusa o campo `eventoDespachoConcessorio`.
+
+`@nome_cre@` no indeferido é o texto **inteiro** (`Centralizada` ou `Coordenação Regional de Educação de …`). Não confundir com a prorrogação sem saldo, em que `@nome_cre@` é só o nome da regional.
 
 ### Payload (browser → Portal → API)
 
@@ -109,9 +175,10 @@ O Portal monta flash `success` com link clicável a partir de `link_documento`.
 
 ## Fora de escopo (features futuras)
 
-- Corpo jurídico dinâmico (quinquênios / períodos de gozo)
-- Preenchimento de Data do Documento e assinaturas
-- Despacho concessório (quinquênios/licenças concedidos) — documento distinto no fluxograma
+- Ligar os HTML de concessório, indeferido e prorrogação sem saldo ao Elaborar despacho / status 8
+- Despacho conclusivo SGDP (status 10): [despacho-sgdp.md](despacho-sgdp.md)
+- Montar no Portal as listas `@quinquenios@` e `@periodos@` (hoje só no Access)
+- Preenchimento de Data do Documento e assinaturas do SEI
 - Demais chaves de `eventos_json` da etapa GEMOS (`evento_despacho_gemos`, `evento_anexo_gemos`). Certidão CORSET: [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md)
 
 ## Arquivos no código
@@ -128,5 +195,6 @@ O Portal monta flash `success` com link clicável a partir de `link_documento`.
 - [Sync processos SEI](../../../sgdp/docs/licenca-premio/sync-processos-sei.md)
 - [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md)
 - [Encaminhar processo SUPLIC](encaminhar-processo-suplic.md)
+- [Despacho conclusivo SGDP](despacho-sgdp.md)
 - [Vínculo do interessado](../../../sgdp/docs/licenca-premio/vinculo-interessado.md)
 - [Fluxograma do processo](fluxograma-processo.md)
