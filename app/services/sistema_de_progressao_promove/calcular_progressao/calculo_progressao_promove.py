@@ -227,12 +227,23 @@ def calcular_progressao(dados_form: dict):
         ################################################################################################################
 
         dados_form["pontuacao_total"] = pontuacao_total
+        intersticio_real = intersticio
         intersticio = 15 if dados_form["aposentadoria_especial"] else 18 if intersticio >= 18 else 12 if pontuacao_total >= 96 else 0
+        match intersticio:
+            case x if x in (18, 15):
+                pontos_excedentes = round((pontuacao_total - 48), 4)
+            case 12:
+                pontos_excedentes = round((pontuacao_total - 96), 4)
+            case _:
+                raise ValueError("Não foi possível discriminar o interstício da progressão.")
+
         logs["progressao"] = {
             "nivel_atual": dados_form["nivel_atual"],
             "proximo_nivel": dados_form["proximo_nivel"],
             "pontuacao_total": pontuacao_total,
-            "intersticio": intersticio
+            "intersticio": intersticio,
+            "intersticio_real": intersticio_real,
+            "pontuacao_excedente": pontos_excedentes
         }
 
     except Exception as e:
