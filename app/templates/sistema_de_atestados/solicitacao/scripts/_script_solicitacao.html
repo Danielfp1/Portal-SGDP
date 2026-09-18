@@ -239,16 +239,13 @@
                         </li>
                     `).join('');
 
-                    if (data.message === "O usuário é o chefe da unidade.") {
+                    if (data.message === "O usuário é o chefe da unidade." || data.message === "Encaminhamento exceção detectado.") {
                         textoBloco = `<div class="alert alert-info border-0 border-start border-4 border-info shadow-sm bg-info-subtle text-info-emphasis p-3 rounded-3 mb-0">
                                         <div class="d-flex align-items-start">
                                             <div>
                                                 <span class="d-block fw-bold mb-1 text-uppercase tracking-wider" style="font-size: 0.75rem; letter-spacing: 0.5px;">
                                                     Encaminhamento do Atestado
                                                 </span>
-                                                <p class="mb-2 small leading-relaxed">
-                                                    Este documento será encaminhado para a unidade superior:
-                                                </p>
                                                 <div class="bg-white bg-opacity-50 p-2 rounded border border-info-subtle small text-dark">
                                                     <div class="mb-1 d-flex">
                                                         <div class="me-1 text-nowrap text-secondary">
@@ -279,9 +276,6 @@
                                                 <span class="d-block fw-bold mb-1 text-uppercase tracking-wider" style="font-size: 0.75rem; letter-spacing: 0.5px;">
                                                     Encaminhamento do Atestado
                                                 </span>
-                                                <p class="mb-2 small leading-relaxed">
-                                                    Este documento será encaminhado para o responsável da unidade:
-                                                </p>
                                                 <div class="bg-white bg-opacity-50 p-2 rounded border border-info-subtle small text-dark">
                                                     <div class="mb-1 d-flex">
                                                         <div class="me-1 text-nowrap text-secondary">

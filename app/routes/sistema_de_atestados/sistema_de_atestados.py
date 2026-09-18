@@ -69,7 +69,11 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     verificar_arquivos,
     visualizar_arquivo,
     encaminhar_email_solicitacao,
-    buscar_referencia
+    buscar_referencia,
+    buscar_encaminhamento_excecao,
+    cadastrar_encaminhamento_excecao,
+    editar_encaminhamento_excecao,
+    deletar_encaminhamento_excecao
 )
 from app.services.sistema_de_atestados.lancar_rhnet import incluir_rhnet
 
@@ -143,11 +147,8 @@ def encaminhamento_page():
 
     except Exception as e:
         flash("Erro ao buscar os encaminhamentos.", "error")
-        logging.error(
-            f"Erro ao buscar os dados de encaminhamentos: {str(e)}\n{traceback.format_exc()}"
-        )
+        logging.error(f"Erro ao buscar os dados de encaminhamentos: {str(e)}\n{traceback.format_exc()}")
         return redirect(url_for("sistema_de_atestados.home_page", **request.args))
-
 
 @sistema_de_atestados_blueprint.route('/ajax_encaminhamento', methods=['GET'])
 @login_requerido()
@@ -348,6 +349,141 @@ def deletar_encaminhamento_page():
             url_for("sistema_de_atestados.encaminhamento_page", **request.args)
         )
 
+################################################################################################################################################################################################
+# Rotas de Encaminhamento Exceção
+################################################################################################################################################################################################
+
+@sistema_de_atestados_blueprint.route('/encaminhamento_excecao', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Desenvolvedor", verifica_pasta_z=False)
+def encaminhamento_excecao_page():
+    try:
+        
+        dados = buscar_encaminhamento_excecao()
+        
+        if dados["status"] == "error":
+            logging.error(f"{dados['message']} - {dados['traceback']}")
+            flash(dados["message"], dados["status"])
+            return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+        
+        encaminhamentos = dados.get("dados")
+        
+        return render_template(
+            "sistema_de_atestados/encaminhamento/consultar_encaminhamento_excecao.html",
+            encaminhamentos=encaminhamentos,
+            voltar_href=url_for("sistema_de_atestados.home_page")
+        )
+
+    except Exception as e:
+        flash("Erro ao buscar os encaminhamentos exceção.", "error")
+        logging.error(f"Erro ao buscar os dados de encaminhamentos exceção: {str(e)}\n{traceback.format_exc()}")
+        return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+
+@sistema_de_atestados_blueprint.route('/criar_encaminhamento_excecao', methods=['GET', 'POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Desenvolvedor", verifica_pasta_z=False)
+def criar_encaminhamento_excecao_page():
+
+    try:
+        if request.method == "GET":
+            dados = buscar_unidades()
+
+            if dados["status"] == "error":
+                logging.error(f"{dados['message']} - {dados['traceback']}")
+                flash(dados["message"], dados["status"])
+                return redirect(url_for("sistema_de_atestados.encaminhamento_excecao_page", **request.args))
+
+            unidades = dados.get("unidades")
+
+            return render_template(
+                "sistema_de_atestados/encaminhamento/criar_encaminhamento_excecao.html",
+                unidades=unidades,
+                voltar_href=url_for("sistema_de_atestados.encaminhamento_excecao_page")
+            )
+
+        if request.method == "POST":
+            dados = request.form.to_dict()
+
+            status_cadastro = cadastrar_encaminhamento_excecao(dados["vinculo_id"], dados["unidade_id"])
+
+            if status_cadastro["status"] == "error":
+                logging.error(f"{status_cadastro['message']} - {status_cadastro['traceback']}")
+                flash(status_cadastro["message"], status_cadastro["status"])
+                return redirect(url_for("sistema_de_atestados.encaminhamento_excecao_page", **request.args))
+            
+            return redirect(url_for(f"sistema_de_atestados.encaminhamento_excecao_page", **request.args))
+        
+    except Exception as e:
+        flash("Erro na rota de criação de encaminhamento exceção.", "error")
+        logging.error(f"Erro ao criar encaminhamento exceção: {str(e)}\n{traceback.format_exc()}")
+        return redirect(url_for("sistema_de_atestados.encaminhamento_excecao_page", **request.args))
+
+@sistema_de_atestados_blueprint.route('/editar_encaminhamento_excecao', methods=['GET', 'POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Desenvolvedor", verifica_pasta_z=False)
+def editar_encaminhamento_excecao_page():
+
+    try:
+        if request.method == "GET":
+            dados = request.args.to_dict()
+
+            dados['unidade_mdl'] = int(dados['unidade_mdl'])
+
+            dados_unidades = buscar_unidades()
+
+            if dados_unidades["status"] == "error":
+                logging.error(f"{dados_unidades['message']} - {dados_unidades['traceback']}")
+                flash(dados_unidades["message"], dados_unidades["status"])
+                return redirect(url_for("sistema_de_atestados.encaminhamento_excecao_page", **request.args))
+            
+            unidades = dados_unidades.get("unidades")
+
+            return render_template(
+                "sistema_de_atestados/encaminhamento/editar_encaminhamento_excecao.html",
+                dados=dados,
+                unidades=unidades,
+                voltar_href=url_for("sistema_de_atestados.encaminhamento_excecao_page"),
+            )
+
+        if request.method == "POST":
+
+            dados = request.form.to_dict()
+
+            status_editar = editar_encaminhamento_excecao(dados["encaminhamento_id"], dados["vinculo_id"], dados["unidade_id"])
+
+            if status_editar["status"] == "error":
+                logging.error(f"{status_editar['message']} - {status_editar['traceback']}")
+                flash(status_editar["message"], status_editar["status"])
+                return redirect(url_for("sistema_de_atestados.encaminhamento_excecao_page", **request.args))
+
+            return redirect(url_for(f"sistema_de_atestados.encaminhamento_excecao_page", **request.args))
+                    
+    except Exception as e:
+        flash("Erro na rota de edição de encaminhamento exceção.", "error")
+        logging.error(f"Erro ao editar encaminhamento exceção: {str(e)}\n{traceback.format_exc()}")
+        return redirect( url_for("sistema_de_atestados.encaminhamento_excecao_page", **request.args))
+
+@sistema_de_atestados_blueprint.route('/deletar_encaminhamento_excecao', methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Desenvolvedor", verifica_pasta_z=False)
+def deletar_encaminhamento_excecao_page():
+
+    try:
+        encaminhamento_id = request.form.get("encaminhamento_id")
+
+        status_deletar = deletar_encaminhamento_excecao(encaminhamento_id)
+
+        if status_deletar["status"] == "error":
+            logging.error(f"{status_deletar['message']} - {status_deletar['traceback']}")
+            flash(status_deletar["message"], status_deletar["status"])
+            return redirect(url_for("sistema_de_atestados.encaminhamento_excecao_page", **request.args))
+
+        return redirect(url_for(f"sistema_de_atestados.encaminhamento_excecao_page", **request.args))
+
+    except Exception as e:
+        flash("Erro na rota de exclução de encaminhamento exceção.", "error")
+        logging.error(f"Erro ao deletar encaminhamento exceção: {str(e)}\n{traceback.format_exc()}")
+        return redirect(url_for("sistema_de_atestados.encaminhamento_excecao_page", **request.args))
 
 ################################################################################################################################################################################################
 # Rotas de Solicitações
@@ -506,7 +642,7 @@ def criar_solicitacao_page():
                 logging.error(f"{data['message']} - {data['traceback']}")
                 flash(data["message"], data["status"])
                 return redirect(
-                    url_for("sistema_de_atestados.encaminhamento_page", **request.args)
+                    url_for("sistema_de_atestados.solicitacao_page", **request.args)
                 )
 
             vinculos_usuario = []
@@ -587,7 +723,7 @@ def criar_solicitacao_page():
                 chave_agrupamento = (chave_unidade, carga_horaria)
                 
                 # Define se a solicitação será enviada para análise da chefia da unidade ou para a unidade superior.
-                if info_chefia["message"] == "O usuário é o chefe da unidade.":
+                if info_chefia["message"] == "O usuário é o chefe da unidade." or info_chefia["message"] == "Encaminhamento exceção detectado.":
                     unidade_analise = info_chefia.get("mdl_unidade_superior")
                     unidade_analise_nome = info_chefia.get("nome_unidade_superior")
                 else:
@@ -856,7 +992,7 @@ def editar_solicitacao_page():
                 )
             
             # Define se a solicitação será enviada para análise da chefia da unidade ou para a unidade superior.
-            if info_chefia["message"] == "O usuário é o chefe da unidade.":
+            if info_chefia["message"] == "O usuário é o chefe da unidade." or info_chefia["message"] == "Encaminhamento exceção detectado.":
                 unidade_analise = info_chefia.get("mdl_unidade_superior")
             else:
                 unidade_analise = info_chefia.get("mdl_unidade")
@@ -874,6 +1010,7 @@ def editar_solicitacao_page():
                 session["usuario"]["servidor_id"],
                 solicitacao_id,
                 vinculos,
+                info_chefia["carga_horaria_vinculo"],
                 categoria_atestado,
                 parentesco,
                 data_inicio,
