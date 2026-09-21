@@ -1,7 +1,7 @@
 ﻿# Licença Prêmio — Despacho SUPLIC
 
-**Status:** implementado (preview editável e inclusão no SEI via **Elaborar despacho** → **Visualizar** → **Incluir no SEI**).  
-**Data:** 17/09/2026
+**Status:** implementado (preview editável e inclusão no SEI via **Elaborar despacho** → **Visualizar** → **Incluir no SEI**). O modal recomenda o modelo a partir do processo e deixa o analista trocar no select. **Visualizar** preenche os `@placeholders@` com dados do vínculo, do ranking e do modal.  
+**Data:** 21/09/2026
 
 Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade SUPLIC, status Análise SUPLIC). Não confundir com o Despacho Concessório (quinquênios/licenças concedidos) do fluxograma.
 
@@ -9,9 +9,9 @@ Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade 
 
 Na página **Análise** (status `1` / Análise SUPLIC), depois do vínculo:
 
-1. O botão **Elaborar despacho** abre o modal **Despacho** (meses opcional + **Não especificar meses**, select de documento de requerimento — ou **Informar número…**). O header mostra **Processo:** e o número abaixo do título (clique abre o SEI). O select já aceita **Informar número…** na abertura; os números da árvore entram em seguida e os nomes/unidades completam o rótulo em segundo plano (sem travar o modal). Não há campo de documento da CRE nem segunda busca de CPF/vínculo.
-2. **Visualizar** chama `POST /sistema_de_licenca_premio/preview_despacho` (mesmo gate SUPLIC). O Portal monta o HTML a partir do template em Z: (`montar_conteudo_secoes_despacho_suplic`) e devolve as seções. **Não** chama o SEI. Fechar ou **Voltar** também não inclui documento.
-3. O mesmo modal troca para o passo de preview: duas áreas `contenteditable` (Endereçamento e Corpo), Times 12pt / classes do template. O analista pode editar o HTML. **Citar documento** (ícone SEI ao lado do select + **Inserir**) coloca o número como âncora com `LinkAcesso` no editor focado (senão no Corpo). O select usa os eventos preenchidos do `eventos_json` e o requerimento do passo 1. Sem a árvore inteira do processo.
+1. O botão **Elaborar despacho** abre o modal **Despacho**. O primeiro campo é **Modelo do despacho** (todas as opções SUPLIC). Ao abrir, o Portal chama `POST /sistema_de_licenca_premio/recomendar_template_despacho` (BFF da API); a opção recomendada já vem selecionada e um alerta `info` explica o motivo. Trocar o select **não** apaga o motivo; acrescenta *Você escolheu outro modelo.* Abaixo: **Início do gozo** (obrigatório nos concessórios), select de documento de requerimento — ou **Informar número…**. O header mostra **Processo:** e o número abaixo do título (clique abre o SEI). O select já aceita **Informar número…** na abertura; os números da árvore entram em seguida e os nomes/unidades completam o rótulo em segundo plano (sem travar o modal). Não há campo de quantidade de meses nem de documento da CRE nem segunda busca de CPF/vínculo.
+2. **Visualizar** chama `POST /sistema_de_licenca_premio/preview_despacho` (mesmo gate SUPLIC) com o `template_id` **atual** do select (não o recomendado), o processo, o requerimento, os meses e o início do gozo. O Portal busca os tokens de prosa na API (`POST /api/sistema_de_licenca_premio/tokens_teor_despacho`), monta o HTML a partir do mapa `id` → arquivo em Z: (`montar_conteudo_secoes_despacho_suplic`) e devolve as seções. `id` inválido → HTTP 400. O preview **não** inclui documento no SEI; só consulta `LinkAcesso` dos eventos citados. Fechar ou **Voltar** também não inclui documento.
+3. O mesmo modal troca para o passo de preview: duas áreas `contenteditable` (Endereçamento e Corpo), Times 12pt / classes do template. O analista pode editar o HTML. Clique no número do evento abre o `LinkAcesso` em nova aba (o `contenteditable` sozinho não segue `<a>`). **Citar documento** (ícone SEI ao lado do select + **Inserir**) coloca o número como âncora com `LinkAcesso` no editor focado (senão no Corpo). O select usa os eventos preenchidos do `eventos_json` e o requerimento do passo 1. Sem a árvore inteira do processo.
 4. **Incluir no SEI** envia `salvar_dados_despacho` com `conteudo_secoes` das áreas editadas. A API LP persiste `ProcessoLP` + `RegistroInteressados`, inclui o documento no SEI e grava `evento_despacho_suplic` — **transação atômica** (rollback se o SEI falhar).
 5. **Não** altera `status_id`.
 6. Flash de sucesso inclui **link clicável** para o documento (`link_documento` retornado pelo SEI). Volta à listagem, onde a ação passa a **Assinar despacho**.
@@ -22,16 +22,19 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 
 | Item | Valor |
 |------|--------|
-| Template (runtime) | `Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\despacho_suplic_licenca_premio.html` |
-| Template (git) | [`templates/despacho_suplic_licenca_premio.html`](templates/despacho_suplic_licenca_premio.html) — cópia versionada; sincronizar com Z: ao alterar o HTML |
-| Template prorrogação sem saldo (ainda **não** usado pelo Elaborar despacho) | Runtime: `Z:\...\templates-sei\despacho_suplic_prorrogacao_sem_saldo.html`. Git: [`templates/despacho_suplic_prorrogacao_sem_saldo.html`](templates/despacho_suplic_prorrogacao_sem_saldo.html) |
-| Template concessório professor (ainda **não** usado pelo Elaborar despacho) | Runtime: `Z:\...\templates-sei\despacho_suplic_concessorio_professor.html`. Git: [`templates/despacho_suplic_concessorio_professor.html`](templates/despacho_suplic_concessorio_professor.html) |
-| Template concessório administrativo (ainda **não** usado pelo Elaborar despacho) | Runtime: `Z:\...\templates-sei\despacho_suplic_concessorio_administrativo.html`. Git: [`templates/despacho_suplic_concessorio_administrativo.html`](templates/despacho_suplic_concessorio_administrativo.html) |
-| Template concessório de prorrogação (ainda **não** usado pelo Elaborar despacho) | Runtime: `Z:\...\templates-sei\despacho_suplic_concessorio_prorrogacao.html`. Git: [`templates/despacho_suplic_concessorio_prorrogacao.html`](templates/despacho_suplic_concessorio_prorrogacao.html) |
-| Template indeferido professor (ainda **não** usado pelo Elaborar despacho) | Runtime: `Z:\...\templates-sei\despacho_suplic_indeferido_professor.html`. Git: [`templates/despacho_suplic_indeferido_professor.html`](templates/despacho_suplic_indeferido_professor.html) |
-| Template indeferido administrativo (ainda **não** usado pelo Elaborar despacho) | Runtime: `Z:\...\templates-sei\despacho_suplic_indeferido_administrativo.html`. Git: [`templates/despacho_suplic_indeferido_administrativo.html`](templates/despacho_suplic_indeferido_administrativo.html) |
+| Catálogo SUPLIC (select) | `encaminhamento_gemos_corset`, `prorrogacao_sem_saldo`, `concessorio_professor`, `concessorio_administrativo`, `concessorio_prorrogacao`, `indeferido_professor`, `indeferido_administrativo`. Conclusivo SGDP (`despacho_sgdp_conclusivo.html`, unidade `15916`) **não** entra neste modal |
+| Recomendação | `POST /api/sistema_de_licenca_premio/recomendar_template_despacho` — spec: [`recomendar-template-despacho.md`](../../../sgdp/docs/licenca-premio/recomendar-template-despacho.md) |
+| Tokens do teor | `POST /api/sistema_de_licenca_premio/tokens_teor_despacho` — spec: [`tokens-teor-despacho.md`](../../../sgdp/docs/licenca-premio/tokens-teor-despacho.md). Sem HTML. Chamado no **Visualizar**, não ao abrir o modal |
+| Template (runtime) | `Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\` + arquivo do `template_id` (`ARQUIVOS_TEMPLATE_DESPACHO_SUPLIC` em `despacho_suplic.py`) |
+| Template (git) | [`templates/despacho_suplic_licenca_premio.html`](templates/despacho_suplic_licenca_premio.html) e os demais `templates/despacho_suplic_*.html` — cópia versionada; sincronizar com Z: ao alterar o HTML |
+| Template prorrogação sem saldo | Runtime: `Z:\...\templates-sei\despacho_suplic_prorrogacao_sem_saldo.html`. Git: [`templates/despacho_suplic_prorrogacao_sem_saldo.html`](templates/despacho_suplic_prorrogacao_sem_saldo.html). `id`: `prorrogacao_sem_saldo` |
+| Template concessório professor | Runtime: `Z:\...\templates-sei\despacho_suplic_concessorio_professor.html`. Git: [`templates/despacho_suplic_concessorio_professor.html`](templates/despacho_suplic_concessorio_professor.html). `id`: `concessorio_professor` |
+| Template concessório administrativo | Runtime: `Z:\...\templates-sei\despacho_suplic_concessorio_administrativo.html`. Git: [`templates/despacho_suplic_concessorio_administrativo.html`](templates/despacho_suplic_concessorio_administrativo.html). `id`: `concessorio_administrativo` |
+| Template concessório de prorrogação | Runtime: `Z:\...\templates-sei\despacho_suplic_concessorio_prorrogacao.html`. Git: [`templates/despacho_suplic_concessorio_prorrogacao.html`](templates/despacho_suplic_concessorio_prorrogacao.html). `id`: `concessorio_prorrogacao` |
+| Template indeferido professor | Runtime: `Z:\...\templates-sei\despacho_suplic_indeferido_professor.html`. Git: [`templates/despacho_suplic_indeferido_professor.html`](templates/despacho_suplic_indeferido_professor.html). `id`: `indeferido_professor` |
+| Template indeferido administrativo | Runtime: `Z:\...\templates-sei\despacho_suplic_indeferido_administrativo.html`. Git: [`templates/despacho_suplic_indeferido_administrativo.html`](templates/despacho_suplic_indeferido_administrativo.html). `id`: `indeferido_administrativo` |
 | Template conclusivo SGDP (unidade `15916`; **não** é SUPLIC) | Runtime: `Z:\...\templates-sei\despacho_sgdp_conclusivo.html`. Git: [`templates/despacho_sgdp_conclusivo.html`](templates/despacho_sgdp_conclusivo.html). Spec: [despacho-sgdp.md](despacho-sgdp.md) |
-| Montagem HTML | `Portal-SGDP/app/services/sistema_de_licenca_premio/despacho_suplic.py` |
+| Montagem HTML | `Portal-SGDP/app/services/sistema_de_licenca_premio/despacho_suplic.py` (replace `@…@`) + `teor_despacho_suplic.py` (listas `<p>…</p>`) |
 | Quem lê Z: | **Só o Portal** — a API não tem acesso à pasta Z |
 | Inclusão SEI | **Só via API** (`sei_api` / namespace LP), com JWT repassado (`_headers_sei`) |
 | Preview (sem SEI) | `POST /sistema_de_licenca_premio/preview_despacho` (só Portal) |
@@ -42,7 +45,7 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | `IdSerie` | `291` (Despacho) |
 | `NivelAcesso` | `0` (público) |
 | `NomeArvore` | omitido — na árvore do SEI aparece só **Despacho** (série 291), sem nome complementar |
-| Seções | `Endereçamento-assunto` (placeholders) + `Corpo do Texto` (fixo no template, inclui `@nome_analista@` se presente); `Data do Documento` e `Nome e cargo/função do servidor` vazios (SEI preenche assinatura) |
+| Seções | `Endereçamento-assunto` (placeholders) + `Corpo do Texto` (template em Z: com tokens preenchidos no Visualizar); `Data do Documento` e `Nome e cargo/função do servidor` vazios (SEI preenche assinatura) |
 | Chave em `eventos_json` | `evento_despacho_suplic` (= `DocumentoFormatado` retornado pelo SEI) |
 
 ### Placeholders do template (Endereçamento-assunto)
@@ -50,19 +53,30 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | Placeholder | Origem |
 |-------------|--------|
 | `@cpf@` | CPF formatado (`buscar_dados_do_servidor`) |
-| `@cargo@` | primeira parte de `cargo_atual` (antes de ` - `) |
+| `@cargo@` | `cargo_atual`: se contém `Professor -`, troca ` - ` por `, Classe ` (`Professor - IV` → `Professor, Classe IV`); senão a primeira parte (antes de ` - `) |
 | `@lotacao@` | `lotacao` dos dados do servidor |
 | `@assunto@` | fixo `Licença-prêmio` |
 | `@nome_analista@` | nome do analista logado (`session["servidor"]["nome"]` no Portal), como está no cadastro (em geral CAIXA ALTA) |
 | `@nome_interessado@` / `@nome_servidor@` | Marcadores **do template da série Despacho no SEI** (não estão no HTML em Z:). Resolvidos enviando `Interessados: [{"Nome": "<nome do vínculo>"}]` no `incluir_documento` (API LP) |
+| `@evento_requerimento@` | número do passo 1 do modal (vazio se o HTML não usar) |
+| `@evento_ficha@` | `eventos_json.evento_ficha_analise` se preenchido; senão vazio para o analista completar no preview |
+| `@nome_cre@` | CRE dos dados do servidor (curto na prorrogação sem saldo; texto completo no indeferido) |
+| `@vinculo@` | número RH do vínculo (`Vinculo.vinculo`) |
 
-O Corpo do Texto no template **usado pelo Elaborar despacho** é fixo (encaminhamento à Gerência de Modulação e à Corregedoria Setorial). Corresponde ao documento **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** do [fluxograma](fluxograma-processo.md). Não confundir com o `despacho_suplic` do **Cadastro de Processos** (fluxo distinto, corpo editável no modal). Não incluir `DESPACHO Nº…` nem bloco de assinatura eletrônica no HTML — o SEI gera número e assinatura.
+O Corpo do Texto do modelo **Encaminhamento GEMOS e CORSET** é fixo (encaminhamento à Gerência de Modulação e à Corregedoria Setorial). Corresponde ao documento **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** do [fluxograma](fluxograma-processo.md). Os demais modelos do select usam o HTML correspondente em Z:. Não confundir com o `despacho_suplic` do **Cadastro de Processos** (fluxo distinto). Não incluir `DESPACHO Nº…` nem bloco de assinatura eletrônica no HTML — o SEI gera número e assinatura.
 
-Há um segundo HTML, **prorrogação sem saldo** (`despacho_suplic_prorrogacao_sem_saldo.html`): ciência à CRE quando o 1º quinquênio já foi usufruído (03 meses) e o 2º e 3º foram interrompidos por mais de 90 dias de licença médica. O botão **Elaborar despacho** **ainda não** lê esse arquivo (`TEMPLATE_DESPACHO_SUPLIC` continua no GEMOS/CORSET).
+Há o HTML **prorrogação sem saldo** (`despacho_suplic_prorrogacao_sem_saldo.html`): ciência à CRE quando não há saldo. O Elaborar despacho **recomenda** esse `id` no padrão 1º usufruído + 2º e 3º `INTERROMPIDO` e quando o ranking está sem saldo; o analista pode escolher outro. O teor usa placeholders preenchidos no **Visualizar** com os quinquênios e os meses **daquele** vínculo. Sem quinquênio interrompido, `@trecho_interrompidos@` fica vazio e some a oração *sendo que o(s) … foram interrompidos…*.
 
-Placeholders extras nesse HTML (corpo): `@evento_requerimento@`, `@evento_ficha@`, `@nome_cre@`. Números de evento em texto, sem âncora SEI. Rodapé: `@nome_analista@` + Analista; linhas Ciente / Data para ciência na CRE.
+Placeholders extras nesse HTML (corpo): `@link_acesso@` + `@evento_requerimento@` no requerimento (mesma âncora SEI dos concessórios), `@nome_cre@`, `@quinquenios_usufruidos_ordinais@`, `@meses_usufruidos_extenso@`, `@trecho_interrompidos@`. Rodapé: `@nome_analista@` + Analista; linhas Ciente / Data para ciência na CRE.
 
-Há três HTML de **despacho concessório**, extraídos das funções Access `CriarDespacho` e `CriarDespachoProrrogacao` (unidade `12479`, `despachoNome` = Concessório). O Elaborar despacho **ainda não** os lê.
+| Placeholder | Origem |
+|-------------|--------|
+| `@link_acesso@` | Mesmo `LinkAcesso` do requerimento usado nos concessórios |
+| `@quinquenios_usufruidos_ordinais@` | API `tokens_teor_despacho` — ordinais com `usufruida` no estilo Access `textoCompleto` (ex.: `1º (primeiro)`). Vazio se nenhum |
+| `@meses_usufruidos_extenso@` | API — `RankingLP.meses_usufruidos` (ex.: `03 (três) meses`). Vazio sem ranking |
+| `@trecho_interrompidos@` | Portal: se a API trouxer ordinais interrompidos, `", sendo que o(s) … quinquênio(s) foram interrompidos … ficha de análise evento {evento_ficha}"`; senão string vazia |
+
+Há três HTML de **despacho concessório**, extraídos das funções Access `CriarDespacho` e `CriarDespachoProrrogacao` (unidade `12479`, `despachoNome` = Concessório). Entram no select; a API recomenda no status 8 (`Despacho Concessório`) conforme `tipo_cargo` e `evento_despacho_concessorio`.
 
 | Arquivo | Quando (regra do Access) | Teor |
 |---------|--------------------------|------|
@@ -72,7 +86,7 @@ Há três HTML de **despacho concessório**, extraídos das funções Access `Cr
 
 Não confundir o concessório de prorrogação com `despacho_suplic_prorrogacao_sem_saldo.html` (ciência à CRE, sem ACATO).
 
-Há dois HTML de **despacho indeferido**, extraídos da função Access `CriarDespachoIndeferido` (unidade `12479`, `despachoNome` vazio — na árvore só **Despacho**). O Elaborar despacho **ainda não** os lê. Destino no teor: ciência à CRE (ou Centralizada) e à Supervisão de Cadastro Ativo e Inativo; sem ACATO e sem encaminhamento à SGDP.
+Há dois HTML de **despacho indeferido**, extraídos da função Access `CriarDespachoIndeferido` (unidade `12479`, `despachoNome` vazio — na árvore só **Despacho**). Entram no select; a API recomenda no status 7 (`Indeferido`) conforme `tipo_cargo`. Destino no teor: ciência à CRE (ou Centralizada) e à Supervisão de Cadastro Ativo e Inativo; sem ACATO e sem encaminhamento à SGDP.
 
 | Arquivo | Quando (regra do Access) | Teor |
 |---------|--------------------------|------|
@@ -83,40 +97,40 @@ Não confundir o indeferido com o concessório (ACATO/CONCEDO) nem com a prorrog
 
 Não confundir nenhum HTML desta spec com o **despacho conclusivo SGDP** (`despacho_sgdp_conclusivo.html`, Access `CriarDespachoFinal`, unidade `15916`, encaminhamento CRE e SUCA). Detalhe: [despacho-sgdp.md](despacho-sgdp.md).
 
-Cargo no Access: se contém `Professor -`, troca ` - ` por `, Classe ` (ex.: `Professor - IV` → `Professor, Classe IV`) **antes** de preencher `@cargo@`. Endereçamento inclui `@vinculo@`. Corpo do concessório simples: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@inicio_gozo@`; `@quinquenios@` (lista HTML dos períodos aquisitivos, gerada no Access a partir de `QUINQUENIOS_DESPACHOS`); bloco ACATO/CONCEDO com `@nome_servidor@`, `@cpf@`, `@qtd_meses@`, `@periodos@` (lista HTML de frações de 3 meses a partir de `dataIni`). Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
+Cargo no Access: se contém `Professor -`, troca ` - ` por `, Classe ` (ex.: `Professor - IV` → `Professor, Classe IV`) **antes** de preencher `@cargo@`. Endereçamento inclui `@vinculo@`. Corpo do concessório simples: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@inicio_gozo@` (campo obrigatório do modal); `@quinquenios@` (lista HTML dos períodos **aquisitivos**, `inicio`/`fim` da tabela); bloco ACATO/CONCEDO com `@nome_servidor@`, `@cpf@`, `@qtd_meses@`, `@periodos@` (lista HTML de frações de 3 meses a partir do início do gozo). Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
 
 `@quinquenios@` e `@periodos@` entram como blocos HTML (parágrafos `- …;` / `; e` / `.`), não como texto simples.
 
 Placeholders extras do concessório (além de `@cpf@`, `@cargo@`, `@lotacao@`, `@assunto@`, `@nome_servidor@`):
 
-| Placeholder | Origem no Access |
+| Placeholder | Origem |
 |-------------|------------------|
-| `@vinculo@` | parâmetro `vinculo` |
-| `@link_acesso@` | `LinkAcesso` de `consultar_documento` no requerimento |
-| `@evento_requerimento@` | `referenciaSEI` (texto da âncora) |
-| `@inicio_gozo@` | `inicioGozo` em `CriarDespacho`; `dataIni` em `CriarDespachoProrrogacao` |
-| `@quinquenios@` | HTML montado de `QUINQUENIOS_DESPACHOS` |
-| `@qtd_meses@` | `insertMeses` |
-| `@periodos@` | HTML de frações de 3 meses a partir de `dataIni` |
+| `@vinculo@` | `buscar_dados_do_servidor` (`Vinculo.vinculo`) |
+| `@link_acesso@` | Portal `get_link_documento` / `consultar_documento` no requerimento do modal (`LinkAcesso`), com `&` escapado no `href`. Sem número → `href` vazio. Falha SOAP com número informado → Visualizar devolve erro (não deixa âncora morta). O replace usa o token mais longo primeiro, para não quebrar `@link_acesso_concessorio@` |
+| `@evento_requerimento@` | modal (passo 1); fallback API `eventos_json` |
+| `@inicio_gozo@` | modal, campo obrigatório **Início do gozo** (só visível nos concessórios), em `DD/MM/YYYY` |
+| `@quinquenios@` | Portal `html_lista_quinquenios` a partir da lista da API (período aquisitivo) |
+| `@qtd_meses@` | API — saldo do ranking (`meses_adquiridos − meses_usufruidos`). Vazio se 0 ou sem ranking |
+| `@periodos@` | Portal `html_lista_periodos` a partir de `inicio_gozo` + saldo do ranking. Sem meses de saldo → vazio. Não usa datas aquisitivas |
 
 Placeholders só do concessório de prorrogação:
 
-| Placeholder | Origem no Access |
+| Placeholder | Origem |
 |-------------|------------------|
-| `@link_acesso_concessorio@` | `LinkAcesso` da consulta ao despacho anterior (`eventoProrrog`) |
-| `@evento_concessorio@` | `eventoProrrog` (texto da âncora) |
-| `@quinquenios_ordinais@` | `textoCompleto` — ex.: `1º e 2º (primeiro e segundo)` |
-| `@periodos_usufruidos@` | `IPU` — períodos de gozo já usufruídos em linha (`… a … e de …`) |
+| `@link_acesso_concessorio@` | Portal `get_link_documento` no `evento_despacho_concessorio` da API (mesmo escape e erro SOAP do `@link_acesso@`). Sem número → `href` vazio |
+| `@evento_concessorio@` | API `eventos_json.evento_despacho_concessorio` |
+| `@quinquenios_ordinais@` | API — mesmos ordinais dos usufruídos (`textoCompleto`) |
+| `@periodos_usufruidos@` | vazio (não há fonte de gozos anteriores no ProcessoLP/Quinquenios); o analista completa no preview |
 
-No Access, o `LinkAcesso` do concessório anterior lê a resposta da consulta do **requerimento** (`reqlink_sei`), não a da consulta de prorrogação; o HTML mapeia a origem pretendida (`eventoProrrog`). O assunto vivo da API é o mesmo `@assunto@` dos outros concessórios (`Licença-prêmio`).
+O assunto vivo da API é o mesmo `@assunto@` dos outros concessórios (`Licença-prêmio`).
 
 Cargo e endereçamento do indeferido seguem a mesma regra do concessório (`Professor -` → `, Classe `; `@vinculo@` no endereçamento). Corpo: `@link_acesso@` + `@evento_requerimento@` no requerimento; `@nome_cre@` no encaminhamento. Nomes da Gerente, Superintendente e Secretária vão literais no HTML, como no Access. Linhas Ciente / Data no final.
 
 Placeholders extras do indeferido (além de `@cpf@`, `@cargo@`, `@lotacao@`, `@assunto@`, `@vinculo@`, `@link_acesso@`, `@evento_requerimento@`):
 
-| Placeholder | Origem no Access |
+| Placeholder | Origem |
 |-------------|------------------|
-| `@nome_cre@` | `insertCRE` montado de `DadosModulacao.CoordReg` pelo vínculo: `CENTRALIZADA` → `Centralizada`; senão `Coordenação Regional de Educação de ` + `StrConv(Mid(CoordReg, 5), vbProperCase)`. O parâmetro `nomeCRE` da função **não** entra no HTML |
+| `@nome_cre@` | CRE dos dados do servidor: `CENTRALIZADA` → `Centralizada`; senão `Coordenação Regional de Educação de ` + nome curto |
 
 No Access, `eventoProrrog` e `insertMeses` entram na assinatura da função e **não** no HTML. O número do documento gravado após a inclusão reusa o campo `eventoDespachoConcessorio`.
 
@@ -130,8 +144,9 @@ No passo **Incluir no SEI**, o browser envia os campos do modal **e** `conteudo_
 {
   "processo": "00000.000000/2026-00",
   "vinculo_id": 12345,
-  "qtd_meses_solicitado": 3,
   "evento_requerimento": "12345678",
+  "template_id": "encaminhamento_gemos_corset",
+  "inicio_gozo": "2026-03-01",
   "conteudo_secoes": [
     {"Nome": "Endereçamento-assunto", "Conteudo": "..."},
     {"Nome": "Corpo do Texto", "Conteudo": "..."},
@@ -141,7 +156,7 @@ No passo **Incluir no SEI**, o browser envia os campos do modal **e** `conteudo_
 }
 ```
 
-`qtd_meses_solicitado` é opcional: `0` se o campo estiver vazio ou se **Não especificar meses** estiver marcado. O HTML do despacho não cita meses. O payload **não** inclui `evento_cre` — essa chave saiu de `eventos_json`. O browser envia só Endereçamento e Corpo; o BFF completa as duas seções vazias (data e nome/cargo) antes da API. Citações inseridas no preview vão no HTML do Corpo/Endereçamento (`<a href="{LinkAcesso}" target="_blank" rel="noopener noreferrer">{numero}</a>`).
+`inicio_gozo` é obrigatório quando o `template_id` é concessório (`YYYY-MM-DD`). Sem a data, o preview devolve HTTP 400. `template_id` é o valor **atual** do select (preview e remount no save). O payload **não** inclui `qtd_meses_solicitado` nem `evento_cre` — meses do teor vêm do saldo do ranking; essa chave de CRE saiu de `eventos_json`. O browser envia só Endereçamento e Corpo; o BFF completa as duas seções vazias (data e nome/cargo) antes da API. Citações inseridas no preview vão no HTML do Corpo/Endereçamento (`<a href="{LinkAcesso}" target="_blank" rel="noopener noreferrer">{numero}</a>`).
 
 ### Comportamento de erro
 
@@ -151,8 +166,12 @@ No passo **Incluir no SEI**, o browser envia os campos do modal **e** `conteudo_
 
 ```mermaid
 flowchart LR
-    Campos["Meses e requerimento"] --> Preview["POST preview_despacho"]
-    Preview --> Editor["HTML editavel"]
+    Rec["API recomendar_template_despacho"] --> Select["Select Modelo"]
+    Select --> Campos["Gozo e requerimento"]
+    Campos --> Preview["POST preview_despacho"]
+    Preview --> Tokens["API tokens_teor_despacho"]
+    Tokens --> Html["Portal replace e listas HTML"]
+    Html --> Editor["HTML editavel"]
     Editor --> Portal["POST salvar_dados_despacho"]
     Portal --> ApiLp["API LP JWT"]
     ApiLp --> SeiApi["sei_api/incluir_documento"]
@@ -175,23 +194,30 @@ O Portal monta flash `success` com link clicável a partir de `link_documento`.
 
 ## Fora de escopo (features futuras)
 
-- Ligar os HTML de concessório, indeferido e prorrogação sem saldo ao Elaborar despacho / status 8
+- Validar eventos mínimos do concessório e gerar concessório como ação do status 8
 - Despacho conclusivo SGDP (status 10): [despacho-sgdp.md](despacho-sgdp.md)
-- Montar no Portal as listas `@quinquenios@` e `@periodos@` (hoje só no Access)
+- HTML novo de ciência “sem direito”
+- Encaminhar processo, mudar `status_id` ou gravar `evento_despacho_concessorio` a partir deste modal
 - Preenchimento de Data do Documento e assinaturas do SEI
 - Demais chaves de `eventos_json` da etapa GEMOS (`evento_despacho_gemos`, `evento_anexo_gemos`). Certidão CORSET: [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md)
+- Preencher `@periodos_usufruidos@` automaticamente (não há IPU / gozos anteriores no banco LP)
 
 ## Arquivos no código
 
 | Repositório | Arquivo |
 |-------------|---------|
 | Portal-SGDP | `app/services/sistema_de_licenca_premio/despacho_suplic.py` |
+| Portal-SGDP | `app/services/sistema_de_licenca_premio/teor_despacho_suplic.py` |
 | Portal-SGDP | `app/routes/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |
+| sgdp | `app/services/api/sistema_de_licenca_premio/tokens_teor_despacho.py` |
+| sgdp | `app/services/api/sistema_de_licenca_premio/recomendar_template_despacho.py` |
 | sgdp | `app/services/api/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |
 | sgdp | `app/routes/api/sistema_de_licenca_premio/sistema_de_licenca_premio.py` |
 
 ## Relacionado
 
+- [Recomendar template de despacho](../../../sgdp/docs/licenca-premio/recomendar-template-despacho.md)
+- [Tokens do teor do despacho](../../../sgdp/docs/licenca-premio/tokens-teor-despacho.md)
 - [Sync processos SEI](../../../sgdp/docs/licenca-premio/sync-processos-sei.md)
 - [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md)
 - [Encaminhar processo SUPLIC](encaminhar-processo-suplic.md)
