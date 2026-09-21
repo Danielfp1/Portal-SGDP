@@ -40,6 +40,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     detalhar_documentos_processo_lp_service,
     verificar_encaminhar_processo_lp_service,
     salvar_dados_despacho_lp_service,
+    recomendar_template_despacho_lp_bff_service,
     associar_vinculo_processo_lp_bff_service,
     sync_processos_sei_lp_service,
     buscar_quinquenios_calculo_service,
@@ -600,6 +601,27 @@ def salvar_dados_despacho():
         return jsonify({
             "status": "error",
             "message": "Erro ao gerar o despacho.",
+        }), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/recomendar_template_despacho", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def recomendar_template_despacho():
+    """Proxy BFF: recomenda o modelo de despacho SUPLIC. Sem SOAP."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
+    dados = request.get_json(silent=True) or {}
+    try:
+        resultado = recomendar_template_despacho_lp_bff_service(dados)
+        http_status = resultado.pop("http_status", None)
+        if http_status is None:
+            http_status = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), http_status
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao recomendar o modelo do despacho.",
         }), 500
 
 
