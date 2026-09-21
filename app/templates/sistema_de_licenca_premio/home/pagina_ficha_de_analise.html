@@ -148,6 +148,11 @@
         box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
     }
 
+    .lp-despacho-editor a[href]:not([href=""]) {
+        color: #0563c1;
+        cursor: pointer;
+    }
+
     .lp-processo-abrir-sei {
         appearance: none;
         -webkit-appearance: none;
@@ -466,17 +471,18 @@
             </div>
             <div class="modal-body">
                 <div id="lp-analise-despacho-alerta" class="alert alert-danger py-2 px-3 small d-none mb-3" role="alert"></div>
+                <div id="lp-analise-despacho-motivo" class="alert alert-info py-2 px-3 small d-none mb-3" role="status"></div>
                 <div id="lp-analise-despacho-passo-campos">
                     <div class="mb-3">
-                        <label for="lp-analise-despacho-meses" class="form-label mb-1">Quantidade de meses pedido:</label>
-                        <div class="d-flex align-items-center gap-3">
-                            <input id="lp-analise-despacho-meses" type="number" class="form-control form-control-sm lp-despacho-meses-input" min="1" step="1">
-                            <div class="form-check mb-0">
-                                <input class="form-check-input" type="checkbox" id="lp-analise-despacho-saldo-integral" value="1">
-                                <label class="form-check-label" for="lp-analise-despacho-saldo-integral">Não especifica</label>
-                            </div>
-                        </div>
-                        <p class="form-text small mb-0">Marque se o servidor requer todas as licenças-prêmio disponíveis.</p>
+                        <label for="lp-analise-despacho-select-modelo" class="form-label mb-1">Modelo do despacho</label>
+                        <select id="lp-analise-despacho-select-modelo" class="form-select form-select-sm" aria-label="Modelo do despacho">
+                            <option value="">Carregando modelos…</option>
+                        </select>
+                    </div>
+                    <div class="mb-3 d-none" id="lp-analise-despacho-inicio-gozo-wrap">
+                        <label for="lp-analise-despacho-inicio-gozo" class="form-label mb-1">Início do gozo</label>
+                        <input id="lp-analise-despacho-inicio-gozo" type="date" class="form-control form-control-sm" required>
+                        <p class="form-text small mb-0">Obrigatório nos concessórios.</p>
                     </div>
                     <div class="row g-3 mb-1 align-items-start">
                         <div class="col-md-7">
@@ -558,6 +564,7 @@
     data-url-calcular-vinculo="{{ url_for('sistema_de_licenca_premio.calcular_vinculo') | e }}"
     data-url-salvar-despacho="{{ url_for('sistema_de_licenca_premio.salvar_dados_despacho') | e }}"
     data-url-preview-despacho="{{ url_for('sistema_de_licenca_premio.preview_despacho') | e }}"
+    data-url-recomendar-despacho="{{ url_for('sistema_de_licenca_premio.recomendar_template_despacho') | e }}"
     data-url-validar-evento="{{ url_for('sistema_de_licenca_premio.validar_evento_documento') | e }}"
     data-url-listar-documentos="{{ url_for('sistema_de_licenca_premio.listar_documentos_processo') | e }}"
     data-url-detalhar-documentos="{{ url_for('sistema_de_licenca_premio.detalhar_documentos_processo') | e }}"
@@ -610,6 +617,7 @@
     var urlCalcularVinculo = boot ? boot.getAttribute('data-url-calcular-vinculo') : '';
     var urlSalvarDespacho = boot ? boot.getAttribute('data-url-salvar-despacho') : '';
     var urlPreviewDespacho = boot ? boot.getAttribute('data-url-preview-despacho') : '';
+    var urlRecomendarDespacho = boot ? boot.getAttribute('data-url-recomendar-despacho') : '';
     var urlValidarEvento = boot ? boot.getAttribute('data-url-validar-evento') : '';
     var urlListarDocumentos = boot ? boot.getAttribute('data-url-listar-documentos') : '';
     var urlDetalharDocumentos = boot ? boot.getAttribute('data-url-detalhar-documentos') : '';
@@ -627,11 +635,29 @@
     var estadoValidacaoRequerimento = { valor: '', valido: null };
     var eventosFicha = [];
     var editorDespachoFocado = null;
+    var idModeloRecomendado = '';
+    var motivoModeloRecomendado = '';
+    var OPCOES_MODELO_DESPACHO_FALLBACK = [
+        { id: 'encaminhamento_gemos_corset', rotulo: 'Encaminhamento GEMOS e CORSET' },
+        { id: 'prorrogacao_sem_saldo', rotulo: 'Prorrogação sem saldo (ciência CRE)' },
+        { id: 'concessorio_professor', rotulo: 'Concessório professor' },
+        { id: 'concessorio_administrativo', rotulo: 'Concessório administrativo' },
+        { id: 'concessorio_prorrogacao', rotulo: 'Concessório de prorrogação' },
+        { id: 'indeferido_professor', rotulo: 'Indeferido professor' },
+        { id: 'indeferido_administrativo', rotulo: 'Indeferido administrativo' }
+    ];
+    var IDS_CONCESSORIO_DESPACHO = {
+        concessorio_professor: true,
+        concessorio_administrativo: true,
+        concessorio_prorrogacao: true
+    };
 
     var modalDespacho = document.getElementById('lp-analise-modal-despacho');
     var alertaModalDespacho = document.getElementById('lp-analise-despacho-alerta');
-    var inputMesesDespacho = document.getElementById('lp-analise-despacho-meses');
-    var checkboxSaldoIntegral = document.getElementById('lp-analise-despacho-saldo-integral');
+    var alertaMotivoDespacho = document.getElementById('lp-analise-despacho-motivo');
+    var selectModeloDespacho = document.getElementById('lp-analise-despacho-select-modelo');
+    var wrapInicioGozoDespacho = document.getElementById('lp-analise-despacho-inicio-gozo-wrap');
+    var inputInicioGozoDespacho = document.getElementById('lp-analise-despacho-inicio-gozo');
     var selectEventoReq = document.getElementById('lp-analise-despacho-select-requerimento');
     var inputEventoReq = document.getElementById('lp-analise-despacho-evento-requerimento');
     var feedbackEventoReq = document.getElementById('lp-analise-despacho-feedback-requerimento');
@@ -1062,6 +1088,114 @@
         }
         alertaModalDespacho.textContent = msg;
         alertaModalDespacho.classList.remove('d-none');
+    }
+
+    function atualizarAlertaMotivoDespacho() {
+        atualizarCampoInicioGozoDespacho();
+        if (!alertaMotivoDespacho) return;
+        if (!motivoModeloRecomendado) {
+            alertaMotivoDespacho.textContent = '';
+            alertaMotivoDespacho.classList.add('d-none');
+            return;
+        }
+        var texto = motivoModeloRecomendado;
+        var atual = selectModeloDespacho ? String(selectModeloDespacho.value || '').trim() : '';
+        if (idModeloRecomendado && atual && atual !== idModeloRecomendado) {
+            texto += ' Você escolheu outro modelo.';
+        }
+        alertaMotivoDespacho.textContent = texto;
+        alertaMotivoDespacho.classList.remove('d-none');
+    }
+
+    function atualizarCampoInicioGozoDespacho() {
+        if (!wrapInicioGozoDespacho) return;
+        var atual = selectModeloDespacho ? String(selectModeloDespacho.value || '').trim() : '';
+        wrapInicioGozoDespacho.classList.toggle('d-none', !IDS_CONCESSORIO_DESPACHO[atual]);
+    }
+
+    function preencherSelectModelosDespacho(opcoes, selecionado) {
+        if (!selectModeloDespacho) return;
+        var lista = Array.isArray(opcoes) && opcoes.length ? opcoes : OPCOES_MODELO_DESPACHO_FALLBACK;
+        var valor = selecionado || '';
+        selectModeloDespacho.replaceChildren();
+        var vazio = document.createElement('option');
+        vazio.value = '';
+        vazio.textContent = 'Selecione o modelo';
+        selectModeloDespacho.appendChild(vazio);
+        lista.forEach(function (item) {
+            if (!item || !item.id) return;
+            var opt = document.createElement('option');
+            opt.value = String(item.id);
+            opt.textContent = String(item.rotulo || item.id);
+            selectModeloDespacho.appendChild(opt);
+        });
+        if (valor) selectModeloDespacho.value = valor;
+        if (valor && selectModeloDespacho.value !== valor) {
+            selectModeloDespacho.value = '';
+        }
+        selectModeloDespacho.disabled = false;
+        atualizarCampoInicioGozoDespacho();
+    }
+
+    function aplicarFallbackModelosDespacho(msgErro) {
+        idModeloRecomendado = 'encaminhamento_gemos_corset';
+        motivoModeloRecomendado = 'Não foi possível obter a recomendação; modelo padrão de encaminhamento GEMOS e CORSET.';
+        preencherSelectModelosDespacho(OPCOES_MODELO_DESPACHO_FALLBACK, idModeloRecomendado);
+        atualizarAlertaMotivoDespacho();
+        if (msgErro) setAlertaModalDespacho(msgErro);
+    }
+
+    function numeroEventoFichaAnalise() {
+        var lista = eventosFicha || [];
+        for (var i = 0; i < lista.length; i++) {
+            if (lista[i] && lista[i].chave === 'evento_ficha_analise') {
+                return String(lista[i].numero || '').trim();
+            }
+        }
+        return '';
+    }
+
+    function carregarRecomendacaoDespacho() {
+        if (!selectModeloDespacho) return;
+        selectModeloDespacho.disabled = true;
+        idModeloRecomendado = '';
+        motivoModeloRecomendado = '';
+        atualizarAlertaMotivoDespacho();
+        if (!urlRecomendarDespacho) {
+            aplicarFallbackModelosDespacho('URL de recomendação não configurada.');
+            return;
+        }
+        if (!processo || !vinculoId) {
+            aplicarFallbackModelosDespacho('Processo ou vínculo não informado.');
+            return;
+        }
+        fetch(urlRecomendarDespacho, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                processo: processo,
+                vinculo_id: Number(vinculoId),
+            }),
+        })
+        .then(function (resp) {
+            return resp.json().then(function (data) {
+                return { ok: resp.ok, data: data || {} };
+            });
+        })
+        .then(function (result) {
+            var data = result.data || {};
+            if (!result.ok || data.status !== 'success') {
+                aplicarFallbackModelosDespacho(data.message || 'Não foi possível recomendar o modelo do despacho.');
+                return;
+            }
+            idModeloRecomendado = String(data.recomendado || '').trim();
+            motivoModeloRecomendado = String(data.motivo || '').trim();
+            preencherSelectModelosDespacho(data.opcoes, idModeloRecomendado);
+            atualizarAlertaMotivoDespacho();
+        })
+        .catch(function () {
+            aplicarFallbackModelosDespacho('Falha ao recomendar o modelo do despacho.');
+        });
     }
 
     function limparErroLinkProcesso() {
@@ -1545,27 +1679,6 @@
         if (valor) validarEventoNoBlur();
     }
 
-    function aplicarSaldoIntegralNoCampoMeses() {
-        if (!inputMesesDespacho) return;
-        inputMesesDespacho.disabled = !!(checkboxSaldoIntegral && checkboxSaldoIntegral.checked);
-    }
-
-    function obterQtdMesesSolicitado() {
-        if (checkboxSaldoIntegral && checkboxSaldoIntegral.checked) {
-            return { ok: true, valor: 0 };
-        }
-        var meses = inputMesesDespacho ? String(inputMesesDespacho.value || '').trim() : '';
-        if (!meses) return { ok: true, valor: 0 };
-        var n = Number(meses);
-        if (isNaN(n)) {
-            return { ok: false, mensagem: 'Quantidade de meses pedido inválida.' };
-        }
-        if (n < 0) {
-            return { ok: false, mensagem: 'Quantidade de meses pedido não pode ser negativa.' };
-        }
-        return { ok: true, valor: n === 0 ? 0 : Math.trunc(n) };
-    }
-
     function mostrarPassoDespacho(passo) {
         var ehPreview = passo === 'preview';
         if (passoCamposDespacho) passoCamposDespacho.classList.toggle('d-none', ehPreview);
@@ -1733,7 +1846,6 @@
     }
 
     function validarCamposDespacho() {
-        var mesesResultado = obterQtdMesesSolicitado();
         var eventoReq = inputEventoReq ? String(inputEventoReq.value || '').trim() : '';
         if (!processo) {
             return { ok: false, mensagem: 'Processo não informado.' };
@@ -1741,11 +1853,12 @@
         if (!vinculoId) {
             return { ok: false, mensagem: 'Selecione um vínculo.' };
         }
-        if (!mesesResultado.ok) {
-            return { ok: false, mensagem: mesesResultado.mensagem };
-        }
         if (!eventoReq) {
             return { ok: false, mensagem: 'Selecione ou informe o documento de requerimento.' };
+        }
+        var templateId = selectModeloDespacho ? String(selectModeloDespacho.value || '').trim() : '';
+        if (!templateId) {
+            return { ok: false, mensagem: 'Selecione o modelo do despacho.' };
         }
         if (
             (inputEventoReq && inputEventoReq.classList.contains('is-invalid')) ||
@@ -1753,24 +1866,26 @@
         ) {
             return { ok: false, mensagem: 'Corrija o documento de requerimento antes de continuar.' };
         }
-        return { ok: true, meses: mesesResultado.valor, evento: eventoReq };
+        var inicioGozo = inputInicioGozoDespacho ? String(inputInicioGozoDespacho.value || '').trim() : '';
+        if (IDS_CONCESSORIO_DESPACHO[templateId] && !inicioGozo) {
+            return { ok: false, mensagem: 'Informe a data de início do gozo.' };
+        }
+        return { ok: true, evento: eventoReq, template_id: templateId, inicio_gozo: inicioGozo };
     }
 
     function abrirModalElaborarDespacho() {
         if (!modalDespacho || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
         setAlertaModalDespacho('');
         mostrarPassoDespacho('campos');
-        if (inputMesesDespacho) {
-            inputMesesDespacho.value = '';
-            inputMesesDespacho.disabled = false;
-        }
-        if (checkboxSaldoIntegral) checkboxSaldoIntegral.checked = false;
+        if (inputInicioGozoDespacho) inputInicioGozoDespacho.value = '';
+        atualizarCampoInicioGozoDespacho();
         if (editorEnderecamento) editorEnderecamento.innerHTML = '';
         if (editorCorpo) editorCorpo.innerHTML = '';
         limparFeedbackEvento();
         estadoValidacaoRequerimento = { valor: '', valido: null };
         abortarDetalharDocumentos();
         bootstrap.Modal.getOrCreateInstance(modalDespacho).show();
+        carregarRecomendacaoDespacho();
         listarDocumentosDoProcesso();
     }
 
@@ -1791,7 +1906,14 @@
         fetch(urlPreviewDespacho, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ vinculo_id: Number(vinculoId) }),
+            body: JSON.stringify({
+                processo: processo,
+                vinculo_id: Number(vinculoId),
+                template_id: campos.template_id,
+                evento_requerimento: campos.evento,
+                evento_ficha: numeroEventoFichaAnalise(),
+                inicio_gozo: campos.inicio_gozo || '',
+            }),
         })
         .then(function (resp) {
             return resp.json().then(function (data) {
@@ -1850,8 +1972,10 @@
             body: JSON.stringify({
                 processo: processo,
                 vinculo_id: Number(vinculoId),
-                qtd_meses_solicitado: campos.meses,
                 evento_requerimento: campos.evento,
+                template_id: campos.template_id,
+                evento_ficha: numeroEventoFichaAnalise(),
+                inicio_gozo: campos.inicio_gozo || '',
                 conteudo_secoes: [
                     { Nome: 'Endereçamento-assunto', Conteudo: editorEnderecamento.innerHTML },
                     { Nome: 'Corpo do Texto', Conteudo: editorCorpo.innerHTML },
@@ -1898,29 +2022,43 @@
     if (btnCitarDespacho) {
         btnCitarDespacho.addEventListener('click', citarDocumentoDespacho);
     }
+    function abrirLinkEditorDespacho(evento) {
+        var alvo = evento.target && evento.target.closest ? evento.target.closest('a') : null;
+        if (!alvo) return;
+        var href = String(alvo.getAttribute('href') || '').trim();
+        if (!href) return;
+        evento.preventDefault();
+        window.open(href, '_blank', 'noopener,noreferrer');
+    }
+
     if (editorEnderecamento) {
         editorEnderecamento.addEventListener('focusin', function () {
             editorDespachoFocado = editorEnderecamento;
         });
+        editorEnderecamento.addEventListener('click', abrirLinkEditorDespacho);
     }
     if (editorCorpo) {
         editorCorpo.addEventListener('focusin', function () {
             editorDespachoFocado = editorCorpo;
         });
+        editorCorpo.addEventListener('click', abrirLinkEditorDespacho);
     }
     if (modalDespacho) {
         modalDespacho.addEventListener('hidden.bs.modal', function () {
             abortarDetalharDocumentos();
             mostrarPassoDespacho('campos');
             setAlertaModalDespacho('');
+            idModeloRecomendado = '';
+            motivoModeloRecomendado = '';
+            atualizarAlertaMotivoDespacho();
             editorDespachoFocado = null;
         });
     }
-    if (checkboxSaldoIntegral) {
-        checkboxSaldoIntegral.addEventListener('change', aplicarSaldoIntegralNoCampoMeses);
-    }
     if (selectEventoReq) {
         selectEventoReq.addEventListener('change', onChangeSelectEvento);
+    }
+    if (selectModeloDespacho) {
+        selectModeloDespacho.addEventListener('change', atualizarAlertaMotivoDespacho);
     }
     if (inputEventoReq) {
         inputEventoReq.addEventListener('blur', validarEventoNoBlur);
