@@ -329,6 +329,54 @@ def verificar_encaminhar_processo_lp_service(processo: str) -> Dict[str, Any]:
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
+def recomendar_template_despacho_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha a recomendação de modelo de despacho SUPLIC para a API SGDP."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/recomendar_template_despacho",
+        json=payload or {},
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao recomendar o modelo do despacho (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def tokens_teor_despacho_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha a leitura dos tokens de prosa do despacho SUPLIC para a API SGDP."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/tokens_teor_despacho",
+        json=payload or {},
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao buscar os tokens do despacho (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
 def salvar_dados_despacho_lp_service(payload: Dict[str, Any]) -> Dict[str, Any]:
     """
     Encaminha a persistência dos dados do modal Gerar despacho para a API SGDP.
