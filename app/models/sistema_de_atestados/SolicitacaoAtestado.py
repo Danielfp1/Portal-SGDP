@@ -44,6 +44,7 @@ class SolicitacaoAtestado(db.Model):
     data_consulta:                  Mapped[date] = mapped_column(server_default=text("GETDATE()")) # Data de realização da consulta
     data_inicio:                    Mapped[date] = mapped_column() # Data de início do atestado.
     tempo_de_atestado:              Mapped[int] = mapped_column() # Tempo de duração do atestado (em dias ou horas).
+    minutos:                        Mapped[int] = mapped_column(nullable=True) # Coluna para salvar os minutos de atestados com tipo_periodo em horas
     tipo_periodo:                   Mapped[str] = mapped_column() # Define o tipo de período a que tempo_de_atestado se refere (dias ou horas).
     status:                         Mapped[str] = mapped_column(String(50)) # Status do atestado (Solicitado, Análise, Análise Folha, Indeferido, Devolvido, Aguardando Lançamento, Lançado RHNet).
     unidade_analise_mdl:            Mapped[Optional[str]] = mapped_column(String(50), nullable=True) # MDL da unidade onde a solicitação se encontra para análise.
