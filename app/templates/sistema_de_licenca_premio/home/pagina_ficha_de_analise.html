@@ -995,7 +995,7 @@
             }
             var confirmados = typeof window.licencaPremioColetarConfirmados === 'function'
                 ? window.licencaPremioColetarConfirmados()
-                : { afastamentos: [], lp: [] };
+                : { afastamentos: [], lp: [], usar_inicio_averbacao: false };
             fetch(urlCalcularVinculo, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1003,6 +1003,7 @@
                     vinculo_id: Number(vinculoId),
                     afastamentos_confirmados: confirmados.afastamentos || [],
                     lp_confirmadas: confirmados.lp || [],
+                    usar_inicio_averbacao: !!confirmados.usar_inicio_averbacao,
                 }),
             })
             .then(function (resp) {

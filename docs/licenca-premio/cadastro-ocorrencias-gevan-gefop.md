@@ -94,6 +94,8 @@ Exemplos de `tipo_de_ocorrencia`:
 
 Se o tipo já vier com `registro_manual`, o sufixo não é duplicado.
 
+`buscar_afastamentos_lp_novo` (tabela **Ocorrências de Afastamentos** na Análise) lista o tipo oficial e o mesmo tipo com o sufixo, para a linha amarela aparecer com **Confirmar** desmarcado.
+
 ### `tipo_afastamento` derivado do tipo
 
 | Tipo informado (resumo) | `tipo_afastamento` |
