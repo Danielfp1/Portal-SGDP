@@ -1,25 +1,64 @@
-"""Montagem do HTML do Despacho SUPLIC (Licença Prêmio) a partir do template em Z:."""
+"""Montagem do HTML do Despacho SUPLIC (Licença Prêmio) a partir dos templates em Z:."""
 
 from __future__ import annotations
 
+import html
+import os
 from typing import Any
 
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_dados_do_servidor_service,
+    get_link_documento_lp_service,
+    tokens_teor_despacho_lp_bff_service,
 )
-from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
+from app.services.sistema_de_licenca_premio.teor_despacho_suplic import (
+    html_lista_periodos,
+    html_lista_quinquenios,
+    trecho_quinquenios_interrompidos,
+)
+from app.services.sistema_de_licenca_premio.utils import formatar_data_br, mascarar_cpf_sigla
 
-TEMPLATE_DESPACHO_SUPLIC = (
+DIR_TEMPLATES_SEI = (
     r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei"
-    r"\despacho_suplic_licenca_premio.html"
 )
+
+ARQUIVOS_TEMPLATE_DESPACHO_SUPLIC = {
+    "encaminhamento_gemos_corset": "despacho_suplic_licenca_premio.html",
+    "prorrogacao_sem_saldo": "despacho_suplic_prorrogacao_sem_saldo.html",
+    "concessorio_professor": "despacho_suplic_concessorio_professor.html",
+    "concessorio_administrativo": "despacho_suplic_concessorio_administrativo.html",
+    "concessorio_prorrogacao": "despacho_suplic_concessorio_prorrogacao.html",
+    "indeferido_professor": "despacho_suplic_indeferido_professor.html",
+    "indeferido_administrativo": "despacho_suplic_indeferido_administrativo.html",
+}
+
 MARKER_ENDERECAMENTO = "<!-- Endereçamento-assunto -->"
 MARKER_CORPO = "<!-- Corpo do Texto -->"
 ASSUNTO_FIXO = "Licença-prêmio"
+IDS_INDEFERIDO = frozenset({"indeferido_professor", "indeferido_administrativo"})
+IDS_CONCESSORIO = frozenset({
+    "concessorio_professor",
+    "concessorio_administrativo",
+    "concessorio_prorrogacao",
+})
+TOKENS_HTML_DESPACHO = frozenset({
+    "quinquenios",
+    "periodos",
+    "trecho_interrompidos",
+})
 
 
 class MontagemDespachoSuplicError(Exception):
     """Erro ao montar seções HTML do despacho SUPLIC."""
+
+
+def caminho_template_despacho_suplic(template_id: str) -> str:
+    arquivo = ARQUIVOS_TEMPLATE_DESPACHO_SUPLIC.get(template_id)
+    if not arquivo:
+        raise MontagemDespachoSuplicError(
+            "Modelo de despacho inválido. Selecione um modelo da lista."
+        )
+    return os.path.join(DIR_TEMPLATES_SEI, arquivo)
 
 
 def _separar_secoes_template(conteudo: str) -> tuple[str, str]:
@@ -36,49 +75,142 @@ def _separar_secoes_template(conteudo: str) -> tuple[str, str]:
     return enderecamento.strip(), corpo.strip()
 
 
-def _extrair_cargo_curto(cargo_atual: str | None) -> str:
+def _formatar_cargo_despacho(cargo_atual: str | None) -> str:
     if not cargo_atual:
         return "-"
-    return cargo_atual.split(" - ", 1)[0].strip() or "-"
+    texto = cargo_atual.strip()
+    if "Professor -" in texto:
+        return texto.replace(" - ", ", Classe ", 1)
+    return texto.split(" - ", 1)[0].strip() or "-"
 
 
-def _substituir_placeholders_despacho(
-    html: str,
-    *,
-    cpf_formatado: str,
-    cargo: str,
-    lotacao: str,
-    nome_servidor: str,
-    nome_analista: str,
-) -> str:
-    return (
-        html.replace("@cpf@", cpf_formatado)
-        .replace("@cargo@", cargo)
-        .replace("@lotacao@", lotacao)
-        .replace("@assunto@", ASSUNTO_FIXO)
-        .replace("@nome_interessado@", nome_servidor)
-        .replace("@nome_servidor@", nome_servidor)
-        .replace("@nome_analista@", nome_analista)
-    )
+def _nome_cre_curto(cre: str | None) -> str:
+    texto = str(cre or "").strip() or "-"
+    if "centralizada" in texto.casefold():
+        return "Centralizada"
+    upper = texto.upper()
+    if upper.startswith("CRE-"):
+        return texto[4:].strip() or texto
+    if upper.startswith("CRE "):
+        return texto[4:].strip() or texto
+    return texto
+
+
+def _formatar_nome_cre(cre: str | None, template_id: str) -> str:
+    curto = _nome_cre_curto(cre)
+    if template_id in IDS_INDEFERIDO:
+        if curto.casefold() == "centralizada":
+            return "Centralizada"
+        if curto.casefold().startswith("coordenação regional"):
+            return curto
+        return f"Coordenação Regional de Educação de {curto}"
+    return curto
+
+
+def _texto_token(valor: Any) -> str:
+    if valor is None:
+        return ""
+    if isinstance(valor, str):
+        return valor.strip()
+    return str(valor).strip()
+
+
+def _corpo_tokens_teor(resposta: Any) -> dict[str, Any]:
+    if not isinstance(resposta, dict) or resposta.get("status") != "success":
+        mensagem = ""
+        if isinstance(resposta, dict):
+            mensagem = _texto_token(resposta.get("message"))
+        raise MontagemDespachoSuplicError(
+            mensagem or "Não foi possível obter os dados para preencher o despacho."
+        )
+    tokens = resposta.get("tokens")
+    if not isinstance(tokens, dict):
+        return {}
+    return tokens
+
+
+def _link_acesso_documento(protocolo: str) -> str:
+    numero = _texto_token(protocolo)
+    if not numero:
+        return ""
+    try:
+        resultado = get_link_documento_lp_service(numero)
+    except Exception as error:
+        raise MontagemDespachoSuplicError(
+            f"Não foi possível obter o link SEI do documento {numero}."
+        ) from error
+    if isinstance(resultado, tuple):
+        resultado = resultado[0] if resultado else {}
+    if not isinstance(resultado, dict) or resultado.get("status") != "success":
+        mensagem = ""
+        if isinstance(resultado, dict):
+            mensagem = _texto_token(resultado.get("message"))
+        raise MontagemDespachoSuplicError(
+            mensagem or f"Não foi possível obter o link SEI do documento {numero}."
+        )
+    link = _texto_token(resultado.get("link"))
+    if not link:
+        raise MontagemDespachoSuplicError(
+            f"Link do documento {numero} não encontrado no SEI."
+        )
+    return link
+
+
+def _valor_placeholder_despacho(chave: str, valor: str) -> str:
+    if chave in TOKENS_HTML_DESPACHO:
+        return valor
+    return html.escape(valor, quote=True)
+
+
+def _qtd_meses_texto(valor: Any) -> str:
+    try:
+        meses = int(valor or 0)
+    except (TypeError, ValueError):
+        return ""
+    if meses <= 0:
+        return ""
+    return str(meses)
+
+
+def _substituir_placeholders_despacho(html_template: str, valores: dict[str, str]) -> str:
+    saida = html_template
+    for chave in sorted(valores, key=len, reverse=True):
+        saida = saida.replace(
+            f"@{chave}@",
+            _valor_placeholder_despacho(chave, valores[chave]),
+        )
+    return saida
 
 
 def montar_conteudo_secoes_despacho_suplic(
     vinculo_id: int | str,
     nome_analista: str | None = None,
+    template_id: str | None = None,
+    evento_requerimento: str | None = None,
+    evento_ficha: str | None = None,
+    processo: str | None = None,
+    inicio_gozo: str | None = None,
 ) -> list[dict[str, Any]]:
     """
     Lê o template em Z:, substitui placeholders e retorna ConteudoSecoes para a API LP.
     """
+    template_escolhido = str(template_id or "").strip()
+    if not template_escolhido:
+        raise MontagemDespachoSuplicError("Selecione o modelo do despacho.")
+    if template_escolhido in IDS_CONCESSORIO and not formatar_data_br(inicio_gozo):
+        raise MontagemDespachoSuplicError("Informe a data de início do gozo.")
+    caminho = caminho_template_despacho_suplic(template_escolhido)
+
     resposta = buscar_dados_do_servidor_service(vinculo_id)
     dados = resposta.get("data") or {}
 
     try:
-        with open(TEMPLATE_DESPACHO_SUPLIC, encoding="utf-8") as arquivo:
+        with open(caminho, encoding="utf-8") as arquivo:
             template = arquivo.read()
     except FileNotFoundError as error:
         raise MontagemDespachoSuplicError(
             "Template do despacho SUPLIC não encontrado em Z:. "
-            "Verifique o caminho templates-sei/despacho_suplic_licenca_premio.html."
+            f"Verifique o arquivo {os.path.basename(caminho)}."
         ) from error
     except OSError as error:
         raise MontagemDespachoSuplicError(
@@ -101,17 +233,62 @@ def montar_conteudo_secoes_despacho_suplic(
             "Nome do analista logado não encontrado para montar o despacho."
         )
 
+    processo_txt = _texto_token(processo)
+    if not processo_txt:
+        raise MontagemDespachoSuplicError("Processo não informado para montar o despacho.")
+
+    tokens = _corpo_tokens_teor(
+        tokens_teor_despacho_lp_bff_service({
+            "processo": processo_txt,
+            "vinculo_id": vinculo_id,
+        })
+    )
+
+    evento_req = _texto_token(evento_requerimento) or _texto_token(
+        tokens.get("evento_requerimento")
+    )
+    evento_ficha_txt = _texto_token(evento_ficha) or _texto_token(tokens.get("evento_ficha"))
+    evento_concessorio = _texto_token(tokens.get("evento_concessorio"))
+    inicio_gozo_txt = formatar_data_br(inicio_gozo)
+    qtd_meses_txt = _qtd_meses_texto(tokens.get("qtd_meses"))
+
     # @nome_interessado@ / @nome_servidor@ na linha "Interessado(a)" vêm do template da série
     # Despacho no SEI (não do HTML em Z:). A API LP envia Interessados no incluir_documento.
-    kwargs_placeholders = {
-        "cpf_formatado": cpf_formatado,
-        "cargo": _extrair_cargo_curto(dados.get("cargo_atual")),
+    valores = {
+        "cpf": cpf_formatado,
+        "cargo": _formatar_cargo_despacho(dados.get("cargo_atual")),
         "lotacao": str(dados.get("lotacao") or "-"),
+        "assunto": ASSUNTO_FIXO,
+        "nome_interessado": nome_servidor,
         "nome_servidor": nome_servidor,
         "nome_analista": nome_analista_txt,
+        "evento_requerimento": evento_req,
+        "evento_ficha": evento_ficha_txt,
+        "nome_cre": _formatar_nome_cre(dados.get("cre"), template_escolhido),
+        "vinculo": str(dados.get("vinculo") or "-").strip() or "-",
+        "quinquenios_usufruidos_ordinais": _texto_token(
+            tokens.get("quinquenios_usufruidos_ordinais")
+        ),
+        "quinquenios_interrompidos_ordinais": _texto_token(
+            tokens.get("quinquenios_interrompidos_ordinais")
+        ),
+        "trecho_interrompidos": trecho_quinquenios_interrompidos(
+            tokens.get("quinquenios_interrompidos_ordinais"),
+            evento_ficha_txt,
+        ),
+        "quinquenios_ordinais": _texto_token(tokens.get("quinquenios_ordinais")),
+        "meses_usufruidos_extenso": _texto_token(tokens.get("meses_usufruidos_extenso")),
+        "quinquenios": html_lista_quinquenios(tokens.get("quinquenios")),
+        "inicio_gozo": inicio_gozo_txt,
+        "qtd_meses": qtd_meses_txt,
+        "periodos": html_lista_periodos(inicio_gozo, tokens.get("qtd_meses")),
+        "periodos_usufruidos": "",
+        "evento_concessorio": evento_concessorio,
+        "link_acesso": _link_acesso_documento(evento_req),
+        "link_acesso_concessorio": _link_acesso_documento(evento_concessorio),
     }
-    enderecamento = _substituir_placeholders_despacho(enderecamento, **kwargs_placeholders)
-    corpo = _substituir_placeholders_despacho(corpo, **kwargs_placeholders)
+    enderecamento = _substituir_placeholders_despacho(enderecamento, valores)
+    corpo = _substituir_placeholders_despacho(corpo, valores)
 
     return [
         {"Nome": "Endereçamento-assunto", "Conteudo": enderecamento},
