@@ -6,22 +6,22 @@
 {% set options = [
 {
 "label": "Minhas Solicitações de Atestado",
-"nivel_acesso": [1, 2, 3, 10],
+"nivel_acesso": [1, 2, 3, 4, 10],
 "url": url_for('sistema_de_atestados.solicitacao_page')
 },
 {
 "label": "Analisar Solicitações",
-"nivel_acesso": [2, 10],
+"nivel_acesso": [3, 10],
 "url": url_for('sistema_de_atestados.solicitacao_analise_page')
 },
 {
 "label": "Analisar Solicitações Folha",
-"nivel_acesso": [3, 10],
+"nivel_acesso": [4, 10],
 "url": url_for('sistema_de_atestados.solicitacao_analise_folha_page')
 },
 {
 "label": "Lançar Solicitações no RHNet",
-"nivel_acesso": [3, 10],
+"nivel_acesso": [4, 10],
 "url": url_for('sistema_de_atestados.aguardando_lancamento_folha_page')
 },
 {

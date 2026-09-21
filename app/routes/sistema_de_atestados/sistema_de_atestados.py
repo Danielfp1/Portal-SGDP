@@ -1211,7 +1211,7 @@ def deletar_solicitacao_page():
 
 @sistema_de_atestados_blueprint.route("/solicitacao_analise", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 2", verifica_pasta_z=False)
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
 def solicitacao_analise_page():
     """
     Rota para acessar a página de consulta de solicitações de atestados submetidas para análise.
@@ -1249,7 +1249,7 @@ def solicitacao_analise_page():
 
 @sistema_de_atestados_blueprint.route("/analisar_solicitacao", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 2", verifica_pasta_z=False)
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
 def analisar_solicitacao_page():
     """
     Rota para a página de análise de solicitação de atestado.
@@ -1409,7 +1409,7 @@ def analisar_solicitacao_page():
 
 @sistema_de_atestados_blueprint.route("/solicitacao_analise_folha", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 4", verifica_pasta_z=False)
 def solicitacao_analise_folha_page():
     """
     Rota para acessar a página de consulta de solicitações de atestados submetidas para análise da folha.
@@ -1447,7 +1447,7 @@ def solicitacao_analise_folha_page():
         
 @sistema_de_atestados_blueprint.route("/analisar_solicitacao_folha", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 4", verifica_pasta_z=False)
 def analisar_solicitacao_folha_page():
     """
     Rota para a página de análise de solicitação de atestado pela folha.
@@ -1607,7 +1607,7 @@ def analisar_solicitacao_folha_page():
 
 @sistema_de_atestados_blueprint.route("/aguardando_lancamento_folha", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 4", verifica_pasta_z=False)
 def aguardando_lancamento_folha_page():
     """
     Rota para acessar a página de consulta de solicitações de atestados que estão aguardando lançamento no RHNet.
@@ -1645,7 +1645,7 @@ def aguardando_lancamento_folha_page():
     
 @sistema_de_atestados_blueprint.route("/lancar_rhnet", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 3", verifica_pasta_z=False)
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 4", verifica_pasta_z=False)
 def lancar_rhnet():
     """
     Rota para lançar as solicitações no RHNet.
