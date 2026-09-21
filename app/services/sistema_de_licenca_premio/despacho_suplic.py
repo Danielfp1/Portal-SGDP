@@ -25,6 +25,7 @@ DIR_TEMPLATES_SEI = (
 ARQUIVOS_TEMPLATE_DESPACHO_SUPLIC = {
     "encaminhamento_gemos_corset": "despacho_suplic_licenca_premio.html",
     "prorrogacao_sem_saldo": "despacho_suplic_prorrogacao_sem_saldo.html",
+    "ciencia_sem_direito": "despacho_suplic_ciencia_sem_direito.html",
     "concessorio_professor": "despacho_suplic_concessorio_professor.html",
     "concessorio_administrativo": "despacho_suplic_concessorio_administrativo.html",
     "concessorio_prorrogacao": "despacho_suplic_concessorio_prorrogacao.html",
