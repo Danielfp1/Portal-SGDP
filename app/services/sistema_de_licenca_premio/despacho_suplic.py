@@ -188,6 +188,7 @@ def montar_conteudo_secoes_despacho_suplic(
     template_id: str | None = None,
     evento_requerimento: str | None = None,
     evento_ficha: str | None = None,
+    evento_concessorio: str | None = None,
     processo: str | None = None,
     inicio_gozo: str | None = None,
 ) -> list[dict[str, Any]]:
@@ -248,7 +249,9 @@ def montar_conteudo_secoes_despacho_suplic(
         tokens.get("evento_requerimento")
     )
     evento_ficha_txt = _texto_token(evento_ficha) or _texto_token(tokens.get("evento_ficha"))
-    evento_concessorio = _texto_token(tokens.get("evento_concessorio"))
+    evento_concessorio = _texto_token(evento_concessorio) or _texto_token(
+        tokens.get("evento_concessorio")
+    )
     inicio_gozo_txt = formatar_data_br(inicio_gozo)
     qtd_meses_txt = _qtd_meses_texto(tokens.get("qtd_meses"))
 
