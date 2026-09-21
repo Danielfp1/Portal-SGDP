@@ -159,6 +159,70 @@ def deletar_encaminhamento(encaminhamento_id):
 # Services de Solicitações
 ################################################################################################################################################################################################
 
+def buscar_encaminhamento_excecao():
+    try:
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_encaminhamento_excecao",
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar encaminhamentos exceção: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro ao buscar encaminhamentos exceção"
+        }
+
+def cadastrar_encaminhamento_excecao(vinculo_id, unidade_id):
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/cadastrar_encaminhamento_excecao",
+            json={'vinculo_id': vinculo_id, 'unidade_id': unidade_id},
+            headers={'Content-type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao cadastrar encaminhamento exceção: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao cadastrar encaminhamento exceção.'}
+
+def editar_encaminhamento_excecao(encaminhamento_id, vinculo_id, unidade_id):
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/editar_encaminhamento_excecao",
+            json={'encaminhamento_id': encaminhamento_id, 'vinculo_id': vinculo_id, 'unidade_id': unidade_id},
+            headers={'Content-type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao editar encaminhamento exceção: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao editar encaminhamento exceção.'}
+
+def deletar_encaminhamento_excecao(encaminhamento_id):
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/deletar_encaminhamento_excecao",
+            json={'encaminhamento_id': encaminhamento_id},
+            headers={'Content-type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao deletar encaminhamento exceção: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao deletar encaminhamento exceção.'}
+
+################################################################################################################################################################################################
+# Services de Solicitações
+################################################################################################################################################################################################
+
 def buscar_solicitacao(servidor_id):
     """
     Busca os registros de solicitações de atestado do usuário.
@@ -313,7 +377,7 @@ def buscar_justificativas(solicitacao_id):
     except Exception as e:
         logging.error(f'Erro ao buscar justificativas da solicitação: {str(e)}\n{traceback.format_exc()}')
 
-def editar_solicitacao(editor, solicitacao_id, vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, justificativa_id, atestado_file, parentesco_file, cpf, entrega_fora_do_prazo):
+def editar_solicitacao(editor, solicitacao_id, vinculos, carga_horaria, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, justificativa_id, atestado_file, parentesco_file, cpf, entrega_fora_do_prazo):
     """
     Editar uma solicitação de atestado.
     """
@@ -348,6 +412,7 @@ def editar_solicitacao(editor, solicitacao_id, vinculos, categoria_atestado, par
                 if isinstance(vinculos, list)
                 else ([vinculos] if vinculos else [])
             ),
+            'carga_horaria': carga_horaria,
             'categoria_atestado': categoria_atestado,
             'parentesco': parentesco,
             'data_inicio': data_inicio,
