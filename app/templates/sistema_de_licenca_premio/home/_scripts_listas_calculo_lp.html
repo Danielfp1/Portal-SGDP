@@ -59,6 +59,8 @@
             if (tbody) tbody.innerHTML = "";
             setEstadoSecao(prefixo, "vazio");
         });
+        renderIntervaloAverbacao(null);
+        atualizarOpcaoInicioAverbacao(false);
         ["afastamentos-legenda", "lp-usufruidas-legenda"].forEach(function (id) {
             var legenda = document.getElementById(id);
             if (legenda) {
@@ -93,12 +95,43 @@
         setEstadoSecao("quinquenios", "tabela");
     }
 
-    function renderAverbacoes(lista) {
+    function renderIntervaloAverbacao(intervalo) {
+        var el = document.getElementById("averbacoes-intervalo");
+        if (!el) return;
+        if (!intervalo || !intervalo.data_termino_averbacao || !intervalo.data_inicio_vinculo) {
+            el.textContent = "";
+            el.classList.add("d-none");
+            return;
+        }
+        var n = intervalo.dias;
+        if (n === null || n === undefined) n = 0;
+        el.textContent =
+            "Entre o término da averbação (" + formatarDataBr(intervalo.data_termino_averbacao) +
+            ") e a nomeação (" + formatarDataBr(intervalo.data_inicio_vinculo) +
+            ") há " + n + " dia(s).";
+        el.classList.remove("d-none");
+    }
+
+    function atualizarOpcaoInicioAverbacao(temAverbacao) {
+        var wrap = document.getElementById("lp-usar-inicio-averbacao-wrap");
+        var check = document.getElementById("lp-usar-inicio-averbacao");
+        if (wrap) wrap.classList.toggle("d-none", !temAverbacao);
+        if (!check) return;
+        if (!temAverbacao) {
+            check.checked = false;
+            return;
+        }
+        check.checked = !!lerConfirmados(vinculoIdAtual()).usar_inicio_averbacao;
+    }
+
+    function renderAverbacoes(lista, intervalo) {
         var tbody = document.getElementById("averbacoes-tbody");
         if (!tbody) return;
         tbody.innerHTML = "";
         if (!lista.length) {
             setEstadoSecao("averbacoes", "vazio");
+            renderIntervaloAverbacao(null);
+            atualizarOpcaoInicioAverbacao(false);
             return;
         }
         lista.forEach(function (item) {
@@ -111,6 +144,8 @@
             tbody.appendChild(tr);
         });
         setEstadoSecao("averbacoes", "tabela");
+        renderIntervaloAverbacao(intervalo);
+        atualizarOpcaoInicioAverbacao(true);
     }
 
     function estaSujeitoConfirmacao(valor) {
@@ -127,7 +162,7 @@
     }
 
     function lerConfirmados(vinculoId) {
-        var vazio = { afastamentos: [], lp: [] };
+        var vazio = { afastamentos: [], lp: [], usar_inicio_averbacao: false };
         if (!vinculoId) return vazio;
         try {
             var raw = sessionStorage.getItem(chaveConfirmados(vinculoId));
@@ -136,6 +171,7 @@
             return {
                 afastamentos: Array.isArray(parsed.afastamentos) ? parsed.afastamentos.map(Number) : [],
                 lp: Array.isArray(parsed.lp) ? parsed.lp.map(Number) : [],
+                usar_inicio_averbacao: !!parsed.usar_inicio_averbacao,
             };
         } catch (e) {
             return vazio;
@@ -149,7 +185,12 @@
                 function (el) { return Number(el.value); }
             ).filter(function (n) { return n > 0; });
         }
-        return { afastamentos: ids("afastamentos"), lp: ids("lp") };
+        var check = document.getElementById("lp-usar-inicio-averbacao");
+        return {
+            afastamentos: ids("afastamentos"),
+            lp: ids("lp"),
+            usar_inicio_averbacao: !!(check && check.checked),
+        };
     }
 
     function gravarConfirmados(vinculoId) {
@@ -305,12 +346,16 @@
             .then(function (res) {
                 if (!res.ok || res.data.status !== "success") {
                     setEstadoSecao("averbacoes", "erro", res.data.message || "Erro ao carregar averbações");
+                    renderIntervaloAverbacao(null);
+                    atualizarOpcaoInicioAverbacao(false);
                     return;
                 }
-                renderAverbacoes(res.data.data || []);
+                renderAverbacoes(res.data.data || [], res.data.intervalo_ate_nomeacao);
             })
             .catch(function () {
                 setEstadoSecao("averbacoes", "erro", "Erro ao carregar averbações");
+                renderIntervaloAverbacao(null);
+                atualizarOpcaoInicioAverbacao(false);
             });
 
         postJson(urlAfastamentos, payload)
@@ -347,7 +392,10 @@
 
     document.addEventListener("change", function (ev) {
         var alvo = ev.target;
-        if (!alvo || !alvo.classList || !alvo.classList.contains("lp-check-confirmar")) return;
+        if (!alvo) return;
+        var ehConfirmar = alvo.classList && alvo.classList.contains("lp-check-confirmar");
+        var ehInicioAverbacao = alvo.id === "lp-usar-inicio-averbacao";
+        if (!ehConfirmar && !ehInicioAverbacao) return;
         gravarConfirmados(vinculoIdAtual());
     });
 

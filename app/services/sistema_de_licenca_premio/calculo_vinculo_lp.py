@@ -253,8 +253,14 @@ def montar_payload_calculo_vinculo(
     on_erro: Optional[Callable[..., None]] = None,
     afastamentos_confirmados: Optional[List[Any]] = None,
     lp_confirmadas: Optional[List[Any]] = None,
+    usar_inicio_averbacao: bool = False,
 ) -> Optional[Dict[str, Any]]:
-    """Monta o payload de incluir_quinquenios para um vínculo (lógica de calculo.py)."""
+    """Monta o payload de incluir_quinquenios para um vínculo (lógica de calculo.py).
+
+    Com usar_inicio_averbacao e averbações: o 1º quinquênio começa no menor
+    data_de_inicio das averbações e o marco 2020 não soma os dias da averbação.
+    Sem averbação, a flag é ignorada.
+    """
     ids_afastamentos = _ids_confirmados_set(afastamentos_confirmados)
     if "Professor" in (cargo or ""):
         data_marco = date(2020, 4, 28)
@@ -282,14 +288,24 @@ def montar_payload_calculo_vinculo(
         averbacoes_data = resposta_averb.get("data") or []
 
     dias_de_averbacao = 0
+    inicio_averbacao_min = None
+    fim_averbacao_max = None
     for averbacao in averbacoes_data:
         inicio_averb = _parse_data(averbacao.get("data_de_inicio"))
         fim_averb = _parse_data(averbacao.get("data_de_termino"))
         if inicio_averb and fim_averb:
             dias_de_averbacao += (fim_averb - inicio_averb).days + 1
+        if inicio_averb and (inicio_averbacao_min is None or inicio_averb < inicio_averbacao_min):
+            inicio_averbacao_min = inicio_averb
+        if fim_averb and (fim_averbacao_max is None or fim_averb > fim_averbacao_max):
+            fim_averbacao_max = fim_averb
+
+    usar_averbacao_como_inicio = bool(usar_inicio_averbacao) and inicio_averbacao_min is not None
+    if usar_averbacao_como_inicio:
+        inicio = inicio_averbacao_min
 
     data_marco_original = data_marco
-    if dias_de_averbacao > 0:
+    if dias_de_averbacao > 0 and not usar_averbacao_como_inicio:
         data_marco = data_marco + timedelta(days=dias_de_averbacao)
 
     lista_quinquenios: List[Dict[str, Any]] = []
@@ -370,7 +386,7 @@ def montar_payload_calculo_vinculo(
         inicio = fim + relativedelta(days=1)
         fim += relativedelta(years=5)
 
-    if dias_de_averbacao > 0:
+    if dias_de_averbacao > 0 and not usar_averbacao_como_inicio:
         adquiridos = [q for q in lista_quinquenios if "ADQUIRIDO" in (q.get("status_q") or "")]
         if adquiridos:
             ultimo = adquiridos[-1]
@@ -381,6 +397,20 @@ def montar_payload_calculo_vinculo(
                     ultimo["justificativa"] += " | " + texto_averb
                 else:
                     ultimo["justificativa"] = texto_averb
+
+    if usar_averbacao_como_inicio and lista_quinquenios and inicio_averbacao_min:
+        dias_intervalo = 0
+        if fim_averbacao_max:
+            dias_intervalo = max(0, (data_inicio - fim_averbacao_max).days - 1)
+        texto_inicio = (
+            f"INÍCIO: averbação {inicio_averbacao_min.strftime('%d/%m/%Y')} "
+            f"| intervalo à nomeação: {dias_intervalo} dias"
+        )
+        primeiro = lista_quinquenios[0]
+        if primeiro.get("justificativa"):
+            primeiro["justificativa"] += " | " + texto_inicio
+        else:
+            primeiro["justificativa"] = texto_inicio
 
     partes_descricao = [
         f"{q['ordem_quinquenio']}º | {(q.get('status_q') or '').strip()} | {(q.get('justificativa') or '').strip()}"
@@ -429,6 +459,7 @@ def calcular_vinculo_lp_service(
     usuario_id: Any,
     afastamentos_confirmados: Optional[List[Any]] = None,
     lp_confirmadas: Optional[List[Any]] = None,
+    usar_inicio_averbacao: bool = False,
 ) -> Dict[str, Any]:
     """Calcula quinquênios de um vínculo, grava e marca LPs usufruídas."""
     try:
@@ -458,6 +489,7 @@ def calcular_vinculo_lp_service(
         usuario_id=usuario_id_int,
         afastamentos_confirmados=afastamentos_confirmados,
         lp_confirmadas=lp_confirmadas,
+        usar_inicio_averbacao=bool(usar_inicio_averbacao),
     )
     if not payload:
         return {

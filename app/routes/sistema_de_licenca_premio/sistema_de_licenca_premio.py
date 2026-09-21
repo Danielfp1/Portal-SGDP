@@ -441,10 +441,17 @@ def calcular_vinculo():
     vinculo_id = dados.get("vinculo_id")
     afastamentos_confirmados = dados.get("afastamentos_confirmados")
     lp_confirmadas = dados.get("lp_confirmadas")
+    usar_inicio_averbacao = dados.get("usar_inicio_averbacao")
     if not isinstance(afastamentos_confirmados, list):
         afastamentos_confirmados = []
     if not isinstance(lp_confirmadas, list):
         lp_confirmadas = []
+    if usar_inicio_averbacao is True or usar_inicio_averbacao == 1:
+        usar_inicio_averbacao = True
+    elif isinstance(usar_inicio_averbacao, str) and usar_inicio_averbacao.strip().lower() in ("true", "1"):
+        usar_inicio_averbacao = True
+    else:
+        usar_inicio_averbacao = False
     usuario_id = usuario_id_da_sessao()
     if vinculo_id in (None, "", 0):
         return jsonify({
@@ -462,6 +469,7 @@ def calcular_vinculo():
             usuario_id,
             afastamentos_confirmados=afastamentos_confirmados,
             lp_confirmadas=lp_confirmadas,
+            usar_inicio_averbacao=usar_inicio_averbacao,
         )
         if resultado.get("status") == "success":
             flash(resultado.get("message") or "Cálculo atualizado para este servidor.", "success")
