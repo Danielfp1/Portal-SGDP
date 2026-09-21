@@ -517,6 +517,11 @@ def preview_despacho():
             template_id=template_id,
             evento_requerimento=str(dados.get("evento_requerimento") or "").strip() or None,
             evento_ficha=str(dados.get("evento_ficha") or "").strip() or None,
+            evento_concessorio=str(
+                dados.get("evento_concessorio")
+                or dados.get("evento_despacho_concessorio")
+                or ""
+            ).strip() or None,
             processo=processo,
             inicio_gozo=str(dados.get("inicio_gozo") or "").strip() or None,
         )
@@ -575,6 +580,11 @@ def salvar_dados_despacho():
                 template_id=template_id,
                 evento_requerimento=evento_requerimento,
                 evento_ficha=evento_ficha,
+                evento_concessorio=str(
+                    dados.get("evento_concessorio")
+                    or dados.get("evento_despacho_concessorio")
+                    or ""
+                ).strip() or None,
                 processo=str(dados.get("processo") or "").strip() or None,
                 inicio_gozo=str(dados.get("inicio_gozo") or "").strip() or None,
             )
@@ -635,11 +645,15 @@ def validar_evento_documento():
     dados = request.get_json(silent=True) or {}
     processo = (dados.get("processo") or "").strip()
     evento = (dados.get("evento") or "").strip()
+    exigir_mesmo_processo = dados.get("exigir_mesmo_processo")
+    if not isinstance(exigir_mesmo_processo, bool):
+        exigir_mesmo_processo = True
 
     try:
         resultado = validar_evento_documento_lp_service(
             processo,
             evento,
+            exigir_mesmo_processo=exigir_mesmo_processo,
         )
         status_code = 200 if resultado.get("status") == "success" else 500
         return jsonify(resultado), status_code
@@ -724,7 +738,15 @@ def verificar_encaminhar_processo():
 
         link = resultado.get("link") or ""
         if resultado.get("encaminhado"):
-            mensagem = "Processo encaminhado para a SGDP com sucesso."
+            siglas = resultado.get("unidades_destino") or []
+            if siglas:
+                mensagem = (
+                    "Processo encaminhado para "
+                    + " e ".join(str(sigla) for sigla in siglas)
+                    + " com sucesso."
+                )
+            else:
+                mensagem = "Processo encaminhado com sucesso."
             flash(mensagem, "success")
             return jsonify({"status": "success", "message": mensagem, "reload": True})
 

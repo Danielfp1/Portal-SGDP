@@ -866,9 +866,12 @@
                 btn.dataset.cpf = r.cpf != null ? String(r.cpf) : '';
             }
             if (acao.id === 'assinar_despacho') {
-                var eventoDespacho = r.evento_despacho_suplic != null ?
-                    String(r.evento_despacho_suplic).trim() :
+                var eventoDespacho = r.evento_para_assinar != null ?
+                    String(r.evento_para_assinar).trim() :
                     '';
+                if (!eventoDespacho && r.evento_despacho_suplic != null) {
+                    eventoDespacho = String(r.evento_despacho_suplic).trim();
+                }
                 btn.dataset.eventoDespacho = eventoDespacho;
                 if (r.link_documento) {
                     btn.dataset.linkDocumento = String(r.link_documento);

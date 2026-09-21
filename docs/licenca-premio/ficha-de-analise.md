@@ -1,12 +1,14 @@
 # Análise — Licença Prêmio
 
-**Data:** 17/09/2026  
+**Data:** 21/09/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 
 A página **Análise** muda conforme o `status_id` do processo (IDs não mudam):
 
 - **1 Análise SUPLIC:** vínculo, servidor, tabelas de cálculo, **Recalcular** e **Elaborar despacho**. Sem cards Dados do Processo / Movimentações, sem **Emitir PDF** e sem **Enviar ao SEI**.
 - **5 Ficha de análise:** os cards da ficha, **Emitir PDF** e **Enviar ao SEI**. Sem **Recalcular** e sem **Elaborar despacho**.
+- **7 Indeferido:** vínculo e servidor; **Elaborar despacho**. Sem Recalcular e sem cards da ficha.
+- **8 Despacho Concessório:** vínculo e servidor; **Gerar despacho concessório**. Sem Recalcular e sem cards da ficha. `evento_requerimento` e `evento_ficha_analise` já no JSON: o modal só mostra o link (sem select). Se faltar a ficha, pede o número deste processo. Na prorrogação, o concessório anterior é sempre número digitado (outro processo; sem select deste processo).
 
 O PDF continua sendo o documento principal da SUPLIC (substituto do Access). O cálculo no PDF usa os quinquênios já persistidos (`buscar_quinquenios`). A tela **Cálculo** da home permanece como via avulsa (sem processo).
 
@@ -19,7 +21,7 @@ GET /sistema_de_licenca_premio/ficha_de_analise?vinculo_id=<id>&processo=<protoc
 
 Entrada principal: botão **Analisar** em [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md). Status 1: `processo` e `cpf`; `vinculo_id` na query se a row já tiver. Status 5: `vinculo_id` + `processo`.
 
-O card da home continua apontando para a mesma rota (sem query). `buscar_dados_ficha` devolve `status_id`: **Recalcular** e **Elaborar despacho** só no status 1 (depois do vínculo); cards da ficha, **Emitir PDF** e **Enviar ao SEI** só no status 5.
+O card da home continua apontando para a mesma rota (sem query). `buscar_dados_ficha` devolve `status_id`: **Recalcular** só no status 1 (depois do vínculo); **Elaborar despacho** nos status 1, 7 e 8 (rótulo **Gerar despacho concessório** no 8); cards da ficha, **Emitir PDF** e **Enviar ao SEI** só no status 5.
 
 `voltar_href`: listagem, se a tela abriu com `processo`; senão, home do LP.
 
@@ -33,9 +35,9 @@ Sem `vinculo_id` na URL, a página não redireciona. O analista busca o servidor
 
 Com vínculo escolhido, **Recalcular** dispara `POST /sistema_de_licenca_premio/calcular_vinculo` (`vinculo_id`, e opcionalmente `afastamentos_confirmados` e `lp_confirmadas`). O Portal calcula quinquênios daquele vínculo (averbação, afastamentos, `incluir_quinquenios`) e marca LPs usufruídas de 90 dias (`marcar_lp_usufruidas`). Por padrão não usa ocorrências com `sujeito_confirmacao` nem `tipo_de_ocorrencia` com `registro_manual`. No status 1, a última coluna **Confirmar**: linhas amarelas têm checkbox editável (as marcadas entram naquele Recalcular, inclusive `registro_manual`); as demais já vêm marcadas e travadas. O flag `sujeito_confirmacao` **não** é gravado; a linha continua amarela. Os checks das pendentes ficam no `sessionStorage` e voltam após o `reload`. Não importa os scripts de lote (`calculo.py` / `marcar_lp_usurfruidos.py` — SQL no import). Serviço: `calculo_vinculo_lp.py`. Sucesso: flash + `reload: true` para atualizar as tabelas. Erro: alerta inline. O botão fica entre as tabelas de LP concedidas e de quinquênios.
 
-## Elaborar despacho (status 1)
+## Elaborar despacho (status 1, 7 e 8)
 
-Com vínculo escolhido, o botão **Elaborar despacho** abre o modal **Despacho**: **Modelo do despacho** (recomendado pela API, com alerta de motivo; o analista pode trocar), **Início do gozo** (obrigatório nos concessórios) e documento de requerimento. Footer do primeiro passo: **Visualizar**. O preview (mesmo modal) mostra Endereçamento e Corpo editáveis, já com os tokens preenchidos; **Citar documento** (ícone SEI ao lado do select + **Inserir**; eventos do `eventos_json` + requerimento do passo 1) insere o número com link do SEI; **Voltar** | **Incluir no SEI**. Não há campo de meses nem segunda busca de CPF/vínculo. Preview: `POST preview_despacho` com `template_id` (consulta `LinkAcesso`; não inclui documento). Inclusão: `POST salvar_dados_despacho` com `conteudo_secoes` editado e `template_id`. Sucesso: flash + volta à listagem (ação vira **Assinar despacho**). Detalhe: [despacho-suplic.md](despacho-suplic.md).
+Com vínculo escolhido, o botão **Elaborar despacho** (no status 8: **Gerar despacho concessório**) abre o modal **Despacho**: **Modelo do despacho** (recomendado pela API, com alerta de motivo; o analista pode trocar), **Início do gozo** (obrigatório nos concessórios) e documento de requerimento. Se `evento_requerimento` ou `evento_ficha_analise` já estão no `eventos_json`, o modal não pede de novo: mostra o número com **Abrir no SEI**. Só lista documentos deste processo quando falta um desses dois. No modelo de prorrogação, **Despacho concessório anterior** é campo numérico (outro processo; sem select). O número da ficha passa por `validar_evento_documento` no blur (precisa ser deste processo); o concessório anterior valida existência no SEI, sem exigir este processo. Sem os mínimos, **Visualizar** e **Incluir no SEI** não geram documento. Footer do primeiro passo: **Visualizar**. O preview (mesmo modal) mostra Endereçamento e Corpo editáveis, já com os tokens preenchidos; **Citar documento** (ícone SEI ao lado do select + **Inserir**; eventos do `eventos_json` + requerimento do passo 1) insere o número com link do SEI; **Voltar** | **Incluir no SEI**. Não há campo de meses nem segunda busca de CPF/vínculo. Preview: `POST preview_despacho` com `template_id` (consulta `LinkAcesso`; não inclui documento). Inclusão: `POST salvar_dados_despacho` com `conteudo_secoes` editado e `template_id`. A API grava a chave da etapa (`evento_despacho_suplic`, `evento_despacho_indeferido` ou `evento_despacho_concessorio`) e recusa (409) se essa chave já existir. Sucesso: flash + volta à listagem (ação vira **Assinar despacho**). Detalhe: [despacho-suplic.md](despacho-suplic.md).
 
 ## Cálculo (inline)
 
@@ -127,7 +129,7 @@ Sucesso: flash `success` com link do documento e redirect para Processos Atribu�
 | `/sistema_de_licenca_premio/calcular_vinculo` | POST | Recalcula quinquênios e marca LP usufruídas de um vínculo (status 1) |
 | `/sistema_de_licenca_premio/recomendar_template_despacho` | POST | Recomenda o modelo de despacho (status, ranking, quinquênios) |
 | `/sistema_de_licenca_premio/preview_despacho` | POST | Monta o HTML do `template_id` com tokens preenchidos (consulta `LinkAcesso`; não inclui documento) |
-| `/sistema_de_licenca_premio/salvar_dados_despacho` | POST | Inclui despacho SUPLIC no SEI (status 1); aceita `conteudo_secoes` editado e `template_id` |
+| `/sistema_de_licenca_premio/salvar_dados_despacho` | POST | Inclui despacho SUPLIC no SEI (status 1, 7 e 8); aceita `conteudo_secoes` editado, `template_id` e eventos faltantes |
 | `/sistema_de_licenca_premio/buscar_dados_ficha` | POST | Retorna dados consolidados (`status_id` e `eventos` preenchidos) |
 | `/sistema_de_licenca_premio/get_link_documento` | POST | `LinkAcesso` de um documento; `"inline": true` no preview do despacho (sem reload) |
 | `/sistema_de_licenca_premio/get_link_processo` | POST | `LinkAcesso` do processo; `"inline": true` na Análise (sem reload). Listagens seguem com flash/reload |

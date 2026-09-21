@@ -7,12 +7,12 @@ Documento: **DESPACHO — Encaminhamento concomitante GEMOS e CORSET** (unidade 
 
 ## Fluxo implementado
 
-Na página **Análise** (status `1` / Análise SUPLIC), depois do vínculo:
+Na página **Análise** (status `1` / Análise SUPLIC, `7` / Indeferido e `8` / Despacho Concessório), depois do vínculo:
 
-1. O botão **Elaborar despacho** abre o modal **Despacho**. O primeiro campo é **Modelo do despacho** (todas as opções SUPLIC). Ao abrir, o Portal chama `POST /sistema_de_licenca_premio/recomendar_template_despacho` (BFF da API); a opção recomendada já vem selecionada e um alerta `info` explica o motivo. Trocar o select **não** apaga o motivo; acrescenta *Você escolheu outro modelo.* Abaixo: **Início do gozo** (obrigatório nos concessórios), select de documento de requerimento — ou **Informar número…**. O header mostra **Processo:** e o número abaixo do título (clique abre o SEI). O select já aceita **Informar número…** na abertura; os números da árvore entram em seguida e os nomes/unidades completam o rótulo em segundo plano (sem travar o modal). Não há campo de quantidade de meses nem de documento da CRE nem segunda busca de CPF/vínculo.
+1. O botão **Elaborar despacho** abre o modal **Despacho**. O primeiro campo é **Modelo do despacho** (todas as opções SUPLIC). Ao abrir, o Portal chama `POST /sistema_de_licenca_premio/recomendar_template_despacho` (BFF da API); a opção recomendada já vem selecionada e um alerta `info` explica o motivo. Trocar o select **não** apaga o motivo; acrescenta *Você escolheu outro modelo.* Abaixo: **Início do gozo** (obrigatório nos concessórios). Requerimento e ficha já gravados no JSON aparecem só com link **Abrir no SEI** (sem select). Se faltar algum, o select lista documentos deste processo — ou **Informar número…**. Na prorrogação, o concessório anterior é número digitado (outro processo). O header mostra **Processo:** e o número abaixo do título (clique abre o SEI). Não há campo de quantidade de meses nem de documento da CRE nem segunda busca de CPF/vínculo.
 2. **Visualizar** chama `POST /sistema_de_licenca_premio/preview_despacho` (mesmo gate SUPLIC) com o `template_id` **atual** do select (não o recomendado), o processo, o requerimento, os meses e o início do gozo. O Portal busca os tokens de prosa na API (`POST /api/sistema_de_licenca_premio/tokens_teor_despacho`), monta o HTML a partir do mapa `id` → arquivo em Z: (`montar_conteudo_secoes_despacho_suplic`) e devolve as seções. `id` inválido → HTTP 400. O preview **não** inclui documento no SEI; só consulta `LinkAcesso` dos eventos citados. Fechar ou **Voltar** também não inclui documento.
 3. O mesmo modal troca para o passo de preview: duas áreas `contenteditable` (Endereçamento e Corpo), Times 12pt / classes do template. O analista pode editar o HTML. Clique no número do evento abre o `LinkAcesso` em nova aba (o `contenteditable` sozinho não segue `<a>`). **Citar documento** (ícone SEI ao lado do select + **Inserir**) coloca o número como âncora com `LinkAcesso` no editor focado (senão no Corpo). O select usa os eventos preenchidos do `eventos_json` e o requerimento do passo 1. Sem a árvore inteira do processo.
-4. **Incluir no SEI** envia `salvar_dados_despacho` com `conteudo_secoes` das áreas editadas. A API LP persiste `ProcessoLP` + `RegistroInteressados`, inclui o documento no SEI e grava `evento_despacho_suplic` — **transação atômica** (rollback se o SEI falhar).
+4. **Incluir no SEI** envia `salvar_dados_despacho` com `conteudo_secoes` das áreas editadas. A API LP persiste `ProcessoLP` + `RegistroInteressados`, inclui o documento no SEI e grava a chave da etapa (`evento_despacho_suplic` no status 1, `evento_despacho_indeferido` no 7, `evento_despacho_concessorio` no 8) — **transação** com os eventos mínimos gravados antes da inclusão. Status 8 recusa sem `evento_requerimento` e `evento_ficha_analise`; prorrogação também sem o concessório anterior. 409 se a chave da etapa já existir (não bloqueia por `evento_despacho_suplic` nos status 7 e 8).
 5. **Não** altera `status_id`.
 6. Flash de sucesso inclui **link clicável** para o documento (`link_documento` retornado pelo SEI). Volta à listagem, onde a ação passa a **Assinar despacho**.
 
@@ -46,7 +46,7 @@ Detalhes da tela e validação dos números de documento: [ficha-de-analise.md](
 | `NivelAcesso` | `0` (público) |
 | `NomeArvore` | omitido — na árvore do SEI aparece só **Despacho** (série 291), sem nome complementar |
 | Seções | `Endereçamento-assunto` (placeholders) + `Corpo do Texto` (template em Z: com tokens preenchidos no Visualizar); `Data do Documento` e `Nome e cargo/função do servidor` vazios (SEI preenche assinatura) |
-| Chave em `eventos_json` | `evento_despacho_suplic` (= `DocumentoFormatado` retornado pelo SEI) |
+| Chave em `eventos_json` | Status 1: `evento_despacho_suplic`. Status 7: `evento_despacho_indeferido`. Status 8: `evento_despacho_concessorio`. Valor = `DocumentoFormatado` retornado pelo SEI |
 
 ### Placeholders do template (Endereçamento-assunto)
 
@@ -194,10 +194,9 @@ O Portal monta flash `success` com link clicável a partir de `link_documento`.
 
 ## Fora de escopo (features futuras)
 
-- Validar eventos mínimos do concessório e gerar concessório como ação do status 8
 - Despacho conclusivo SGDP (status 10): [despacho-sgdp.md](despacho-sgdp.md)
 - HTML novo de ciência “sem direito”
-- Encaminhar processo, mudar `status_id` ou gravar `evento_despacho_concessorio` a partir deste modal
+- Destino Gabinete no concessório de professor; CRE no indeferido
 - Preenchimento de Data do Documento e assinaturas do SEI
 - Demais chaves de `eventos_json` da etapa GEMOS (`evento_despacho_gemos`, `evento_anexo_gemos`). Certidão CORSET: [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md)
 - Preencher `@periodos_usufruidos@` automaticamente (não há IPU / gozos anteriores no banco LP)

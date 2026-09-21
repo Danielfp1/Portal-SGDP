@@ -223,11 +223,16 @@ def get_link_documento_lp_service(protocolo_documento: str) -> Dict[str, Any]:
 def validar_evento_documento_lp_service(
     processo: str,
     evento: str,
+    exigir_mesmo_processo: bool = True,
 ) -> Dict[str, Any]:
     """
     Encaminha validação de evento SEI no processo para a API SGDP (BFF LP).
     """
-    payload = {"processo": processo, "evento": evento}
+    payload = {
+        "processo": processo,
+        "evento": evento,
+        "exigir_mesmo_processo": exigir_mesmo_processo,
+    }
 
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/validar_evento_documento",

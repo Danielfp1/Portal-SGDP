@@ -63,6 +63,7 @@ Se a linha é nova, o JSON inicial segue o schema LP (as demais chaves ficam `nu
   "evento_anexo_gemos": null,
   "evento_ficha_analise": null,
   "evento_despacho_concessorio": null,
+  "evento_despacho_indeferido": null,
   "evento_prints": null
 }
 ```
