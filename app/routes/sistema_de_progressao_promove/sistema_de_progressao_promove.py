@@ -1089,4 +1089,4 @@ def salvar_progressao_manual():
         form_inserir_manual_aperfeicoamentos = Lista_aperfeicoamentos()
         form_efetivo_exercicio = Efetivo_exercicio()
 
-        response = salvar_progressao_realizada_manual(form_chefia=form_chefia,form_servidor=form_servidor,form_quantia_acelerador=form_quantia_acelerador,form_inserir_manual_titulacoes=form_inserir_manual_titulacoes,form_inserir_manual_mensais_geral=form_inserir_manual_mensais_geral,form_inserir_manual_atuacoes_unicas=form_inserir_manual_atuacoes_unicas,form_inserir_manual_aperfeicoamentos=form_inserir_manual_aperfeicoamentos,form_efetivo_exercicio=form_efetivo_exercicio,)
+        response = salvar_progressao_realizada_manual(form_chefia=form_chefia.data, form_servidor=form_servidor.data, form_inserir_manual_titulacoes=form_inserir_manual_titulacoes.data, form_inserir_manual_mensais_geral=form_inserir_manual_mensais_geral.data, form_inserir_manual_atuacoes_unicas=form_inserir_manual_atuacoes_unicas.data, form_inserir_manual_aperfeicoamentos=form_inserir_manual_aperfeicoamentos.data, form_efetivo_exercicio=form_efetivo_exercicio.data)

@@ -182,7 +182,9 @@ def calcular_progressao(dados_form: dict):
         ######################################## ADICIONA PRÓXIMO NÍVEL ################################################
         ################################################################################################################
         _niveis = [nivel for nivel in NIVEIS.keys()]
-        dados_form["proximo_nivel"] = _niveis[_niveis.index(dados_form["nivel_atual"]) + 1] if dados_form["nivel_atual"] != "S" else dados_form["nivel_atual"]
+        if dados_form["nivel_atual"] == ULTIMO_NIVEL_SALARIAL:
+            raise ValueError("Servidor já encontra-se no último nível salarial, uma progressão não é possível.")
+        dados_form["proximo_nivel"] = _niveis[_niveis.index(dados_form["nivel_atual"]) + 1]
 
         ################################################################################################################
         ###################################### VALIDAÇÃO DA CONCOMITANTES ##############################################
