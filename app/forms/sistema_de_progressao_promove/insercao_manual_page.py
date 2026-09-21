@@ -535,6 +535,9 @@ class Servidor(FlaskForm):
     orgao_lotacao = StringField(
         label="Órgão de lotação"
     )
+    unidade_lotacao = StringField(
+        label="Unidade de lotação"
+    )
     telefone = StringField(
         label="Telefone"
     )

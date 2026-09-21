@@ -135,9 +135,12 @@
                             <td>{{ servidor["orgao_origem"](class="form-control") }}</td>
                             <td><p class="ps-3 mb-0">{{ servidor["orgao_lotacao"]["label"] }}</p></td>
                             <td>{{ servidor["orgao_lotacao"](class="form-control") }}</td>
-
                             <td><p class="ps-3 mb-0">{{ servidor["aposentadoria_especial"]["label"] }}</p></td>
                             <td>{{ servidor["aposentadoria_especial"]() }}</td>
+                        </tr>
+                        <tr>
+                            <td><p class="ps-3 mb-0">{{ servidor["unidade_lotacao"]["label"] }}</p></td>
+                            <td colspan="3">{{ servidor["unidade_lotacao"](class="form-control") }}</td>
                         </tr>
                     </tbody>
                 </table>

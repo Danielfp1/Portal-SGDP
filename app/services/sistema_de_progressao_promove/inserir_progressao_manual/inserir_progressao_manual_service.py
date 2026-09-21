@@ -1,9 +1,14 @@
 import os
+import copy
+import time
 import logging
 import datetime
 
+from flask import session
+
 from ....config.requests import requests_session
 from ..calcular_progressao.calcular_progressao_page import read_servidor_nivel_salarial
+from ..calcular_progressao.mapping_calculo_progressao import NIVEIS, ULTIMO_NIVEL_SALARIAL
 
         # form_chefia = Chefia()
         # form_servidor = Servidor()
@@ -25,19 +30,111 @@ from ..calcular_progressao.calcular_progressao_page import read_servidor_nivel_s
         # dados_pessoais = {"servidor": dados_servidor, "chefia": dados_chefia}
 
 
-def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_quantia_acelerador, form_inserir_manual_titulacoes, form_inserir_manual_mensais_geral, form_inserir_manual_atuacoes_unicas, form_inserir_manual_aperfeicoamentos, form_efetivo_exercicio):
+def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_manual_titulacoes, form_inserir_manual_mensais_geral, form_inserir_manual_atuacoes_unicas, form_inserir_manual_aperfeicoamentos, form_efetivo_exercicio):
     try:
         datetime_now = datetime.datetime.now()
-        vinculo = int(form_servidor.data["vinculo_servidor"])
+        vinculo = int(form_servidor["vinculo_servidor"])
+        processo = int(form_efetivo_exercicio.get("processo"))
 
-        processo_payload = estruturar_payload_processo(datetime=datetime_now, efetivo_exercicio_form_data=form_efetivo_exercicio.data, vinculo=vinculo)
-        progressao_payload = estruturar_payload_progressoes()
+        response = verificar_processo_service(processo=processo)
+        if not response:
+            processo_payload = estruturar_payload_processo(datetime=datetime_now, efetivo_exercicio_form_data=form_efetivo_exercicio, vinculo=vinculo)
+            response = inserir_processo_db_service(processo_payload=processo_payload)
+
+        processo_id = int(response.get("id"))
+        usuario_id = int(session.get("usuario").get("id"))
+        progressao_payload = estruturar_payload_progressoes(processo_id=processo_id, vinculo=vinculo, usuario_id=usuario_id, form_servidor=form_servidor, form_chefia=form_chefia)
+        tentativa = 0
+        while tentativa < 5:
+            try:
+                response = inserir_progressoes_db_service(progressao_payload=progressao_payload)
+            
+            except Exception as e:
+                logging.error(f"Não foi possível inserir os dados da progressão no banco de dados. Tentativa: {tentativa + 1}")
+                tentativa = tentativa + 1
+                if tentativa >= 5:
+                    raise
+                time.sleep(1)
+            else:
+                tentativa = 5
+                progressao_id = response.get("id")
 
     except Exception as e:
-        logging.error("Service error: salvar_progressao_realizada_manual. Erro: %s", e)
+        logging.error("Service error: salvar_progressao_realizada_manual - 01. Erro: %s", e)
         return {"status": "error", "message": "Não foi possível registrar a progressão requisitada no banco de dados.", "data": "error"}
     else:
-        return {"status": "success", "message": "Progressão registrada com sucesso no banco de dados!", "data": "success"}
+        try:
+            aceleradores_inclusao = []
+
+            # ---- Aperfeiçoamento ---- #
+            aceleradores = []
+            del form_inserir_manual_aperfeicoamentos["csrf_token"]
+            for k, v in form_inserir_manual_aperfeicoamentos.items():
+                if v:
+                    aceleradores.append({k: v})
+            aperfeicoamentos = {"aperfeicoamentos": {"pontuacao_total": 0, "aperfeicoamentos": aceleradores}}
+            aceleradores_inclusao.append({"Aperfeiçoamento": aperfeicoamentos})
+
+            # ---- Titulação Acadêmica ---- #
+            aceleradores = []
+            del form_inserir_manual_titulacoes["csrf_token"]
+            for k, v in form_inserir_manual_titulacoes.items():
+                if not v:
+                    continue
+                aceleradores.append({k: v})
+            titulacoes_academicas = {"titulacoes_academicas": {"pontuacao_total": 0, "titulacoes": aceleradores}}
+            aceleradores_inclusao.append({"Titulação Acadêmica": titulacoes_academicas})
+
+            # ---- Mensais - Geral ---- #
+            aceleradores = []
+            del form_inserir_manual_mensais_geral["csrf_token"]
+            mensais_geral = copy.deepcopy(form_inserir_manual_mensais_geral)
+            for k, v in form_inserir_manual_mensais_geral.items():
+                if not v:
+                    del mensais_geral[k]
+                else:
+                    keywords_mappings = {"cargo_em_comissao": "cargos_em_comissao", "fcs_grats": "fcs_grats", "funcao_designada": "funcoes_designada", "prioritarias": "atuacoes", "conselhos_comites": "atuacoes"}
+                    mensais_geral[k] = {"pontuacao_total": 0, keywords_mappings[k]: mensais_geral[k]}
+            aceleradores_inclusao.append({"Mensais - Geral": mensais_geral})
+
+            # ---- Atuações Únicas ---- #
+            aceleradores = []
+            del form_inserir_manual_atuacoes_unicas["csrf_token"]
+            atuacoes_unicas = copy.deepcopy(form_inserir_manual_atuacoes_unicas)
+            for k, v in form_inserir_manual_atuacoes_unicas.items():
+                if not v:
+                    del atuacoes_unicas[k]
+                else:
+                    keywords_mappings = {"publicacoes_issn": "publicacoes", "publicacoes_isbn": "publicacoes", "publicacoes_eventos": "publicacoes", "publicacoes_patente_cultivar": "publicacoes", "estagio_pos_doutoral": "atuacoes"}
+                    atuacoes_unicas[k] = {"pontuacao_total": 0, keywords_mappings[k]: atuacoes_unicas[k]}
+            aceleradores_inclusao.append({"Atuações Únicas": atuacoes_unicas})
+
+            for acelerador in aceleradores_inclusao:
+                tipo_acelerador = next(iter(acelerador))
+                if not acelerador[tipo_acelerador]:
+                    continue
+
+                tentativa = 0
+                while tentativa < 5:
+                    try:
+                        acelerador_payload = {"progressao_id": progressao_id, "pontuacao": 0, "tipo": tipo_acelerador, "dados_documento": acelerador[tipo_acelerador], "dados_banco": {}, "evento_servidor": "NAO CRIADO", "evento_chefia": "NAO CRIADO", "evento_comissao": "NAO CRIADO"}
+
+                        incluir_aceleradores_service(acelerador_payload=acelerador_payload)
+
+                    except Exception as e:
+                        logging.error(f"Não foi possível inserir os dados da progressão no banco de dados. Tentativa: {tentativa + 1}")
+                        tentativa = tentativa + 1
+                        if tentativa >= 5:
+                            raise
+                        time.sleep(1)
+                    else:
+                        tentativa = 5
+
+        except Exception as e:
+            logging.error("Service error: salvar_progressao_realizado_manual - 02. Erro: %s", e)
+            return {"status": "error", "message": "Não foi possível registrar a progressão requisitada no banco de dados.", "data": "error"}
+        else:
+            return {"status": "success", "message": "Progressão registrada com sucesso no banco de dados!", "data": "success"}
 
 
 def estruturar_payload_processo(datetime: datetime.datetime, efetivo_exercicio_form_data: dict, vinculo: int) -> dict:
@@ -59,10 +156,10 @@ def estruturar_payload_processo(datetime: datetime.datetime, efetivo_exercicio_f
         vinculo_id = response.get("data")
 
         processo_payload = {
+            # "atualizado_em": datetime,
+            # "criado_em": datetime,
             "processo": processo,
-            "vinculo_id": vinculo_id,
-            "atualizado_em": datetime,
-            "criado_em": datetime
+            "vinculo_id": vinculo_id
         }
 
     except Exception as e:
@@ -72,15 +169,142 @@ def estruturar_payload_processo(datetime: datetime.datetime, efetivo_exercicio_f
         return processo_payload
 
 
-def estruturar_payload_progressoes(processo_id: int, vinculo: int) -> dict:
+def inserir_processo_db_service(processo_payload: dict) -> dict:
     try:
-        processo_id = ""
-        nivel_atual = read_servidor_nivel_salarial(vinculo=vinculo)
+        if not isinstance(processo_payload, dict):
+            raise ValueError("Parâmetros passado para a inserção de processo no banco de dados inválidos.")
 
-        payload_progressoes = ""
+        response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/create_processo_promove",
+                                json={
+                                    "processo_payload": processo_payload
+                                },
+                                timeout=300
+                            )
+        response = response.json()
+
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível consultar o id do vínculo solicitado.")
+
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: inserir_processo_db_service. Erro: %s", e)
+        raise
+    else:
+        return data
+
+
+def estruturar_payload_progressoes(processo_id: int, vinculo: int, usuario_id: int, form_servidor: dict, form_chefia: dict) -> dict:
+    try:
+        processo_id = int(processo_id)
+        vinculo = int(vinculo)
+        usuario_id = int(usuario_id)
+        if not isinstance(form_servidor, dict) or not isinstance(form_chefia, dict):
+            raise ValueError("Dados para a estruturação do payload da progressões inválido.")
+
+        nivel_atual = read_servidor_nivel_salarial(vinculo=vinculo)
+        if nivel_atual == ULTIMO_NIVEL_SALARIAL:
+            raise ValueError("Servidor já encontra-se no último nível salarial, uma progressão não é possível.")
+        _niveis = [nivel for nivel in NIVEIS.keys()]
+        proximo_nivel = _niveis[_niveis.index(nivel_atual) + 1]
+
+        form_servidor.pop("csrf_token")
+        form_servidor["vinculo_servidor"] = int(form_servidor["vinculo_servidor"])
+        form_servidor["vinculo_efetivo"] = int(form_servidor["vinculo_servidor"])
+        form_servidor["nivel_atual"] = nivel_atual
+
+        form_chefia.pop("csrf_token")
+
+        payload_progressoes = {
+            "processo_id": processo_id,
+            "nivel_atual": nivel_atual,
+            "proximo_nivel": proximo_nivel,
+            "status": "TESTE - NÃO INTERAGIR",
+            "pontos": 0,
+            "portaria": None,
+            "usuario_id": usuario_id,
+            "dados_pessoais": {
+                "servidor": form_servidor,
+                "chefia": form_chefia
+            },
+            "unidade_geradora_id": None,
+            "unidade_encaminhamento_id": None,
+            "intersticio": 0
+        }
 
     except Exception as e:
         logging.error("Service error: estruturar_payload_progressao. Erro: %s", e)
         raise
     else:
         return payload_progressoes
+
+
+def inserir_progressoes_db_service(progressao_payload: dict) -> dict:
+    try:
+        response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/inserir_progressoes",
+                                json={
+                                    "progressao_payload": progressao_payload
+                                },
+                                timeout=300
+                            )
+        response = response.json()
+
+        if response.get("status") != "success":
+            raise ConnectionError(f"Não foi possível inserir a progressão requisitada.")
+
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: verificar_processo_service. Erro: %s", e)
+        raise
+    else:
+        return data
+
+
+def verificar_processo_service(processo: int) -> bool:
+    try:
+        processo = int(processo)
+
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/verificar_processo_nro_processo",
+                                params={
+                                    "nro_processo": processo
+                                },
+                                timeout=300
+                            )
+        response = response.json()
+
+        if response.get("status") != "success":
+            raise ConnectionError(f"Não foi possível realizar a verificação do processo requisitado. Processo requisitado: {processo}")
+
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: verificar_processo_service. Erro: %s", e)
+        raise
+    else:
+        return data
+
+
+def incluir_aceleradores_service(acelerador_payload: dict) -> dict:
+    try:
+        if not isinstance(acelerador_payload, dict):
+            raise ValueError("Dados de acelerador enviados inválidos. Acelerador não corresponde a uma estrutura JSON.")
+
+        response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/create_acelerador_promove",
+                                json={
+                                    "acelerador_payload": acelerador_payload
+                                },
+                                timeout=300
+                            )
+        response = response.json()
+
+        if response.get("status") != "success":
+            raise ConnectionError(f"Não foi possível realizar a inserção do acelerador requisitado.")
+
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: incluir_aceleradores_service. Erro: %s", e)
+        raise
+    else:
+        return data
