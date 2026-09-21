@@ -494,11 +494,30 @@ def preview_despacho():
             "message": "Selecione um vínculo.",
         }), 400
 
+    template_id = str(dados.get("template_id") or "").strip()
+    if not template_id:
+        return jsonify({
+            "status": "error",
+            "message": "Selecione o modelo do despacho.",
+        }), 400
+
+    processo = str(dados.get("processo") or "").strip()
+    if not processo:
+        return jsonify({
+            "status": "error",
+            "message": "Processo não informado.",
+        }), 400
+
     try:
         nome_analista = (session.get("servidor") or {}).get("nome")
         conteudo_secoes = montar_conteudo_secoes_despacho_suplic(
             vinculo_id,
             nome_analista=nome_analista,
+            template_id=template_id,
+            evento_requerimento=str(dados.get("evento_requerimento") or "").strip() or None,
+            evento_ficha=str(dados.get("evento_ficha") or "").strip() or None,
+            processo=processo,
+            inicio_gozo=str(dados.get("inicio_gozo") or "").strip() or None,
         )
         return jsonify({"status": "success", "conteudo_secoes": conteudo_secoes})
     except MontagemDespachoSuplicError as error:
@@ -535,15 +554,28 @@ def salvar_dados_despacho():
             "message": "Selecione ou informe o documento de requerimento.",
         }), 400
 
+    template_id = str(dados.get("template_id") or "").strip()
+    evento_ficha = str(dados.get("evento_ficha") or "").strip() or None
+
     try:
         secoes_editadas = conteudo_secoes_editado_ou_none(dados.get("conteudo_secoes"))
         if secoes_editadas is not None:
             dados["conteudo_secoes"] = secoes_editadas
         else:
+            if not template_id:
+                return jsonify({
+                    "status": "error",
+                    "message": "Selecione o modelo do despacho.",
+                }), 400
             nome_analista = (session.get("servidor") or {}).get("nome")
             dados["conteudo_secoes"] = montar_conteudo_secoes_despacho_suplic(
                 vinculo_id,
                 nome_analista=nome_analista,
+                template_id=template_id,
+                evento_requerimento=evento_requerimento,
+                evento_ficha=evento_ficha,
+                processo=str(dados.get("processo") or "").strip() or None,
+                inicio_gozo=str(dados.get("inicio_gozo") or "").strip() or None,
             )
     except MontagemDespachoSuplicError as error:
         return jsonify({"status": "error", "message": str(error)}), 400
