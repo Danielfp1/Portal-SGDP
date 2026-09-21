@@ -35,7 +35,7 @@ Com vínculo escolhido, **Recalcular** dispara `POST /sistema_de_licenca_premio/
 
 ## Elaborar despacho (status 1)
 
-Com vínculo escolhido, o botão **Elaborar despacho** abre o modal **Despacho**: meses (opcional) + **Não especifica**, documento de requerimento. Footer do primeiro passo: **Visualizar**. O preview (mesmo modal) mostra Endereçamento e Corpo editáveis; **Citar documento** (ícone SEI ao lado do select + **Inserir**; eventos do `eventos_json` + requerimento do passo 1) insere o número com link do SEI; **Voltar** | **Incluir no SEI**. Não há segunda busca de CPF/vínculo. Preview: `POST preview_despacho` (sem SEI). Inclusão: `POST salvar_dados_despacho` com `conteudo_secoes` editado. Sucesso: flash + volta à listagem (ação vira **Assinar despacho**). Detalhe: [despacho-suplic.md](despacho-suplic.md).
+Com vínculo escolhido, o botão **Elaborar despacho** abre o modal **Despacho**: **Modelo do despacho** (recomendado pela API, com alerta de motivo; o analista pode trocar), **Início do gozo** (obrigatório nos concessórios) e documento de requerimento. Footer do primeiro passo: **Visualizar**. O preview (mesmo modal) mostra Endereçamento e Corpo editáveis, já com os tokens preenchidos; **Citar documento** (ícone SEI ao lado do select + **Inserir**; eventos do `eventos_json` + requerimento do passo 1) insere o número com link do SEI; **Voltar** | **Incluir no SEI**. Não há campo de meses nem segunda busca de CPF/vínculo. Preview: `POST preview_despacho` com `template_id` (consulta `LinkAcesso`; não inclui documento). Inclusão: `POST salvar_dados_despacho` com `conteudo_secoes` editado e `template_id`. Sucesso: flash + volta à listagem (ação vira **Assinar despacho**). Detalhe: [despacho-suplic.md](despacho-suplic.md).
 
 ## Cálculo (inline)
 
@@ -125,8 +125,9 @@ Sucesso: flash `success` com link do documento e redirect para Processos Atribu�
 | `/sistema_de_licenca_premio/ficha_de_analise` | GET | Abre a tela |
 | `/sistema_de_licenca_premio/associar_vinculo` | POST | Grava `vinculo_id` no ProcessoLP (sem SEI) |
 | `/sistema_de_licenca_premio/calcular_vinculo` | POST | Recalcula quinquênios e marca LP usufruídas de um vínculo (status 1) |
-| `/sistema_de_licenca_premio/preview_despacho` | POST | Monta o HTML do despacho para conferência/edição (status 1; sem SEI) |
-| `/sistema_de_licenca_premio/salvar_dados_despacho` | POST | Inclui despacho SUPLIC no SEI (status 1); aceita `conteudo_secoes` editado |
+| `/sistema_de_licenca_premio/recomendar_template_despacho` | POST | Recomenda o modelo de despacho (status, ranking, quinquênios) |
+| `/sistema_de_licenca_premio/preview_despacho` | POST | Monta o HTML do `template_id` com tokens preenchidos (consulta `LinkAcesso`; não inclui documento) |
+| `/sistema_de_licenca_premio/salvar_dados_despacho` | POST | Inclui despacho SUPLIC no SEI (status 1); aceita `conteudo_secoes` editado e `template_id` |
 | `/sistema_de_licenca_premio/buscar_dados_ficha` | POST | Retorna dados consolidados (`status_id` e `eventos` preenchidos) |
 | `/sistema_de_licenca_premio/get_link_documento` | POST | `LinkAcesso` de um documento; `"inline": true` no preview do despacho (sem reload) |
 | `/sistema_de_licenca_premio/get_link_processo` | POST | `LinkAcesso` do processo; `"inline": true` na Análise (sem reload). Listagens seguem com flash/reload |
@@ -169,4 +170,5 @@ Gate: `acesso_acoes_despacho_suplic_lp()` / `_pode_acoes_despacho_suplic_lp` —
 
 - [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md)
 - [Ações por status e perfil](acoes-por-status-e-perfil.md)
+- [Despacho SUPLIC](despacho-suplic.md)
 - [Enviar ficha de análise (API)](../../../sgdp/docs/licenca-premio/ficha-de-analise.md)
