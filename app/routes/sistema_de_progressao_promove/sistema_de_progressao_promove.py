@@ -4,12 +4,13 @@
 
 # Imports padrões
 import os
+import base64
 import logging
-from datetime import date,datetime
+from datetime import date, datetime
 import traceback
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for, send_file, session
+from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for, send_file, session, current_app
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -26,10 +27,21 @@ from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
     Docs_assuncoes_mensais_fcs_grats_conselho_prioritaria,
     Docs_dados_servidor_chefia
 )
+from ...forms.sistema_de_progressao_promove.insercao_manual_page import (
+    Quantia_acelerador,
+    Atuacoes_unicas,
+    Mensais_geral,
+    Lista_aperfeicoamentos,
+    Lista_titulacoes,
+    Servidor,
+    Chefia,
+    Efetivo_exercicio
+)
 from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_progressao_page import (
     calcular_progressao_service,
     detalhar_servidor_service,
-    gerar_requisicao_progressao_service
+    gerar_requisicao_progressao_service,
+    gerar_relatorio_calculo_pdf_service
 )
 from ...services.sistema_de_progressao_promove.controle_progressao.relatorios_progressao_service import gerar_relatorio_progressao_service
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
@@ -50,6 +62,7 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     excluir_progressao_service,
     calcular_pontuacao_validados_service
 )
+from ...services.sistema_de_progressao_promove.inserir_progressao_manual.inserir_progressao_manual_service import salvar_progressao_realizada_manual
 
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
 from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
@@ -997,3 +1010,85 @@ def calcular_pontuacao_validados():
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def gerar_relatorio_progressao():
     response = gerar_relatorio_progressao_service()
+
+
+@sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_calculo_pdf", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def gerar_relatorio_calculo_pdf():
+    dados_form = request.json.get("dados_form")
+
+    response = gerar_relatorio_calculo_pdf_service(dados_form=dados_form)
+
+    return render_template("sistema_de_progressao_promove/pdf/relatorio_calculo.html")
+
+
+@sistema_de_progressao_promove_blueprint.route("/inserir_manual", methods=["POST", "GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def inserir_manual():
+    form_chefia = Chefia()
+    form_servidor = Servidor()
+    form_quantia_acelerador = Quantia_acelerador()
+    form_inserir_manual_titulacoes = Lista_titulacoes()
+    form_inserir_manual_mensais_geral = Mensais_geral()
+    form_inserir_manual_atuacoes_unicas = Atuacoes_unicas()
+    form_inserir_manual_aperfeicoamentos = Lista_aperfeicoamentos()
+    form_efetivo_exercicio = Efetivo_exercicio()
+
+    if request.method == "GET":
+        coletar_quantias = True
+
+    elif request.method == "POST":
+        mapping_quantias = {
+            "cargo_em_comissao": form_inserir_manual_mensais_geral,
+            "fcs_grats": form_inserir_manual_mensais_geral,
+            "funcao_designada": form_inserir_manual_mensais_geral,
+            "conselhos_comites": form_inserir_manual_mensais_geral,
+            "prioritarias": form_inserir_manual_mensais_geral,
+            "aperfeicoamentos": form_inserir_manual_aperfeicoamentos,
+            "titulacoes": form_inserir_manual_titulacoes
+        }
+
+        for k, v in form_quantia_acelerador.data.items():
+            if not v:
+                continue
+
+            for ui in range(v):
+                form_subtipo = getattr(mapping_quantias[k], k)
+                form_subtipo.append_entry()
+
+        coletar_quantias = False
+
+    return render_template("sistema_de_progressao_promove/inserir_manual/inserir_manual.html",
+                        coletar_quantias=coletar_quantias,
+                        quantia_acelerador=form_quantia_acelerador,
+                        aperfeicoamentos=form_inserir_manual_aperfeicoamentos,
+                        titulacoes=form_inserir_manual_titulacoes,
+                        mensais_geral=form_inserir_manual_mensais_geral,
+                        atuacoes_unicas=form_inserir_manual_atuacoes_unicas,
+                        servidor=form_servidor,
+                        chefia=form_chefia,
+                        efetivo_exercicio=form_efetivo_exercicio
+                    )
+
+
+@sistema_de_progressao_promove_blueprint.route("/salvar_progressao_manual", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def salvar_progressao_manual():
+    if request.method == "POST":
+        form_chefia = Chefia()
+        form_servidor = Servidor()
+        form_inserir_manual_titulacoes = Lista_titulacoes()
+        form_inserir_manual_mensais_geral = Mensais_geral()
+        form_inserir_manual_atuacoes_unicas = Atuacoes_unicas()
+        form_inserir_manual_aperfeicoamentos = Lista_aperfeicoamentos()
+        form_efetivo_exercicio = Efetivo_exercicio()
+
+        response = salvar_progressao_realizada_manual(form_chefia=form_chefia.data, form_servidor=form_servidor.data, form_inserir_manual_titulacoes=form_inserir_manual_titulacoes.data, form_inserir_manual_mensais_geral=form_inserir_manual_mensais_geral.data, form_inserir_manual_atuacoes_unicas=form_inserir_manual_atuacoes_unicas.data, form_inserir_manual_aperfeicoamentos=form_inserir_manual_aperfeicoamentos.data, form_efetivo_exercicio=form_efetivo_exercicio.data)
+
+        if response.get("status") == "success":
+            flash(response.get("message"), "success")
+            return redirect(url_for("sistema_de_progressao_promove.inserir_manual"), **request.args)
+        return redirect(url_for("sistema_de_progressao_promove.inserir_manual"), **request.args)
