@@ -514,5 +514,31 @@
     </div>
 </div>
 
+
+<!-- MODAL DE CONFIRMAÇÃO DE GRATIFICAÇÃO -->
+<div class="modal fade" id="modalConfirmarGratificacao" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content shadow border-0">
+            <div class="modal-header bg-primary text-white py-2 px-3">
+                <h6 class="modal-title fw-bold" style="font-size: 0.75rem;">
+                    <i class="bi bi-question-circle-fill me-1"></i> Computar Gratificação?
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center p-3" style="font-size: 0.68rem;">
+                Esta averbação deve incidir no cálculo de <strong>Quinquênios / Gratificação Adicional</strong>?
+            </div>
+            <div class="modal-footer d-flex justify-content-center gap-2 py-2 border-top-0">
+                <button type="button" class="btn btn-sm btn-success fw-bold px-3 py-1" id="btnModalGratificacaoSim" style="font-size: 0.68rem;">
+                    <i class="bi bi-check-lg me-1"></i>Sim
+                </button>
+                <button type="button" class="btn btn-sm btn-secondary fw-bold px-3 py-1" id="btnModalGratificacaoNao" style="font-size: 0.68rem;">
+                    <i class="bi bi-x-lg me-1"></i>Não
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% include "sistema_de_cadastro_de_processos/calculo_tempo/_scripts.html" %}
 {% endblock %}
