@@ -1668,6 +1668,20 @@
             });
         }
 
+        function postSync(body) {
+            return fetch(urlSync, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            }).then(function(resp) {
+                return resp.json().then(function(data) {
+                    return { ok: resp.ok, data: data || {} };
+                }).catch(function() {
+                    return { ok: false, data: {} };
+                });
+            });
+        }
+
         if (btnSync && urlSync) {
             btnSync.addEventListener('click', function() {
 
@@ -1675,31 +1689,82 @@
 
                 syncEmAndamento = true;
                 var vaiReload = false;
+                var novos = 0;
+                var atualizados = 0;
+                var protocolosOk = [];
+                var total = 0;
+
                 mostrarOverlaySync('Por favor, aguarde...', 'Atualizando processos do SEI.');
 
                 if (syncSpinner) syncSpinner.classList.remove('d-none');
                 btnSync.disabled = true;
 
-                fetch(urlSync, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({})
-                })
-                .then(function(resp) {
-                    return resp.json().then(function(data) {
-                        return { ok: resp.ok, data: data };
-                    });
-                })
-                .then(function(result) {
-                    var data = result.data || {};
-                    if (data.reload) {
-                        vaiReload = true;
-                        window.location.reload();
-                    }
-                })
-                .catch(function() {
+                function recarregarComFlash() {
                     vaiReload = true;
                     window.location.reload();
+                }
+
+                function finalizar() {
+                    return postSync({
+                        etapa: 'concluir',
+                        protocolos: protocolosOk,
+                        novos: novos,
+                        atualizados: atualizados
+                    }).then(function(result) {
+                        var data = result.data || {};
+                        if (!result.ok || data.status === 'error' || data.reload) {
+                            recarregarComFlash();
+                        }
+                    });
+                }
+
+                function processar(pendentes) {
+                    var feitos = total - pendentes.length;
+                    mostrarOverlaySync('Por favor, aguarde...', feitos + ' de ' + total);
+
+                    return postSync({ etapa: 'lote', protocolos: pendentes }).then(function(result) {
+                        var data = result.data || {};
+                        if (!result.ok || data.status === 'error' || data.reload) {
+                            recarregarComFlash();
+                            return;
+                        }
+
+                        novos += Number(data.novos) || 0;
+                        atualizados += Number(data.atualizados) || 0;
+                        (data.protocolos_ok || []).forEach(function(protocolo) {
+                            protocolosOk.push(protocolo);
+                        });
+
+                        var restantes = data.restantes || [];
+                        if (restantes.length && restantes.length >= pendentes.length) {
+                            recarregarComFlash();
+                            return;
+                        }
+                        if (restantes.length) {
+                            return processar(restantes);
+                        }
+                        return finalizar();
+                    });
+                }
+
+                postSync({ etapa: 'listar' })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (!result.ok || data.status === 'error' || data.reload) {
+                        recarregarComFlash();
+                        return;
+                    }
+
+                    var pendentes = data.protocolos || [];
+                    total = data.total || pendentes.length;
+                    if (!pendentes.length) {
+                        recarregarComFlash();
+                        return;
+                    }
+                    return processar(pendentes);
+                })
+                .catch(function() {
+                    recarregarComFlash();
                 })
                 .finally(function() {
                     if (!vaiReload) {
