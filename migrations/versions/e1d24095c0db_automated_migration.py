@@ -1,8 +1,8 @@
 """Automated migration
 
-Revision ID: 3959df65c1bb
+Revision ID: e1d24095c0db
 Revises: f7f60e4ea2ba
-Create Date: 2026-09-22 08:13:50.736891
+Create Date: 2026-09-22 10:00:57.957133
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '3959df65c1bb'
+revision = 'e1d24095c0db'
 down_revision = 'f7f60e4ea2ba'
 branch_labels = None
 depends_on = None
