@@ -963,7 +963,7 @@ def get_link_documento():
 
 @sistema_de_progressao_promove_blueprint.route("/buscar_dados_chefia", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário")
 def buscar_dados_chefia():
     """
     Endpoint que retorna os dados da chefia baseado no CPF informado
@@ -1025,7 +1025,7 @@ def gerar_relatorio_calculo_pdf():
 
 @sistema_de_progressao_promove_blueprint.route("/inserir_manual", methods=["POST", "GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
 def inserir_manual():
     form_chefia = Chefia()
     form_servidor = Servidor()
@@ -1075,7 +1075,7 @@ def inserir_manual():
 
 @sistema_de_progressao_promove_blueprint.route("/salvar_progressao_manual", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
 def salvar_progressao_manual():
     if request.method == "POST":
         form_chefia = Chefia()
