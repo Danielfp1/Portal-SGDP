@@ -173,8 +173,9 @@ class Aperfeicoamentos(anexos_servidor_chefia): # {"aperfeicoamentos": {"pontuac
         label="Tipo da Atividade de Capacitação",
         choices=APERFEICOAMENTOS
     )
-    modalidade = StringField(
-        label="Modalidade"
+    modalidade = SelectField(
+        label="Modalidade",
+        choices=["Presencial", "Educação à distância - EAD", "Híbrido"]
     )
     acao_educacional = StringField(
         label="Ação Educacional"
@@ -250,8 +251,9 @@ class Lista_titulacoes(FlaskForm):
 
 
 class Cargos_em_comissao(anexos_servidor_chefia):
-    simbolo = StringField(
-        label="Simbolo"
+    simbolo = SelectField(
+        label="Simbolo",
+        choices=sorted(CARGO_EM_COMISSAO)
     )
     dt_inicio = DateField(
         label="Data de início"
@@ -524,7 +526,10 @@ class Servidor(FlaskForm):
         label="Cargo efetivo do servidor"
     )
     vinculo_servidor = StringField(
-        label="Vinculo"
+        label="Vinculo",
+        validators=[
+            validators.data_required()
+        ]
     )
     nivel_atual = StringField(
         label="Nível atual"
@@ -576,10 +581,21 @@ class Afastamentos(FlaskForm):
 
 
 class Efetivo_exercicio(FlaskForm):
-    dt_inicio_pontos = DateField()
-    dt_fim_pontos = DateField()
+    dt_inicio_pontos = DateField(
+        validators=[
+            validators.data_required()
+        ]
+    )
+    dt_fim_pontos = DateField(
+        validators=[
+            validators.data_required()
+        ]
+    )
     processo = IntegerField(
-        label="Número do processo"
+        label="Número do processo",
+        validators=[
+            validators.data_required()
+        ]
     )
     afastamentos_nao_considerados_efetivo_exercicio = FieldList(FormField(Afastamentos), min_entries=1)
 

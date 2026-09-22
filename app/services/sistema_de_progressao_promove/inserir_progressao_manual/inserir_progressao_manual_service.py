@@ -84,6 +84,7 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
                     if isinstance(v, datetime.date) or isinstance(v, datetime.datetime):
                         form_inserir_manual_titulacoes[entry_key][ui][k] = str(v)
             titulacoes_academicas = {"titulacoes_academicas": {"pontuacao_total": 0, "titulacoes": form_inserir_manual_titulacoes["titulacoes"]}}
+            titulacoes_academicas = {} if not titulacoes_academicas["titulacoes_academicas"]["titulacoes"] else titulacoes_academicas
             aceleradores_inclusao.append({"Titulação Acadêmica": titulacoes_academicas})
 
             # ---- Mensais - Geral ---- #
@@ -96,7 +97,7 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
                     for ui, entry in enumerate(v):
                         for key, value in entry.items():
                             if isinstance(value, datetime.date) or isinstance(value, datetime.datetime):
-                                mensais_geral[k][0][key] = str(value)
+                                mensais_geral[k][ui][key] = str(value)
                     keywords_mappings = {"cargo_em_comissao": "cargos_em_comissao", "fcs_grats": "fcs_grats", "funcao_designada": "funcoes_designada", "prioritarias": "atuacoes", "conselhos_comites": "atuacoes"}
                     mensais_geral[k] = {"pontuacao_total": 0, keywords_mappings[k]: mensais_geral[k]}
             aceleradores_inclusao.append({"Mensais - Geral": mensais_geral})
@@ -111,7 +112,7 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
                     for ui, entry in enumerate(v):
                         for key, value in entry.items():
                             if isinstance(value, datetime.date) or isinstance(value, datetime.datetime):
-                                atuacoes_unicas[k][0][key] = str(value)
+                                atuacoes_unicas[k][ui][key] = str(value)
                     keywords_mappings = {"publicacoes_issn": "publicacoes", "publicacoes_isbn": "publicacoes", "publicacoes_eventos": "publicacoes", "publicacoes_patente_cultivar": "publicacoes", "estagio_pos_doutoral": "atuacoes"}
                     atuacoes_unicas[k] = {"pontuacao_total": 0, keywords_mappings[k]: atuacoes_unicas[k]}
             aceleradores_inclusao.append({"Atuações Únicas": atuacoes_unicas})
