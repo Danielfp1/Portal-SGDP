@@ -602,42 +602,50 @@ function recalcularTudo() {
      */
     function calcularDiasEfetivosOcorrencia(tr) {
         const cols = tr.querySelectorAll('td');
-        const offset = cols.length >= 9 ? 1 : 0;
         
-        const descTexto = cols[0 + offset] ? cols[0 + offset].innerText : "";
+        // Ajuste no offset: Coluna 0 é Subgrupo, Coluna 1 é Tipo/Descrição
+        const tdTipo = cols[1];
+        const descTexto = tdTipo ? tdTipo.innerText.trim() : "";
         const textoLower = descTexto.toLowerCase();
         const diasBrutosOc = parseInt(tr.dataset.dias) || 0;
         
-        const fimStr = cols[2 + offset] ? cols[2 + offset].innerText.trim() : "";
+        const fimStr = cols[3] ? cols[3].innerText.trim() : "";
         const dtFimOc = parseDataBR(fimStr);
 
         const isConvertida = textoLower.includes("convertida") || textoLower.includes("convertido") || artigoBase === "97";
         const { deveConverter, fator } = obterFatorEfetivoOcorrencia(dtFimOc, listaMovPCD, isConvertida, artigoBase);
         const diasEfetivos = deveConverter ? Math.round(diasBrutosOc * fator) : diasBrutosOc;
 
-        if (cols[6 + offset]) cols[6 + offset].textContent = diasEfetivos;
+        if (cols[7]) cols[7].textContent = diasEfetivos;
 
-        return { descTexto, textoLower, diasBrutosOc, diasEfetivos, dtFimOc, cols, offset };
+        return { descTexto, textoLower, diasBrutosOc, diasEfetivos, dtFimOc, cols };
     }
 
-    // 2. Apuração de afastamentos para o cálculo de quinquênios
+    // 2. Apuração de afastamentos e averbações para o cálculo de quinquênios
     let dataBaseQuinquenio = (dataNom && !isNaN(dataNom.getTime())) ? new Date(dataNom.getTime()) : null;
     let diasAverbacaoQuinquenio = 0;
     let listAfastamentosQuinquenio = [];
 
-    document.querySelectorAll('.row-ocorrencia.row-incluida').forEach(tr => {
-        const { descTexto, textoLower, diasEfetivos, cols, offset } = calcularDiasEfetivosOcorrencia(tr);
+    document.querySelectorAll('#tbody_ocorrencias_calculo .row-ocorrencia.row-incluida').forEach(tr => {
+        const { descTexto, textoLower, diasEfetivos, cols } = calcularDiasEfetivosOcorrencia(tr);
 
-        if (textoLower.includes("averbação") || textoLower.includes("averbacao")) {
-            if (textoLower.includes("gratificação") || textoLower.includes("gratificacao") || textoLower.includes("convertida") || textoLower.includes("convertido")) {
+        const isAverb = textoLower.includes("averbação") || textoLower.includes("averbacao") || tr.dataset.tipo === 'soma';
+
+        if (isAverb) {
+            // Checa a marcação do dataset de gratificação
+            const comGratificacao = tr.dataset.comGratificacao === "true" || 
+                                   (tr.dataset.comGratificacao === undefined && 
+                                    (textoLower.includes("gratificação") || textoLower.includes("gratificacao") || textoLower.includes("convertida") || textoLower.includes("convertido")));
+
+            if (comGratificacao) {
                 diasAverbacaoQuinquenio += diasEfetivos;
             }
         }
 
         const tipoCalculado = tr.dataset.tipo || determinarTipoOcorrencia(descTexto, isProf);
         if (tipoCalculado === 'subtrai') {
-            const inicioStr = cols[1 + offset] ? cols[1 + offset].innerText.trim() : "";
-            const fimStr = cols[2 + offset] ? cols[2 + offset].innerText.trim() : "";
+            const inicioStr = cols[2] ? cols[2].innerText.trim() : "";
+            const fimStr = cols[3] ? cols[3].innerText.trim() : "";
 
             listAfastamentosQuinquenio.push({
                 dtIni: parseDataBR(inicioStr),
@@ -647,6 +655,7 @@ function recalcularTudo() {
         }
     });
 
+    // Recua a data base do quinquênio com os dias averbados que possuem incidência na gratificação
     if (dataBaseQuinquenio) {
         if (diasAverbacaoQuinquenio > 0) {
             dataBaseQuinquenio.setDate(dataBaseQuinquenio.getDate() - diasAverbacaoQuinquenio);
@@ -675,7 +684,6 @@ function recalcularTudo() {
     let saldoOcorrencias = 0;
 
     document.querySelectorAll('.row-ocorrencia').forEach(tr => {
-        // Garante a remoção da classe legada amarela
         tr.classList.remove('table-warning');
 
         const { descTexto, diasEfetivos } = calcularDiasEfetivosOcorrencia(tr);
@@ -1067,29 +1075,112 @@ function determinarTipoOcorrencia(tipoTexto, isProfessor) {
     return "neutro";
 }
 
-function setAcaoOcorrencia(btn, acaoDesejada) {
+let elementoLinhaAtual = null;
+
+function setAcaoOcorrencia(btn, acao) {
     const tr = btn.closest('tr');
     if (!tr) return;
 
+    const tdTipo = tr.children[1];
+    const tipoTexto = tdTipo ? tdTipo.textContent.trim() : "";
+    const isAverbacao = tipoTexto.toLowerCase().includes('averbação') || 
+                        tipoTexto.toLowerCase().includes('averbacao') || 
+                        tr.dataset.tipo === 'soma';
+
+    if (acao === 'incluir') {
+        if (isAverbacao) {
+            elementoLinhaAtual = tr;
+            const modalEl = document.getElementById('modalConfirmarGratificacao');
+            
+            if (modalEl) {
+                const modal = new bootstrap.Modal(modalEl);
+                modal.show();
+            } else {
+                // Fallback de segurança
+                marcarComoIncluido(tr, false);
+            }
+        } else {
+            marcarComoIncluido(tr, false);
+        }
+    } else if (acao === 'excluir') {
+        tr.classList.remove('row-incluida', 'table-active');
+        tr.classList.add('row-excluida', 'table-light', 'opacity-50');
+        tr.dataset.status = 'excluido';
+        tr.dataset.comGratificacao = 'false';
+        
+        const btnIncluir = tr.querySelector('.btn-acao-incluir');
+        if (btnIncluir) {
+            btnIncluir.classList.remove('btn-success');
+            btnIncluir.classList.add('btn-outline-success');
+        }
+
+        const btnExcluir = tr.querySelector('.btn-acao-excluir');
+        if (btnExcluir) {
+            btnExcluir.classList.remove('btn-outline-danger');
+            btnExcluir.classList.add('btn-danger');
+        }
+        
+        const oldBadge = tr.querySelector('.badge-gratificacao');
+        if (oldBadge) oldBadge.remove();
+
+        if (typeof recalcularTudo === 'function') recalcularTudo();
+    }
+}
+
+// Event Listeners dos botões do Modal (Sim / Não)
+document.addEventListener('DOMContentLoaded', function() {
+    const btnSim = document.getElementById('btnModalGratificacaoSim');
+    const btnNao = document.getElementById('btnModalGratificacaoNao');
+    const modalEl = document.getElementById('modalConfirmarGratificacao');
+
+    if (btnSim && btnNao && modalEl) {
+        btnSim.addEventListener('click', function() {
+            if (elementoLinhaAtual) marcarComoIncluido(elementoLinhaAtual, true);
+            bootstrap.Modal.getInstance(modalEl).hide();
+        });
+
+        btnNao.addEventListener('click', function() {
+            if (elementoLinhaAtual) marcarComoIncluido(elementoLinhaAtual, false);
+            bootstrap.Modal.getInstance(modalEl).hide();
+        });
+    }
+});
+
+function marcarComoIncluido(tr, comGratificacao) {
+    tr.classList.remove('row-excluida', 'table-light', 'opacity-50');
+    tr.classList.add('row-incluida', 'table-active');
+    tr.dataset.status = 'incluido';
+    tr.dataset.comGratificacao = comGratificacao ? 'true' : 'false';
+
     const btnIncluir = tr.querySelector('.btn-acao-incluir');
-    const btnExcluir = tr.querySelector('.btn-acao-excluir');
-
-    const jaEstaIncluida = tr.classList.contains('row-incluida');
-    const jaEstaExcluida = tr.classList.contains('row-excluida');
-
-    tr.classList.remove('row-incluida', 'row-excluida', 'table-active', 'table-secondary', 'table-warning');
-    if (btnIncluir) btnIncluir.className = 'btn btn-xs btn-outline-success py-0 px-1 btn-acao-incluir';
-    if (btnExcluir) btnExcluir.className = 'btn btn-xs btn-outline-danger py-0 px-1 btn-acao-excluir';
-
-    if (acaoDesejada === 'incluir' && !jaEstaIncluida) {
-        tr.classList.add('row-incluida', 'table-active');
-        if (btnIncluir) btnIncluir.className = 'btn btn-xs btn-success py-0 px-1 btn-acao-incluir';
-    } else if (acaoDesejada === 'excluir' && !jaEstaExcluida) {
-        tr.classList.add('row-excluida', 'table-secondary');
-        if (btnExcluir) btnExcluir.className = 'btn btn-xs btn-danger py-0 px-1 btn-acao-excluir';
+    if (btnIncluir) {
+        btnIncluir.classList.remove('btn-outline-success');
+        btnIncluir.classList.add('btn-success');
     }
 
-    recalcularTudo();
+    const btnExcluir = tr.querySelector('.btn-acao-excluir');
+    if (btnExcluir) {
+        btnExcluir.classList.remove('btn-danger');
+        btnExcluir.classList.add('btn-outline-danger');
+    }
+
+    const oldBadge = tr.querySelector('.badge-gratificacao');
+    if (oldBadge) oldBadge.remove();
+    
+    const tdTipo = tr.children[1]; // Coluna 2 (Descrição / Tipo)
+    if (tdTipo) {
+        if (comGratificacao) {
+            tdTipo.insertAdjacentHTML('beforeend', 
+                '<span class="badge bg-warning text-dark ms-1 badge-gratificacao" title="Computa para Quinquênio / Gratificação Adicional"><i class="bi bi-cash-stack me-1"></i>+ Gratificação</span>'
+            );
+        } else {
+            tdTipo.insertAdjacentHTML('beforeend', 
+                '<span class="badge bg-info text-dark ms-1 badge-gratificacao" title="Computa apenas para Tempo de Contribuição"><i class="bi bi-clock me-1"></i>Apenas Tempo</span>'
+            );
+        }
+    }
+
+    if (typeof recalcularTudo === 'function') recalcularTudo();
 }
 
 function confirmarAddOcorrencia() {
