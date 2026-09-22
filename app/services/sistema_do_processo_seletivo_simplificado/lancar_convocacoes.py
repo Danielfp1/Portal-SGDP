@@ -731,11 +731,24 @@ def publica_convocacao_emergencial_especifico(disciplina: str, municipio: str, l
         html_content = html_content.replace("@dia_publicacao@", publicacao)
         html_content = html_content.replace("@dia_encerramento@", encerramento)
 
+        time.sleep(5)
+        
+        # Busca o frame que contém o HTML editável
+        frames = driver.find_elements(By.TAG_NAME, "iframe")
+
+        if not frames:
+            raise Exception("Erro ao encontrar o frame de edição do conteúdo.")
+        
+        driver.switch_to.frame(frames[0])
+
         titulos = driver.find_elements(By.TAG_NAME, "h3")
         if not titulos:
             titulos = driver.find_elements(By.TAG_NAME, "h2")
             
         titulos[0].click()
+        driver.switch_to.default_content()
+        
+        click_on_invisible_element(driver, (By.XPATH, "//*[text()='Editar']"))
         click_on_invisible_element(driver, (By.XPATH, "//*[text()='Ver']"))
         click_on_invisible_element(driver, (By.XPATH, "//*[text()='Código-fonte']"))
         caixasTexto = driver.find_elements(By.TAG_NAME, "textarea")
@@ -746,12 +759,13 @@ def publica_convocacao_emergencial_especifico(disciplina: str, municipio: str, l
         caixasTexto[-1].send_keys(Keys.PAGE_UP)
         caixasTexto[-1].send_keys(html_content)
         click(driver, (By.XPATH, "//*[text()='OK']"))
+        click(driver, (By.XPATH, "//button[contains(@class, 'components-button is-next-40px-default-size is-primary')]"), verbose=False)
 
         # Espera o elemento que informa o sucesso do post ser renderizado para poder fechar o navegador
         while len(driver.find_elements(By.XPATH,'//div[contains(., "Post atualizado.")]'))==0:
 
             try:
-                # Clica no botão de publicar
+                # Clica no botão de salvar e publicar
                 click(driver, (By.XPATH, "//button[contains(@class, 'editor-post-publish-button__button')]"), verbose=False)
 
             except:
