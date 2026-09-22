@@ -1,6 +1,6 @@
 # Licença Prêmio — Ações por status e perfil
 
-**Data:** 21/09/2026  
+**Data:** 22/09/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 
 A coluna **Ação** da listagem é decidida pela API (`acoes[]` por linha). O JS só desenha o que veio no payload. Clique nas rotas atuais; a API **revalida** perfil + status + eventos (esconder o botão não é segurança).
@@ -82,7 +82,7 @@ SUPLIC (2, 3) ou Desenvolvedor (11):
 | sem `evento_ficha_analise` e com `vinculo_id` | `gerar_ficha` | Analisar |
 | com `evento_ficha_analise` | — | coluna `—` |
 
-Clique em **Analisar** (status 1 ou 5) abre [ficha-de-analise.md](ficha-de-analise.md). No status 1: `processo`, `cpf` e `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor. **Recalcular** só no status 1. **Elaborar despacho** no status 1, 7 e 8 (rótulo **Gerar despacho concessório** no 8), na própria página. Cards da ficha, **Emitir PDF** e **Enviar ao SEI** só no status 5.
+Clique em **Analisar** (status 1 ou 5) abre [ficha-de-analise.md](ficha-de-analise.md). No status 1: `processo`, `cpf` e `vinculo_id` se a row tiver. Sem vínculo, a página pede o servidor. Com vínculo já gravado, **Não é esse vínculo ou servidor?** abre a busca; a troca é no `change` (`associar_vinculo`). **Recalcular** e a coluna **Confirmar** no status 1 e na ficha sem processo (card da home, sem query). No status 5 os dois ficam ocultos. **Elaborar despacho** no status 1, 7 e 8 (rótulo **Gerar despacho concessório** no 8), na própria página. Cards da ficha, **Emitir PDF** e **Enviar ao SEI** no status 5. Na ficha sem processo: cards e **Emitir PDF**, sem **Enviar ao SEI** e sem **Elaborar despacho**.
 
 ## Status 4 (implementado — só PDF)
 
