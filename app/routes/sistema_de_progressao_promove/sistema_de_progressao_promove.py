@@ -1025,7 +1025,7 @@ def gerar_relatorio_calculo_pdf():
 
 @sistema_de_progressao_promove_blueprint.route("/inserir_manual", methods=["POST", "GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
 def inserir_manual():
     form_chefia = Chefia()
     form_servidor = Servidor()
@@ -1075,7 +1075,7 @@ def inserir_manual():
 
 @sistema_de_progressao_promove_blueprint.route("/salvar_progressao_manual", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
 def salvar_progressao_manual():
     if request.method == "POST":
         form_chefia = Chefia()
