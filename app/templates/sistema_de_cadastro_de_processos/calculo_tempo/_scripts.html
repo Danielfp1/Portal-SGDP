@@ -310,13 +310,13 @@ function adicionarMovimentacaoPCD(dados = null) {
                     <option value="grave" ${posVal === 'grave' ? 'selected' : ''}>Grave</option>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="extra-small fw-bold text-muted">Data da Mudança</label>
                 <input type="date" class="form-control form-control-sm border-info pcd-data" value="${dataVal}" onchange="recalcularTudo()">
             </div>
-            <div class="col-md-2">
-                <span class="text-muted extra-small">
-                    Multiplicador: <strong class="pcd-fator-display text-info">1.00</strong>
+            <div class="col-md-3">
+                <span class="text-muted" style="font-size: 0.88rem;">
+                    Multiplicador: <strong class="pcd-fator-display text-info">0.00</strong>
                 </span>
             </div>
             <div class="col-md-1 text-end">
