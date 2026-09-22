@@ -9,7 +9,7 @@
         <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-1 px-3">
             <div class="d-flex align-items-center gap-1">
                 <i class="bi bi-calculator-fill text-warning me-1" style="font-size: 0.85rem;"></i>
-                <span class="fw-bold" style="font-size: 0.80rem;">Cálculo de Tempo de Serviço e Simulação Previdenciária</span>
+                <span class="fw-bold" style="font-size: 0.80rem;">Cálculo de Tempo Unificado</span>
             </div>
             <span class="badge bg-primary text-white px-2 py-1" style="font-size: 0.70rem;">
                 <i class="bi bi-folder2-open me-1"></i> Processo: {{ processo }}
@@ -176,11 +176,11 @@
                                         <table class="table table-sm table-hover align-middle mb-0 text-center" id="tabela_formacao" style="font-size: 0.68rem;">
                                             <thead class="table-light border-bottom">
                                                 <tr>
-                                                    <th class="py-1">Adicional Aquisitivo</th>
-                                                    <th class="py-1">Data Implementação</th>
+                                                    <th class="py-1">Gratificação Adicional</th>
+                                                    <th class="py-1">Data de Implementação</th>
                                                     <th class="py-1">Percentual (%)</th>
-                                                    <th class="py-1">Alíquota 10%</th>
-                                                    <th class="py-1">Alíquota 5%</th>
+                                                    <th class="py-1">Quantidade 10%</th>
+                                                    <th class="py-1">Quantidade 5%</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -209,7 +209,7 @@
             <!-- SEÇÃO 4: REQUISITOS E FATORES ELEGÍVEIS -->
             <div id="secao_4_fatores" class="card border-0 shadow-sm rounded-2 mb-2 d-none">
                 <div class="card-header bg-dark bg-opacity-10 border-0 py-1 px-2">
-                    <span class="fw-bold text-dark" style="font-size: 0.72rem;"><i class="bi bi-card-checklist me-1"></i>3. Apuração de Requisitos da Regra Selecionada</span>
+                    <span class="fw-bold text-dark" style="font-size: 0.72rem;"><i class="bi bi-card-checklist me-1"></i>3. Apuração de Requisitos constitutivos da Regra Selecionada</span>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
@@ -251,55 +251,55 @@
                 </div>
             </div>
 
-            <!-- SEÇÃO 5: TABELA DE DETALHAMENTO DE TEMPO -->
+            <!-- SEÇÃO 5: TABELA DE DETALHAMENTO DE TEMPO (NOMEAÇÕES RESTAURADAS) -->
             <div id="secao_5_detalhamento" class="card border-0 shadow-sm rounded-2 mb-2">
                 <div class="card-header bg-primary bg-opacity-10 border-0 py-1 px-2">
-                    <span class="fw-bold text-primary" style="font-size: 0.72rem;"><i class="bi bi-clock-history me-1"></i>4. Consolidação do Tempo de Serviço</span>
+                    <span class="fw-bold text-primary" style="font-size: 0.72rem;"><i class="bi bi-clock-history me-1"></i>4. Detalhamento do Tempo de Serviço</span>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
                         <table class="table table-sm table-bordered align-middle mb-0 text-center" style="font-size: 0.68rem;">
                             <thead class="table-light">
                                 <tr>
-                                    <th class="text-start ps-2 py-1" style="width: 25%;">Etapa / Marco Temporal</th>
-                                    <th style="width: 15%;" class="py-1">Liquidação (Dias)</th>
+                                    <th class="text-start ps-2 py-1" style="width: 25%;">Fases</th>
+                                    <th style="width: 15%;" class="py-1">Total em Dias</th>
                                     <th style="width: 15%;" class="py-1">Anos</th>
                                     <th style="width: 15%;" class="py-1">Meses</th>
                                     <th style="width: 15%;" class="py-1">Dias</th>
-                                    <th style="width: 15%;" class="py-1">Observações</th>
+                                    <th style="width: 15%;" class="py-1">Outros</th>
                                 </tr>
                             </thead>
                             <tbody id="tbody_tempo_detalhado">
                                 <tr id="row_base">
-                                    <td class="fw-bold text-start ps-2 py-1 text-secondary">Tempo Bruto (Nomeação até Simulação)</td>
+                                    <td class="fw-bold text-start ps-2 py-1 text-secondary">Base</td>
                                     <td class="bruto fw-bold py-1">0</td><td class="anos py-1">0</td><td class="meses py-1">0</td><td class="dias py-1">0</td><td class="text-muted py-1">-----------</td>
                                 </tr>
                                 <tr id="row_liquido" class="table-success bg-opacity-25 fw-bold">
-                                    <td class="fw-bold text-start ps-2 py-1 text-success"><i class="bi bi-check2-circle me-1"></i> Tempo Líquido Computado</td>
+                                    <td class="fw-bold text-start ps-2 py-1 text-success"><i class="bi bi-check2-circle me-1"></i> Líquido</td>
                                     <td class="bruto text-success py-1">0</td><td class="anos py-1">0</td><td class="meses py-1">0</td><td class="dias py-1">0</td><td class="text-muted py-1">-----------</td>
                                 </tr>
                                 <tr id="row_ate_2019" class="d-none">
-                                    <td class="fw-bold text-start ps-2 py-1">Tempo apurado até 30/12/2019</td>
+                                    <td class="fw-bold text-start ps-2 py-1">Até 30/12</td>
                                     <td class="bruto py-1">0</td><td class="anos py-1">0</td><td class="meses py-1">0</td><td class="dias py-1">0</td><td class="text-muted py-1">-----------</td>
                                 </tr>
                                 <tr id="row_falta_2019" class="d-none table-danger bg-opacity-10 text-danger">
-                                    <td class="fw-bold text-start ps-2 py-1">Tempo faltante na Reforma (30/12/2019)</td>
+                                    <td class="fw-bold text-start ps-2 py-1">Tempo total até 30/12/2019</td>
                                     <td class="bruto fw-bold py-1">0</td><td class="anos py-1">0</td><td class="meses py-1">0</td><td class="dias py-1">0</td><td class="text-muted py-1">-----------</td>
                                 </tr>
                                 <tr id="row_pedagio" class="d-none table-warning bg-opacity-25 text-dark">
-                                    <td class="fw-bold text-start ps-2 py-1">+ Pedágio Exigido (100%)</td>
+                                    <td class="fw-bold text-start ps-2 py-1">+ Pedágio (100%)</td>
                                     <td class="bruto fw-bold text-primary py-1">0</td><td class="anos py-1">0</td><td class="meses py-1">0</td><td class="dias py-1">0</td><td id="outros_pedagio" class="fw-bold py-1">-----------</td>
                                 </tr>
                                 <tr id="row_pos_2019" class="d-none">
-                                    <td class="fw-bold text-start ps-2 py-1">Tempo trabalhado após 31/12/2019</td>
+                                    <td class="fw-bold text-start ps-2 py-1">De 31/12/2019</td>
                                     <td class="bruto py-1">0</td><td class="anos py-1">0</td><td class="meses py-1">0</td><td class="dias py-1">0</td><td class="text-muted py-1">-----------</td>
                                 </tr>
                                 <tr id="row_t_pos_2019" class="d-none">
-                                    <td class="fw-bold text-start ps-2 py-1">Total acumulado pós-Reforma</td>
+                                    <td class="fw-bold text-start ps-2 py-1">Total após 31/12/2019</td>
                                     <td class="bruto py-1">0</td><td class="anos py-1">0</td><td class="meses py-1">0</td><td class="dias py-1">0</td><td class="text-muted py-1">-----------</td>
                                 </tr>
                                 <tr id="row_total_art20" class="d-none table-primary bg-opacity-25 border-top border-primary fw-bold">
-                                    <td class="fw-bold text-start ps-2 py-1 text-primary">Total Exigido (Pedágio + Tempo)</td>
+                                    <td class="fw-bold text-start ps-2 py-1 text-primary">Total</td>
                                     <td class="bruto text-primary py-1">0</td><td class="anos py-1">0</td><td class="meses py-1">0</td><td class="dias py-1">0</td><td class="text-muted py-1">-----------</td>
                                 </tr>
                             </tbody>
@@ -311,7 +311,7 @@
             <!-- SEÇÃO 6: AFASTAMENTOS E OCORRÊNCIAS -->
             <div class="card border-0 shadow-sm rounded-2 mb-2">
                 <div class="card-header bg-dark bg-opacity-10 border-0 py-1 px-2 d-flex align-items-center justify-content-between">
-                    <span class="fw-bold text-dark" style="font-size: 0.72rem;"><i class="bi bi-calendar-x me-1 text-danger"></i>5. Afastamentos e Ocorrências Funcionais</span>
+                    <span class="fw-bold text-dark" style="font-size: 0.72rem;"><i class="bi bi-calendar-x me-1 text-danger"></i>5. Ocorrências Funcionais</span>
                 </div>
                 <div class="card-body p-2">
                     
@@ -374,7 +374,7 @@
                             <thead class="table-dark">
                                 <tr>
                                     <th class="text-center py-1" style="width: 12%;">Subgrupo</th>
-                                    <th style="width: 32%;" class="py-1">Descrição / Tipo</th>
+                                    <th style="width: 32%;" class="py-1">Tipo</th>
                                     <th class="text-center py-1">Início</th>
                                     <th class="text-center py-1">Término</th>
                                     <th class="text-center py-1">Anos</th>
