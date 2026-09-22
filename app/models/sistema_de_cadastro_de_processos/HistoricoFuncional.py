@@ -42,6 +42,8 @@ class HistoricoFuncional(db.Model):
     usuario_id:                     Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id")) # Id do usuário que realizou a ação.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)  # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now)  # Data e hora da criação do registro.
+    data_simulacao:                 Mapped[Optional[date]] = mapped_column(db.Date)  # Data da simulação do histórico funcional.
+    data_analise:                   Mapped[Optional[date]] = mapped_column(db.Date)  # Data da análise do histórico funcional.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
