@@ -1127,8 +1127,39 @@ function setAcaoOcorrencia(btn, acao) {
     }
 }
 
-// Event Listeners dos botões do Modal (Sim / Não)
-document.addEventListener('DOMContentLoaded', function() {
+// ============================================================================
+// CICLO DE VIDA ÚNICO E INICIALIZAÇÃO DA PÁGINA (DOM)
+// ============================================================================
+
+document.addEventListener('DOMContentLoaded', async function() {
+    // 1. Definição das datas padrão de hoje
+    const hoje = new Date();
+    const dd = String(hoje.getDate()).padStart(2, '0');
+    const mm = String(hoje.getMonth() + 1).padStart(2, '0');
+    const yyyy = hoje.getFullYear();
+    const dataHojeBR = `${dd}/${mm}/${yyyy}`;
+    const dataHojeISO = `${yyyy}-${mm}-${dd}`;
+    
+    // Campo Data de Análise (formato BR)
+    const campoDataAnalise = document.getElementById('data_analise');
+    if (campoDataAnalise && (!campoDataAnalise.value || campoDataAnalise.value === '-')) {
+        campoDataAnalise.value = dataHojeBR;
+    }
+
+    // Campo Data de Simulação (formato ISO para input do tipo date)
+    const campoSimulacao = document.getElementById('data_simulacao');
+    if (campoSimulacao && !campoSimulacao.value) {
+        campoSimulacao.value = dataHojeISO;
+    }
+
+    // Escuta alterações manuais na data de simulação
+    if (campoSimulacao) {
+        campoSimulacao.addEventListener('change', function() {
+            buscarHistoricoPorDataSimulacao();
+        });
+    }
+
+    // 2. Event Listeners do Modal de Gratificação (Sim / Não)
     const btnSim = document.getElementById('btnModalGratificacaoSim');
     const btnNao = document.getElementById('btnModalGratificacaoNao');
     const modalEl = document.getElementById('modalConfirmarGratificacao');
@@ -1136,13 +1167,35 @@ document.addEventListener('DOMContentLoaded', function() {
     if (btnSim && btnNao && modalEl) {
         btnSim.addEventListener('click', function() {
             if (elementoLinhaAtual) marcarComoIncluido(elementoLinhaAtual, true);
-            bootstrap.Modal.getInstance(modalEl).hide();
+            const inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+            inst.hide();
         });
 
         btnNao.addEventListener('click', function() {
             if (elementoLinhaAtual) marcarComoIncluido(elementoLinhaAtual, false);
-            bootstrap.Modal.getInstance(modalEl).hide();
+            const inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+            inst.hide();
         });
+    }
+
+    // 3. Formatação visual inicial dos campos numéricos
+    document.querySelectorAll('.input-moeda').forEach(input => {
+        if (input.value) input.value = fmtValorDecimal(input.value);
+    });
+
+    const inputCH = document.getElementById('ch_mensal');
+    if (inputCH && inputCH.value) {
+        const valorLimpo = inputCH.value.replace(',', '.');
+        inputCH.value = fmtDecimal(valorLimpo);
+    }
+
+    // 4. Resolução da carga inicial de dados (Jinja2 vs AJAX API)
+    const historicoSalvo = {{ historico_json | default('null') | safe }};
+
+    if (historicoSalvo && typeof historicoSalvo === 'object') {
+        carregarDadosSalvos(historicoSalvo);
+    } else {
+        await buscarHistoricoPorDataSimulacao();
     }
 });
 
@@ -1470,6 +1523,8 @@ async function salvarAnalise() {
 
         const diasCalculados = parseInt(cols[6 + offset]?.innerText.trim()) || parseInt(tr.dataset.dias) || 0;
 
+        const comGratificacao = tr.dataset.comGratificacao === "true";
+
         ocorrencias.push({
             subgrupo: tr.dataset.subgrupo || "",
             origem: tr.dataset.origem || "sistema",
@@ -1481,6 +1536,7 @@ async function salvarAnalise() {
             meses: parseInt(cols[4 + offset]?.innerText) || 0,
             dias: parseInt(cols[5 + offset]?.innerText) || 0,
             total_dias: diasCalculados,
+            com_gratificacao: comGratificacao, // <--- SAVES BADGE STATE
             is_incluida: isIncluida,
             is_excluida: isExcluida,
             situacao: situacao
@@ -1547,18 +1603,25 @@ async function salvarAnalise() {
     }
 }
 
+// ============================================================================
+// 7. PERSISTÊNCIA DE DADOS, REQUISIÇÕES AJAX E CICLO DE VIDA (DOM)
+// ============================================================================
+
 /**
  * Busca no banco de dados se existe um histórico previamente salvo para a data de simulação selecionada.
  */
 async function buscarHistoricoPorDataSimulacao() {
     const vinculoId = document.getElementById('vinculo_id_val')?.value;
     const processo = document.getElementById('processo_val')?.value;
-    const dataSim = document.getElementById('data_simulacao')?.value;
+    const rawDataSim = document.getElementById('data_simulacao')?.value;
 
-    if (!vinculoId || !processo || !dataSim) {
+    if (!vinculoId || !processo || !rawDataSim) {
         recalcularTudo();
         return;
     }
+
+    // Normaliza para o formato DD/MM/YYYY esperado pela API
+    const dataSimFormatada = formatarParaDDMMYYYY(rawDataSim);
 
     try {
         const endpointUrl = "{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.get_dados_calculo_tempo_portal') }}";
@@ -1572,7 +1635,7 @@ async function buscarHistoricoPorDataSimulacao() {
             body: JSON.stringify({
                 vinculo_id: parseInt(vinculoId),
                 processo: processo,
-                data_simulacao: dataSim
+                data_simulacao: dataSimFormatada
             })
         });
 
@@ -1598,9 +1661,14 @@ function carregarDadosSalvos(historicoSalvo) {
         document.getElementById('artigo_base').value = historicoSalvo.artigo_base;
         atualizarOpcoesArtigo(); 
     }
+    
     if (historicoSalvo.data_nomeacao && document.getElementById('data_nomeacao')) {
-        document.getElementById('data_nomeacao').value = historicoSalvo.data_nomeacao;
+        const inputNomeacao = document.getElementById('data_nomeacao');
+        inputNomeacao.value = inputNomeacao.type === 'date' 
+            ? formatarDataBRparaISO(historicoSalvo.data_nomeacao) 
+            : historicoSalvo.data_nomeacao;
     }
+
     if (historicoSalvo.cargo_final && document.getElementById('cargo_final')) {
         document.getElementById('cargo_final').value = historicoSalvo.cargo_final;
     }
@@ -1628,10 +1696,10 @@ function carregarDadosSalvos(historicoSalvo) {
 
         if (historicoSalvo.pcd_movimentacoes && Array.isArray(historicoSalvo.pcd_movimentacoes) && historicoSalvo.pcd_movimentacoes.length > 0) {
             historicoSalvo.pcd_movimentacoes.forEach(mov => {
-                let dateIso = formatarDataBRparaISO(mov.data_mudanca || '');
+                let dateIso = formatarDataBRparaISO(mov.data_mudanca || mov.data || '');
                 adicionarMovimentacaoPCD({
-                    ant: mov.situacao_anterior || 'ausente',
-                    pos: mov.situacao_posterior || 'grave',
+                    ant: mov.situacao_anterior || mov.ant || 'ausente',
+                    pos: mov.situacao_posterior || mov.pos || 'grave',
                     data: dateIso
                 });
             });
@@ -1653,6 +1721,7 @@ function carregarDadosSalvos(historicoSalvo) {
             historicoSalvo.ocorrencias.forEach((oc) => {
                 const isIncluida = oc.is_incluida || oc.situacao === "INCLUÍDO";
                 const isExcluida = oc.is_excluida || oc.situacao === "EXCLUÍDO";
+                const comGratificacao = oc.com_gratificacao === true;
 
                 if (oc.origem === "manual") {
                     const tr = document.createElement('tr');
@@ -1661,9 +1730,13 @@ function carregarDadosSalvos(historicoSalvo) {
                     tr.dataset.tipo = oc.tipo_operacao || "soma";
                     tr.dataset.dias = oc.total_dias || oc.dias || 0;
                     tr.dataset.subgrupo = oc.subgrupo || "";
+                    tr.dataset.comGratificacao = comGratificacao ? "true" : "false";
                     
                     const subLabel = oc.subgrupo || 'Sub Grupo';
                     const btnClass = oc.subgrupo ? 'btn-info text-white' : 'btn-outline-secondary';
+                    const badgeGrat = comGratificacao 
+                        ? '<span class="badge bg-warning text-dark ms-1 badge-gratificacao" title="Computa para Quinquênio / Gratificação Adicional"><i class="bi bi-cash-stack me-1"></i>+ Gratificação</span>'
+                        : '<span class="badge bg-info text-dark ms-1 badge-gratificacao" title="Computa apenas para Tempo de Contribuição"><i class="bi bi-clock me-1"></i>Apenas Tempo</span>';
 
                     tr.innerHTML = `
                         <td class="text-center align-middle">
@@ -1672,7 +1745,7 @@ function carregarDadosSalvos(historicoSalvo) {
                                 <i class="bi bi-tag me-1"></i><span class="subgrupo-label">${subLabel}</span>
                             </button>
                         </td>
-                        <td class="align-middle">${oc.descricao} <span class="badge bg-info ms-1" style="font-size: 0.6rem;">Manual</span></td>
+                        <td class="align-middle">${oc.descricao} <span class="badge bg-info ms-1" style="font-size: 0.6rem;">Manual</span> ${badgeGrat}</td>
                         <td class="text-center align-middle">${oc.data_inicio || '--------'}</td>
                         <td class="text-center align-middle">${oc.data_fim || '--------'}</td>
                         <td class="text-center align-middle">${oc.anos || 0}</td>
@@ -1690,6 +1763,7 @@ function carregarDadosSalvos(historicoSalvo) {
                     if (linhasSistema[indexSistema]) {
                         const linha = linhasSistema[indexSistema];
                         linha.dataset.subgrupo = oc.subgrupo || "";
+                        linha.dataset.comGratificacao = comGratificacao ? "true" : "false";
                         
                         const btnSub = linha.querySelector('.btn-subgrupo');
                         if (btnSub && oc.subgrupo) {
@@ -1700,6 +1774,23 @@ function carregarDadosSalvos(historicoSalvo) {
                         const btnExcluir = linha.querySelector('.btn-acao-excluir');
 
                         linha.classList.remove('row-incluida', 'row-excluida', 'table-active', 'table-secondary', 'table-warning');
+
+                        // Remove existing badges before re-attaching
+                        const oldBadge = linha.querySelector('.badge-gratificacao');
+                        if (oldBadge) oldBadge.remove();
+
+                        const tdTipo = linha.children[1];
+                        if (tdTipo && isIncluida) {
+                            if (comGratificacao) {
+                                tdTipo.insertAdjacentHTML('beforeend', 
+                                    '<span class="badge bg-warning text-dark ms-1 badge-gratificacao" title="Computa para Quinquênio / Gratificação Adicional"><i class="bi bi-cash-stack me-1"></i>+ Gratificação</span>'
+                                );
+                            } else {
+                                tdTipo.insertAdjacentHTML('beforeend', 
+                                    '<span class="badge bg-info text-dark ms-1 badge-gratificacao" title="Computa apenas para Tempo de Contribuição"><i class="bi bi-clock me-1"></i>Apenas Tempo</span>'
+                                );
+                            }
+                        }
 
                         if (isIncluida) {
                             linha.classList.add('row-incluida', 'table-active');
@@ -1725,30 +1816,31 @@ function carregarDadosSalvos(historicoSalvo) {
  * Reseta o formulário para o estado inicial padrão quando a data selecionada não contiver registro salvo.
  */
 function limparErecalcular() {
-    // 1. Reseta Artigo Base e Específico
     const elBase = document.getElementById('artigo_base');
     if (elBase) {
         elBase.value = "";
         atualizarOpcoesArtigo();
     }
 
-    // 2. Limpa dados de PCD
     const pcdContainer = document.getElementById('pcd_lista_movimentacoes');
     if (pcdContainer) pcdContainer.innerHTML = '';
     const secaoPcd = document.getElementById('secao_pcd');
     if (secaoPcd) secaoPcd.classList.add('d-none');
 
-    // 3. Limpa observações
     const obs = document.getElementById('observacoes_finais');
     if (obs) obs.value = "";
 
-    // 4. Reseta a tabela de ocorrências
     const tbody = document.getElementById('tbody_ocorrencias_calculo');
     if (tbody) {
         tbody.querySelectorAll('tr[data-origem="manual"]').forEach(tr => tr.remove());
         
         tbody.querySelectorAll('tr.row-ocorrencia').forEach(linha => {
             linha.dataset.subgrupo = "";
+            linha.dataset.comGratificacao = "false";
+
+            const oldBadge = linha.querySelector('.badge-gratificacao');
+            if (oldBadge) oldBadge.remove();
+
             const btnSub = linha.querySelector('.btn-subgrupo');
             if (btnSub) atualizarBotaoSubGrupo(btnSub, "");
 
@@ -1764,52 +1856,4 @@ function limparErecalcular() {
 
     recalcularTudo();
 }
-
-// Inicialização da página após o carregamento completo do DOM
-document.addEventListener('DOMContentLoaded', function() {
-    const hoje = new Date();
-    const dd = String(hoje.getDate()).padStart(2, '0');
-    const mm = String(hoje.getMonth() + 1).padStart(2, '0');
-    const yyyy = hoje.getFullYear();
-    const dataHojeBR = `${dd}/${mm}/${yyyy}`;
-    const dataHojeISO = `${yyyy}-${mm}-${dd}`;
-    
-    // Define a data de análise padrão em formato BR
-    const campoDataAnalise = document.getElementById('data_analise');
-    if (campoDataAnalise && (!campoDataAnalise.value || campoDataAnalise.value === '-')) {
-        campoDataAnalise.value = dataHojeBR;
-    }
-
-    // Define a data de simulação padrão em formato ISO
-    const campoSimulacao = document.getElementById('data_simulacao');
-    if (campoSimulacao && !campoSimulacao.value) {
-        campoSimulacao.value = dataHojeISO;
-    }
-
-    // Escuta mudanças na data de simulação para buscar dados salvos
-    if (campoSimulacao) {
-        campoSimulacao.addEventListener('change', function() {
-            buscarHistoricoPorDataSimulacao();
-        });
-    }
-    
-    document.querySelectorAll('.input-moeda').forEach(input => {
-        if (input.value) input.value = fmtValorDecimal(input.value);
-    });
-
-    const inputCH = document.getElementById('ch_mensal');
-    if (inputCH && inputCH.value) {
-        const valorLimpo = inputCH.value.replace(',', '.');
-        inputCH.value = fmtDecimal(valorLimpo);
-    }
-
-    const historicoSalvo = {{ historico_json | default('null') | safe }};
-
-    if (historicoSalvo) {
-        carregarDadosSalvos(historicoSalvo);
-    } else {
-        requestAnimationFrame(() => recalcularTudo());
-        setTimeout(() => recalcularTudo(), 150);
-    }
-});
 </script>
