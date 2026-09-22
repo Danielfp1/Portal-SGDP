@@ -14,7 +14,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
-from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
+from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.sei_API_utils import requisicao_consultar_documento
 from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
 from ...templates.sistema_de_progressao_promove.calcular_progressao_page._tooltips import *
@@ -88,13 +88,13 @@ def home_page():
     """
 
     # Busca o nivel de acesso do usuário
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de Progressão Promove")
+    nivel_acesso = session.get("nivel_acesso_atual").get("id")
 
     # Renderiza a página
     return render_template("sistema_de_progressao_promove/home.html",
                             nivel_acesso=nivel_acesso,
                             hide_btn_voltar=True,
-                           )
+                        )
 
 
 ################################################################################################################
