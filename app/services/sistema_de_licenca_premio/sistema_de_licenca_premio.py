@@ -610,12 +610,10 @@ def buscar_dados_ficha_bff_service(vinculo_id: int | str, processo: str) -> Dict
     Proxy BFF: retorna dados consolidados para pré-preenchimento da ficha de análise LP.
 
     Chama POST /api/sistema_de_licenca_premio/buscar_dados_ficha na API SGDP
-    e repassa a resposta ao Portal.
+    e repassa a resposta ao Portal. processo vazio é aceito (ficha sem processo).
     """
     if vinculo_id in (None, "", 0):
         raise ValueError("vinculo_id não informado")
-    if not processo or not str(processo).strip():
-        raise ValueError("processo não informado")
 
     try:
         vinculo_id_int = int(vinculo_id)
@@ -624,7 +622,7 @@ def buscar_dados_ficha_bff_service(vinculo_id: int | str, processo: str) -> Dict
 
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_dados_ficha",
-        json={"vinculo_id": vinculo_id_int, "processo": str(processo).strip()},
+        json={"vinculo_id": vinculo_id_int, "processo": str(processo or "").strip()},
         timeout=60,
     )
     response.raise_for_status()

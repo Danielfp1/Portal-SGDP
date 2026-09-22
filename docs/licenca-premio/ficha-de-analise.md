@@ -1,12 +1,12 @@
 # Análise — Licença Prêmio
 
-**Data:** 21/09/2026  
+**Data:** 22/09/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 
 A página **Análise** muda conforme o `status_id` do processo (IDs não mudam):
 
-- **1 Análise SUPLIC:** vínculo, servidor, tabelas de cálculo, **Recalcular** e **Elaborar despacho**. Sem cards Dados do Processo / Movimentações, sem **Emitir PDF** e sem **Enviar ao SEI**.
-- **5 Ficha de análise:** os cards da ficha, **Emitir PDF** e **Enviar ao SEI**. Sem **Recalcular** e sem **Elaborar despacho**.
+- **1 Análise SUPLIC:** vínculo, servidor, tabelas de cálculo, **Recalcular**, coluna **Confirmar** e **Elaborar despacho**. Com `vinculo_id` já gravado, a busca fica oculta até **Não é esse vínculo ou servidor?**. Sem cards Dados do Processo / Movimentações, sem **Emitir PDF** e sem **Enviar ao SEI**.
+- **5 Ficha de análise:** os cards da ficha, **Emitir PDF** e **Enviar ao SEI**. Sem **Recalcular**, sem coluna **Confirmar** e sem **Elaborar despacho**.
 - **7 Indeferido:** vínculo e servidor; **Elaborar despacho**. Sem Recalcular e sem cards da ficha.
 - **8 Despacho Concessório:** vínculo e servidor; **Gerar despacho concessório**. Sem Recalcular e sem cards da ficha. `evento_requerimento` e `evento_ficha_analise` já no JSON: o modal só mostra o link (sem select). Se faltar a ficha, pede o número deste processo. Na prorrogação, o concessório anterior é sempre número digitado (outro processo; sem select deste processo).
 
@@ -21,7 +21,9 @@ GET /sistema_de_licenca_premio/ficha_de_analise?vinculo_id=<id>&processo=<protoc
 
 Entrada principal: botão **Analisar** em [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md). Status 1: `processo` e `cpf`; `vinculo_id` na query se a row já tiver. Status 5: `vinculo_id` + `processo`.
 
-O card da home continua apontando para a mesma rota (sem query). `buscar_dados_ficha` devolve `status_id`: **Recalcular** só no status 1 (depois do vínculo); **Elaborar despacho** nos status 1, 7 e 8 (rótulo **Gerar despacho concessório** no 8); cards da ficha, **Emitir PDF** e **Enviar ao SEI** só no status 5.
+O card da home continua apontando para a mesma rota (sem query). Sem processo, buscar por CPF ou nome e escolher o vínculo não chama `associar_vinculo` e não grava `ProcessoLP`. `history.replaceState` atualiza `vinculo_id`. Com vínculo: tabelas, **Recalcular**, coluna **Confirmar**, cards da ficha e **Emitir PDF**. **Enviar ao SEI** e **Elaborar despacho** ficam ocultos. Nº Processo SEI fica em branco e readonly. **Voltar** vai para a home. `buscar_dados_ficha` com `processo` vazio devolve servidor, idade e `processo_aposentadoria`, com `status_id` nulo e sem eventos.
+
+Com processo, `buscar_dados_ficha` devolve `status_id`: **Recalcular** e a coluna **Confirmar** no status 1; no status 5 os dois ficam ocultos. **Elaborar despacho** nos status 1, 7 e 8 (rótulo **Gerar despacho concessório** no 8). Cards da ficha, **Emitir PDF** e **Enviar ao SEI** no status 5. Na ficha sem processo, o preview do PDF não recebe `onEnviarSei`.
 
 `voltar_href`: listagem, se a tela abriu com `processo`; senão, home do LP.
 
@@ -31,7 +33,11 @@ Com `?processo=` na URL, o número aparece no topo (abaixo do título **Análise
 
 Sem `vinculo_id` na URL, a página não redireciona. O analista busca o servidor (CPF da linha pré-preenche) e escolhe o vínculo. `POST /sistema_de_licenca_premio/associar_vinculo` grava `ProcessoLP.vinculo_id` e `RegistroInteressados`, sem incluir documento no SEI. A listagem continua **Analisar** até existir despacho.
 
-## Recalcular (status 1)
+Com `vinculo_id` já na URL, a busca fica dentro do card **Servidor**, oculta até **Não é esse vínculo ou servidor?**. A escolha atualiza esse card e o de cálculo. A busca não associa sozinha: o select começa em **Selecione o vínculo** e a troca ocorre no `change`, no mesmo `POST /associar_vinculo`. Depois do sucesso, o card fecha de novo e `history.replaceState` atualiza `vinculo_id`. Despacho da etapa já gravado: a API recusa (409) e o alerta da página mostra a mensagem. O mesmo link vale na ficha sem processo, depois que o vínculo foi escolhido.
+
+## Recalcular (status 1 e ficha sem processo)
+
+No status 5, **Recalcular** e a coluna **Confirmar** ficam ocultos. Na ficha sem processo, os dois aparecem junto com os cards da ficha.
 
 Com vínculo escolhido, **Recalcular** dispara `POST /sistema_de_licenca_premio/calcular_vinculo` (`vinculo_id`, e opcionalmente `afastamentos_confirmados`, `lp_confirmadas` e `usar_inicio_averbacao`). O Portal calcula quinquênios daquele vínculo (averbação, afastamentos, `incluir_quinquenios`) e marca LPs usufruídas de 90 dias (`marcar_lp_usufruidas`). Por padrão não usa ocorrências com `sujeito_confirmacao` nem `tipo_de_ocorrencia` com `registro_manual`. No status 1, a última coluna **Confirmar**: linhas amarelas têm checkbox editável (as marcadas entram naquele Recalcular, inclusive `registro_manual`); as demais já vêm marcadas e travadas. O flag `sujeito_confirmacao` **não** é gravado; a linha continua amarela. Os checks das pendentes ficam no `sessionStorage` e voltam após o `reload`.
 
@@ -63,11 +69,11 @@ Após o vínculo, quatro tabelas na própria página (sem modal), nesta ordem: a
 
 Esses dados são carregados via `POST /sistema_de_licenca_premio/buscar_dados_ficha` ao abrir a página.
 
-### Card 2 — Dados do Processo (só status 5)
+### Card 2 — Dados do Processo (status 5 e ficha sem processo)
 
 | Campo | Origem | Editável |
 |---|---|---|
-| Nº Processo SEI | Query param `?processo=` | Não (readonly) |
+| Nº Processo SEI | Query param `?processo=` (em branco sem processo) | Não (readonly) |
 | Nº Evento (Requerimento) | `ProcessoLP.eventos_json.evento_requerimento` | Sim — obrigatório se ausente |
 | Processo de Aposentadoria | `RankingLP.processo_aposentadoria` | Sim (pode corrigir). Sem valor: campo em branco, sem placeholder |
 | Qtd Licenças (meses) | `ProcessoLP.qtd_meses_solicitado` | Sim |
@@ -79,7 +85,7 @@ Esses dados são carregados via `POST /sistema_de_licenca_premio/buscar_dados_fi
 
 > **Nº Evento**: se `evento_requerimento` estiver nulo no `ProcessoLP.eventos_json`, um aviso amarelo aparece solicitando que o analista preencha. O número é necessário para o **Despacho Concessório**.
 
-### Card 3 — Movimentações (só status 5)
+### Card 3 — Movimentações (status 5 e ficha sem processo)
 
 Datas dos atos administrativos. Campos: Contrata, Nomeia, Exonera, Rescinde, Enquadra, Opção, Cancela Opção.
 
@@ -89,7 +95,7 @@ Datas dos atos administrativos. Campos: Contrata, Nomeia, Exonera, Rescinde, Enq
 
 Rota: `POST /sistema_de_licenca_premio/emitir_ficha_de_analise`
 
-**Emitir PDF** abre o preview no modal. Não escreve no SEI. O footer do modal traz **Enviar ao SEI** (mesmo POST de envio). Fechar ou Baixar não inclui documento. O PDF em si não é editável.
+**Emitir PDF** abre o preview no modal. Não escreve no SEI. Com processo, o footer do modal traz **Enviar ao SEI** (mesmo POST de envio). Sem processo, o preview não recebe `onEnviarSei` e o botão fica oculto. Fechar ou Baixar não inclui documento. O PDF em si não é editável.
 
 O PDF é montado por `gerar_ficha_de_analise_pdf_bytes` que:
 
@@ -157,6 +163,12 @@ Processos Atribuídos a Mim (status 5 Ficha de análise)
     → cards da ficha visíveis
     → Emitir PDF → preview no modal (footer Enviar ao SEI)
     → Enviar ao SEI (modal) → PDF no processo + evento_ficha_analise
+Home (card Ficha de análise, sem processo)
+    → GET /ficha_de_analise
+    → busca CPF ou nome → escolhe vínculo (sem associar_vinculo)
+    → replaceState ?vinculo_id=
+    → Recalcular, coluna Confirmar, cards da ficha, Emitir PDF
+    → sem Enviar ao SEI e sem Elaborar despacho
 ```
 
 ## Permissões

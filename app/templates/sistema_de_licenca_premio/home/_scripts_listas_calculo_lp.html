@@ -318,11 +318,14 @@
         });
     }
 
+    var listaSeq = 0;
+
     function carregarListas(vinculoId) {
         if (!vinculoId) {
             limparListas();
             return;
         }
+        var seq = ++listaSeq;
         setEstadoSecao("quinquenios", "loading");
         setEstadoSecao("averbacoes", "loading");
         setEstadoSecao("afastamentos", "loading");
@@ -332,6 +335,7 @@
 
         postJson(urlQuinquenios, payload)
             .then(function (res) {
+                if (seq !== listaSeq) return;
                 if (!res.ok || res.data.status !== "success") {
                     setEstadoSecao("quinquenios", "erro", res.data.message || "Erro ao carregar quinquênios");
                     return;
@@ -339,11 +343,13 @@
                 renderQuinquenios(res.data.data || []);
             })
             .catch(function () {
+                if (seq !== listaSeq) return;
                 setEstadoSecao("quinquenios", "erro", "Erro ao carregar quinquênios");
             });
 
         postJson(urlAverbacoes, payload)
             .then(function (res) {
+                if (seq !== listaSeq) return;
                 if (!res.ok || res.data.status !== "success") {
                     setEstadoSecao("averbacoes", "erro", res.data.message || "Erro ao carregar averbações");
                     renderIntervaloAverbacao(null);
@@ -353,6 +359,7 @@
                 renderAverbacoes(res.data.data || [], res.data.intervalo_ate_nomeacao);
             })
             .catch(function () {
+                if (seq !== listaSeq) return;
                 setEstadoSecao("averbacoes", "erro", "Erro ao carregar averbações");
                 renderIntervaloAverbacao(null);
                 atualizarOpcaoInicioAverbacao(false);
@@ -360,6 +367,7 @@
 
         postJson(urlAfastamentos, payload)
             .then(function (res) {
+                if (seq !== listaSeq) return;
                 if (!res.ok || res.data.status !== "success") {
                     setEstadoSecao("afastamentos", "erro", res.data.message || "Erro ao carregar afastamentos");
                     return;
@@ -367,11 +375,13 @@
                 renderAfastamentos(res.data.data || []);
             })
             .catch(function () {
+                if (seq !== listaSeq) return;
                 setEstadoSecao("afastamentos", "erro", "Erro ao carregar afastamentos");
             });
 
         postJson(urlLpUsufruidas, payload)
             .then(function (res) {
+                if (seq !== listaSeq) return;
                 if (!res.ok || res.data.status !== "success") {
                     setEstadoSecao("lp-usufruidas", "erro", res.data.message || "Erro ao carregar licenças prêmio concedidas");
                     return;
@@ -380,6 +390,7 @@
                 renderLpUsufruidas(lista);
             })
             .catch(function () {
+                if (seq !== listaSeq) return;
                 setEstadoSecao("lp-usufruidas", "erro", "Erro ao carregar licenças prêmio concedidas");
             });
     }
@@ -401,11 +412,14 @@
 
     if (select) {
         select.addEventListener("change", function () {
+            var opt = select.options[select.selectedIndex];
+            var idSelecionado = opt ? String(opt.getAttribute("data-vinculo-id") || "").trim() : "";
+            if (!idSelecionado) return;
             if (modoModal) {
                 limparListas();
                 return;
             }
-            carregarListas(vinculoIdAtual());
+            carregarListas(idSelecionado);
         });
     }
 

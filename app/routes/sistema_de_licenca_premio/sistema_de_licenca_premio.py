@@ -163,7 +163,7 @@ def buscar_dados_ficha():
     """
     BFF: retorna dados consolidados para pré-preenchimento da ficha de análise LP.
 
-    Body JSON: {"vinculo_id": <int>, "processo": "<protocolo-sei>"}
+    Body JSON: {"vinculo_id": <int>, "processo": "<protocolo-sei ou vazio>"}
     """
     payload = request.get_json(silent=True) or {}
     try:
