@@ -834,26 +834,60 @@ def get_link_documento():
         return _erro_link_documento("Erro ao recuperar o link do documento.", 500)
 
 
+def _contador_sync(valor):
+    """Inteiro não negativo vindo do navegador para o flash do sync."""
+    try:
+        numero = int(valor)
+    except (TypeError, ValueError):
+        return 0
+    if numero < 0:
+        return 0
+    return numero
+
+
+def _mensagem_fim_sync(payload, resultado, lista_vazia):
+    """Texto do flash ao terminar o sync ou quando o SEI não devolve processos."""
+    if lista_vazia:
+        return resultado.get("message") or "Lista vazia. Nenhuma alteração realizada."
+
+    novos = _contador_sync(payload.get("novos"))
+    atualizados = _contador_sync(payload.get("atualizados"))
+    concluidos = _contador_sync(resultado.get("concluidos"))
+    return (
+        f"Sync concluído: {novos} novos, {atualizados} atualizados, "
+        f"{concluidos} concluídos."
+    )
+
+
 @sistema_de_licenca_premio_blueprint.route("/sync_processos_sei", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def sync_processos_sei():
-    """Proxy que dispara sync read-only de processos SEI da unidade LP."""
+    """Proxy de uma etapa do sync read-only de processos SEI da unidade LP."""
+    payload = request.get_json(silent=True) or {}
     try:
-        resultado = sync_processos_sei_lp_service()
-        status_code = 200 if resultado.get("status") == "success" else 500
-        mensagem = resultado.get("message") or "Sync concluído."
-
-        if resultado.get("status") == "success":
-            flash(mensagem, "success")
-            return jsonify({**resultado, "reload": True}), status_code
-
-        flash(mensagem, "error")
-        return jsonify({**resultado, "reload": True}), status_code
+        resultado = sync_processos_sei_lp_service(payload)
     except Exception as error:
         mensagem = str(error)
         flash(mensagem, "error")
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
+
+    if resultado.get("status") != "success":
+        mensagem = resultado.get("message") or "Erro ao sincronizar processos do SEI."
+        flash(mensagem, "error")
+        status_code = resultado.get("http_status") or 500
+        if status_code < 400:
+            status_code = 500
+        return jsonify({**resultado, "message": mensagem, "reload": True}), status_code
+
+    etapa = str(payload.get("etapa") or "listar").strip()
+    lista_vazia = etapa == "listar" and not (resultado.get("protocolos") or [])
+    if etapa != "concluir" and not lista_vazia:
+        return jsonify(resultado), 200
+
+    mensagem = _mensagem_fim_sync(payload, resultado, lista_vazia)
+    flash(mensagem, "success")
+    return jsonify({**resultado, "message": mensagem, "reload": True}), 200
 
 
 @sistema_de_licenca_premio_blueprint.route("/preview_pdf_local/arquivo", methods=["GET"])
