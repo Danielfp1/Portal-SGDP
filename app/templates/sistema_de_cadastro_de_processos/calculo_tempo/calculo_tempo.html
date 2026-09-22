@@ -1,16 +1,20 @@
 {% extends 'base/template/template.html' %}
 {% block content %}
 
-<div class="container-fluid p-4">
+<div class="container-fluid px-2 py-3" style="max-width: 100% !important;">
     <div class="card shadow-sm border-0">
         <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center py-2">
             <h5 class="mb-0 fw-bold small"><i class="bi bi-calculator-fill me-2"></i>Cálculo de Tempo Unificado</h5>
             <span class="badge bg-white text-primary">Processo: {{ processo }}</span>
         </div>
 
-        <!-- Envolve TODO o conteúdo atual da página com a div controlada e usa ela como card-body -->
         <div id="conteudo_calculo" class="card-body bg-light {% if vinculo_id == 0 %}d-none{% endif %}">
             
+            <!-- HIDDEN INPUTS FOR STATE PRESERVATION -->
+            <input type="hidden" id="processo_val" value="{{ processo | default(processo_numero | default('')) }}">
+            <input type="hidden" id="vinculo_id_val" value="{{ vinculo_id | default(servidor.vinculo_id | default(0)) }}">
+            <input type="hidden" id="referencia_id_val" value="{{ referencia_id | default(0) }}">
+
             <!-- SEÇÃO 1: IDENTIFICAÇÃO (AUTO) -->
             <div class="row g-3 mb-4 p-3 bg-white rounded border shadow-sm">
                 <div class="col-md-4">
@@ -45,7 +49,7 @@
                 <div class="card-body row g-3 py-2">
                     <div class="col-md-1"> 
                         <label class="form-label extra-small fw-bold mb-0">Nomeação</label>
-                        <input type="text" class="form-control form-control-sm border-warning px-1 text-center" id="data_nomeacao" style="font-size: 0.70rem;" value="{{ servidor.data_inicio_vinculo }}" placeholder="DD/MM/YYYY">
+                        <input type="text" class="form-control form-control-sm border-warning px-1 text-center" id="data_nomeacao" style="font-size: 0.70rem;" value="{{ servidor.data_inicio_vinculo }}" placeholder="DD/MM/YYYY" onchange="recalcularTudo()">
                     </div>
                     <div class="col-md-1">
                         <label class="form-label extra-small fw-bold mb-0">Simulação</label>
@@ -89,7 +93,7 @@
                         <label class="form-label extra-small fw-bold mb-0">Vencimento</label>
                         <div class="input-group input-group-sm">
                             <span class="input-group-text border-warning">R$</span>
-                            <input type="text" class="form-control bg-light input-moeda border-warning" id="vencimento_base_input" value="{{ servidor.vencimento_base|default(0.0) }}" readonly>
+                            <input type="text" class="form-control bg-light input-moeda border-warning" id="vencimento_base_input" value="{{ servidor.vencimento_base|default(0.0) }}">
                         </div>
                     </div>
 
@@ -97,47 +101,42 @@
                         <label class="extra-small fw-bold text-primary">Benefícios Identificados</label>
                         <div id="area_gratificacoes">
                             {% for grat in servidor.gratificacoes %}
-                            <div class="row g-2 mb-1">
+                            <div class="row g-2 mb-1 linha-gratificacao">
                                 <div class="col-md-4">
-                                    <input type="text" class="form-control form-control-sm bg-light border-warning" value="{{ grat.descricao }}" readonly>
+                                    <input type="text" class="form-control form-control-sm bg-light border-warning input-grat-desc" value="{{ grat.descricao }}" readonly>
                                 </div>
                                 <div class="col-md-1">
                                     <div class="input-group input-group-sm">
-                                        <input type="text" class="form-control text-center border-warning" value="{{ grat.percentual }}">
+                                        <input type="text" class="form-control text-center border-warning input-grat-perc" value="{{ grat.percentual }}">
                                         <span class="input-group-text border-warning">%</span>
                                     </div>
                                 </div>
                                 <div class="col-md-2">
                                     <div class="input-group input-group-sm border-warning">
                                         <span class="input-group-text border-warning">R$</span>
-                                        <input type="text" class="form-control input-moeda border-warning" value="{{ grat.valor|default(0.0) }}">
+                                        <input type="text" class="form-control input-moeda border-warning input-grat-val" value="{{ grat.valor|default(0.0) }}">
                                     </div>
                                 </div>
                             </div>
                             {% endfor %}
                         </div>
 
-                        <!-- SEÇÃO PCD -->
+                        <!-- SEÇÃO PCD (ART. 97) -->
                         <div class="card border-info mt-3 shadow-sm d-none" id="secao_pcd">
                             <div class="card-header bg-info bg-opacity-10 fw-bold text-dark py-1 small">
-                                <i class="bi bi-person-wheelchair me-1"></i> Classificação da Deficiência (Art. 97)
+                                <i class="bi bi-person-wheelchair me-1"></i> Classificação e Conversão da Deficiência (Art. 97)
                             </div>
                             <div class="card-body py-2">
-                                <div class="row g-2">
-                                    <div class="col-md-6">
-                                        <label class="extra-small fw-bold text-muted">Grau de Deficiência / Modalidade</label>
-                                        <select id="pcd_grau" class="form-select form-select-sm border-info" onchange="recalcularTudo()">
-                                            <option value="grave">Grave (25 Homem / 20 Mulher)</option>
-                                            <option value="moderada">Moderada (29 Homem / 24 Mulher)</option>
-                                            <option value="leve">Leve (33 Homem / 28 Mulher)</option>
-                                            <option value="idade">Por Idade (Mín. 15 anos de contribuição)</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-6 d-flex align-items-center">
-                                        <span class="text-muted extra-small">
-                                            <em>Nota: A conversão entre graus de deficiência exigirá detalhamento manual de períodos se houver variação ao longo do tempo.</em>
-                                        </span>
-                                    </div>
+                                <!-- Container onde as linhas de movimentação serão adicionadas dinamicamente -->
+                                <div id="pcd_lista_movimentacoes"></div>
+
+                                <div class="d-flex justify-content-between align-items-center mt-2 border-top pt-2">
+                                    <button type="button" class="btn btn-xs btn-outline-info py-1" onclick="adicionarMovimentacaoPCD()" style="font-size: 0.75rem;">
+                                        <i class="bi bi-plus-circle me-1"></i>Adicionar Movimentação PCD
+                                    </button>
+                                    <span class="text-muted extra-small">
+                                        <em>Gênero do Servidor: <strong id="pcd_sexo_display" class="fw-bold"></strong></em>
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -145,7 +144,7 @@
                         <!-- Detalhamento Dinâmico: FORMAÇÃO AVANÇADA / TEMPO DE SERVIÇO -->
                         <div class="card border-info mt-3 shadow-sm" id="container_formacao_avancada">
                             <div class="card-header bg-info bg-opacity-10 fw-bold text-dark py-1 small d-flex justify-content-between align-items-center">
-                                <span><i class="bi bi-clock-history me-1"></i> Detalhamento: Grat. Adic. Tempo de Serviço (Quinquênios)</span>
+                                <span><i class="bi bi-clock-history me-1"></i> Detalhamento: Gratificação Adicional Tempo de Serviço (Quinquênios)</span>
                             </div>
                             <div class="card-body py-2">
                                 <div class="table-responsive border rounded bg-white shadow-sm">
@@ -183,13 +182,6 @@
 
             <!-- SEÇÃO 4: TABELA DE FATORES (REQUISITOS DINÂMICOS) -->
             <div id="secao_4_fatores" class="table-responsive border rounded bg-white shadow-sm mb-4 d-none p-3">
-                <div id="alerta_regra" class="alert alert-warning text-dark fw-bold border-warning d-none mb-3" role="alert"></div>
-
-                <div id="painel_sugestao" class="alert alert-success d-none mb-3 shadow-sm border-success">
-                    <h6 class="fw-bold mb-2 text-success"><i class="bi bi-star-fill text-warning me-2"></i>Regras Atingidas e Recomendação</h6>
-                    <ul id="lista_regras_atingidas" class="mb-2 small text-dark"></ul>
-                    <div id="melhor_regra_destaque" class="p-2 bg-white rounded border border-success text-success fw-bold small shadow-sm"></div>
-                </div>
 
                 <table class="table table-sm table-bordered mb-0 extra-small text-center">
                     <thead class="table-dark">
@@ -289,14 +281,16 @@
                                     <select id="add_oc_tipo" class="form-select form-select-sm border-primary">
                                         <option value="Averbação Dentro da Regra">Averbação Dentro da Regra</option>
                                         <option value="Averbação Dentro da Regra + Gratificação">Averbação Dentro da Regra + Gratificação</option>
+                                        <option value="Averbação Convertida">Averbação Convertida</option>
                                         <option value="Averbação Fora da Regra">Averbação Fora da Regra</option>
                                         <option value="Averbação Fora da Regra + Gratificação">Averbação Fora da Regra + Gratificação</option>
                                         <option value="Afastamento">Afastamento</option>
-                                        <option value="Exclusão de Função Administrativa">Exclusão de Função Administrativa</option>
-                                        <option value="Readaptação de Função">Readaptação de Função</option>
-                                        <option value="Licença Disp. Cargo Eletivo">Licença Disp. Cargo Eletivo</option>
-                                        <option value="Licença para Aprimoramento">Licença para Aprimoramento</option>
+                                        <option value="Afastamento Convertido">Afastamento Convertido</option>
                                         <option value="Disposição">Disposição</option>
+                                        <option value="Exclusão de Função Administrativa">Exclusão de Função Administrativa</option>
+                                        <option value="Licença Disp. Cargo Eletivo">Licença Disposição Cargo Eletivo</option>
+                                        <option value="Licença para Aprimoramento">Licença para Aprimoramento</option>
+                                        <option value="Readaptação de Função">Readaptação de Função</option>
                                     </select>
                                 </div>
                                 <div class="col-md-2">
@@ -328,18 +322,19 @@
                         </div>
                     </div>
 
-                    <div class="table-responsive border rounded bg-white shadow-sm">
+                    <div class="table-responsive border rounded bg-white shadow-sm mb-3">
                         <table class="table table-sm table-hover mb-0 extra-small">
                             <thead class="table-dark">
                                 <tr>
-                                    <th style="width: 35%;">Tipo</th>
+                                    <th class="text-center" style="width: 11%;">Sub Grupo</th>
+                                    <th style="width: 30%;">Tipo</th>
                                     <th class="text-center">Início</th>
                                     <th class="text-center">Fim</th>
                                     <th class="text-center">Anos</th>
                                     <th class="text-center">Meses</th>
                                     <th class="text-center">Dias</th>
                                     <th class="text-center">Total Dias</th>
-                                    <th class="text-center">Ação</th>
+                                    <th class="text-center" style="width: 14%;">Ação</th>
                                 </tr>
                             </thead>
                             <tbody id="tbody_ocorrencias_calculo">
@@ -350,7 +345,7 @@
                                 
                                 {% for oc in todas_oc %}
                                 {% set eh_averbacao = oc in averb %}
-                                {% set eh_afastamento = oc in sremu %}
+                                {% set eh_afastamento = (oc in sremu) or (oc in remun) %}
 
                                 {% set total_d = oc.dias_calculados|int %}
                                 {% set anos_calc = total_d // 365 %}
@@ -358,31 +353,43 @@
                                 {% set meses_calc = dias_apos_anos // 30 %}
                                 {% set dias_restantes = dias_apos_anos % 30 %}
 
-                                <tr class="row-ocorrencia" 
+                                <tr class="row-ocorrencia row-incluida table-active" 
                                     data-origem="api" 
                                     data-tipo="{{ 'soma' if eh_averbacao else 'subtrai' if eh_afastamento else 'neutro' }}"
-                                    data-dias="{{ oc.dias_calculados }}">
+                                    data-dias="{{ oc.dias_calculados }}"
+                                    data-subgrupo="">
                                     
-                                    <td>
+                                    <td class="text-center align-middle">
+                                        <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1 btn-subgrupo" 
+                                                onclick="definirSubGrupo(this)" style="font-size: 0.65rem;">
+                                            <i class="bi bi-tag me-1"></i><span class="subgrupo-label">Sub Grupo</span>
+                                        </button>
+                                    </td>
+                                    <td class="align-middle">
                                         {{ oc.tipo }}
+                                        <span class="badge bg-secondary ms-1" style="font-size: 0.6rem;">RHNet</span>
                                         {% if eh_averbacao %}<span class="badge bg-success ms-1" style="font-size: 0.6rem;">Averbação</span>{% endif %}
                                         {% if eh_afastamento %}<span class="badge bg-danger ms-1" style="font-size: 0.6rem;">Afastamento</span>{% endif %}
                                     </td>
-                                    <td class="text-center">{{ oc.inicio }}</td>
-                                    <td class="text-center">{{ oc.termino }}</td>
-                                    <td class="text-center">{{ anos_calc }}</td>
-                                    <td class="text-center">{{ meses_calc }}</td>
-                                    <td class="text-center fw-bold {{ 'text-success' if eh_averbacao else 'text-danger' if eh_afastamento else 'text-muted' }}">
+                                    <td class="text-center align-middle">{{ oc.inicio }}</td>
+                                    <td class="text-center align-middle">{{ oc.termino }}</td>
+                                    <td class="text-center align-middle">{{ anos_calc }}</td>
+                                    <td class="text-center align-middle">{{ meses_calc }}</td>
+                                    <td class="text-center align-middle fw-bold {{ 'text-success' if eh_averbacao else 'text-danger' if eh_afastamento else 'text-muted' }}">
                                         {{ dias_restantes }}
                                     </td>
-                                    <td class="text-center fw-bold {{ 'text-success' if eh_averbacao else 'text-danger' if eh_afastamento else 'text-muted' }}">
+                                    <td class="text-center align-middle fw-bold {{ 'text-success' if eh_averbacao else 'text-danger' if eh_afastamento else 'text-muted' }}">
                                         {{ oc.dias_calculados|int }}
                                     </td>
-                                    <td class="text-center">
-                                        <div class="btn-group w-100" role="group">
-                                            <button type="button" class="btn btn-xs btn-outline-primary py-0 btn-incluir" 
-                                                    onclick="toggleInclusaoOcorrencia(this)" style="font-size: 0.65rem;">
-                                                <i class="bi bi-plus-circle me-1"></i>Incluir
+                                    <td class="text-center align-middle">
+                                        <div class="btn-group btn-group-xs w-100" role="group">
+                                            <button type="button" class="btn btn-xs btn-success py-0 px-1 btn-acao-incluir" 
+                                                    onclick="setAcaoOcorrencia(this, 'incluir')" style="font-size: 0.65rem;" title="Incluir no cálculo">
+                                                <i class="bi bi-check-circle me-1"></i>Incluir
+                                            </button>
+                                            <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1 btn-acao-excluir" 
+                                                    onclick="setAcaoOcorrencia(this, 'excluir')" style="font-size: 0.65rem;" title="Marcar como Excluído">
+                                                <i class="bi bi-x-circle me-1"></i>Excluir
                                             </button>
                                         </div>
                                     </td>
@@ -391,103 +398,56 @@
                             </tbody>
                         </table>
                     </div>
-                </div>
-            </div>
 
-            <!-- II - EVOLUÇÃO DA SITUAÇÃO FUNCIONAL -->
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-light fw-bold text-dark d-flex justify-content-between align-items-center">
-                    <span>II - EVOLUÇÃO DA SITUAÇÃO FUNCIONAL</span>
-                    <button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="adicionarLinhaEvolucao()">
-                        <i class="bi bi-plus-circle me-1"></i>Adicionar Linha
-                    </button>
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-sm table-bordered table-striped mb-0 text-center align-middle">
-                            <thead class="table-secondary">
-                                <tr>
-                                    <th style="width: 25%;">CARGOS</th>
-                                    <th style="width: 10%;">REF. / NÍVEL</th> <!-- NOVO -->
-                                    <th style="width: 35%;">ATOS</th>
-                                    <th style="width: 15%;">REGIME JURÍDICO</th>
-                                    <th style="width: 10%;">A PARTIR</th>
-                                    <th style="width: 5%;">AÇÃO</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tbody_evolucao_funcional">
-                                <!-- Preenchido via JavaScript -->
-                            </tbody>
-                        </table>
+                    <!-- SEÇÃO: Ocorrências Classificadas por Sub Grupo -->
+                    <div class="card border-info shadow-sm bg-white d-none" id="secao_subgrupos">
+                        <div class="card-header bg-info bg-opacity-10 border-0 py-2">
+                            <h6 class="mb-0 text-info fw-bold extra-small">
+                                <i class="bi bi-tags-fill me-2"></i>Resumo e Soma Por Sub Grupo
+                            </h6>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-striped mb-0 extra-small">
+                                    <thead class="table-light border-bottom">
+                                        <tr>
+                                            <th class="ps-3" style="width: 22%;">Grupo</th>
+                                            <th style="width: 38%;">Ocorrências do Grupo</th>
+                                            <th class="text-center">Total Dias</th>
+                                            <th class="text-center">Anos</th>
+                                            <th class="text-center">Meses</th>
+                                            <th class="text-center">Dias</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbody_subgrupos">
+                                        <!-- Preenchido dinamicamente via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
+
                 </div>
             </div>
 
-            <!-- III - PERÍODO(S) CELETISTA(S) (Input Manual do Usuário) -->
-            <div class="card shadow-sm mb-4 border-info">
-                <div class="card-header bg-info-subtle fw-bold text-dark">
-                    III - PERÍODO(S) CELETISTA(S) TRABALHADO(S) NO ESTADO DE GOIÁS COM FILIAÇÃO NO RGPS
+            <!-- PAINEL DE RECOMENDAÇÃO DE REGRAS (DESVINCULADO E DINÂMICO) -->
+            <div id="painel_sugestao" class="alert alert-success mb-4 shadow-sm border-success">
+                <div id="painel_sugestao_header">
+                    <h6 id="painel_sugestao_titulo" class="fw-bold mb-2 text-success">
+                        <i class="bi bi-star-fill text-warning me-2"></i>Regras Atingidas e Recomendação
+                    </h6>
                 </div>
-                <div class="card-body">
-                    <div class="table-responsive mb-2">
-                        <table class="table table-sm table-bordered mb-0 text-center align-middle" id="tabela_celetista">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Órgão</th>
-                                    <th>Cargo/Função</th>
-                                    <th>Admissão</th>
-                                    <th>Demissão/Mudança Regime</th>
-                                    <th>CTC/COMPREV</th>
-                                    <th>Ação</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tbody_periodos_celetistas">
-                                <!-- Linhas adicionadas dinamicamente via JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="adicionarLinhaCeletista()">
-                        <i class="bi bi-plus-circle me-1"></i>Adicionar Período Celetista
-                    </button>
-                </div>
+                <ul id="lista_regras_atingidas" class="mb-2 small text-dark"></ul>
+                <div id="melhor_regra_destaque" class="p-2 bg-white rounded border border-success text-success fw-bold small shadow-sm"></div>
             </div>
 
-            <!-- V - LICENÇA-PRÊMIO NÃO GOZADA CONTADA EM DOBRO -->
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-light fw-bold text-dark d-flex justify-content-between align-items-center">
-                    <span>V - LICENÇA-PRÊMIO NÃO GOZADA CONTADA EM DOBRO</span>
-                    <button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="adicionarLinhaLicencaPremio()">
-                        <i class="bi bi-plus-circle me-1"></i>Adicionar Licença
-                    </button>
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-sm table-bordered table-striped mb-0 text-center align-middle">
-                            <thead class="table-secondary">
-                                <tr>
-                                    <th style="width: 40%;">ATO ADMINISTRATIVO</th>
-                                    <th style="width: 15%;">TOTAL EM DIAS</th>
-                                    <th style="width: 12%;">ANOS</th>
-                                    <th style="width: 12%;">MESES</th>
-                                    <th style="width: 12%;">DIAS</th>
-                                    <th style="width: 9%;">AÇÃO</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tbody_licenca_premio">
-                                <!-- Preenchido via JavaScript / Manual -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
+            <div id="alerta_regra" class="alert alert-warning text-dark fw-bold border-warning d-none mb-3" role="alert"></div>
 
-            <!-- X - OBSERVAÇÃO (Input Manual do Usuário) -->
-            <div class="card shadow-sm mb-4 border-info">
-                <div class="card-header bg-info-subtle fw-bold text-dark">
-                    X - OBSERVAÇÃO
-                </div>
-                <div class="card-body p-2">
-                    <textarea id="observacoes_finais" class="form-control border-0" rows="6" placeholder="Insira as observações pertinentes a PAD, previdência complementar e revisões funcionais aqui..."></textarea>
+            <!-- SEÇÃO DE OBSERVAÇÕES FINAIS -->
+            <div class="row mb-4">
+                <div class="col-md-12">
+                    <label class="form-label extra-small fw-bold text-muted mb-1">Observações / Ressalvas do Analista</label>
+                    <textarea class="form-control form-control-sm border-warning" id="observacoes_finais" rows="3" placeholder="Digite observações sobre averbações, processos pendentes ou justificativas..."></textarea>
                 </div>
             </div>
 
@@ -504,9 +464,9 @@
                 </a>
             </div>
 
-        </div> <!-- FECHAMENTO DA DIV CONTEUDO_CALCULO / CARD-BODY -->
-    </div> <!-- FECHAMENTO DA DIV CARD -->
-</div> <!-- FECHAMENTO DO CONTAINER -->
+        </div>
+    </div>
+</div>
 
 {% include "sistema_de_cadastro_de_processos/calculo_tempo/_scripts.html" %}
 {% endblock %}

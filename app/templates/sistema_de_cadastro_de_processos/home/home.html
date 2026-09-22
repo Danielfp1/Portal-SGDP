@@ -203,10 +203,18 @@
 
                                         <!-- NOVO BOTÃO: Cálculo de Tempo -->
                                         <a href="{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.portal_calculo_tempo', processo=processo.numero_processo, vinculo_id=processo.vinculo_id_registrado or 0) }}"
-                                        class="btn px-2 py-0 btn-warning border-0 shadow-sm" hidden
+                                        class="btn px-2 py-0 btn-warning border-0 shadow-sm"
                                         title="Cálculo de Tempo Unificado">
                                             <i class="bi bi-calculator" style="font-size: 16px; color: white;"></i>
                                         </a>
+
+                                        <!-- NOVO BOTÃO: Gerar Histórico Funcional -->
+                                        <a href="{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.historico_funcional', processo=processo.numero_processo, vinculo_id=processo.vinculo_id_registrado or 0) }}"
+                                        class="btn px-2 py-0 btn-warning border-0 shadow-sm" hidden
+                                        title="Histórico Funcional">
+                                            <i class="bi bi-file-earmark-person" style="font-size: 16px; color: white;"></i>
+                                        </a>
+
                                     </div>
                                 </td>
                             </tr>
