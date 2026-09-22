@@ -39,7 +39,40 @@ font-size: 13px;
 .etapa{ display: inline; }
 .etapa--ok{ color: var(--green-dark); }
 .etapa--erro{ color: var(--rejected-text); display: block; }
+/* Assinada, mas algo paralelo falhou (ex.: não saiu do bloco): não trava a esteira */
+.etapa--aviso{ color: var(--amber-text); display: block; }
 .etapa-vazia{ color: var(--text-muted); }
+
+/* Toolbar do bloco de assinatura: rótulo, select e botão "Ver bloco" alinhados à esquerda */
+.toolbar--bloco{ justify-content: flex-start; }
+
+.toolbar-rotulo{
+font-size: 13px;
+font-weight: 600;
+color: var(--text-secondary);
+}
+
+.toolbar--bloco .select-wrap select{ min-width: 260px; }
+
+/* Modal do bloco: rótulo à esquerda, valor à direita */
+.bloco-resumo{
+display: grid;
+grid-template-columns: max-content 1fr;
+gap: 8px 16px;
+margin: 0 0 12px;
+font-size: 14px;
+}
+
+.bloco-resumo dt{
+font-weight: 600;
+color: var(--text-secondary);
+}
+
+.bloco-resumo dd{
+margin: 0;
+color: var(--text-primary);
+overflow-wrap: anywhere;
+}
 
 /* Barra de ações: fica visível no rodapé mesmo com a tabela comprida */
 .barra-acoes{

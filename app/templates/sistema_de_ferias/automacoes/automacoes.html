@@ -15,19 +15,44 @@
   {% else %}
     <span class="etapa {{ 'etapa--erro' if dados.situacao == 'erro' else 'etapa--ok' }}" title="{{ dados.mensagem }}">{{ dados.mensagem }}</span>
     {% if dados.assinada_em %}<span class="etapa etapa--ok">· assinado</span>{% endif %}
+    {% if dados.aviso %}<span class="etapa etapa--aviso" title="{{ dados.aviso }}">{{ dados.aviso }}</span>{% endif %}
     {% if dados.erro %}<span class="etapa etapa--erro" title="{{ dados.erro }}">{{ dados.erro }}</span>{% endif %}
   {% endif %}
 {% endmacro %}
 
 {% block content %}
 {# Ordem dos botões conforme o esboço; os textos longos vêm do mapa de etapas #}
-{% set botoes = [('assinar', 'Assinar'), ('concessao', 'Concessão'), ('rhnet', 'Rhnet'), ('despacho', 'Despacho')] %}
+{% set botoes = [('verificar', 'Verificar assinatura'), ('concessao', 'Concessão'), ('rhnet', 'Rhnet'), ('despacho', 'Despacho')] %}
 
 <div class="panel">
   <header class="panel-header">
     <h1>Automações</h1>
-    <p>Etapas automatizadas das férias cadastradas: concessão, assinatura, RHNet e despacho.</p>
+    <p>Etapas automatizadas das férias cadastradas: concessão no bloco de assinatura, verificação das assinaturas, RHNet e despacho.</p>
   </header>
+
+  <!-- Bloco onde a Concessão põe os documentos para as unidades superiores assinarem -->
+  <div class="toolbar toolbar--bloco">
+    <div class="toolbar-actions">
+      <label for="selectBloco" class="toolbar-rotulo">Bloco de assinatura</label>
+      <div class="select-wrap">
+        <select id="selectBloco">
+          {% if blocos | length != 1 %}<option value="">Selecione o bloco</option>{% endif %}
+          {% for bloco in blocos %}
+            <option value="{{ bloco.id }}">{{ bloco.id }} · {{ bloco.descricao }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button type="button" class="btn-toolbar btn-toolbar--ghost" id="btnInfoBloco" title="Ver no SEI o tipo, o estado e os documentos do bloco">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        <span>Ver bloco</span>
+      </button>
+    </div>
+  </div>
 
   <div class="table-wrap">
     <table>
@@ -98,5 +123,6 @@
 
 {# Dentro do bloco: fora dele o Jinja emite os includes antes do doctype, sem CSS. #}
 {% include 'sistema_de_ferias/automacoes/modal_confirmacao/modal_confirmacao.html' %}
+{% include 'sistema_de_ferias/automacoes/modal_bloco/modal_bloco.html' %}
 {% include 'sistema_de_ferias/automacoes/_scripts.html' %}
 {% endblock %}

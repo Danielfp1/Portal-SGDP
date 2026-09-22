@@ -12,7 +12,16 @@ from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
-from app.services.sistema_de_ferias.automacoes import ETAPAS, ROTULOS, executar_etapa_service, status_da_automacao
+from app.services.sistema_de_ferias.automacoes import (
+    ETAPAS,
+    ROTULOS,
+    BLOCOS,
+    buscar_bloco,
+    status_da_automacao,
+    executar_etapa_service,
+    consultar_bloco_service,
+    alterar_disponibilizacao_bloco_service,
+)
 from app.services.sistema_de_ferias.sistema_de_ferias import (
     buscar_processos_sei_service,
     # Extração dos processos pela API: modelo desativado, mantido para poder
@@ -674,8 +683,12 @@ def automacoes_page():
             "sistema_de_ferias/automacoes/automacoes.html",
             solicitacoes=solicitacoes,
             rotulos=ROTULOS,
+            blocos=BLOCOS,
             # Sem a função de execução, que não é serializável para o JavaScript.
-            etapas={acao: {chave: etapa[chave] for chave in ("exige", "rotulo", "verbo")} for acao, etapa in ETAPAS.items()},
+            etapas={
+                acao: {chave: etapa[chave] for chave in ("exige", "rotulo", "verbo", "exige_bloco")}
+                for acao, etapa in ETAPAS.items()
+            },
             voltar_href=url_for("sistema_de_ferias.home_page"),
         )
 
@@ -693,8 +706,9 @@ def executar_automacao(acao):
     """
     Endpoint acionado pelos botões da página de automações.
 
-    - /automacoes/<acao> (POST): recebe {"ids": [...]} e executa a etapa em cada
-      solicitação, devolvendo o resultado de cada uma.
+    - /automacoes/<acao> (POST): recebe {"ids": [...], "bloco": N} e executa a
+      etapa em cada solicitação, devolvendo o resultado de cada uma. O `bloco`
+      só é exigido pela etapa que inclui a concessão no bloco de assinatura.
 
     A elegibilidade é validada no servidor, registro a registro.
     """
@@ -704,21 +718,80 @@ def executar_automacao(acao):
         if acao not in ETAPAS:
             return jsonify({"status": "error", "message": "Ação inválida."}), 400
 
+        dados = request.get_json(silent=True) or {}
+
         try:
-            ids = [int(item) for item in (request.get_json(silent=True) or {}).get("ids") or []]
+            ids = [int(item) for item in dados.get("ids") or []]
         except (TypeError, ValueError):
             return jsonify({"status": "error", "message": "Solicitação inválida."}), 400
 
         if not ids:
             return jsonify({"status": "error", "message": "Nenhuma solicitação informada."}), 400
 
+        # Só blocos da lista BLOCOS recebem concessões, qualquer que seja o número enviado pela tela.
+        opcoes = {}
+        if ETAPAS[acao]["exige_bloco"]:
+            opcoes["bloco"] = buscar_bloco(dados.get("bloco"))
+            if not opcoes["bloco"]:
+                return jsonify({"status": "error", "message": "Selecione um bloco de assinatura válido."}), 400
+
         usuario_id = session['usuario']['id']
 
         return jsonify({
             "status": "success",
-            "resultados": [executar_etapa_service(acao, solicitacao_id, usuario_id) for solicitacao_id in ids],
+            "resultados": [executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes) for solicitacao_id in ids],
         }), 200
 
     except Exception as e:
         logging.error("Erro ao executar a automação de férias: " + str(e) + "\n" + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
+@sistema_de_ferias_blueprint.route("/automacoes/bloco/<int:id_bloco>")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def consultar_bloco_automacoes(id_bloco):
+    """
+    Endpoint do botão "Ver bloco" da página de automações.
+
+    - /automacoes/bloco/<id_bloco> (GET): devolve o resumo do bloco de assinatura
+      no SEI (tipo, estado, unidades e quantos documentos já estão assinados).
+    """
+
+    try:
+
+        if not buscar_bloco(id_bloco):
+            return jsonify({"status": "error", "message": "Bloco não disponível nesta tela."}), 404
+
+        resultado = consultar_bloco_service(id_bloco)
+
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 502)
+
+    except Exception as e:
+        logging.error("Erro ao consultar o bloco de assinatura: " + str(e) + "\n" + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
+@sistema_de_ferias_blueprint.route("/automacoes/bloco/<int:id_bloco>/<operacao>", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def alterar_disponibilizacao_bloco(id_bloco, operacao):
+    """
+    Endpoint do botão de disponibilidade do modal do bloco.
+
+    - /automacoes/bloco/<id_bloco>/disponibilizar (POST): disponibiliza o bloco
+      para as unidades superiores configuradas nele no SEI.
+    - /automacoes/bloco/<id_bloco>/cancelar_disponibilizacao (POST): cancela a
+      disponibilização, para o bloco voltar a receber concessões.
+    """
+
+    try:
+
+        if not buscar_bloco(id_bloco):
+            return jsonify({"status": "error", "message": "Bloco não disponível nesta tela."}), 404
+
+        resultado = alterar_disponibilizacao_bloco_service(id_bloco, operacao)
+
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
+
+    except Exception as e:
+        logging.error("Erro ao alterar a disponibilização do bloco: " + str(e) + "\n" + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
