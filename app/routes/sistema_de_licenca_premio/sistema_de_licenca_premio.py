@@ -45,6 +45,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     sync_processos_sei_lp_service,
     buscar_quinquenios_calculo_service,
     gerar_ficha_de_analise_pdf_bytes,
+    salvar_dados_ficha_lp_bff_service,
     enviar_ficha_de_analise_lp_bff_service,
     gerar_preview_pdf_local_bytes,
     gerar_preview_pdf_relatorio_de_modulacao_bytes,
@@ -470,6 +471,7 @@ def calcular_vinculo():
             afastamentos_confirmados=afastamentos_confirmados,
             lp_confirmadas=lp_confirmadas,
             usar_inicio_averbacao=usar_inicio_averbacao,
+            processo=(dados.get("processo") or "").strip(),
         )
         if resultado.get("status") == "success":
             flash(resultado.get("message") or "Cálculo atualizado para este servidor.", "success")
@@ -1107,6 +1109,19 @@ def incluir_afastamento_lp_manual():
         return jsonify({"status": "error", "message": str(error)}), 500
 
 
+def _persistir_campos_ficha(payload: dict):
+    """Com processo, grava os campos da ficha na API antes do PDF. Sem processo, não grava."""
+    processo = str(payload.get("processo") or payload.get("numero_processo") or "").strip()
+    if not processo:
+        return None
+    resultado = salvar_dados_ficha_lp_bff_service(payload)
+    if resultado.get("status") == "success":
+        return None
+    mensagem = resultado.get("message") or "Erro ao salvar os dados da ficha."
+    http_status = resultado.get("http_status") or 400
+    return jsonify({"status": "error", "message": mensagem}), http_status
+
+
 @sistema_de_licenca_premio_blueprint.route("/emitir_ficha_de_analise", methods=["POST"])
 @login_requerido()
 def emitir_ficha_de_analise():
@@ -1119,6 +1134,10 @@ def emitir_ficha_de_analise():
 
     # Injeta nome do analista a partir da sessão
     payload["analista_nome"] = (session.get("servidor") or {}).get("nome") or ""
+
+    erro_salvar = _persistir_campos_ficha(payload)
+    if erro_salvar:
+        return erro_salvar
 
     try:
         pdf_bytes = gerar_ficha_de_analise_pdf_bytes(payload, vinculo_id)
@@ -1147,6 +1166,10 @@ def enviar_ficha_de_analise():
 
     payload["analista_nome"] = (session.get("servidor") or {}).get("nome") or ""
     payload.setdefault("numero_processo", processo)
+
+    erro_salvar = _persistir_campos_ficha(payload)
+    if erro_salvar:
+        return erro_salvar
 
     try:
         pdf_bytes = gerar_ficha_de_analise_pdf_bytes(payload, vinculo_id)

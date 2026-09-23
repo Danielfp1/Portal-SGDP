@@ -460,6 +460,7 @@ def calcular_vinculo_lp_service(
     afastamentos_confirmados: Optional[List[Any]] = None,
     lp_confirmadas: Optional[List[Any]] = None,
     usar_inicio_averbacao: bool = False,
+    processo: str = "",
 ) -> Dict[str, Any]:
     """Calcula quinquênios de um vínculo, grava e marca LPs usufruídas."""
     try:
@@ -540,6 +541,25 @@ def calcular_vinculo_lp_service(
             "message": marcacao.get("message") or "Erro ao marcar LP usufruídas.",
             "http_status": marcacao.get("http_status") or 400,
         }
+
+    numero_processo = str(processo or "").strip()
+    if numero_processo:
+        confirmacao = _post_json(
+            "/api/sistema_de_licenca_premio/salvar_ocorrencias_confirmadas",
+            {
+                "processo": numero_processo,
+                "vinculo_id": vinculo_id_int,
+                "afastamentos": list(afastamentos_confirmados or []),
+                "lp": list(lp_confirmadas or []),
+            },
+            timeout=API_TIMEOUT_GRAVAR,
+        )
+        if isinstance(confirmacao, dict) and confirmacao.get("status") == "error":
+            return {
+                "status": "error",
+                "message": confirmacao.get("message") or "Erro ao salvar as ocorrências confirmadas.",
+                "http_status": confirmacao.get("http_status") or 400,
+            }
 
     return {
         "status": "success",

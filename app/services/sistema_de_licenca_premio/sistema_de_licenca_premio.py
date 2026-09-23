@@ -23,6 +23,7 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 from app.config.requests import requests_session
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_relatorio_de_modulacao import mock as mock_relatorio_de_modulacao
+from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import filtrar_ocorrencias_do_calculo
 from app.services.sistema_de_licenca_premio.pdf_builder import (
     build_ficha_de_analise_pdf,
     build_relatorio_de_modulacao_pdf,
@@ -629,6 +630,66 @@ def buscar_dados_ficha_bff_service(vinculo_id: int | str, processo: str) -> Dict
     return response.json() or {}
 
 
+def _corpo_api_lp(response) -> Dict[str, Any]:
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault("message", f"Falha na API (HTTP {response.status_code}).")
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def salvar_dados_ficha_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Encaminha os campos da ficha para a API, sem incluir documento no SEI."""
+    corpo = payload or {}
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/salvar_dados_ficha",
+        json={
+            "processo": str(corpo.get("processo") or corpo.get("numero_processo") or "").strip(),
+            "vinculo_id": corpo.get("vinculo_id"),
+            "tipo": corpo.get("tipo") or "",
+            "gera_contrato": bool(corpo.get("gera_contrato")),
+            "data_inicial_licenca": corpo.get("data_inicial_licenca") or "",
+            "habilitacao": corpo.get("habilitacao") or "",
+            "motivacao": corpo.get("motivacao") or "",
+            "qtd_licencas": corpo.get("qtd_licencas"),
+            "contrata": corpo.get("contrata") or "",
+            "mov_nomeia": corpo.get("mov_nomeia") or "",
+            "exonera": corpo.get("exonera") or "",
+            "rescinde": corpo.get("rescinde") or "",
+            "enquadra": corpo.get("enquadra") or "",
+            "opcao": corpo.get("opcao") or "",
+            "cancela_opcao": corpo.get("cancela_opcao") or "",
+        },
+        timeout=60,
+    )
+    return _corpo_api_lp(response)
+
+
+def _filtrar_afastamentos_do_processo(
+    afastamentos: list,
+    vinculo_id: int | str,
+    processo: str,
+) -> list:
+    """Com processo, a tabela do PDF usa só o que entra no cálculo com os ids gravados."""
+    resposta = buscar_dados_ficha_bff_service(vinculo_id, processo)
+    if resposta.get("status") != "success":
+        mensagem = resposta.get("message") or "Falha ao buscar as ocorrências confirmadas."
+        raise RuntimeError(mensagem)
+
+    bruto = (resposta.get("data") or {}).get("ocorrencias_confirmadas_json")
+    ids = []
+    if isinstance(bruto, dict):
+        ids = bruto.get("afastamentos") or []
+    return filtrar_ocorrencias_do_calculo(afastamentos, ids)
+
+
 def _vinculo_id_int(vinculo_id: int | str) -> int:
     if vinculo_id in (None, "", 0):
         raise ValueError("vinculo_id não informado")
@@ -777,6 +838,9 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
         raise RuntimeError(resposta.get("message") or "Falha ao buscar afastamentos.")
 
     afastamentos = resposta.get("data") or []
+    processo = str(form_data.get("processo") or form_data.get("numero_processo") or "").strip()
+    if processo:
+        afastamentos = _filtrar_afastamentos_do_processo(afastamentos, vinculo_id_int, processo)
 
     response_averb = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_averbacoes",

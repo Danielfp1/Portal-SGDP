@@ -54,6 +54,8 @@
     }
 
     function limparListas() {
+        cacheAfastamentos = null;
+        cacheLpUsufruidas = null;
         ["quinquenios", "averbacoes", "afastamentos", "lp-usufruidas"].forEach(function (prefixo) {
             var tbody = document.getElementById(prefixo + "-tbody");
             if (tbody) tbody.innerHTML = "";
@@ -161,6 +163,27 @@
         return "lp-confirmados-" + vinculoId;
     }
 
+    function processoDaFicha() {
+        var ficha = document.getElementById("lp-ficha-boot");
+        if (!ficha) return "";
+        return (ficha.getAttribute("data-processo") || "").trim();
+    }
+
+    var confirmadosDoProcesso = { afastamentos: [], lp: [] };
+
+    function normalizarIdsConfirmados(lista) {
+        if (!Array.isArray(lista)) return [];
+        return lista.map(Number).filter(function (n) { return n > 0; });
+    }
+
+    function marcadosPersistidos(nomeLista) {
+        if (processoDaFicha()) {
+            var base = confirmadosDoProcesso || { afastamentos: [], lp: [] };
+            return nomeLista === "lp" ? (base.lp || []) : (base.afastamentos || []);
+        }
+        return lerConfirmados(vinculoIdAtual())[nomeLista] || [];
+    }
+
     function lerConfirmados(vinculoId) {
         var vazio = { afastamentos: [], lp: [], usar_inicio_averbacao: false };
         if (!vinculoId) return vazio;
@@ -204,6 +227,30 @@
         return listaIds.indexOf(n) !== -1;
     }
 
+    function modoFichaTachado() {
+        return !!(blocoInline && blocoInline.classList.contains("lp-modo-ficha"));
+    }
+
+    function ocorrenciaEntraNoCalculo(item, idsMarcados) {
+        if (estaSujeitoConfirmacao(item.sujeito_confirmacao)) {
+            return idEstaMarcado(idsMarcados, item.id);
+        }
+        var tipo = String(item.tipo_de_ocorrencia || "");
+        if (tipo.toLowerCase().indexOf("registro_manual") !== -1) return false;
+        return true;
+    }
+
+    function classesDaLinha(item, idsMarcados) {
+        var classes = [];
+        if (estaSujeitoConfirmacao(item.sujeito_confirmacao)) {
+            classes.push("table-warning");
+        }
+        if (modoFichaTachado() && !ocorrenciaEntraNoCalculo(item, idsMarcados)) {
+            classes.push("lp-fora-calculo");
+        }
+        return classes.join(" ");
+    }
+
     function celulaConfirmar(id, lista, sujeitoConfirmacao, marcado) {
         if (sujeitoConfirmacao) {
             if (id === null || id === undefined || id === "") {
@@ -224,7 +271,11 @@
         );
     }
 
+    var cacheLpUsufruidas = null;
+    var cacheAfastamentos = null;
+
     function renderLpUsufruidas(lista) {
+        cacheLpUsufruidas = lista;
         var tbody = document.getElementById("lp-usufruidas-tbody");
         var legenda = document.getElementById("lp-usufruidas-legenda");
         if (!tbody) return;
@@ -237,13 +288,13 @@
             }
             return;
         }
-        var marcados = lerConfirmados(vinculoIdAtual()).lp;
+        var marcados = marcadosPersistidos("lp");
         var temConfirmacao = false;
         lista.forEach(function (item) {
             var tr = document.createElement("tr");
             var sujeitoConfirmacao = estaSujeitoConfirmacao(item.sujeito_confirmacao);
+            tr.className = classesDaLinha(item, marcados);
             if (sujeitoConfirmacao) {
-                tr.className = "table-warning";
                 temConfirmacao = true;
             }
             tr.innerHTML =
@@ -265,6 +316,7 @@
     }
 
     function renderAfastamentos(lista) {
+        cacheAfastamentos = lista;
         var tbody = document.getElementById("afastamentos-tbody");
         var legenda = document.getElementById("afastamentos-legenda");
         if (!tbody) return;
@@ -277,13 +329,13 @@
             }
             return;
         }
-        var marcados = lerConfirmados(vinculoIdAtual()).afastamentos;
+        var marcados = marcadosPersistidos("afastamentos");
         var temConfirmacao = false;
         lista.forEach(function (a) {
             var tr = document.createElement("tr");
             var sujeitoConfirmacao = estaSujeitoConfirmacao(a.sujeito_confirmacao);
+            tr.className = classesDaLinha(a, marcados);
             if (sujeitoConfirmacao) {
-                tr.className = "table-warning";
                 temConfirmacao = true;
             }
             tr.innerHTML =
@@ -395,6 +447,26 @@
             });
     }
 
+    window.licencaPremioDefinirConfirmadosDoProcesso = function (json) {
+        var bruto = json && typeof json === "object" ? json : {};
+        confirmadosDoProcesso = {
+            afastamentos: normalizarIdsConfirmados(bruto.afastamentos),
+            lp: normalizarIdsConfirmados(bruto.lp),
+        };
+        document.querySelectorAll("input.lp-check-confirmar").forEach(function (el) {
+            var lista = el.getAttribute("data-lista");
+            var ids = lista === "lp" ? confirmadosDoProcesso.lp : confirmadosDoProcesso.afastamentos;
+            el.checked = idEstaMarcado(ids, el.value);
+        });
+        redesenharOcorrenciasCalculo();
+    };
+
+    function redesenharOcorrenciasCalculo() {
+        if (cacheAfastamentos) renderAfastamentos(cacheAfastamentos);
+        if (cacheLpUsufruidas) renderLpUsufruidas(cacheLpUsufruidas);
+    }
+
+    window.licencaPremioRedesenharOcorrenciasCalculo = redesenharOcorrenciasCalculo;
     window.licencaPremioCarregarListasCalculo = carregarListas;
     window.licencaPremioColetarConfirmados = coletarConfirmados;
     window.licencaPremioSalvarConfirmados = function () {

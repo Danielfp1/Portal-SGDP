@@ -826,6 +826,36 @@
         // Campos ocultos para o PDF
         document.getElementById('idade_hidden').value  = data.idade || '';
         document.getElementById('nomeia_hidden').value = data.data_inicio_vinculo || '';
+        preencherCamposFichaPersistidos(data);
+    }
+
+    function preencherCamposFichaPersistidos(data) {
+        var tipo = data.tipo_processo || '';
+        var adm = document.getElementById('tipo_administrativo');
+        var jud = document.getElementById('tipo_judicial');
+        if (adm) adm.checked = tipo === 'administrativo';
+        if (jud) jud.checked = tipo === 'judicial';
+
+        var geraContrato = document.getElementById('gera_contrato');
+        if (geraContrato) geraContrato.checked = !!data.gera_contrato;
+
+        setInputVal('data_inicial_licenca', data.data_inicial_gozo);
+        setInputVal('habilitacao', data.habilitacao);
+        setInputVal('motivacao', data.observacao);
+
+        var movs = data.movimentacoes_json;
+        if (movs && typeof movs === 'object') {
+            setInputVal('contrata', movs.contrata);
+            setInputVal('mov_nomeia', movs.nomeia);
+            setInputClass('mov_nomeia', false);
+            setInputVal('exonera', movs.exonera);
+            setInputVal('rescinde', movs.rescinde);
+            setInputVal('enquadra', movs.enquadra);
+            setInputVal('opcao', movs.opcao);
+            setInputVal('cancela_opcao', movs.cancela_opcao);
+            return;
+        }
+
         setInputVal('mov_nomeia', data.data_inicio_vinculo);
         setInputClass('mov_nomeia', !!data.data_inicio_vinculo);
     }
@@ -904,7 +934,13 @@
         if (btnEnviarSei) btnEnviarSei.classList.toggle('d-none', !mostrarEnviarSei);
         atualizarCardBusca();
         if (wrapRecalcular) wrapRecalcular.classList.toggle('d-none', !mostrarAnalise);
-        if (blocoListas) blocoListas.classList.toggle('lp-modo-confirmar', mostrarAnalise);
+        if (blocoListas) {
+            blocoListas.classList.toggle('lp-modo-confirmar', mostrarAnalise);
+            blocoListas.classList.toggle('lp-modo-ficha', ehFichaAnalise && temContexto);
+        }
+        if (typeof window.licencaPremioRedesenharOcorrenciasCalculo === 'function') {
+            window.licencaPremioRedesenharOcorrenciasCalculo();
+        }
         if (btnElaborarDespacho) {
             btnElaborarDespacho.classList.toggle('d-none', !mostrarElaborar);
             if (status === STATUS_DESPACHO_CONCESSORIO) {
@@ -1061,6 +1097,9 @@
             }
             renderServidor(resp.data);
             preencherCamposProcesso(resp.data);
+            if (processo && typeof window.licencaPremioDefinirConfirmadosDoProcesso === 'function') {
+                window.licencaPremioDefinirConfirmadosDoProcesso(resp.data.ocorrencias_confirmadas_json);
+            }
             eventosFicha = Array.isArray(resp.data && resp.data.eventos) ? resp.data.eventos : [];
             atualizarBotaoEnviarSei(resp.data && resp.data.status_id);
         })
@@ -1095,6 +1134,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     vinculo_id: Number(vinculoId),
+                    processo: processo || '',
                     afastamentos_confirmados: confirmados.afastamentos || [],
                     lp_confirmadas: confirmados.lp || [],
                     usar_inicio_averbacao: !!confirmados.usar_inicio_averbacao,
