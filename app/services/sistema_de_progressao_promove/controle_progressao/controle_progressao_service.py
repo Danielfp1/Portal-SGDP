@@ -222,7 +222,7 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
         try:
             response =  buscar_dados_pessoais_progressao_service(solicitacao_id=id_solicitacao)
             if response["status"] != "success":
-                raise Exception("Error service: incluir_documentos_progressao_service. Erro: Erro na leitura de dados pessoais da solicitação.")
+                raise Exception("Error service: incluir_documentos_service. Erro: Erro na leitura de dados pessoais da solicitação.")
             response = response.get("data")
             identificacao_servidor = response.get("identificacao_servidor")
             identificacao_chefia = response.get("identificacao_chefia")
@@ -284,9 +284,14 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
             tentativa = 5
             while tentativa < 5:
                 try:
-                    response = remover_validacao_aceleradores_service(id_solicitacao=id_solicitacao, documentos_incluidos_sei=documentos_incluidos_sei )
+                    response = cancelar_documentos_erro_service(
+                        nivel_acesso_id=nivel_acesso_id,
+                        vinculo_servidor=vinculo_servidor,
+                        id_solicitacao=id_solicitacao,
+                        documentos_incluidos_sei=documentos_incluidos_sei
+                    )
                     if response.get("status") != "success":
-                        raise ConnectionError("Erro na remoção de validações de inclusão ao SEI dos aceleradores da progressão solicitada.")
+                        raise ConnectionError("Erro na exclusão de documentos do processo SEI da requisição solicitada após erro nas gerações de documentos.")
 
                 except Exception as e:
                     logging.error("Service error: incluir_documentos_service. Erro: %s", e)
@@ -294,6 +299,8 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
                     if tentativa >= 5:
                         raise
                     time.sleep(1)
+                else:
+                    tentativa = 5
 
             logging.error("Erro incluir_documentos_service. Erro: %s", e)
             return {"status": "error", "message": "Falha na inclusão de documentos no processo SEI.", "data": "error"}, 500
@@ -1233,3 +1240,32 @@ def update_progressao_status_service(id_solicitacao: int, status: str) -> dict:
         raise
     else:
         return {"status": "success", "message": "Status do processo atualizado com sucesso!", "data": data}
+
+
+def cancelar_documentos_erro_service(nivel_acesso_id: int, vinculo_servidor: int, id_solicitacao: int, documentos_incluidos_sei: list) -> dict:
+    try:
+        nivel_acesso_id = int(nivel_acesso_id)
+        vinculo_servidor = int(vinculo_servidor)
+        id_solicitacao = int(id_solicitacao)
+        if not isinstance(documentos_incluidos_sei, list):
+            raise ValueError("Parâmetro de \"documentos_incluidos_sei\" incorreto ou inválido, esperava-se \"list\".")
+        
+        response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/cancelar_documentos_erro",
+                                json={
+                                    "id_solicitacao": id_solicitacao,
+                                    "documentos_incluidos_sei": documentos_incluidos_sei,
+                                    "nivel_acesso_id": nivel_acesso_id,
+                                    "vinculo_servidor": vinculo_servidor
+                                },
+                                timeout=300)
+        response = response.json() 
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível excluir os documentos criados no processo SEI da solicitação requisitada.")
+
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: cancelar_documentos_erro_service. Erro: %s", e)
+        return {"status": "error", "message": "Erro na exclusão de documentos criados no processo SEI da solicitação requisitada.", "data": ""}
+    else:
+        return {"status": "success", "message": "Documentos excluídos com sucesso do processo SEI da solicitação requisitada!", "data": data}

@@ -21,6 +21,7 @@ from app.services.sistema_de_documentos_sei.geaads.geral import gerar_procedimen
 from app.services.sistema_de_documentos_sei.geaads.lote import executar_lote_geaads_service
 from app.services.sistema_de_documentos_sei.geaads.botao_conclusao.lote_conclusao import executar_conclusao_lote_service
 
+
 sistema_de_documentos_sei_blueprint = Blueprint('sistema_de_documentos_sei', __name__)
 
 @sistema_de_documentos_sei_blueprint.route("/", methods=["GET"])
@@ -404,6 +405,19 @@ def executar_atualizacao_sei():
     #     flash(f"Erro interno: {str(e)}", "error")
     #     return render_template("sistema_de_documentos_sei/geaads/geaads.html", dados=[])
 
+def limpar_prefixo_cre(valor):
+    if not valor:
+        return ""
+    texto = str(valor).replace('\n', ' ').replace('\r', '').strip()
+    texto_upper = texto.upper()
+    if texto_upper.startswith("CRE-"):
+        return texto[4:].strip()
+    elif texto_upper.startswith("CRE -"):
+        return texto[5:].strip()
+    elif texto_upper.startswith("CRE "):
+        return texto[4:].strip()
+    return texto
+
 @sistema_de_documentos_sei_blueprint.route("/geaads_page", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Documentos SEI", descricao_nivel_minimo="Usuário")
@@ -414,52 +428,101 @@ def geaads_page():
         hoje = datetime.now()
         ref_mes = request.args.get("ref_mes", default=hoje.month, type=int)
         ref_ano = request.args.get("ref_ano", default=hoje.year, type=int)
-        
-        # Captura o tipo de filtro: "todos", "marcados", "nao_marcados"
         filtro = request.args.get("filtro", default="todos", type=str)
+        cre_filtro = limpar_prefixo_cre(request.args.get("cre_filtro", default="TODOS", type=str))
 
-        # 1. Dados da tbETL (sempre busca todos para poder filtrar)
+        # 1. Dados da tbETL (.accdb)
         resultado_todos = listar_tbETL(
             query=query,
             page=1,
-            page_size=999999,  # Busca TODOS os registros
+            page_size=999999,
             ref_mes=ref_mes,
             ref_ano=ref_ano
         )
 
         if resultado_todos['status'] == 'error':
             flash(f"Erro: {resultado_todos['message']}", "error")
-            return render_template("sistema_de_documentos_sei/geaads/geaads.html", dados=[])
+            return render_template("sistema_de_documentos_sei/geaads/geaads.html", dados=[], cres=[], tem_sem_cre=False)
 
-        # 2. Busca checkmarks via API (todos os vínculos)
         vinculos_todos = [
             item.get("vinculo") 
             for item in resultado_todos['data'] 
             if item.get("vinculo")
         ]
 
-        response = requests_session.post(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_checkmark_probatorio",
-            json={"vinculos": vinculos_todos}
-        )
+        # 2. Busca DADOS OFICIAIS DE CRE E MUNICÍPIO via API
+        mapa_unidades_oficial = {}
+        try:
+            resp_unidades = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_dados_unidade_vinculos",
+                json={"vinculos": vinculos_todos},
+                timeout=10
+            )
+            if resp_unidades.status_code == 200 and resp_unidades.json().get("status") == "success":
+                raw_map = resp_unidades.json().get("data", {})
+                mapa_unidades_oficial = {int(k): v for k, v in raw_map.items()}
+        except Exception as e:
+            print(f"Erro ao buscar unidades oficiais: {e}")
 
-        # Conjunto de CPFs checkmarked
+        # 3. Busca checkmarks via API
         cpfs_checkmarked = set()
-        if response.status_code == 200:
-            api_resultado = response.json()
-            if api_resultado.get("status") == "success":
-                for item in api_resultado.get("data", []):
+        try:
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_checkmark_probatorio",
+                json={"vinculos": vinculos_todos},
+                timeout=10
+            )
+            if response.status_code == 200 and response.json().get("status") == "success":
+                for item in response.json().get("data", []):
                     cpf_limpo = item.get("cpf", "").replace(".", "").replace("-", "")
                     cpfs_checkmarked.add(cpf_limpo)
+        except Exception as e:
+            print(f"Erro ao buscar checkmarks: {e}")
 
-        # 3. Marca cada registro como checkmarked e aplica o filtro
+        # 4. Sobrescreve CRE e Município limpando prefixos "CRE-"
+        cres_set = set()
+        tem_sem_cre = False
+
+        for item in resultado_todos['data']:
+            v_num = item.get("vinculo")
+            
+            if v_num and int(v_num) in mapa_unidades_oficial:
+                dados_oficiais = mapa_unidades_oficial[int(v_num)]
+                if dados_oficiais.get("cre"):
+                    item["cre"] = dados_oficiais["cre"]
+                if dados_oficiais.get("municipio"):
+                    item["municipio"] = dados_oficiais["municipio"]
+
+            # Sanitização e Remoção do prefixo CRE-
+            cre_limpa = limpar_prefixo_cre(item.get("cre"))
+            item["cre"] = cre_limpa
+
+            if cre_limpa and cre_limpa.upper() not in ["-", "NONE", "NULL", "UNDEFINED"]:
+                cres_set.add(cre_limpa)
+            else:
+                tem_sem_cre = True
+
+        cres_disponiveis = sorted(list(cres_set))
+
+        # 5. Aplica os filtros de CRE e Status Marcado/Não Marcado
         dados_filtrados = []
+        cre_filtro_upper = cre_filtro.upper()
+
         for item in resultado_todos['data']:
             cpf_clean = item.get("cpf", "").replace(".", "").replace("-", "")
             is_checked = cpf_clean in cpfs_checkmarked
             item["checkmarked"] = is_checked
-            
-            # Aplica o filtro selecionado
+
+            item_cre_upper = str(item.get("cre") or "").strip().upper()
+            is_empty_cre = (not item_cre_upper) or (item_cre_upper in ["-", "NONE", "NULL", "UNDEFINED"])
+
+            if cre_filtro_upper != "TODOS":
+                if cre_filtro_upper == "SEM_CRE":
+                    if not is_empty_cre:
+                        continue
+                elif item_cre_upper != cre_filtro_upper:
+                    continue
+
             if filtro == "todos":
                 dados_filtrados.append(item)
             elif filtro == "marcados" and is_checked:
@@ -467,15 +530,13 @@ def geaads_page():
             elif filtro == "nao_marcados" and not is_checked:
                 dados_filtrados.append(item)
 
-        # Paginação sobre os dados filtrados
+        # 6. Paginação
         page_size = 15
         total = len(dados_filtrados)
         paginas = max(1, (total + page_size - 1) // page_size)
-        
-        # Garante que a página atual é válida
         if page > paginas:
             page = paginas
-        
+
         offset = (page - 1) * page_size
         dados_paginados = dados_filtrados[offset:offset + page_size]
 
@@ -491,13 +552,17 @@ def geaads_page():
             ref_mes=ref_mes,
             ref_ano=ref_ano,
             filtro=filtro,
+            cre_filtro=cre_filtro,
+            cres=cres_disponiveis,
+            tem_sem_cre=tem_sem_cre,
             meses=range(1, 13),
             anos=list(range(2023, 2031))
         )
 
     except Exception as e:
+        print(f"Erro em geaads_page: {str(e)}")
         flash(f"Erro interno: {str(e)}", "error")
-        return render_template("sistema_de_documentos_sei/geaads/geaads.html", dados=[])
+        return render_template("sistema_de_documentos_sei/geaads/geaads.html", dados=[], cres=[], tem_sem_cre=False)
     
 @sistema_de_documentos_sei_blueprint.route("/incluir_processo", methods=["GET"])
 @login_requerido()
@@ -507,7 +572,7 @@ def incluir_processo():
         # 1. Pega o Servidor ID da sessão
         servidor_id = session.get("servidor", {}).get("id")
         
-        # 2. Faz a verificação na nossa nova API interna
+        # 2. Faz a verificação na API interna
         resp_permissao = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/verificar_permissao_incluir_processo",
             json={"servidor_id": servidor_id}
@@ -519,16 +584,16 @@ def incluir_processo():
             flash(msg, "warning")
             return redirect(url_for('sistema_de_documentos_sei.geaads_page'))
         
-        # 4. AQUI ESTÁ A CORREÇÃO: Pegar o modo diretamente da resposta da API!
+        # 4. Pegar o modo diretamente da resposta da API
         modo = resp_permissao.json().get("modo")
 
-        # CONTINUA O CÓDIGO NORMALMENTE...
         query = request.args.get("query", default=None, type=str)
         status_filtro = request.args.get("status_filtro", default=None, type=str)
         tipo_execucao = request.args.get("tipo_execucao", default="em_execucao", type=str)
         filtro_pdf = request.args.get("filtro_pdf", default="", type=str)
 
-        cre_filtro = request.args.get("cre_filtro", default="", type=str)
+        # Sanitiza o parâmetro do filtro de CRE recebido na URL
+        cre_filtro = limpar_prefixo_cre(request.args.get("cre_filtro", default="", type=str))
         
         page = request.args.get("page", default=1, type=int)
         page_size = 15
@@ -544,6 +609,10 @@ def incluir_processo():
             api_resultado = response.json()
             if api_resultado.get("status") == "success":
                 dados_brutos = api_resultado.get("data", [])
+
+        # Sanitiza e remove o prefixo CRE- em todos os itens retornados
+        for item in dados_brutos:
+            item["cre"] = limpar_prefixo_cre(item.get("cre"))
 
         # 1. Separação por Tipo de Execução e extração de referências disponíveis
         dados_base = []
@@ -565,11 +634,12 @@ def incluir_processo():
         meses_disponiveis = sorted(list(meses_disponiveis))
         anos_disponiveis = sorted(list(anos_disponiveis))
 
-        # Extrair CREs disponíveis
+        # Extrair CREs disponíveis (agora limpas sem o prefixo CRE-)
         cres_disponiveis = set()
         for item in dados_base:
-            if item.get("cre"):
-                cres_disponiveis.add(item.get("cre"))
+            cre_val = item.get("cre")
+            if cre_val and cre_val.upper() not in ["-", "NONE", "NULL", "UNDEFINED"]:
+                cres_disponiveis.add(cre_val)
         cres_disponiveis = sorted(list(cres_disponiveis))
 
         # 2. Filtragem de Mês e Ano (Aplica APENAS se estiver em 'concluidos')
@@ -577,7 +647,7 @@ def incluir_processo():
         ref_ano = request.args.get("ref_ano", type=int)
 
         if tipo_execucao == "concluidos":
-            # Auto-seleciona o último mês/ano disponível caso o usuário não tenha selecionado
+            # Auto-seleciona o último mês/ano disponível caso não tenha selecionado
             if not ref_ano and anos_disponiveis: ref_ano = anos_disponiveis[-1]
             if not ref_mes and meses_disponiveis: ref_mes = meses_disponiveis[-1]
             
@@ -596,9 +666,13 @@ def incluir_processo():
         if status_filtro:
             dados_base = [item for item in dados_base if item.get("status") == status_filtro]
 
-        # Filtro CRE
+        # Filtro por CRE (Insensível a maiúsculas e minúsculas)
         if cre_filtro:
-            dados_base = [item for item in dados_base if item.get("cre") == cre_filtro]
+            cre_filtro_upper = cre_filtro.upper()
+            dados_base = [
+                item for item in dados_base 
+                if str(item.get("cre") or "").strip().upper() == cre_filtro_upper
+            ]
 
         # 5. Filtro textual
         if query:
@@ -640,8 +714,8 @@ def incluir_processo():
         )
 
     except Exception as e:
-            flash(f"Erro interno: {str(e)}", "error")
-            return redirect(url_for('sistema_de_documentos_sei.geaads_page'))
+        flash(f"Erro interno: {str(e)}", "error")
+        return redirect(url_for('sistema_de_documentos_sei.geaads_page'))
     
 @sistema_de_documentos_sei_blueprint.route("/marcar_probatorio", methods=["POST"])
 @login_requerido()

@@ -38,40 +38,121 @@ calculo_tempo_blueprint = Blueprint(
 @calculo_tempo_blueprint.route("/calculo_tempo/<processo>/<int:vinculo_id>")
 @login_requerido()
 def portal_calculo_tempo(processo, vinculo_id):
-	servidor = {}
-	hist_raw = {"remunerados": [], "sem_remuneracao": [], "averbacoes": []}
+    servidor = {}
+    hist_raw = {"remunerados": [], "sem_remuneracao": [], "averbacoes": []}
+    historico_salvo = None
+    
+    if vinculo_id > 0:
+        try:
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_calculo_tempo",
+                json={"vinculo_id": vinculo_id, "processo": processo},
+                timeout=10,
+            )
+            if response.status_code == 200:
+                data = response.json() or {}
+                servidor = data.get("servidor") or {}
+                
+                if "evolucao_funcional" not in servidor:
+                    servidor["evolucao_funcional"] = []
 
-	if vinculo_id > 0:
-		try:
-			response = requests_session.post(
-				f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_calculo_tempo",
-				json={"vinculo_id": vinculo_id, "processo": processo},
-				timeout=10,
-			)
-			if response.status_code == 200:
-				data = response.json()
-				servidor = data.get("servidor") or {}
-				historico = data.get("historico") or {}
-				if isinstance(historico, dict):
-					hist_raw = historico.get("dados", historico)
-				else:
-					hist_raw = historico or hist_raw
-				if not isinstance(hist_raw, dict):
-					hist_raw = {
-						"remunerados": [],
-						"sem_remuneracao": [],
-						"averbacoes": [],
-					}
-			else:
-				print(f"Erro na rota portal: resposta {response.status_code}")
-		except Exception as e:
-			print(f"Erro na rota portal: {e}")
+                historico = data.get("historico") or {}
+                if isinstance(historico, dict):
+                    hist_raw = historico
+                
+                # Se for primeira análise, retorna None/Null. Se já foi analisado, traz o JSON salvo.
+                historico_salvo = data.get("historico_json_salvo")
+            else:
+                print(f"Erro na rota portal: resposta {response.status_code}")
+        except Exception as e:
+            print(f"Erro na rota portal: {e}")
+            traceback.print_exc()
 
-	return render_template(
-		"sistema_de_cadastro_de_processos/calculo_tempo/calculo_tempo.html",
-		hide_btn_voltar=True,
-		servidor=servidor,
-		hist_raw=hist_raw,
-		processo=processo,
-		vinculo_id=vinculo_id,
-	)
+    return render_template(
+        "sistema_de_cadastro_de_processos/calculo_tempo/calculo_tempo.html",
+        hide_btn_voltar=True,
+        servidor=servidor,
+        hist_raw=hist_raw,
+        historico=hist_raw,
+        historico_json=json.dumps(historico_salvo) if historico_salvo else 'null',
+        processo=processo,
+        vinculo_id=vinculo_id,
+    )
+
+@calculo_tempo_blueprint.route("/salvar_historico", methods=["POST"])
+@login_requerido()
+def salvar_historico_portal():
+    try:
+        dados = request.get_json()
+        usuario_id = session["usuario"]["id"]
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/salvar_historico",
+            json={**dados, "usuario_id": usuario_id}
+        )
+        return jsonify(response.json()), response.status_code
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@calculo_tempo_blueprint.route("/get_evolucao_funcional", methods=["POST"])
+@login_requerido()
+def portal_get_evolucao_funcional():
+    try:
+        data = request.get_json() or {}
+        vinculo_id = data.get('vinculo_id')
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_evolucao_funcional",
+            json={"vinculo_id": vinculo_id}
+        )
+        return jsonify(response.json()), response.status_code
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@calculo_tempo_blueprint.route("/get_dados_calculo_tempo", methods=["POST"])
+@login_requerido()
+def get_dados_calculo_tempo_portal():
+    try:
+        dados = request.get_json()
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_calculo_tempo",
+            json=dados
+        )
+        return jsonify(response.json()), response.status_code
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@calculo_tempo_blueprint.route("/historico_funcional/<processo>/<int:vinculo_id>")
+@login_requerido()
+def historico_funcional(processo, vinculo_id):
+    servidor = {}
+    historico_salvo = {}
+    
+    if vinculo_id > 0:
+        try:
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_calculo_tempo",
+                json={"vinculo_id": vinculo_id, "processo": processo},
+                timeout=10,
+            )
+            if response.status_code == 200:
+                data = response.json() or {}
+                servidor = data.get("servidor") or {}
+                if "evolucao_funcional" not in servidor:
+                    servidor["evolucao_funcional"] = []
+                    
+                historico = data.get("historico") or {}
+                if isinstance(historico, dict):
+                    historico_salvo = historico.get("dados", historico) or {}
+                else:
+                    historico_salvo = historico or {}
+        except Exception as e:
+            print(f"Erro na rota historico_funcional: {e}")
+            traceback.print_exc()
+
+    return render_template(
+        "sistema_de_cadastro_de_processos/historico_funcional/historico_funcional.html",
+        processo=processo,
+        vinculo_id=vinculo_id,
+        servidor=servidor,
+        historico_json=json.dumps(historico_salvo)
+    )

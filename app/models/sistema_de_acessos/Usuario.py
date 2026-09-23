@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
     from app.models.sistema_de_atestados.CadastroTerceirizado import CadastroTerceirizado
     from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
+    from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
 
 # =================================================================================================================================================================
 # Model de Usuario
@@ -78,6 +79,7 @@ class Usuario(db.Model, UserMixin):
     justificativas:         Mapped[List["Justificativa"]] = db.relationship('Justificativa', back_populates='usuario')
     auditorias:             Mapped[List["Auditoria"]] = db.relationship('Auditoria', back_populates='usuario')
     locks_lp:               Mapped[List["LocksLP"]] = db.relationship('LocksLP', back_populates='usuario')
+    processos_lp_historico: Mapped[List["ProcessoLpHistorico"]] = db.relationship("ProcessoLpHistorico", back_populates="usuario")
     servidor:               Mapped["Servidor"] = db.relationship('Servidor', back_populates='usuario')
     ferias_coletivas:       Mapped["AnalisesFeriasColetivas"] = db.relationship('AnalisesFeriasColetivas', back_populates="usuario")
     acessos:                Mapped[List["Acesso"]] = db.relationship('Acesso', back_populates='usuario')
