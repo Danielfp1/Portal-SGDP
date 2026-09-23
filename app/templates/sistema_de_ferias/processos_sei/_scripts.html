@@ -22,9 +22,6 @@ const MAX_PARCELAS = 3;
 const MIN_DIAS_PARCELA = 5;
 const MAX_DIAS_TOTAL = 30;
 
-// Status da parcela que já estava lançada no RHNet: não se edita nem se remove.
-const STATUS_CONCLUIDO = 'Concluído';
-
 // Modais da página, do mais interno para o mais externo: o ESC fecha o primeiro
 // que estiver aberto, e cada um fecha ao clique no próprio fundo escurecido.
 const MODAIS = [
@@ -132,8 +129,20 @@ async function abrirModalCadastro(processo) {
     const servidores = resultado.data?.dados_servidor?.servidores || [];
     const jaVinculado = servidores.length > 0;
 
-    // Usa o vínculo mais recente (a consulta já vem ordenada por fim_aquisitivo desc)
-    preencherModal(servidores[0], processo);
+    // Usa o vínculo mais recente (a consulta já vem ordenada por fim_aquisitivo desc). O processo
+    // pode não ter vínculo associado no banco: nesse caso o formulário abre em branco, tendo a
+    // busca por CPF como caminho para completar os dados.
+    const s = servidores[0] || {};
+
+    Object.entries(CAMPOS_TEXTO).forEach(([id, chave]) => definirValor(id, s[chave]));
+    Object.entries(CAMPOS_DATA).forEach(([id, chave]) => definirValor(id, dataDoRegistro(s, chave)));
+
+    // buscar_dados_ferias_por_processo devolve o período aquisitivo, não o gozo:
+    // sem parcelas a seção abre com uma linha em branco, para ser preenchida.
+    reiniciarParcelas(s.parcelas);
+
+    definirValor('inputProcesso', processo);
+    definirValor('inputObservacao', '');
 
     // O processo veio da linha da tabela e os documentos SEI das parcelas são
     // conferidos contra ele: só o "Cadastrar" do topo deixa digitá-lo.
@@ -166,25 +175,6 @@ function limparFormularioCadastro() {
     // O reset() não remove as linhas clonadas: é preciso recriar a seção.
     descartarParcelasLancadas();
     reiniciarParcelas();
-}
-
-/**
- * Preenche o modal. O processo pode não ter vínculo associado no banco: nesse
- * caso `servidor` vem vazio e o formulário abre em branco, tendo a busca por
- * CPF como caminho para completar os dados.
- */
-function preencherModal(servidor, processo) {
-    const s = servidor || {};
-
-    Object.entries(CAMPOS_TEXTO).forEach(([id, chave]) => definirValor(id, s[chave]));
-    Object.entries(CAMPOS_DATA).forEach(([id, chave]) => definirValor(id, dataDoRegistro(s, chave)));
-
-    // buscar_dados_ferias_por_processo devolve o período aquisitivo, não o gozo:
-    // sem parcelas a seção abre com uma linha em branco, para ser preenchida.
-    reiniciarParcelas(s.parcelas);
-
-    definirValor('inputProcesso', processo);
-    definirValor('inputObservacao', '');
 }
 
 /**
@@ -357,7 +347,8 @@ function adicionarParcela(dados, bloqueada) {
         });
 
         documento.addEventListener('input', () => {
-            documento.value = somenteDigitos(documento.value);
+            // Máscara do documento SEI: só números.
+            documento.value = String(documento.value ?? '').replace(/\D/g, '');
             // Número mudou: a conferência anterior, e a que estiver em andamento, não valem mais
             delete linha.dataset.documentoVerificado;
             linha.dataset.consultaDocumento = Number(linha.dataset.consultaDocumento || 0) + 1;
@@ -570,33 +561,32 @@ function inicializarBusca() {
  * na URL. Uma sigla da URL que não está mais na lista (ex.: depois de
  * "Atualizar") continua como opção, com (0), para explicar a tabela vazia.
  */
-function montarFiltroAtribuicao() {
+function inicializarFiltroAtribuicao() {
     const select = el('filtroAtribuicao');
     if (!select) return;
 
     const contagem = contarAtribuicoes(document.querySelectorAll('#tableBody tr'));
-    const escolhida = atribuicaoDaUrl();
+    const escolhida = new URLSearchParams(window.location.search).get(PARAM_ATRIBUICAO) || '';
 
     if (escolhida && !contagem.some(([valor]) => valor === escolhida)) {
         contagem.push([escolhida, 0]);
     }
 
     contagem.forEach(([valor, quantidade]) => {
-        select.add(new Option(rotuloAtribuicao(valor, quantidade), valor));
+        select.add(new Option(`${valor === SEM_ATRIBUICAO ? 'Sem atribuição' : valor} (${quantidade})`, valor));
     });
 
     select.value = escolhida;
-}
-
-function inicializarFiltroAtribuicao() {
-    const select = el('filtroAtribuicao');
-    if (!select) return;
-
-    montarFiltroAtribuicao();
     filtrarTabela(el('searchInput')?.value);
 
     select.addEventListener('change', () => {
-        history.replaceState(null, '', urlComAtribuicao(select.value));
+        // URL atual com o filtro de atribuição trocado; vazio tira o parâmetro.
+        const url = new URL(window.location.href);
+
+        if (select.value) url.searchParams.set(PARAM_ATRIBUICAO, select.value);
+        else url.searchParams.delete(PARAM_ATRIBUICAO);
+
+        history.replaceState(null, '', url.toString());
         filtrarTabela(el('searchInput')?.value);
     });
 }
@@ -633,11 +623,6 @@ function formatarCpf(valor) {
         .replace(/^(\d{3})(\d)/, '$1.$2')
         .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
         .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
-}
-
-/** Máscara do documento SEI: só números. */
-function somenteDigitos(valor) {
-    return String(valor ?? '').replace(/\D/g, '');
 }
 
 function escaparHtml(valor) {
@@ -682,24 +667,6 @@ function contarAtribuicoes(linhas) {
     if (semAtribuicao) pares.push([SEM_ATRIBUICAO, semAtribuicao]);
 
     return pares;
-}
-
-function rotuloAtribuicao(valor, quantidade) {
-    return `${valor === SEM_ATRIBUICAO ? 'Sem atribuição' : valor} (${quantidade})`;
-}
-
-function atribuicaoDaUrl() {
-    return new URLSearchParams(window.location.search).get(PARAM_ATRIBUICAO) || '';
-}
-
-/** URL atual com o filtro de atribuição trocado; vazio tira o parâmetro. */
-function urlComAtribuicao(valor) {
-    const url = new URL(window.location.href);
-
-    if (valor) url.searchParams.set(PARAM_ATRIBUICAO, valor);
-    else url.searchParams.delete(PARAM_ATRIBUICAO);
-
-    return url.toString();
 }
 
 /* ---------------------------------------------------------------------------
@@ -1110,10 +1077,11 @@ async function carregarParcelasLancadas() {
     aplicarParcelasLancadas(lancadas);
 
     const dias = lancadas.reduce((soma, p) => soma + (p.dias || 0), 0);
+    // "Concluído" é o status da parcela já lançada no RHNet, que não se edita nem se remove.
     definirHint(
         'parcelasLancadasHint',
         lancadas.length
-            ? `Já lançado no RHNet: ${dias} dia(s) em ${lancadas.length} parcela(s), marcada(s) como ${STATUS_CONCLUIDO} e sem edição.`
+            ? `Já lançado no RHNet: ${dias} dia(s) em ${lancadas.length} parcela(s), marcada(s) como Concluído e sem edição.`
             : '',
         'loading'
     );

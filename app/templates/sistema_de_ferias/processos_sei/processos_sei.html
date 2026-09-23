@@ -13,7 +13,7 @@
   </header>
 
   <div class="toolbar">
-    <div class="search-wrap align-center">
+    <div class="search-wrap">
       <!-- Campos-isca: absorvem o preenchimento automático de credenciais do
            navegador para que ele não faça isso no campo de busca real. -->
       <input type="text" name="username" tabindex="-1" aria-hidden="true"
@@ -85,7 +85,7 @@
       </thead>
       <tbody id="tableBody">
         {% for processo in processos %}
-          <tr data-search="{{ (processo.processo ~ ' ' ~ processo.nome ~ ' ' ~ processo.vinculo ~ ' ' ~ processo.cpf ~ ' ' ~ processo.data) | lower }}"
+          <tr data-search="{{ (processo.processo ~ ' ' ~ processo.nome ~ ' ' ~ processo.vinculo ~ ' ' ~ processo.cpf) | lower }}"
               data-atribuicao="{{ processo.atribuicao or '' }}">
             <td class="cell-id">{{ processo.processo }}</td>
             <td class="cell-servidor">{{ processo.nome | default("-") }}</td>

@@ -13,20 +13,17 @@ from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
 from app.services.sistema_de_ferias.automacoes import (
-    ETAPAS,
     ROTULOS,
     BLOCOS,
     buscar_bloco,
     status_da_automacao,
+    etapas_da_tela,
     executar_etapa_service,
     consultar_bloco_service,
     alterar_disponibilizacao_bloco_service,
 )
 from app.services.sistema_de_ferias.sistema_de_ferias import (
     buscar_processos_sei_service,
-    # Extração dos processos pela API: modelo desativado, mantido para poder
-    # voltar a ele em atualizar_processos_sei(). Ver a docstring daquela rota.
-    atualizar_processos_sei_service,  # noqa: F401
     verificar_vinculos_por_cpf_service,
     vincular_processo_service,
     buscar_dados_ferias_por_processo_service,
@@ -169,9 +166,6 @@ def home_page():
 
     # Busca o nível de acesso do usuário para esse sistema
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Férias")
-
-    # Registra o log de acesso ao sistema
-    # registrar_log(tipo="info", mensagem=f"Usuário {session['servidor']['nome']} acessou o sistema de férias")
 
     # Renderiza a página
     return render_template("sistema_de_ferias/home/home.html", nivel_acesso=nivel_acesso)
@@ -330,24 +324,13 @@ def atualizar_processos_sei():
     Extrai do SEI os processos abertos da unidade SEDUC/SUFOP-06630 e
     sincroniza a tabela SGDP_PROCESSOS_SEI apenas para essa unidade.
 
-    Existem dois modelos de extração, e apenas um fica ativo por vez:
-
-    1. ATIVO — webscraping local com Selenium, em atualizar_processos_sei_sufop().
-       Abre o SEI, lê os processos abertos da SUFOP e escreve direto no banco.
-    2. DESATIVADO — atualizar_processos_sei_service(), que delega a extração
-       para a API (onde ela é feita pelo webservice do SEI).
-
-    Para alternar entre os dois, inverta qual das duas linhas está comentada
-    dentro do try abaixo. O resto da rota serve aos dois casos.
+    A extração é um webscraping local com Selenium, em atualizar_processos_sei_sufop():
+    abre o SEI, lê os processos abertos da SUFOP e escreve direto no banco.
     """
 
     try:
 
-        # --- Modelo ATIVO: webscraping local (Selenium) ---------------------
         resultado = atualizar_processos_sei_sufop()
-
-        # --- Modelo DESATIVADO: extração pela API ---------------------------
-        # resultado = atualizar_processos_sei_service()
 
         return jsonify({"status": "success", **resultado}), 200
 
@@ -392,7 +375,6 @@ def criar_processo_sei():
                 "Assuntos": [],
                 "NivelAcesso": "0",
             },
-            # Documentos: []
         }
 
         response = requests_session.post(f"{API_SEI}/gerar_procedimento", json=payload)
@@ -684,11 +666,7 @@ def automacoes_page():
             solicitacoes=solicitacoes,
             rotulos=ROTULOS,
             blocos=BLOCOS,
-            # Sem a função de execução, que não é serializável para o JavaScript.
-            etapas={
-                acao: {chave: etapa[chave] for chave in ("exige", "rotulo", "verbo", "exige_bloco")}
-                for acao, etapa in ETAPAS.items()
-            },
+            etapas=etapas_da_tela(),
             voltar_href=url_for("sistema_de_ferias.home_page"),
         )
 
@@ -708,14 +686,18 @@ def executar_automacao(acao):
 
     - /automacoes/<acao> (POST): recebe {"ids": [...], "bloco": N} e executa a
       etapa em cada solicitação, devolvendo o resultado de cada uma. O `bloco`
-      só é exigido pela etapa que inclui a concessão no bloco de assinatura.
+      só é exigido pelas etapas que incluem a concessão ou o despacho no bloco
+      de assinatura.
 
     A elegibilidade é validada no servidor, registro a registro.
     """
 
     try:
 
-        if acao not in ETAPAS:
+        # Só os botões da tela: uma etapa acionada pelo botão de outra não é ação própria.
+        botoes = etapas_da_tela()
+
+        if acao not in botoes:
             return jsonify({"status": "error", "message": "Ação inválida."}), 400
 
         dados = request.get_json(silent=True) or {}
@@ -728,9 +710,9 @@ def executar_automacao(acao):
         if not ids:
             return jsonify({"status": "error", "message": "Nenhuma solicitação informada."}), 400
 
-        # Só blocos da lista BLOCOS recebem concessões, qualquer que seja o número enviado pela tela.
+        # Só blocos da lista BLOCOS recebem documentos, qualquer que seja o número enviado pela tela.
         opcoes = {}
-        if ETAPAS[acao]["exige_bloco"]:
+        if botoes[acao]["exige_bloco"]:
             opcoes["bloco"] = buscar_bloco(dados.get("bloco"))
             if not opcoes["bloco"]:
                 return jsonify({"status": "error", "message": "Selecione um bloco de assinatura válido."}), 400

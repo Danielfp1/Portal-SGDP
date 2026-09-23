@@ -15,13 +15,13 @@ const MAX_PARCELAS = 3;
 const MIN_DIAS_PARCELA = 5;
 const MAX_DIAS_TOTAL = 30;
 
-// Etapa da esteira de automações já iniciada: há documento gerado no SEI.
-const STATUS_EM_ANDAMENTO = 'Em andamento';
-// Já lançada no RHNet quando foi cadastrada, ou com a esteira concluída.
-const STATUS_CONCLUIDO = 'Concluído';
-
 // Parcelas que não se editam nem se excluem (a API também recusa).
-const STATUS_BLOQUEADOS = [STATUS_CONCLUIDO, STATUS_EM_ANDAMENTO];
+const STATUS_BLOQUEADOS = [
+    // Já lançada no RHNet quando foi cadastrada, ou com a esteira concluída.
+    'Concluído',
+    // Etapa da esteira de automações já iniciada: há documento gerado no SEI.
+    'Em andamento'
+];
 
 // Campos do modal de edição e a chave correspondente no registro (e no payload).
 // Os de data passam por dataDoRegistro ao preencher; os demais vão direto.
@@ -246,7 +246,8 @@ function adicionarParcelaEdicao(dados, forcar) {
         });
 
         documento.addEventListener('input', () => {
-            documento.value = somenteDigitos(documento.value);
+            // Máscara do documento SEI: só números.
+            documento.value = String(documento.value ?? '').replace(/\D/g, '');
             // Número mudou: a conferência anterior, e a que estiver em andamento, não valem mais
             delete linha.dataset.documentoVerificado;
             linha.dataset.consultaDocumento = Number(linha.dataset.consultaDocumento || 0) + 1;
@@ -335,15 +336,6 @@ function alternarParcelas(botao) {
 /* ===========================================================================
  *  2. Utilitários — máscaras, validações, regras locais e transformações
  * ========================================================================= */
-
-/* ---------------------------------------------------------------------------
- *  Máscaras
- * ------------------------------------------------------------------------- */
-
-/** Máscara do documento SEI: só números. */
-function somenteDigitos(valor) {
-    return String(valor ?? '').replace(/\D/g, '');
-}
 
 /* ---------------------------------------------------------------------------
  *  Datas

@@ -89,7 +89,7 @@ async function abrirModalConfirmacao(acao) {
         pintarEstadoDoBloco(bloco);
 
         if (!bloco.recebe_documentos) {
-            const dica = bloco.estado === 'D' ? ' Cancele a disponibilização em "Ver bloco" antes de gerar a concessão.' : '';
+            const dica = bloco.estado === 'D' ? ` Cancele a disponibilização em "Ver bloco" antes de ${etapa.verbo.toLowerCase()}.` : '';
             abrirModalResumo(etapa.rotulo, `O bloco ${bloco.id} está ${bloco.estado_rotulo.toLowerCase()} e não recebe documentos.${dica}`, 'error', []);
             return;
         }
@@ -216,7 +216,7 @@ function pintarEstadoDoBloco(bloco) {
     const disponibilizado = bloco?.estado === 'D';
     selo.hidden = !disponibilizado;
     selo.textContent = disponibilizado ? bloco.estado_rotulo : '';
-    selo.title = disponibilizado ? 'O SEI não aceita novas concessões enquanto o bloco estiver disponibilizado.' : '';
+    selo.title = disponibilizado ? 'O SEI não aceita novos documentos enquanto o bloco estiver disponibilizado.' : '';
 }
 
 /* ---------------------------------------------------------------------------
@@ -308,9 +308,9 @@ function escaparHtml(valor) {
     }[c]));
 }
 
-/** Linhas marcadas que estão no status exigido pela ação. */
+/** Linhas marcadas que estão em um dos status exigidos pela ação (a verificação atende concessão e despacho). */
 function elegiveis(acao) {
-    return selecionadas().filter((tr) => tr.dataset.status === ETAPAS[acao].exige);
+    return selecionadas().filter((tr) => ETAPAS[acao].exige.includes(tr.dataset.status));
 }
 
 /** Mesma leitura da macro do template: "-", ou a mensagem em verde/vermelho. */
@@ -470,7 +470,7 @@ document.addEventListener('DOMContentLoaded', () => {
         atualizarSelecao();
     });
 
-    // Bloco de assinatura: a escolha libera a Concessão e o "Ver bloco", e revela o estado do bloco
+    // Bloco de assinatura: a escolha libera a Concessão, o Despacho e o "Ver bloco", e revela o estado do bloco
     el('selectBloco')?.addEventListener('change', () => {
         atualizarSelecao();
         carregarEstadoDoBloco();

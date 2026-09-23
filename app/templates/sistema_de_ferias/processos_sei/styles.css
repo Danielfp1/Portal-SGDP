@@ -1,7 +1,5 @@
 :root{
 --bg: #EEF1F7;
---header-bg-1: #16213E;
---header-bg-2: #24345C;
 --surface: #FFFFFF;
 --border: #E5E8F0;
 --text-primary: #1E2233;
@@ -17,7 +15,6 @@
 --green-soft: #E9FBF0;
 
 /* Intenção "editar" (âmbar) — distinta de azul (SEI) e verde (cadastrar) */
---edit: #F59E0B;
 --edit-dark: #D97706;
 --edit-soft: #FEF3E2;
 
@@ -43,20 +40,6 @@ font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, A
 background: var(--bg);
 color: var(--text-primary);
 min-height: 100vh;
-}
-
-.page-header{
-background: linear-gradient(135deg, var(--header-bg-1), var(--header-bg-2));
-padding: 34px 20px 90px;
-text-align: center;
-}
-
-.page-header h1{
-margin:0;
-color:#FFFFFF;
-font-size: 26px;
-font-weight: 800;
-letter-spacing: 4px;
 }
 
 main{
@@ -121,12 +104,6 @@ flex-wrap: wrap;
 padding: 6px 6px 20px;
 border-bottom: 1px solid var(--border);
 margin-bottom: 18px;
-}
-
-.filters{
-display:flex;
-gap: 10px;
-flex-wrap: wrap;
 }
 
 .select-wrap{
@@ -640,24 +617,6 @@ padding: 28px 0 6px;
 }
 
 /* Modal */
-.modal-overlay{
-position:fixed;
-inset:0;
-background: rgba(15, 20, 35, 0.55);
-display:flex;
-align-items:center;
-justify-content:center;
-padding: 20px;
-opacity:0;
-pointer-events:none;
-transition: opacity .18s ease;
-z-index: 100;
-}
-.modal-overlay.open{
-opacity:1;
-pointer-events:auto;
-}
-
 .modal{
 background:#fff;
 width:100%;
@@ -668,7 +627,6 @@ transform: translateY(10px) scale(.98);
 transition: transform .18s ease;
 overflow:hidden;
 }
-.modal-overlay.open .modal{ transform: translateY(0) scale(1); }
 
 .modal-header{
 display:flex;
@@ -705,18 +663,6 @@ justify-content:center;
   flex: 1;
   min-height: 0;
 }
-
-.detail-row{
-display:flex;
-justify-content:space-between;
-gap: 16px;
-padding: 10px 0;
-border-bottom: 1px dashed var(--border);
-font-size: 14px;
-}
-.detail-row:last-child{ border-bottom:none; }
-.detail-label{ color: var(--text-secondary); }
-.detail-value{ font-weight:600; text-align:right; }
 
 .modal-footer{
 padding: 16px 22px 22px;
@@ -1047,16 +993,6 @@ transition: background .15s ease, transform .1s ease;
 }
 .btn-adicionar-parcela svg { width: 15px; height: 15px; }
 
-/* No limite de parcelas o botão fica inerte — sem o cursor de "aguarde" que a
-   regra genérica .btn-toolbar:disabled aplica. */
-.btn-adicionar-parcela:disabled,
-.btn-adicionar-parcela:disabled:hover {
-  opacity: .5;
-  cursor: not-allowed;
-  background: #F7F8FB;
-  transform: none;
-}
-
 /* ==========================================================================
    Modal "Criar processo" — lista de vínculos do servidor
    ========================================================================== */
@@ -1157,13 +1093,10 @@ button.cp-item.is-selecionado{
         flex: 1;
         justify-content: center;
     }
-    .search-wrap{ 
-        max-width:none; 
+    .search-wrap{
+        max-width:none;
     }
-    .page-header h1{ 
-        font-size:20px; letter-spacing:3px; 
-    }
-    .panel{ 
+    .panel{
         padding:16px; 
     }
 }
