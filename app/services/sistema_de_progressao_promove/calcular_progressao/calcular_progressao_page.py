@@ -7,11 +7,12 @@ import calendar
 from itertools import groupby
 from datetime import datetime, date
 from dateutil.relativedelta import relativedelta
-from flask import session
+from flask import session, render_template
 
 from .calculo_progressao_promove import calcular_progressao, validar_datas
 from ....config.requests import requests_session
 from .mapping_calculo_progressao import DT_ENQUADRAMENTO, PONTUACAO_CARREIRA_LIMITE_TITULACOES, PONTUACAO_CARREIRA_LIMITE_ASSUNCOES, DESEMPENHO_ATRIBUICOES
+from ....services.sistema_de_licenca_premio.pdf_builder import _html_para_pdf
 
 
 
@@ -514,3 +515,23 @@ def read_intersticio_ultima_evolucao(vinculo: str | int) -> int:
         raise
     else:
         return data
+
+
+def gerar_relatorio_calculo_pdf_service(dados_form: dict):
+    try:
+        pontuacao_total, req_nao_atingidos, dados_progressao, soma_titulacoes_carreira, soma_assuncoes_carreira, pontos_nivel = calcular_progressao(dados_form)
+
+        html = render_template("sistema_de_progressao_promove/pdf/relatorio_calculo.html",
+                                dados_form=dados_form,
+                                dados_progressao=dados_progressao
+                            )
+        response = _html_para_pdf(html=html, mensagem_erro="Erro em converter HTML para PDF.")
+
+        caminho = r"C:\Users\04278166109\Documents\relatorios_promove\relatorio.pdf"
+        with open(caminho, "wb") as f:
+            f.write(response)
+
+    except Exception as e:
+        pass
+    else:
+        pass

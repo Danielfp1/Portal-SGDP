@@ -182,7 +182,9 @@ def calcular_progressao(dados_form: dict):
         ######################################## ADICIONA PRÓXIMO NÍVEL ################################################
         ################################################################################################################
         _niveis = [nivel for nivel in NIVEIS.keys()]
-        dados_form["proximo_nivel"] = _niveis[_niveis.index(dados_form["nivel_atual"]) + 1] if dados_form["nivel_atual"] != "S" else dados_form["nivel_atual"]
+        if dados_form["nivel_atual"] == ULTIMO_NIVEL_SALARIAL:
+            raise ValueError("Servidor já encontra-se no último nível salarial, uma progressão não é possível.")
+        dados_form["proximo_nivel"] = _niveis[_niveis.index(dados_form["nivel_atual"]) + 1]
 
         ################################################################################################################
         ###################################### VALIDAÇÃO DA CONCOMITANTES ##############################################
@@ -227,12 +229,23 @@ def calcular_progressao(dados_form: dict):
         ################################################################################################################
 
         dados_form["pontuacao_total"] = pontuacao_total
+        intersticio_real = intersticio
         intersticio = 15 if dados_form["aposentadoria_especial"] else 18 if intersticio >= 18 else 12 if pontuacao_total >= 96 else 0
+        match intersticio:
+            case x if x in (18, 15):
+                pontos_excedentes = round((pontuacao_total - 48), 4)
+            case 12:
+                pontos_excedentes = round((pontuacao_total - 96), 4)
+            case _:
+                raise ValueError("Não foi possível discriminar o interstício da progressão.")
+
         logs["progressao"] = {
             "nivel_atual": dados_form["nivel_atual"],
             "proximo_nivel": dados_form["proximo_nivel"],
             "pontuacao_total": pontuacao_total,
-            "intersticio": intersticio
+            "intersticio": intersticio,
+            "intersticio_real": intersticio_real,
+            "pontuacao_excedente": pontos_excedentes
         }
 
     except Exception as e:
