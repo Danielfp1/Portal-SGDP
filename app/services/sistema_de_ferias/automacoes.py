@@ -29,8 +29,6 @@ from app.utils.sei_API_utils import (
 
 UNIDADE_SEI = "06630"  # Código da SUFOP na API do SEI. Também é a unidade que gerou os blocos de assinatura.
 
-ID_SERIE_CONCESSAO = 14174  # Tipo "Concessão de Férias" no SEI.
-
 # Status inicial da esteira, também usado para quem ainda não tem o campo `automacoes`.
 STATUS_INICIAL = "aguardando_concessao"
 
@@ -53,32 +51,14 @@ DOCUMENTOS = {
     "despacho": {"nome": "despacho", "artigo": "o", "anotacao": "Despacho de férias", "assinaturas_minimas": 1},
 }
 
-# Blocos de assinatura oferecidos no select da tela. O SEI não tem operação que liste os blocos de
-# uma unidade, então a lista fica aqui: um bloco novo é uma linha a mais. `documento` diz o que o
-# bloco recebe, para o modal do bloco contar os já assinados.
 BLOCOS = [
     {"id": 1927078, "descricao": "Concessão de férias", "documento": "concessao"},
     {"id": 1544038, "descricao": "Tânia assinar SUFOP - FÉRIAS", "documento": "despacho"},
 ]
 
-# Pasta dos modelos oficiais dos documentos do SEI. Fica em Z: para a equipe ajustar o texto sem
-# passar por deploy, como os demais documentos gerados pelo Portal.
-PASTA_MODELOS = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei"
-
-# Modelo oficial da concessão, na pasta de modelos em Z:.
-TEMPLATE_CONCESSAO_FERIAS = "corpoTexto_Concessao-Ferias.html"
-
-# Modelo oficial do despacho conclusivo, na pasta de modelos em Z:. O nome e o cargo de quem assina
-# já estão fixos nele.
-TEMPLATE_DESPACHO_FERIAS = "corpoTexto_Despacho_Conclusivo-Ferias.html"
-
-# Sobra de placeholder é documento com buraco: o modelo pode ganhar um campo que o código ainda não
-# preenche, e isso precisa parar a etapa em vez de chegar assinado no processo.
+# Se o modelo oficial em Z: tiver algum @placeholder@ que o Portal não preenche, a esteira não gera o documento.
 PLACEHOLDER_RESTANTE = re.compile(r"@[a-zA-Z_]+@")
 
-# Lei citada no documento, conforme o tipo do grupo de cargo (SGDP_CARGOS_GRUPOS.tipo). A coluna é
-# texto livre vindo do RHNet, então a chave é um trecho já normalizado e a ordem importa: "contrato
-# temporário" é testado antes de "efetivo" para um contrato não cair na regra do efetivo.
 LEIS_POR_TIPO_DE_CARGO = (
     ("contrato temporario", 'art. 10, IV, alínea "c", da Lei n.º 20.918, de 21 de dezembro de 2020'),
     ("comiss", "art. 128, da Lei n.º 20.756, de 28 de janeiro de 2020"),
@@ -137,9 +117,6 @@ class FalhaParcial(RuntimeError):
     def __init__(self, mensagem, extras):
         super().__init__(mensagem)
         self.extras = extras
-
-class MontagemDocumentoFeriasError(Exception):
-    """Erro ao montar o corpo de um documento de férias (concessão, despacho) a partir do modelo."""
 
 def _dados_do_sei(response, acao):
     """Valida a resposta da API do SEI e devolve o bloco `data`."""
@@ -201,18 +178,19 @@ def preencher_modelo(arquivo, nome, valores):
         str: HTML do modelo preenchido.
     """
 
-    # Lê o modelo em Z:, com erro acionável quando a rede não responde.
+    # Lê o modelo em Z:, com erro acionável quando a rede não responde. Os modelos oficiais ficam em Z:
+    # para a equipe ajustar o texto sem passar por deploy, como os demais documentos gerados pelo Portal.
     try:
-        with open(f"{PASTA_MODELOS}\\{arquivo}", encoding="utf-8") as modelo:
+        with open(rf"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\{arquivo}", encoding="utf-8") as modelo:
             documento = modelo.read()
 
     except FileNotFoundError as erro:
-        raise MontagemDocumentoFeriasError(
+        raise RuntimeError(
             f"Modelo {nome} não encontrado em Z:. Verifique o arquivo templates-sei\\{arquivo}."
         ) from erro
 
     except OSError as erro:
-        raise MontagemDocumentoFeriasError(
+        raise RuntimeError(
             f"Não foi possível ler o modelo {nome} em Z:: {erro}"
         ) from erro
 
@@ -223,7 +201,7 @@ def preencher_modelo(arquivo, nome, valores):
     restantes = sorted(set(PLACEHOLDER_RESTANTE.findall(documento)))
 
     if restantes:
-        raise MontagemDocumentoFeriasError(
+        raise RuntimeError(
             f"O modelo {nome} tem campos que o Portal não preenche: {', '.join(restantes)}."
         )
 
@@ -241,7 +219,7 @@ def _lei_do_tipo_de_cargo(tipo_grupo_cargo):
             return lei
 
     # Sem saber o tipo não dá para citar a lei, e citar a errada invalida a concessão.
-    raise MontagemDocumentoFeriasError(
+    raise RuntimeError(
         f"Não foi possível identificar a lei aplicável: o grupo de cargo do servidor está como "
         f"\"{tipo_grupo_cargo or '—'}\". Corrija o cargo no RHNet e gere a concessão novamente."
     )
@@ -252,7 +230,7 @@ def _ordinal_da_parcela(parcela):
     numero = str(parcela or "").strip()
 
     if not numero.isdigit():
-        raise MontagemDocumentoFeriasError(
+        raise RuntimeError(
             f"Parcela inválida no cadastro das férias: \"{parcela}\". Esperado o número da parcela."
         )
 
@@ -263,7 +241,7 @@ def montar_corpo_concessao_ferias(solicitacao):
     Monta o corpo do documento de concessão de férias de uma parcela.
 
     Lê o modelo em Z:, escolhe a lei pelo tipo do grupo de cargo do servidor e preenche os dados da
-    parcela. Qualquer inconsistência vira MontagemDocumentoFeriasError, que a esteira registra na
+    parcela. Qualquer inconsistência vira erro, que a esteira registra na
     tela sem avançar o status — assim nenhum documento incompleto entra no processo.
 
     Args:
@@ -279,7 +257,7 @@ def montar_corpo_concessao_ferias(solicitacao):
     ]
 
     if faltando:
-        raise MontagemDocumentoFeriasError(
+        raise RuntimeError(
             f"Dados faltando para montar a concessão: {', '.join(faltando)}."
         )
 
@@ -299,7 +277,8 @@ def montar_corpo_concessao_ferias(solicitacao):
         "fim_usufruto": solicitacao.get("fim_gozo"),
     }
 
-    return preencher_modelo(TEMPLATE_CONCESSAO_FERIAS, "da concessão", valores)
+    # Modelo oficial da concessão, na pasta de modelos em Z:.
+    return preencher_modelo("corpoTexto_Concessao-Ferias.html", "da concessão", valores)
 
 # =================================================================================================================================================================
 # Execução de cada etapa
@@ -403,7 +382,7 @@ def _executar_concessao(solicitacao, automacoes, usuario_id, opcoes):
         return requisicao_incluir_documento_generico_sei(
             UNIDADE_SEI,
             solicitacao.get("processo"),
-            ID_SERIE_CONCESSAO,
+            14174,  # Tipo "Concessão de Férias" no SEI.
             ConteudoSecoes=[
                 {"Nome": "Corpo do Texto", "Conteudo": montar_corpo_concessao_ferias(solicitacao)},
                 {"Nome": "Data do documento", "Conteudo": ""},
@@ -436,9 +415,12 @@ def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
         documento_concessao = (automacoes.get("concessao") or {}).get("documento")
 
         if not str(documento_concessao or "").strip():
-            raise MontagemDocumentoFeriasError("Concessão sem o número do documento: confira o processo no SEI.")
+            raise RuntimeError("Concessão sem o número do documento: confira o processo no SEI.")
 
-        corpo = preencher_modelo(TEMPLATE_DESPACHO_FERIAS, "do despacho", {"documento_concessao": documento_concessao})
+        # O nome e o cargo de quem assina já estão fixos no modelo do despacho conclusivo.
+        corpo = preencher_modelo(
+            "corpoTexto_Despacho_Conclusivo-Ferias.html", "do despacho", {"documento_concessao": documento_concessao}
+        )
 
         # O 4º argumento é a seção "Endereçamento-assunto" do despacho; o corpo vem do modelo em Z:.
         return requisicao_incluir_despacho(
