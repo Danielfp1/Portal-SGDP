@@ -294,4 +294,10 @@ pyrightconfig.json
 
 # End of https://www.toptal.com/developers/gitignore/api/visualstudiocode,python,flask
 
+
+### Claude ###
+
+.claude
+CLAUDE.md
+
 teste.py
