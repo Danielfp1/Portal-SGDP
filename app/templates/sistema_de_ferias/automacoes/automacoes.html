@@ -36,9 +36,9 @@
       <label for="selectBloco" class="toolbar-rotulo">Bloco de assinatura</label>
       <div class="select-wrap">
         <select id="selectBloco">
-          {% if blocos | length != 1 %}<option value="">Selecione o bloco</option>{% endif %}
+          <option value="">Selecione o bloco</option>
           {% for bloco in blocos %}
-            <option value="{{ bloco.id }}">{{ bloco.id }} · {{ bloco.descricao }}</option>
+            <option value="{{ bloco.id }}">ID {{ bloco.id }} · {{ bloco.descricao }}</option>
           {% endfor %}
         </select>
       </div>
@@ -51,6 +51,9 @@
         </svg>
         <span>Ver bloco</span>
       </button>
+
+      <!-- Só aparece com o bloco disponibilizado: nesse estado o SEI recusa as concessões -->
+      <span class="badge disponibilizado" id="blocoEstado" hidden></span>
     </div>
   </div>
 
@@ -115,8 +118,6 @@
         </button>
       {% endfor %}
     </div>
-
-    <p class="form-hint" id="resumoAcoes" aria-live="polite"></p>
   </div>
 
 </div>
@@ -124,5 +125,6 @@
 {# Dentro do bloco: fora dele o Jinja emite os includes antes do doctype, sem CSS. #}
 {% include 'sistema_de_ferias/automacoes/modal_confirmacao/modal_confirmacao.html' %}
 {% include 'sistema_de_ferias/automacoes/modal_bloco/modal_bloco.html' %}
+{% include 'sistema_de_ferias/automacoes/modal_resumo/modal_resumo.html' %}
 {% include 'sistema_de_ferias/automacoes/_scripts.html' %}
 {% endblock %}

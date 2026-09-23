@@ -100,7 +100,7 @@ def requisicao_gerar_processo(
 
 
     response = requests_session.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/gerar_procedimento',
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/gerar_procedimento',
         json=payload,
         headers={'Authorization': f'Bearer {get_token()}'}
     )

@@ -23,7 +23,7 @@ let blocoAberto = null;
 
 const el = (id) => document.getElementById(id);
 
-/** Mensagem do resumo, abaixo dos botões. Estados: error, ok, loading. */
+/** Mensagem de um hint dos modais. Estados: error, ok, loading. */
 function definirHint(id, mensagem, estado) {
     const hint = el(id);
     if (!hint) return;
@@ -37,6 +37,11 @@ function alternarOverlay(id, aberto) {
 
 function aoClicar(id, handler) {
     el(id)?.addEventListener('click', handler);
+}
+
+/** Botão da barra de ações correspondente à etapa. */
+function botaoDaAcao(acao) {
+    return document.querySelector(`.barra-acoes__botoes [data-acao="${acao}"]`);
 }
 
 /* ---------------------------------------------------------------------------
@@ -62,26 +67,33 @@ async function abrirModalConfirmacao(acao) {
     let textoBloco = '';
 
     if (etapa.exige_bloco) {
+        const botao = botaoDaAcao(acao);
+        const conteudoOriginal = botao.innerHTML;
+
         travarTela(true);
-        definirHint('resumoAcoes', 'Consultando o bloco de assinatura…', 'loading');
+        botao.innerHTML = '<span>Consultando o bloco…</span>';
 
         const resultado = await consultarBloco(blocoSelecionado());
+
+        botao.innerHTML = conteudoOriginal;
         travarTela(false);
 
         const erro = erroDe(resultado, 'Não foi possível consultar o bloco');
         if (erro) {
-            definirHint('resumoAcoes', erro, 'error');
+            abrirModalResumo(etapa.rotulo, erro, 'error', []);
             return;
         }
 
+        // A consulta já veio: aproveita para deixar o selo da toolbar em dia.
         const bloco = resultado.data.bloco;
+        pintarEstadoDoBloco(bloco);
+
         if (!bloco.recebe_documentos) {
             const dica = bloco.estado === 'D' ? ' Cancele a disponibilização em "Ver bloco" antes de gerar a concessão.' : '';
-            definirHint('resumoAcoes', `O bloco ${bloco.id} está ${bloco.estado_rotulo.toLowerCase()} e não recebe documentos.${dica}`, 'error');
+            abrirModalResumo(etapa.rotulo, `O bloco ${bloco.id} está ${bloco.estado_rotulo.toLowerCase()} e não recebe documentos.${dica}`, 'error', []);
             return;
         }
 
-        definirHint('resumoAcoes', '', '');
         textoBloco = ` Os documentos vão para o bloco ${bloco.id} (${bloco.estado_rotulo.toLowerCase()}).`;
     }
 
@@ -97,6 +109,35 @@ async function abrirModalConfirmacao(acao) {
     el('btnConfirmarAcao').textContent = etapa.rotulo;
 
     alternarOverlay('modalConfirmacaoOverlay', true);
+}
+
+/* ---------------------------------------------------------------------------
+ *  Modal de resumo
+ * ------------------------------------------------------------------------- */
+
+function fecharModalResumo() {
+    alternarOverlay('modalResumoOverlay', false);
+}
+
+/**
+ * Mostra o desfecho da etapa: os totais e, quando houver, uma linha por
+ * solicitação que não avançou. Serve também para o impedimento que barra o
+ * lote antes de começar, quando a lista vem vazia.
+ */
+function abrirModalResumo(titulo, texto, estado, ocorrencias) {
+    el('resumoTitulo').textContent = titulo.toUpperCase();
+    definirHint('resumoTotais', texto, estado);
+
+    const lista = el('resumoLista');
+    lista.innerHTML = '';
+    ocorrencias.forEach((mensagem) => {
+        const item = document.createElement('li');
+        item.textContent = mensagem;  // textContent: a mensagem vem do SEI
+        lista.appendChild(item);
+    });
+    el('resumoOcorrencias').hidden = ocorrencias.length === 0;
+
+    alternarOverlay('modalResumoOverlay', true);
 }
 
 /* ---------------------------------------------------------------------------
@@ -128,6 +169,7 @@ async function abrirModalBloco() {
 
     definirHint('hintBloco', '', '');
     preencherModalBloco(resultado.data.bloco);
+    pintarEstadoDoBloco(resultado.data.bloco);
 }
 
 /** Escreve o resumo nos campos do modal; null limpa os campos para o carregamento. */
@@ -157,6 +199,24 @@ function preencherModalBloco(bloco) {
     botao.hidden = !bloco || !bloco.operacao;
     botao.disabled = false;
     botao.textContent = bloco?.operacao === 'cancelar_disponibilizacao' ? 'CANCELAR DISPONIBILIZAÇÃO' : 'DISPONIBILIZAR';
+}
+
+/* ---------------------------------------------------------------------------
+ *  Estado do bloco na toolbar
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Marca na toolbar quando o bloco está disponibilizado: nesse estado o SEI
+ * recusa as concessões. Nos demais o selo some, para não poluir a barra.
+ */
+function pintarEstadoDoBloco(bloco) {
+    const selo = el('blocoEstado');
+    if (!selo) return;
+
+    const disponibilizado = bloco?.estado === 'D';
+    selo.hidden = !disponibilizado;
+    selo.textContent = disponibilizado ? bloco.estado_rotulo : '';
+    selo.title = disponibilizado ? 'O SEI não aceita novas concessões enquanto o bloco estiver disponibilizado.' : '';
 }
 
 /* ---------------------------------------------------------------------------
@@ -300,6 +360,17 @@ function consultarBloco(id) {
     return pedirJson(`/sistema_de_ferias/automacoes/bloco/${encodeURIComponent(id)}`);
 }
 
+/** Lê o estado do bloco escolhido e o reflete na toolbar; falha do SEI só deixa o selo apagado. */
+async function carregarEstadoDoBloco() {
+    pintarEstadoDoBloco(null);
+
+    const id = blocoSelecionado();
+    if (!id) return;
+
+    const resultado = await consultarBloco(id);
+    if (!erroDe(resultado, 'Não foi possível consultar o bloco')) pintarEstadoDoBloco(resultado.data.bloco);
+}
+
 /** Disponibiliza o bloco do modal, ou cancela a disponibilização, e redesenha o resumo. */
 async function alterarDisponibilidadeBloco() {
     if (!blocoAberto || !blocoAberto.operacao) return;
@@ -321,8 +392,12 @@ async function alterarDisponibilidadeBloco() {
     }
 
     // Sem a releitura, o estado exibido ficou velho: esconde o botão para não repetir a operação.
-    if (resultado.data.bloco) preencherModalBloco(resultado.data.bloco);
-    else botao.hidden = true;
+    if (resultado.data.bloco) {
+        preencherModalBloco(resultado.data.bloco);
+        pintarEstadoDoBloco(resultado.data.bloco);
+    } else {
+        botao.hidden = true;
+    }
 
     definirHint('hintBloco', resultado.data.message, 'ok');
 }
@@ -338,11 +413,10 @@ async function executarAcao(acao) {
     const bloco = blocoSelecionado();
     if (alvos.length === 0) return;
 
-    const botao = document.querySelector(`.barra-acoes__botoes [data-acao="${acao}"]`);
+    const botao = botaoDaAcao(acao);
     const conteudoOriginal = botao.innerHTML;
 
     travarTela(true);
-    definirHint('resumoAcoes', '', '');
 
     const totais = { sucesso: 0, pendente: 0, erro: 0, ignorado: 0 };
     const mensagensDeErro = [];
@@ -370,7 +444,7 @@ async function executarAcao(acao) {
         if (resultado.resultado === 'sucesso') {
             tr.querySelector('.selecao-linha').checked = false;
         } else {
-            mensagensDeErro.push(`${tr.dataset.id}: ${resultado.mensagem}`);
+            mensagensDeErro.push(`ID ${tr.dataset.id}: ${resultado.mensagem}`);
         }
     }
 
@@ -379,8 +453,7 @@ async function executarAcao(acao) {
 
     const resumo = `${totais.sucesso} com sucesso, ${totais.erro} com erro e ${totais.ignorado} ignorada(s).`
         + (totais.pendente ? ` ${totais.pendente} ainda sem as assinaturas.` : '');
-    definirHint('resumoAcoes', mensagensDeErro.length ? `${resumo} ${mensagensDeErro.join(' | ')}` : resumo,
-        totais.erro > 0 ? 'error' : 'ok');
+    abrirModalResumo(etapa.rotulo, resumo, totais.erro > 0 ? 'error' : 'ok', mensagensDeErro);
 }
 
 /* ===========================================================================
@@ -397,8 +470,11 @@ document.addEventListener('DOMContentLoaded', () => {
         atualizarSelecao();
     });
 
-    // Bloco de assinatura: a escolha libera a Concessão e o "Ver bloco"
-    el('selectBloco')?.addEventListener('change', atualizarSelecao);
+    // Bloco de assinatura: a escolha libera a Concessão e o "Ver bloco", e revela o estado do bloco
+    el('selectBloco')?.addEventListener('change', () => {
+        atualizarSelecao();
+        carregarEstadoDoBloco();
+    });
     aoClicar('btnInfoBloco', abrirModalBloco);
     aoClicar('btnDisponibilidadeBloco', alterarDisponibilidadeBloco);
 
@@ -415,10 +491,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Fechar clicando no fundo escurecido / ESC
     aoClicar('modalConfirmacaoOverlay', (e) => { if (e.target.id === 'modalConfirmacaoOverlay') fecharModalConfirmacao(); });
     aoClicar('modalBlocoOverlay', (e) => { if (e.target.id === 'modalBlocoOverlay') fecharModalBloco(); });
+    aoClicar('modalResumoOverlay', (e) => { if (e.target.id === 'modalResumoOverlay') fecharModalResumo(); });
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
         if (el('modalConfirmacaoOverlay')?.classList.contains('open')) fecharModalConfirmacao();
         if (el('modalBlocoOverlay')?.classList.contains('open')) fecharModalBloco();
+        if (el('modalResumoOverlay')?.classList.contains('open')) fecharModalResumo();
     });
 
     atualizarSelecao();

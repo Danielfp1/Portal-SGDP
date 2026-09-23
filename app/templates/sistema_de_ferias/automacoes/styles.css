@@ -54,6 +54,12 @@ color: var(--text-secondary);
 
 .toolbar--bloco .select-wrap select{ min-width: 260px; }
 
+/* Disponibilizado: o SEI recusa novas concessões enquanto o bloco estiver assim */
+.badge.disponibilizado{ background: var(--rejected-bg); color: var(--rejected-text); }
+
+/* O .badge define display, que vence o [hidden] da folha do navegador */
+.badge[hidden]{ display: none; }
+
 /* Modal do bloco: rótulo à esquerda, valor à direita */
 .bloco-resumo{
 display: grid;
@@ -71,6 +77,30 @@ color: var(--text-secondary);
 .bloco-resumo dd{
 margin: 0;
 color: var(--text-primary);
+overflow-wrap: anywhere;
+}
+
+/* Modal de resumo: os totais são o conteúdo principal, não uma nota de campo */
+.resumo-corpo .form-hint{
+font-size: 14px;
+margin: 0;
+}
+
+.resumo-ocorrencias h3{
+margin: 16px 0 6px;
+font-size: 13px;
+font-weight: 600;
+color: var(--text-secondary);
+}
+
+.resumo-ocorrencias ul{
+margin: 0;
+padding-left: 18px;
+font-size: 13px;
+}
+
+.resumo-ocorrencias li{
+margin-bottom: 4px;
 overflow-wrap: anywhere;
 }
 
@@ -100,11 +130,6 @@ display: flex;
 flex-wrap: wrap;
 justify-content: center;
 gap: 12px;
-}
-
-.barra-acoes .form-hint{
-margin: 0;
-text-align: center;
 }
 
 /* Sem seleção elegível: o :disabled do design system usa cursor de carregamento */
