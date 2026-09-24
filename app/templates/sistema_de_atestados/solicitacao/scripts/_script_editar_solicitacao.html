@@ -10,6 +10,11 @@
         const divQuantidadeAtestados = document.getElementById('div_quantidade_atestados');
         const divAlerta = document.getElementById('div_alerta');
 
+        const tipoPeriodo = document.getElementById("tipo_periodo");
+        const duracaoInput = document.getElementById("duracao_periodo");
+        const minutosInput = document.getElementById("minutos");
+        const separadorMinutos = document.getElementById("separador_minutos");
+
         const inputPai = document.getElementById('pai');
         const inputConjuge = document.getElementById('conjuge');
         const inputFilho = document.getElementById('filho');
@@ -60,6 +65,7 @@
             });
         
             const isAcompanhamento = categoriaSelecionada && categoriaSelecionada.value === 'acompanhamento';
+            const isComparecimento = categoriaSelecionada && categoriaSelecionada.value === 'comparecimento';
 
             if (isAcompanhamento) {
                 radioParentesco.style.display = "block";
@@ -84,7 +90,6 @@
                         inputFilho.required = true;
                         if (inputFilho.parentElement) inputFilho.parentElement.classList.remove('disabled-radio');
                     
-                        if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade (até 6 anos)";
                     } else {
                         inputsParentesco.forEach(input => {
                             input.disabled = false;
@@ -93,7 +98,6 @@
                         });
                     
                         inputPai.required = true;
-                        if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";
                     }
                 } else {
                     inputsParentesco.forEach(input => {
@@ -103,7 +107,6 @@
                         if (input.parentElement) input.parentElement.classList.add('disabled-radio');
                     });
                 
-                    if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";
                 }
             
             } else {
@@ -129,7 +132,6 @@
                     if (input.parentElement) input.parentElement.classList.add('disabled-radio');
                 });
             
-                if (labelFilho) labelFilho.textContent = "Filho(a) menor de idade";            
             }
             if (tipoPeriodo && opcaoDias) {
                 // Oculta a opção "Dias" se for Vínculo Temporário + Categoria Acompanhamento
@@ -145,6 +147,75 @@
                     opcaoDias.hidden = false;
                 }
             }
+
+            if (isComparecimento) {
+                // Exibe os checkboxes apenas em atestados de comparecimento
+                document.getElementById('wrapper_chk_nome_profissional')?.classList.remove('d-none');
+                document.getElementById('wrapper_chk_registro_profissional')?.classList.remove('d-none');
+                document.getElementById('wrapper_chk_especialidade')?.classList.remove('d-none');
+            } else {
+                // Esconde e restaura o estado padrão para outros tipos de atestado
+                resetNaoConstaCheckboxes();
+            }
+        }
+
+        // Função invocada ao clicar em qualquer checkbox "Não consta"
+       function toggleNaoConsta(inputId, checkbox) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+
+            if (checkbox.checked) {
+                // Guardamos o valor anterior
+                input.dataset.valorAnterior = input.value;
+
+                // Atribui o valor e remove a obrigatoriedade da validação
+                input.value = "Não consta";
+                input.required = false;
+                input.readOnly = true;
+
+                // Impede foco e clique no input
+                input.style.pointerEvents = "none";
+                input.style.backgroundColor = "#e9ecef"; // Cor cinza padrão do Bootstrap para desativado
+                input.tabIndex = -1; // Impede navegação via tecla TAB
+            } else {
+                // Restaura as configurações normais de edição
+                input.value = input.dataset.valorAnterior || "";
+                input.required = true;
+                input.readOnly = false;
+
+                // Libera a interação do usuário
+                input.style.pointerEvents = "auto";
+                input.style.backgroundColor = "";
+                input.removeAttribute("tabIndex");
+            }
+        }
+
+        // Reset para restaurar o estado padrão dos checkboxes e inputs
+        function resetNaoConstaCheckboxes() {
+            const campos = ['nome_profissional', 'registro_profissional', 'especialidade'];
+            campos.forEach(campoId => {
+                const wrapper = document.getElementById(`wrapper_chk_${campoId}`);
+                const chk = document.getElementById(`chk_nao_consta_${campoId}`);
+                const input = document.getElementById(campoId);
+            
+                if (wrapper) wrapper.classList.add('d-none');
+                if (chk) chk.checked = false;
+                if (input) {
+                    // Se o valor ficou como "Não consta" do estado anterior, limpa o campo
+                    if (input.value === "Não consta") {
+                        input.value = input.dataset.valorAnterior || "";
+                    }
+                    
+                    // Restaura as configurações normais de edição
+                    input.required = true;
+                    input.readOnly = false;
+                    
+                    // Libera a interação do usuário
+                    input.style.pointerEvents = "auto";
+                    input.style.backgroundColor = "";
+                    input.removeAttribute("tabIndex");
+                }
+            });
         }
 
         // Exibe a unidade e chefe do(s) vínculo(s) selecionado(s)
@@ -178,26 +249,30 @@
                     }
 
                     let textoBloco = '';
-                    if (data.message === "O usuário é o chefe da unidade.") {
+                    const responsaveisHTML = data.responsaveis.map(responsavel => `
+                        <li>
+                            <strong>${responsavel}</strong>
+                        </li>
+                    `).join('');
+
+                    if (data.message === "O usuário é o chefe da unidade." || data.message === "Encaminhamento exceção detectado.") {
                         textoBloco = `<div class="alert alert-info border-0 border-start border-4 border-info shadow-sm bg-info-subtle text-info-emphasis p-3 rounded-3 mb-0">
                                         <div class="d-flex align-items-start">
                                             <div>
                                                 <span class="d-block fw-bold mb-1 text-uppercase tracking-wider" style="font-size: 0.75rem; letter-spacing: 0.5px;">
                                                     Encaminhamento do Atestado
                                                 </span>
-                                                <p class="mb-2 small leading-relaxed">
-                                                    Este documento será encaminhado para a unidade superior:
-                                                </p>
                                                 <div class="bg-white bg-opacity-50 p-2 rounded border border-info-subtle small text-dark">
                                                     <div class="mb-1 d-flex">
                                                         <div class="me-1 text-nowrap text-secondary">
-                                                            <i class="bi bi-person-fill me-1"></i>Responsável:
+                                                            <i class="bi bi-person-fill me-1"></i>Responsáveis:
                                                         </div>
-                                                        <div>
-                                                            <strong>${data.nome_chefia}</strong>
-                                                        </div>
+
+                                                        <ul class="ps-3 mb-0">
+                                                            ${responsaveisHTML}
+                                                        </ul>
+
                                                     </div>
-                                                
                                                     <div class="d-flex">
                                                         <div class="me-1 text-nowrap text-secondary">
                                                             <i class="bi bi-building-fill me-1"></i>Unidade:
@@ -217,19 +292,17 @@
                                                 <span class="d-block fw-bold mb-1 text-uppercase tracking-wider" style="font-size: 0.75rem; letter-spacing: 0.5px;">
                                                     Encaminhamento do Atestado
                                                 </span>
-                                                <p class="mb-2 small leading-relaxed">
-                                                    Este documento será encaminhado para o responsável da unidade:
-                                                </p>
                                                 <div class="bg-white bg-opacity-50 p-2 rounded border border-info-subtle small text-dark">
                                                     <div class="mb-1 d-flex">
                                                         <div class="me-1 text-nowrap text-secondary">
-                                                            <i class="bi bi-person-fill me-1"></i>Responsável:
+                                                            <i class="bi bi-person-fill me-1"></i>Responsáveis:
                                                         </div>
-                                                        <div>
-                                                            <strong>${data.nome_chefia}</strong>
-                                                        </div>
+
+                                                        <ul class="ps-3 mb-0">
+                                                            ${responsaveisHTML}
+                                                        </ul>
+
                                                     </div>
-                                                
                                                     <div class="d-flex">
                                                         <div class="me-1 text-nowrap text-secondary">
                                                             <i class="bi bi-building-fill me-1"></i>Unidade:
@@ -296,6 +369,7 @@
             const categoriaValor = categoriaSelecionada?.value ?? '';
             const dataInicio = document.getElementById('data_de_inicio').value;
             const duracaoPeriodo = document.getElementById('duracao_periodo').value;
+            const minutos = document.getElementById('minutos').value;
             const tipoPeriodo = document.getElementById('tipo_periodo').value;
             
             // Formata data
@@ -315,7 +389,7 @@
 
             const promessas = Array.from(vinculosSelecionados).map(checkbox => {
                 const vinculoId = checkbox.value;
-                const url = "{{ url_for('sistema_de_atestados.ajax_verificar_limite_atestados') }}?solicitacao_id=" + encodeURIComponent(solicitacaoId) + "&vinculo=" + encodeURIComponent(vinculoId) + "&data=" + encodeURIComponent(dataInicio) + "&duracao_periodo=" + encodeURIComponent(duracaoPeriodo) + "&tipo_periodo=" + encodeURIComponent(tipoPeriodo) + "&categoria_atestado=" + encodeURIComponent(categoriaValor);
+                const url = "{{ url_for('sistema_de_atestados.ajax_verificar_limite_atestados') }}?solicitacao_id=" + encodeURIComponent(solicitacaoId) + "&vinculo=" + encodeURIComponent(vinculoId) + "&data=" + encodeURIComponent(dataInicio) + "&duracao_periodo=" + encodeURIComponent(duracaoPeriodo) + "&minutos=" + encodeURIComponent(minutos) + "&tipo_periodo=" + encodeURIComponent(tipoPeriodo) + "&categoria_atestado=" + encodeURIComponent(categoriaValor);
 
                 return fetch(url)
                     .then(res => { if (!res.ok) throw new Error(); return res.json(); })
@@ -574,12 +648,61 @@
             return dataCorrente;
         }
 
+        // ============================================================
+        // VISUALIZADOR DE PDF (MOBILE X DESKTOP)
+        // ============================================================
+
+        const modalPdfElement = document.getElementById("modalArquivo");
+        const modalArquivoTitle = document.getElementById("modal-arquivo-title");
+        const iframe = document.getElementById("iframeArquivo");
+
+        const modalPdf = modalPdfElement ? bootstrap.Modal.getOrCreateInstance(modalPdfElement) : null;
+
+        function dispositivoMovel() {
+            return window.matchMedia("(max-width: 767.98px)").matches;
+        }
+
+        function configurarVisualizador(linkId) {
+            const link = document.getElementById(linkId);
+            if (!link) return;
+
+            link.addEventListener("click", function (e) {
+                e.preventDefault();
+
+                const url = this.href;
+                const titulo = this.dataset.title || "Documento";
+
+                // Se for dispositivo móvel, abre diretamente em nova guia
+                if (dispositivoMovel()) {
+                    const novaAba = window.open(url, "_blank");
+                    if (!novaAba) window.location.href = url;
+                    return;
+                }
+
+                // Se for desktop, carrega no modal com iframe
+                if (!modalPdf) return;
+
+                if (modalArquivoTitle) modalArquivoTitle.textContent = titulo;
+                if (iframe) iframe.src = url;
+
+                modalPdf.show();
+            });
+        }
+
+        configurarVisualizador("btn-ver-atestado");
+        configurarVisualizador("btn-ver-comprovante");
+
+        if (modalPdfElement) {
+            modalPdfElement.addEventListener("hidden.bs.modal", () => {
+                if (iframe) iframe.src = "";
+            });
+        }
+
         function verificarPrazo() {
             const dataEscolhidaStr = this.value;
             const justificativa = document.getElementById('justificativa');
             const divJustificativa = document.getElementById('div_justificativa');
-            const foraDoPrazo = (document.getElementById('fora_do_prazo').value === 'True')
-            const dataCadastroStr = (document.getElementById('data_cadastro').value)
+            const dataCadastroStr = (document.getElementById('data_cadastro').value);
 
             if (!dataEscolhidaStr) return;
 
@@ -591,40 +714,91 @@
 
             const dataLimite = obterDiaUtilAnterior(dataCadastro, 3);
 
-            /* Ao editar uma solicitação que foi submetida fora do prazo de 3 dias, alterar a data não removerá o alerta de atraso.
-            ** Já se a solicitação tiver sido submetida dentro do prazo, a regra se aplicará ao tentar editar para data anterior.
-            */
-            if (!foraDoPrazo) {
-                if (dataEscolhida < dataLimite) {
+            if (dataEscolhida < dataLimite) {
 
-                    const divJustificativaObrigatoriaExistente = document.getElementById('justificativa_obrigatoria');
+                const divJustificativaObrigatoriaExistente = document.getElementById('justificativa_obrigatoria');
+                
+                document.getElementById('entrega_fora_do_prazo').value = "True";
 
-                    if (!divJustificativaObrigatoriaExistente) {
-                        const divJustificativaObrigatoria = document.createElement('div');
-                        divJustificativaObrigatoria.className = 'mb-2 pb-2 border-bottom border-light';
-                        divJustificativaObrigatoria.id = "justificativa_obrigatoria";
-                        divJustificativaObrigatoria.style = "color: orange;";
-                        divJustificativaObrigatoria.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> Atestado submetido fora do prazo de 3 dias úteis regulamentares. Por favor informe o motivo.`;
-                        divJustificativa.appendChild(divJustificativaObrigatoria);
-                    }
+                if (!divJustificativaObrigatoriaExistente) {
 
-                } else {
-
-                    const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
-                    if (divJustificativaObrigatoria) divJustificativa.removeChild(divJustificativaObrigatoria);
+                    const divJustificativaObrigatoria = document.createElement('div');
+                    divJustificativaObrigatoria.className = 'mb-2 pb-2 border-bottom border-light';
+                    divJustificativaObrigatoria.id = "justificativa_obrigatoria";
+                    divJustificativaObrigatoria.style = "color: orange;";
+                    divJustificativaObrigatoria.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> Atestado submetido fora do prazo de 3 dias úteis regulamentares. Por favor informe o motivo.`;
+                    divJustificativa.appendChild(divJustificativaObrigatoria);
                 }
-            }
 
+            } else {
+                document.getElementById('entrega_fora_do_prazo').value = "False";
+
+                const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
+                if (divJustificativaObrigatoria) divJustificativa.removeChild(divJustificativaObrigatoria);
+            }
             
         }
+
+        function alternarCampos() {
+            if (tipoPeriodo.value === "horas") {
+                // Exibe o campo de minutos e o separador
+                separadorMinutos.style.display = "";
+                minutosInput.style.display = "";
+                minutosInput.disabled = false;
+                duracaoInput.placeholder = "Horas";
+                duracaoInput.min = "0"; // Permite 0 horas se houver minutos (ex: 0h 45m)
+            } else {
+                // Oculta o campo de minutos e desabilita para não enviar no formulário
+                separadorMinutos.style.display = "none";
+                minutosInput.style.display = "none";
+                minutosInput.disabled = true;
+                duracaoInput.placeholder = "Dias";
+                duracaoInput.min = "1";
+            }
+        }
+    
+        // Trava o campo de minutos entre 0 e 59
+        minutosInput.addEventListener("input", function () {
+            let val = parseInt(this.value, 10);
+            if (val > 59) this.value = 59;
+            if (val < 0 || isNaN(val)) this.value = 0;
+        });
+    
+        // Formata o input com 2 dígitos ao sair do campo (ex: 5 vira 05)
+        minutosInput.addEventListener("blur", function () {
+            if (this.value !== "") {
+                this.value = String(this.value).padStart(2, "0");
+            }
+        });
+    
+        // Escuta mudanças no seletor
+        tipoPeriodo.addEventListener("change", alternarCampos);
+    
+        // Executa ao carregar a página
+        alternarCampos();
 
         // Chama funções ao selecionar uma data de início
         document.getElementById('data_de_inicio').addEventListener('change', verificarPrazo);
         document.getElementById('data_de_inicio').addEventListener('change', verificarQuantidadeAtestados);
+        document.getElementById('data_de_inicio').addEventListener('change', function () {
+            document.getElementById('data_consulta').value = this.value;
+        });
 
         // Chama a função ao selecionar um período
         document.getElementById('duracao_periodo').addEventListener('change', verificarQuantidadeAtestados);
+        document.getElementById('minutos').addEventListener('change', verificarQuantidadeAtestados);
         document.getElementById('tipo_periodo').addEventListener('change', verificarQuantidadeAtestados);
+
+        // Gerencia checkboxes de "Não consta"
+        document.getElementById('chk_nao_consta_nome_profissional').addEventListener('change', function() {
+            toggleNaoConsta('nome_profissional', this)
+        });
+        document.getElementById('chk_nao_consta_registro_profissional').addEventListener('change', function() {
+            toggleNaoConsta('registro_profissional', this)
+        });
+        document.getElementById('chk_nao_consta_especialidade').addEventListener('change', function() {
+            toggleNaoConsta('especialidade', this)
+        });
 
         // Executa as funções pela primeira vez quando a página carrega
         atualizarChefias()
