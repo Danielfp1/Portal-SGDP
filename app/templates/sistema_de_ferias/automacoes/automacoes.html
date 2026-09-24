@@ -89,7 +89,7 @@
             <td class="cell-cpf">{{ s.cpf }}</td>
             <td class="cell-vinculo">{{ s.vinculo }}</td>
             <td class="cell-status" data-celula="status">
-              <span class="badge {{ 'aprovado' if s.automacao_status == 'concluido' else 'pendente' }}">{{ rotulos.get(s.automacao_status, s.automacao_status) }}</span>
+              <span class="badge {{ 'aprovado' if s.automacao_status == 'concluido' else 'pendente' }}">{{ s.automacao_rotulo }}</span>
             </td>
             <td class="cell-etapa" data-celula="concessao">{{ celula_etapa(automacoes.concessao) }}</td>
             <td class="cell-etapa" data-celula="rhnet">{{ celula_etapa(automacoes.rhnet) }}</td>

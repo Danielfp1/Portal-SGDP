@@ -2,7 +2,7 @@
 
 ## Portal e API
 
-O Portal e a API são pastas irmãs na Área de Trabalho: este projeto é o Portal, e a API fica em `../API`. Para trabalhar nos dois, abra o Claude Code aqui com `claude --add-dir ../API` e leia também `../API/CLAUDE.md`, que não é carregado sozinho.
+O Portal e a API são pastas irmãs na Área de Trabalho: este projeto é o Portal, e a API fica em `../sgdp`. Para trabalhar nos dois, abra o Claude Code aqui com `claude --add-dir ../sgdp` e leia também `../sgdp/CLAUDE.md`, que não é carregado sozinho.
 
 O back do Portal (rotas e services) só repassa: chama a API do SGDP ou a API do SEI e devolve a resposta. Validação, regra de negócio e acesso ao banco ficam na API.
 
@@ -12,8 +12,8 @@ Mudou o payload ou a resposta de um endpoint? Atualize os dois lados no mesmo pa
 
 Código novo segue o estilo destes dois sistemas:
 
-- Férias Coletivas: `<preencher caminhos no Portal>`
-- Gratificação de Formação Avançada: `<preencher caminhos no Portal>`
+- Férias Coletivas: `app/services/sistema_de_ferias_coletivas/sistema_de_ferias_coletivas.py`, `app/routes/sistema_de_ferias_coletivas/sistema_de_ferias_coletivas.py` e `app/templates/sistema_de_ferias_coletivas/`
+- Gratificação de Formação Avançada: `app/services/sistema_de_gratificacao_de_formacao_avancada/sistema_de_gratificacao_de_formacao_avancada.py`, `app/routes/sistema_de_gratificacao_de_formacao_avancada/sistema_de_gratificacao_de_formacao_avancada.py` e `app/templates/sistema_de_gratificacao_de_formacao_avancada/`
 
 ## Como escrever o código
 

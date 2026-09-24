@@ -10,31 +10,22 @@ import traceback
 # Imports locais
 from app.config.requests import requests_session
 
-# Nenhum service usa raise_for_status: nos erros 4xx/5xx a `message` da API é o que o usuário precisa ver.
-# Resposta sem `status` (ex.: 401 do JWT, que traz `msg`) vira erro, para as rotas poderem ler resultado["status"].
+# Nenhum service usa raise_for_status: nos erros 4xx/5xx a `message` da API é o que o usuário precisa ver,
+# e a resposta dela vai inteira para a rota, que a devolve para a tela.
 
 ################################################################################################################################################################################################
 # Services — Processos SEI e vínculos
 ################################################################################################################################################################################################
 
 def buscar_processos_sei_service():
+    """Busca na API os processos SEI da SUFOP."""
 
-    """
-    Service responsável por buscar na API os processos SEI
-    da SUFOP.
-    """
     try:
+        # Faz a requisição para a API
+        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_processos_sei")
 
-        response = requests_session.get(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_processos_sei",
-        )
-
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à busca dos processos SEI (erro {response.status_code}).",
-        }
+        # Devolve a resposta da API
+        return response.json()
 
     except Exception as e:
         logging.error(f"Erro ao buscar processos SEI: {str(e)}\n{traceback.format_exc()}")
@@ -42,24 +33,17 @@ def buscar_processos_sei_service():
 
 def verificar_vinculos_por_cpf_service(cpf):
     """
-    Consulta na API os vínculos de um servidor a partir do CPF e retorna,
-    para cada vínculo, a indicação de se já existe (ou não) um processo de
-    férias associado. Usado pelo modal "Criar processo" da página de Processos SEI.
+    Consulta na API os vínculos do servidor pelo CPF, com a indicação de quais já têm processo de férias.
+    Usado pelos modais "Criar processo" e de cadastro da página de Processos SEI.
     """
 
     try:
-
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/verificar_vinculos_por_cpf",
             params={"cpf": cpf},
         )
 
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à verificação dos vínculos (erro {response.status_code}).",
-        }
+        return response.json()
 
     except Exception as e:
         logging.error(f"Erro ao verificar vínculos por CPF: {str(e)}\n{traceback.format_exc()}")
@@ -67,28 +51,17 @@ def verificar_vinculos_por_cpf_service(cpf):
 
 def vincular_processo_service(dados, usuario_id):
     """
-    Service responsável por pedir à API o registro da ligação entre o processo
-    recém-aberto no SEI e o vínculo do servidor, em
-    SGDP_SISTEMA_FERIAS_PROCESSOS_FERIAS.
-
-    Terceiro passo do botão "Criar" do modal "Criar processo". O endpoint é
-    idempotente: reenviar o mesmo processo devolve sucesso sem duplicar a
-    ligação.
+    Pede à API o registro da ligação entre o processo recém-aberto no SEI e o vínculo do servidor.
+    Terceiro passo do botão "Criar" do modal "Criar processo"; reenviar o mesmo processo devolve sucesso.
     """
 
     try:
-
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/vincular_processo",
             json={**dados, "usuario_id": usuario_id},
         )
 
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à vinculação (erro {response.status_code}).",
-        }
+        return response.json()
 
     except Exception as e:
         logging.error(f"Erro ao vincular o processo ao servidor: {str(e)}\n{traceback.format_exc()}")
@@ -99,21 +72,15 @@ def vincular_processo_service(dados, usuario_id):
 ################################################################################################################################################################################################
 
 def buscar_dados_ferias_por_processo_service(processo):
-    """
-    Busca as informações do vinculo de acordo com o numero do processo
-    """
+    """Busca na API o servidor e os períodos aquisitivos do vínculo ligado ao processo."""
+
     try:
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_dados_ferias_por_processo",
             params={"processo": processo},
         )
 
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à busca dos dados do processo (erro {response.status_code}).",
-        }
+        return response.json()
 
     except Exception as e:
         logging.error(f"Erro ao buscar dados das férias: {str(e)}\n{traceback.format_exc()}")
@@ -121,13 +88,11 @@ def buscar_dados_ferias_por_processo_service(processo):
 
 def buscar_parcelas_lancadas_service(cpf, vinculo, inicio_aquisitivo, fim_aquisitivo):
     """
-    Consulta na API as parcelas de gozo do período aquisitivo que já estão
-    lançadas no RHNet (SGDP_FERIAS). O modal de cadastro as exibe bloqueadas,
-    para o usuário não cadastrar de novo uma parcela que já existe.
+    Consulta na API as parcelas de gozo do período aquisitivo já lançadas no RHNet (SGDP_FERIAS).
+    O modal de cadastro as exibe bloqueadas, para não cadastrar de novo uma parcela que já existe.
     """
 
     try:
-
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_parcelas_lancadas",
             params={
@@ -138,61 +103,22 @@ def buscar_parcelas_lancadas_service(cpf, vinculo, inicio_aquisitivo, fim_aquisi
             },
         )
 
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à busca das parcelas já lançadas (erro {response.status_code}).",
-        }
+        return response.json()
 
     except Exception as e:
         logging.error(f"Erro ao buscar parcelas já lançadas: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar as parcelas já lançadas."}
 
-def validar_documento_sei_service(processo, documento):
-    """
-    Pergunta à API se o documento SEI existe e pertence ao processo. Usado pelo
-    campo de documento das parcelas nos modais de cadastro e de edição; a API
-    devolve `valido: False` com a `message` quando a regra não é atendida.
-    """
-
-    try:
-
-        response = requests_session.get(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/validar_documento_sei",
-            params={"processo": processo, "documento": documento},
-        )
-
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à validação do documento SEI (erro {response.status_code}).",
-        }
-
-    except Exception as e:
-        logging.error(f"Erro ao validar o documento SEI: {str(e)}\n{traceback.format_exc()}")
-        return {"status": "error", "message": "Erro ao validar o documento SEI."}
-
 def cadastrar_ferias_service(dados, usuario_id):
-    """
-    Service responsável por encaminhar os dados
-    de cadastro de férias para a API.
-    """
+    """Encaminha para a API o cadastro de um período aquisitivo com as suas parcelas de gozo."""
 
     try:
-
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/cadastrar_ferias",
             json={**dados, "usuario_id": usuario_id},
         )
 
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu ao cadastro (erro {response.status_code}).",
-        }
+        return response.json()
 
     except Exception as e:
         logging.error(f"Erro ao cadastrar férias: {str(e)}\n{traceback.format_exc()}")
@@ -204,30 +130,17 @@ def cadastrar_ferias_service(dados, usuario_id):
 
 def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", status=""):
     """
-    Service responsável por buscar na API as férias
-    já cadastradas nos processos SEI da SUFOP.
-
-    Args:
-        page (int): página desejada, começando em 1.
-        page_size (int): quantos períodos aquisitivos por página.
-        query (str): busca livre por processo, servidor, CPF ou vínculo.
-        ano (str): ano de início do período aquisitivo; vazio traz todos.
-        status (str): status do período aquisitivo; vazio traz todos.
+    Busca na API as férias já cadastradas nos processos SEI da SUFOP. A busca livre (processo, servidor,
+    CPF ou vínculo), os filtros de ano e de status e a paginação são todos resolvidos pela API.
     """
 
     try:
-
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_ferias_cadastradas",
             params={"page": page, "page_size": page_size, "query": query, "ano": ano, "status": status},
         )
 
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à busca das férias cadastradas (erro {response.status_code}).",
-        }
+        return response.json()
 
     except Exception as e:
         logging.error(f"Erro ao buscar férias cadastradas: {str(e)}\n{traceback.format_exc()}")
@@ -235,27 +148,17 @@ def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", st
 
 def editar_ferias_service(dados, usuario_id):
     """
-    Service responsável por encaminhar à API a edição de um período aquisitivo
-    já cadastrado, com todas as suas parcelas de gozo.
-
-    Acionado pelo botão "Editar" da página de consulta de férias. O payload
-    carrega a lista "parcelas" (cada uma com o seu id, quando já existe no
-    banco) e "parcelas_removidas" com os ids que devem ser apagados.
+    Encaminha à API a edição de um período aquisitivo já cadastrado, com todas as suas parcelas de gozo.
+    O payload traz "parcelas" (cada uma com o seu id, quando já existe no banco) e "parcelas_removidas".
     """
 
     try:
-
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/editar_ferias",
             json={**dados, "usuario_id": usuario_id},
         )
 
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à edição (erro {response.status_code}).",
-        }
+        return response.json()
 
     except Exception as e:
         logging.error(f"Erro ao editar o cadastro de férias: {str(e)}\n{traceback.format_exc()}")
@@ -263,26 +166,17 @@ def editar_ferias_service(dados, usuario_id):
 
 def excluir_ferias_service(ferias_ids, usuario_id):
     """
-    Service responsável por solicitar à API a exclusão definitiva das parcelas
-    de um período aquisitivo (linhas de SGDP_SISTEMA_FERIAS_FERIAS).
-
-    Acionado pelo botão "Excluir" da página de consulta de férias, onde cada
-    linha representa o período inteiro e não uma parcela isolada.
+    Pede à API a exclusão das parcelas de gozo informadas, acionada pelo botão "Excluir" de cada parcela
+    na página de consulta de férias. A API marca as linhas como "Excluído" e renumera as que sobram.
     """
 
     try:
-
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/excluir_ferias",
             json={"ids": ferias_ids, "usuario_id": usuario_id},
         )
 
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à exclusão (erro {response.status_code}).",
-        }
+        return response.json()
 
     except Exception as e:
         logging.error(f"Erro ao excluir o cadastro de férias: {str(e)}\n{traceback.format_exc()}")

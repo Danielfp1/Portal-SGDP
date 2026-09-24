@@ -3,9 +3,8 @@
  *  Constantes e estado
  * ========================================================================= */
 
-/* Etapas e rótulos vêm do mesmo mapa que o servidor usa para validar. */
+/* Os botões da tela vêm do servidor, que é quem decide qual etapa cada um roda. */
 const ETAPAS = {{ etapas | tojson }};
-const ROTULOS = {{ rotulos | tojson }};
 
 // Ação aguardando a confirmação no modal.
 let acaoPendente = '';
@@ -294,7 +293,8 @@ function atualizarLinha(tr, resultado) {
     const badge = tr.querySelector('[data-celula="status"] .badge');
     if (badge) {
         badge.className = `badge ${resultado.status === 'concluido' ? 'aprovado' : 'pendente'}`;
-        badge.textContent = ROTULOS[resultado.status] || resultado.status;
+        // O rótulo do status vem pronto do servidor, junto do resultado da etapa.
+        badge.textContent = resultado.rotulo || resultado.status;
     }
 }
 

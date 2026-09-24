@@ -3,17 +3,6 @@
  *  Constantes e estado
  * ========================================================================= */
 
-// Campos do modal preenchidos a partir do servidor devolvido pela API. Os de
-// data passam por dataDoRegistro; os demais vão direto.
-const CAMPOS_TEXTO = {
-    inputCpf: 'cpf', inputNome: 'nome', inputVinculo: 'vinculo',
-    inputLotacao: 'lotacao', inputCargo: 'cargo'
-};
-
-const CAMPOS_DATA = {
-    paInicio: 'inicio_aquisitivo', paFim: 'fim_aquisitivo'
-};
-
 // Duração do período aquisitivo, usada para completar uma ponta a partir da outra.
 const DIAS_PERIODO_AQUISITIVO = 364;
 
@@ -21,20 +10,6 @@ const DIAS_PERIODO_AQUISITIVO = 364;
 const MAX_PARCELAS = 3;
 const MIN_DIAS_PARCELA = 5;
 const MAX_DIAS_TOTAL = 30;
-
-// Modais da página, do mais interno para o mais externo: o ESC fecha o primeiro
-// que estiver aberto, e cada um fecha ao clique no próprio fundo escurecido.
-const MODAIS = [
-    ['modalCriarProcessoOverlay', fecharModalCriarProcesso],
-    ['modalCadastroOverlay', fecharModal]
-];
-
-// Parâmetro da URL que guarda o filtro de atribuição: o reload feito depois de
-// cadastrar, criar ou atualizar abre a página já filtrada.
-const PARAM_ATRIBUICAO = 'atribuicao';
-
-// Valor do filtro (no select e na URL) dos processos sem ninguém atribuído no SEI.
-const SEM_ATRIBUICAO = 'sem-atribuicao';
 
 // Vínculos da última busca por CPF feita dentro do modal de cadastro.
 let vinculosCadastro = [];
@@ -134,8 +109,13 @@ async function abrirModalCadastro(processo) {
     // busca por CPF como caminho para completar os dados.
     const s = servidores[0] || {};
 
-    Object.entries(CAMPOS_TEXTO).forEach(([id, chave]) => definirValor(id, s[chave]));
-    Object.entries(CAMPOS_DATA).forEach(([id, chave]) => definirValor(id, dataDoRegistro(s, chave)));
+    definirValor('inputCpf', s.cpf);
+    definirValor('inputNome', s.nome);
+    definirValor('inputVinculo', s.vinculo);
+    definirValor('inputLotacao', s.lotacao);
+    definirValor('inputCargo', s.cargo);
+    definirValor('paInicio', dataDoRegistro(s, 'inicio_aquisitivo'));
+    definirValor('paFim', dataDoRegistro(s, 'fim_aquisitivo'));
 
     // buscar_dados_ferias_por_processo devolve o período aquisitivo, não o gozo:
     // sem parcelas a seção abre com uma linha em branco, para ser preenchida.
@@ -178,11 +158,11 @@ function limparFormularioCadastro() {
 }
 
 /**
- * Trava (ou libera) os dados de identificação do servidor (os mesmos campos de
- * CAMPOS_TEXTO) junto com a busca por CPF.
+ * Trava (ou libera) a busca por CPF. Nome, vínculo, lotação e cargo vêm do banco
+ * e são sempre readonly, pelo HTML do modal.
  */
 function travarDadosServidor(travado) {
-    Object.keys(CAMPOS_TEXTO).forEach((id) => el(id)?.toggleAttribute('readonly', travado));
+    el('inputCpf')?.toggleAttribute('readonly', travado);
 
     const botaoBuscar = el('btnBuscarCpf');
     if (botaoBuscar) botaoBuscar.disabled = travado;
@@ -197,7 +177,8 @@ function aplicarVinculoNoCadastro(indice) {
     definirValor('inputCargo', v.cargo);
     definirValor('inputLotacao', lotacaoDoVinculo(v));
     // Período aquisitivo mais recente do vínculo; fica em branco se ele não tiver férias registradas.
-    Object.entries(CAMPOS_DATA).forEach(([id, chave]) => definirValor(id, dataDoRegistro(v, chave)));
+    definirValor('paInicio', dataDoRegistro(v, 'inicio_aquisitivo'));
+    definirValor('paFim', dataDoRegistro(v, 'fim_aquisitivo'));
 
     definirHint('cadastroCpfHint', `Vínculo ${v.vinculo} selecionado. Confira os demais campos e cadastre.`, 'ok');
 
@@ -252,15 +233,6 @@ function definirAvisoParcelas(mensagem) {
 
     aviso.textContent = mensagem || '';
     aviso.hidden = !mensagem;
-}
-
-/** Mensagem abaixo do campo de documento SEI de uma parcela. Estados: error, ok, loading. */
-function definirHintDocumento(linha, mensagem, estado) {
-    const hint = linha.querySelector('[data-parcela-documento-hint]');
-    if (!hint) return;
-
-    hint.textContent = mensagem || '';
-    hint.className = 'form-hint' + (estado ? ` is-${estado}` : '');
 }
 
 /**
@@ -346,15 +318,10 @@ function adicionarParcela(dados, bloqueada) {
             campo.addEventListener('change', () => atualizarDiasDaParcela(linha));
         });
 
+        // Máscara do documento SEI: só números.
         documento.addEventListener('input', () => {
-            // Máscara do documento SEI: só números.
             documento.value = String(documento.value ?? '').replace(/\D/g, '');
-            // Número mudou: a conferência anterior, e a que estiver em andamento, não valem mais
-            delete linha.dataset.documentoVerificado;
-            linha.dataset.consultaDocumento = Number(linha.dataset.consultaDocumento || 0) + 1;
-            definirHintDocumento(linha, '', '');
         });
-        documento.addEventListener('change', () => verificarDocumentoDaParcela(linha));
     }
 
     // Lançadas vão antes da 1ª editável, na ordem em que chegam; editáveis, para o fim.
@@ -517,7 +484,7 @@ function filtrarTabela(termo) {
     document.querySelectorAll('#tableBody tr').forEach((tr) => {
         // data-search já chega em minúsculas do template
         const casaBusca = t === '' || (tr.dataset.search || '').includes(t);
-        const casaAtribuicao = atribuicao === '' || (tr.dataset.atribuicao || SEM_ATRIBUICAO) === atribuicao;
+        const casaAtribuicao = atribuicao === '' || (tr.dataset.atribuicao || 'sem-atribuicao') === atribuicao;
         const mostrar = casaBusca && casaAtribuicao;
         tr.hidden = !mostrar;
         if (mostrar) visiveis++;
@@ -566,14 +533,16 @@ function inicializarFiltroAtribuicao() {
     if (!select) return;
 
     const contagem = contarAtribuicoes(document.querySelectorAll('#tableBody tr'));
-    const escolhida = new URLSearchParams(window.location.search).get(PARAM_ATRIBUICAO) || '';
+    // O filtro escolhido viaja na URL: o reload feito depois de cadastrar, criar
+    // ou atualizar abre a página já filtrada.
+    const escolhida = new URLSearchParams(window.location.search).get('atribuicao') || '';
 
     if (escolhida && !contagem.some(([valor]) => valor === escolhida)) {
         contagem.push([escolhida, 0]);
     }
 
     contagem.forEach(([valor, quantidade]) => {
-        select.add(new Option(`${valor === SEM_ATRIBUICAO ? 'Sem atribuição' : valor} (${quantidade})`, valor));
+        select.add(new Option(`${valor === 'sem-atribuicao' ? 'Sem atribuição' : valor} (${quantidade})`, valor));
     });
 
     select.value = escolhida;
@@ -583,8 +552,8 @@ function inicializarFiltroAtribuicao() {
         // URL atual com o filtro de atribuição trocado; vazio tira o parâmetro.
         const url = new URL(window.location.href);
 
-        if (select.value) url.searchParams.set(PARAM_ATRIBUICAO, select.value);
-        else url.searchParams.delete(PARAM_ATRIBUICAO);
+        if (select.value) url.searchParams.set('atribuicao', select.value);
+        else url.searchParams.delete('atribuicao');
 
         history.replaceState(null, '', url.toString());
         filtrarTabela(el('searchInput')?.value);
@@ -650,21 +619,21 @@ function dataDoRegistro(registro, chave) {
 
 /**
  * Quantidade de linhas por atribuição, como pares [valor, quantidade]: siglas
- * em ordem alfabética e SEM_ATRIBUICAO por último, só quando houver.
+ * em ordem alfabética e os sem atribuição por último, só quando houver.
  */
 function contarAtribuicoes(linhas) {
     const contagem = new Map();
 
     linhas.forEach((tr) => {
-        const valor = tr.dataset.atribuicao || SEM_ATRIBUICAO;
+        const valor = tr.dataset.atribuicao || 'sem-atribuicao';
         contagem.set(valor, (contagem.get(valor) || 0) + 1);
     });
 
-    const semAtribuicao = contagem.get(SEM_ATRIBUICAO);
-    contagem.delete(SEM_ATRIBUICAO);
+    const semAtribuicao = contagem.get('sem-atribuicao');
+    contagem.delete('sem-atribuicao');
 
     const pares = [...contagem].sort(([a], [b]) => a.localeCompare(b, 'pt-BR'));
-    if (semAtribuicao) pares.push([SEM_ATRIBUICAO, semAtribuicao]);
+    if (semAtribuicao) pares.push(['sem-atribuicao', semAtribuicao]);
 
     return pares;
 }
@@ -815,18 +784,6 @@ function validarParcelas(parcelas, aoVivo) {
     return null;
 }
 
-/**
- * Chave "processo|documento" que a conferência no SEI grava na linha. Trocar o
- * processo ou o documento muda a chave, e a conferência antiga deixa de valer.
- */
-function chaveDocumento(linha) {
-    return `${(el('inputProcesso')?.value || '').trim()}|${linha.querySelector('[data-parcela-documento]').value}`;
-}
-
-function documentoJaVerificado(linha) {
-    return linha.dataset.documentoVerificado === chaveDocumento(linha);
-}
-
 /* ===========================================================================
  *  3. Chamadas — rotas do Portal e da API
  * ========================================================================= */
@@ -962,80 +919,6 @@ async function verificarVinculosCpf() {
 }
 
 /* ---------------------------------------------------------------------------
- *  Documento SEI das parcelas
- *  Cada parcela nova informa o documento do pedido, que precisa existir no SEI
- *  e pertencer ao processo do modal. A API confere de novo no cadastro.
- * ------------------------------------------------------------------------- */
-
-/**
- * Confere o documento da parcela no SEI e mostra o resultado abaixo do campo.
- * Devolve a mensagem de erro, ou null quando o documento confere (ou o campo
- * está vazio, que só é cobrado no envio).
- */
-async function verificarDocumentoDaParcela(linha) {
-    const documento = linha.querySelector('[data-parcela-documento]').value;
-    const processo = (el('inputProcesso')?.value || '').trim();
-    const chave = chaveDocumento(linha);
-
-    delete linha.dataset.documentoVerificado;
-
-    if (!documento) {
-        definirHintDocumento(linha, '', '');
-        return null;
-    }
-
-    if (!processo) {
-        const mensagem = 'Informe o processo antes do documento.';
-        definirHintDocumento(linha, mensagem, 'error');
-        return mensagem;
-    }
-
-    // Cada consulta ganha um número: a resposta de uma consulta superada (o
-    // usuário mudou o número no meio do caminho) é descartada.
-    const consulta = Number(linha.dataset.consultaDocumento || 0) + 1;
-    linha.dataset.consultaDocumento = consulta;
-    definirHintDocumento(linha, 'Conferindo o documento no SEI…', 'loading');
-
-    const resultado = await pedirJson(`/sistema_de_ferias/validar_documento_sei?${new URLSearchParams({ processo, documento })}`);
-
-    if (Number(linha.dataset.consultaDocumento) !== consulta) return null;
-
-    const erro = erroDe(resultado, 'Não foi possível conferir o documento no SEI')
-        || (resultado.data.valido ? null : resultado.data.message || 'Documento não confere com o processo.');
-
-    if (erro) {
-        definirHintDocumento(linha, erro, 'error');
-        return erro;
-    }
-
-    linha.dataset.documentoVerificado = chave;
-    definirHintDocumento(linha, `${resultado.data.serie} ${resultado.data.documento}: confere com o processo.`, 'ok');
-    return null;
-}
-
-/**
- * Antes do envio, confere as parcelas novas cujo documento ainda não foi
- * conferido para o processo atual. Devolve a crítica curta do aviso das
- * parcelas (o detalhe fica abaixo do campo) ou null.
- */
-async function conferirDocumentosDasParcelas() {
-    // Mesma numeração de lerParcelas: linhas em branco não contam
-    const linhas = linhasDeParcela().filter((linha) => !linhaEmBranco(linha));
-
-    for (const [indice, linha] of linhas.entries()) {
-        if (linhaBloqueada(linha) || documentoJaVerificado(linha)) continue;
-
-        await verificarDocumentoDaParcela(linha);
-
-        if (!documentoJaVerificado(linha)) {
-            return `confira o documento SEI da ${indice + 1}ª parcela`;
-        }
-    }
-
-    return null;
-}
-
-/* ---------------------------------------------------------------------------
  *  Cadastro de férias
  *  No cadastro a API grava as parcelas já lançadas como "Concluído" junto das novas.
  * ------------------------------------------------------------------------- */
@@ -1093,25 +976,9 @@ async function enviarCadastroFerias(form) {
 
     dados.cpf = formatarCpf(dados.cpf);
 
-    // Sem CPF e vínculo a API não consegue resolver a qual servidor as férias
-    // pertencem — é justamente o caso dos processos ainda não vinculados.
-    if (!dados.cpf || !dados.vinculo?.trim()) {
-        definirHint('cadastroCpfHint', 'Informe o CPF e o vínculo do servidor antes de cadastrar.', 'error');
-        el('inputCpf')?.focus();
-        return;
-    }
-
     // As parcelas não têm `name`, então não vêm no FormData: são lidas do DOM.
     const parcelas = lerParcelas();
-
-    botaoSalvar.disabled = true;
-    botaoSalvar.textContent = 'CONFERINDO...';
-
-    // A conferência dos documentos no SEI é a crítica mais lenta: vem por último.
-    const erroParcelas = validarParcelas(parcelas) || await conferirDocumentosDasParcelas();
-
-    botaoSalvar.disabled = false;
-    botaoSalvar.textContent = 'CADASTRAR';
+    const erroParcelas = validarParcelas(parcelas);
 
     if (erroParcelas) {
         definirAvisoParcelas(erroParcelas);
@@ -1274,13 +1141,6 @@ document.addEventListener('DOMContentLoaded', () => {
     ligarCampoCpf('inputCpf', buscarServidorPorCpfCadastro);
     ligarPeriodoAquisitivo();
 
-    // Só editável no "Cadastrar" do topo: trocar o processo reconfere os documentos já digitados
-    el('inputProcesso')?.addEventListener('change', () => {
-        linhasDeParcela()
-            .filter((linha) => !linhaBloqueada(linha) && linha.querySelector('[data-parcela-documento]').value)
-            .forEach((linha) => verificarDocumentoDaParcela(linha));
-    });
-
     // Parcelas do período de gozo
     aoClicar('btnAdicionarParcela', () => adicionarParcela());
     aoClicar('parcelasGozo', (e) => {
@@ -1314,14 +1174,15 @@ document.addEventListener('DOMContentLoaded', () => {
     aoClicar('btnCriarProcessoSei', (e) => criarProcessoSei(e.currentTarget));
 
     // Fechar clicando no fundo escurecido
-    MODAIS.forEach(([id, fechar]) => {
-        aoClicar(id, (e) => { if (e.target.id === id) fechar(); });
-    });
+    aoClicar('modalCriarProcessoOverlay', (e) => { if (e.target.id === 'modalCriarProcessoOverlay') fecharModalCriarProcesso(); });
+    aoClicar('modalCadastroOverlay', (e) => { if (e.target.id === 'modalCadastroOverlay') fecharModal(); });
 
-    // ESC fecha o primeiro modal aberto
+    // ESC fecha o modal aberto, do mais interno para o mais externo
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
-        MODAIS.find(([id]) => el(id)?.classList.contains('open'))?.[1]();
+
+        if (el('modalCriarProcessoOverlay')?.classList.contains('open')) fecharModalCriarProcesso();
+        else if (el('modalCadastroOverlay')?.classList.contains('open')) fecharModal();
     });
 });
 </script>

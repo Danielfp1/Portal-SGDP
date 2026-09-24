@@ -13,10 +13,10 @@ from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
 from app.services.sistema_de_ferias.automacoes import (
-    ROTULOS,
-    BLOCOS,
+    blocos_de_assinatura,
     buscar_bloco,
     status_da_automacao,
+    rotulo_da_etapa,
     etapas_da_tela,
     executar_etapa_service,
     consultar_bloco_service,
@@ -28,7 +28,6 @@ from app.services.sistema_de_ferias.sistema_de_ferias import (
     vincular_processo_service,
     buscar_dados_ferias_por_processo_service,
     buscar_parcelas_lancadas_service,
-    validar_documento_sei_service,
     cadastrar_ferias_service,
     buscar_ferias_cadastradas_service,
     editar_ferias_service,
@@ -41,15 +40,10 @@ from app.utils.sei_API_utils import requisicao_consultar_processo
 from app.config.requests import requests_session
 
 ################################################################################################################################################################################################
-# Blueprint e constantes
+# Blueprint
 ################################################################################################################################################################################################
 
 sistema_de_ferias_blueprint = Blueprint('sistema_de_ferias', __name__)
-
-# Base da API do SEI. Os dois passos da criação — gerar o processo e incluir o
-# ofício — precisam apontar para a MESMA instância: com bases diferentes, o
-# documento seria criado num SEI que não tem o processo recém-gerado.
-API_SEI = "https://sgdp.educacao.go.gov.br/api/sei_api"
 
 ################################################################################################################################################################################################
 # Funções auxiliares
@@ -132,7 +126,9 @@ def incluir_oficio_ferias(processo, nome, cpf, cargo, lotacao):
 
     try:
 
-        response = requests_session.post(f"{API_SEI}/incluir_documento", json=payload)
+        # A mesma base do gerar_procedimento: com bases diferentes, o documento seria
+        # criado num SEI que não tem o processo recém-gerado.
+        response = requests_session.post("https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", json=payload)
         resposta = response.json() if response.content else {}
 
         if resposta.get("status") != "success":
@@ -179,21 +175,14 @@ def home_page():
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def get_link_processo():
     """
-    Retorna a URL de acesso do protocolo no SEI para que o cliente possa abri-lo
-    em uma nova janela.
+    Devolve a URL de acesso do protocolo no SEI, para a tela abri-lo em outra aba.
 
     - /get_link_processo (POST): recebe {"processo": "..."} e devolve o LinkAcesso.
-
-    Consulta a API do SEI em /api/sei_api/consultar_processo, que responde no
     """
 
-    dados = request.get_json(silent=True) or {}
-    protocolo = (dados.get("processo") or "").strip()
-
-    if not protocolo:
-        return jsonify({"status": "error", "message": "Número do processo não informado."}), 400
-
     try:
+        protocolo = request.get_json()["processo"]
+
         # Consulta o protocolo na API do SEI para recuperar o link de acesso
         response_documento = requisicao_consultar_processo("06630", protocolo)
         response_documento_data = response_documento.json() if response_documento.content else {}
@@ -221,7 +210,7 @@ def get_link_processo():
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def verificar_vinculos_por_cpf():
     """
-    Endpoint acionado pelo modal "Criar processo" da página de Processos SEI.
+    Endpoint acionado pelos modais "Criar processo" e de cadastro da página de Processos SEI.
 
     - /processos_sei/verificar_vinculos?cpf=... (GET)
 
@@ -231,47 +220,12 @@ def verificar_vinculos_por_cpf():
 
     try:
 
-        cpf = request.args.get("cpf")
-
-        if not cpf:
-            return jsonify({"status": "error", "message": "Informe um CPF."}), 400
-
-        resultado = verificar_vinculos_por_cpf_service(cpf)
+        resultado = verificar_vinculos_por_cpf_service(request.args.get("cpf"))
 
         return jsonify(resultado), (200 if resultado["status"] == "success" else 404)
 
     except Exception as e:
         logging.error("Erro ao verificar vínculos por CPF: " + str(e) + '\n' + traceback.format_exc())
-        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
-
-@sistema_de_ferias_blueprint.route("/validar_documento_sei", methods=["GET"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def validar_documento_sei():
-    """
-    Endpoint acionado pelo campo de documento das parcelas, nos modais de
-    cadastro (Processos SEI) e de edição (consulta de férias).
-
-    - /validar_documento_sei?processo=...&documento=... (GET)
-
-    Responde 200 com `valido: False` e a `message` quando o documento não
-    existe ou é de outro processo; erro só quando o SEI não pôde ser consultado.
-    """
-
-    try:
-
-        processo = (request.args.get("processo") or "").strip()
-        documento = (request.args.get("documento") or "").strip()
-
-        if not processo or not documento:
-            return jsonify({"status": "error", "message": "Informe o processo e o documento SEI."}), 400
-
-        resultado = validar_documento_sei_service(processo, documento)
-
-        return jsonify(resultado), (200 if resultado["status"] == "success" else 502)
-
-    except Exception as e:
-        logging.error("Erro ao validar o documento SEI: " + str(e) + '\n' + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
 ################################################################################################################################################################################################
@@ -357,15 +311,12 @@ def criar_processo_sei():
 
     try:
 
-        dados = request.get_json(silent=True) or {}
-        cpf = (dados.get("cpf") or "").strip()
-        vinculo = str(dados.get("vinculo") or "").strip()
-        nome = (dados.get("nome") or "").strip()
-        cargo = (dados.get("cargo") or "").strip()
-        lotacao = (dados.get("lotacao") or "").strip()
-
-        if not cpf or not vinculo:
-            return jsonify({"status": "error", "message": "Informe o CPF e o vínculo do servidor."}), 400
+        dados = request.get_json()
+        cpf = dados["cpf"]
+        vinculo = dados["vinculo"]
+        nome = dados["nome"]
+        cargo = dados["cargo"]
+        lotacao = dados["lotacao"]
 
         payload = {
             "IdUnidade": "06630",
@@ -377,7 +328,7 @@ def criar_processo_sei():
             },
         }
 
-        response = requests_session.post(f"{API_SEI}/gerar_procedimento", json=payload)
+        response = requests_session.post("https://sgdp.educacao.go.gov.br/api/sei_api/gerar_procedimento", json=payload)
 
         resposta = response.json() if response.content else {}
 
@@ -434,11 +385,9 @@ def buscar_dados_ferias_por_processo():
     """
     try:
         
-        processo = request.args.get("processo")
-        
         # Executa o service
-        resultado = buscar_dados_ferias_por_processo_service(processo)
-        
+        resultado = buscar_dados_ferias_por_processo_service(request.args.get("processo"))
+
         # Retorna a resposta em formato JSON para o JavaScript
         return jsonify(resultado), (200 if resultado["status"] == "success" else 404)
 
@@ -462,15 +411,12 @@ def buscar_parcelas_lancadas():
 
     try:
 
-        parametros = {
-            chave: (request.args.get(chave) or "").strip()
-            for chave in ("cpf", "vinculo", "inicio_aquisitivo", "fim_aquisitivo")
-        }
-
-        if not all(parametros.values()):
-            return jsonify({"status": "error", "message": "Informe CPF, vínculo e período aquisitivo."}), 400
-
-        resultado = buscar_parcelas_lancadas_service(**parametros)
+        resultado = buscar_parcelas_lancadas_service(
+            cpf=request.args.get("cpf"),
+            vinculo=request.args.get("vinculo"),
+            inicio_aquisitivo=request.args.get("inicio_aquisitivo"),
+            fim_aquisitivo=request.args.get("fim_aquisitivo"),
+        )
 
         return jsonify(resultado), (200 if resultado["status"] == "success" else 404)
 
@@ -494,12 +440,7 @@ def cadastrar_ferias():
 
     try:
 
-        dados = request.get_json(silent=True)
-
-        if not dados:
-            return jsonify({"status": "error","message": "Nenhum dado foi enviado."}), 400
-
-        resultado = cadastrar_ferias_service(dados, session['usuario']['id'])
+        resultado = cadastrar_ferias_service(request.get_json(), session['usuario']['id'])
 
         return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
 
@@ -532,17 +473,11 @@ def consultar_ferias_sei_page():
 
         # A navegação pode chegar em page=0 pelo link "anterior" da primeira página
         page = max(request.args.get("page", 1, type=int), 1)
-        query = (request.args.get("query") or "").strip()
-        ano = (request.args.get("ano") or "").strip()
-        status = (request.args.get("status") or "").strip()
+        query = request.args.get("query", "", type=str)
+        ano = request.args.get("ano", "", type=str)
+        status = request.args.get("status", "", type=str)
 
-        data = buscar_ferias_cadastradas_service(
-            page=page,
-            page_size=10,
-            query=query,
-            ano=ano,
-            status=status,
-        )
+        data = buscar_ferias_cadastradas_service(page=page, page_size=10, query=query, ano=ano, status=status)
 
         if data["status"] != "success":
             flash(data["message"], "error")
@@ -551,11 +486,11 @@ def consultar_ferias_sei_page():
         return render_template(
             "sistema_de_ferias/consultar_ferias_sei/consultar_ferias_sei.html",
             ferias=data["ferias_cadastradas"],
-            anos=data.get("anos") or [],
-            status_disponiveis=data.get("status_disponiveis") or [],
-            page=data.get("page", page),
-            pages=data.get("pages", 1),
-            total=data.get("total", len(data["ferias_cadastradas"])),
+            anos=data["anos"],
+            status_disponiveis=data["status_disponiveis"],
+            page=data["page"],
+            pages=data["pages"],
+            total=data["total"],
             query=query,
             ano=ano,
             status=status,
@@ -584,15 +519,7 @@ def editar_ferias():
 
     try:
 
-        dados = request.get_json(silent=True)
-
-        if not dados:
-            return jsonify({"status": "error", "message": "Nenhum dado foi enviado."}), 400
-
-        if not dados.get("id"):
-            return jsonify({"status": "error", "message": "Registro não identificado."}), 400
-
-        resultado = editar_ferias_service(dados, session['usuario']['id'])
+        resultado = editar_ferias_service(request.get_json(), session['usuario']['id'])
 
         return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
 
@@ -605,24 +532,14 @@ def editar_ferias():
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def excluir_ferias():
     """
-    Endpoint acionado pelo botão "Excluir" da página de consulta de férias.
+    Endpoint acionado pelo botão "Excluir" de uma parcela, na página de consulta de férias.
 
-    - /excluir_ferias (POST): recebe {"ids": [...]} com as parcelas de um
-      período aquisitivo e apaga todas definitivamente.
-
-    A tabela mostra uma linha por período aquisitivo, e não por parcela, então
-    o botão apaga o conjunto inteiro.
+    - /excluir_ferias (POST): recebe {"ids": [...]} com as parcelas de gozo a excluir.
     """
 
     try:
 
-        dados = request.get_json(silent=True) or {}
-        ferias_ids = dados.get("ids") or []
-
-        if not ferias_ids:
-            return jsonify({"status": "error", "message": "Registro não identificado."}), 400
-
-        resultado = excluir_ferias_service(ferias_ids, session['usuario']['id'])
+        resultado = excluir_ferias_service(request.get_json()["ids"], session['usuario']['id'])
 
         return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
 
@@ -655,17 +572,21 @@ def automacoes_page():
             flash(data["message"], "error")
             return redirect(url_for("sistema_de_ferias.home_page"))
 
-        # O status resolvido vai pronto para o template, que também o usa no data-status da linha.
+        # O status da esteira e o rótulo dele vão prontos para o template, que usa o status
+        # no data-status da linha e o rótulo no badge.
         solicitacoes = [
-            {**item, "automacao_status": status_da_automacao(item.get("automacoes"))}
+            {
+                **item,
+                "automacao_status": status_da_automacao(item.get("automacoes")),
+                "automacao_rotulo": rotulo_da_etapa(status_da_automacao(item.get("automacoes"))),
+            }
             for item in data.get("solicitacoes") or []
         ]
 
         return render_template(
             "sistema_de_ferias/automacoes/automacoes.html",
             solicitacoes=solicitacoes,
-            rotulos=ROTULOS,
-            blocos=BLOCOS,
+            blocos=blocos_de_assinatura(),
             etapas=etapas_da_tela(),
             voltar_href=url_for("sistema_de_ferias.home_page"),
         )
@@ -694,26 +615,17 @@ def executar_automacao(acao):
 
     try:
 
-        # Só os botões da tela: uma etapa acionada pelo botão de outra não é ação própria.
-        botoes = etapas_da_tela()
+        dados = request.get_json()
+        ids = [int(item) for item in dados["ids"]]
 
-        if acao not in botoes:
-            return jsonify({"status": "error", "message": "Ação inválida."}), 400
-
-        dados = request.get_json(silent=True) or {}
-
-        try:
-            ids = [int(item) for item in dados.get("ids") or []]
-        except (TypeError, ValueError):
-            return jsonify({"status": "error", "message": "Solicitação inválida."}), 400
-
-        if not ids:
-            return jsonify({"status": "error", "message": "Nenhuma solicitação informada."}), 400
-
-        # Só blocos da lista BLOCOS recebem documentos, qualquer que seja o número enviado pela tela.
+        # Só blocos da lista da tela recebem documentos, qualquer que seja o número enviado.
+        # Sem o bloco, nenhuma solicitação é tocada, em vez de todas registrarem o mesmo erro.
         opcoes = {}
-        if botoes[acao]["exige_bloco"]:
+        etapa = etapas_da_tela().get(acao)
+
+        if etapa and etapa["exige_bloco"]:
             opcoes["bloco"] = buscar_bloco(dados.get("bloco"))
+
             if not opcoes["bloco"]:
                 return jsonify({"status": "error", "message": "Selecione um bloco de assinatura válido."}), 400
 
