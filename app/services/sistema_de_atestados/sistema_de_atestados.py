@@ -286,7 +286,7 @@ def buscar_chefia_unidade(vinculo):
     except Exception as e:
         logging.error(f'Erro ao buscar encarregado da unidade: {str(e)}\n{traceback.format_exc()}')
 
-def verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo, categoria):
+def verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, minutos, tipoPeriodo, categoria):
     """
     Verifica o limite de atestados associados ao vínculo.
     """
@@ -294,7 +294,7 @@ def verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tip
     try:
         response = requests_session.post(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/verificar_limite_atestados',
-            json={'solicitacaoId': solicitacaoId, 'vinculo': vinculo, 'data': data, 'duracaoPeriodo': duracaoPeriodo, 'tipoPeriodo': tipoPeriodo, 'categoria': categoria},
+            json={'solicitacaoId': solicitacaoId, 'vinculo': vinculo, 'data': data, 'duracaoPeriodo': duracaoPeriodo, 'minutos': minutos, 'tipoPeriodo': tipoPeriodo, 'categoria': categoria},
             headers={'Content-Type': 'application/json'}
         )
 
@@ -303,7 +303,7 @@ def verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tip
     except Exception as e:
         logging.error(f'Erro ao buscar atestados do vínculo: {str(e)}\n{traceback.format_exc()}')
 
-def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, carga_horaria, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, atestado_file, parentesco_file, cpf, entrega_fora_do_prazo):
+def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, carga_horaria, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, atestado_file, parentesco_file, cpf, entrega_fora_do_prazo):
     """Cadastra uma ou mais solicitações novas enviando dados e arquivos via JSON em Base64."""
 
     try:
@@ -337,6 +337,7 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
             "parentesco": parentesco,
             "data_inicio": data_inicio,
             "duracao_periodo": duracao_periodo,
+            "minutos": minutos,
             "tipo_periodo": tipo_periodo,
             "carga_horaria": carga_horaria,
             "nome_profissional": nome_profissional,
@@ -377,7 +378,7 @@ def buscar_justificativas(solicitacao_id):
     except Exception as e:
         logging.error(f'Erro ao buscar justificativas da solicitação: {str(e)}\n{traceback.format_exc()}')
 
-def editar_solicitacao(editor, solicitacao_id, vinculos, carga_horaria, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, justificativa_id, atestado_file, parentesco_file, cpf, entrega_fora_do_prazo):
+def editar_solicitacao(editor, solicitacao_id, vinculos, carga_horaria, categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, justificativa_id, atestado_file, parentesco_file, cpf, entrega_fora_do_prazo):
     """
     Editar uma solicitação de atestado.
     """
@@ -417,6 +418,7 @@ def editar_solicitacao(editor, solicitacao_id, vinculos, carga_horaria, categori
             'parentesco': parentesco,
             'data_inicio': data_inicio,
             'duracao_periodo': duracao_periodo,
+            'minutos': minutos,
             'tipo_periodo': tipo_periodo,
             'nome_profissional': nome_profissional,
             'registro_profissional': registro_profissional,

@@ -194,7 +194,7 @@ def incluir_rhnet (data, folha_referencia):
                             
                             # Preenche horas e minutos
                             driver.find_element(By.NAME, "numHorasAtraso").send_keys(solicitacao['tempo_de_atestado'])
-                            driver.find_element(By.NAME, "numMinutosAtraso").send_keys('00')
+                            driver.find_element(By.NAME, "numMinutosAtraso").send_keys(solicitacao['minutos'])
                             
                             # Inclui a data e horas
                             click_on_invisible_element(driver, (By.XPATH, '//input[@value="Incluir"]'))

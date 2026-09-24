@@ -94,6 +94,14 @@
     <h2 class="text-center fw-bold my-4 text-primary-emphasis">
         MINHAS SOLICITAÇÕES
     </h2>
+    {% block botao_voltar %}
+        <div class="position-relative mt-auto mb-3">
+            <a href="{{ voltar_href }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+                <i class="bi bi-arrow-left mt-1"></i>
+                <span>Voltar</span>
+            </a>
+        </div>
+    {% endblock %}
 
     <div name="dados_servidor" class="card bg-light shadow mb-4 border-0">
         <div class="card-body p-3">
@@ -262,7 +270,9 @@
                             {% elif linha.categoria == 'acompanhamento' %}Acompanhamento de Familiar
                             {% endif %}
                         </td>
-                        <td class="text-center">{{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</td>
+                        <td class="text-center">
+                            {{ linha.tempo_de_atestado }}{% if 'hora' in linha.tipo_periodo %}:{{ linha.minutos }}{% endif %} {{ linha.tipo_periodo }}
+                        </td>
                         <td class="text-center td-status">
                             {% set status_class = {
                                 'Solicitado': 'bg-success text-white',
@@ -300,6 +310,7 @@
                                 data_cadastro="{{ linha.data_cadastro }}"
                                 criado_em="{{ linha.criado_em }}"
                                 tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                minutos="{{ linha.minutos }}"
                                 tipo_periodo="{{ linha.tipo_periodo }}"
                                 nome_profissional="{{ linha.nome_profissional }}"
                                 registro_profissional="{{ linha.registro_profissional }}"
@@ -329,6 +340,7 @@
                                     data_cadastro=linha.data_cadastro,
                                     criado_em=linha.criado_em,
                                     tempo_de_atestado=linha.tempo_de_atestado,
+                                    minutos=linha.minutos,
                                     tipo_periodo=linha.tipo_periodo,
                                     nome_profissional=linha.nome_profissional,
                                     registro_profissional=linha.registro_profissional,
@@ -409,7 +421,7 @@
                 <div class="collapse mt-2 pt-2 border-top" id="detalhesMobile{{ linha.id }}">
                     <div class="row g-2 small text-secondary mb-3">
                         <div class="col-6"><strong>Data Cadastro:</strong> {{ linha.data_cadastro }}</div>
-                        <div class="col-6"><strong>Abono:</strong> {{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</div>
+                        <div class="col-6"><strong>Abono:</strong> {{ linha.tempo_de_atestado }}{% if 'hora' in linha.tipo_periodo %}:{{ linha.minutos }}{% endif %} {{ linha.tipo_periodo }}</div>
                     </div>
                 </div>
             
@@ -431,6 +443,7 @@
                                 data_inicio="{{ linha.data_inicio }}"
                                 data_cadastro="{{ linha.data_cadastro }}"
                                 tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                minuto="{{ linha.minutos }}"
                                 tipo_periodo="{{ linha.tipo_periodo }}"
                                 criado_em="{{ linha.criado_em }}"
                                 nome_profissional="{{ linha.nome_profissional }}"
@@ -447,7 +460,7 @@
                             </button>
                         
                             {% if linha.status in ["Solicitado", "Devolvido"] %}
-                            <a class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, fora_do_prazo=linha.entrega_fora_do_prazo, data_cadastro=linha.data_cadastro, tempo_de_atestado=linha.tempo_de_atestado, tipo_periodo=linha.tipo_periodo, nome_profissional=linha.nome_profissional, registro_profissional=linha.registro_profissional, especialidade=linha.especialidade, data_consulta=linha.data_consulta, vinculos_id=linha.vinculos_id) }}">
+                            <a class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center" href="{{ url_for('sistema_de_atestados.editar_solicitacao_page', solicitacao_id=linha.id, status=linha.status, categoria=linha.categoria, parentesco=linha.parentesco, data_inicio=linha.data_inicio, fora_do_prazo=linha.entrega_fora_do_prazo, data_cadastro=linha.data_cadastro, tempo_de_atestado=linha.tempo_de_atestado, minutos=linha.minutos, tipo_periodo=linha.tipo_periodo, nome_profissional=linha.nome_profissional, registro_profissional=linha.registro_profissional, especialidade=linha.especialidade, data_consulta=linha.data_consulta, vinculos_id=linha.vinculos_id) }}">
                                 <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" style="width: 14px;">
                             </a>
                             {% endif %}
@@ -521,7 +534,7 @@
                                 <span class="tooltip-ocorrencia" data-tooltip="Ocorrência lançada anteriormente ao sistema atual e extraída do RHNet.">Ocorrência RHNet</span>
                             {% endif %}
                         </td>
-                        <td class="text-center">{{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</td>
+                        <td class="text-center">{{ linha.tempo_de_atestado }}{% if 'hora' in linha.tipo_periodo %}:{{ linha.minutos }}{% endif %} {{ linha.tipo_periodo }}</td>
                         <td class="text-center td-status">
                             <span class="badge bg-light text-dark border px-2 py-1.5 fs-7 fw-normal">
                                 {{ linha.status }}
@@ -540,6 +553,7 @@
                                     data_inicio="{{ linha.data_inicio }}"
                                     data_cadastro="{{ linha.data_cadastro }}"
                                     tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                    minutos="{{ linha.minutos }}"
                                     tipo_periodo="{{ linha.tipo_periodo }}"
                                     criado_em="{{ linha.criado_em }}"
                                     nome_profissional="{{ linha.nome_profissional }}"
@@ -601,7 +615,7 @@
                 <div class="collapse mt-2 pt-2 border-top" id="detalhesRhnetMobile{{ linha.id }}">
                     <div class="row g-2 small text-secondary mb-2">
                         <div class="col-6"><strong>Data Cadastro:</strong> {{ linha.data_cadastro }}</div>
-                        <div class="col-6"><strong>Abono:</strong> {{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</div>
+                        <div class="col-6"><strong>Abono:</strong> {{ linha.tempo_de_atestado }}{% if 'hora' in linha.tipo_periodo %}:{{ linha.minutos }}{% endif %} {{ linha.tipo_periodo }}</div>
                     </div>
                 </div>
 
@@ -624,6 +638,7 @@
                                 data_inicio="{{ linha.data_inicio }}"
                                 data_cadastro="{{ linha.data_cadastro }}"
                                 tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                minutos="{{ linha.minutos }}"
                                 tipo_periodo="{{ linha.tipo_periodo }}"
                                 nome_profissional="{{ linha.nome_profissional }}"
                                 registro_profissional="{{ linha.registro_profissional }}"
@@ -688,7 +703,7 @@
                     <p>Deseja mesmo deletar essa solicitação?</p>
                     <hr>
                     <p class="mb-1"><strong>Data Início:</strong> {{ linha.data_inicio }}</p>
-                    <p class="mb-0"><strong>Horas abonadas:</strong> {{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</p>
+                    <p class="mb-0"><strong>Horas abonadas:</strong> {{ linha.tempo_de_atestado }}{% if 'hora' in linha.tipo_periodo %}:{{ linha.minutos }}{% endif %} {{ linha.tipo_periodo }}</p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>

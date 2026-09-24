@@ -603,10 +603,11 @@ def ajax_verificar_limite_atestados():
     duracaoPeriodo = request.args.get("duracao_periodo", default="0", type=str)
     if duracaoPeriodo == "":
         duracaoPeriodo = "0"
+    minutos = request.args.get("minutos", default=0, type=int)
     tipoPeriodo = request.args.get("tipo_periodo", default=None, type=str)
     categoria_atestado = request.args.get("categoria_atestado", default=None, type=str)
 
-    resultado_verificacao = verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, tipoPeriodo, categoria_atestado)
+    resultado_verificacao = verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, minutos, tipoPeriodo, categoria_atestado)
 
     if resultado_verificacao["status"] == "error":
         logging.error(
@@ -692,6 +693,7 @@ def criar_solicitacao_page():
             data_inicio = request.form.get("data_inicio", default=None)
             duracao_periodo = request.form.get("duracao_periodo", default=None)
             tipo_periodo = request.form.get("tipo_periodo", default=None)
+            minutos = request.form.get("minutos", type=int, default=0) if tipo_periodo == "horas" else 0
             nome_profissional = request.form.get("nome_profissional", default=None)
             registro_profissional = request.form.get("registro_profissional", default=None)
             especialidade = request.form.get("especialidade", default=None)
@@ -752,6 +754,7 @@ def criar_solicitacao_page():
                     parentesco,
                     data_inicio,
                     duracao_periodo,
+                    minutos,
                     tipo_periodo,
                     carga_horaria,
                     nome_profissional,
@@ -973,6 +976,7 @@ def editar_solicitacao_page():
             data_inicio = request.form.get("data_inicio")
             duracao_periodo = request.form.get("duracao_periodo")
             tipo_periodo = request.form.get("tipo_periodo")
+            minutos = request.form.get("minutos", type=int, default=0) if tipo_periodo == "horas" else 0
             nome_profissional = request.form.get("nome_profissional")
             registro_profissional = request.form.get("registro_profissional")
             especialidade = request.form.get("especialidade")
@@ -1015,6 +1019,7 @@ def editar_solicitacao_page():
                 parentesco,
                 data_inicio,
                 duracao_periodo,
+                minutos,
                 tipo_periodo,
                 nome_profissional,
                 registro_profissional,
@@ -1276,16 +1281,7 @@ def analisar_solicitacao_page():
             lista_tipos_vinculos = []
             for index, vinculo in enumerate(dados["vinculos_id"]):
 
-                lista_resultados_verificacao.append(
-                    verificar_limite_atestados(
-                        dados["solicitacao_id"][0],
-                        vinculo,
-                        data_formatada,
-                        dados["tempo_de_atestado"][0],
-                        dados["tipo_periodo"][0],
-                        dados["categoria"][0]
-                    )
-                )
+                lista_resultados_verificacao.append(verificar_limite_atestados(dados["solicitacao_id"][0], vinculo, data_formatada, dados["tempo_de_atestado"][0], dados["minutos"][0], dados["tipo_periodo"][0], dados["categoria"][0]))
 
                 situacao_vinculo_normalizado = (
                     unicodedata.normalize(
@@ -1474,16 +1470,7 @@ def analisar_solicitacao_folha_page():
             lista_tipos_vinculos = []
             for index, vinculo in enumerate(dados["vinculos_id"]):
 
-                lista_resultados_verificacao.append(
-                    verificar_limite_atestados(
-                        dados["solicitacao_id"][0],
-                        vinculo,
-                        data_formatada,
-                        dados["tempo_de_atestado"][0],
-                        dados["tipo_periodo"][0],
-                        dados["categoria"][0]
-                    )
-                )
+                lista_resultados_verificacao.append(verificar_limite_atestados(dados["solicitacao_id"][0], vinculo, data_formatada, dados["tempo_de_atestado"][0], dados["minutos"][0], dados["tipo_periodo"][0], dados["categoria"][0]))
 
                 situacao_vinculo_normalizado = (
                     unicodedata.normalize(

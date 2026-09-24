@@ -46,6 +46,14 @@
     <h2 class="text-center fw-bold my-4 text-primary-emphasis">
         SOLICITAÇÕES PARA ANÁLISE DA FOLHA
     </h2>
+    {% block botao_voltar %}
+        <div class="position-relative mt-auto mb-3">
+            <a href="{{ voltar_href }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+                <i class="bi bi-arrow-left mt-1"></i>
+                <span>Voltar</span>
+            </a>
+        </div>
+    {% endblock %}
 
     <div class="row g-3 align-items-end mb-4">
 
@@ -113,8 +121,9 @@
                             Acompanhamento de Familiar
                             {% endif %}
                         </td>
-                        <td class="text-center" id="td_horas_{{ loop.index }}">{{ linha.tempo_de_atestado }} {{
-                            linha.tipo_periodo }}</td>
+                        <td class="text-center" id="td_horas_{{ loop.index }}">
+                            {{ linha.tempo_de_atestado }}{% if 'hora' in linha.tipo_periodo %}:{{ linha.minutos }}{% endif %} {{ linha.tipo_periodo }}
+                        </td>
                         <td class="text-center text-nowrap" id="td_acoes_{{ loop.index }}">
                             <button
                                 type="button" 
@@ -127,6 +136,7 @@
                                 data_inicio="{{ linha.data_inicio }}"
                                 data_cadastro="{{ linha.data_cadastro}}"
                                 tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                minutos="{{ linha.minutos }}"
                                 tipo_periodo="{{ linha.tipo_periodo }}"
                                 criado_em="{{ linha.criado_em }}"
                                 nome_profissional="{{ linha.nome_profissional }}"
@@ -158,6 +168,7 @@
                                         data_inicio=linha.data_inicio,
                                         entrega_fora_do_prazo=linha.entrega_fora_do_prazo,
                                         tempo_de_atestado=linha.tempo_de_atestado,
+                                        minutos=linha.minutos,
                                         tipo_periodo=linha.tipo_periodo,
                                         criado_em=linha.criado_em,
                                         nome_profissional=linha.nome_profissional,
