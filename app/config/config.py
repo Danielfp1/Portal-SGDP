@@ -459,6 +459,7 @@ def initialize_models():
     from app.models.sistema_de_cadastro_de_processos.HistoricoFuncional import HistoricoFuncional
     from app.models.sistema_de_folha_de_pagamento.UnidadeComissionados import UnidadeComissionados
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
+    from app.models.base.CHMatriz import CHMatriz
 
 def configure_db(app) -> None:
     """
