@@ -5,7 +5,7 @@ import asyncio
 import calendar
 
 from itertools import groupby
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from dateutil.relativedelta import relativedelta
 from flask import session, render_template
 
@@ -52,8 +52,12 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
                 if response["status"] == "error":
                     return {"status": "error", "message": response["message"], "data": "error"}
                 data = response["data"]
-                if not dt_inicio_pontos or (not dt_inicio_pontos and data and data.get("atualizado_em")):
-                    dt_inicio_pontos = datetime.strptime(data.get("atualizado_em"), "%a, %d %b %Y %H:%M:%S %Z").strftime("%Y-%m-%d") if data else "2025-02-01"
+                
+                if data.get("dt_fim_pontos"):
+                    dt_inicio_pontos = str(datetime.strptime(data.get("dt_fim_pontos"), "%Y-%m-%d").date() + timedelta(days=1))
+                elif not dt_inicio_pontos:
+                    return {"status": "error", "message": "Por favor, preencha o campo de \"Data de início dos pontos\". Atente-se de que servidores no último nível da carreira anterior (C-II) possuem a data de início dos pontos em \"01/01/2024\" (Decreto nº 10.802/2025, art. 68, § 3º) para a primeira evolução.", "data": "error"}
+
                 servidor["dt_inicio_pontos"] = dt_inicio_pontos
                 servidor["dt_enquadramento"] = DT_ENQUADRAMENTO if not dt_enquadramento else dt_enquadramento
 
@@ -119,6 +123,7 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
             if tentativa < 8:
                 logging.error(f"Erro Service: detalhar_servidor_service. Erro: Erro no detalhamento dos dados do servidor. Tentativa: {tentativa + 1}")
                 tentativa = tentativa + 1
+                time.sleep(1)
             else:
                 logging.error(f"Erro Service: detalhar_servidor_service. Erro: Erro no detalhamento dos dados do servidor. Tentativa: {tentativa + 1}. Erro: {e}")
                 return {"status": "error", "message": "Erro inesperado no detalhamento do servidor.", "data": "error"}

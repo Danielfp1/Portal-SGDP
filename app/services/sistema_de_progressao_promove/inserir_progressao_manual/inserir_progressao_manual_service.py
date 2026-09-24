@@ -125,7 +125,7 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
                 tentativa = 0
                 while tentativa < 5:
                     try:
-                        acelerador_payload = {"progressao_id": progressao_id, "pontuacao": 0, "tipo": tipo_acelerador, "dados_documento": acelerador[tipo_acelerador], "dados_banco": {}, "evento_servidor": "NAO CRIADO", "evento_chefia": "NAO CRIADO", "evento_comissao": "NAO CRIADO"}
+                        acelerador_payload = {"progressao_id": progressao_id, "pontuacao": 0, "tipo": tipo_acelerador, "dados_documento": acelerador[tipo_acelerador], "dados_banco": {}, "evento_servidor": "", "evento_chefia": "", "evento_comissao": ""}
 
                         incluir_aceleradores_service(acelerador_payload=acelerador_payload)
 

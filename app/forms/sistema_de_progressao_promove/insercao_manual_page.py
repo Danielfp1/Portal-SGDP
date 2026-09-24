@@ -566,7 +566,7 @@ class Afastamentos(FlaskForm):
     total_dias = IntegerField()
     tipo_afastamento = SelectField(     # ref: https://www.jusbrasil.com.br/legislacao/3012441593/lei-23241-25-go
         label="Tipo do Afastamento",        # Art. 5º
-        choices=AFASTAMENTOS,           # To-do: Ver como relacionar a tabela de afastamentos adicionados com o Form, criarum form de list
+        choices=AFASTAMENTOS,
         validators=[
             validators.Optional()
         ]
