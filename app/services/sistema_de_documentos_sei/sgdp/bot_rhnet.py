@@ -101,7 +101,7 @@ def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool =
     click(driver, (By.XPATH, '//*[text()="Entrar"]'))
 
     # Verifica se o login foi realizado com sucesso
-    WebDriverWait(driver, 5).until(EC.any_of(
+    WebDriverWait(driver, 15).until(EC.any_of(
         EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
         EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
 
