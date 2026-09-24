@@ -1,31 +1,48 @@
 # Portal SGDP — instruções para o Claude Code
 
-## Organização do código: scripts, rotas e services
+## Portal e API
 
-Todo código novo ou alterado segue a ordem abaixo. Ao criar uma função num arquivo que já existe, coloque-a na camada e na seção certas, e não no fim do arquivo. Reorganizar por inteiro um arquivo antigo que ainda não segue o padrão só quando isso for pedido: gera diffs grandes e difíceis de revisar.
+O Portal e a API são pastas irmãs na Área de Trabalho: este projeto é o Portal, e a API fica em `../API`. Para trabalhar nos dois, abra o Claude Code aqui com `claude --add-dir ../API` e leia também `../API/CLAUDE.md`, que não é carregado sozinho.
 
-A referência pronta é o Sistema de Férias: `app/templates/sistema_de_ferias/*/_scripts.html`, `app/routes/sistema_de_ferias/` e `app/services/sistema_de_ferias/`.
+O back do Portal (rotas e services) só repassa: chama a API do SGDP ou a API do SEI e devolve a resposta. Validação, regra de negócio e acesso ao banco ficam na API.
 
-Reorganizar é só mover blocos inteiros (a função com o comentário colado nela). Não renomeie, divida nem altere o corpo de funções para encaixá-las no padrão.
+Mudou o payload ou a resposta de um endpoint? Atualize os dois lados no mesmo passo: service e rota da API, service e rota do Portal e o `_scripts.html` que chama a rota.
+
+## Referência
+
+Código novo segue o estilo destes dois sistemas:
+
+- Férias Coletivas: `<preencher caminhos no Portal>`
+- Gratificação de Formação Avançada: `<preencher caminhos no Portal>`
+
+## Como escrever o código
+
+- Simples e direto, escrito supondo que o usuário preenche tudo certo.
+- Sem constantes de topo de arquivo (status, listas de campos, mapas, tabelas de rotas). O valor vai escrito onde é usado, e um mapa vira `if/elif`. Continuam existindo: os imports, o blueprint e os valores que vêm da configuração ou do `.env` (URLs, tokens, senhas), que nunca são escritos no código. `const` de variável local dentro de função, no JS, é normal.
+- Um texto que também é gravado ou lido na API, como um status (`"Concluído"`) ou uma etapa da esteira (`"aguardando_concessao"`), é escrito exatamente igual nos dois projetos.
+- Menos funções: uma função auxiliar só existe se for usada em dois ou mais lugares; senão o código fica dentro de quem o usa.
+- Sem validação no JavaScript nem no back do Portal. Atributos do HTML (`required`, `type="date"`) podem ser usados, porque não custam código. Quando a API responder `"status": "error"`, a página mostra o `message` num alert, e isso fica numa função só.
+- Sem `try/except` em cada função. Falha inesperada (a API fora do ar, por exemplo) é tratada num lugar só, do jeito que os sistemas de referência fazem.
+- Comentários curtos, em português simples, dizendo o que o bloco faz.
+- Não reorganize nem refatore arquivos de outros sistemas sem que isso seja pedido.
+
+## Ordem dentro dos arquivos
+
+Ao criar uma função num arquivo que já existe, coloque-a na seção certa, e não no fim do arquivo.
 
 ### Scripts de front-end (`_scripts.html`)
 
-1. **Constantes e estado** — `const`/`let` de topo, antes de todas as funções. Uma constante que lê outra ao ser criada vem depois dela (ex.: `ACOES_CONFIRMACAO` usa `ROTAS`).
-2. **UI e modais** — manipulação do DOM. Primeiro abrir e fechar modais; depois as interações ligadas ao HTML (parcelas, seleção, tabela, busca) e os helpers de DOM (`el`, `definirHint`, `alternarOverlay`).
-3. **Utilitários** — máscaras de input, validações de condições, regras de negócio locais e transformações de dados (ex.: `formatarCpf`, `calcularDias`, a regra dos 364 dias do período aquisitivo, `validarParcelas`, montagem do payload).
-4. **Chamadas** — funções que chamam rotas do Portal ou a API: `pedirJson`, `erroDe` e as que fazem `fetch`.
+1. **Estado** — os `let` de topo que a página altera (página atual, itens selecionados), se houver.
+2. **UI e modais** — abrir e fechar modais; depois tabela, busca, parcelas e os helpers de DOM.
+3. **Utilitários** — só formatação e contas simples (ex.: `formatarCpf`, `calcularDias`).
+4. **Chamadas** — a função que faz o `fetch` e mostra o erro, e as funções que chamam as rotas do Portal.
 5. **Inicialização** — o `DOMContentLoaded` fecha o arquivo.
-
-Uma função mista fica na camada do seu propósito: abrir um modal que busca dados antes continua em "UI e modais". A camada de chamadas reúne as funções cuja razão de existir é a requisição (enviar cadastro, confirmar férias, buscar vínculos).
 
 Dentro de cada camada, agrupe por assunto (um modal, a tabela, as parcelas) em subseções.
 
 ### Rotas e services (Python)
 
-- Ordem: imports → constantes (e o blueprint, nas rotas) → auxiliares gerais → uma seção por funcionalidade. Dentro de cada seção, auxiliares primeiro e services ou endpoints por último.
-- O que é lido na importação vem antes de quem usa: o blueprint antes das rotas; um mapa como `ETAPAS` depois das funções que ele referencia.
-- Auxiliar usado por mais de uma seção fica em "Auxiliares gerais" ou na primeira seção que precisa dele.
-- Nas rotas, a lista `from … import (...)` dos services segue a ordem das seções.
+Imports → blueprint (nas rotas) → uma seção por funcionalidade. Dentro de cada seção, auxiliares (quando existirem) primeiro e services ou endpoints por último. Nas rotas, a lista `from … import (...)` dos services segue a ordem das seções.
 
 ### Comentários de seção
 
@@ -35,7 +52,7 @@ JS — camada com `=`, subseção com `-`:
 
 ```js
 /* ===========================================================================
- *  1. UI e modais — manipulação do DOM e interações da página
+ *  2. UI e modais — manipulação do DOM e interações da página
  * ========================================================================= */
 
 /* ---------------------------------------------------------------------------
@@ -47,6 +64,10 @@ Python — `# ` seguido de 161 `=` (subseção com `-`), ou a linha de 192 `#` n
 
 ```python
 # =================================================================================================================================================================
-# Cadastro, consulta e edição de férias
+# Cadastro de férias
 # =================================================================================================================================================================
+
+# -----------------------------------------------------------------------------------------------------------------------------------------------------------------
+# Auxiliares
+# -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 ```

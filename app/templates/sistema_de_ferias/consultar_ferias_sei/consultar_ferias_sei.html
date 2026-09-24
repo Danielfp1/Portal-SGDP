@@ -9,8 +9,8 @@
 {% block content %}
 <div class="panel">
   <header class="panel-header">
-    <h1>Férias cadastradas</h1>
-    <p>Férias já registradas nos processos SEI da SUFOP.</p>
+    <h1>Férias</h1>
+    <p>Períodos aquisitivos e gozos registrados nos processos SEI da SUFOP e lançados no RHNet.</p>
   </header>
 
  
@@ -77,7 +77,8 @@
       </thead>
       <tbody>
         {% for registro in ferias %}
-          {% set processo = registro.get('processo', '') %}
+          {# Período só do RHNet de um vínculo sem processo de férias vem com o processo nulo #}
+          {% set processo = registro.processo or '' %}
           {% set parcelas = registro.parcelas or [] %}
 
           {% set statuses = parcelas | map(attribute='status') | map('default', 'Pendente', true) | list %}
@@ -96,7 +97,7 @@
               </svg>
             </button>
           </td>
-          <td class="cell-id">{{ processo }}</td>
+          <td class="cell-id">{{ processo or '—' }}</td>
           <td class="cell-servidor">{{ registro.nome }}</td>
           <td class="cell-cpf">{{ registro.cpf }}</td>
           <td class="cell-vinculo">{{ registro.vinculo }}</td>
@@ -109,6 +110,7 @@
             <td>
               <div class="actions-cell">
                 <!-- Abrir o processo no SEI -->
+                {% if processo %}
                 <button type="button" class="row-btn row-btn--sei"
                         title="Abrir processo no SEI"
                         onclick="abrirProcessoSei('{{ processo }}')">
@@ -119,8 +121,11 @@
                   </svg>
                   SEI
                 </button>
+                {% endif %}
 
-                <!-- Editar as férias cadastradas -->
+                <!-- Editar as férias cadastradas. Período só do RHNet não tem parcela no Sistema de Férias para
+                     servir de referência à edição: para acrescentar uma parcela, usa-se o cadastro. -->
+                {% if parcelas | selectattr('id') | list %}
                 <button type="button" class="row-btn row-btn--editar" onclick="abrirModalEdicao(this)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 20h9"></path>
@@ -128,6 +133,7 @@
                   </svg>
                   Editar
                 </button>
+                {% endif %}
               </div>
             </td>
           </tr>
@@ -137,7 +143,7 @@
               <div class="parcelas-grid">
                 {% for p in parcelas %}
                   {% set status_parcela = p.status or 'Pendente' %}
-                  <div class="parcela-card" data-parcela-id="{{ p.id }}">
+                  <div class="parcela-card" data-parcela-id="{{ p.id or '' }}">
                     <div class="parcela-card__topo">
                       <span class="parcela-card__titulo">{{ loop.index }}ª parcela</span>
                       <div class="parcela-card__acoes">
@@ -172,6 +178,13 @@
                         <dt>Documento SEI</dt>
                         <dd>{{ p.documento_sei or '—' }}</dd>
                       </div>
+                      {# Gozo lançado no RHNet que ainda não tem linha no Sistema de Férias #}
+                      {% if p.origem == 'RHNet' %}
+                      <div>
+                        <dt>Origem</dt>
+                        <dd>RHNet</dd>
+                      </div>
+                      {% endif %}
                     </dl>
                     <div class="parcela-card__rodape">
                       <span class="parcela-card__rotulo">Status</span>
