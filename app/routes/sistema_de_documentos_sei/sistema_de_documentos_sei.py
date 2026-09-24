@@ -21,6 +21,7 @@ from app.services.sistema_de_documentos_sei.geaads.geral import gerar_procedimen
 from app.services.sistema_de_documentos_sei.geaads.lote import executar_lote_geaads_service
 from app.services.sistema_de_documentos_sei.geaads.botao_conclusao.lote_conclusao import executar_conclusao_lote_service
 
+logger = logging.getLogger(__name__)
 
 sistema_de_documentos_sei_blueprint = Blueprint('sistema_de_documentos_sei', __name__)
 
@@ -1139,28 +1140,36 @@ def carregar_parametros():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
-@sistema_de_documentos_sei_blueprint.route("/visualizar_pdf_geaads", methods=["GET"])
+@sistema_de_documentos_sei_blueprint.route("/visualizar_pdf_geaads/<int:vinculo_id>/<string:tipo>", methods=["GET"])
 @login_requerido()
-def visualizar_pdf_geaads():
+def visualizar_pdf_geaads(vinculo_id, tipo):
     """
-    Proxy que busca o PDF na API e entrega ao frontend do Portal Web.
+    Busca o caminho físico via API e serve o arquivo diretamente pelo Portal.
     """
-    vinculo_id = request.args.get("vinculo_id")
-    tipo = request.args.get("tipo")
-
     try:
-        response_api = requests_session.get(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/visualizar_pdf_geaads",
-            params={"vinculo_id": vinculo_id, "tipo": tipo}
-        )
+        # Monta a URL da API
+        url_api = f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/buscar_caminho_pdf_geaads/{vinculo_id}/{tipo}"
+        
+        # EXECUTA A REQUISIÇÃO HTTP (Faltava o requests_session.get)
+        response = requests_session.get(url_api)
 
-        if response_api.status_code != 200:
-            return f"<h3>Erro ao carregar PDF: {response_api.text}</h3>", 400
+        if response.status_code != 200:
+            msg_erro = response.json().get('message', 'Erro ao localizar metadados do arquivo.') if response.headers.get('Content-Type') == 'application/json' else response.text
+            return f"<h3>Erro ao localizar arquivo: {msg_erro}</h3>", response.status_code
+
+        dados = response.json()
+        caminho_no_servidor = dados.get('caminho')
+
+        if not caminho_no_servidor or not os.path.exists(caminho_no_servidor):
+            logger.error(f"Arquivo não encontrado no disco: {caminho_no_servidor}")
+            return "<h3>Arquivo físico não encontrado no diretório do servidor.</h3>", 404
 
         return send_file(
-            io.BytesIO(response_api.content),
-            mimetype="application/pdf",
+            caminho_no_servidor,
+            mimetype='application/pdf',
             as_attachment=False
         )
+
     except Exception as e:
-        return f"<h3>Exceção ao obter PDF: {str(e)}</h3>", 500
+        logger.error(f"Erro na rota visualizar_pdf_geaads: {str(e)}")
+        return f"<h3>Erro interno: {str(e)}</h3>", 500

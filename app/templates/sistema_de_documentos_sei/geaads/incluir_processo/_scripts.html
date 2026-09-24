@@ -812,7 +812,9 @@ function configurarAutocomplete(inputId, resultDivId, targetInputId) {
 // FUNÇÃO PARA CARREGAR E EXIBIR O PDF NO MODAL
 // =========================================================================
 function visualizarPdfModal(vinculoId, tipo, titulo) {
-    const urlPdf = `{{ url_for('sistema_de_documentos_sei.visualizar_pdf_geaads') }}?vinculo_id=${vinculoId}&tipo=${tipo}`;
+    // URL formatada conforme a nova rota do portal
+    const tipoClean = tipo.toLowerCase().trim();
+    const urlPdf = `/sistema_de_documentos_sei/visualizar_pdf_geaads/${vinculoId}/${tipoClean}`;
     
     // Atualiza título e links do modal
     document.getElementById('tituloModalPdf').textContent = titulo || `Visualização de Documento (${tipo})`;
