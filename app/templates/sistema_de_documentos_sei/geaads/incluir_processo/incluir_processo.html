@@ -285,43 +285,69 @@
                         </div>
 
                     <!-- AÇÕES - UPLOAD DE PDFS -->
-                    <!-- AÇÕES - UPLOAD DE PDFS -->
                     <td class="text-center">
                         <div class="d-flex justify-content-center gap-2">
                             
-                            <!-- Verificações de arquivos já existentes no banco -->
+                            <!-- Flags de verificação de PDF no BD -->
                             {% set tem_parecer = row.caminho_parecer is not none and row.caminho_parecer|string|trim != '' %}
                             {% set tem_consolidado = row.caminho_consolidado is not none and row.caminho_consolidado|string|trim != '' %}
 
-                            <!-- Input e Botão Parecer -->
+                            <!-- Input e Botão PARECER -->
                             <input type="file" id="file_parecer_{{ row.vinculo_id }}" accept=".pdf" style="display: none;" onchange="uploadPdfGeaads('{{ row.vinculo_id }}', 'Parecer')">
-                            <button type="button" 
-                                    class="btn {{ 'btn-success text-white' if tem_parecer else 'btn-outline-danger' }} d-flex flex-column align-items-center justify-content-center px-3 py-1 shadow-sm" 
-                                    title="Anexar Parecer (Clique ou Arraste o PDF)" 
-                                    onclick="document.getElementById('file_parecer_{{ row.vinculo_id }}').click()" 
-                                    id="btn_parecer_{{ row.vinculo_id }}"
-                                    ondragover="handleDragOver(event)"
-                                    ondragleave="handleDragLeave(event)"
-                                    ondrop="handleDrop(event, '{{ row.vinculo_id }}', 'Parecer')"
-                                    style="transition: all 0.2s ease; min-width: 80px; border-radius: 6px;">
-                                <i class="bi {{ 'bi-check-circle' if tem_parecer else 'bi-file-earmark-pdf' }} fs-6 mb-1"></i> 
-                                <span style="font-size: 0.75rem; font-weight: 500;">Parecer</span>
-                            </button>
+                            
+                            <div class="btn-group shadow-sm" role="group">
+                                <button type="button" 
+                                        class="btn {{ 'btn-success text-white' if tem_parecer else 'btn-outline-danger' }} d-flex flex-column align-items-center justify-content-center px-3 py-1" 
+                                        title="{% if tem_parecer %}Clique para Visualizar | Arraste um novo para substituir{% else %}Anexar Parecer (Clique ou Arraste o PDF){% endif %}" 
+                                        onclick="{% if tem_parecer %}visualizarPdfModal('{{ row.vinculo_id }}', 'parecer', 'Parecer - {{ row.nome }}'){% else %}document.getElementById('file_parecer_{{ row.vinculo_id }}').click(){% endif %}" 
+                                        id="btn_parecer_{{ row.vinculo_id }}"
+                                        ondragover="handleDragOver(event)"
+                                        ondragleave="handleDragLeave(event)"
+                                        ondrop="handleDrop(event, '{{ row.vinculo_id }}', 'Parecer')"
+                                        style="transition: all 0.2s ease; min-width: 80px; border-radius: {% if tem_parecer %}6px 0 0 6px{% else %}6px{% endif %};">
+                                    <i class="bi {{ 'bi-file-earmark-check-fill' if tem_parecer else 'bi-file-earmark-pdf' }} fs-6 mb-1"></i> 
+                                    <span style="font-size: 0.75rem; font-weight: 500;">Parecer</span>
+                                </button>
+                                
+                                {% if tem_parecer %}
+                                <!-- Botão secundário de Re-upload caso o arquivo já exista -->
+                                <button type="button" 
+                                        class="btn btn-success text-white border-start border-white border-opacity-25 px-1" 
+                                        title="Re-anexar / Substituir Parecer" 
+                                        onclick="document.getElementById('file_parecer_{{ row.vinculo_id }}').click()">
+                                    <i class="bi bi-upload" style="font-size: 0.7rem;"></i>
+                                </button>
+                                {% endif %}
+                            </div>
 
-                            <!-- Input e Botão Consolidado -->
+                            <!-- Input e Botão CONSOLIDADO -->
                             <input type="file" id="file_consolidado_{{ row.vinculo_id }}" accept=".pdf" style="display: none;" onchange="uploadPdfGeaads('{{ row.vinculo_id }}', 'Consolidado')">
-                            <button type="button" 
-                                    class="btn {{ 'btn-success text-white' if tem_consolidado else 'btn-outline-primary' }} d-flex flex-column align-items-center justify-content-center px-2 py-1 shadow-sm" 
-                                    title="Anexar Consolidado (Clique ou Arraste o PDF)" 
-                                    onclick="document.getElementById('file_consolidado_{{ row.vinculo_id }}').click()" 
-                                    id="btn_consolidado_{{ row.vinculo_id }}"
-                                    ondragover="handleDragOver(event)"
-                                    ondragleave="handleDragLeave(event)"
-                                    ondrop="handleDrop(event, '{{ row.vinculo_id }}', 'Consolidado')"
-                                    style="transition: all 0.2s ease; min-width: 80px; border-radius: 6px;">
-                                <i class="bi {{ 'bi-check-circle' if tem_consolidado else 'bi-file-earmark-pdf' }} fs-6 mb-1"></i> 
-                                <span style="font-size: 0.75rem; font-weight: 500;">Consolidado</span>
-                            </button>
+                            
+                            <div class="btn-group shadow-sm" role="group">
+                                <button type="button" 
+                                        class="btn {{ 'btn-success text-white' if tem_consolidado else 'btn-outline-primary' }} d-flex flex-column align-items-center justify-content-center px-2 py-1" 
+                                        title="{% if tem_consolidado %}Clique para Visualizar | Arraste um novo para substituir{% else %}Anexar Consolidado (Clique ou Arraste o PDF){% endif %}" 
+                                        onclick="{% if tem_consolidado %}visualizarPdfModal('{{ row.vinculo_id }}', 'consolidado', 'Consolidado - {{ row.nome }}'){% else %}document.getElementById('file_consolidado_{{ row.vinculo_id }}').click(){% endif %}" 
+                                        id="btn_consolidado_{{ row.vinculo_id }}"
+                                        ondragover="handleDragOver(event)"
+                                        ondragleave="handleDragLeave(event)"
+                                        ondrop="handleDrop(event, '{{ row.vinculo_id }}', 'Consolidado')"
+                                        style="transition: all 0.2s ease; min-width: 80px; border-radius: {% if tem_consolidado %}6px 0 0 6px{% else %}6px{% endif %};">
+                                    <i class="bi {{ 'bi-file-earmark-check-fill' if tem_consolidado else 'bi-file-earmark-pdf' }} fs-6 mb-1"></i> 
+                                    <span style="font-size: 0.75rem; font-weight: 500;">Consolidado</span>
+                                </button>
+
+                                {% if tem_consolidado %}
+                                <!-- Botão secundário de Re-upload caso o arquivo já exista -->
+                                <button type="button" 
+                                        class="btn btn-success text-white border-start border-white border-opacity-25 px-1" 
+                                        title="Re-anexar / Substituir Consolidado" 
+                                        onclick="document.getElementById('file_consolidado_{{ row.vinculo_id }}').click()">
+                                    <i class="bi bi-upload" style="font-size: 0.7rem;"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+
                         </div>
                     </td>
 
@@ -453,6 +479,31 @@
         </div>
         
         <div class="col-3"></div>
+    </div>
+</div>
+
+<!-- Modal de Visualização de PDF -->
+<div class="modal fade" id="modalVisualizarPdf" tabindex="-1" aria-labelledby="modalVisualizarPdfLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered style-modal-pdf" style="max-width: 90vw; height: 90vh;">
+        <div class="modal-content h-100 shadow-lg border-0 rounded-3">
+            <div class="modal-header bg-dark text-white py-2 px-3">
+                <h6 class="modal-title fw-bold" id="modalVisualizarPdfLabel">
+                    <i class="bi bi-file-earmark-pdf me-2 text-danger"></i>
+                    <span id="tituloModalPdf">Visualização do Documento</span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body p-0 bg-secondary bg-opacity-10 d-flex justify-content-center align-items-center">
+                <!-- Frame onde o PDF será carregado -->
+                <iframe id="iframePdfViewer" src="" class="w-100 h-100 border-0" style="min-height: 75vh;"></iframe>
+            </div>
+            <div class="modal-footer py-1 px-3 bg-light d-flex justify-content-between">
+                <a id="btnDownloadPdfModal" href="#" target="_blank" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-download me-1"></i> Abrir em Nova Aba / Baixar
+                </a>
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
     </div>
 </div>
 

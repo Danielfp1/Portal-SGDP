@@ -1138,3 +1138,29 @@ def carregar_parametros():
 
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
+
+@sistema_de_documentos_sei_blueprint.route("/visualizar_pdf_geaads", methods=["GET"])
+@login_requerido()
+def visualizar_pdf_geaads():
+    """
+    Proxy que busca o PDF na API e entrega ao frontend do Portal Web.
+    """
+    vinculo_id = request.args.get("vinculo_id")
+    tipo = request.args.get("tipo")
+
+    try:
+        response_api = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/visualizar_pdf_geaads",
+            params={"vinculo_id": vinculo_id, "tipo": tipo}
+        )
+
+        if response_api.status_code != 200:
+            return f"<h3>Erro ao carregar PDF: {response_api.text}</h3>", 400
+
+        return send_file(
+            io.BytesIO(response_api.content),
+            mimetype="application/pdf",
+            as_attachment=False
+        )
+    except Exception as e:
+        return f"<h3>Exceção ao obter PDF: {str(e)}</h3>", 500
