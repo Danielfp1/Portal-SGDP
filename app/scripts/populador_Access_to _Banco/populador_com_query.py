@@ -194,7 +194,7 @@ class TabelaConfig:
 
     # Tamanho do lote de inserção (linhas por INSERT). Ajuste para baixo se a tabela
     # tiver muitas colunas e o SQL Server reclamar de limite de parâmetros.
-    tamanho_lote: int = 500
+    tamanho_lote: int = 300
 
 
 # -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -302,7 +302,7 @@ CONFIGURACOES_TABELAS: List[TabelaConfig] = [
     # ------------------------------------------------------------------------------------------------------------------------------------------------------
     TabelaConfig(
         nome_tabela="SGDP_SISTEMA_FERIAS_PROCESSOS_FERIAS",
-        arquivo_excel=r"C:\Users\04252235154\Desktop\PROCESSOS_FERIAS_CENTRALIZADA.xlsx",
+        arquivo_excel=r"C:\Users\06343161171\Desktop\PROCESSOS_FERIAS_CENTRALIZADA.xlsx",
         aba=0,
 
         mapeamento_colunas={
@@ -311,7 +311,7 @@ CONFIGURACOES_TABELAS: List[TabelaConfig] = [
                     "CÓDIGO LOTAÇÃO":          "codigo_lotacao",
                     "LOTAÇÃO":                 "lotacao",
                     "CODIGO BLOCO":            "codigo_bloco",
-                    "NOME BLOCO":              "nome_bloco",
+                    "NOME BLOCO":              "bloco",
                 },
         
         tipos_colunas={
@@ -319,7 +319,7 @@ CONFIGURACOES_TABELAS: List[TabelaConfig] = [
             "vinculo":              "texto",
             "codigo_lotacao":       "texto",
             "lotacao":              "texto",
-            "codigo_bloco":         "texto",
+            "codigo_bloco":         "inteiro",
             "nome_bloco":           "texto"
         },
 
@@ -340,12 +340,12 @@ CONFIGURACOES_TABELAS: List[TabelaConfig] = [
 
         valores_fixos={},
 
-        colunas_obrigatorias=["Processos", "vinculo_id"],
+        colunas_obrigatorias=["processo", "vinculo_id"],
 
-        colunas_chave_duplicidade=["Processos"],  # evita duplicar o mesmo processo se rodar 2x
+        colunas_chave_duplicidade=["processo"],  # evita duplicar o mesmo processo se rodar 2x
 
         modo_insercao="append",
-        tamanho_lote=500,
+        tamanho_lote=300,
     ),
 
     # ------------------------------------------------------------------------------------------------------------------------------------------------------

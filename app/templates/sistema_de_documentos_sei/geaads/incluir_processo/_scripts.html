@@ -1,9 +1,57 @@
 <script>
-const botoesLoteIds = ['btnGerarLote1', 'btnGerarLote2', 'btnGerarLote3', 'btnGerarLote4'];
+const botoesLoteIds = ['btnGerarLote1', 'btnGerarLote2', 'btnGerarLote4', 'btnGerarLote5', 'btnGerarLote6'];
 document.addEventListener('DOMContentLoaded', function () {
     aplicarMascaras();
     vincularEventos();
+
+    configurarAutocomplete('busca_supervisora', 'resultado_supervisora', 'assinatura_supervisora');
+    configurarAutocomplete('busca_gerente', 'resultado_gerente', 'nome_gerente');
+    
+    configurarAutocomplete('busca_secretaria', 'resultado_secretaria', 'assinatura_secretaria');
+    configurarAutocomplete('busca_gerente_geaads', 'resultado_gerente_geaads', 'assinatura_gerente_geaads');
+    configurarAutocomplete('busca_superintendente_sgdp', 'resultado_superintendente_sgdp', 'nome_superintendente_sgdp');
+
+    carregarParametrosDoBanco();
 });
+
+async function carregarParametrosDoBanco() {
+    try {
+        const response = await fetch("{{ url_for('sistema_de_documentos_sei.carregar_parametros') }}");
+        const json = await response.json();
+        
+        if (json.status === 'success') {
+            const dados = json.data;
+            // Itera sobre todas as chaves retornadas e tenta preencher o input correspondente
+            for (const [elementoId, valor] of Object.entries(dados)) {
+                const inputElement = document.getElementById(elementoId);
+                if (inputElement) {
+                    inputElement.value = valor;
+                }
+            }
+        }
+    } catch (error) {
+        console.error("Erro ao carregar parâmetros:", error);
+    }
+}
+
+async function salvarParametrosNoBanco(dados) {
+    try {
+        const response = await fetch("{{ url_for('sistema_de_documentos_sei.salvar_parametros') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dados)
+        });
+        
+        const result = await response.json();
+        if (response.ok && result.status === 'success') {
+            exibirMensagem("Padrões salvos com sucesso!", "success");
+        } else {
+            exibirMensagem("Erro ao salvar padrões: " + result.message, "danger");
+        }
+    } catch (error) {
+        exibirMensagem("Erro de comunicação ao salvar.", "danger");
+    }
+}
 
 function aplicarMascaras() {
     const efetivoInputs = document.querySelectorAll('.efetivo-input');
@@ -55,18 +103,31 @@ function vincularEventos() {
     botoesLoteIds.forEach(id => {
         const btn = document.getElementById(id);
         if (btn) {
-            if (id === 'btnGerarLote3') {
+            if (id === 'btnGerarLote4') {
                 btn.addEventListener('click', () => {
                     const modalEl = document.getElementById('modalAssinaturas');
                     const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    modal.show();
+                });
+            } else if (id === 'btnGerarLote5') { 
+                btn.addEventListener('click', () => {
+                    const modalEl = document.getElementById('modalAssinaturas5');
+                    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    modal.show();
+                });
+            } else if (id === 'btnGerarLote6') { 
+                btn.addEventListener('click', () => {
+                    const modalEl = document.getElementById('modalDiretorios');
+                    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
                     
-                    // CARREGAR PADRÕES: Busca no localStorage antes de mostrar
-                    const salvos = JSON.parse(localStorage.getItem('assinaturas_geaads_padrao'));
-                    if (salvos) {
-                        document.getElementById('assinatura_supervisora').value = salvos.assinatura_supervisora || '';
-                        document.getElementById('cargo_supervisora').value = salvos.cargo_supervisora || '';
-                        document.getElementById('nome_gerente').value = salvos.nome_gerente || '';
-                        document.getElementById('cargo_gerente').value = salvos.cargo_gerente || '';
+                    const dirGabinete = document.getElementById('dir_gabinete');
+                    const dirLeya = document.getElementById('dir_leya');
+                    
+                    if (!dirGabinete.value) {
+                        dirGabinete.value = "Z:\\GABINETE\\GESG\\CONTROLE DE PORTARIAS\\PORTARIAS PDF RENOMEAR - 2026";
+                    }
+                    if (!dirLeya.value) {
+                        dirLeya.value = "Z:\\SUPGDP\\SISTEMA_SGDP\\PORTAL SGDP\\RECURSOS\\documentos\\Sistema de Documentos SEI\\geaads\\leya";
                     }
                     
                     modal.show();
@@ -77,7 +138,56 @@ function vincularEventos() {
         }
     });
 
-    // BOTÃO SALVAR PADRÃO: Grava os inputs no localStorage
+    // ==========================================
+    // Vínculos dos Botões CONFIRMAR
+    // ==========================================
+
+    // Confirmar Lote 4
+    const btnConfirmar4 = document.getElementById('btnConfirmarAssinaturas');
+    if (btnConfirmar4) {
+        btnConfirmar4.addEventListener('click', function() {
+            // Fecha o modal
+            const modalEl = document.getElementById('modalAssinaturas');
+            bootstrap.Modal.getInstance(modalEl).hide();
+            
+            // Cria um evento falso (mock) fingindo que o usuário clicou no botão original do Lote 4
+            // Isso é necessário porque a função dispararLote() lê event.currentTarget.id
+            const mockEvent = { currentTarget: document.getElementById('btnGerarLote4') };
+            dispararLote(mockEvent);
+        });
+    }
+
+    // Confirmar Lote 5
+    const btnConfirmar5 = document.getElementById('btnConfirmarAssinaturas5');
+    if (btnConfirmar5) {
+        btnConfirmar5.addEventListener('click', function() {
+            // Fecha o modal
+            const modalEl = document.getElementById('modalAssinaturas5');
+            bootstrap.Modal.getInstance(modalEl).hide();
+            
+            // Finge o clique no Lote 5
+            const mockEvent = { currentTarget: document.getElementById('btnGerarLote5') };
+            dispararLote(mockEvent);
+        });
+    }
+
+    // Confirmar Lote 6
+    const btnConfirmar6 = document.getElementById('btnConfirmarDir6');
+    if (btnConfirmar6) {
+        btnConfirmar6.addEventListener('click', function() {
+            // Fecha o modal
+            const modalEl = document.getElementById('modalDiretorios');
+            if (modalEl) bootstrap.Modal.getInstance(modalEl).hide();
+            
+            // Finge o clique no Lote 6 para acionar a rota
+            const mockEvent = { currentTarget: document.getElementById('btnGerarLote6') };
+            dispararLote(mockEvent);
+        });
+    }
+
+    // ==========================================
+    // Vínculos dos Botões SALVAR PADRÃO
+    // ==========================================
     const btnSalvarPadrao = document.getElementById('btnSalvarPadrao');
     if (btnSalvarPadrao) {
         btnSalvarPadrao.addEventListener('click', function() {
@@ -85,24 +195,46 @@ function vincularEventos() {
                 assinatura_supervisora: document.getElementById('assinatura_supervisora').value,
                 cargo_supervisora: document.getElementById('cargo_supervisora').value,
                 nome_gerente: document.getElementById('nome_gerente').value,
-                cargo_gerente: document.getElementById('cargo_gerente').value
+                cargo_gerente: document.getElementById('cargo_gerente').value,
+                // Bloco SUPVF
+                num_bloco_assinatura_supvf: document.getElementById('num_bloco_assinatura_supvf').value
             };
-            localStorage.setItem('assinaturas_geaads_padrao', JSON.stringify(dados));
-            exibirMensagem("Assinaturas salvas como padrão!", "success");
+            salvarParametrosNoBanco(dados);
         });
     }
 
-    const btnConfirmar = document.getElementById('btnConfirmarAssinaturas');
-    if (btnConfirmar) {
-        btnConfirmar.addEventListener('click', function() {
-            const modalEl = document.getElementById('modalAssinaturas');
-            const modalBus = bootstrap.Modal.getInstance(modalEl);
-            if (modalBus) modalBus.hide();
+    const btnSalvarPadrao5 = document.getElementById('btnSalvarPadrao5');
+    if (btnSalvarPadrao5) {
+        btnSalvarPadrao5.addEventListener('click', function() {
+            const dados = {
+                assinatura_secretaria: document.getElementById('assinatura_secretaria').value,
+                cargo_secretaria: document.getElementById('cargo_secretaria').value,
+                assinatura_gerente_geaads: document.getElementById('assinatura_gerente_geaads').value,
+                cargo_gerente_geaads: document.getElementById('cargo_gerente_geaads').value,
+                nome_superintendente_sgdp: document.getElementById('nome_superintendente_sgdp').value,
+                cargo_superintendente_sgdp: document.getElementById('cargo_superintendente_sgdp').value,
+                num_bloco_assinatura_geaads_sgdp: document.getElementById('num_bloco_assinatura_geaads_sgdp').value,
+                num_bloco_assinatura_geaads_gab: document.getElementById('num_bloco_assinatura_geaads_gab').value,
+                num_bloco_interno_geaads: document.getElementById('num_bloco_interno_geaads').value
+            };
+            salvarParametrosNoBanco(dados);
+        });
+    }
+
+    const btnSalvarPadrao6 = document.getElementById('btnSalvarPadrao6');
+    if (btnSalvarPadrao6) {
+        btnSalvarPadrao6.addEventListener('click', function() {
+            const dados = {
+                dir_gabinete: document.getElementById('dir_gabinete').value.replace(/"/g, '').trim(),
+                dir_leya: document.getElementById('dir_leya').value.replace(/"/g, '').trim()
+            };
+            salvarParametrosNoBanco(dados);
             
-            dispararLote({ currentTarget: document.getElementById('btnGerarLote3') });
+            document.getElementById('dir_gabinete').value = dados.dir_gabinete;
+            document.getElementById('dir_leya').value = dados.dir_leya;
         });
     }
-
+    
     // Outros vínculos
     document.querySelectorAll('.confirmar-portaria-btn').forEach(btn => btn.addEventListener('click', salvarPortaria));
     document.querySelectorAll('.editar-efetivo-btn').forEach(btn => btn.addEventListener('click', editarDataEfetivo));
@@ -112,58 +244,107 @@ function vincularEventos() {
 async function dispararLote(event) {
     const botaoAtivo = event.currentTarget;
     
+    // Atualizado para o novo fluxo
     const mapaLote = {
         'btnGerarLote1': 'pendente',
-        'btnGerarLote2': 'exportar_excel',
-        'btnGerarLote3': 'exportado_excel',
-        'btnGerarLote4': 'doc_supvf'
+        'btnGerarLote2': 'processo_geaads', // Botão 2 busca o que está aguardando exportação
+        'btnGerarLote4': 'numero_portaria', // Botão 4 puxa quem já tem portaria para gerar a Doc SUPVF
+        'btnGerarLote5': 'doc_supvf',       // Botão 5 puxa a Doc SUPVF para gerar Despacho/Portaria SEI
+        'btnGerarLote6': 'enviar_pasta_z'   // Botão 6 puxa quem está aguardando encaminhamento para as Pastas
     };
     
     const tipo_lote = mapaLote[botaoAtivo.id];
+    if (!tipo_lote) return;
+
     const ref_mes = document.querySelector('select[name="ref_mes"]').value;
     const ref_ano = document.querySelector('select[name="ref_ano"]').value;
 
-    // Coleta dados das assinaturas se for o botão 3
+    // Coleta dados das assinaturas se for o botão 4
     let assinaturas = null;
-    if (botaoAtivo.id === 'btnGerarLote3') {
+    if (botaoAtivo.id === 'btnGerarLote4') {
         assinaturas = {
             assinatura_supervisora: document.getElementById('assinatura_supervisora').value,
             cargo_supervisora: document.getElementById('cargo_supervisora').value,
             nome_gerente: document.getElementById('nome_gerente').value,
-            cargo_gerente: document.getElementById('cargo_gerente').value
+            cargo_gerente: document.getElementById('cargo_gerente').value,
+            // Bloco SUPVF
+            num_bloco_assinatura_supvf: document.getElementById('num_bloco_assinatura_supvf').value
         };
     }
 
-    let credentials = null;
-    if (tipo_lote !== 'exportar_excel') {
-        credentials = await getCredentials('SEI');
-        if (!credentials) return;
+    if (botaoAtivo.id === 'btnGerarLote5') {
+        assinaturas = {
+            assinatura_secretaria: document.getElementById('assinatura_secretaria').value,
+            cargo_secretaria: document.getElementById('cargo_secretaria').value,
+            assinatura_gerente_geaads: document.getElementById('assinatura_gerente_geaads').value,
+            cargo_gerente_geaads: document.getElementById('cargo_gerente_geaads').value,
+            nome_superintendente_sgdp: document.getElementById('nome_superintendente_sgdp').value,
+            cargo_superintendente_sgdp: document.getElementById('cargo_superintendente_sgdp').value,
+            num_bloco_assinatura_geaads_sgdp: document.getElementById('num_bloco_assinatura_geaads_sgdp').value,
+            num_bloco_assinatura_geaads_gab: document.getElementById('num_bloco_assinatura_geaads_gab').value,
+            num_bloco_interno_geaads: document.getElementById('num_bloco_interno_geaads').value
+        };
     }
 
-    if (!confirm(`Deseja iniciar o processamento em lote para "${tipo_lote}"?`)) return;
+    let credenciaisSEI = null;
+    if (botaoAtivo.id === 'btnGerarLote1' || botaoAtivo.id === 'btnGerarLote6') {
+        if (!await getCredentials('SEI')) return;
+        
+        // RECUPERA AS CREDENCIAIS SALVAS
+        credenciaisSEI = JSON.parse(sessionStorage.getItem('SEI_credentials') || sessionStorage.getItem('credenciais_SEI') || '{}');
+    }
+
+    if (!confirm(`Deseja iniciar o processamento em lote para o status "${tipo_lote}"?`)) return;
 
     alternarEstadoBotoesLote(true, botaoAtivo);
 
+    let rotaDestino = "{{ url_for('sistema_de_documentos_sei.gerar_lote_docs_geaads') }}"; // Rota Padrão
+    
+    if (botaoAtivo.id === 'btnGerarLote6') {
+        rotaDestino = "{{ url_for('sistema_de_documentos_sei.extrair_portarias_e_enviar_lote') }}"; // Rota Botão 6
+    }
+
+    // Coleta dados dos diretórios se for o botão 6
+    let diretorios = null;
+    if (botaoAtivo.id === 'btnGerarLote6') {
+        diretorios = {
+            // Remove aspas e espaços nas pontas
+            dir_gabinete: document.getElementById('dir_gabinete').value.replace(/"/g, '').trim(),
+            dir_leya: document.getElementById('dir_leya').value.replace(/"/g, '').trim()
+        };
+    }
+
     try {
-        const response = await fetch("{{ url_for('sistema_de_documentos_sei.gerar_lote_docs_geaads') }}", {
+        const response = await fetch(rotaDestino, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-                ref_mes: ref_mes, 
-                ref_ano: ref_ano,
-                tipo_lote: tipo_lote,
-                vinculos: [],
-                credentials: credentials,
-                assinaturas: assinaturas // CORREÇÃO: Enviando os dados coletados do modal
+            body: JSON.stringify({
+                tipo_lote,
+                assinaturas,
+                diretorios,
+                credentials: credenciaisSEI
             })
         });
-        
+
+        // Verifica se deu erro de credenciais (401)
+        if (response.status === 401) {
+            const erroData = await response.json();
+            alternarEstadoBotoesLote(false);
+            
+            // Exibe mensagem e abre o Modal do SEI
+            exibirMensagem(erroData.message, 'warning');
+            const seiModal = new bootstrap.Modal(document.getElementById('modalLoginSei')); // Coloque o ID correto do seu modal do SEI
+            seiModal.show();
+            return; // Interrompe a execução
+        }
+
         if (!response.ok) {
             const erro = await response.json();
             throw new Error(erro.message || 'Erro no servidor');
         }
 
-        if (tipo_lote === 'exportar_excel') {
+        // Se for Exportar Excel (Botão 2)
+        if (botaoAtivo.id === 'btnGerarLote2') {
             const blob = await response.blob();
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -179,7 +360,7 @@ async function dispararLote(event) {
         }
 
         const result = await response.json();
-        exibirMensagem(`Lote finalizado! Total processado: ${result.total_processado}`, 'success');
+        exibirMensagem(`Lote finalizado! Total processado: ${result.total_processado || result.data?.length || 0}`, 'success');
         setTimeout(() => location.reload(), 2000);
 
     } catch (error) {
@@ -279,6 +460,33 @@ async function editarDataEfetivo(event) {
     }
 
     const efetivoInput = linha.querySelector('.efetivo-input');
+    
+    // =========================================================================
+    // PASSO 1: MODO DE EDIÇÃO (Destrava o input e muda o ícone)
+    // =========================================================================
+    if (efetivoInput.hasAttribute('readonly')) {
+        efetivoInput.removeAttribute('readonly');
+        efetivoInput.focus();
+        
+        // Esconde o tooltip atual para não atrapalhar a digitação
+        const bsTooltip = bootstrap.Tooltip.getInstance(botao);
+        if (bsTooltip) {
+            bsTooltip.hide();
+            // Atualiza o texto do tooltip para a próxima vez que passar o mouse
+            botao.setAttribute('data-bs-original-title', 'Salvar nova data');
+        }
+        
+        // Muda o botão para verde apenas com o ícone (sem texto para não quebrar o layout)
+        botao.classList.remove('btn-outline-danger');
+        botao.classList.add('btn-success', 'text-white');
+        botao.innerHTML = '<i class="bi bi-check-lg"></i>';
+        
+        return; // Sai da função e espera o usuário digitar e clicar novamente
+    }
+
+    // =========================================================================
+    // PASSO 2: SALVAR (Usuário já digitou e clicou em Salvar)
+    // =========================================================================
     const vinculoId = efetivoInput ? (efetivoInput.getAttribute('data-vinculo-id') || efetivoInput.dataset.vinculoId) : null;
     const dataEfetivo = efetivoInput ? efetivoInput.value.trim() : '';
 
@@ -292,6 +500,11 @@ async function editarDataEfetivo(event) {
         return;
     }
 
+    // Retorna o botão para estado de carregamento enquanto salva
+    const iconeSalvar = botao.innerHTML;
+    botao.disabled = true;
+    botao.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
     const url = "{{ url_for('sistema_de_documentos_sei.salvar_data_efetivo') }}";
 
     try {
@@ -303,7 +516,7 @@ async function editarDataEfetivo(event) {
             },
             body: JSON.stringify({
                 vinculo_id: vinculoId,
-                data_efetivo: dataEfetivo
+                data_efetivo_sei: dataEfetivo
             })
         });
 
@@ -316,60 +529,22 @@ async function editarDataEfetivo(event) {
 
         const dados = await response.json();
         exibirMensagem(dados.mensagem || 'Data efetivo atualizada com sucesso.', 'success');
+        
+        // Sucesso: Retorna o campo para readonly, remove a borda vermelha e esconde o botão
+        efetivoInput.setAttribute('readonly', true);
+        efetivoInput.classList.remove('border-danger', 'text-danger');
+        efetivoInput.classList.add('border-success', 'text-success'); // Opcional: fica verdinho pra indicar q arrumou
+        
+        // Após salvar com sucesso, esconde o botão já que a divergência foi resolvida
+        botao.style.display = 'none';
+
     } catch (error) {
         console.error('Erro em editarDataEfetivo:', error);
         exibirMensagem(error.message || 'Falha ao editar data efetivo.', 'danger');
-    }
-}
-
-async function gerarProcedimentoIndividual(event) {
-    const botao = event.currentTarget;
-    const linha = botao.closest('tr');
-    if (!linha) {
-        exibirMensagem('Não foi possível localizar o registro do procedimento.', 'danger');
-        return;
-    }
-
-    const vinculoId = botao.getAttribute('data-vinculo-id') || botao.dataset.vinculoId;
-    if (!vinculoId) {
-        exibirMensagem('Vínculo não identificado para gerar o procedimento.', 'danger');
-        return;
-    }
-
-    const url = "{{ url_for('sistema_de_documentos_sei.gerar_procedimento_docs_geaads') }}";
-    const textoOriginal = botao.innerHTML;
-    botao.disabled = true;
-    botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Gerando...';
-
-    try {
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest'
-            },
-            body: JSON.stringify({ vinculo_id: vinculoId })
-        });
-
-        if (!response.ok) {
-            const erro = await response.json().catch(function () {
-                return { mensagem: 'Erro ao gerar procedimento individual.' };
-            });
-            throw new Error(erro.mensagem || 'Erro ao gerar procedimento individual.');
-        }
-
-        const dados = await response.json();
-        exibirMensagem(dados.mensagem || 'Procedimento gerado com sucesso.', 'success');
-
-        if (dados.redirecionar) {
-            window.location.href = dados.redirecionar;
-        }
-    } catch (error) {
-        console.error('Erro em gerarProcedimentoIndividual:', error);
-        exibirMensagem(error.message || 'Falha ao gerar procedimento individual.', 'danger');
-    } finally {
+        
+        // Falha: devolve o botão para o estado de salvar para tentar novamente
         botao.disabled = false;
-        botao.innerHTML = textoOriginal;
+        botao.innerHTML = iconeSalvar;
     }
 }
 
@@ -401,4 +576,268 @@ function exibirMensagem(mensagem, tipo) {
         }
     }, 5000);
 }
+
+async function enviarExcelPortarias(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    // Reseta o input para permitir enviar o mesmo arquivo novamente, se necessário
+    event.target.value = ''; 
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+        if (typeof travarPagina === 'function') travarPagina(); // Trava a tela (se você usar essa função)
+        
+        // Altere a rota abaixo para o blueprint correto do seu sistema
+        const response = await fetch('/sistema_de_documentos_sei/importar_portarias_excel', {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            alert(`Sucesso! ${data.atualizados} registros foram atualizados com o número da portaria.`);
+            window.location.reload(); // Recarrega a página para atualizar a tabela
+        } else {
+            alert(`Erro ao importar arquivo: ${data.error}`);
+        }
+    } catch (error) {
+        alert("Erro na comunicação com o servidor: " + error.message);
+    } finally {
+        if (typeof destravarPagina === 'function') destravarPagina();
+    }
+}
+
+async function uploadPdfGeaads(vinculoId, tipo) {
+    const tipoLower = tipo.toLowerCase();
+    const fileInput = document.getElementById(`file_${tipoLower}_${vinculoId}`);
+    const btn = document.getElementById(`btn_${tipoLower}_${vinculoId}`);
+    const file = fileInput.files[0];
+    
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('vinculo_id', vinculoId);
+    formData.append('tipo', tipo); // 'Parecer' ou 'Consolidado'
+    formData.append('arquivo', file);
+
+    const textoOriginal = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+    try {
+        const response = await fetch("{{ url_for('sistema_de_documentos_sei.upload_pareceres_geaads') }}", {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.status === 'success') {
+            // 1. Localiza o container do grupo de botões
+            const btnGroup = btn.closest('.btn-group');
+
+            // 2. Atualiza as classes do botão principal para o estilo de "Anexado com Sucesso"
+            btn.className = `btn btn-success text-white d-flex flex-column align-items-center justify-content-center px-${tipoLower === 'consolidado' ? '2' : '3'} py-1`;
+            btn.style.borderRadius = "6px 0 0 6px"; // Arredonda canto esquerdo para acoplar o botão secundário
+            
+            // 3. Atualiza o ícone e o texto interno do botão
+            btn.innerHTML = `
+                <i class="bi bi-file-earmark-check-fill fs-6 mb-1"></i>
+                <span style="font-size: 0.75rem; font-weight: 500;">${tipo}</span>
+            `;
+
+            // 4. Captura o nome do servidor presente na primeira coluna da tabela para o título do modal
+            const linhaTr = btn.closest('tr');
+            const nomeServidor = linhaTr ? linhaTr.querySelector('td').textContent.trim() : '';
+            const tituloModal = `${tipo} - ${nomeServidor}`;
+
+            // 5. Redireciona o evento de clique do botão principal para ABRIR O MODAL DE VISUALIZAÇÃO
+            btn.onclick = function () {
+                visualizarPdfModal(vinculoId, tipoLower, tituloModal);
+            };
+
+            // 6. Altera o tooltip para indicar que agora o botão abre a visualização
+            btn.setAttribute('title', 'Clique para Visualizar | Arraste um novo para substituir');
+
+            // 7. Se ainda não existir o botãozinho lateral de "Substituir/Re-upload", cria ele dinamicamente
+            if (btnGroup && !btnGroup.querySelector('.btn-substituir-pdf')) {
+                const btnSubstituir = document.createElement('button');
+                btnSubstituir.type = 'button';
+                btnSubstituir.className = 'btn btn-success text-white border-start border-white border-opacity-25 px-1 btn-substituir-pdf';
+                btnSubstituir.title = `Re-anexar / Substituir ${tipo}`;
+                btnSubstituir.innerHTML = '<i class="bi bi-upload" style="font-size: 0.7rem;"></i>';
+                
+                // Clique aciona a seleção de novo arquivo
+                btnSubstituir.onclick = function () {
+                    fileInput.click();
+                };
+
+                btnGroup.appendChild(btnSubstituir);
+            }
+
+            // Exibe notificação no canto da tela
+            if (typeof exibirMensagem === "function") {
+                exibirMensagem(`${tipo} anexado com sucesso! Clique no botão para visualizar.`, 'success');
+            }
+
+        } else {
+            throw new Error(data.message || 'Erro ao salvar arquivo.');
+        }
+    } catch (error) {
+        console.error("Erro no upload:", error);
+        btn.innerHTML = textoOriginal;
+        if (typeof exibirMensagem === "function") {
+            exibirMensagem(error.message, 'danger');
+        }
+    } finally {
+        btn.disabled = false;
+        fileInput.value = ''; // Limpa o input para permitir selecionar novamente
+    }
+}
+
+// --- FUNÇÕES DE DRAG AND DROP ---
+function handleDragOver(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    // Dá um feedback visual reduzindo a opacidade para indicar que pode soltar
+    event.currentTarget.classList.add('opacity-50'); 
+}
+
+function handleDragLeave(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    // Remove o feedback visual
+    event.currentTarget.classList.remove('opacity-50');
+}
+
+function handleDrop(event, vinculoId, tipo) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.classList.remove('opacity-50');
+    
+    const files = event.dataTransfer.files;
+    
+    if (files && files.length > 0) {
+        const file = files[0];
+        
+        // Valida se é PDF
+        if (file.type !== "application/pdf") {
+            if (typeof exibirMensagem === "function") exibirMensagem("Por favor, envie apenas arquivos PDF.", 'warning');
+            return;
+        }
+        
+        // Simula a seleção do arquivo no input invisível
+        const fileInput = document.getElementById(`file_${tipo.toLowerCase()}_${vinculoId}`);
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        fileInput.files = dataTransfer.files;
+        
+        // Aciona a mesma função de upload já existente
+        uploadPdfGeaads(vinculoId, tipo);
+    }
+}
+
+// =========================================================================
+// LÓGICA DE BUSCA COM AUTOCOMPLETE (SUPERVISORA E GERENTE)
+// =========================================================================
+
+function configurarAutocomplete(inputId, resultDivId, targetInputId) {
+    const inputBusca = document.getElementById(inputId);
+    const resultadoDiv = document.getElementById(resultDivId);
+    const targetInput = document.getElementById(targetInputId);
+    
+    // Se o elemento não existir na página, não faz nada
+    if (!inputBusca) return;
+
+    inputBusca.addEventListener('input', async function () {
+        const valor = this.value.trim();
+
+        if (valor.length >= 3) {
+            try {
+                const response = await fetch("{{ url_for('sistema_de_documentos_sei.home_page_criar_acessos_opcoes_api') }}", {
+                    method: 'POST',
+                    body: JSON.stringify({ cpf: valor }), // O backend aceita cpf ou nome aqui
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (!response.ok) throw new Error('Erro ao buscar dados');
+
+                // data é a lista direta [ {nome: 'Hudson', cpf: '123'}, ... ]
+                const data = await response.json(); 
+                resultadoDiv.innerHTML = '';
+
+                if (data && data.length > 0) {
+                    data.forEach(pessoa => {
+                        const item = document.createElement('a');
+                        item.href = "#";
+                        item.className = 'list-group-item list-group-item-action py-2';
+                        item.innerHTML = `<div class="fw-bold">${pessoa.nome}</div><small class="text-muted">${pessoa.cpf}</small>`;
+                        
+                        item.addEventListener('click', (e) => {
+                            e.preventDefault(); // Evita scroll ao topo
+                            // Preenche o campo readonly de destino com o NOME escolhido
+                            targetInput.value = pessoa.nome; 
+                            // Opcional: Joga o nome escolhido no campo de busca tbm
+                            inputBusca.value = pessoa.nome; 
+                            resultadoDiv.style.display = 'none';
+                        });
+                        resultadoDiv.appendChild(item);
+                    });
+                    resultadoDiv.style.display = 'block';
+                } else {
+                    resultadoDiv.style.display = 'none';
+                }
+            } catch (error) {
+                console.error("Erro na busca:", error);
+                resultadoDiv.style.display = 'none';
+            }
+        } else {
+            resultadoDiv.style.display = 'none';
+        }
+    });
+
+    // Esconde o dropdown ao clicar fora
+    document.addEventListener('click', function (e) {
+        if (!inputBusca.contains(e.target) && !resultadoDiv.contains(e.target)) {
+            resultadoDiv.style.display = 'none';
+        }
+    });
+}
+
+// =========================================================================
+// FUNÇÃO PARA CARREGAR E EXIBIR O PDF NO MODAL
+// =========================================================================
+function visualizarPdfModal(vinculoId, tipo, titulo) {
+    // URL formatada conforme a nova rota do portal
+    const tipoClean = tipo.toLowerCase().trim();
+    const urlPdf = `/sistema_de_documentos_sei/visualizar_pdf_geaads/${vinculoId}/${tipoClean}`;
+    
+    // Atualiza título e links do modal
+    document.getElementById('tituloModalPdf').textContent = titulo || `Visualização de Documento (${tipo})`;
+    document.getElementById('btnDownloadPdfModal').href = urlPdf;
+    
+    // Carrega o PDF no IFrame
+    const iframe = document.getElementById('iframePdfViewer');
+    iframe.src = urlPdf;
+    
+    // Abre o Modal do Bootstrap
+    const modalEl = document.getElementById('modalVisualizarPdf');
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    modal.show();
+}
+
+// Limpa a URL do iframe quando o modal for fechado para não consumir memória
+document.addEventListener('DOMContentLoaded', function () {
+    const modalEl = document.getElementById('modalVisualizarPdf');
+    if (modalEl) {
+        modalEl.addEventListener('hidden.bs.modal', function () {
+            document.getElementById('iframePdfViewer').src = '';
+        });
+    }
+});
+
 </script>

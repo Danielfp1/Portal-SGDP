@@ -1,0 +1,322 @@
+{% extends "base/template/template.html" %}
+
+{% block title %}Histórico Funcional - Aposentadoria{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3" style="max-width: 100% !important;">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold text-primary mb-0"><i class="bi bi-file-earmark-person me-2"></i>HISTÓRICO FUNCIONAL DOS SERVIDORES PÚBLICOS</h4>
+        <span class="badge bg-primary fs-6">Processo: {{ processo }}</span>
+    </div>
+
+    <!-- I - IDENTIFICAÇÃO DO SERVIDOR -->
+    <div class="card shadow-sm mb-4 border-primary">
+        <div class="card-header bg-primary text-white fw-bold py-2">
+            I - IDENTIFICAÇÃO DO SERVIDOR
+        </div>
+        <div class="card-body py-2">
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <label class="extra-small fw-bold">Nome do Servidor</label>
+                    <input type="text" class="form-control form-control-sm" id="nome_servidor" value="{{ servidor.nome or servidor.nome_servidor or '' }}" readonly>
+                </div>
+                <div class="col-md-2">
+                    <label class="extra-small fw-bold">CPF</label>
+                    <input type="text" class="form-control form-control-sm text-center" id="cpf_servidor" value="{{ servidor.cpf or '' }}" readonly>
+                </div>
+                <div class="col-md-2">
+                    <label class="extra-small fw-bold">Data de Nascimento</label>
+                    <input type="text" class="form-control form-control-sm text-center" id="nasc_servidor" value="{{ servidor.data_nascimento_br or '' }}" readonly>
+                </div>
+                <div class="col-md-2">
+                    <label class="extra-small fw-bold">Matrícula / Vínculo</label>
+                    <input type="text" class="form-control form-control-sm text-center" id="vinculo_servidor" value="{{ servidor.vinculo_id or vinculo_id }}" readonly>
+                </div>
+                <div class="col-md-2">
+                    <label class="extra-small fw-bold">Carga Horária</label>
+                    <input type="text" class="form-control form-control-sm text-center" id="ch_servidor" value="{{ servidor.ch_mensal or '' }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="extra-small fw-bold">Cargo Efetivo / Atual</label>
+                    <input type="text" class="form-control form-control-sm" id="cargo_servidor" value="{{ servidor.cargo_oficial or servidor.cargo_raw or '' }}" readonly>
+                </div>
+                <div class="col-md-4">
+                    <label class="extra-small fw-bold">Lotação / Unidade</label>
+                    <input type="text" class="form-control form-control-sm" id="lotacao_servidor" value="{{ servidor.lotacao or 'SEDUC' }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="extra-small fw-bold">Data de Exercício / Admissão</label>
+                    <input type="text" class="form-control form-control-sm text-center" id="data_exercicio" value="{{ servidor.data_inicio_vinculo or '' }}">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- II - EVOLUÇÃO DA SITUAÇÃO FUNCIONAL -->
+    <div class="card shadow-sm mb-4 border-secondary">
+        <div class="card-header bg-light fw-bold text-dark d-flex justify-content-between align-items-center py-2">
+            <span>II - EVOLUÇÃO DA SITUAÇÃO FUNCIONAL</span>
+            <button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="adicionarLinhaEvolucao()">
+                <i class="bi bi-plus-circle me-1"></i>Adicionar Linha
+            </button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered table-striped mb-0 text-center align-middle">
+                    <thead class="table-secondary extra-small">
+                        <tr>
+                            <th style="width: 35%;">CARGOS E NÍVEL / REFERÊNCIA</th>
+                            <th style="width: 38%;">ATOS</th>
+                            <th style="width: 12%;">REGIME JURÍDICO</th>
+                            <th style="width: 10%;">A PARTIR DE</th>
+                            <th style="width: 5%;">AÇÃO</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody_evolucao_funcional">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- III - PERÍODO(S) CELETISTA(S) -->
+    <div class="card shadow-sm mb-4 border-info">
+        <div class="card-header bg-info-subtle fw-bold text-dark py-2">
+            III - PERÍODO(S) CELETISTA(S) TRABALHADO(S) NO ESTADO DE GOIÁS COM FILIAÇÃO NO RGPS
+        </div>
+        <div class="card-body py-2">
+            <div class="table-responsive mb-2">
+                <table class="table table-sm table-bordered mb-0 text-center align-middle">
+                    <thead class="table-light extra-small">
+                        <tr>
+                            <th>Órgão</th>
+                            <th>Cargo / Função</th>
+                            <th>Admissão</th>
+                            <th>Demissão / Mudança Regime</th>
+                            <th>CTC / COMPREV</th>
+                            <th style="width: 50px;">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody_periodos_celetistas">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="adicionarLinhaCeletista()">
+                <i class="bi bi-plus-circle me-1"></i>Adicionar Período Celetista
+            </button>
+        </div>
+    </div>
+
+    <!-- IV - AVERBAÇÃO DE TEMPO DE SERVIÇO / CONTRIBUIÇÃO -->
+    <div class="card shadow-sm mb-4 border-secondary">
+        <div class="card-header bg-light fw-bold text-dark d-flex justify-content-between align-items-center py-2">
+            <span>IV - AVERBAÇÃO DE TEMPO DE SERVIÇO / CONTRIBUIÇÃO</span>
+            <button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="adicionarLinhaAverbacao()">
+                <i class="bi bi-plus-circle me-1"></i>Adicionar Averbação
+            </button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-0 text-center align-middle">
+                    <thead class="table-secondary extra-small">
+                        <tr>
+                            <th>Órgão / Empresa</th>
+                            <th>Cargo / Função</th>
+                            <th>Período (Início - Fim)</th>
+                            <th>Dias</th>
+                            <th>Finalidade / Processo</th>
+                            <th style="width: 50px;">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody_averbacoes">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- V - LICENÇA-PRÊMIO NÃO GOZADA CONTADA EM DOBRO -->
+    <div class="card shadow-sm mb-4 border-secondary">
+        <div class="card-header bg-light fw-bold text-dark d-flex justify-content-between align-items-center py-2">
+            <span>V - LICENÇA-PRÊMIO NÃO GOZADA CONTADA EM DOBRO</span>
+            <button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="adicionarLinhaLicencaPremio()">
+                <i class="bi bi-plus-circle me-1"></i>Adicionar Licença
+            </button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered table-striped mb-0 text-center align-middle">
+                    <thead class="table-secondary extra-small">
+                        <tr>
+                            <th style="width: 40%;">ATO ADMINISTRATIVO</th>
+                            <th style="width: 15%;">TOTAL EM DIAS</th>
+                            <th style="width: 12%;">ANOS</th>
+                            <th style="width: 12%;">MESES</th>
+                            <th style="width: 12%;">DIAS</th>
+                            <th style="width: 9%;">AÇÃO</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody_licenca_premio">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- VI - AFASTAMENTOS E LICENÇAS SEM REMUNERAÇÃO / FALTAS -->
+    <div class="card shadow-sm mb-4 border-warning">
+        <div class="card-header bg-warning-subtle fw-bold text-dark d-flex justify-content-between align-items-center py-2">
+            <span>VI - AFASTAMENTOS / LICENÇAS SEM REMUNERAÇÃO / FALTAS / SUSPENSÕES</span>
+            <button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="adicionarLinhaAfastamento()">
+                <i class="bi bi-plus-circle me-1"></i>Adicionar Ocorrência
+            </button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-0 text-center align-middle">
+                    <thead class="table-light extra-small">
+                        <tr>
+                            <th>Tipo de Ocorrência</th>
+                            <th>Início</th>
+                            <th>Fim</th>
+                            <th>Dias</th>
+                            <th>Fundamentação / Ato</th>
+                            <th style="width: 50px;">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody_afastamentos">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- VII - ALTERAÇÃO DE CARGA HORÁRIA / MODULAÇÃO -->
+    <div class="card shadow-sm mb-4 border-secondary">
+        <div class="card-header bg-light fw-bold text-dark d-flex justify-content-between align-items-center py-2">
+            <span>VII - ALTERAÇÃO DE CARGA HORÁRIA / MODULAÇÃO / DEDICAÇÃO EXCLUSIVA</span>
+            <button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="adicionarLinhaModulacao()">
+                <i class="bi bi-plus-circle me-1"></i>Adicionar Alteração
+            </button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-0 text-center align-middle">
+                    <thead class="table-secondary extra-small">
+                        <tr>
+                            <th>Carga Horária</th>
+                            <th>Vigência (Início - Fim)</th>
+                            <th>Ato / Portaria</th>
+                            <th>Observação</th>
+                            <th style="width: 50px;">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody_modulacao">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIII - GRATIFICAÇÃO ADICIONAL POR TEMPO DE SERVIÇO (QUINQUÊNIOS) -->
+    <div class="card shadow-sm mb-4 border-secondary">
+        <div class="card-header bg-light fw-bold text-dark d-flex justify-content-between align-items-center py-2">
+            <span>VIII - GRATIFICAÇÃO ADICIONAL POR TEMPO DE SERVIÇO (QUINQUÊNIOS)</span>
+            <button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="adicionarLinhaQuinquenio()">
+                <i class="bi bi-plus-circle me-1"></i>Adicionar Quinquênio
+            </button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-0 text-center align-middle">
+                    <thead class="table-secondary extra-small">
+                        <tr>
+                            <th>Adicional / Quinquênio</th>
+                            <th>Data Aquisitiva</th>
+                            <th>Percentual (%)</th>
+                            <th>Ato Administrativo</th>
+                            <th style="width: 50px;">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody_quinquenios">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- IX - SITUAÇÃO DISCIPLINAR / PAD / SINDICÂNCIA -->
+    <div class="card shadow-sm mb-4 border-secondary">
+        <div class="card-header bg-light fw-bold text-dark py-2">
+            IX - SITUAÇÃO DISCIPLINAR / PAD / SINDICÂNCIA
+        </div>
+        <div class="card-body py-2">
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <label class="extra-small fw-bold">Possui PAD / Sindicância em andamento?</label>
+                    <select class="form-select form-select-sm" id="possui_pad">
+                        <option value="Não">Não consta registros</option>
+                        <option value="Sim">Sim (Descrever abaixo)</option>
+                    </select>
+                </div>
+                <div class="col-md-8">
+                    <label class="extra-small fw-bold">Detalhamento Disciplinar</label>
+                    <input type="text" class="form-control form-control-sm" id="detalhe_pad" placeholder="Informar nº do processo disciplinar ou despacho de liquidação se houver...">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- X - OBSERVAÇÃO / RESSALVAS -->
+    <div class="card shadow-sm mb-4 border-info">
+        <div class="card-header bg-info-subtle fw-bold text-dark py-2">
+            X - OBSERVAÇÃO / RESSALVAS
+        </div>
+        <div class="card-body p-2">
+            <textarea id="observacoes_finais" class="form-control border-0" rows="5" placeholder="Insira as observações pertinentes a PAD, previdência complementar, averbações e decisões judiciais aqui..."></textarea>
+        </div>
+    </div>
+
+    <!-- XI - RESPONSÁVEL PELA EMISSÃO -->
+    <div class="card shadow-sm mb-4 border-secondary">
+        <div class="card-header bg-light fw-bold text-dark py-2">
+            XI - IDENTIFICAÇÃO DO RESPONSÁVEL PELA EMISSÃO
+        </div>
+        <div class="card-body py-2">
+            <div class="row g-2">
+                <div class="col-md-3">
+                    <label class="extra-small fw-bold">Data da Emissão</label>
+                    <input type="date" class="form-control form-control-sm" id="data_emissao">
+                </div>
+                <div class="col-md-6">
+                    <label class="extra-small fw-bold">Nome do Responsável / Servidor</label>
+                    <input type="text" class="form-control form-control-sm" id="nome_responsavel" placeholder="Nome do responsável">
+                </div>
+                <div class="col-md-3">
+                    <label class="extra-small fw-bold">Matrícula</label>
+                    <input type="text" class="form-control form-control-sm" id="matricula_responsavel" placeholder="Matrícula">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTÕES DE AÇÃO -->
+    <div class="d-flex justify-content-end gap-2 mb-4">
+        <button type="button" class="btn btn-secondary" onclick="window.history.back()">Voltar</button>
+        <button type="button" class="btn btn-success fw-bold" onclick="salvarHistoricoFuncional()">
+            <i class="bi bi-save me-1"></i>Salvar Histórico Funcional
+        </button>
+    </div>
+
+</div>
+
+{% include "sistema_de_cadastro_de_processos/historico_funcional/_scripts.html" %}
+{% endblock %}

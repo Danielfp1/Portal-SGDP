@@ -56,42 +56,18 @@
 
         const linhasTabela = document.querySelectorAll('table tbody tr');
 
-        const selectVinculo =
-            document.querySelector('select[name="vinculo"]');
-
-        const selectStatus =
-            document.querySelector('select[name="status"]');
-
-        const inputInicio =
-            document.getElementById('inicio');
-
-        const inputFim =
-            document.getElementById('fim');
-
-
+        const selectVinculo = document.querySelector('select[name="vinculo"]');
+        const selectStatus  = document.querySelector('select[name="status"]');
+        const inputInicio   = document.getElementById('inicio');
+        const inputFim      = document.getElementById('fim');
+        
         function filtrarTabela() {
-
-            const filtroVinculo =
-                selectVinculo ? selectVinculo.value : '';
-
-            const filtroStatus =
-                selectStatus
-                    ? selectStatus.value.toLowerCase()
-                    : '';
-
-
-            const dataInicio =
-                inputInicio && inputInicio.value
-                    ? new Date(inputInicio.value + 'T00:00:00')
-                    : null;
-
-
-            const dataFim =
-                inputFim && inputFim.value
-                    ? new Date(inputFim.value + 'T23:59:59')
-                    : null;
-
-
+            const filtroVinculo = selectVinculo ? selectVinculo.value : '';
+            const filtroStatus  = selectStatus ? selectStatus.value.toLowerCase() : '';
+            const dataInicio = inputInicio && inputInicio.value ? new Date(inputInicio.value + 'T00:00:00') : null;
+            const dataFim = inputFim && inputFim.value ? new Date(inputFim.value + 'T23:59:59') : null;
+            
+            // Seleciona as linhas da tabela
             linhasTabela.forEach(linha => {
 
                 const botaoVisualizar =
@@ -128,7 +104,6 @@
                     celulaStatus
                         ? celulaStatus.innerText.trim().toLowerCase()
                         : '';
-
 
                 // ----------------------------------------------------
                 // DATA DE INÍCIO
@@ -220,39 +195,72 @@
                 }
 
             });
+
+            const elementosParaFiltrar = document.querySelectorAll('.card-mobile-item');
+        
+            elementosParaFiltrar.forEach(elemento => {
+            
+                // 1. VÍNCULO
+                const botaoVisualizar = elemento.querySelector('.btn-visualizar');
+                const txtVinculosIds = botaoVisualizar 
+                    ? (botaoVisualizar.getAttribute('vinculos_num') || '')
+                    : (elemento.getAttribute('data-vinculos') || '');
+            
+                // 2. STATUS
+                let txtStatus = '';
+                const celulaStatus = elemento.querySelector('.td-status-desktop') || elemento.querySelector('.td-status-mobile');
+
+                if (celulaStatus) {
+                    txtStatus = celulaStatus.innerText.trim().toLowerCase();
+                } else if (elemento.children[5]) {
+                    txtStatus = elemento.children[5].innerText.trim().toLowerCase();
+                }
+            
+                // 3. DATA DE INÍCIO
+                let txtData = '';
+                const elDataMobile = elemento.querySelector('.data-inicio-mobile');
+                
+                if (elDataMobile) {
+                    txtData = elDataMobile.innerText.trim();
+                } else if (elemento.children[1]) {
+                    txtData = elemento.children[1].innerText.trim();
+                }
+            
+                const partesData = txtData.split('/');
+                const dataLinha = partesData.length === 3
+                    ? new Date(partesData[2], partesData[1] - 1, partesData[0])
+                    : null;
+            
+                // VALIDAÇÃO DOS FILTROS
+                let atendeVinculo = true;
+                if (filtroVinculo) {
+                    atendeVinculo = txtVinculosIds.includes(filtroVinculo);
+                }
+            
+                let atendeStatus = true;
+                if (filtroStatus) {
+                    atendeStatus = txtStatus.includes(filtroStatus);
+                }
+            
+                let atendeData = true;
+                if (dataLinha) {
+                    if (dataInicio && dataLinha < dataInicio) atendeData = false;
+                    if (dataFim && dataLinha > dataFim) atendeData = false;
+                }
+            
+                // EXIBIÇÃO / OCULTAÇÃO
+                if (atendeVinculo && atendeStatus && atendeData) {
+                    elemento.style.display = '';
+                } else {
+                    elemento.style.display = 'none';
+                }
+            });
         }
-
-
-        if (selectVinculo) {
-            selectVinculo.addEventListener(
-                'change',
-                filtrarTabela
-            );
-        }
-
-
-        if (selectStatus) {
-            selectStatus.addEventListener(
-                'change',
-                filtrarTabela
-            );
-        }
-
-
-        if (inputInicio) {
-            inputInicio.addEventListener(
-                'change',
-                filtrarTabela
-            );
-        }
-
-
-        if (inputFim) {
-            inputFim.addEventListener(
-                'change',
-                filtrarTabela
-            );
-        }
+    
+        if (selectVinculo) selectVinculo.addEventListener('change', filtrarTabela);
+        if (selectStatus)  selectStatus.addEventListener('change', filtrarTabela);
+        if (inputInicio)   inputInicio.addEventListener('change', filtrarTabela);
+        if (inputFim)      inputFim.addEventListener('change', filtrarTabela);
 
 
         // ============================================================
@@ -290,11 +298,13 @@
                 const data_inicio = this.getAttribute('data_inicio');
                 const data_cadastro = this.getAttribute('data_cadastro');
                 const tempo_de_atestado = this.getAttribute('tempo_de_atestado');
+                const minutos = this.getAttribute('minutos');
                 const tipo_periodo = this.getAttribute('tipo_periodo');
+                const criado_em = this.getAttribute('criado_em');
                 const nome_profissional = this.getAttribute('nome_profissional');
                 const registro_profissional = this.getAttribute('registro_profissional');
                 const especialidade = this.getAttribute('especialidade');
-                const data_consulta  = this.getAttribute('data_consulta');
+                const data_consulta = this.getAttribute('data_consulta');
                 const caminho_atestado = this.getAttribute('caminho_atestado');
                 const caminho_parentesco = this.getAttribute('caminho_parentesco');
                 const servidor_nome = this.getAttribute('servidor_nome');
@@ -312,7 +322,9 @@
                         data_inicio,
                         data_cadastro,
                         tempo_de_atestado,
+                        minutos,
                         tipo_periodo,
+                        criado_em,
                         nome_profissional,
                         registro_profissional,
                         especialidade,
@@ -374,18 +386,12 @@
                         if (divReciclada) {
 
                             const spanTitulo = divReciclada.querySelector('#span-titulo');
-
                             const icone = divReciclada.querySelector('i');
-
                             const modalReciclado = divReciclada.querySelector('#modal-reciclado');
 
-
                             if (dados.servidor_nome && dados.servidor_nome !== 'null') {
-
                                 if (spanTitulo) spanTitulo.innerText ='SERVIDOR(A)';
-
                                 if (icone) icone.className = 'bi bi-file-person text-primary me-2';
-
                                 if (modalReciclado) modalReciclado.innerText = dados.servidor_nome;
 
                             } else if (modalReciclado) modalReciclado.innerText = dados.status || '';
@@ -396,18 +402,13 @@
                         // =================================================
 
                         const listaVinculos = Array.isArray(dados.vinculos) ? dados.vinculos : (dados.vinculos ? [dados.vinculos] : []);
-
                         const containerVinculos = document.getElementById('container-vinculos');
 
                         if (containerVinculos) {
-
                             containerVinculos.innerHTML = '';
 
-
                             if (listaVinculos.length > 0) {
-
                                 listaVinculos.forEach(vinculo => {
-
                                     const htmlVinculo = `
                                         <div class="p-2 border rounded bg-light fw-semibold text-dark">
                                             <i class="bi bi-person-badge text-primary me-2"></i>
@@ -460,10 +461,8 @@
 
                                 if (dados.parentesco === 'pai') elementoParentesco.innerText = 'Mãe/Pai';
                                 else if (dados.parentesco === 'conjuge') elementoParentesco.innerText = 'Cônjuge';
-                                else if (dados.parentesco === 'filho') {
-                                    if (dados.tipo_vinculo === 'temporario') elementoParentesco.innerText = 'Filho(a) menor de idade (até 6 anos)';
-                                    else elementoParentesco.innerText = 'Filho(a) menor de idade';
-                                }
+                                else if (dados.parentesco === 'filho') elementoParentesco.innerText = 'Filho(a) menor de idade';
+                                
                             }
 
 
@@ -495,15 +494,21 @@
                         const elementoDataCadastro = document.getElementById('modal-data-cadastro');
                         if (elementoDataCadastro) elementoDataCadastro.innerText = dados.data_cadastro || '';
 
-                        const elementoTempo =document.getElementById('modal-tempo-de-atestado');
-                        if (elementoTempo) elementoTempo.innerText = dados.tempo_de_atestado || '0';
-
-
                         const elementoTipoPeriodo = document.getElementById('modal-tipo-periodo');
                         if (elementoTipoPeriodo && dados.tipo_periodo) {
-
                             const tipoPeriodo = dados.tipo_periodo.toLowerCase();
-                            elementoTipoPeriodo.innerText = tipoPeriodo.includes('hora') ? (tipoPeriodo.includes('horas') ? 'Horas' : 'Hora') : (tipoPeriodo.includes('dias') ? 'Dias' : 'Dia');
+                            const elementoTempo =document.getElementById('modal-tempo-de-atestado');
+
+                            if (elementoTempo) {
+                                if (tipoPeriodo.includes('hora')) {
+                                    elementoTempo.innerText = `${dados.tempo_de_atestado}:${dados.minutos}` || '0';
+                                    elementoTipoPeriodo.innerText = tipoPeriodo.includes('horas') ? 'Horas' : 'Hora';
+
+                                } else{
+                                    elementoTempo.innerText = dados.tempo_de_atestado || '0';
+                                    elementoTipoPeriodo.innerText = tipoPeriodo.includes('dias') ? 'Dias' : 'Dia'
+                                }
+                            }
                         }
 
                         // =================================================
@@ -527,64 +532,52 @@
                         // LINK DO ATESTADO
                         // =================================================
 
-                        const linkAtestado =
-                            document.getElementById(
-                                'modal-link-atestado'
-                            );
-
-
-                        if (linkAtestado) {
-                            linkAtestado.href =
-                                url_atestado || '#';
-                        }
+                        const linkAtestado = document.getElementById('modal-link-atestado');
+                        if (linkAtestado) linkAtestado.href = url_atestado || '#';
 
                         // =================================================
                         // JUSTIFICATIVAS
                         // =================================================
 
-                        const containerJustificativas =
-                            document.getElementById(
-                                'modal-lista-justificativas'
-                            );
-
+                        const containerJustificativas = document.getElementById('modal-lista-justificativas');
 
                         if (containerJustificativas) {
 
                             containerJustificativas.innerHTML = '';
 
-
-                            if (
-                                justificativas &&
-                                justificativas.length > 0
-                            ) {
+                            if (justificativas) {
 
                                 justificativas.forEach(
                                     (j, idx) => {
 
-                                        const bordaDestaque =
-                                            idx === 0
-                                                ? 'border-primary bg-white'
-                                                : '';
+                                        let htmlJustificativa
 
-
-                                        const htmlJustificativa = `
-                                            <div class="list-group-item list-group-item-light p-3 border rounded mb-2 ${bordaDestaque}">
-                                                <div class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
-                                                    <span>
-                                                        <strong>Autor:</strong> ${j.autor}
+                                        if (j.entidade == "Sistema") {
+                                            htmlJustificativa = `
+                                                <div class="d-flex justify-content-center list-group-item list-group-item-light p-3 border rounded mb-2">
+                                                    <span class="mb-0 text-dark small">
+                                                        <i class="bi bi-clock-history"></i> Atestado <strong>${j.justificativa}</strong> por ${j.autor} em ${j.atualizado_em}.
                                                     </span>
-                                                    <span><i class="bi bi-clock-history"></i>${j.atualizado_em}</span>
                                                 </div>
-                                                <p class="mb-0 text-dark small mt-2" style="white-space: pre-wrap;">${j.justificativa}</p>
-                                            </div>
-                                        `;
+                                            `;
+                                        } else {
 
+                                            const bordaDestaque = idx === 0 ? 'border-primary bg-white' : '';
 
-                                        containerJustificativas
-                                            .insertAdjacentHTML(
-                                                'beforeend',
-                                                htmlJustificativa
-                                            );
+                                            htmlJustificativa = `
+                                                <div class="list-group-item-light p-3 border rounded mb-2 ${bordaDestaque}">
+                                                    <div class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
+                                                        <span>
+                                                            <strong>Autor:</strong> ${j.autor}
+                                                        </span>
+                                                        <span><i class="bi bi-clock-history"></i> ${j.atualizado_em}</span>
+                                                    </div>
+                                                    <p class="mb-0 text-dark small mt-2" style="white-space: pre-wrap;">${j.justificativa}</p>
+                                                </div>
+                                            `;
+                                        }
+
+                                        containerJustificativas.insertAdjacentHTML('beforeend', htmlJustificativa);
                                     }
                                 );
 
@@ -614,68 +607,34 @@
                             error
                         );
 
-
                         /*
                          * Como o modal agora é aberto antes do fetch(),
                          * fechamos o modal caso a requisição falhe.
                          */
-                        if (modalVisualizar) {
-                            modalVisualizar.hide();
-                        }
+                        if (modalVisualizar)  modalVisualizar.hide();
 
-
-                        alert(
-                            'Não foi possível carregar os detalhes da solicitação.'
-                        );
+                        alert('Não foi possível carregar os detalhes da solicitação.');
                     });
 
             });
         });
 
-
         // ============================================================
         // 3. ORDENAÇÃO DAS DUAS TABELAS
         // ============================================================
 
-        const headers =
-            document.querySelectorAll(
-                'table th.sortable'
-            );
-
+        const headers = document.querySelectorAll('table th.sortable');
 
         headers.forEach(header => {
 
             header.addEventListener('click', () => {
 
-                const table =
-                    header.closest('table');
-
-
-                const tbody =
-                    table.querySelector('tbody');
-
-
-                const rows =
-                    Array.from(
-                        tbody.querySelectorAll('tr')
-                    );
-
-
-                const cellIndex =
-                    Array.from(
-                        header.parentNode.children
-                    ).indexOf(header);
-
-
-                const isAscending =
-                    header.dataset.order === 'asc';
-
-
-                const direction =
-                    isAscending
-                        ? -1
-                        : 1;
-
+                const table = header.closest('table');
+                const tbody = table.querySelector('tbody');
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+                const cellIndex = Array.from(header.parentNode.children).indexOf(header);
+                const isAscending = header.dataset.order === 'asc';
+                const direction = isAscending ? -1 : 1;
 
                 // --------------------------------------------------------
                 // RESET DOS ÍCONES
@@ -686,45 +645,19 @@
                     .forEach(h => {
 
                         h.dataset.order = '';
+                        const icon = h.querySelector('.sort-icon');
 
-                        const icon =
-                            h.querySelector('.sort-icon');
-
-
-                        if (icon) {
-
-                            icon.innerHTML =
-                                '<i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i>';
-                        }
+                        if (icon) icon.innerHTML = '<i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i>';
                     });
-
 
                 // --------------------------------------------------------
                 // DEFINE NOVA ORDEM
                 // --------------------------------------------------------
 
-                header.dataset.order =
-                    isAscending
-                        ? 'desc'
-                        : 'asc';
+                header.dataset.order = isAscending ? 'desc' : 'asc';
+                const currentIcon = header.querySelector('.sort-icon');
 
-
-                const currentIcon =
-                    header.querySelector(
-                        '.sort-icon'
-                    );
-
-
-                if (currentIcon) {
-
-                    currentIcon.innerHTML =
-                        isAscending
-
-                            ? '<i class="bi bi-chevron-down" style="font-size: 0.8rem;"></i>'
-
-                            : '<i class="bi bi-chevron-up" style="font-size: 0.8rem;"></i>';
-                }
-
+                if (currentIcon) currentIcon.innerHTML = isAscending ? '<i class="bi bi-chevron-down" style="font-size: 0.8rem;"></i>' : '<i class="bi bi-chevron-up" style="font-size: 0.8rem;"></i>';
 
                 // --------------------------------------------------------
                 // ORDENAÇÃO
@@ -732,67 +665,27 @@
 
                 rows.sort((rowA, rowB) => {
 
-                    const cellA =
-                        rowA.children[cellIndex]
-                            ? rowA.children[
-                                cellIndex
-                            ].innerText.trim()
-                            : '';
-
-
-                    const cellB =
-                        rowB.children[cellIndex]
-                            ? rowB.children[
-                                cellIndex
-                            ].innerText.trim()
-                            : '';
-
+                    const cellA = rowA.children[cellIndex] ? rowA.children[cellIndex].innerText.trim() : '';
+                    const cellB = rowB.children[cellIndex] ? rowB.children[cellIndex].innerText.trim() : '';
 
                     // ====================================================
                     // DATAS
                     // ====================================================
 
-                    const dateRegex =
-                        /^(\d{2})\/(\d{2})\/(\d{4})/;
+                    const dateRegex = /^(\d{2})\/(\d{2})\/(\d{4})/;
 
-
-                    if (
-                        dateRegex.test(cellA) &&
-                        dateRegex.test(cellB)
-                    ) {
+                    if (dateRegex.test(cellA) && dateRegex.test(cellB)) {
 
                         const parseDate = str => {
+                            const parts = str.split(' ');
+                            const dateParts = parts[0].split('/');
+                            const timeParts = parts[1] ? parts[1].split(':') : [0, 0];
 
-                            const parts =
-                                str.split(' ');
-
-
-                            const dateParts =
-                                parts[0].split('/');
-
-
-                            const timeParts =
-                                parts[1]
-                                    ? parts[1].split(':')
-                                    : [0, 0];
-
-
-                            return new Date(
-                                dateParts[2],
-                                dateParts[1] - 1,
-                                dateParts[0],
-                                timeParts[0],
-                                timeParts[1]
-                            );
+                            return new Date(dateParts[2], dateParts[1] - 1, dateParts[0], timeParts[0], timeParts[1]);
                         };
 
-
-                        return (
-                            parseDate(cellA) -
-                            parseDate(cellB)
-                        ) * direction;
+                        return (parseDate(cellA) - parseDate(cellB)) * direction;
                     }
-
 
                     // ====================================================
                     // HORAS / DIAS
@@ -800,65 +693,27 @@
 
                     const parseToHours = str => {
 
-                        const cleanStr =
-                            str.trim().toLowerCase();
+                        const cleanStr = str.trim().toLowerCase();
+                        const num = parseFloat(cleanStr.replace(',', '.'));
 
-
-                        const num =
-                            parseFloat(
-                                cleanStr.replace(',', '.')
-                            );
-
-
-                        if (isNaN(num)) {
-                            return null;
-                        }
-
-
-                        if (
-                            cleanStr.includes('dia')
-                        ) {
-                            return num * 24;
-                        }
-
+                        if (isNaN(num)) return null;
+                        if (cleanStr.includes('dia')) return num * 24;
 
                         return num;
                     };
 
+                    const numA =parseToHours(cellA);
+                    const numB = parseToHours(cellB);
 
-                    const numA =
-                        parseToHours(cellA);
-
-
-                    const numB =
-                        parseToHours(cellB);
-
-
-                    if (
-                        numA !== null &&
-                        numB !== null
-                    ) {
-
-                        return (
-                            numA - numB
-                        ) * direction;
-                    }
-
+                    if (numA !== null && numB !== null) return (numA - numB) * direction;
 
                     // ====================================================
                     // TEXTO
                     // ====================================================
 
-                    return cellA.localeCompare(
-                        cellB,
-                        'pt-BR',
-                        {
-                            sensitivity: 'base'
-                        }
-                    ) * direction;
+                    return cellA.localeCompare(cellB, 'pt-BR', {sensitivity: 'base'}) * direction;
 
                 });
-
 
                 tbody.append(...rows);
 
@@ -870,95 +725,46 @@
         // 4. MODAL DE PDF
         // ==========================================
 
-        const modalPdfElement =
-            document.getElementById("modalPdf");
-
+        const modalPdfElement = document.getElementById("modalPdf");
 
         if (modalPdfElement) {
         
-            const modalPdf =
-                bootstrap.Modal.getOrCreateInstance(
-                    modalPdfElement
-                );
-        
-        
-            const iframe =
-                document.getElementById("iframePdf");
-        
-        
-            const titulo =
-                document.getElementById("modal-pdf-title");
-        
+            const modalPdf = bootstrap.Modal.getOrCreateInstance(modalPdfElement);
+            const iframe =document.getElementById("iframePdf");
+            const titulo = document.getElementById("modal-pdf-title");
         
             function dispositivoMovel() {
             
-                return window.matchMedia(
-                    "(max-width: 767.98px)"
-                ).matches;
+                return window.matchMedia("(max-width: 767.98px)").matches;
             }
         
-        
-            document
-                .querySelectorAll(".btn-ver-pdf")
-                .forEach(botao => {
+            document.querySelectorAll(".btn-ver-pdf").forEach(botao => {
                 
-                    botao.addEventListener(
-                        "click",
-                        function (e) {
-                        
+                    botao.addEventListener("click", function (e) {
                             e.preventDefault();
                         
+                            const url = this.dataset.url;
+                            const tituloPdf = this.dataset.title || "Documento";
                         
-                            const url =
-                                this.dataset.url;
-                        
-                        
-                            const tituloPdf =
-                                this.dataset.title ||
-                                "Documento";
-                        
-                        
-                            if (!url) {
-                                return;
-                            }
-                        
+                            if (!url) return;
                         
                             // ==============================================
                             // CELULAR
                             // ==============================================
                         
                             if (dispositivoMovel()) {
-                            
-                                const novaAba =
-                                    window.open(
-                                        url,
-                                        "_blank"
-                                    );
-                            
-                            
-                                if (!novaAba) {
-                                    window.location.href = url;
-                                }
-                            
+                                const novaAba = window.open(url, "_blank");
+                                if (!novaAba) window.location.href = url;
                             
                                 return;
                             }
-                        
                         
                             // ==============================================
                             // DESKTOP
                             // ==============================================
                         
-                            if (titulo) {
-                                titulo.textContent =
-                                    tituloPdf;
-                            }
-                        
-                        
-                            if (iframe) {
-                                iframe.src = url;
-                            }
-                        
+                            if (titulo) titulo.textContent = tituloPdf;
+                            if (iframe) iframe.src = url;
                         
                             modalPdf.show();
                         }
@@ -970,13 +776,8 @@
             // LIMPA IFRAME AO FECHAR
             // ==========================================
             
-            modalPdfElement.addEventListener(
-                "hidden.bs.modal",
-                () => {
-                
-                    if (iframe) {
-                        iframe.src = "";
-                    }
+            modalPdfElement.addEventListener("hidden.bs.modal", () => {
+                    if (iframe) iframe.src = "";
                 }
             );
         }

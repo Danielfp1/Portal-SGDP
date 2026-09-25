@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, List
 
 # Imports de terceiros
-from sqlalchemy import String, Text, Integer, Date, ForeignKey
+from sqlalchemy import String, Text, Integer, Date, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -31,6 +31,14 @@ class Ressarcimento(db.Model):
     # Definir o nome da tabela no banco de dados
     __tablename__= "SGDP_SISTEMA_RESSARCIMENTOS_RESSARCIMENTOS"
     
+    __table_args__ = (
+        UniqueConstraint(
+            "cessao_id",
+            "referencia_id",
+            name="uq_ressarcimento_cessao_referencia"
+        ),
+    )
+    
     # Define as colunas da tabela
     id: Mapped[int] = mapped_column(primary_key=True)
     cessao_id: Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_RESSARCIMENTOS_DADOS_CESSAO.id"), nullable=False)
@@ -47,7 +55,8 @@ class Ressarcimento(db.Model):
     # =================================================================================================================================================================
 
     valores: Mapped[List["RessarcimentoValores"]] = db.relationship("RessarcimentoValores",
-        back_populates="ressarcimento",                                          
+        back_populates="ressarcimento", 
+        cascade="all, delete-orphan"                               
     )
     
     cessao: Mapped["DadosCessao"] = db.relationship("DadosCessao")

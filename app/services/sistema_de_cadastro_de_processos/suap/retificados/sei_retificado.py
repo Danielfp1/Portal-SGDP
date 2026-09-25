@@ -9,7 +9,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException, NoSuchElementException
 from app.utils.selenium_utils import switch_to_frame
 import time
-from app.utils.sei_utils import click, send_keys, clear, buscar_processo, verificar_por_aviso, trocar_unidade, select_option
+from app.utils.sei_utils import click, send_keys, clear, buscar_processo, verificar_por_aviso, trocar_unidade, select_option, realizar_login
 from flask import session
 from app.config.socketio import socketio
 from app.utils.exceptions import ErroRealizarLoginSei
@@ -151,8 +151,11 @@ def realizar_login_sei(driver: webdriver, exception: bool = True, socket: bool =
 
 def select_processo_sei(driver, process_number):
     try:
-        if not realizar_login_sei(driver, exception=False):
+        if not realizar_login(driver, exception=False, socket=False):
             raise Exception('Login falhou no SEI. Verifique suas credenciais.')
+
+        # if not realizar_login_sei(driver, exception=False):
+        #     raise Exception('Login falhou no SEI. Verifique suas credenciais.')
         
         verificar_por_aviso(driver)
 

@@ -7,6 +7,7 @@ PONTUACAO_CARREIRA_LIMITE_TITULACOES = 144
 PONTUACAO_CARREIRA_LIMITE_ASSUNCOES = 144
 
 NIVEIS = {"A": 0, "B": 48, "C": 96,"D": 144, "E": 192, "F": 240, "G": 288, "H": 336, "I": 384, "J": 432, "K": 480, "L": 528, "M": 576, "N": 624, "O": 672, "P": 720, "Q": 768, "R": 816, "S": 864}
+ULTIMO_NIVEL_SALARIAL = "S"
 
 DT_ENQUADRAMENTO = "2024-01-01"
 
@@ -68,9 +69,9 @@ APERFEICOAMENTOS = {
 
 TITULACOES = {
     "Graduação de nível superior": 6,
-    "Pós-graduação lato sensu - Especialização": 8,
-    "Pós-graduação stricto sensu - Mestrado": 24,
-    "Pós-graduação stricto sensu - Doutorado": 48
+    "Especialização lato sensu": 8,
+    "Mestrado": 24,
+    "Doutorado": 48
 }
 
 # ========================================================================================

@@ -286,9 +286,8 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
     try:
         temp_dir_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp"
 
-        if not realizar_login_rhn(driver):
-            logging.error("Login to RHnet failed.")
-            return None, None, None, None, None
+        if not realizar_login_rhn(driver, exception=False, socket=False):
+            raise Exception("LOGIN_FAILED: Credenciais do RHNet (Expresso) inválidas.")
         
         click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
         
@@ -325,10 +324,19 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
             return None, None, None, None, None
 
     except Exception as e:
-        logging.error(f"An unexpected error occurred during RHnet automation: {e}")
+        error_msg = str(e)
+        logging.error(f"An unexpected error occurred during RHnet automation: {error_msg}")
+        
         if temp_dir_path and os.path.exists(temp_dir_path):
-            shutil.rmtree(temp_dir_path)
+            import shutil
+            shutil.rmtree(temp_dir_path, ignore_errors=True)
             logging.info(f"Cleaned up temp directory {temp_dir_path} after unexpected error.")
+            
+        # 3. CORREÇÃO: Se o erro for de login, repassa para a função principal
+        # Em vez de retornar "None" silenciosamente.
+        if "LOGIN_FAILED" in error_msg:
+            raise e
+            
         return None, None, None, None, None
     finally:
         print("End RHNet exec")

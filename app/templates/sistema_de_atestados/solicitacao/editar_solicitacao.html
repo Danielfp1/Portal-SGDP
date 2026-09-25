@@ -72,27 +72,27 @@
                 <!-- Vínculos -->
                 <div class="col-12 col-md-6">
                     <label class="form-label d-block fw-bold text-secondary mb-2">Selecione o(s) Vínculo(s)</label>
-                    <div class="bg-light p-3 rounded border">
-                        {% for vinculo in vinculos_usuario %}
-                        <div class="form-check mb-2">
-                            {% if vinculo.vinculo_id|string in dados_editar.vinculos_id %}
-                            <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}"
-                                value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}" disabled
-                                checked>
-                            <input type="hidden" name="vinculo[]" value="{{ vinculo['vinculo_id'] }}">
+                    {% for vinculo in vinculos_usuario %}
+                        <div class="bg-light p-3 rounded border mb-2">
+                            <div class="form-check mb-2">
+                                {% if vinculo.vinculo_id|string in dados_editar.vinculos_id %}
+                                <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}"
+                                    value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}" disabled
+                                    checked>
+                                <input type="hidden" name="vinculo[]" value="{{ vinculo['vinculo_id'] }}">
 
-                            {% else %}
-                            <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}"
-                                value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}" disabled>
+                                {% else %}
+                                <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}"
+                                    value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}" disabled>
 
-                            {% endif %}
+                                {% endif %}
 
-                            <label class="form-check-label" for="vinculo_{{ loop.index }}">
-                                <strong>{{ vinculo['vinculo_usuario'] }}</strong> - {{ vinculo['cargo_descricao'] }}
-                            </label>
+                                <label class="form-check-label" for="vinculo_{{ loop.index }}">
+                                    <strong>{{ vinculo['vinculo_usuario'] }}</strong> - {{ vinculo['cargo_descricao'] }}
+                                </label>
+                            </div>
                         </div>
-                        {% endfor %}
-                    </div>
+                    {% endfor %}
                     <div class="invalid-feedback d-block" id="erro-vinculo" style="display: none;">
                         Selecione pelo menos um vínculo.
                     </div>
@@ -108,28 +108,34 @@
                         </label>
 
                         <div class="d-flex flex-column gap-2">
-                            <div class="form-check categoria-option">
-                                <input class="form-check-input" type="radio" id="comparecimento" name="categoria" value="comparecimento" required {% if dados_editar.categoria == 'comparecimento' %} checked {% endif %}>
-                                <label class="form-check-label w-100" for="comparecimento">
-                                    <strong class="d-block text-dark">Atestado de Comparecimento</strong>
-                                    <span class="tooltip-text">Consulta, exame ou procedimento por horas (sem afastamento por dias).</span>
-                                </label>
+                            <div class="form-check ps-4 categoria-option">
+                                <div class="ms-2">
+                                    <input class="form-check-input" type="radio" id="comparecimento" name="categoria" value="comparecimento" required {% if dados_editar.categoria == 'comparecimento' %} checked {% endif %}>
+                                    <label class="form-check-label w-100" for="comparecimento">
+                                        <strong class="d-block text-dark">Atestado de Comparecimento</strong>
+                                        <span class="tooltip-text">Consulta, exame ou procedimento por horas (sem afastamento por dias).</span>
+                                    </label>
+                                </div>
                             </div>
 
-                            <div class="form-check categoria-option">
-                                <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico" {% if dados_editar.categoria == 'medico' %} checked {% endif %}>
-                                <label class="form-check-label w-100" for="medico">
-                                    <strong class="d-block text-dark">Atestado Médico</strong>
-                                    <span class="tooltip-text">Afastamento do próprio servidor por motivo de saúde.</span>
-                                </label>
+                            <div class="form-check ps-4 categoria-option">
+                                <div class="ms-2">
+                                    <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico" {% if dados_editar.categoria == 'medico' %} checked {% endif %}>
+                                    <label class="form-check-label w-100" for="medico">
+                                        <strong class="d-block text-dark">Atestado Médico</strong>
+                                        <span class="tooltip-text">Afastamento do próprio servidor por motivo de saúde.</span>
+                                    </label>
+                                </div>
                             </div>
 
-                            <div class="form-check categoria-option">
-                                <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento" {% if dados_editar.categoria == 'acompanhamento' %} checked {% endif %}>
-                                <label class="form-check-label w-100" for="acompanhamento">
-                                    <strong class="d-block text-dark">Acompanhamento de Familiar</strong>
-                                    <span class="tooltip-text">Acompanhar dependente legal (pais, cônjuge ou filhos menores).</span>
-                                </label>
+                            <div class="form-check ps-4 categoria-option">
+                                <div class="ms-2">
+                                    <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento" {% if dados_editar.categoria == 'acompanhamento' %} checked {% endif %}>
+                                    <label class="form-check-label w-100" for="acompanhamento">
+                                        <strong class="d-block text-dark">Acompanhamento de Familiar</strong>
+                                        <span class="tooltip-text">Acompanhar dependente legal (pais, cônjuge ou filhos menores).</span>
+                                    </label>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -165,19 +171,21 @@
             <div class="row g-3 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
                     <label for="data_de_inicio" class="form-label fw-bold text-secondary">Data de Início</label>
-                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control form-control-lg fs-6"
-                        value="{{ dados_editar.data_inicio }}" max="{{ hoje }}" data-feriados='{{ feriados|tojson }}'
-                        required />
+                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control form-control-lg fs-6" value="{{ dados_editar.data_inicio }}" max="{{ hoje }}" data-feriados='{{ feriados|tojson }}' required />
+                    <input type="hidden" id="entrega_fora_do_prazo" name="entrega_fora_do_prazo" value="{{ dados_editar.fora_do_prazo }}">
                 </div>
 
-                <input type="hidden" id="fora_do_prazo" value="{{ dados_editar.fora_do_prazo }}">
                 <input type="hidden" id="data_cadastro" value="{{ dados_editar.data_cadastro }}">
 
                 <div class="col-12 col-md-6">
                     <label for="duracao_periodo" class="form-label fw-bold text-secondary">Período de Afastamento</label>
                     <div class="input-group">
-                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo"
-                            class="form-control form-control-lg fs-6" value="{{ dados_editar.tempo_de_atestado }}" placeholder="Ex: 3" required>
+                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo" class="form-control form-control-lg fs-6" placeholder="Horas" value="{{ dados_editar.tempo_de_atestado }}" required>
+                    
+                        <span class="input-group-text bg-light fw-bold" id="separador_minutos">:</span>
+                    
+                        <input type="number" step="1" min="0" max="59" id="minutos" name="minutos" class="form-control form-control-lg fs-6" placeholder="Minutos" value="{{ dados_editar.minutos }}">
+                    
                         <select class="form-select bg-light fs-6" name="tipo_periodo" id="tipo_periodo" style="max-width: 110px;">
                             {% if 'hora' in dados_editar.tipo_periodo %}
                             <option value="horas" selected>Horas</option>
@@ -199,20 +207,38 @@
             <div class="row g-3 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
                     <label for="nome_profissional" class="form-label fw-bold text-secondary">Nome do Profissional</label>
-                    <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.nome_profissional }}"
-                        placeholder="Ex: Dr. João Silva" required>
+                    <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.nome_profissional }}" required>
+                
+                    <div id="wrapper_chk_nome_profissional" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_nome_profissional">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_nome_profissional">
+                            Não consta
+                        </label>
+                    </div>
                 </div>
 
                 <div class="col-12 col-md-6">
                     <label for="registro_profissional" class="form-label fw-bold text-secondary">Registro Conselho (CRM, CRO...)</label>
-                    <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.registro_profissional }}"
-                        placeholder="Ex: 12345/GO" required>
+                    <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.registro_profissional }}" required>
+                
+                    <div id="wrapper_chk_registro_profissional" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_registro_profissional">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_registro_profissional">
+                            Não consta
+                        </label>
+                    </div>
                 </div>
 
                 <div class="col-12 col-md-6">
                     <label for="especialidade" class="form-label fw-bold text-secondary">Especialidade</label>
-                    <input type="text" id="especialidade" name="especialidade" class="form-control form-control-lg fs-6" value="{{ dados_editar.especialidade }}"
-                        placeholder="Ex: Clínico Geral, Ortopedista..." required>
+                    <input type="text" id="especialidade" name="especialidade" class="form-control form-control-lg fs-6" value="{{ dados_editar.especialidade }}" required>
+            
+                    <div id="wrapper_chk_especialidade" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_especialidade">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_especialidade">
+                            Não consta
+                        </label>
+                    </div> 
                 </div>
 
                 <div class="col-12 col-md-6">
@@ -234,32 +260,13 @@
                             <span class="d-block text-truncate fw-semibold small text-dark">atestado.pdf</span>
                             <small class="text-muted d-block">Atestado atual</small>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0" data-bs-toggle="modal" data-bs-target="#modalAtestado">
+                        <a href="{{ url_atestado }}" id="btn-ver-atestado" data-title="Atestado" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
                             <i class="bi bi-eye"></i> Visualizar
-                        </button>
-
-                        <div class="modal fade" id="modalAtestado" tabindex="-1">
-                            <div class="modal-dialog modal-xl">
-                                <div class="modal-content">
-
-                                    <div class="modal-header">
-                                        <h5 class="modal-title">Atestado</h5>
-
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                    </div>
-
-                                    <div class="modal-body">
-                                        <iframe src="{{ url_atestado }}" width="100%" height="700" style="border: none;"></iframe>
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
+                        </a>
+                        
                     </div>
                     <div class="position-relative">
-                        <input type="file" id="arquivoAtestado" name="atestado_file"
-                            class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0"
-                            style="cursor: pointer; z-index: 2;">
+                        <input type="file" accept=".pdf" id="arquivoAtestado" name="atestado_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;">
 
                         <div id="upload-box-atestado"
                             class="p-3 p-md-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
@@ -281,29 +288,10 @@
                                 class="d-block text-truncate fw-semibold small text-dark">comprovante_de_parentesco.pdf</span>
                             <small class="text-muted d-block">Arquivo atual</small>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0"
-                            data-bs-toggle="modal" data-bs-target="#modalComprovante">
+                        <a href="{{ url_comprovante_de_parentesco }}" id="btn-ver-comprovante" data-title="Comprovante de Parentesco" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
                             <i class="bi bi-eye"></i> Visualizar
-                        </button>
+                        </a>
 
-                        <div class="modal fade" id="modalComprovante" tabindex="-1">
-                            <div class="modal-dialog modal-xl">
-                                <div class="modal-content">
-
-                                    <div class="modal-header">
-                                        <h5 class="modal-title">Comprovante de Parentesco</h5>
-
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                    </div>
-
-                                    <div class="modal-body">
-                                        <iframe src="{{ url_comprovante_de_parentesco }}" width="100%" height="700"
-                                            style="border: none;"></iframe>
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
                     </div>
                     {% else %}
                     <div id="container-arquivo-comprovante"
@@ -316,10 +304,7 @@
                     </div>
                     {% endif %}
                     <div class="position-relative">
-                        <input type="file" id="arquivoParentesco" name="parentesco_file"
-                            class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0"
-                            style="cursor: pointer; z-index: 2;"
-                            data-tem-comprovante="{{ 'true' if tem_comprovante_parentesco else 'false' }}">
+                        <input type="file" accept=".pdf" id="arquivoParentesco" name="parentesco_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;" data-tem-comprovante="{{ 'true' if tem_comprovante_parentesco else 'false' }}">
 
                         <div id="upload-box-parentesco"
                             class="p-3 p-md-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
@@ -348,21 +333,20 @@
                     <small class="text-muted d-block mb-2 fw-semibold">Histórico de Justificativas e Observações:</small>
                     <div class="list-group">
                         {% for j in justificativas %}
-                        <div class="list-group-item list-group-item-light p-3 border rounded mb-2">
-                            <div
-                                class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
-                                <span><strong>Autor:</strong> {{ j['autor'] }}</span>
-                                <span><i class="bi bi-clock-history"></i> {{ j['atualizado_em'] }}</span>
-                            </div>
-                            <p class="mb-0 text-dark small" style="white-space: pre-wrap;">{{ j['justificativa'] }}</p>
-                        </div>
+                            {% if j['entidade'] == "Sistema" %}
+                                <div class="d-flex justify-content-center list-group-item list-group-item-light p-3 border rounded mb-2">
+                                    <span class="mb-0 text-dark small" style="white-space: pre-wrap;"><i class="bi bi-clock-history"></i> Atestado <strong>{{ j['justificativa'] }}</strong> por {{ j['autor'] }} em {{ j['atualizado_em'] }}.</span>
+                                </div>
+                            {% else %}
+                                <div class="list-group-item-light p-3 border rounded mb-2 {% if loop.index == 1 %} border-primary bg-white {% endif %}">
+                                    <div class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
+                                        <span><strong>Autor:</strong> {{ j['autor'] }}</span>
+                                        <span><i class="bi bi-clock-history"></i> {{ j['atualizado_em'] }}</span>
+                                    </div>
+                                    <p class="mb-0 text-dark small" style="white-space: pre-wrap;">{{ j['justificativa'] }}</p>
+                                </div>
+                            {% endif %}
                         {% endfor %}
-
-                        {% if justificativas | length == 0 %}
-                        <div class="list-group-item list-group-item-light p-3 border rounded mb-2">
-                            <p class="mb-0 text-dark small" style="white-space: pre-wrap;">Sem justificativas ou observações.</p>
-                        </div>
-                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -377,6 +361,31 @@
             <button type="submit" id="btn_enviar" class="btn btn-primary px-5 py-2 w-100 w-md-auto">Editar Solicitação</button>
         </div>
     </form>
+</div>
+
+<!-- Modal Único para Visualização de Arquivos PDF em Desktop -->
+<div class="modal fade" id="modalArquivo" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-arquivo-title">Documento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <iframe id="iframeArquivo" width="100%" height="700" style="border:none"></iframe>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-arrow-left me-2"></i>
+                    Voltar
+                </button>
+            </div>
+
+        </div>
+    </div>
 </div>
 
 {% include 'sistema_de_atestados/solicitacao/scripts/_script_editar_solicitacao.html' %}

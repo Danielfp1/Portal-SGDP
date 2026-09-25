@@ -1,5 +1,15 @@
 <script>
-    async function abrirModalAtuacoesMensaisGerais(id_solicitacao){
+    async function abrirModalAtuacoesMensaisGerais(id_solicitacao, status){
+        
+        // Esconde ou mostra o botão de acordo com o status
+        const buttonEditar = document.getElementById("btnEditarMensaisGerais")
+
+        if (status == "AGUARDANDO DOCUMENTAÇÃO"){
+            buttonEditar.hidden = false
+        } else{
+            buttonEditar.hidden = true
+        }
+
         // Faz a requisição para a API
         const response = await fetch(`/sistema_de_progressao_promove/editar_atuacoes_mensais_geral?id_solicitacao=${id_solicitacao}&acelerador=Mensais+-+Geral`,{
             method: "GET",
@@ -139,7 +149,7 @@
 
                 tbodyFuncoesComissionadasGratificadas.innerHTML = data["dados"]["aceleradores"]['fcs_grats'].map((atuacao, index) => {
                     const tiposFuncoes = [
-                        "Funcão Comissionada",
+                        "Função Comissionada",
                         "Função Gratificada"
                     ]
 

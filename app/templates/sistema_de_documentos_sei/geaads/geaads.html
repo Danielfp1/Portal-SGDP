@@ -21,8 +21,9 @@
                     </span>
                 </div>
 
-                <div class="row g-2 flex-grow-1 justify-content-center" style="max-width: 50%;">
-                    <div class="col-md-7">
+                <div class="row g-2 flex-grow-1 justify-content-end" style="max-width: 68%;">
+                    <!-- Campo Buscar -->
+                    <div class="col-md-4">
                         <label class="form-label small fw-bold text-secondary mb-1">Buscar</label>
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
@@ -30,12 +31,29 @@
                                 placeholder="CPF, nome ou vínculo..." value="{{ query or '' }}"
                                 id="inputQuery">
                             <button class="btn btn-primary" type="submit">Buscar</button>
-                            <a href="?page=1&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}"
-                            class="btn btn-outline-secondary {% if not query %}d-none{% endif %}"
+                            <a href="?page=1&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}&cre_filtro=TODOS"
+                            class="btn btn-outline-secondary {% if not query and cre_filtro == 'TODOS' %}d-none{% endif %}"
                             id="btnLimpar">Limpar</a>
                         </div>
                     </div>
-                    <div class="col-md-25" style="width: 15%;">
+                    
+                    <!-- Filtro por CRE (Sem prefixo CRE-) -->
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-secondary mb-1">CRE</label>
+                        <select class="form-select form-select-sm" name="cre_filtro"
+                                onchange="document.getElementById('formFiltros').submit()">
+                            <option value="TODOS" {{ 'selected' if cre_filtro.upper() == 'TODOS' }}>Todas as CREs</option>
+                            {% if tem_sem_cre %}
+                            <option value="SEM_CRE" {{ 'selected' if cre_filtro.upper() == 'SEM_CRE' }}>[Sem CRE / Não informado]</option>
+                            {% endif %}
+                            {% for c in cres %}
+                            <option value="{{ c }}" {{ 'selected' if c.upper() == cre_filtro.upper() }}>{{ c }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Mês Ref -->
+                    <div class="col-md-2">
                         <label class="form-label small fw-bold text-secondary mb-1">Mês Ref.</label>
                         <select class="form-select form-select-sm" name="ref_mes"
                                 onchange="document.getElementById('formFiltros').submit()">
@@ -44,7 +62,9 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="col-md-25" style="width: 15%;">
+
+                    <!-- Ano Ref -->
+                    <div class="col-md-2">
                         <label class="form-label small fw-bold text-secondary mb-1">Ano Ref.</label>
                         <select class="form-select form-select-sm" name="ref_ano"
                                 onchange="document.getElementById('formFiltros').submit()">
@@ -56,16 +76,14 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-2 mb-1">
-                    <!-- Filtro: Marcados (toggle) -->
-                    <a href="{% if filtro == 'marcados' %}?page=1&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}&filtro=todos{% if query %}&query={{ query }}{% endif %}{% else %}?page=1&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}&filtro=marcados{% if query %}&query={{ query }}{% endif %}{% endif %}"
+                    <a href="{% if filtro == 'marcados' %}?page=1&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}&cre_filtro={{ cre_filtro }}&filtro=todos{% if query %}&query={{ query }}{% endif %}{% else %}?page=1&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}&cre_filtro={{ cre_filtro }}&filtro=marcados{% if query %}&query={{ query }}{% endif %}{% endif %}"
                     class="btn btn-sm px-3 rounded-pill d-flex align-items-center gap-1 fw-medium 
                             {{ 'btn-success shadow-sm' if filtro == 'marcados' else 'btn-outline-success' }}">
                         <i class="bi {{ 'bi-check2-square' if filtro == 'marcados' else 'bi-square' }}"></i> 
                         Marcados
                     </a>
                     
-                    <!-- Filtro: Não Marcados (toggle) -->
-                    <a href="{% if filtro == 'nao_marcados' %}?page=1&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}&filtro=todos{% if query %}&query={{ query }}{% endif %}{% else %}?page=1&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}&filtro=nao_marcados{% if query %}&query={{ query }}{% endif %}{% endif %}"
+                    <a href="{% if filtro == 'nao_marcados' %}?page=1&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}&cre_filtro={{ cre_filtro }}&filtro=todos{% if query %}&query={{ query }}{% endif %}{% else %}?page=1&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}&cre_filtro={{ cre_filtro }}&filtro=nao_marcados{% if query %}&query={{ query }}{% endif %}{% endif %}"
                     class="btn btn-sm px-3 rounded-pill d-flex align-items-center gap-1 fw-medium 
                             {{ 'btn-warning shadow-sm' if filtro == 'nao_marcados' else 'btn-outline-warning' }}">
                         <i class="bi {{ 'bi-x-square' if filtro == 'nao_marcados' else 'bi-square' }}"></i> 
@@ -91,7 +109,7 @@
                         <th class="text-secondary fw-bold text-dark" style="width: 6%;">Vínculo</th>
                         <th class="text-secondary fw-bold text-dark">Nome</th>
                         <th class="text-secondary fw-bold text-dark" style="width: 11%;">Efetivo Exercício</th>
-                        <th class="text-secondary fw-bold text-dark" style="width: 12%;">CRE</th>
+                        <th class="text-secondary fw-bold text-dark" style="width: 14%;">CRE</th>
                         <th class="text-secondary fw-bold text-dark" style="width: 15%;">Município</th>
                         <th class="text-secondary fw-bold text-dark" style="width: 10%;">Processo Posse</th>
                         <th class="text-secondary fw-bold text-center text-dark" style="width: 6%;">Ações</th>
@@ -163,13 +181,13 @@
                     
                     <li class="page-item {{ 'disabled' if pagina_atual == 1 }}">
                         <a class="page-link border-0 text-secondary rounded shadow-none"
-                        href="?page=1{% if query %}&query={{ query }}{% endif %}&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}">
+                        href="?page=1{% if query %}&query={{ query }}{% endif %}&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}&cre_filtro={{ cre_filtro }}&filtro={{ filtro }}">
                             <i class="bi bi-chevron-double-left"></i>
                         </a>
                     </li>
                     <li class="page-item {{ 'disabled' if pagina_atual == 1 }}">
                         <a class="page-link border-0 text-secondary rounded shadow-none"
-                        href="?page={{ pagina_atual - 1 }}{% if query %}&query={{ query }}{% endif %}&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}">
+                        href="?page={{ pagina_atual - 1 }}{% if query %}&query={{ query }}{% endif %}&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}&cre_filtro={{ cre_filtro }}&filtro={{ filtro }}">
                             <i class="bi bi-chevron-left"></i>
                         </a>
                     </li>
@@ -181,7 +199,7 @@
                     {% for p in range(inicio, fim + 1) %}
                     <li class="page-item {{ 'active' if p == pagina_atual }}">
                         <a class="page-link border-0 rounded mx-1 fw-bold {{ 'bg-primary text-white' if p == pagina_atual else 'text-secondary bg-transparent' }}"
-                        href="?page={{ p }}{% if query %}&query={{ query }}{% endif %}&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}">{{ p }}</a>
+                        href="?page={{ p }}{% if query %}&query={{ query }}{% endif %}&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}&cre_filtro={{ cre_filtro }}&filtro={{ filtro }}">{{ p }}</a>
                     </li>
                     {% endfor %}
                     
@@ -191,13 +209,13 @@
                     
                     <li class="page-item {{ 'disabled' if pagina_atual == paginas }}">
                         <a class="page-link border-0 text-secondary rounded shadow-none"
-                        href="?page={{ pagina_atual + 1 }}{% if query %}&query={{ query }}{% endif %}&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}">
+                        href="?page={{ pagina_atual + 1 }}{% if query %}&query={{ query }}{% endif %}&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}&cre_filtro={{ cre_filtro }}&filtro={{ filtro }}">
                             <i class="bi bi-chevron-right"></i>
                         </a>
                     </li>
                     <li class="page-item {{ 'disabled' if pagina_atual == paginas }}">
                         <a class="page-link border-0 text-secondary rounded shadow-none"
-                        href="?page={{ paginas }}{% if query %}&query={{ query }}{% endif %}&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}">
+                        href="?page={{ paginas }}{% if query %}&query={{ query }}{% endif %}&ref_mes={{ ref_mes }}&ref_ano={{ ref_ano }}&cre_filtro={{ cre_filtro }}&filtro={{ filtro }}">
                             <i class="bi bi-chevron-double-right"></i>
                         </a>
                     </li>

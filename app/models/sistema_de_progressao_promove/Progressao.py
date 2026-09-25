@@ -38,6 +38,7 @@ class Progressao(db.Model):
     proximo_nivel:                  Mapped[str] = mapped_column(String(3)) # Coluna referente ao próximo nivel do vinculo
     status:                         Mapped[str] = mapped_column(String(50)) # Coluna de controle do fluxo do sistema
     pontos:                         Mapped[float] = mapped_column() # Coluna que guarda o total de pontuação do servidor
+    intersticio:                    Mapped[int] = mapped_column(nullable=True) # Coluna que guarda o intersticio "utilizado" na evolução em meses (18, 15 ou 12)
     dados_pessoais:                 Mapped[Optional[dict]] = mapped_column(db.JSON) # Guarda os dados pessoais do servidor e do chefe que no documento gerado no SEI
     portaria:                       Mapped[Optional[int]] = mapped_column(nullable=True) # Guarda a portaria concessória da progressão
     usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id")) # Id referente ao usuário que fez o cadastro da solicitação de progressão
@@ -52,5 +53,5 @@ class Progressao(db.Model):
 
     usuario:            Mapped["Usuario"] = db.relationship("Usuario", back_populates='progressoes_promove')
     processo:           Mapped["ProcessoPromove"] = db.relationship("ProcessoPromove", back_populates='progressoes')
-    aceleradores:       Mapped[List["Acelerador"]] = db.relationship("Acelerador", back_populates='progressao')
-    desempenho:         Mapped[List["Desempenho"]] = db.relationship("Desempenho", back_populates='progressao')
+    aceleradores:       Mapped[List["Acelerador"]] = db.relationship("Acelerador", back_populates='progressao', cascade="all, delete-orphan")
+    desempenho:         Mapped[List["Desempenho"]] = db.relationship("Desempenho", back_populates='progressao', cascade="all, delete-orphan")

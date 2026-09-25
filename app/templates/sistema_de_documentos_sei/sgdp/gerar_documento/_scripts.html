@@ -664,6 +664,10 @@ function fetchHistoricoMainframe(vinculoId, cpf) {
             didOpen: () => { Swal.showLoading(); }
         });
 
+        // 1. Recupere as credenciais do cache do navegador
+        const credenciaisModulacao = JSON.parse(sessionStorage.getItem('credenciais_Modulacao')) || null;
+        const credenciaisExpresso = JSON.parse(sessionStorage.getItem('credenciais_Expresso')) || null;
+
         try {
             const payload = {
                 numero_processo: DADOS_INICIAIS.processo,
@@ -679,28 +683,50 @@ function fetchHistoricoMainframe(vinculoId, cpf) {
                 cargo_servidor: valueCargo,
                 lotacao_servidor: valueLotacao,
                 cre_servidor: valueCRE,
-                // NOVOS CAMPOS ADICIONADOS AO PAYLOAD:
                 id_marcador: valueMarcador,
-                num_bloco_assinatura: valueBlocoAssinatura
+                num_bloco_assinatura: valueBlocoAssinatura,
+
+                credentials: {
+                    modulacao: credenciaisModulacao,
+                    expresso: credenciaisExpresso
+                }
+
             };
 
-            // CORREÇÃO: Nome da rota ajustado para bater com o Python
             const response = await fetch("{{ url_for('sistema_de_documentos_sei.home_page_criar_documento_sgdp') }}", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
 
+            // ==========================================
+            // NOVO: TRATAMENTO DE CREDENCIAIS (ERRO 401)
+            // ==========================================
+            if (response.status === 401) {
+                const erroData = await response.json();
+                
+                // 1. Limpa as credenciais incorretas do cache
+                sessionStorage.removeItem('credenciais_Modulacao');
+                sessionStorage.removeItem('credenciais_Expresso');
+                
+                // 2. Avisa o usuário 
+                Swal.fire('Credenciais Inválidas', erroData.message, 'warning');
+                
+                // Como o cache foi limpo, na próxima vez que ele clicar em "Gerar", 
+                // o if (!await getCredentials('Modulacao')) return; vai abrir o modal automaticamente.
+                return; 
+            }
+            
+            // Tratamento de erros gerais do servidor (500)
+            if (!response.ok) {
+                const erro = await response.json();
+                throw new Error(erro.message || 'Erro no servidor');
+            }
+
             const resultado = await response.json();
 
             if (resultado.success === true || resultado.status === 'success') {
-                
-                // --- O PONTO CHAVE ESTÁ AQUI ---
-                // Atualiza os dados globais do processo para pegar o novo evento gerado
                 await buscarDadosPGE(); 
-                
-                // Re-renderiza os inputs para que, se o usuário mudar de modelo, 
-                // o campo EVENTO_FICHA_ANUAL já apareça preenchido
                 renderizarInputsVariaveis();
 
                 await Swal.fire({
@@ -723,7 +749,7 @@ function fetchHistoricoMainframe(vinculoId, cpf) {
         localStorage.setItem('preferencia_marcador_sgdp', marcador);
     }
 
-    function salvarBlocoPadrao() {
+    async function salvarBlocoPadrao() {
         const blocoAss = document.getElementById('num_bloco_assinatura').value;
         
         if (!blocoAss || blocoAss.trim() === '') {
@@ -731,33 +757,79 @@ function fetchHistoricoMainframe(vinculoId, cpf) {
             return;
         }
 
-        localStorage.setItem('preferencia_bloco_assinatura_sgdp', blocoAss);
-        
-        // Alerta tipo Toast (pequeno e que some sozinho) confirmando a ação
-        Swal.fire({
-            icon: 'success',
-            title: 'Bloco Padrão Salvo!',
-            text: `O bloco ${blocoAss} será carregado automaticamente nas próximas vezes.`,
-            toast: true,
-            position: 'top-end',
-            timer: 4000,
-            showConfirmButton: false
-        });
+        try {
+            // Salva no banco de dados
+            const response = await fetch("{{ url_for('sistema_de_documentos_sei.salvar_parametros') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    num_bloco_assinatura: blocoAss 
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.status === 'success') {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Bloco Padrão Salvo!',
+                    text: `O bloco ${blocoAss} será carregado automaticamente nas próximas vezes.`,
+                    toast: true,
+                    position: 'top-end',
+                    timer: 4000,
+                    showConfirmButton: false
+                });
+            } else {
+                throw new Error(result.message || 'Erro ao salvar o parâmetro.');
+            }
+        } catch (error) {
+            Swal.fire('Erro', 'Ocorreu um erro ao salvar o bloco padrão: ' + error.message, 'error');
+        }
     }
 
-    function carregarPreferenciasSEI() {
+    async function carregarPreferenciasSEI() {
+        // --- 1. Carrega o Marcador do LocalStorage ---
         const marcador = localStorage.getItem('preferencia_marcador_sgdp');
-        const blocoAss = localStorage.getItem('preferencia_bloco_assinatura_sgdp');
-        
-        // Define "Aguardando assinatura Hudson" (117867) como default se nada estiver salvo
         const selectMarcador = document.getElementById('id_marcador');
         if (selectMarcador) {
             selectMarcador.value = (marcador !== null) ? marcador : "117867"; 
         }
 
-        // Carrega o bloco se houver algum salvo
-        if (blocoAss) {
-            document.getElementById('num_bloco_assinatura').value = blocoAss;
+        // --- 2. Carrega o Bloco de Assinatura do Banco de Dados ---
+        try {
+            // FIX 1: Adiciona um timestamp (cache-buster) para forçar o WebView a ignorar o cache
+            const cacheBuster = new Date().getTime();
+            const url = `{{ url_for('sistema_de_documentos_sei.carregar_parametros') }}?t=${cacheBuster}`;
+
+            // FIX 2: Adiciona headers explícitos contra cache do WebView
+            const response = await fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Cache-Control': 'no-cache, no-store, must-revalidate',
+                    'Pragma': 'no-cache',
+                    'Expires': '0'
+                }
+            });
+            
+            const result = await response.json();
+
+            if (result.status === 'success' && result.data) {
+                if (result.data.num_bloco_assinatura) {
+                    const inputBloco = document.getElementById('num_bloco_assinatura');
+                    if (inputBloco) {
+                        inputBloco.value = result.data.num_bloco_assinatura;
+                    }
+                }
+            } else {
+                // Se o Flask retornou erro (ex: 500 do requests_session), loga no console
+                console.error("Erro na resposta da API:", result.message);
+            }
+        } catch (error) {
+            // FIX 3: Removemos a falha silenciosa temporariamente para você descobrir se é um erro de servidor
+            console.error("Erro Crítico ao carregar parâmetros do banco:", error);
+            
+            // Descomente a linha abaixo para forçar um alerta na tela caso esteja falhando por SSL/Rede na produção
+            // Swal.fire('Erro de Conexão', 'Falha ao carregar o bloco padrão: ' + error.message, 'error');
         }
     }
 

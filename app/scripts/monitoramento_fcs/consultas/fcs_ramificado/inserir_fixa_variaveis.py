@@ -57,7 +57,7 @@ def analisar_arquivo_excel():
             print(f"Colunas disponíveis: {list(df.columns)}")
             return None
         
-        print(f"\nColunas obrigatórias encontradas: ✓")
+        print(f"\nColunas obrigatórias encontradas: ")
         
         # Estatísticas das colunas
         print(f"\nEstatísticas das colunas:")

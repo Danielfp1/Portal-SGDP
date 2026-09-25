@@ -5,13 +5,14 @@ import asyncio
 import calendar
 
 from itertools import groupby
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from dateutil.relativedelta import relativedelta
-from flask import session
+from flask import session, render_template
 
 from .calculo_progressao_promove import calcular_progressao, validar_datas
 from ....config.requests import requests_session
 from .mapping_calculo_progressao import DT_ENQUADRAMENTO, PONTUACAO_CARREIRA_LIMITE_TITULACOES, PONTUACAO_CARREIRA_LIMITE_ASSUNCOES, DESEMPENHO_ATRIBUICOES
+from ....services.sistema_de_licenca_premio.pdf_builder import _html_para_pdf
 
 
 
@@ -47,15 +48,30 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
                 servidor["nivel_atual"] = response
 
                 # Dt. Enquadramento, Dt. Início dos Pontos, Pontuação Excedente
-                response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"], ultima_concluida=False)
+                response = read_progressao_recente(vinculo=servidor["vinculo_vinculo"], ultima_concluida=True)
                 if response["status"] == "error":
                     return {"status": "error", "message": response["message"], "data": "error"}
                 data = response["data"]
-                servidor["pontos_excedentes"] = round(max(0, data.get("pontos", 0) - 48) if data else 0, 4)
-                if not dt_inicio_pontos or (not dt_inicio_pontos and data and data.get("atualizado_em")):
-                    dt_inicio_pontos = datetime.strptime(data.get("atualizado_em"), "%a, %d %b %Y %H:%M:%S %Z").strftime("%Y-%m-%d") if data else "2025-02-01"
+                
+                if data.get("dt_fim_pontos"):
+                    dt_inicio_pontos = str(datetime.strptime(data.get("dt_fim_pontos"), "%Y-%m-%d").date() + timedelta(days=1))
+                elif not dt_inicio_pontos:
+                    return {"status": "error", "message": "Por favor, preencha o campo de \"Data de início dos pontos\". Atente-se de que servidores no último nível da carreira anterior (C-II) possuem a data de início dos pontos em \"01/01/2024\" (Decreto nº 10.802/2025, art. 68, § 3º) para a primeira evolução.", "data": "error"}
+
                 servidor["dt_inicio_pontos"] = dt_inicio_pontos
                 servidor["dt_enquadramento"] = DT_ENQUADRAMENTO if not dt_enquadramento else dt_enquadramento
+
+                pontuacao_ultima_evolucao = data.get("pontos") if data.get("pontos") else 0
+                response = read_intersticio_ultima_evolucao(vinculo=servidor["vinculo_vinculo"])
+                match response:
+                    case 18:
+                        servidor["pontos_excedentes"] = max(0, round((pontuacao_ultima_evolucao - 48), 4))
+                    case 15:
+                        servidor["pontos_excedentes"] = max(0, round((pontuacao_ultima_evolucao - 48), 4))
+                    case 12:
+                        servidor["pontos_excedentes"] = max(0, round((pontuacao_ultima_evolucao - 96), 4))
+                    case _:
+                        servidor["pontos_excedentes"] = 0
 
                 # Pontuações realizadas em aceleradores
                 pontuacao_carreira_titulacoes, pontuacao_carreira_assuncoes = buscar_pontuacoes_titulacoes_assuncoes_service(int(servidor["vinculo_vinculo"]))
@@ -107,6 +123,7 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str = "", dt_
             if tentativa < 8:
                 logging.error(f"Erro Service: detalhar_servidor_service. Erro: Erro no detalhamento dos dados do servidor. Tentativa: {tentativa + 1}")
                 tentativa = tentativa + 1
+                time.sleep(1)
             else:
                 logging.error(f"Erro Service: detalhar_servidor_service. Erro: Erro no detalhamento dos dados do servidor. Tentativa: {tentativa + 1}. Erro: {e}")
                 return {"status": "error", "message": "Erro inesperado no detalhamento do servidor.", "data": "error"}
@@ -350,7 +367,7 @@ def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
                     time.sleep(0.25) # Permitir o deacklock passar
                 else:
                     logging.error(f"Erro Service: gerar_requisicao_progressao_service. Erro: Falha na busca dos dados necessários para a geração de requisição do servidor. Tentativa: {tentativa + 1}. Erro: {e}")
-                    return {"status": "error", "message": "Dados necessários para a geração da requisição insuficientes.", "data": "error"}
+                    return {"status": "error", "message": "Dados insuficientes para a geração da requisição de progressão.", "data": "error"}
 
 
         # Verifica se já existe uma progressão em aberto para o servidor atual
@@ -482,3 +499,44 @@ def read_servidor_nivel_salarial(vinculo: int | str) -> str:
         raise
     else:
         return data
+
+
+def read_intersticio_ultima_evolucao(vinculo: str | int) -> int:
+    try:
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/read_intersticio_ultima_evolucao",
+                                        params={
+                                            "vinculo_servidor": vinculo
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if response.get("status") != "success":
+            logging.error("Erro Service: read_intersticio_ultima_evolucao. Erro: Não foi possível consultar o interstício da última evolução do servidor da requisição.")
+            raise ValueError("Não foi possível buscar o interstício da última evolução do servidor.")
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Erro Service: read_intersticio_ultima_evolucao. Erro: %s", e)
+        raise
+    else:
+        return data
+
+
+def gerar_relatorio_calculo_pdf_service(dados_form: dict):
+    try:
+        pontuacao_total, req_nao_atingidos, dados_progressao, soma_titulacoes_carreira, soma_assuncoes_carreira, pontos_nivel = calcular_progressao(dados_form)
+
+        html = render_template("sistema_de_progressao_promove/pdf/relatorio_calculo.html",
+                                dados_form=dados_form,
+                                dados_progressao=dados_progressao
+                            )
+        response = _html_para_pdf(html=html, mensagem_erro="Erro em converter HTML para PDF.")
+
+        caminho = r"C:\Users\04278166109\Documents\relatorios_promove\relatorio.pdf"
+        with open(caminho, "wb") as f:
+            f.write(response)
+
+    except Exception as e:
+        pass
+    else:
+        pass

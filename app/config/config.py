@@ -29,6 +29,7 @@ from app.routes.sistema_do_processo_seletivo_simplificado.sistema_do_processo_se
 from app.routes.sistema_de_registro_de_admissao_tce.sistema_de_registro_de_admissao_tce import sistema_de_registro_de_admissao_tce_blueprint
 from app.routes.sistema_de_progressao_horizontal.sistema_de_progressao_horizontal import sistema_de_progressao_horizontal_blueprint
 from app.routes.sistema_de_cadastro_de_processos.sistema_de_cadastro_de_processos import sistema_de_cadastro_de_processos_blueprint
+from app.routes.sistema_de_cadastro_de_processos.calculo_tempo import calculo_tempo_blueprint
 from app.routes.sistema_de_declaracoes_da_suponto.sistema_de_declaracoes_da_suponto import sistema_de_declaracoes_da_suponto_blueprint
 from app.routes.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratificacao_de_formacao_avancada import sistema_de_gratificacao_de_formacao_avancada_blueprint
 from app.routes.sistema_de_buscar_modulacoes.sistema_de_buscar_modulacoes import sistema_de_buscar_modulacoes_blueprint
@@ -85,14 +86,14 @@ def configure_flask(app) -> None:
     app.config['Sistema de Agendamentos'] = '1.0.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
-    app.config['Sistema do Processo Seletivo Simplificado'] = '1.5.4'
+    app.config['Sistema do Processo Seletivo Simplificado'] = '1.6.0'
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Frequência'] = '2'
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.7.0' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.8.2' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
@@ -106,12 +107,11 @@ def configure_flask(app) -> None:
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
-    app.config['Sistema de Progressão Promove'] = '1.0.3'
-    app.config['Sistema de Atestados'] = '0.0.1'
-    app.config['Sistema de Finanças'] = '1.0.2'
-    app.config['Sistema de Documentos SEI'] = '0.1.2'
+    app.config['Sistema de Progressão Promove'] = '1.0.10'
+    app.config['Sistema de Atestados'] = '1.2.0'
+    app.config['Sistema de Documentos SEI'] = '0.2.0'
     app.config['Sistema de Finanças'] = '1.0.3'
-    app.config['Sistema de Licença Prêmio'] = '0.1.3'
+    app.config['Sistema de Licença Prêmio'] = '0.1.4'
 
 def configure_blueprints(app) -> None:
     """
@@ -126,6 +126,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_do_processo_seletivo_simplificado_blueprint, url_prefix='/sistema_do_processo_seletivo_simplificado')
     app.register_blueprint(sistema_de_progressao_horizontal_blueprint, url_prefix='/sistema_de_progressao_horizontal')
     app.register_blueprint(sistema_de_cadastro_de_processos_blueprint, url_prefix='/sistema_de_aposentadoria')
+    app.register_blueprint(calculo_tempo_blueprint, url_prefix='/sistema_de_aposentadoria')
     app.register_blueprint(sistema_de_gratificacao_de_formacao_avancada_blueprint, url_prefix='/sistema_de_gratificacao_de_formacao_avancada')
     app.register_blueprint(sistema_de_declaracoes_da_suponto_blueprint, url_prefix='/sistema_de_declaracoes_da_suponto')
     app.register_blueprint(sistema_de_ressarcimentos_blueprint, url_prefix='/sistema_de_ressarcimentos')
@@ -374,8 +375,10 @@ def initialize_models():
     from app.models.sistema_de_declaracoes.LevantamentoPGE import LevantamentoPGE
     from app.models.sistema_de_ressarcimentos.DadosCessao import DadosCessao
     from app.models.sistema_de_ressarcimentos.CessaoVinculos import CessaoVinculos
-    from app.models.sistema_processo_seletivo_simplificado.Regiao import Regiao
+    from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
+    from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
     from app.models.sistema_de_ressarcimentos.VinculosExternos import VinculosExternos
+    from app.models.sistema_processo_seletivo_simplificado.Regiao import Regiao
     from app.models.sistema_de_aposentadoria.Analista import Analista
     from app.models.sistema_de_aposentadoria.SalarioMinimo import SalarioMinimo
     from app.models.sistema_de_aposentadoria.EstruturaSalarial import EstruturaSalarial
@@ -434,14 +437,15 @@ def initialize_models():
     from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
     from app.models.sistema_de_cadastro_de_processos.RegistroInteressados import RegistroInteressados
     from app.models.sistema_de_cadastro_de_processos.TabelaSuperintendente import TabelaSuperintendente
-    from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
-    from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
     from app.models.sistema_de_cadastro_de_processos.LogDocumentosSEI import LogDocumentosSEI
     from app.models.sistema_de_atestados.Auditoria import Auditoria
     from app.models.sistema_de_atestados.Justificativa import Justificativa
     from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
     from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
     from app.models.sistema_de_atestados.Encaminhamento import Encaminhamento
+    from app.models.sistema_de_atestados.EncaminhamentoVinculo import EncaminhamentoVinculo
+    from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
+    from app.models.sistema_de_atestados.CadastroTerceirizado import CadastroTerceirizado
     from app.models.base.UsuarioSei import UsuarioSei
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
@@ -451,8 +455,20 @@ def initialize_models():
     from app.models.sistema_de_acessos.SistemaDetalhado import SistemaCards
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
     from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
-    from app.models.sistema_de_ferias.ProcessoFerias import ProcessoFerias
     from app.models.sistema_de_progressao_horizontal.HistoricoProgressaoHorizontal import HistoricoProgressaoHorizontal
+    from app.models.sistema_de_ferias.ProcessoFerias import ProcessoFerias
+    from app.models.sistema_de_documentos_sei.HistoricoGeaads import HistoricoGeaads
+    from app.models.sistema_de_documentos_sei.ParametroSistema import ParametroSistema
+    from app.models.sistema_de_cadastro_de_processos.HistoricoFuncional import HistoricoFuncional
+    from app.models.sistema_de_folha_de_pagamento.UnidadeComissionados import UnidadeComissionados
+    from app.models.sistema_de_folha_de_pagamento.TipoCargoComissionados import TipoCargoComissionados
+    from app.models.sistema_de_folha_de_pagamento.PostoComissionados import PostoComissionados
+    from app.models.sistema_de_folha_de_pagamento.OcupacaoComissionados import OcupacaoComissionados
+    from app.models.sistema_de_folha_de_pagamento.RemanejamentoComissionados import RemanejamentoComissionados
+    from app.models.sistema_de_folha_de_pagamento.HistoricoComissionados import HistoricoComissionados
+
+    from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
+    from app.models.base.CHMatriz import CHMatriz
 
 def configure_db(app) -> None:
     """

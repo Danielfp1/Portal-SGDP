@@ -98,11 +98,7 @@
                         {% elif dados_analisar.parentesco[0] == 'conjuge' %}
                         <span>Cônjuge</span>
                         {% elif dados_analisar.parentesco[0] == 'filho' %}
-                            {% if "temporario" in dados_analisar.tipos_vinculos %}
-                                <span>Filho(a) menor de idade (até 6 anos)</span>
-                            {% else %}
-                                <span>Filho(a) menor de idade</span>
-                            {% endif %}
+                        <span>Filho(a) menor de idade</span>
                         {% endif %}
                     </div>
                 </div>
@@ -214,8 +210,11 @@
                     <label class="form-label d-block fw-bold text-secondary mb-2">Período de Afastamento</label>
                     <div class="p-2 border rounded bg-light fw-semibold text-dark">
                         <i class="bi bi-hourglass-split text-primary me-2"></i>
-                        <span>{{ dados_analisar.tempo_de_atestado[0] }}</span> <span class="text-muted">{{
-                            dados_analisar.tipo_periodo[0] }}</span>
+                        <span>
+                            {{ dados_analisar.tempo_de_atestado[0] }}{% if 'hora' in dados_analisar.tipo_periodo[0] %}:{{ dados_analisar.minutos[0] }}{% endif %}
+                        </span> <span class="text-muted">
+                            {{ dados_analisar.tipo_periodo[0] }}
+                        </span>
                     </div>
                 </div>
 
@@ -299,29 +298,11 @@
                             <span class="d-block text-truncate fw-semibold small text-dark">atestado.pdf</span>
                             <small class="text-muted d-block">Atestado Médico</small>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0"
-                            data-bs-toggle="modal" data-bs-target="#modalAtestado">
+                        <a href="{{ url_atestado }}" id="btn-ver-atestado" data-title="Atestado"
+                            class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
                             <i class="bi bi-eye"></i> Visualizar
-                        </button>
+                        </a>
 
-                        <div class="modal fade" id="modalAtestado" tabindex="-1">
-                            <div class="modal-dialog modal-xl">
-                                <div class="modal-content">
-
-                                    <div class="modal-header">
-                                        <h5 class="modal-title">Atestado</h5>
-
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                    </div>
-
-                                    <div class="modal-body">
-                                        <iframe src="{{ url_atestado }}" width="100%" height="700"
-                                            style="border: none;"></iframe>
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center bg-light p-2 border rounded">
@@ -348,29 +329,12 @@
                                 class="d-block text-truncate fw-semibold small text-dark">comprovante_de_parentesco.pdf</span>
                             <small class="text-muted d-block">Comprovação de Parentesco</small>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0"
-                            data-bs-toggle="modal" data-bs-target="#modalComprovante">
+                        <a href="{{ url_comprovante_de_parentesco }}" id="btn-ver-comprovante"
+                            data-title="Comprovante de Parentesco"
+                            class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
                             <i class="bi bi-eye"></i> Visualizar
-                        </button>
+                        </a>
 
-                        <div class="modal fade" id="modalComprovante" tabindex="-1">
-                            <div class="modal-dialog modal-xl">
-                                <div class="modal-content">
-
-                                    <div class="modal-header">
-                                        <h5 class="modal-title">Comprovante de Parentesco</h5>
-
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                    </div>
-
-                                    <div class="modal-body">
-                                        <iframe src="{{ url_comprovante_de_parentesco }}" width="100%" height="700"
-                                            style="border: none;"></iframe>
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center bg-light p-2 border rounded">
@@ -417,21 +381,20 @@
                     <label class="d-block fw-bold text-secondary small text-uppercase mb-2">Histórico de Justificativas e Observações:</label>
                     <div class="list-group">
                         {% for j in justificativas %}
-                        <div class="list-group-item list-group-item-light p-3 border rounded mb-2">
-                            <div
-                                class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
-                                <span><strong>Autor:</strong> {{ j['autor'] }}</span>
-                                <span><i class="bi bi-clock-history"></i> {{ j['atualizado_em'] }}</span>
-                            </div>
-                            <p class="mb-0 text-dark small" style="white-space: pre-wrap;">{{ j['justificativa'] }}</p>
-                        </div>
+                            {% if j['entidade'] == "Sistema" %}
+                                <div class="d-flex justify-content-center list-group-item list-group-item-light p-3 border rounded mb-2">
+                                    <span class="mb-0 text-dark small" style="white-space: pre-wrap;"><i class="bi bi-clock-history"></i> Atestado <strong>{{ j['justificativa'] }}</strong> por {{ j['autor'] }} em {{ j['atualizado_em'] }}.</span>
+                                </div>
+                            {% else %}
+                                <div class="list-group-item-light p-3 border rounded mb-2">
+                                    <div class="d-flex w-100 justify-content-between align-items-center mb-1 small text-secondary">
+                                        <span><strong>Autor:</strong> {{ j['autor'] }}</span>
+                                        <span><i class="bi bi-clock-history"></i> {{ j['atualizado_em'] }}</span>
+                                    </div>
+                                    <p class="mb-0 text-dark small" style="white-space: pre-wrap;">{{ j['justificativa'] }}</p>
+                                </div>
+                            {% endif %}
                         {% endfor %}
-
-                        {% if justificativas | length == 0 %}
-                        <div class="list-group-item list-group-item-light p-3 border rounded mb-2">
-                            <p class="mb-0 text-dark small" style="white-space: pre-wrap;">Sem justificativas ou observações.</p>
-                        </div>
-                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -477,6 +440,31 @@
             </div>
         </div>
     </form>
+</div>
+
+<!-- Modal Único para Visualização de Arquivos PDF em Desktop -->
+<div class="modal fade" id="modalArquivo" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-arquivo-title">Documento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <iframe id="iframeArquivo" width="100%" height="700" style="border:none"></iframe>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-arrow-left me-2"></i>
+                    Voltar
+                </button>
+            </div>
+
+        </div>
+    </div>
 </div>
 
 {% include 'sistema_de_atestados/solicitacao/scripts/_script_analisar_solicitacao.html' %}

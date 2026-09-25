@@ -218,8 +218,9 @@ def gerar_arquivo_docx(processo_sei, nportaria):
 
     # 4. Art 1
     art1 = doc.add_paragraph()
-    art1.add_run("Art. 1º ").bold = True
-    art1.add_run("CONCEDER progressão na faixa de vencimentos...")
+    art1.add_run("Art. 1º ")
+    art1.add_run("CONCEDER").bold = True
+    art1.add_run(" progressão na faixa de vencimentos correspondentes ao nível e classe dos respectivos cargos do quadro geral, aos professores, cujos nomes integram a lista abaixo.")
     art1.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     art1.paragraph_format.first_line_indent = Cm(1.25)
 
@@ -308,7 +309,7 @@ def gerar_arquivo_docx(processo_sei, nportaria):
     i.add_run("data da assinatura eletrônica.").bold = True
     i.paragraph_format.first_line_indent = Cm(1.25)
 
-    j = doc.add_paragraph("Helena da Costa Bezerra")
+    j = doc.add_paragraph("HELENA DA COSTA BEZERRA")
     j.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     k = doc.add_paragraph("Secretária de Estado de Educação")

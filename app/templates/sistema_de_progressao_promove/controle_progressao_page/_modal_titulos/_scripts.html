@@ -1,5 +1,15 @@
 <script>
-    async function abrirModalTitulos(id_solicitacao){
+    async function abrirModalTitulos(id_solicitacao, status){
+
+        // Esconde ou mostra o botão de acordo com o status
+        const buttonEditar = document.getElementById("btnEditarTitulo")
+
+        if (status == "AGUARDANDO DOCUMENTAÇÃO"){
+            buttonEditar.hidden = false
+        } else{
+            buttonEditar.hidden = true
+        }
+
         // Faz a requisição para a API
         const response = await fetch(`/sistema_de_progressao_promove/editar_titulos?id_solicitacao=${id_solicitacao}&acelerador=Titulação+Acadêmica`,{
             method: "GET",
@@ -33,7 +43,7 @@
 
             const tipos = [
                 "Graduação de nível superior",
-                "Especialização",
+                "Especialização lato sensu",
                 "Mestrado",
                 "Doutorado"
             ]

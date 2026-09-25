@@ -63,11 +63,12 @@ def gerar_procedimento(idUnidade, vinculo_id):
     except Exception as e:
         return {"status": "error", "message": str(e)}
     
-def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_gerado,
+def gerar_primeiros_docs(diretorio_posse=None, diretorio_termo=None, idUnidade=None, processo_gerado=None,
     nome_servidor=None, vinculo=None, cargo=None, cre=None, formacao_avancada=None, letra_servidor=None, cpf_servidor=None,
     lotacao=None, municipio=None, data_efetivo_exercicio=None, data_nomeacao=None, frase_efetivo_exercicio=None, frase_nomeacao=None,
     status=None, vinculo_id=None,
-    assinatura_supervisora=None, cargo_supervisora=None, nome_gerente=None, cargo_gerente=None
+    assinatura_supervisora=None, cargo_supervisora=None, nome_gerente=None, cargo_gerente=None, numero_doc=None,
+    num_bloco_assinatura_supvf=None, caminho_parecer=None, caminho_consolidado=None
     ):
     try:
 
@@ -182,109 +183,239 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
 
             # Arquivos da pasta Z
 
-            # 
-            # 3. INCLUIR PARECER CONCLUSIVO E CONSOLIDAÇÃO FINAL
-            # 
-            # Substituir por tipos_documento - vinculo - nome (match por vínculo)
-            if vinculo and cre:
-                # Inicializamos um contador para rastrear sucessos
-                documentos_sucesso = 0
-                tipos_documentos = ["Consolidado", "Parecer"]
-                
+            # =========================================================================================
+            # 3. INCLUIR PARECER CONCLUSIVO E CONSOLIDAÇÃO FINAL (USANDO CAMINHOS DO BANCO DE DADOS)
+            # =========================================================================================
+            documentos_sucesso = 0
+
+            # Estrutura com as definições necessárias de cada documento
+            documentos_para_enviar = [
+                {
+                    "tipo": "Consolidado",
+                    "caminho": caminho_consolidado,
+                    "id_serie": "739",
+                    "nome_arvore": "Final"
+                },
+                {
+                    "tipo": "Parecer",
+                    "caminho": caminho_parecer,
+                    "id_serie": "13785",
+                    "nome_arvore": ""
+                }
+            ]
+
+            for doc_info in documentos_para_enviar:
+                tipo = doc_info["tipo"]
+                caminho_arquivo = doc_info["caminho"]
+
+                if not caminho_arquivo or not os.path.exists(caminho_arquivo):
+                    logging.warning(f"Arquivo de {tipo} não encontrado no caminho: {caminho_arquivo}")
+                    continue
+
                 try:
-                    diretorio_pareceres = r"Z:\SUPGDP\GEADE\Estágio Probatório - 2023 a 2027\Pareceres conclusivos assinados - junho 26"
-                    pasta_cre = _encontrar_pasta_cre(diretorio_pareceres, cre)
-                    
-                    if pasta_cre:
-                        arquivos = os.listdir(pasta_cre)
-                        
-                        for tipo in tipos_documentos:
-                            arquivo_encontrado = None
+                    # Leitura direta do arquivo via caminho persistido no BD
+                    with open(caminho_arquivo, "rb") as f:
+                        file_content = f.read()
+                    base64_string = base64.b64encode(file_content).decode("utf-8")
 
-                            str_vinculo = str(vinculo)
+                    # Extrai e sanitiza o nome original do arquivo para o protocolo SEI
+                    nome_arquivo_original = os.path.basename(caminho_arquivo)
+                    nome_limpo = nome_arquivo_original.replace('–', '-').replace('—', '-')
+                    nome_sem_acentos = ''.join(c for c in unicodedata.normalize('NFD', nome_limpo) if unicodedata.category(c) != 'Mn')
+                    nome_arquivo_seguro = re.sub(r'[^a-zA-Z0-9 \.\-_]', '', nome_sem_acentos)
 
-                            for arquivo in arquivos:
-                                if tipo.upper() in arquivo.upper() and f" {str_vinculo} " in arquivo:
-                                    arquivo_encontrado = arquivo
-                                    break
-                            
-                            if arquivo_encontrado:
-                                caminho_arquivo = os.path.join(pasta_cre, arquivo_encontrado)
-                                with open(caminho_arquivo, "rb") as f:
-                                    file_content = f.read()
-                                base64_string = base64.b64encode(file_content).decode("utf-8")
-                                
-                                id_serie = "739" if tipo == "Consolidado" else "13785"
-                                nome_arvore = "Final" if tipo == "Consolidado" else ""
-                                
-                                payload = {
-                                    "IdUnidade": "16003",
-                                    "Documento": {
-                                        "Tipo": "R",
-                                        "IdProcedimento": processo_gerado,
-                                        "IdSerie": id_serie,
-                                        "NomeArvore": nome_arvore,
-                                        "Data": datetime.now().strftime("%d/%m/%Y"),
-                                        "Descricao": "Documento inserido via API",
-                                        "NivelAcesso": 0,
-                                        "IdHipoteseLegal": "",
-                                        "Remetente": {"Nome": "PSGDP"},
-                                        "NomeArquivo": arquivo_encontrado,
-                                        "Conteudo": base64_string
-                                    }
+                    payload = {
+                        "IdUnidade": "16003",
+                        "Documento": {
+                            "Tipo": "R",
+                            "IdProcedimento": processo_gerado,
+                            "IdSerie": doc_info["id_serie"],
+                            "NomeArvore": doc_info["nome_arvore"],
+                            "Data": datetime.now().strftime("%d/%m/%Y"),
+                            "Descricao": "Documento inserido via API",
+                            "NivelAcesso": 0,
+                            "IdHipoteseLegal": "",
+                            "Remetente": {"Nome": "PSGDP"},
+                            "NomeArquivo": nome_arquivo_seguro,
+                            "Conteudo": base64_string
+                        }
+                    }
+
+                    response_doc = requests_session.post(
+                        "https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
+                        json=payload
+                    )
+
+                    if response_doc.status_code == 200:
+                        dados_doc = response_doc.json()
+                        if dados_doc.get("status") == "success":
+                            documentos_sucesso += 1
+                            evento_doc = dados_doc.get("data", {}).get("DocumentoFormatado")
+                            link_doc = dados_doc.get("data", {}).get("LinkAcesso")
+
+                            # Registrar no log do processo
+                            requests_session.post(
+                                f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
+                                json={
+                                    "servidor_id": servidor_id,
+                                    "process_number": processo_gerado,
+                                    "evento": evento_doc,
+                                    "idUnidade": "16003",
+                                    "documento_gerado": f"Termo de {tipo}",
+                                    "conteudo_documento": caminho_arquivo,
+                                    "status": "Estágio Probatório",
+                                    "link_acesso": link_doc,
+                                    "bloco_interno": bloco_interno,
+                                    "bloco_assinatura": bloco_assinatura
                                 }
-                                
-                                response_doc = requests_session.post(
-                                    f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
-                                    json=payload
-                                )
-                                
-                                if response_doc.status_code == 200:
-                                    dados_doc = response_doc.json()
-                                    if dados_doc.get("status") == "success":
-                                        # Incrementa o contador apenas em caso de sucesso real na API
-                                        documentos_sucesso += 1
-                                        
-                                        evento_doc = dados_doc.get("data", {}).get("DocumentoFormatado")
-                                        link_doc = dados_doc.get("data", {}).get("LinkAcesso")
-                                        
-                                        requests_session.post(
-                                            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
-                                            json={
-                                                "servidor_id": servidor_id,
-                                                "process_number": processo_gerado,
-                                                "evento": evento_doc,
-                                                "idUnidade": "16003",
-                                                "documento_gerado": f"Termo de {tipo}",
-                                                "conteudo_documento": caminho_arquivo,
-                                                "status": "Estágio Probatório",
-                                                "link_acesso": link_doc,
-                                                "bloco_interno": bloco_interno,
-                                                "bloco_assinatura": bloco_assinatura
-                                            }
-                                        )
-                                else:
-                                    logging.error(f"Erro ao enviar {tipo}: {response_doc.text}")
-                            else:
-                                logging.warning(f"{tipo} não encontrado para o servidor {nome_servidor}")
-                    
-                    # SÓ ATUALIZA O STATUS SE OS 2 DOCUMENTOS FORAM ENVIADOS COM SUCESSO
-                    if documentos_sucesso == len(tipos_documentos):
-                        requests_session.post(
-                            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/atualizar_status_processos",
-                            json={
-                                "vinculo_id": vinculo_id,
-                                "novo_status": "processo_geaads"
-                            }
-                        )
-                        logging.info(f"Status atualizado para processo_geaads: {nome_servidor}")
+                            )
+                        else:
+                            logging.error(f"Erro da API SEI ao enviar {tipo} ({nome_servidor}): {dados_doc.get('message')}")
                     else:
-                        logging.warning(f"Status NÃO atualizado. Apenas {documentos_sucesso}/{len(tipos_documentos)} documentos processados para {nome_servidor}")
+                        logging.error(f"HTTP Error {response_doc.status_code} ao enviar {tipo}: {response_doc.text}")
 
                 except Exception as e:
-                    logging.error(f"Erro ao processar pareceres: {e}")
+                    logging.error(f"Exceção ao processar arquivo de {tipo} para {nome_servidor}: {str(e)}")
 
-        elif status == "exportado_excel":
+            # Atualiza o status caso ambos os documentos tenham sido enviados com sucesso
+            if documentos_sucesso == 2:
+                requests_session.post(
+                    f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/atualizar_status_processos",
+                    json={
+                        "vinculo_id": vinculo_id,
+                        "novo_status": "processo_geaads"
+                    }
+                )
+                logging.info(f"Status atualizado para 'processo_geaads': {nome_servidor}")
+            else:
+                logging.warning(f"Status NÃO atualizado para {nome_servidor}. Apenas {documentos_sucesso}/2 documentos processados.")
+
+            # # antigo
+            # # 3. INCLUIR PARECER CONCLUSIVO E CONSOLIDAÇÃO FINAL
+            # # 
+            # # Substituir por tipos_documento - vinculo - nome (match por vínculo)
+            # if vinculo and cre:
+            #     # Inicializamos um contador para rastrear sucessos
+            #     documentos_sucesso = 0
+                
+            #     # Deixamos apenas os 2 tipos principais para o loop rodar apenas 2 vezes
+            #     tipos_documentos = ["Consolidado", "Parecer"]
+                
+            #     try:
+            #         # diretorio_pareceres = r"Z:\SUPGDP\GEADE\Estágio Probatório - 2023 a 2027\Pareceres Conclusivos - agosto 2026"
+            #         # pasta_cre = _encontrar_pasta_cre(diretorio_pareceres, cre)
+                    
+            #         # if pasta_cre:
+            #         #     arquivos = os.listdir(pasta_cre)
+                        
+            #         pasta_vinculo = rf"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Documentos SEI\geaads\pareceres\{vinculo_id}"
+                    
+            #         if os.path.exists(pasta_vinculo):
+            #             arquivos = os.listdir(pasta_vinculo)
+
+            #             for tipo in tipos_documentos:
+            #                 arquivo_encontrado = None
+            #                 str_vinculo = str(vinculo).replace('.0', '').strip()
+
+            #                 for arquivo in arquivos:
+            #                     arq_upper = arquivo.upper()
+                                
+            #                     # Lógica flexível: Se o tipo procurado for "Consolidado", aceita as duas variações no nome do arquivo
+            #                     if tipo == "Consolidado":
+            #                         if ("CONSOLIDADO" in arq_upper or "CONSOLIDAÇÃO" in arq_upper or "CONSOLIDACAO" in arq_upper) and str_vinculo in arquivo:
+            #                             arquivo_encontrado = arquivo
+            #                             break
+            #                     # Para o Parecer, segue a regra normal
+            #                     else:
+            #                         if tipo.upper() in arq_upper and str_vinculo in arquivo:
+            #                             arquivo_encontrado = arquivo
+            #                             break
+                            
+            #                 if arquivo_encontrado:
+            #                     # caminho_arquivo = os.path.join(pasta_cre, arquivo_encontrado)
+            #                     caminho_arquivo = os.path.join(pasta_vinculo, arquivo_encontrado)
+            #                     with open(caminho_arquivo, "rb") as f:
+            #                         file_content = f.read()
+            #                     base64_string = base64.b64encode(file_content).decode("utf-8")
+
+            #                     # =========================================================================================
+            #                     # SANITIZAÇÃO DO NOME DO ARQUIVO PARA O SEI
+            #                     # Troca travessões por hifens normais, remove acentos e caracteres especiais indesejados
+            #                     # =========================================================================================
+            #                     nome_limpo = arquivo_encontrado.replace('–', '-').replace('—', '-')
+            #                     nome_sem_acentos = ''.join(c for c in unicodedata.normalize('NFD', nome_limpo) if unicodedata.category(c) != 'Mn')
+            #                     nome_arquivo_seguro = re.sub(r'[^a-zA-Z0-9 \.\-_]', '', nome_sem_acentos)
+                                
+            #                     id_serie = "739" if tipo == "Consolidado" else "13785"
+            #                     nome_arvore = "Final" if tipo == "Consolidado" else ""
+                                
+            #                     payload = {
+            #                         "IdUnidade": "16003",
+            #                         "Documento": {
+            #                             "Tipo": "R",
+            #                             "IdProcedimento": processo_gerado,
+            #                             "IdSerie": id_serie,
+            #                             "NomeArvore": nome_arvore,
+            #                             "Data": datetime.now().strftime("%d/%m/%Y"),
+            #                             "Descricao": "Documento inserido via API",
+            #                             "NivelAcesso": 0,
+            #                             "IdHipoteseLegal": "",
+            #                             "Remetente": {"Nome": "PSGDP"},
+            #                             "NomeArquivo": nome_arquivo_seguro,  # <--- Passando o nome sanitizado aqui
+            #                             "Conteudo": base64_string
+            #                         }
+            #                     }
+                                
+            #                     response_doc = requests_session.post(
+            #                         f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
+            #                         json=payload
+            #                     )
+                                
+            #                     if response_doc.status_code == 200:
+            #                         dados_doc = response_doc.json()
+            #                         if dados_doc.get("status") == "success":
+            #                             documentos_sucesso += 1
+                                        
+            #                             evento_doc = dados_doc.get("data", {}).get("DocumentoFormatado")
+            #                             link_doc = dados_doc.get("data", {}).get("LinkAcesso")
+                                        
+            #                             requests_session.post(
+            #                                 f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
+            #                                 json={
+            #                                     "servidor_id": servidor_id,
+            #                                     "process_number": processo_gerado,
+            #                                     "evento": evento_doc,
+            #                                     "idUnidade": "16003",
+            #                                     "documento_gerado": f"Termo de {tipo}",
+            #                                     "conteudo_documento": caminho_arquivo,
+            #                                     "status": "Estágio Probatório",
+            #                                     "link_acesso": link_doc,
+            #                                     "bloco_interno": bloco_interno,
+            #                                     "bloco_assinatura": bloco_assinatura
+            #                                 }
+            #                             )
+            #                     else:
+            #                         logging.error(f"Erro ao enviar {tipo}: {response_doc.text}")
+            #                 else:
+            #                     logging.warning(f"{tipo} não encontrado para o servidor {nome_servidor}")
+                    
+            #         # Como padronizamos para apenas 2 tipos (Consolidado e Parecer), a checagem exata fica confiável:
+            #         if documentos_sucesso == 2:
+            #             requests_session.post(
+            #                 f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/atualizar_status_processos",
+            #                 json={
+            #                     "vinculo_id": vinculo_id,
+            #                     "novo_status": "processo_geaads"
+            #                 }
+            #             )
+            #             logging.info(f"Status atualizado para processo_geaads: {nome_servidor}")
+            #         else:
+            #             logging.warning(f"Status NÃO atualizado. Apenas {documentos_sucesso}/2 documentos processados para {nome_servidor}")
+
+            #     except Exception as e:
+            #         logging.error(f"Erro ao processar pareceres: {e}")
+
+        elif status == "numero_portaria":
             ##############################################
             # Informação Funcional 86751921
             ##############################################
@@ -358,7 +489,7 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
             <tr>
                 <td style="{style_centro}" class="Tabela_Texto_Centralizado">{cargo}</td>
                 <td style="{style_justificado}" class="Tabela_Texto_Justificado">
-                    Entrou em efetivo exercício no cargo de {cargo}, Nível {letra_servidor}, conforme Termo de Efetivo Exercício nº 306/2023, {frase_efetivo_exercicio}
+                    Entrou em efetivo exercício no cargo de {cargo}, Nível {letra_servidor}, conforme Termo de Efetivo Exercício nº {numero_doc}, {frase_efetivo_exercicio}
                 </td>
                 <td style="{style_centro}" class="Tabela_Texto_Centralizado">{data_efetivo_exercicio}</td>
             </tr>
@@ -399,6 +530,11 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
             # 8. ASSINATURAS
             # =========================================================
             html_assinaturas = f"""
+                <p class="Texto_Centralizado"">
+                    {assinatura_supervisora}<br>
+                    {cargo_supervisora}
+                </p>
+                <br>
                 <p class="Texto_Centralizado"">
                     {nome_gerente}<br>
                     {cargo_gerente}
@@ -461,6 +597,18 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
                 if dados_consulta.get("status") == "success":
                     evento_termo = dados_consulta.get("data", {}).get("DocumentoFormatado")
                     link_evento_termo = dados_consulta.get("data", {}).get("LinkAcesso")
+
+            elif response_info_func.status_code == 502:
+                # Se deu bad gateway tenta o procedimento novamente
+                response_info_func = requests_session.post(
+                    f"https://sgdp.educacao.go.gov.br/api/sei_api/enviar_processo",
+                    json=payload_enviar
+                )   
+                response_info_func = requests_session.post(
+                    f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
+                    json=payload
+                )
+
             else:
                 return {"status": "error", "message": f"Erro API SEI ({response_info_func.status_code}): {response_info_func.text}"}
 
@@ -476,14 +624,14 @@ def gerar_primeiros_docs(diretorio_posse, diretorio_termo, idUnidade, processo_g
                     "status": "Estágio Probatório",
                     "link_acesso": link_evento_termo,
                     "bloco_interno": bloco_interno,
-                    "bloco_assinatura": "1891641"
+                    "bloco_assinatura": num_bloco_assinatura_supvf
                 }
             )
 
             # Enviar p/ bloco de assinatura Despacho
             payload_bloco_assinatura = {
                 "IdUnidade": "12482",
-                "IdBloco": "1891641",
+                "IdBloco": num_bloco_assinatura_supvf,
                 "ProtocoloDocumento": evento_termo
             }
 
@@ -515,55 +663,146 @@ def _remover_acentos(texto):
     return "".join(c for c in unicodedata.normalize('NFD', texto)
                    if unicodedata.category(c) != 'Mn').upper()
 
+# def _encontrar_pasta_cre(diretorio_base, nome_cre):
+#     try:
+#         if not os.path.exists(diretorio_base):
+#             logging.error(f"Diretório base não encontrado: {diretorio_base}")
+#             return None
+
+#         # 1. Mapeamento de Exceções (Abreviações do Banco -> Nome na Pasta)
+#         # Adicione aqui novos casos conforme surgirem
+#         excecoes = {
+#             "SÃO M. ARAGUAIA": "SAO MIGUEL DO ARAGUAIA",
+#             "SÃO L. M. BELOS": "SAO LUIS DE MONTES BELOS",
+#             "M. BELOS": "MONTES BELOS",
+#             "AP. DE GOIÂNIA": "APARECIDA DE GOIANIA",
+#             "PIRACANJUBA": "PIRACANJUBA"
+#         }
+
+#         nome_original_upper = nome_cre.strip().upper()
+        
+#         # Limpeza inicial do prefixo
+#         nome_limpo = nome_original_upper.replace("CRE-", "").replace("CRE ", "").strip()
+
+#         # Verifica se o nome limpo está nas exceções
+#         if nome_limpo in excecoes:
+#             nome_busca = _remover_acentos(excecoes[nome_limpo])
+#         else:
+#             nome_busca = _remover_acentos(nome_limpo)
+
+#         logging.info(f"Buscando CRE: '{nome_cre}' -> Alvo: '{nome_busca}'")
+
+#         pastas = [d for d in os.listdir(diretorio_base) if os.path.isdir(os.path.join(diretorio_base, d))]
+        
+#         # 2. Tentativa 1: Match exato (após normalização)
+#         for pasta in pastas:
+#             pasta_norm = _remover_acentos(pasta).replace("CRE ", "").strip()
+#             if nome_busca == pasta_norm:
+#                 logging.info(f"Match exato encontrado: {pasta}")
+#                 return os.path.join(diretorio_base, pasta)
+
+#         # 3. Tentativa 2: Match de contenção (mais rigoroso)
+#         # Verifica se o nome da busca está contido na pasta ou vice-versa
+#         for pasta in pastas:
+#             pasta_norm = _remover_acentos(pasta)
+#             if nome_busca in pasta_norm or pasta_norm in nome_busca:
+#                 # Evita match genérico de "SÃO" pegando a pasta errada
+#                 if "SAO" in nome_busca and len(nome_busca.split()) < 2:
+#                      continue # Pula se for apenas "SÃO" para evitar erro
+                
+#                 logging.info(f"Match por contenção encontrado: {pasta}")
+#                 return os.path.join(diretorio_base, pasta)
+
+#         logging.warning(f"Nenhuma pasta encontrada para CRE: '{nome_cre}'")
+#         return None
+
+#     except Exception as e:
+#         logging.error(f"Erro ao buscar pasta CRE: {e}")
+#         return None
+
+def _limpar_nome_cre(texto):
+    """
+    Remove acentos, padroniza para maiúsculo e tira prefixos genéricos 'CRE'
+    """
+    if not texto: return ""
+    # Remove acentos
+    texto = ''.join(c for c in unicodedata.normalize('NFD', texto) if unicodedata.category(c) != 'Mn')
+    texto = texto.upper().strip()
+    
+    # Remove "CRE-" ou "CRE " apenas no início da string
+    texto = re.sub(r'^CRE[- ]+', '', texto).strip()
+    return texto
+
+def _remover_sufixo_goias(texto):
+    """
+    Remove os sufixos ' DE GOIAS' para padronizar a comparação da cidade raiz
+    """
+    return re.sub(r'\s+DE\s+GOIAS$', '', texto).strip()
+
 def _encontrar_pasta_cre(diretorio_base, nome_cre):
     try:
         if not os.path.exists(diretorio_base):
             logging.error(f"Diretório base não encontrado: {diretorio_base}")
             return None
 
-        # 1. Mapeamento de Exceções (Abreviações do Banco -> Nome na Pasta)
-        # Adicione aqui novos casos conforme surgirem
+        # 1. Normalização e Mapeamento de Exceções
+        nome_limpo = _limpar_nome_cre(nome_cre)
+        
+        # Mapeamento do nome limpo (sem acentos) do banco para o nome limpo esperado da pasta
         excecoes = {
-            "SÃO M. ARAGUAIA": "SAO MIGUEL DO ARAGUAIA",
-            "SÃO L. M. BELOS": "SAO LUIS DE MONTES BELOS",
+            "SAO M. ARAGUAIA": "SAO MIGUEL DO ARAGUAIA",
+            "SAO L. M. BELOS": "SAO LUIZ DE MONTES BELOS",
             "M. BELOS": "MONTES BELOS",
-            "AP. DE GOIÂNIA": "APARECIDA DE GOIANIA",
-            "PIRACANJUBA": "PIRACANJUBA"
+            "AP. DE GOIANIA": "APARECIDA DE GOIANIA",
+            "PIRACANJUBA": "PIRACANJUBA",
+            "PALMEIRAS": "PALMEIRAS DE GOIAS",
+            "PLANALTINA": "PLANALTINA DE GOIAS"
         }
 
-        nome_original_upper = nome_cre.strip().upper()
+        nome_busca = excecoes.get(nome_limpo, nome_limpo)
         
-        # Limpeza inicial do prefixo
-        nome_limpo = nome_original_upper.replace("CRE-", "").replace("CRE ", "").strip()
+        # Cria uma versão curta da busca ignorando "DE GOIAS"
+        nome_busca_raiz = _remover_sufixo_goias(nome_busca)
 
-        # Verifica se o nome limpo está nas exceções
-        if nome_limpo in excecoes:
-            nome_busca = _remover_acentos(excecoes[nome_limpo])
-        else:
-            nome_busca = _remover_acentos(nome_limpo)
-
-        logging.info(f"Buscando CRE: '{nome_cre}' -> Alvo: '{nome_busca}'")
+        logging.info(f"Buscando CRE: '{nome_cre}' -> Alvo: '{nome_busca}' (Raiz: '{nome_busca_raiz}')")
 
         pastas = [d for d in os.listdir(diretorio_base) if os.path.isdir(os.path.join(diretorio_base, d))]
         
-        # 2. Tentativa 1: Match exato (após normalização)
+        # =========================================================================
+        # TENTATIVA 1: Match Exato (Mais seguro)
+        # =========================================================================
         for pasta in pastas:
-            pasta_norm = _remover_acentos(pasta).replace("CRE ", "").strip()
+            pasta_norm = _limpar_nome_cre(pasta)
             if nome_busca == pasta_norm:
                 logging.info(f"Match exato encontrado: {pasta}")
                 return os.path.join(diretorio_base, pasta)
 
-        # 3. Tentativa 2: Match de contenção (mais rigoroso)
-        # Verifica se o nome da busca está contido na pasta ou vice-versa
+        # =========================================================================
+        # TENTATIVA 2: Match pela Raiz (Ignorando "DE GOIÁS")
+        # Resolve: "CRE-SANTA HELENA" vs "CRE Santa Helena de Goiás"
+        # =========================================================================
         for pasta in pastas:
-            pasta_norm = _remover_acentos(pasta)
-            if nome_busca in pasta_norm or pasta_norm in nome_busca:
-                # Evita match genérico de "SÃO" pegando a pasta errada
-                if "SAO" in nome_busca and len(nome_busca.split()) < 2:
-                     continue # Pula se for apenas "SÃO" para evitar erro
-                
-                logging.info(f"Match por contenção encontrado: {pasta}")
+            pasta_norm = _limpar_nome_cre(pasta)
+            pasta_raiz = _remover_sufixo_goias(pasta_norm)
+            
+            if nome_busca_raiz == pasta_raiz:
+                logging.info(f"Match pela raiz (ignorando sufixos) encontrado: {pasta}")
                 return os.path.join(diretorio_base, pasta)
+
+        # =========================================================================
+        # TENTATIVA 3: Match Seguro de Substring (Startswith)
+        # Ao invés de `in`, usamos `startswith` para evitar que "GOIAS" dê match 
+        # acidental dentro da pasta "AGUAS LINDAS DE GOIAS"
+        # =========================================================================
+        for pasta in pastas:
+            pasta_norm = _limpar_nome_cre(pasta)
+            pasta_raiz = _remover_sufixo_goias(pasta_norm)
+            
+            if pasta_raiz.startswith(nome_busca_raiz) or nome_busca_raiz.startswith(pasta_raiz):
+                # Trava de segurança extra para evitar matches com palavras muito curtas
+                if len(nome_busca_raiz) > 3 and nome_busca_raiz not in ["SAO", "CRE", "DE"]:
+                    logging.info(f"Match parcial seguro encontrado: {pasta}")
+                    return os.path.join(diretorio_base, pasta)
 
         logging.warning(f"Nenhuma pasta encontrada para CRE: '{nome_cre}'")
         return None
@@ -572,7 +811,24 @@ def _encontrar_pasta_cre(diretorio_base, nome_cre):
         logging.error(f"Erro ao buscar pasta CRE: {e}")
         return None
     
-def gerar_portaria_oficio(processo_gerado, nome_servidor=None, cpf_servidor=None, vinculo_id=None, numero_portaria=None):
+def gerar_portaria_despacho(processo_gerado, nome_servidor=None, cpf_servidor=None, vinculo_id=None, numero_portaria=None, cre=None,
+        assinatura_secretaria=None,
+        cargo_secretaria=None,
+        assinatura_gerente_geaads=None,
+        cargo_gerente_geaads=None,
+        nome_superintendente_sgdp=None,
+        cargo_superintendente_sgdp=None,
+        num_bloco_assinatura_geaads_sgdp=None,
+        num_bloco_assinatura_geaads_gab=None,
+        num_bloco_interno_geaads=None
+    ):
+
+    hoje = datetime.now()
+    meses_pt = [
+        "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+        "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"
+    ]
+    data_formatada = f"{hoje.day} de {meses_pt[hoje.month - 1]} de {hoje.year}"
 
     # 1. Limpa o CPF deixando apenas dígitos
     cpf_limpo = re.sub(r'\D', '', cpf_servidor) if cpf_servidor else ""
@@ -612,7 +868,8 @@ def gerar_portaria_oficio(processo_gerado, nome_servidor=None, cpf_servidor=None
     """
 
     # Fallback caso o modal falhe ou não seja usado
-    nome_titular = '<p class="Texto_Centralizado">HELENA DA COSTA BEZERRA<br>Secretária de Estado da Educação</p><br>'
+    # nome_titular = '<p class="Texto_Centralizado">HELENA DA COSTA BEZERRA<br>Secretária de Estado da Educação</p><br>'
+    nome_titular = f'<p class="Texto_Centralizado">{assinatura_secretaria}<br>{cargo_secretaria}</p><br>'
 
     texto_geral = f"""{ementa_texto}+{preambulo_texto}+{corpo_texto}+{nome_titular}"""
 
@@ -660,8 +917,8 @@ def gerar_portaria_oficio(processo_gerado, nome_servidor=None, cpf_servidor=None
             "conteudo_documento": texto_geral,
             "status": "Estágio Probatório",
             "link_acesso": link_evento_portaria,
-            "bloco_interno": bloco_interno,
-            "bloco_assinatura": bloco_assinatura
+            "bloco_interno": "",
+            "bloco_assinatura": "375158"
         }
     )
 
@@ -674,11 +931,149 @@ def gerar_portaria_oficio(processo_gerado, nome_servidor=None, cpf_servidor=None
 
     response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_assinatura)
 
+    # Gerar Ofício
+
+    assunto_despacho = """
+        <br>
+        <p class='Texto_Alinhado_Esquerda'><b>Assunto: Portaria</b>
+    """
+
+    # 1. Cria a tag HTML do link usando os dados reais que a API do SEI acabou de retornar
+    link_portaria_html = f'<a href="{link_evento_portaria}" target="_blank" style="color: blue; text-decoration: underline;">{evento_portaria}</a>'
+
+    # =================================================================
+    # Tratamento do nome da CRE
+    # =================================================================
+    cre_formatada = ""
+    if cre:
+        # Remove "CRE-" do início e espaços em branco nas pontas
+        cre_limpa = cre.replace("CRE-", "").strip()
+        
+        # Lista de palavras que devem permanecer minúsculas no meio do nome
+        preposicoes = ["de", "da", "do", "das", "dos", "e"]
+        
+        palavras = []
+        for i, palavra in enumerate(cre_limpa.split()):
+            palavra_lower = palavra.lower()
+            # Se for preposição e não for a primeira palavra, fica minúscula
+            if i > 0 and palavra_lower in preposicoes:
+                palavras.append(palavra_lower)
+            else:
+                # Caso contrário, primeira letra maiúscula (Ex: GOIÂNIA -> Goiânia)
+                palavras.append(palavra.capitalize())
+                
+        cre_formatada = " ".join(palavras)
+    else:
+        cre_formatada = "Não informada"
+
+    # 2. Injeta a tag diretamente no texto (SEI nº <b>{link_portaria_html}</b>)
+    corpo_texto_despacho = f"""
+        <p class='Texto_Justificado_Recuo_Primeira_Linha'>Encaminhamos a Portaria nº {numero_portaria}, de {data_formatada} (SEI nº <b>{link_portaria_html}</b>), na qual <b>HOMOLOGA</b> o Parecer Conclusivo da Comissão de Avaliação Especial de Desempenho do(a) Professor(a) referente ao(à) servidor(a) <b>{nome_servidor}</b>, inscrito(a) no <b>CPF n° {cpf_mascarado}</b>, por ter sido considerado(a) <b>apto(a):</b> durante a avaliação e no término do estágio probatório.
+        <br>
+        <br>
+        <p class='Texto_Justificado_Recuo_Primeira_Linha'>Ante o exposto, encaminhem-se os autos, simultaneamente, à Supervisão de Cadastro Ativo e Inativo - SUCA para promover os devidos assentamentos no dossiê do servidor(a), e à Coordenação Regional de Educação de <b>{cre_formatada}</b>, para dar conhecimento ao interessado(a) acerca da publicação do ato de confirmação no cargo de Professor(a) III, no endereço eletrônico da instituição, nos temos do art. 22, inciso VII, do Decreto Estadual nº 9.396, de 05 de fevereiro de 2019.
+        <br>
+    """
+
+    data_doc = """
+    <br>
+        <p class='Texto_Justificado_Recuo_Primeira_Linha'>Goiânia, data da assinatura eletrônica.</p>
+    <br>
+    """
+
+    cargo_func = f"""
+        <p class="Texto_Centralizado"">
+            {assinatura_gerente_geaads}<br>
+            {cargo_gerente_geaads}
+        </p>
+        <br>
+        <p class="Texto_Centralizado"">
+            {nome_superintendente_sgdp}<br>
+            {cargo_superintendente_sgdp}
+        </p>
+        <br>
+    """
+
+    texto_geral_despacho = f"""{assunto_despacho}+{corpo_texto_despacho}+{data_doc}+{cargo_func}"""
+
+    payload_despacho = {
+        "IdUnidade": "16003",
+        "Documento": {
+            "Interessados": [{"Nome": "SECRETARIA DE ESTADO DA EDUCAÇÃO"}],
+            "IdProcedimento": str(processo_gerado),
+            "Tipo": "G", "IdSerie": "291", "NivelAcesso": "0",
+            "ConteudoSecoes": [
+                {"Nome": "Endereçamento-assunto", "Conteudo": assunto_despacho},
+                {"Nome": "Corpo do Texto", "Conteudo": corpo_texto_despacho},
+                {"Nome": "Data do Documento", "Conteudo": data_doc},
+                {"Nome": "Nome e cargo/função do servidor", "Conteudo": cargo_func}
+            ]
+        }
+    }
+
+    response_info_despacho = requests_session.post(
+        f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
+        json=payload_despacho
+    )
+
+    if response_info_despacho.status_code == 200:
+        dados_consulta = response_info_despacho.json()
+        if dados_consulta.get("status") == "success":
+            evento_despacho = dados_consulta.get("data", {}).get("DocumentoFormatado")
+            link_evento_despacho = dados_consulta.get("data", {}).get("LinkAcesso")
+    else:
+        return {"status": "error", "message": f"Erro API SEI ({response_info_despacho.status_code}): {response_info_despacho.text}"}
+
+    servidor_id = session["servidor"]["id"]
+
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
+        json={
+            "servidor_id": servidor_id,
+            "process_number": processo_gerado,
+            "evento": evento_despacho,
+            "idUnidade": "16003",
+            "documento_gerado": "Despacho",
+            "conteudo_documento": texto_geral_despacho,
+            "status": "Estágio Probatório",
+            "link_acesso": link_evento_despacho,
+            "bloco_interno": "1901558",
+            "bloco_assinatura": "392467"
+        }
+    )
+
+    # Enviar p/ bloco de assinatura Despacho
+    payload_bloco_assinatura = {
+        "IdUnidade": "16003",
+        "IdBloco": num_bloco_assinatura_geaads_sgdp,
+        "ProtocoloDocumento": evento_despacho
+    }
+
+    response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_assinatura)
+
+    # Enviar p/ bloco de assinatura Despacho da Leya
+    payload_bloco_assinatura_leya = {
+        "IdUnidade": "16003",
+        "IdBloco": num_bloco_assinatura_geaads_gab,
+        "ProtocoloDocumento": evento_despacho
+    }
+
+    response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_assinatura_leya)
+
+    # Enviar p/ bloco Interno
+    payload_bloco_interno = {
+        "IdUnidade": "16003",
+        "IdBloco": num_bloco_interno_geaads,
+        "ProtocoloProcedimento": processo_gerado
+    }
+
+    response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_processo_bloco", json=payload_bloco_interno)
+
     # Log no banco
     requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/atualizar_status_processos",
         json={
             "vinculo_id": vinculo_id,
-            "novo_status": "concluido"
+            "novo_status": "enviar_pasta_z"
         }
     )

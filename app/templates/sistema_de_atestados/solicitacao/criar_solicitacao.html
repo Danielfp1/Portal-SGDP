@@ -61,8 +61,7 @@
         NOVA SOLICITAÇÃO DE ATESTADO
     </h3>
 
-    <form action="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}" method="POST"
-        enctype="multipart/form-data" id="form-principal">
+    <form action="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}" method="POST" enctype="multipart/form-data" id="form-principal">
         
         <div class="form-section p-3 p-md-4">
 
@@ -71,18 +70,16 @@
                 <!-- Vínculos -->
                 <div class="col-12 col-md-6">
                     <label class="form-label d-block fw-bold text-secondary mb-2">Selecione o(s) Vínculo(s)</label>
-                    <div class="bg-light p-3 rounded border">
-                        {% for vinculo in vinculos_usuario %}
-                        <div class="form-check mb-2">
-                            <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}"
-                                name="vinculo[]" value="{{ vinculo['vinculo_id'] }}"
-                                data-tipo="{{ vinculo['tipo_vinculo'] }}">
-                            <label class="form-check-label" for="vinculo_{{ loop.index }}">
-                                <strong>{{ vinculo['vinculo_usuario'] }}</strong> - {{ vinculo['cargo_descricao'] }}
-                            </label>
+                    {% for vinculo in vinculos_usuario %}
+                        <div class="bg-light p-3 rounded border mb-2">
+                            <div class="form-check">
+                                <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}" name="vinculo[]" value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}">
+                                <label class="form-check-label" for="vinculo_{{ loop.index }}">
+                                    <strong>{{ vinculo['vinculo_usuario'] }}</strong> - {{ vinculo['cargo_descricao'] }}
+                                </label>
+                            </div>
                         </div>
-                        {% endfor %}
-                    </div>
+                    {% endfor %}
 
                     <div class="invalid-feedback d-block" id="erro-vinculo" style="display: none !important;">
                         Selecione pelo menos um vínculo.
@@ -99,28 +96,34 @@
                         </label>
                     
                         <div class="d-flex flex-column gap-2">
-                            <div class="form-check categoria-option">
-                                <input class="form-check-input" type="radio" id="comparecimento" name="categoria" value="comparecimento" required>
-                                <label class="form-check-label w-100" for="comparecimento">
-                                    <strong class="d-block text-dark">Atestado de Comparecimento</strong>
-                                    <span class="tooltip-text">Consulta, exame ou procedimento por horas (sem afastamento por dias).</span>
-                                </label>
+                            <div class="form-check ps-4 categoria-option">
+                                <div class="ms-2">
+                                    <input class="form-check-input" type="radio" id="comparecimento" name="categoria" value="comparecimento" required>
+                                    <label class="form-check-label w-100" for="comparecimento">
+                                        <strong class="d-block text-dark">Atestado de Comparecimento</strong>
+                                        <span class="tooltip-text">Consulta, exame ou procedimento por horas (sem afastamento por dias).</span>
+                                    </label>
+                                </div>
                             </div>
                         
-                            <div class="form-check categoria-option">
-                                <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico">
-                                <label class="form-check-label w-100" for="medico">
-                                    <strong class="d-block text-dark">Atestado Médico</strong>
-                                    <span class="tooltip-text">Afastamento do próprio servidor por motivo de saúde.</span>
-                                </label>
+                            <div class="form-check ps-4 categoria-option">
+                                <div class="ms-2">
+                                    <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico">
+                                    <label class="form-check-label w-100" for="medico">
+                                        <strong class="d-block text-dark">Atestado Médico</strong>
+                                        <span class="tooltip-text">Afastamento do próprio servidor por motivo de saúde.</span>
+                                    </label>
+                                </div>
                             </div>
                         
-                            <div class="form-check categoria-option">
-                                <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento">
-                                <label class="form-check-label w-100" for="acompanhamento">
-                                    <strong class="d-block text-dark">Acompanhamento de Familiar</strong>
-                                    <span class="tooltip-text">Acompanhar dependente legal (pais, cônjuge ou filhos menores).</span>
-                                </label>
+                            <div class="form-check ps-4 categoria-option">
+                                <div class="ms-2">
+                                    <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento">
+                                    <label class="form-check-label w-100" for="acompanhamento">
+                                        <strong class="d-block text-dark">Acompanhamento de Familiar</strong>
+                                        <span class="tooltip-text">Acompanhar dependente legal (pais, cônjuge ou filhos menores).</span>
+                                    </label>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -161,8 +164,12 @@
                 <div class="col-12 col-md-6">
                     <label for="duracao_periodo" class="form-label fw-bold text-secondary">Período de Afastamento</label>
                     <div class="input-group">
-                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo"
-                            class="form-control form-control-lg fs-6" placeholder="Ex: 3" required>
+                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo" class="form-control form-control-lg fs-6" placeholder="Horas" required>
+                    
+                        <span class="input-group-text bg-light fw-bold" id="separador_minutos">:</span>
+                    
+                        <input type="number" step="1" min="0" max="59" id="minutos" name="minutos" class="form-control form-control-lg fs-6" placeholder="Minutos">
+                    
                         <select class="form-select bg-light fs-6" name="tipo_periodo" id="tipo_periodo" style="max-width: 110px;">
                             <option value="horas" selected>Horas</option>
                             <option value="dias">Dias</option>
@@ -179,26 +186,44 @@
             <div class="row g-3 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
                     <label for="nome_profissional" class="form-label fw-bold text-secondary">Nome do Profissional</label>
-                    <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6"
-                        placeholder="Ex: Dr. João Silva" required>
-                </div>
+                    <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6" required>
 
+                    <div id="wrapper_chk_nome_profissional" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_nome_profissional">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_nome_profissional">
+                            Não consta
+                        </label>
+                    </div>
+                </div>
+            
                 <div class="col-12 col-md-6">
                     <label for="registro_profissional" class="form-label fw-bold text-secondary">Registro Conselho (CRM, CRO...)</label>
-                    <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6"
-                        placeholder="Ex: 12345/GO" required>
-                </div>
+                    <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6" required>
 
+                    <div id="wrapper_chk_registro_profissional" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_registro_profissional">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_registro_profissional">
+                            Não consta
+                        </label>
+                    </div>
+                </div>
+            
                 <div class="col-12 col-md-6">
                     <label for="especialidade" class="form-label fw-bold text-secondary">Especialidade</label>
-                    <input type="text" id="especialidade" name="especialidade" class="form-control form-control-lg fs-6"
-                        placeholder="Ex: Clínico Geral, Ortopedista..." required>
-                </div>
+                    <input type="text" id="especialidade" name="especialidade" class="form-control form-control-lg fs-6" required>
 
+                    <div id="wrapper_chk_especialidade" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_especialidade">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_especialidade">
+                            Não consta
+                        </label>
+                    </div>
+                </div>
+            
                 <div class="col-12 col-md-6">
                     <label for="data_consulta" class="form-label fw-bold text-secondary">Data da Consulta</label>
-                    <input type="date" id="data_consulta" name="data_consulta" class="form-control form-control-lg fs-6" value="{{ hoje }}"
-                        max="{{ hoje }}" required>
+                    <input type="date" id="data_consulta" name="data_consulta" class="form-control form-control-lg fs-6" value="{{ hoje }}" max="{{ hoje }}" required>
+                    <input type="hidden" id="entrega_fora_do_prazo" name="entrega_fora_do_prazo" value="False">
                 </div>
             </div>
 
@@ -209,9 +234,7 @@
                 <div class="col-12 col-md-6">
                     <label class="form-label fw-bold text-secondary mb-2">Anexar Atestado</label>
                     <div class="position-relative">
-                        <input type="file" id="arquivoAtestado" name="atestado_file"
-                            class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0"
-                            style="cursor: pointer; z-index: 2;" required>
+                        <input type="file" accept=".pdf" id="arquivoAtestado" name="atestado_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;" required>
 
                         <div id="upload-box-atestado"
                             class="p-3 p-md-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
@@ -225,9 +248,7 @@
                 <div class="col-12 col-md-6" id="container-anexo-parentesco" style="display: none;">
                     <label class="form-label fw-bold text-secondary mb-2">Anexar Comprovante de Parentesco</label>
                     <div class="position-relative">
-                        <input type="file" id="arquivoParentesco" name="parentesco_file"
-                            class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0"
-                            style="cursor: pointer; z-index: 2;">
+                        <input type="file" accept=".pdf" id="arquivoParentesco" name="parentesco_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;">
 
                         <div id="upload-box-parentesco"
                             class="p-3 p-md-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
