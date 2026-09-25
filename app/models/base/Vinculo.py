@@ -54,6 +54,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
     from app.models.sistema_de_ferias.ProcessoFerias import ProcessoFerias
     from app.models.sistema_de_cadastro_de_processos.HistoricoFuncional import HistoricoFuncional
+    from app.models.base.CHMatriz import CHMatriz
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -134,6 +135,7 @@ class Vinculo(db.Model):
     ferias_solicitadas:                 Mapped[List["SolicitacaoFerias"]] = db.relationship("SolicitacaoFerias", back_populates='vinculo')
     processo_ferias:                    Mapped["ProcessoFerias"] = db.relationship("ProcessoFerias", back_populates='vinculo')
     historico_funcional:                Mapped[List["HistoricoFuncional"]] = db.relationship("HistoricoFuncional", back_populates='vinculo')
+    modulacoes_matriz:                  Mapped[List["CHMatriz"]] = db.relationship("CHMatriz", back_populates="vinculo")
 
 # =================================================================================================================================================================
 # Métodos da classe

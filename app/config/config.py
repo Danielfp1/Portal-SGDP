@@ -465,6 +465,9 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.HistoricoComissionados import HistoricoComissionados
 
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
+    from app.models.base.Turma import Turma
+    from app.models.base.EscolaEstrutura import EscolaEstrutura
+    from app.models.base.EscolaQuantitativo import EscolaQuantitativo
     from app.models.base.CHMatriz import CHMatriz
 
 def configure_db(app) -> None:

@@ -12,6 +12,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
 from app.config.db import db
+from app.models.base.Turma import Turma
+from app.models.base.EscolaQuantitativo import EscolaQuantitativo
+from app.models.base.EscolaEstrutura import EscolaEstrutura
+from app.models.base.CHMatriz import CHMatriz
 
 # =================================================================================================================================================================
 # Type para o mapping de colunas
@@ -69,3 +73,7 @@ class Unidade(db.Model):
     encaminhamento_lotacao:             Mapped["Encaminhamento"] = db.relationship("Encaminhamento", foreign_keys="Encaminhamento.unidade_lotacao_id", back_populates='unidade_lotacao')
     encaminhamentos_recebidos:          Mapped[List["Encaminhamento"]] = db.relationship("Encaminhamento", foreign_keys="Encaminhamento.unidade_superior_id", back_populates='unidade_superior')
     encaminhamentos_excecoes:           Mapped[List["EncaminhamentoExcecao"]] = db.relationship("EncaminhamentoExcecao", back_populates='unidade')
+    turmas_sige:                        Mapped[List["Turma"]] = db.relationship("Turma", back_populates="unidade")
+    escola_quantitativo:                Mapped[Optional["EscolaQuantitativo"]] = db.relationship("EscolaQuantitativo", back_populates="unidade", uselist=False)
+    escola_estrutura:                   Mapped[Optional["EscolaEstrutura"]] = db.relationship("EscolaEstrutura", back_populates="unidade", uselist=False)
+    modulacoes_matriz:                  Mapped[List["CHMatriz"]] = db.relationship("CHMatriz", back_populates="unidade")

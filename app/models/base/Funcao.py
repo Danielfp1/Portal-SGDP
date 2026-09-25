@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_contratos.inclusao.Contrato import Contrato
     from app.models.sistema_de_gestao_de_riscos.Alocacao import Alocacao
     from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
+    from app.models.base.CHMatriz import CHMatriz
 
 # =================================================================================================================================================================
 # Model de Funcao
@@ -53,3 +54,4 @@ class Funcao(db.Model):
     alocacoes:                  Mapped[List["Alocacao"]] = db.relationship("Alocacao", back_populates='funcao')
     solicitacoes:               Mapped[List["Solicitacao"]] = db.relationship("Solicitacao", back_populates='funcao')
     historico:                  Mapped[List["FuncaoHistorico"]] = db.relationship("FuncaoHistorico", back_populates='funcao')
+    modulacoes_matriz:          Mapped[List["CHMatriz"]] = db.relationship("CHMatriz", back_populates="funcao")
