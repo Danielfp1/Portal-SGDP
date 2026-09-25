@@ -68,7 +68,7 @@ def gerar_primeiros_docs(diretorio_posse=None, diretorio_termo=None, idUnidade=N
     lotacao=None, municipio=None, data_efetivo_exercicio=None, data_nomeacao=None, frase_efetivo_exercicio=None, frase_nomeacao=None,
     status=None, vinculo_id=None,
     assinatura_supervisora=None, cargo_supervisora=None, nome_gerente=None, cargo_gerente=None, numero_doc=None,
-    num_bloco_assinatura_supvf=None,
+    num_bloco_assinatura_supvf=None, caminho_parecer=None, caminho_consolidado=None
     ):
     try:
 
@@ -183,130 +183,237 @@ def gerar_primeiros_docs(diretorio_posse=None, diretorio_termo=None, idUnidade=N
 
             # Arquivos da pasta Z
 
-            # 
-            # 3. INCLUIR PARECER CONCLUSIVO E CONSOLIDAÇÃO FINAL
-            # 
-            # Substituir por tipos_documento - vinculo - nome (match por vínculo)
-            if vinculo and cre:
-                # Inicializamos um contador para rastrear sucessos
-                documentos_sucesso = 0
-                
-                # Deixamos apenas os 2 tipos principais para o loop rodar apenas 2 vezes
-                tipos_documentos = ["Consolidado", "Parecer"]
-                
+            # =========================================================================================
+            # 3. INCLUIR PARECER CONCLUSIVO E CONSOLIDAÇÃO FINAL (USANDO CAMINHOS DO BANCO DE DADOS)
+            # =========================================================================================
+            documentos_sucesso = 0
+
+            # Estrutura com as definições necessárias de cada documento
+            documentos_para_enviar = [
+                {
+                    "tipo": "Consolidado",
+                    "caminho": caminho_consolidado,
+                    "id_serie": "739",
+                    "nome_arvore": "Final"
+                },
+                {
+                    "tipo": "Parecer",
+                    "caminho": caminho_parecer,
+                    "id_serie": "13785",
+                    "nome_arvore": ""
+                }
+            ]
+
+            for doc_info in documentos_para_enviar:
+                tipo = doc_info["tipo"]
+                caminho_arquivo = doc_info["caminho"]
+
+                if not caminho_arquivo or not os.path.exists(caminho_arquivo):
+                    logging.warning(f"Arquivo de {tipo} não encontrado no caminho: {caminho_arquivo}")
+                    continue
+
                 try:
-                    # diretorio_pareceres = r"Z:\SUPGDP\GEADE\Estágio Probatório - 2023 a 2027\Pareceres Conclusivos - agosto 2026"
-                    # pasta_cre = _encontrar_pasta_cre(diretorio_pareceres, cre)
-                    
-                    # if pasta_cre:
-                    #     arquivos = os.listdir(pasta_cre)
-                        
-                    pasta_vinculo = rf"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Documentos SEI\geaads\pareceres\{vinculo_id}"
-                    
-                    if os.path.exists(pasta_vinculo):
-                        arquivos = os.listdir(pasta_vinculo)
+                    # Leitura direta do arquivo via caminho persistido no BD
+                    with open(caminho_arquivo, "rb") as f:
+                        file_content = f.read()
+                    base64_string = base64.b64encode(file_content).decode("utf-8")
 
-                        for tipo in tipos_documentos:
-                            arquivo_encontrado = None
-                            str_vinculo = str(vinculo).replace('.0', '').strip()
+                    # Extrai e sanitiza o nome original do arquivo para o protocolo SEI
+                    nome_arquivo_original = os.path.basename(caminho_arquivo)
+                    nome_limpo = nome_arquivo_original.replace('–', '-').replace('—', '-')
+                    nome_sem_acentos = ''.join(c for c in unicodedata.normalize('NFD', nome_limpo) if unicodedata.category(c) != 'Mn')
+                    nome_arquivo_seguro = re.sub(r'[^a-zA-Z0-9 \.\-_]', '', nome_sem_acentos)
 
-                            for arquivo in arquivos:
-                                arq_upper = arquivo.upper()
-                                
-                                # Lógica flexível: Se o tipo procurado for "Consolidado", aceita as duas variações no nome do arquivo
-                                if tipo == "Consolidado":
-                                    if ("CONSOLIDADO" in arq_upper or "CONSOLIDAÇÃO" in arq_upper or "CONSOLIDACAO" in arq_upper) and str_vinculo in arquivo:
-                                        arquivo_encontrado = arquivo
-                                        break
-                                # Para o Parecer, segue a regra normal
-                                else:
-                                    if tipo.upper() in arq_upper and str_vinculo in arquivo:
-                                        arquivo_encontrado = arquivo
-                                        break
-                            
-                            if arquivo_encontrado:
-                                # caminho_arquivo = os.path.join(pasta_cre, arquivo_encontrado)
-                                caminho_arquivo = os.path.join(pasta_vinculo, arquivo_encontrado)
-                                with open(caminho_arquivo, "rb") as f:
-                                    file_content = f.read()
-                                base64_string = base64.b64encode(file_content).decode("utf-8")
+                    payload = {
+                        "IdUnidade": "16003",
+                        "Documento": {
+                            "Tipo": "R",
+                            "IdProcedimento": processo_gerado,
+                            "IdSerie": doc_info["id_serie"],
+                            "NomeArvore": doc_info["nome_arvore"],
+                            "Data": datetime.now().strftime("%d/%m/%Y"),
+                            "Descricao": "Documento inserido via API",
+                            "NivelAcesso": 0,
+                            "IdHipoteseLegal": "",
+                            "Remetente": {"Nome": "PSGDP"},
+                            "NomeArquivo": nome_arquivo_seguro,
+                            "Conteudo": base64_string
+                        }
+                    }
 
-                                # =========================================================================================
-                                # SANITIZAÇÃO DO NOME DO ARQUIVO PARA O SEI
-                                # Troca travessões por hifens normais, remove acentos e caracteres especiais indesejados
-                                # =========================================================================================
-                                nome_limpo = arquivo_encontrado.replace('–', '-').replace('—', '-')
-                                nome_sem_acentos = ''.join(c for c in unicodedata.normalize('NFD', nome_limpo) if unicodedata.category(c) != 'Mn')
-                                nome_arquivo_seguro = re.sub(r'[^a-zA-Z0-9 \.\-_]', '', nome_sem_acentos)
-                                
-                                id_serie = "739" if tipo == "Consolidado" else "13785"
-                                nome_arvore = "Final" if tipo == "Consolidado" else ""
-                                
-                                payload = {
-                                    "IdUnidade": "16003",
-                                    "Documento": {
-                                        "Tipo": "R",
-                                        "IdProcedimento": processo_gerado,
-                                        "IdSerie": id_serie,
-                                        "NomeArvore": nome_arvore,
-                                        "Data": datetime.now().strftime("%d/%m/%Y"),
-                                        "Descricao": "Documento inserido via API",
-                                        "NivelAcesso": 0,
-                                        "IdHipoteseLegal": "",
-                                        "Remetente": {"Nome": "PSGDP"},
-                                        "NomeArquivo": nome_arquivo_seguro,  # <--- Passando o nome sanitizado aqui
-                                        "Conteudo": base64_string
-                                    }
+                    response_doc = requests_session.post(
+                        "https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
+                        json=payload
+                    )
+
+                    if response_doc.status_code == 200:
+                        dados_doc = response_doc.json()
+                        if dados_doc.get("status") == "success":
+                            documentos_sucesso += 1
+                            evento_doc = dados_doc.get("data", {}).get("DocumentoFormatado")
+                            link_doc = dados_doc.get("data", {}).get("LinkAcesso")
+
+                            # Registrar no log do processo
+                            requests_session.post(
+                                f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
+                                json={
+                                    "servidor_id": servidor_id,
+                                    "process_number": processo_gerado,
+                                    "evento": evento_doc,
+                                    "idUnidade": "16003",
+                                    "documento_gerado": f"Termo de {tipo}",
+                                    "conteudo_documento": caminho_arquivo,
+                                    "status": "Estágio Probatório",
+                                    "link_acesso": link_doc,
+                                    "bloco_interno": bloco_interno,
+                                    "bloco_assinatura": bloco_assinatura
                                 }
-                                
-                                response_doc = requests_session.post(
-                                    f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
-                                    json=payload
-                                )
-                                
-                                if response_doc.status_code == 200:
-                                    dados_doc = response_doc.json()
-                                    if dados_doc.get("status") == "success":
-                                        documentos_sucesso += 1
-                                        
-                                        evento_doc = dados_doc.get("data", {}).get("DocumentoFormatado")
-                                        link_doc = dados_doc.get("data", {}).get("LinkAcesso")
-                                        
-                                        requests_session.post(
-                                            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
-                                            json={
-                                                "servidor_id": servidor_id,
-                                                "process_number": processo_gerado,
-                                                "evento": evento_doc,
-                                                "idUnidade": "16003",
-                                                "documento_gerado": f"Termo de {tipo}",
-                                                "conteudo_documento": caminho_arquivo,
-                                                "status": "Estágio Probatório",
-                                                "link_acesso": link_doc,
-                                                "bloco_interno": bloco_interno,
-                                                "bloco_assinatura": bloco_assinatura
-                                            }
-                                        )
-                                else:
-                                    logging.error(f"Erro ao enviar {tipo}: {response_doc.text}")
-                            else:
-                                logging.warning(f"{tipo} não encontrado para o servidor {nome_servidor}")
-                    
-                    # Como padronizamos para apenas 2 tipos (Consolidado e Parecer), a checagem exata fica confiável:
-                    if documentos_sucesso == 2:
-                        requests_session.post(
-                            f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/atualizar_status_processos",
-                            json={
-                                "vinculo_id": vinculo_id,
-                                "novo_status": "processo_geaads"
-                            }
-                        )
-                        logging.info(f"Status atualizado para processo_geaads: {nome_servidor}")
+                            )
+                        else:
+                            logging.error(f"Erro da API SEI ao enviar {tipo} ({nome_servidor}): {dados_doc.get('message')}")
                     else:
-                        logging.warning(f"Status NÃO atualizado. Apenas {documentos_sucesso}/2 documentos processados para {nome_servidor}")
+                        logging.error(f"HTTP Error {response_doc.status_code} ao enviar {tipo}: {response_doc.text}")
 
                 except Exception as e:
-                    logging.error(f"Erro ao processar pareceres: {e}")
+                    logging.error(f"Exceção ao processar arquivo de {tipo} para {nome_servidor}: {str(e)}")
+
+            # Atualiza o status caso ambos os documentos tenham sido enviados com sucesso
+            if documentos_sucesso == 2:
+                requests_session.post(
+                    f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/atualizar_status_processos",
+                    json={
+                        "vinculo_id": vinculo_id,
+                        "novo_status": "processo_geaads"
+                    }
+                )
+                logging.info(f"Status atualizado para 'processo_geaads': {nome_servidor}")
+            else:
+                logging.warning(f"Status NÃO atualizado para {nome_servidor}. Apenas {documentos_sucesso}/2 documentos processados.")
+
+            # # antigo
+            # # 3. INCLUIR PARECER CONCLUSIVO E CONSOLIDAÇÃO FINAL
+            # # 
+            # # Substituir por tipos_documento - vinculo - nome (match por vínculo)
+            # if vinculo and cre:
+            #     # Inicializamos um contador para rastrear sucessos
+            #     documentos_sucesso = 0
+                
+            #     # Deixamos apenas os 2 tipos principais para o loop rodar apenas 2 vezes
+            #     tipos_documentos = ["Consolidado", "Parecer"]
+                
+            #     try:
+            #         # diretorio_pareceres = r"Z:\SUPGDP\GEADE\Estágio Probatório - 2023 a 2027\Pareceres Conclusivos - agosto 2026"
+            #         # pasta_cre = _encontrar_pasta_cre(diretorio_pareceres, cre)
+                    
+            #         # if pasta_cre:
+            #         #     arquivos = os.listdir(pasta_cre)
+                        
+            #         pasta_vinculo = rf"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Documentos SEI\geaads\pareceres\{vinculo_id}"
+                    
+            #         if os.path.exists(pasta_vinculo):
+            #             arquivos = os.listdir(pasta_vinculo)
+
+            #             for tipo in tipos_documentos:
+            #                 arquivo_encontrado = None
+            #                 str_vinculo = str(vinculo).replace('.0', '').strip()
+
+            #                 for arquivo in arquivos:
+            #                     arq_upper = arquivo.upper()
+                                
+            #                     # Lógica flexível: Se o tipo procurado for "Consolidado", aceita as duas variações no nome do arquivo
+            #                     if tipo == "Consolidado":
+            #                         if ("CONSOLIDADO" in arq_upper or "CONSOLIDAÇÃO" in arq_upper or "CONSOLIDACAO" in arq_upper) and str_vinculo in arquivo:
+            #                             arquivo_encontrado = arquivo
+            #                             break
+            #                     # Para o Parecer, segue a regra normal
+            #                     else:
+            #                         if tipo.upper() in arq_upper and str_vinculo in arquivo:
+            #                             arquivo_encontrado = arquivo
+            #                             break
+                            
+            #                 if arquivo_encontrado:
+            #                     # caminho_arquivo = os.path.join(pasta_cre, arquivo_encontrado)
+            #                     caminho_arquivo = os.path.join(pasta_vinculo, arquivo_encontrado)
+            #                     with open(caminho_arquivo, "rb") as f:
+            #                         file_content = f.read()
+            #                     base64_string = base64.b64encode(file_content).decode("utf-8")
+
+            #                     # =========================================================================================
+            #                     # SANITIZAÇÃO DO NOME DO ARQUIVO PARA O SEI
+            #                     # Troca travessões por hifens normais, remove acentos e caracteres especiais indesejados
+            #                     # =========================================================================================
+            #                     nome_limpo = arquivo_encontrado.replace('–', '-').replace('—', '-')
+            #                     nome_sem_acentos = ''.join(c for c in unicodedata.normalize('NFD', nome_limpo) if unicodedata.category(c) != 'Mn')
+            #                     nome_arquivo_seguro = re.sub(r'[^a-zA-Z0-9 \.\-_]', '', nome_sem_acentos)
+                                
+            #                     id_serie = "739" if tipo == "Consolidado" else "13785"
+            #                     nome_arvore = "Final" if tipo == "Consolidado" else ""
+                                
+            #                     payload = {
+            #                         "IdUnidade": "16003",
+            #                         "Documento": {
+            #                             "Tipo": "R",
+            #                             "IdProcedimento": processo_gerado,
+            #                             "IdSerie": id_serie,
+            #                             "NomeArvore": nome_arvore,
+            #                             "Data": datetime.now().strftime("%d/%m/%Y"),
+            #                             "Descricao": "Documento inserido via API",
+            #                             "NivelAcesso": 0,
+            #                             "IdHipoteseLegal": "",
+            #                             "Remetente": {"Nome": "PSGDP"},
+            #                             "NomeArquivo": nome_arquivo_seguro,  # <--- Passando o nome sanitizado aqui
+            #                             "Conteudo": base64_string
+            #                         }
+            #                     }
+                                
+            #                     response_doc = requests_session.post(
+            #                         f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
+            #                         json=payload
+            #                     )
+                                
+            #                     if response_doc.status_code == 200:
+            #                         dados_doc = response_doc.json()
+            #                         if dados_doc.get("status") == "success":
+            #                             documentos_sucesso += 1
+                                        
+            #                             evento_doc = dados_doc.get("data", {}).get("DocumentoFormatado")
+            #                             link_doc = dados_doc.get("data", {}).get("LinkAcesso")
+                                        
+            #                             requests_session.post(
+            #                                 f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
+            #                                 json={
+            #                                     "servidor_id": servidor_id,
+            #                                     "process_number": processo_gerado,
+            #                                     "evento": evento_doc,
+            #                                     "idUnidade": "16003",
+            #                                     "documento_gerado": f"Termo de {tipo}",
+            #                                     "conteudo_documento": caminho_arquivo,
+            #                                     "status": "Estágio Probatório",
+            #                                     "link_acesso": link_doc,
+            #                                     "bloco_interno": bloco_interno,
+            #                                     "bloco_assinatura": bloco_assinatura
+            #                                 }
+            #                             )
+            #                     else:
+            #                         logging.error(f"Erro ao enviar {tipo}: {response_doc.text}")
+            #                 else:
+            #                     logging.warning(f"{tipo} não encontrado para o servidor {nome_servidor}")
+                    
+            #         # Como padronizamos para apenas 2 tipos (Consolidado e Parecer), a checagem exata fica confiável:
+            #         if documentos_sucesso == 2:
+            #             requests_session.post(
+            #                 f"{os.getenv('API_BASE_URL')}/api/sistema_de_documentos_sei/atualizar_status_processos",
+            #                 json={
+            #                     "vinculo_id": vinculo_id,
+            #                     "novo_status": "processo_geaads"
+            #                 }
+            #             )
+            #             logging.info(f"Status atualizado para processo_geaads: {nome_servidor}")
+            #         else:
+            #             logging.warning(f"Status NÃO atualizado. Apenas {documentos_sucesso}/2 documentos processados para {nome_servidor}")
+
+            #     except Exception as e:
+            #         logging.error(f"Erro ao processar pareceres: {e}")
 
         elif status == "numero_portaria":
             ##############################################

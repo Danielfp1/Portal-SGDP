@@ -194,7 +194,7 @@ def incluir_rhnet (data, folha_referencia):
                             
                             # Preenche horas e minutos
                             driver.find_element(By.NAME, "numHorasAtraso").send_keys(solicitacao['tempo_de_atestado'])
-                            driver.find_element(By.NAME, "numMinutosAtraso").send_keys('00')
+                            driver.find_element(By.NAME, "numMinutosAtraso").send_keys(solicitacao['minutos'])
                             
                             # Inclui a data e horas
                             click_on_invisible_element(driver, (By.XPATH, '//input[@value="Incluir"]'))
@@ -405,6 +405,17 @@ def incluir_rhnet (data, folha_referencia):
                             "usuario": session["usuario"]["id"],
                             "lancado_em": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                         })
+
+                        if len(driver.window_handles) > 1:
+                            driver.switch_to.window(driver.window_handles[1])
+                            driver.close()
+
+                            driver.switch_to.window(driver.window_handles[0])
+
+                        if alert_is_present(driver):
+                            alert = driver.switch_to.alert
+                            alert.accept()
+
                         break
                 
                 total_vinculos = len(solicitacao['vinculos'])

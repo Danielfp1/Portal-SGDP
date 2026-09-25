@@ -45,6 +45,7 @@
                 data_inicio: linha.dataset.data_inicio,
                 data_cadastro: linha.dataset.data_cadastro,
                 tempo_de_atestado: linha.dataset.tempo_de_atestado,
+                minutos: linha.dataset.minutos,
                 tipo_periodo: linha.dataset.tipo_periodo,
                 carga_horaria: linha.dataset.carga_horaria,
                 criado_em: linha.dataset.criado_em,
@@ -238,6 +239,7 @@
                     data_inicio: this.dataset.data_inicio || '',
                     data_cadastro: this.dataset.data_cadastro || '',
                     tempo_de_atestado: this.dataset.tempo_de_atestado || '',
+                    minutos: this.dataset.minutos || '',
                     tipo_periodo: this.dataset.tipo_periodo || '',
                     criado_em: this.dataset.criado_em || '',
                     nome_profissional: this.dataset.nome_profissional || '',
@@ -339,14 +341,28 @@
 
                         document.getElementById('modal-data-inicio').innerText = dados.data_inicio;
                         document.getElementById('modal-data-cadastro').innerText = dados.data_cadastro;
-                        document.getElementById('modal-tempo-de-atestado').innerText = dados.tempo_de_atestado || '0';
-                        document.getElementById('modal-tipo-periodo').innerText = dados.tipo_periodo.includes('hora') ? (dados.tipo_periodo.includes('horas') ? 'Horas' : 'Hora') : (dados.tipo_periodo.includes('dias') ? 'Dias' : 'Dia');
+                        
+                        const elementoTipoPeriodo = document.getElementById('modal-tipo-periodo');
+                        if (elementoTipoPeriodo && dados.tipo_periodo) {
+                            const tipoPeriodo = dados.tipo_periodo.toLowerCase();
+                            const elementoTempo =document.getElementById('modal-tempo-de-atestado');
+
+                            if (elementoTempo) {
+                                if (tipoPeriodo.includes('hora')) {
+                                    elementoTempo.innerText = `${dados.tempo_de_atestado}:${dados.minutos}` || '0';
+                                    elementoTipoPeriodo.innerText = tipoPeriodo.includes('horas') ? 'Horas' : 'Hora';
+
+                                } else{
+                                    elementoTempo.innerText = dados.tempo_de_atestado || '0';
+                                    elementoTipoPeriodo.innerText = tipoPeriodo.includes('dias') ? 'Dias' : 'Dia'
+                                }
+                            }
+                        }
 
                         document.getElementById('modal-nome-profissional').innerText = dados.nome_profissional;
                         document.getElementById('modal-registro-profissional').innerText = dados.registro_profissional;
                         document.getElementById('modal-especialidade').innerText = dados.especialidade;
                         document.getElementById('modal-data-consulta').innerText = dados.data_consulta;
-
                         document.getElementById('modal-link-atestado').href = url_atestado;
 
                         const containerJustificativas = document.getElementById('modal-lista-justificativas');

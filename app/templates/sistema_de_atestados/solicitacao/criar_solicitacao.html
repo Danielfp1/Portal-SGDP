@@ -61,8 +61,7 @@
         NOVA SOLICITAÇÃO DE ATESTADO
     </h3>
 
-    <form action="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}" method="POST"
-        enctype="multipart/form-data" id="form-principal">
+    <form action="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}" method="POST" enctype="multipart/form-data" id="form-principal">
         
         <div class="form-section p-3 p-md-4">
 
@@ -165,8 +164,12 @@
                 <div class="col-12 col-md-6">
                     <label for="duracao_periodo" class="form-label fw-bold text-secondary">Período de Afastamento</label>
                     <div class="input-group">
-                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo"
-                            class="form-control form-control-lg fs-6" required>
+                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo" class="form-control form-control-lg fs-6" placeholder="Horas" required>
+                    
+                        <span class="input-group-text bg-light fw-bold" id="separador_minutos">:</span>
+                    
+                        <input type="number" step="1" min="0" max="59" id="minutos" name="minutos" class="form-control form-control-lg fs-6" placeholder="Minutos">
+                    
                         <select class="form-select bg-light fs-6" name="tipo_periodo" id="tipo_periodo" style="max-width: 110px;">
                             <option value="horas" selected>Horas</option>
                             <option value="dias">Dias</option>

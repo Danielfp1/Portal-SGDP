@@ -180,8 +180,12 @@
                 <div class="col-12 col-md-6">
                     <label for="duracao_periodo" class="form-label fw-bold text-secondary">Período de Afastamento</label>
                     <div class="input-group">
-                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo"
-                            class="form-control form-control-lg fs-6" value="{{ dados_editar.tempo_de_atestado }}" required>
+                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo" class="form-control form-control-lg fs-6" placeholder="Horas" value="{{ dados_editar.tempo_de_atestado }}" required>
+                    
+                        <span class="input-group-text bg-light fw-bold" id="separador_minutos">:</span>
+                    
+                        <input type="number" step="1" min="0" max="59" id="minutos" name="minutos" class="form-control form-control-lg fs-6" placeholder="Minutos" value="{{ dados_editar.minutos }}">
+                    
                         <select class="form-select bg-light fs-6" name="tipo_periodo" id="tipo_periodo" style="max-width: 110px;">
                             {% if 'hora' in dados_editar.tipo_periodo %}
                             <option value="horas" selected>Horas</option>
@@ -256,27 +260,10 @@
                             <span class="d-block text-truncate fw-semibold small text-dark">atestado.pdf</span>
                             <small class="text-muted d-block">Atestado atual</small>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0" data-bs-toggle="modal" data-bs-target="#modalAtestado">
+                        <a href="{{ url_atestado }}" id="btn-ver-atestado" data-title="Atestado" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
                             <i class="bi bi-eye"></i> Visualizar
-                        </button>
-
-                        <div class="modal fade" id="modalAtestado" tabindex="-1">
-                            <div class="modal-dialog modal-xl">
-                                <div class="modal-content">
-
-                                    <div class="modal-header">
-                                        <h5 class="modal-title">Atestado</h5>
-
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                    </div>
-
-                                    <div class="modal-body">
-                                        <iframe src="{{ url_atestado }}" width="100%" height="700" style="border: none;"></iframe>
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
+                        </a>
+                        
                     </div>
                     <div class="position-relative">
                         <input type="file" accept=".pdf" id="arquivoAtestado" name="atestado_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;">
@@ -301,29 +288,10 @@
                                 class="d-block text-truncate fw-semibold small text-dark">comprovante_de_parentesco.pdf</span>
                             <small class="text-muted d-block">Arquivo atual</small>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0"
-                            data-bs-toggle="modal" data-bs-target="#modalComprovante">
+                        <a href="{{ url_comprovante_de_parentesco }}" id="btn-ver-comprovante" data-title="Comprovante de Parentesco" class="btn btn-sm btn-outline-primary ms-auto flex-shrink-0">
                             <i class="bi bi-eye"></i> Visualizar
-                        </button>
+                        </a>
 
-                        <div class="modal fade" id="modalComprovante" tabindex="-1">
-                            <div class="modal-dialog modal-xl">
-                                <div class="modal-content">
-
-                                    <div class="modal-header">
-                                        <h5 class="modal-title">Comprovante de Parentesco</h5>
-
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                    </div>
-
-                                    <div class="modal-body">
-                                        <iframe src="{{ url_comprovante_de_parentesco }}" width="100%" height="700"
-                                            style="border: none;"></iframe>
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
                     </div>
                     {% else %}
                     <div id="container-arquivo-comprovante"
@@ -393,6 +361,31 @@
             <button type="submit" id="btn_enviar" class="btn btn-primary px-5 py-2 w-100 w-md-auto">Editar Solicitação</button>
         </div>
     </form>
+</div>
+
+<!-- Modal Único para Visualização de Arquivos PDF em Desktop -->
+<div class="modal fade" id="modalArquivo" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-arquivo-title">Documento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <iframe id="iframeArquivo" width="100%" height="700" style="border:none"></iframe>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-arrow-left me-2"></i>
+                    Voltar
+                </button>
+            </div>
+
+        </div>
+    </div>
 </div>
 
 {% include 'sistema_de_atestados/solicitacao/scripts/_script_editar_solicitacao.html' %}

@@ -25,6 +25,7 @@ from collections import defaultdict
 
 # Imports de terceiros
 from sqlalchemy import text
+from sqlalchemy.orm import joinedload, selectinload
 from flask import has_app_context
 import unicodedata
 from selenium.common.exceptions import TimeoutException
@@ -36,6 +37,7 @@ from app.config.db import db
 from app.models.base.Ocorrencia import Ocorrencia
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Servidor import Servidor
+from app.models.base.Modulacao import Modulacao
 from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
 from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
 from app.utils.selenium_utils import iniciar_chrome
@@ -62,20 +64,27 @@ def busca_vinculos_db():
     
     # Busca vínculos únicos que tem ocorrências 'Justificativa da Ausência de Registro de Freqüência: Horas e Minutos' registaradas em 2026
     vinculos_ocorrencias = db.session.execute(
-        db.select(Vinculo.vinculo, Servidor.cpf)
-        .join(Ocorrencia.vinculo)
-        .join(Vinculo.servidor)
+        db.select(Vinculo)
+        .join(Vinculo.ocorrencias)
+        .options(
+            selectinload(Vinculo.modulacoes).joinedload(Modulacao.unidade),
+            joinedload(Vinculo.servidor)
+        )
         .where(
             Ocorrencia.tipo_de_ocorrencia.ilike("%Justificativa da Ausência de Registro de Freqüência: Horas e Minutos%"),
             Ocorrencia.data_de_inicio >= '2026-01-01'
         )
-        .distinct(Vinculo.vinculo)
-    ).all()
+        .distinct()
+    ).scalars().all()
         
     # Transforma em uma estrutura de dados que pode ser enviada entre processos
     list = []
     for v in vinculos_ocorrencias:
-        list.append({"cpf": v.cpf, "vinculo": v.vinculo})
+        for modulacao in v.modulacoes_ativas:
+            # Filtra apenas os servidores que são da Centralizada ou do Florescer
+            if modulacao.unidade.coordenacao_regional_id in (1, 2):
+                list.append({"cpf": v.servidor.cpf, "vinculo": v.vinculo})
+                break
     
     return split_ordered_data(list, NUM_MULTIPROCESS)
 
@@ -213,7 +222,7 @@ def consultar_ocorrencias(driver: webdriver, vinculo: dict, exception: bool = Tr
     xpath_justificativas = (
         '//tr['
             'td[contains(text(), "Justificativa da Ausência de Registro de Freqüência: Horas e Minutos")] '
-            'and td[6][contains(text(), "2026")]'
+            'and td[7][contains(text(), "2026")]'
         ']/td[1]/input'
     )
     
@@ -333,35 +342,16 @@ def atualizar_db(result):
             for vinculo, datas in result['detalhes_ocorrencias'].items():
                 
                 # Busca o objeto do Vínculo no banco para criar novos relacionamentos se necessário
-                obj_vinculo = db.session.execute(
-                    db.select(Vinculo).where(Vinculo.vinculo == vinculo)
-                ).scalar_one_or_none()
-                
-                # Ajuste de minutos extras
-                total_minutos = 0
-                
-                for index, (data_de_inicio_str, tempo) in enumerate(datas.items()):
+                obj_vinculo = db.session.execute(db.select(Vinculo).where(Vinculo.vinculo == vinculo)).scalar_one_or_none()
+                                
+                for (data_de_inicio_str, tempo) in datas.items():
                                     
                     horas = int(tempo.get('horas', 0))
                     minutos = int(tempo.get('minutos', 0))
                     
-                    if horas > 0:
-                        total_minutos += minutos
-                        
-                        if total_minutos >= 60:
-                            horas += 1
-                            total_minutos -= 60
-                    
-                    else:
-                        total_minutos -= 60 - minutos
-                        horas += 1
-                    
-                    if index == len(datas)-1 and total_minutos > 0:
-                        horas += 1
-                    
                     # Converte string 'DD/MM/YYYY' para objeto date
                     data_de_inicio = datetime.strptime(data_de_inicio_str, '%d/%m/%Y').date()
-                
+
                     # Buscar registros na tabale SolicitacaoAtestado e SolicitacaoVinculo
                     solicitacao = db.session.execute(
                         db.select(SolicitacaoAtestado)
@@ -385,14 +375,15 @@ def atualizar_db(result):
                             
                         db.session.add(solicitacao)
 
-                    # Cria ou tualiza o registro com os dados de detalhe
-                    solicitacao.categoria = "ocorrencia"
-                    solicitacao.codigo_ocorrencia = 242
-                    solicitacao.data_inicio = data_de_inicio
-                    solicitacao.status = "RHNet"
-                    solicitacao.entrega_fora_do_prazo = 0
-                    solicitacao.tempo_de_atestado = horas
-                    solicitacao.tipo_periodo = "horas"
+                        # Cria o registro com os dados de detalhe
+                        solicitacao.categoria = "ocorrencia"
+                        solicitacao.codigo_ocorrencia = 242
+                        solicitacao.data_inicio = data_de_inicio
+                        solicitacao.status = "RHNet"
+                        solicitacao.entrega_fora_do_prazo = 0
+                        solicitacao.tempo_de_atestado = horas
+                        solicitacao.minutos = minutos
+                        solicitacao.tipo_periodo = "horas"
 
                 db.session.commit()
         

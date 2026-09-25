@@ -10,6 +10,11 @@
         const divQuantidadeAtestados = document.getElementById('div_quantidade_atestados');
         const divAlerta = document.getElementById('div_alerta');
 
+        const tipoPeriodo = document.getElementById("tipo_periodo");
+        const duracaoInput = document.getElementById("duracao_periodo");
+        const minutosInput = document.getElementById("minutos");
+        const separadorMinutos = document.getElementById("separador_minutos");
+
         const inputPai = document.getElementById('pai');
         const inputConjuge = document.getElementById('conjuge');
         const inputFilho = document.getElementById('filho');
@@ -239,16 +244,13 @@
                         </li>
                     `).join('');
 
-                    if (data.message === "O usuário é o chefe da unidade.") {
+                    if (data.message === "O usuário é o chefe da unidade." || data.message === "Encaminhamento exceção detectado.") {
                         textoBloco = `<div class="alert alert-info border-0 border-start border-4 border-info shadow-sm bg-info-subtle text-info-emphasis p-3 rounded-3 mb-0">
                                         <div class="d-flex align-items-start">
                                             <div>
                                                 <span class="d-block fw-bold mb-1 text-uppercase tracking-wider" style="font-size: 0.75rem; letter-spacing: 0.5px;">
                                                     Encaminhamento do Atestado
                                                 </span>
-                                                <p class="mb-2 small leading-relaxed">
-                                                    Este documento será encaminhado para a unidade superior:
-                                                </p>
                                                 <div class="bg-white bg-opacity-50 p-2 rounded border border-info-subtle small text-dark">
                                                     <div class="mb-1 d-flex">
                                                         <div class="me-1 text-nowrap text-secondary">
@@ -279,9 +281,6 @@
                                                 <span class="d-block fw-bold mb-1 text-uppercase tracking-wider" style="font-size: 0.75rem; letter-spacing: 0.5px;">
                                                     Encaminhamento do Atestado
                                                 </span>
-                                                <p class="mb-2 small leading-relaxed">
-                                                    Este documento será encaminhado para o responsável da unidade:
-                                                </p>
                                                 <div class="bg-white bg-opacity-50 p-2 rounded border border-info-subtle small text-dark">
                                                     <div class="mb-1 d-flex">
                                                         <div class="me-1 text-nowrap text-secondary">
@@ -358,6 +357,7 @@
             const categoriaValor = categoriaSelecionada?.value ?? '';
             const dataInicio = document.getElementById('data_de_inicio').value;
             const duracaoPeriodo = document.getElementById('duracao_periodo').value;
+            const minutos = document.getElementById('minutos').value;
             const tipoPeriodo = document.getElementById('tipo_periodo').value;
         
             // Formata data
@@ -373,7 +373,7 @@
         
             const promessas = Array.from(vinculosSelecionados).map(checkbox => {
                 const vinculoId = checkbox.value;
-                const url = "{{ url_for('sistema_de_atestados.ajax_verificar_limite_atestados') }}?solicitacao_id=" + encodeURIComponent(solicitacaoId) + "&vinculo=" + encodeURIComponent(vinculoId) + "&data=" + encodeURIComponent(dataInicio) + "&duracao_periodo=" + encodeURIComponent(duracaoPeriodo) + "&tipo_periodo=" + encodeURIComponent(tipoPeriodo) + "&categoria_atestado=" + encodeURIComponent(categoriaValor);
+                const url = "{{ url_for('sistema_de_atestados.ajax_verificar_limite_atestados') }}?solicitacao_id=" + encodeURIComponent(solicitacaoId) + "&vinculo=" + encodeURIComponent(vinculoId) + "&data=" + encodeURIComponent(dataInicio) + "&duracao_periodo=" + encodeURIComponent(duracaoPeriodo) + "&minutos=" + encodeURIComponent(minutos) + "&tipo_periodo=" + encodeURIComponent(tipoPeriodo) + "&categoria_atestado=" + encodeURIComponent(categoriaValor);
             
                 return fetch(url)
                     .then(res => { if (!res.ok) throw new Error(); return res.json(); })
@@ -671,6 +671,44 @@
             }
         }
 
+        function alternarCampos() {
+            if (tipoPeriodo.value === "horas") {
+                // Exibe o campo de minutos e o separador
+                separadorMinutos.style.display = "";
+                minutosInput.style.display = "";
+                minutosInput.disabled = false;
+                duracaoInput.placeholder = "Horas";
+                duracaoInput.min = "0"; // Permite 0 horas se houver minutos (ex: 0h 45m)
+            } else {
+                // Oculta o campo de minutos e desabilita para não enviar no formulário
+                separadorMinutos.style.display = "none";
+                minutosInput.style.display = "none";
+                minutosInput.disabled = true;
+                duracaoInput.placeholder = "Dias";
+                duracaoInput.min = "1";
+            }
+        }
+    
+        // Trava o campo de minutos entre 0 e 59
+        minutosInput.addEventListener("input", function () {
+            let val = parseInt(this.value, 10);
+            if (val > 59) this.value = 59;
+            if (val < 0 || isNaN(val)) this.value = 0;
+        });
+    
+        // Formata o input com 2 dígitos ao sair do campo (ex: 5 vira 05)
+        minutosInput.addEventListener("blur", function () {
+            if (this.value !== "") {
+                this.value = String(this.value).padStart(2, "0");
+            }
+        });
+    
+        // Escuta mudanças no seletor
+        tipoPeriodo.addEventListener("change", alternarCampos);
+    
+        // Executa ao carregar a página
+        alternarCampos();
+
         // Chama funções ao selecionar uma data de início
         document.getElementById('data_de_inicio').addEventListener('change', verificarPrazo);
         document.getElementById('data_de_inicio').addEventListener('change', verificarQuantidadeAtestados);
@@ -680,6 +718,7 @@
 
         // Chama a função ao selecionar um período
         document.getElementById('duracao_periodo').addEventListener('change', verificarQuantidadeAtestados);
+        document.getElementById('minutos').addEventListener('change', verificarQuantidadeAtestados);
         document.getElementById('tipo_periodo').addEventListener('change', verificarQuantidadeAtestados);
 
         // Gerencia checkboxes de "Não consta"

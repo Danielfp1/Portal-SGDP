@@ -199,48 +199,25 @@
 <script>
     document.addEventListener("DOMContentLoaded", () => {
 
-        const modalSolicitacaoElement =
-            document.getElementById("modalVisualizarSolicitacao");
-
-        const modalPdfElement =
-            document.getElementById("modalArquivo");
-
-        const modalArquivoTitle =
-            document.getElementById("modal-arquivo-title");
-
-        const iframe =
-            document.getElementById("iframeArquivo");
-
+        const modalSolicitacaoElement = document.getElementById("modalVisualizarSolicitacao");
+        const modalPdfElement = document.getElementById("modalArquivo");
+        const modalArquivoTitle = document.getElementById("modal-arquivo-title");
+        const iframe = document.getElementById("iframeArquivo");
 
         // ============================================================
         // MODAIS
         // ============================================================
 
-        const modalSolicitacao =
-            modalSolicitacaoElement
-                ? bootstrap.Modal.getOrCreateInstance(
-                    modalSolicitacaoElement
-                )
-                : null;
-
-        const modalPdf =
-            modalPdfElement
-                ? bootstrap.Modal.getOrCreateInstance(
-                    modalPdfElement
-                )
-                : null;
-
+        const modalSolicitacao = modalSolicitacaoElement ? bootstrap.Modal.getOrCreateInstance(modalSolicitacaoElement) : null;
+        const modalPdf =modalPdfElement ? bootstrap.Modal.getOrCreateInstance(modalPdfElement) : null;
 
         // ============================================================
         // DETECTA DISPOSITIVO MÓVEL
         // ============================================================
 
         function dispositivoMovel() {
-            return window.matchMedia(
-                "(max-width: 767.98px)"
-            ).matches;
+            return window.matchMedia("(max-width: 767.98px)").matches;
         }
-
 
         // ============================================================
         // CONFIGURA VISUALIZADOR DE PDF
@@ -248,24 +225,15 @@
 
         function configurarVisualizador(linkId) {
 
-            const link =
-                document.getElementById(linkId);
-
-            if (!link) {
-                return;
-            }
-
+            const link = document.getElementById(linkId);
+            if (!link)  return; 
 
             link.addEventListener("click", function (e) {
 
                 e.preventDefault();
 
-
                 const url = this.href;
-
-                const titulo =
-                    this.dataset.title || "Documento";
-
+                const titulo = this.dataset.title || "Documento";
 
                 // ====================================================
                 // CELULAR
@@ -282,48 +250,27 @@
                      */
 
                     const novaAba =
-                        window.open(
-                            url,
-                            "_blank"
-                        );
-
+                        window.open(url, "_blank");
 
                     /*
                      * Caso o navegador bloqueie a nova aba,
                      * fazemos a navegação diretamente.
                      */
 
-                    if (!novaAba) {
-                        window.location.href = url;
-                    }
-
+                    if (!novaAba) window.location.href = url;
 
                     return;
                 }
-
 
                 // ====================================================
                 // DESKTOP
                 // ====================================================
 
-                if (
-                    !modalSolicitacao ||
-                    !modalPdf
-                ) {
-                    return;
-                }
+                if (!modalSolicitacao || !modalPdf) return;
 
+                if (modalArquivoTitle) modalArquivoTitle.textContent = titulo;
 
-                if (modalArquivoTitle) {
-                    modalArquivoTitle.textContent =
-                        titulo;
-                }
-
-
-                if (iframe) {
-                    iframe.src = url;
-                }
-
+                if (iframe) iframe.src = url;
 
                 /*
                  * O modal da solicitação precisa fechar antes de
@@ -335,38 +282,24 @@
 
                 function abrirPdf() {
 
-                    modalSolicitacaoElement.removeEventListener(
-                        "hidden.bs.modal",
-                        abrirPdf
-                    );
+                    modalSolicitacaoElement.removeEventListener("hidden.bs.modal", abrirPdf);
 
                     modalPdf.show();
                 }
 
-
-                modalSolicitacaoElement.addEventListener(
-                    "hidden.bs.modal",
-                    abrirPdf
-                );
-
+                modalSolicitacaoElement.addEventListener("hidden.bs.modal", abrirPdf);
 
                 modalSolicitacao.hide();
             });
         }
 
-
         // ============================================================
         // LINKS DE PDF
         // ============================================================
 
-        configurarVisualizador(
-            "modal-link-atestado"
-        );
+        configurarVisualizador("modal-link-atestado");
 
-        configurarVisualizador(
-            "modal-link-parentesco"
-        );
-
+        configurarVisualizador("modal-link-parentesco");
 
         // ============================================================
         // FECHAMENTO DO MODAL PDF
@@ -383,10 +316,7 @@
                      * carregado.
                      */
 
-                    if (iframe) {
-                        iframe.src = "";
-                    }
-
+                    if (iframe) iframe.src = "";
 
                     /*
                      * Só reabre o modal da solicitação no desktop.
@@ -394,16 +324,11 @@
                      * No celular o modal PDF não é utilizado.
                      */
 
-                    if (
-                        !dispositivoMovel() &&
-                        modalSolicitacao
-                    ) {
-                        modalSolicitacao.show();
-                    }
+                    if (!dispositivoMovel() &&modalSolicitacao) modalSolicitacao.show();
+                    
                 }
             );
         }
-
 
         // ============================================================
         // RESPONSIVIDADE DO MODAL DA SOLICITAÇÃO
@@ -411,27 +336,13 @@
 
         function ajustarModalSolicitacao() {
 
-            if (!modalSolicitacaoElement) {
-                return;
-            }
+            if (!modalSolicitacaoElement) return;
 
+            const dialog = modalSolicitacaoElement.querySelector(".modal-dialog");
 
-            const dialog =
-                modalSolicitacaoElement.querySelector(
-                    ".modal-dialog"
-                );
+            const body = modalSolicitacaoElement.querySelector(".modal-body");
 
-
-            const body =
-                modalSolicitacaoElement.querySelector(
-                    ".modal-body"
-                );
-
-
-            if (!dialog) {
-                return;
-            }
-
+            if (!dialog) return;
 
             if (dispositivoMovel()) {
 
@@ -439,28 +350,18 @@
                 dialog.style.maxWidth = "100%";
                 dialog.style.margin = "0.5rem";
 
-
                 if (body) {
-
-                    body.style.maxHeight =
-                        "calc(100vh - 120px)";
-
-                    body.style.overflowY =
-                        "auto";
-
-                    body.style.webkitOverflowScrolling =
-                        "touch";
+                    body.style.maxHeight = "calc(100vh - 120px)";
+                    body.style.overflowY = "auto";
+                    body.style.webkitOverflowScrolling = "touch";
                 }
 
             } else {
-
                 dialog.style.width = "";
                 dialog.style.maxWidth = "";
                 dialog.style.margin = "";
 
-
                 if (body) {
-
                     body.style.maxHeight = "";
                     body.style.overflowY = "";
                     body.style.webkitOverflowScrolling = "";
@@ -468,14 +369,9 @@
             }
         }
 
-
         ajustarModalSolicitacao();
 
-
-        window.addEventListener(
-            "resize",
-            ajustarModalSolicitacao
-        );
+        window.addEventListener("resize", ajustarModalSolicitacao);
 
     });
 </script>

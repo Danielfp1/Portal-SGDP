@@ -43,6 +43,8 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
     frase_efetivo_exercicio = dados_vinculo.get("frase_efetivo_exercicio")
     frase_nomeacao = dados_vinculo.get("frase_nomeacao")
     numero_doc = dados_vinculo.get("numero_doc_termo_efetivo")
+    caminho_consolidado = dados_vinculo.get("caminho_consolidado")
+    caminho_parecer = dados_vinculo.get("caminho_parecer")
 
     # Dicionário de controle para o Front-end
     steps = {
@@ -107,7 +109,7 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
                 lotacao=lotacao, municipio=municipio, data_efetivo_exercicio=data_efetivo_exercicio, data_nomeacao=data_nomeacao, frase_efetivo_exercicio=frase_efetivo_exercicio, frase_nomeacao=frase_nomeacao,
                 status=status, vinculo_id=vinculo_id,
                 assinatura_supervisora=assinatura_supervisora, cargo_supervisora=cargo_supervisora, nome_gerente=nome_gerente, cargo_gerente=cargo_gerente, numero_doc=numero_doc,
-                num_bloco_assinatura_supvf=num_bloco_assinatura_supvf
+                num_bloco_assinatura_supvf=num_bloco_assinatura_supvf, caminho_parecer=caminho_parecer, caminho_consolidado=caminho_consolidado
             )
 
             return {"status": "success"}
@@ -118,7 +120,7 @@ def gerar_procedimento_docs(dados_vinculo, driver=None, assinatura_supervisora=N
                 lotacao=lotacao, municipio=municipio, data_efetivo_exercicio=data_efetivo_exercicio, data_nomeacao=data_nomeacao, frase_efetivo_exercicio=frase_efetivo_exercicio, frase_nomeacao=frase_nomeacao,
                 status=status, vinculo_id=vinculo_id,
                 assinatura_supervisora=assinatura_supervisora, cargo_supervisora=cargo_supervisora, nome_gerente=nome_gerente, cargo_gerente=cargo_gerente, numero_doc=numero_doc,
-                num_bloco_assinatura_supvf=num_bloco_assinatura_supvf
+                num_bloco_assinatura_supvf=num_bloco_assinatura_supvf, caminho_parecer=caminho_parecer, caminho_consolidado=caminho_consolidado
             )
 
             return {"status": "success"}

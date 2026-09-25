@@ -3,20 +3,41 @@
 {% from 'sistema_de_gestao_de_riscos/home/_card/_card.html' import option %}
 
 {# Opções do usuário com base no nível de acesso #}
-{% set options = [
-    {
-        "label": "Calcular Progressão",
-        "url": url_for('sistema_de_progressao_promove.calcular_progressao_page'),
-    },
-    {
-        "label": "Progressões Solicitadas",
-        "url": url_for('sistema_de_progressao_promove.controle_progressao_page'),
-    },
-    {
-        "label": "Análise Comissão",
-        "url": url_for('sistema_de_progressao_promove.analise_comissao_page'),
-    }
-] %}
+{% if nivel_acesso in (4, 11) %}
+    {% set options = [
+        {
+            "label": "Simular Pontuação",
+            "url": url_for('sistema_de_progressao_promove.calcular_progressao_page'),
+        },
+        {
+            "label": "Progressões Solicitadas",
+            "url": url_for('sistema_de_progressao_promove.controle_progressao_page'),
+        },
+        {
+            "label": "Análise Comissão",
+            "url": url_for('sistema_de_progressao_promove.analise_comissao_page'),
+        },
+        {
+            "label": "Inserir Progressão",
+            "url": url_for('sistema_de_progressao_promove.inserir_manual')
+        }
+    ] %}
+{% else %}
+    {% set options = [
+        {
+            "label": "Simular Pontuação",
+            "url": url_for('sistema_de_progressao_promove.calcular_progressao_page'),
+        },
+        {
+            "label": "Progressões Solicitadas",
+            "url": url_for('sistema_de_progressao_promove.controle_progressao_page'),
+        },
+        {
+            "label": "Análise Comissão",
+            "url": url_for('sistema_de_progressao_promove.analise_comissao_page'),
+        }
+    ] %}
+{% endif %}
 
 {# Conteúdo da página #}
 {% block content %}
