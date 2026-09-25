@@ -84,12 +84,14 @@ class CHMatriz(db.Model):
     # Controle do Snapshot / Atualização
     atualizado_em:                      Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)
 
+    nm_tipo_carga_horaria:              Mapped[Optional[str]] = mapped_column(String(100))
+
     # =========================================================================
-    # Relacionamentos com as tabelas bases
+    # Relacionamentos com as tabelas bases (USANDO back_populates)
     # =========================================================================
-    vinculo:                            Mapped[Optional["Vinculo"]] = relationship("Vinculo", backref="modulacoes_matriz")
-    unidade:                            Mapped[Optional["Unidade"]] = relationship("Unidade", backref="modulacoes_matriz")
-    funcao:                             Mapped[Optional["Funcao"]] = relationship("Funcao", backref="modulacoes_matriz")
+    vinculo: Mapped[Optional["Vinculo"]] = relationship("Vinculo", back_populates="modulacoes_matriz")
+    unidade: Mapped[Optional["Unidade"]] = relationship("Unidade", back_populates="modulacoes_matriz")
+    funcao:  Mapped[Optional["Funcao"]]  = relationship("Funcao", back_populates="modulacoes_matriz")   
 
     # =========================================================================
     # Índices de Performance Otimizados
