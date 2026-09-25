@@ -612,8 +612,9 @@ async function enviarExcelPortarias(event) {
 }
 
 async function uploadPdfGeaads(vinculoId, tipo) {
-    const fileInput = document.getElementById(`file_${tipo.toLowerCase()}_${vinculoId}`);
-    const btn = document.getElementById(`btn_${tipo.toLowerCase()}_${vinculoId}`);
+    const tipoLower = tipo.toLowerCase();
+    const fileInput = document.getElementById(`file_${tipoLower}_${vinculoId}`);
+    const btn = document.getElementById(`btn_${tipoLower}_${vinculoId}`);
     const file = fileInput.files[0];
     
     if (!file) return;
@@ -636,22 +637,65 @@ async function uploadPdfGeaads(vinculoId, tipo) {
         const data = await response.json();
 
         if (response.ok && data.status === 'success') {
-            // Sucesso! Muda a cor do botão para verde indicando que foi salvo
-            btn.classList.replace('btn-outline-danger', 'btn-success');
-            btn.classList.replace('btn-outline-primary', 'btn-success');
-            btn.classList.add('text-white');
-            btn.innerHTML = `<i class="bi bi-check-circle"></i> ${tipo}`;
-            if (typeof exibirMensagem === "function") exibirMensagem(`${tipo} anexado com sucesso!`, 'success');
+            // 1. Localiza o container do grupo de botões
+            const btnGroup = btn.closest('.btn-group');
+
+            // 2. Atualiza as classes do botão principal para o estilo de "Anexado com Sucesso"
+            btn.className = `btn btn-success text-white d-flex flex-column align-items-center justify-content-center px-${tipoLower === 'consolidado' ? '2' : '3'} py-1`;
+            btn.style.borderRadius = "6px 0 0 6px"; // Arredonda canto esquerdo para acoplar o botão secundário
+            
+            // 3. Atualiza o ícone e o texto interno do botão
+            btn.innerHTML = `
+                <i class="bi bi-file-earmark-check-fill fs-6 mb-1"></i>
+                <span style="font-size: 0.75rem; font-weight: 500;">${tipo}</span>
+            `;
+
+            // 4. Captura o nome do servidor presente na primeira coluna da tabela para o título do modal
+            const linhaTr = btn.closest('tr');
+            const nomeServidor = linhaTr ? linhaTr.querySelector('td').textContent.trim() : '';
+            const tituloModal = `${tipo} - ${nomeServidor}`;
+
+            // 5. Redireciona o evento de clique do botão principal para ABRIR O MODAL DE VISUALIZAÇÃO
+            btn.onclick = function () {
+                visualizarPdfModal(vinculoId, tipoLower, tituloModal);
+            };
+
+            // 6. Altera o tooltip para indicar que agora o botão abre a visualização
+            btn.setAttribute('title', 'Clique para Visualizar | Arraste um novo para substituir');
+
+            // 7. Se ainda não existir o botãozinho lateral de "Substituir/Re-upload", cria ele dinamicamente
+            if (btnGroup && !btnGroup.querySelector('.btn-substituir-pdf')) {
+                const btnSubstituir = document.createElement('button');
+                btnSubstituir.type = 'button';
+                btnSubstituir.className = 'btn btn-success text-white border-start border-white border-opacity-25 px-1 btn-substituir-pdf';
+                btnSubstituir.title = `Re-anexar / Substituir ${tipo}`;
+                btnSubstituir.innerHTML = '<i class="bi bi-upload" style="font-size: 0.7rem;"></i>';
+                
+                // Clique aciona a seleção de novo arquivo
+                btnSubstituir.onclick = function () {
+                    fileInput.click();
+                };
+
+                btnGroup.appendChild(btnSubstituir);
+            }
+
+            // Exibe notificação no canto da tela
+            if (typeof exibirMensagem === "function") {
+                exibirMensagem(`${tipo} anexado com sucesso! Clique no botão para visualizar.`, 'success');
+            }
+
         } else {
             throw new Error(data.message || 'Erro ao salvar arquivo.');
         }
     } catch (error) {
         console.error("Erro no upload:", error);
         btn.innerHTML = textoOriginal;
-        if (typeof exibirMensagem === "function") exibirMensagem(error.message, 'danger');
+        if (typeof exibirMensagem === "function") {
+            exibirMensagem(error.message, 'danger');
+        }
     } finally {
         btn.disabled = false;
-        fileInput.value = ''; // Limpa o input para permitir enviar de novo se precisar
+        fileInput.value = ''; // Limpa o input para permitir selecionar novamente
     }
 }
 
@@ -763,4 +807,37 @@ function configurarAutocomplete(inputId, resultDivId, targetInputId) {
         }
     });
 }
+
+// =========================================================================
+// FUNÇÃO PARA CARREGAR E EXIBIR O PDF NO MODAL
+// =========================================================================
+function visualizarPdfModal(vinculoId, tipo, titulo) {
+    // URL formatada conforme a nova rota do portal
+    const tipoClean = tipo.toLowerCase().trim();
+    const urlPdf = `/sistema_de_documentos_sei/visualizar_pdf_geaads/${vinculoId}/${tipoClean}`;
+    
+    // Atualiza título e links do modal
+    document.getElementById('tituloModalPdf').textContent = titulo || `Visualização de Documento (${tipo})`;
+    document.getElementById('btnDownloadPdfModal').href = urlPdf;
+    
+    // Carrega o PDF no IFrame
+    const iframe = document.getElementById('iframePdfViewer');
+    iframe.src = urlPdf;
+    
+    // Abre o Modal do Bootstrap
+    const modalEl = document.getElementById('modalVisualizarPdf');
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    modal.show();
+}
+
+// Limpa a URL do iframe quando o modal for fechado para não consumir memória
+document.addEventListener('DOMContentLoaded', function () {
+    const modalEl = document.getElementById('modalVisualizarPdf');
+    if (modalEl) {
+        modalEl.addEventListener('hidden.bs.modal', function () {
+            document.getElementById('iframePdfViewer').src = '';
+        });
+    }
+});
+
 </script>

@@ -1,0 +1,344 @@
+<script>
+const dadosServidor = {{ servidor | tojson | safe }} || {};
+const historicoSalvo = {{ historico_json | safe }} || {};
+
+document.addEventListener("DOMContentLoaded", function() {
+    // Data Padrão de Emissão
+    const campoEmissao = document.getElementById('data_emissao');
+    if (campoEmissao && !campoEmissao.value) {
+        campoEmissao.valueAsDate = new Date();
+    }
+
+    // Carregar Evolução Funcional (Regras Específicas)
+    const listaEvolucao = (historicoSalvo && historicoSalvo.evolucao_funcional && historicoSalvo.evolucao_funcional.length > 0) 
+        ? historicoSalvo.evolucao_funcional 
+        : (dadosServidor.evolucao_funcional || []);
+    
+    renderizarTabelaEvolucao(listaEvolucao);
+
+    // Hidratar Seção III (Celetistas)
+    if (historicoSalvo.periodos_celetistas && Array.isArray(historicoSalvo.periodos_celetistas)) {
+        historicoSalvo.periodos_celetistas.forEach(p => adicionarLinhaCeletista(p));
+    }
+
+    // Hidratar Seção IV (Averbações)
+    if (historicoSalvo.averbacoes && Array.isArray(historicoSalvo.averbacoes)) {
+        historicoSalvo.averbacoes.forEach(a => adicionarLinhaAverbacao(a));
+    }
+
+    // Hidratar Seção V (Licenças-Prêmio)
+    if (historicoSalvo.licencas_premio && Array.isArray(historicoSalvo.licencas_premio)) {
+        historicoSalvo.licencas_premio.forEach(lp => adicionarLinhaLicencaPremio(lp));
+    }
+
+    // Hidratar Seção VI (Afastamentos)
+    if (historicoSalvo.afastamentos && Array.isArray(historicoSalvo.afastamentos)) {
+        historicoSalvo.afastamentos.forEach(af => adicionarLinhaAfastamento(af));
+    }
+
+    // Hidratar Seção VII (Modulação)
+    if (historicoSalvo.modulacao && Array.isArray(historicoSalvo.modulacao)) {
+        historicoSalvo.modulacao.forEach(m => adicionarLinhaModulacao(m));
+    }
+
+    // Hidratar Seção VIII (Quinquênios)
+    if (historicoSalvo.quinquenios && Array.isArray(historicoSalvo.quinquenios)) {
+        historicoSalvo.quinquenios.forEach(q => adicionarLinhaQuinquenio(q));
+    }
+
+    // Hidratar Seção IX, X e XI
+    if (historicoSalvo.possui_pad) document.getElementById('possui_pad').value = historicoSalvo.possui_pad;
+    if (historicoSalvo.detalhe_pad) document.getElementById('detalhe_pad').value = historicoSalvo.detalhe_pad;
+    if (historicoSalvo.observacoes) document.getElementById('observacoes_finais').value = historicoSalvo.observacoes;
+    if (historicoSalvo.data_emissao) document.getElementById('data_emissao').value = historicoSalvo.data_emissao;
+    if (historicoSalvo.nome_responsavel) document.getElementById('nome_responsavel').value = historicoSalvo.nome_responsavel;
+    if (historicoSalvo.matricula_responsavel) document.getElementById('matricula_responsavel').value = historicoSalvo.matricula_responsavel;
+});
+
+// Renderização e Ajustes da Evolução Funcional (Estatutário/Celetista)
+function renderizarTabelaEvolucao(listaEvolucao) {
+    const tbody = document.getElementById('tbody_evolucao_funcional');
+    if (!tbody) return;
+
+    if (!listaEvolucao || listaEvolucao.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-muted small">Nenhuma evolução funcional registrada.</td></tr>`;
+        return;
+    }
+
+    const cargoServidorEl = document.getElementById('cargo_servidor');
+    const nomeCargoServidor = cargoServidorEl ? cargoServidorEl.value.toUpperCase() : "";
+    
+    const isProfessor = nomeCargoServidor.includes("PROFESSOR");
+    const isTecnico = !isProfessor && (nomeCargoServidor.includes("TÉCNICO") || nomeCargoServidor.includes("TECNICO") || nomeCargoServidor.includes("22.493"));
+    const isApoio = !isProfessor && !isTecnico;
+
+    let romanoClasse = "I";
+    if (nomeCargoServidor.includes("IV")) romanoClasse = "IV";
+    else if (nomeCargoServidor.includes("III")) romanoClasse = "III";
+    else if (nomeCargoServidor.includes("II")) romanoClasse = "II";
+    else if (nomeCargoServidor.includes("I")) romanoClasse = "I";
+
+    let html = '';
+    listaEvolucao.forEach((ev) => {
+        let atoLimpo = ev.ato ? ev.ato.trim() : "";
+        let dataPartir = ev.data_partir ? ev.data_partir.trim() : "";
+        let refNivel = ev.ref_nivel || ev.ref || "";
+        let cargoLimpo = ev.cargo ? ev.cargo.trim() : "";
+
+        if (isProfessor) {
+            if (dataPartir === "11/11/2024" || atoLimpo.includes("23.068")) {
+                cargoLimpo = `Professor, Classe ${romanoClasse}, Nível`;
+                atoLimpo = "Lei nº 23.068/2024 - Altera a Lei nº 13.909/2001";
+            }
+        } else if (isTecnico) {
+            if (dataPartir === "01/01/2024" || atoLimpo.includes("22.493")) {
+                cargoLimpo = "Agente Administrativo Educacional Técnico, Nível";
+                atoLimpo = "Lei nº 22.493/23 - Enquadra";
+            }
+        }
+
+        html += `
+            <tr class="linha-evolucao">
+                <td>
+                    <div class="d-flex align-items-center gap-1">
+                        <input type="text" class="form-control form-control-sm ev-cargo" value="${cargoLimpo}">
+                        <input type="text" class="form-control form-control-sm ev-ref text-center" style="width: 80px;" value="${refNivel}" placeholder="Ref/Nível">
+                    </div>
+                </td>
+                <td><input type="text" class="form-control form-control-sm ev-ato" value="${atoLimpo}"></td>
+                <td>
+                    <select class="form-select form-select-sm ev-regime">
+                        <option value="Estatutário" ${ev.regime === 'Estatutário' ? 'selected' : ''}>Estatutário</option>
+                        <option value="Celetista" ${ev.regime === 'Celetista' ? 'selected' : ''}>Celetista</option>
+                    </select>
+                </td>
+                <td><input type="text" class="form-control form-control-sm ev-data text-center" value="${dataPartir}" placeholder="DD/MM/AAAA"></td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+        `;
+    });
+
+    tbody.innerHTML = html;
+}
+
+function adicionarLinhaEvolucao() {
+    const tbody = document.getElementById('tbody_evolucao_funcional');
+    const tr = document.createElement('tr');
+    tr.className = 'linha-evolucao';
+    tr.innerHTML = `
+        <td>
+            <div class="d-flex align-items-center gap-1">
+                <input type="text" class="form-control form-control-sm ev-cargo" placeholder="Cargo">
+                <input type="text" class="form-control form-control-sm ev-ref text-center" style="width: 80px;" placeholder="Ref/Nível">
+            </div>
+        </td>
+        <td><input type="text" class="form-control form-control-sm ev-ato" placeholder="Ato / Decreto"></td>
+        <td>
+            <select class="form-select form-select-sm ev-regime">
+                <option value="Estatutário" selected>Estatutário</option>
+                <option value="Celetista">Celetista</option>
+            </select>
+        </td>
+        <td><input type="text" class="form-control form-control-sm ev-data text-center" placeholder="DD/MM/AAAA"></td>
+        <td class="text-center">
+            <button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button>
+        </td>
+    `;
+    tbody.appendChild(tr);
+}
+
+// Funções para adicionar linhas dinâmicas nas seções III a VIII
+function adicionarLinhaCeletista(d = {}) {
+    const tbody = document.getElementById('tbody_periodos_celetistas');
+    const tr = document.createElement('tr');
+    tr.className = 'linha-celetista';
+    tr.innerHTML = `
+        <td><input type="text" class="form-control form-control-sm cl-orgao text-center" value="${d.orgao || 'SEDUC'}"></td>
+        <td><input type="text" class="form-control form-control-sm cl-cargo text-center" value="${d.cargo || ''}" placeholder="Cargo"></td>
+        <td><input type="text" class="form-control form-control-sm cl-admissao text-center" value="${d.admissao || ''}" placeholder="DD/MM/AAAA"></td>
+        <td><input type="text" class="form-control form-control-sm cl-demissao text-center" value="${d.demissao || ''}" placeholder="DD/MM/AAAA"></td>
+        <td><input type="text" class="form-control form-control-sm cl-ctc text-center" value="${d.ctc || ''}" placeholder="Processo CTC"></td>
+        <td><button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button></td>
+    `;
+    tbody.appendChild(tr);
+}
+
+function adicionarLinhaAverbacao(d = {}) {
+    const tbody = document.getElementById('tbody_averbacoes');
+    const tr = document.createElement('tr');
+    tr.className = 'linha-averbacao';
+    tr.innerHTML = `
+        <td><input type="text" class="form-control form-control-sm av-orgao" value="${d.orgao || ''}" placeholder="Empresa / Órgão"></td>
+        <td><input type="text" class="form-control form-control-sm av-cargo" value="${d.cargo || ''}" placeholder="Cargo"></td>
+        <td><input type="text" class="form-control form-control-sm av-periodo text-center" value="${d.periodo || ''}" placeholder="DD/MM/AAAA a DD/MM/AAAA"></td>
+        <td><input type="number" class="form-control form-control-sm av-dias text-center" value="${d.dias || ''}" placeholder="0"></td>
+        <td><input type="text" class="form-control form-control-sm av-processo" value="${d.processo || ''}" placeholder="Nº Processo / Ato"></td>
+        <td><button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button></td>
+    `;
+    tbody.appendChild(tr);
+}
+
+function adicionarLinhaLicencaPremio(d = {}) {
+    const tbody = document.getElementById('tbody_licenca_premio');
+    const tr = document.createElement('tr');
+    tr.className = 'linha-licenca-premio';
+    tr.innerHTML = `
+        <td><input type="text" class="form-control form-control-sm lp-ato" value="${d.ato || ''}" placeholder="Despacho nº ..."></td>
+        <td><input type="number" class="form-control form-control-sm lp-dias-totais text-center" value="${d.total_dias || ''}" placeholder="0"></td>
+        <td><input type="number" class="form-control form-control-sm lp-anos text-center" value="${d.anos || ''}" placeholder="0"></td>
+        <td><input type="number" class="form-control form-control-sm lp-meses text-center" value="${d.meses || ''}" placeholder="0"></td>
+        <td><input type="number" class="form-control form-control-sm lp-dias text-center" value="${d.dias || ''}" placeholder="0"></td>
+        <td><button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button></td>
+    `;
+    tbody.appendChild(tr);
+}
+
+function adicionarLinhaAfastamento(d = {}) {
+    const tbody = document.getElementById('tbody_afastamentos');
+    const tr = document.createElement('tr');
+    tr.className = 'linha-afastamento';
+    tr.innerHTML = `
+        <td><input type="text" class="form-control form-control-sm af-tipo" value="${d.tipo || ''}" placeholder="Licença / Falta / Penalidade"></td>
+        <td><input type="text" class="form-control form-control-sm af-inicio text-center" value="${d.inicio || ''}" placeholder="DD/MM/AAAA"></td>
+        <td><input type="text" class="form-control form-control-sm af-fim text-center" value="${d.fim || ''}" placeholder="DD/MM/AAAA"></td>
+        <td><input type="number" class="form-control form-control-sm af-dias text-center" value="${d.dias || ''}" placeholder="0"></td>
+        <td><input type="text" class="form-control form-control-sm af-fundamento" value="${d.fundamento || ''}" placeholder="Ato / Artigo"></td>
+        <td><button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button></td>
+    `;
+    tbody.appendChild(tr);
+}
+
+function adicionarLinhaModulacao(d = {}) {
+    const tbody = document.getElementById('tbody_modulacao');
+    const tr = document.createElement('tr');
+    tr.className = 'linha-modulacao';
+    tr.innerHTML = `
+        <td><input type="text" class="form-control form-control-sm md-ch text-center" value="${d.ch || ''}" placeholder="Ex: 40h"></td>
+        <td><input type="text" class="form-control form-control-sm md-periodo text-center" value="${d.periodo || ''}" placeholder="Início - Fim"></td>
+        <td><input type="text" class="form-control form-control-sm md-ato" value="${d.ato || ''}" placeholder="Portaria nº"></td>
+        <td><input type="text" class="form-control form-control-sm md-obs" value="${d.obs || ''}" placeholder="Observação"></td>
+        <td><button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button></td>
+    `;
+    tbody.appendChild(tr);
+}
+
+function adicionarLinhaQuinquenio(d = {}) {
+    const tbody = document.getElementById('tbody_quinquenios');
+    const tr = document.createElement('tr');
+    tr.className = 'linha-quinquenio';
+    tr.innerHTML = `
+        <td><input type="text" class="form-control form-control-sm qn-label text-center" value="${d.label || ''}" placeholder="1º Quinquênio"></td>
+        <td><input type="text" class="form-control form-control-sm qn-data text-center" value="${d.data || ''}" placeholder="DD/MM/AAAA"></td>
+        <td><input type="text" class="form-control form-control-sm qn-percentual text-center" value="${d.percentual || ''}" placeholder="5% ou 10%"></td>
+        <td><input type="text" class="form-control form-control-sm qn-ato" value="${d.ato || ''}" placeholder="Portaria / Decreto"></td>
+        <td><button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button></td>
+    `;
+    tbody.appendChild(tr);
+}
+
+// Coleta e Salvamento de Todos os Dados da Página 2
+function salvarHistoricoFuncional() {
+    const payload = {
+        processo: "{{ processo }}",
+        vinculo_id: parseInt(document.getElementById('vinculo_servidor')?.value) || 0,
+        
+        // I - Identificação
+        ch_mensal: document.getElementById('ch_servidor')?.value || "",
+        lotacao: document.getElementById('lotacao_servidor')?.value || "",
+        data_exercicio: document.getElementById('data_exercicio')?.value || "",
+
+        // II - Evolução Funcional
+        evolucao_funcional: Array.from(document.querySelectorAll('.linha-evolucao')).map(tr => ({
+            cargo: tr.querySelector('.ev-cargo')?.value || "",
+            ref_nivel: tr.querySelector('.ev-ref')?.value || "",
+            ato: tr.querySelector('.ev-ato')?.value || "",
+            regime: tr.querySelector('.ev-regime')?.value || "Estatutário",
+            data_partir: tr.querySelector('.ev-data')?.value || ""
+        })),
+
+        // III - Periodos Celetistas
+        periodos_celetistas: Array.from(document.querySelectorAll('.linha-celetista')).map(tr => ({
+            orgao: tr.querySelector('.cl-orgao')?.value || "",
+            cargo: tr.querySelector('.cl-cargo')?.value || "",
+            admissao: tr.querySelector('.cl-admissao')?.value || "",
+            demissao: tr.querySelector('.cl-demissao')?.value || "",
+            ctc: tr.querySelector('.cl-ctc')?.value || ""
+        })),
+
+        // IV - Averbações
+        averbacoes: Array.from(document.querySelectorAll('.linha-averbacao')).map(tr => ({
+            orgao: tr.querySelector('.av-orgao')?.value || "",
+            cargo: tr.querySelector('.av-cargo')?.value || "",
+            periodo: tr.querySelector('.av-periodo')?.value || "",
+            dias: parseInt(tr.querySelector('.av-dias')?.value) || 0,
+            processo: tr.querySelector('.av-processo')?.value || ""
+        })),
+
+        // V - Licenças Prêmios
+        licencas_premio: Array.from(document.querySelectorAll('.linha-licenca-premio')).map(tr => ({
+            ato: tr.querySelector('.lp-ato')?.value || "",
+            total_dias: parseInt(tr.querySelector('.lp-dias-totais')?.value) || 0,
+            anos: parseInt(tr.querySelector('.lp-anos')?.value) || 0,
+            meses: parseInt(tr.querySelector('.lp-meses')?.value) || 0,
+            dias: parseInt(tr.querySelector('.lp-dias')?.value) || 0
+        })),
+
+        // VI - Afastamentos
+        afastamentos: Array.from(document.querySelectorAll('.linha-afastamento')).map(tr => ({
+            tipo: tr.querySelector('.af-tipo')?.value || "",
+            inicio: tr.querySelector('.af-inicio')?.value || "",
+            fim: tr.querySelector('.af-fim')?.value || "",
+            dias: parseInt(tr.querySelector('.af-dias')?.value) || 0,
+            fundamento: tr.querySelector('.af-fundamento')?.value || ""
+        })),
+
+        // VII - Modulação
+        modulacao: Array.from(document.querySelectorAll('.linha-modulacao')).map(tr => ({
+            ch: tr.querySelector('.md-ch')?.value || "",
+            periodo: tr.querySelector('.md-periodo')?.value || "",
+            ato: tr.querySelector('.md-ato')?.value || "",
+            obs: tr.querySelector('.md-obs')?.value || ""
+        })),
+
+        // VIII - Quinquênios
+        quinquenios: Array.from(document.querySelectorAll('.linha-quinquenio')).map(tr => ({
+            label: tr.querySelector('.qn-label')?.value || "",
+            data: tr.querySelector('.qn-data')?.value || "",
+            percentual: tr.querySelector('.qn-percentual')?.value || "",
+            ato: tr.querySelector('.qn-ato')?.value || ""
+        })),
+
+        // IX - PAD
+        possui_pad: document.getElementById('possui_pad')?.value || "Não",
+        detalhe_pad: document.getElementById('detalhe_pad')?.value || "",
+
+        // X - Observações
+        observacoes: document.getElementById('observacoes_finais')?.value || "",
+
+        // XI - Responsável
+        data_emissao: document.getElementById('data_emissao')?.value || "",
+        nome_responsavel: document.getElementById('nome_responsavel')?.value || "",
+        matricula_responsavel: document.getElementById('matricula_responsavel')?.value || ""
+    };
+
+    fetch('/salvar_historico', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === 'success' || data.message) {
+            alert("Histórico Funcional salvo com sucesso!");
+        } else {
+            alert("Erro ao salvar histórico.");
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        alert("Erro de comunicação com o servidor.");
+    });
+}
+</script>

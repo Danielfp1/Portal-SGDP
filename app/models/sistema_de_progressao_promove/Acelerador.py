@@ -36,8 +36,11 @@ class Acelerador(db.Model):
     dados_documento:                Mapped[Optional[dict]] = mapped_column(db.JSON) # Coluna armazenadora de dados de todos os documentos que serão criados
     dados_banco:                    Mapped[Optional[dict]] = mapped_column(db.JSON) # Armazena os dados oferecidos pelo banco ao simular a progressão
     evento_servidor:                Mapped[Optional[str]] = mapped_column(String(15)) # Coluna que guarda o evento sei do documento do servidor
+    assinatura_servidor:            Mapped[Optional[datetime]] = mapped_column(default=None) # Coluna que guarda a data de assinatura do evento do servidor
     evento_chefia:                  Mapped[Optional[str]] = mapped_column(String(15)) # Coluna que guarda o evento sei do documento da chefia
+    assinatura_chefia:              Mapped[Optional[datetime]] = mapped_column(default=None) # Coluna que guarda a data de assinatura do evento da chefia
     evento_comissao:                Mapped[Optional[str]] = mapped_column(String(15)) # Coluna que guarda o evento sei do documento da comissão
+    assinatura_comissao:            Mapped[Optional[datetime]] = mapped_column(default=None) # Coluna que guarda a data de assinatura do evento da comissao
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 

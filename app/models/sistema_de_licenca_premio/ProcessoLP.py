@@ -4,7 +4,7 @@
 
 # Imports padrões
 from datetime import date, datetime
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, List, Optional
 
 # Imports de terceiros
 from sqlalchemy import String, Text
@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from app.models.base.Vinculo import Vinculo
     from app.models.base.Referencia import Referencia
     from app.models.sistema_de_acessos.Usuario import Usuario
+    from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.sistema_de_licenca_premio.ProcessoLpStatus import ProcessoLpStatus
 
 # =================================================================================================================================================================
@@ -48,6 +49,12 @@ class ProcessoLP(db.Model):
     observacao:                     Mapped[Optional[str]] = mapped_column(Text)  # Observação do analista.
     referencia_id:                  Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"))  # Referência de folha (SGDP_REFERENCIAS).
     tipo_documento:                 Mapped[Optional[str]] = mapped_column(String(100))  # Tipo de documento associado ao processo.
+    tipo_processo:                  Mapped[Optional[str]] = mapped_column(String(20))  # Natureza do pedido na ficha: administrativo ou judicial.
+    gera_contrato:                  Mapped[bool] = mapped_column(default=False, server_default=db.false())  # Checkbox Gera Contrato da ficha.
+    data_inicial_gozo:              Mapped[Optional[date]] = mapped_column()  # Data inicial do gozo informada na ficha.
+    habilitacao:                    Mapped[Optional[str]] = mapped_column(String(255))  # Habilitação informada pelo analista na ficha.
+    movimentacoes_json:             Mapped[Optional[dict]] = mapped_column(db.JSON)  # Datas dos atos do card Movimentações.
+    ocorrencias_confirmadas_json:   Mapped[Optional[dict]] = mapped_column(db.JSON)  # Ids das ocorrências amarelas confirmadas no status 1.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)  # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now)  # Data e hora da criação do registro.
 
@@ -59,3 +66,8 @@ class ProcessoLP(db.Model):
     vinculo:                        Mapped[Optional["Vinculo"]] = db.relationship("Vinculo", back_populates="processos_lp")
     analista:                       Mapped[Optional["Usuario"]] = db.relationship("Usuario", back_populates="processos_lp_analista")
     referencia:                     Mapped[Optional["Referencia"]] = db.relationship("Referencia", back_populates="processos_lp")
+    historico:                      Mapped[List["ProcessoLpHistorico"]] = db.relationship(
+        "ProcessoLpHistorico",
+        back_populates="processo_lp",
+        order_by="ProcessoLpHistorico.criado_em",
+    )

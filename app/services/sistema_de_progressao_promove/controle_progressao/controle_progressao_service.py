@@ -3,6 +3,7 @@ import re
 import time
 import base64
 import logging
+import datetime
 from pathlib import Path
 from flask import session
 
@@ -51,6 +52,31 @@ def buscar_progressoes_solicitadas(query: str, status: str, page: int):
         response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_progressoes_solicitadas?query={query}&status={status}&page={page}')
 
         data = response.json()
+
+        for ui, solicitacao in enumerate(data["solicitacoes"]):
+            maior_data_validacao = None
+
+            for acelerador in solicitacao["dados_aceleradores"]:
+                tipo_acelerador = next(iter(acelerador))
+
+                match tipo_acelerador:
+                    case n if n in ("Mensais - Contratos", "Mensais - Geral", "Aperfeiçoamento"):
+                        dt_validacao =  acelerador["dt_assinatura_chefia"]
+                    case n if n in ("Atuações Únicas", "Titulação Acadêmica"):
+                        dt_validacao =  acelerador["dt_assinatura_comissao"]
+
+                if dt_validacao is None:
+                    data["solicitacoes"][ui]["dt_pontuacao_atingida"] = f"Validações incompletas - {tipo_acelerador}"
+                    continue
+                dt_validacao = datetime.datetime.strptime(dt_validacao, '%a, %d %b %Y %H:%M:%S %Z').date()
+
+                if maior_data_validacao is None or maior_data_validacao < dt_validacao:
+                    maior_data_validacao = dt_validacao
+                    if dt_validacao.month == 12:
+                        dt_validacao = datetime.date(dt_validacao.year + 1, 1, 1)
+                    else:
+                        dt_validacao = datetime.date(dt_validacao.year, dt_validacao.month + 1, 1)
+                    data["solicitacoes"][ui]["dt_pontuacao_atingida"] = dt_validacao.strftime("%d/%m/%Y")
 
         return data
     except Exception as e:

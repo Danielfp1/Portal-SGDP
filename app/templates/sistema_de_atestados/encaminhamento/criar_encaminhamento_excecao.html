@@ -1,0 +1,254 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+<style>
+    .card-cadastro {
+        background-color: #ffffff;
+        border-radius: 8px;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.15);
+        padding: 2.5rem;
+    }
+
+    .section-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #495057;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .step-number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        background-color: #0d6efd;
+        color: #ffffff;
+        border-radius: 50%;
+        font-size: 0.8rem;
+        font-weight: bold;
+    }
+
+    .dropdown-box {
+        display: inline-block;
+        width: 100%;
+        font-size: 1rem;
+        font-weight: 400;
+        line-height: 1.5;
+        color: var(--bs-body-color);
+        background-color: var(--bs-body-bg);
+        border: var(--bs-border-width) solid var(--bs-border-color);
+        border-radius: var(--bs-border-radius);
+        transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+        position: relative;
+    }
+
+    .dropdown-box .selected-item {
+        position: relative;
+        cursor: pointer;
+        width: 100%;
+    }
+
+    .dropdown-box .selected-item input {
+        width: 100%;
+        padding: .5rem 2.25rem .5rem .75rem;
+        box-sizing: border-box;
+        cursor: pointer;
+        border: none;
+        background-color: transparent;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right .75rem center;
+        background-size: 16px 12px;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        white-space: nowrap;
+    }
+
+    .dropdown-box .selected-item input:focus {
+        outline: none;
+    }
+
+    .dropdown-box.active .selected-item input {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 11 6-6 6 6'/%3e%3c/svg%3e");
+    }
+
+    .dropdown-box .dropdown-content {
+        box-shadow: var(--bs-box-shadow-lg) !important;
+        position: absolute;
+        left: 0;
+        right: 0;
+        width: 100%;
+        box-sizing: border-box;
+        z-index: 1050;
+        max-height: 280px;
+        overflow: auto;
+        display: none;
+        background-color: #ffffff;
+    }
+
+    .dropdown-box.active .dropdown-content {
+        display: block;
+        border: 1px solid #dee2e6;
+        border-radius: 0.375rem;
+        margin-top: 2px;
+    }
+
+    .dropdown-box .dropdown-content ul {
+        list-style: none;
+        padding-left: 0;
+        margin-bottom: 0;
+        color: #212529;
+    }
+
+    .dropdown-box .dropdown-content ul li {
+        padding: 8px 12px;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .dropdown-box .dropdown-content ul li.hide {
+        display: none;
+    }
+
+    .dropdown-box .dropdown-content ul li:hover,
+    .dropdown-box .dropdown-content ul li.teclado-foco,
+    .dropdown-box .dropdown-content ul li.active {
+        background-color: #f1f3f5;
+        color: #0d6efd;
+    }
+
+    .search-input {
+        padding: 8px;
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .search-input input {
+        border-radius: 0.275rem;
+        border: 1px solid #ced4da;
+        width: 100%;
+        padding: 6px 12px;
+        box-sizing: border-box;
+    }
+
+    .search-input input:focus {
+        outline: none;
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+
+    .bg-light-subtle-box {
+        background-color: #f8f9fa;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        padding: 1.25rem;
+    }
+</style>
+
+<div class="container my-5" style="max-width: 1000px;">
+    <div class="card-cadastro">
+        <h2 class="text-center fw-bold mb-4 text-primary-emphasis">
+            Cadastrar Novo Encaminhamento Exceção
+        </h2>
+
+        <form action="{{ url_for('sistema_de_atestados.criar_encaminhamento_excecao_page') }}" method="POST" id="form-principal">
+
+            <!-- PASSO 1: SERVIDOR -->
+            <div class="mb-4">
+                <div class="section-title">
+                    <span class="step-number">1</span>
+                    <span>Localizar Servidor</span>
+                </div>
+                
+                <div class="bg-light-subtle-box mb-3">
+                    <p class="text-muted small mb-3">
+                        <i class="bi bi-info-circle-fill text-primary me-1"></i>
+                        Pesquise o servidor pelo Nome <strong>ou</strong> CPF para carregar as opções de vínculo:
+                    </p>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Buscar por Nome</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="input-buscar-chefia-nome" value="" placeholder="Digite o nome do servidor">
+                                <button class="btn btn-outline-primary" type="button" id="btn-procurar-chefia-nome">
+                                    <i class="bi bi-search me-1"></i> Buscar
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Buscar por CPF</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="input-buscar-chefia-cpf" placeholder="000.000.000-00" maxlength="14">
+                                <button class="btn btn-outline-primary" type="button" id="btn-procurar-chefia-cpf">
+                                    <i class="bi bi-search me-1"></i> Buscar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <label class="form-label small fw-semibold text-secondary">Opções de Vínculo</label>
+                    <div class="dropdown-box vinculos">
+                        <div class="selected-item" id="vinculos">
+                            <input type="text" value="Selecione o vínculo do servidor" readonly required>
+                        </div>
+                        <div class="dropdown-content">
+                            <div class="search-input">
+                                <input type="text" placeholder="Filtrar Vínculo...">
+                            </div>
+                            <ul id="lista-vinculos"></ul>
+                            <input type="hidden" name="vinculo_id" value="" required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PASSO 2: UNIDADE DE ENCAMINHAMENTO -->
+            <div class="mb-4">
+                <div class="section-title">
+                    <span class="step-number">2</span>
+                    <span>Selecionar Unidade</span>
+                </div>
+
+                <div class="dropdown-box">
+                    <div class="selected-item" id="unidades_superiores">
+                        <input type="text" value="Selecione a Unidade de Encaminhamento" readonly required>
+                    </div>
+                    <div class="dropdown-content">
+                        <div class="search-input">
+                            <input type="text" placeholder="Pesquisar Unidade...">
+                        </div>
+                        <ul>
+                            <li class="dropdown-item disabled">Selecione uma unidade</li>
+                            {% for unidade in unidades %}
+                                <li class="dropdown-item" data-id="{{ unidade.unidade_id }}">
+                                    <strong>{{ unidade.unidade_mdl }}</strong> - {{ unidade.unidade_nome }}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <input type="hidden" name="unidade_id" value="" required>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-4 text-muted">
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{{ url_for('sistema_de_atestados.encaminhamento_excecao_page') }}" class="btn btn-light border px-4">
+                    Cancelar
+                </a>
+                <button class="btn btn-primary px-5" type="submit">Criar Encaminhamento</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% include 'sistema_de_atestados/encaminhamento/scripts/_script_encaminhamento_excecao.html' %}
+
+{% endblock %}
