@@ -13,16 +13,21 @@ Fluxo diário:
 # Imports
 # ---------------------------------------------------------------------------
 
+import json
 import logging
 import os
 import sys
+import threading
 import time
+import urllib.request
+from collections import deque
 from datetime import date, datetime
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "../../../.."))
 
 import pandas as pd
 from sqlalchemy import exists, not_
+import websocket
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
@@ -30,7 +35,6 @@ from selenium.common.exceptions import NoSuchElementException, UnexpectedAlertPr
 
 from app.config.db import db
 from app.utils.selenium_utils import (
-    alert_is_present,
     iniciar_chrome,
     switch_to_window,
     switch_to_frame,
@@ -302,6 +306,198 @@ def montar_fila(vinculo_id: int = None) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Selenium — alerta do RHNet (fora da sessão que pode travar)
+# ---------------------------------------------------------------------------
+
+_aceitador_alertas: "AceitadorAlertasRhnet | None" = None
+
+
+def _eh_alerta_diploma_legal(texto: str | None) -> bool:
+    return bool(texto) and "Diploma legal" in texto
+
+
+def _logar_alerta(texto: str) -> None:
+    if _eh_alerta_diploma_legal(texto):
+        logging.warning("Alerta Diploma legal: %s", texto)
+        return
+    logging.info("Alerta RHNet: %s", texto)
+
+
+class AceitadorAlertasRhnet:
+    """
+    Aceita window.alert pelo DevTools, em outra conexão.
+    O comando Selenium que estiver preso no modal volta a responder.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._id_lock = threading.Lock()
+        self._textos: deque[str] = deque()
+        self._eco_pendente: str | None = None
+        self._eco_ate = 0.0
+        self._ultimo_texto: str | None = None
+        self._ultimo_registro = 0.0
+        self._id = 0
+        self._id_alvos: int | None = None
+        self._sessoes: set[str] = set()
+        self._conectado = threading.Event()
+        self._app = None
+        self._thread: threading.Thread | None = None
+
+    def iniciar(self, driver) -> None:
+        """
+        Observa as abas por /json/list e escuta o alerta em cada uma.
+        Não usa Target.setAutoAttach: isso deixava o popup do Detalhar em about:blank.
+        """
+        self._endereco = driver.capabilities["goog:chromeOptions"]["debuggerAddress"]
+        self._parar_evento = threading.Event()
+        self._apps: list = []
+        self._vistos: set[str] = set()
+        self._thread = threading.Thread(
+            target=self._vigiar_paginas,
+            name="aceitador-alertas-rhnet",
+            daemon=True,
+        )
+        self._thread.start()
+        if not self._conectado.wait(5):
+            raise TimeoutError(f"DevTools não conectou em {self._endereco}")
+        logging.info("Aceitador de alertas RHNet conectado em %s", self._endereco)
+
+    def parar(self) -> None:
+        if getattr(self, "_parar_evento", None) is not None:
+            self._parar_evento.set()
+        for app in getattr(self, "_apps", []):
+            try:
+                app.close()
+            except Exception:
+                logging.warning("Falha ao fechar o aceitador de alertas", exc_info=True)
+        if self._thread is not None:
+            self._thread.join(timeout=3)
+
+    def registrar(self, texto: str) -> None:
+        """Guarda o texto. Ignora eco do Selenium e o mesmo diálogo vindo de dois alvos."""
+        agora = time.monotonic()
+        with self._lock:
+            if self._eco_pendente == texto and agora < self._eco_ate:
+                self._eco_pendente = None
+                return
+            if texto == self._ultimo_texto and agora - self._ultimo_registro < 0.5:
+                return
+            self._textos.append(texto)
+            self._ultimo_texto = texto
+            self._ultimo_registro = agora
+        _logar_alerta(texto)
+
+    def consumir_texto(self) -> str | None:
+        with self._lock:
+            if not self._textos:
+                return None
+            return self._textos.popleft()
+
+    def devolver_texto(self, texto: str) -> None:
+        with self._lock:
+            self._textos.appendleft(texto)
+
+    def marcar_visto(self, texto: str) -> None:
+        """O Selenium já leu este diálogo; o evento CDP seguinte é eco."""
+        with self._lock:
+            try:
+                self._textos.remove(texto)
+            except ValueError:
+                self._eco_pendente = texto
+                self._eco_ate = time.monotonic() + 0.5
+
+    def _vigiar_paginas(self) -> None:
+        while not self._parar_evento.is_set():
+            try:
+                self._conectar_paginas_novas()
+            except Exception:
+                logging.exception("Falha ao listar abas do Chrome")
+            self._parar_evento.wait(0.2)
+
+    def _conectar_paginas_novas(self) -> None:
+        with urllib.request.urlopen(f"http://{self._endereco}/json/list", timeout=2) as resp:
+            alvos = json.load(resp)
+        if not self._conectado.is_set():
+            self._conectado.set()
+        for alvo in alvos:
+            if alvo.get("type") != "page":
+                continue
+            ident = alvo.get("id")
+            ws_url = alvo.get("webSocketDebuggerUrl")
+            if not ident or ident in self._vistos or not ws_url:
+                continue
+            self._vistos.add(ident)
+            app = websocket.WebSocketApp(
+                ws_url,
+                on_open=self._ao_abrir_pagina,
+                on_message=self._ao_receber,
+                on_error=self._ao_errar,
+            )
+            self._apps.append(app)
+            threading.Thread(
+                target=app.run_forever,
+                kwargs={"suppress_origin": True},
+                daemon=True,
+            ).start()
+
+    def _ao_abrir_pagina(self, ws) -> None:
+        self._enviar(ws, "Page.enable")
+
+    def _ao_receber(self, ws, mensagem: str) -> None:
+        try:
+            self._tratar(ws, json.loads(mensagem))
+        except Exception:
+            logging.exception("Falha ao tratar evento do DevTools")
+
+    def _ao_errar(self, ws, erro) -> None:
+        if self._conectado.is_set():
+            logging.warning("Aceitador de alertas: %s", erro)
+
+    def _tratar(self, ws, msg: dict) -> None:
+        if msg.get("method") == "Page.javascriptDialogOpening":
+            self._aceitar_dialogo(ws, msg)
+
+    def _aceitar_dialogo(self, ws, msg: dict) -> None:
+        texto = str((msg.get("params") or {}).get("message") or "")
+        self.registrar(texto)
+        self._enviar(
+            ws,
+            "Page.handleJavaScriptDialog",
+            {"accept": True},
+            session_id=msg.get("sessionId"),
+        )
+
+    def _enviar(self, ws, method: str, params: dict | None = None, session_id: str | None = None) -> int:
+        with self._id_lock:
+            self._id += 1
+            msg_id = self._id
+        payload = {"id": msg_id, "method": method}
+        if params:
+            payload["params"] = params
+        if session_id:
+            payload["sessionId"] = session_id
+        ws.send(json.dumps(payload))
+        return msg_id
+
+
+def _consumir_alerta_do_buffer() -> str | None:
+    if _aceitador_alertas is None:
+        return None
+    return _aceitador_alertas.consumir_texto()
+
+
+def _devolver_alerta_no_buffer(texto: str) -> None:
+    if _aceitador_alertas is not None:
+        _aceitador_alertas.devolver_texto(texto)
+
+
+def _marcar_alerta_visto(texto: str) -> None:
+    if _aceitador_alertas is not None:
+        _aceitador_alertas.marcar_visto(texto)
+
+
+# ---------------------------------------------------------------------------
 # Selenium — navegação no RHNet
 # ---------------------------------------------------------------------------
 
@@ -439,23 +635,24 @@ def aguardar_popup_de_detalhe(driver, timeout: float = 10) -> bool:
 
 def aguardar_popup_ou_tratar_alerta(driver, timeout: float = 10) -> tuple[str, str | None]:
     """
-    Após clicar Detalhar, espera popup ou trata alerta do RHNet (ex.: Diploma legal).
-    Retorna (status, texto_alerta): status em popup | alerta | timeout.
+    Após clicar Detalhar, espera o popup.
+    Diploma legal não encerra a espera: o aceitador fecha o diálogo e o loop segue.
+    Outro alerta retorna status alerta. Sem popup no prazo, status timeout.
     """
     def _esperar() -> tuple[str, str | None]:
         deadline = time.perf_counter() + timeout
         while time.perf_counter() < deadline:
-            if alert_is_present(driver):
-                texto = detectar_e_aceitar_alerta(driver) or ""
-                if "Diploma legal" in texto:
-                    logging.warning("Alerta Diploma legal bloqueou abertura do detalhe: %s", texto)
-                return "alerta", texto or None
+            texto = detectar_e_aceitar_alerta(driver)
+            if texto and not _eh_alerta_diploma_legal(texto):
+                return "alerta", texto
             try:
                 if len(driver.window_handles) > 1:
                     return "popup", None
             except UnexpectedAlertPresentException:
                 texto = detectar_e_aceitar_alerta(driver) or ""
-                return "alerta", texto or None
+                if not texto or _eh_alerta_diploma_legal(texto):
+                    continue
+                return "alerta", texto
             time.sleep(0.2)
         return "timeout", None
 
@@ -465,27 +662,39 @@ def aguardar_popup_ou_tratar_alerta(driver, timeout: float = 10) -> tuple[str, s
         return "timeout", None
 
 
-def aceitar_alertas(driver, limite: int = 10) -> None:
-    for _ in range(limite):
-        try:
-            alerta = driver.switch_to.alert
-            texto = alerta.text
-            alerta.accept()
-            logging.info("Alerta RHNet: %s", texto)
-        except Exception:
-            break
-
-
-def detectar_e_aceitar_alerta(driver) -> str | None:
-    """Se houver um alerta aberto, aceita e retorna o texto; senão retorna None."""
+def _ler_alerta_aberto(driver) -> str | None:
     try:
         alerta = driver.switch_to.alert
         texto = alerta.text
         alerta.accept()
-        logging.info("Alerta RHNet: %s", texto)
         return texto
     except Exception:
         return None
+
+
+def detectar_e_aceitar_alerta(driver) -> str | None:
+    """
+    Devolve o texto de um alerta do buffer ou ainda aberto no Chrome.
+    O buffer cobre o caso em que o aceitador CDP já fechou o diálogo.
+    """
+    texto_buffer = _consumir_alerta_do_buffer()
+    texto_vivo = _ler_alerta_aberto(driver)
+    if texto_vivo and texto_vivo != texto_buffer:
+        _marcar_alerta_visto(texto_vivo)
+    if texto_vivo and texto_buffer and texto_vivo != texto_buffer:
+        _devolver_alerta_no_buffer(texto_buffer)
+        _logar_alerta(texto_vivo)
+        return texto_vivo
+    if texto_vivo and not texto_buffer:
+        _logar_alerta(texto_vivo)
+        return texto_vivo
+    return texto_buffer
+
+
+def aceitar_alertas(driver, limite: int = 10) -> None:
+    for _ in range(limite):
+        if not detectar_e_aceitar_alerta(driver):
+            break
 
 
 def fechar_detalhe_e_voltar(driver, janela_lista: str) -> None:
@@ -533,23 +742,26 @@ def montar_data_de_campos(dia: str, mes: str, ano: str) -> str | None:
 
 
 def aguardar_formulario(driver, campos: list[str], timeout: int = 10) -> tuple[bool, str | None]:
-    """Espera qualquer um dos campos do formulário; trata alertas intermitentes do RHNet."""
+    """
+    Espera qualquer campo do formulário.
+    Diploma legal não interrompe: o diálogo é fechado e a espera continua.
+    """
     seletor = ", ".join(f'[name="{c}"]' for c in campos)
 
     def _esperar() -> tuple[bool, str | None]:
         deadline = time.perf_counter() + timeout
         while time.perf_counter() < deadline:
-            if alert_is_present(driver):
-                texto = detectar_e_aceitar_alerta(driver) or ""
-                if "Diploma legal" in texto:
-                    logging.warning("Alerta Diploma legal ao aguardar formulário: %s", texto)
-                return False, texto or None
+            texto = detectar_e_aceitar_alerta(driver)
+            if texto and not _eh_alerta_diploma_legal(texto):
+                return False, texto
             try:
                 if driver.find_elements(By.CSS_SELECTOR, seletor):
                     return True, None
             except UnexpectedAlertPresentException:
                 texto = detectar_e_aceitar_alerta(driver) or ""
-                return False, texto or None
+                if not texto or _eh_alerta_diploma_legal(texto):
+                    continue
+                return False, texto
             time.sleep(0.2)
         return False, None
 
@@ -587,7 +799,12 @@ def abrir_detalhe_na_grid(driver, identificador: str) -> tuple[str, str | None]:
     """
     filtrar_grid_por_identificador(driver, identificador)
     selecionar_linha_na_grid(driver, identificador)
-    clicar_detalhar(driver, identificador)
+    try:
+        clicar_detalhar(driver, identificador)
+    except UnexpectedAlertPresentException:
+        texto = detectar_e_aceitar_alerta(driver) or ""
+        if not _eh_alerta_diploma_legal(texto):
+            return "alerta", texto or None
     return aguardar_popup_ou_tratar_alerta(driver)
 
 
@@ -736,7 +953,7 @@ def processar_ocorrencias_servidor(driver, grupo: dict) -> list[dict]:
     click(driver, (By.NAME, "Consultar"))
 
     alerta = detectar_e_aceitar_alerta(driver)
-    if alerta:
+    if alerta and not _eh_alerta_diploma_legal(alerta):
         logging.warning("Servidor cpf=%s vinculo=%s ignorado: %s", cpf, vinculo, alerta)
         return []
 
@@ -798,8 +1015,16 @@ def scrape_lote(investiduras: list[dict], exoneracoes: list[dict]) -> list[dict]
     # dependem dele. Esperas explícitas (WebDriverWait) desligam o implicit wait
     # via remove_implicit_wait_for para não poluir o polling.
     driver = iniciar_chrome()
+    aceitador = AceitadorAlertasRhnet()
+    global _aceitador_alertas
+    _aceitador_alertas = aceitador
 
     try:
+        try:
+            aceitador.iniciar(driver)
+        except Exception:
+            logging.exception("Aceitador de alertas não conectou; o scrape segue sem ele")
+
         realizar_login_with_credentials(
             driver,
             os.getenv("usuario_ExpressoGoiasPrev"),
@@ -826,6 +1051,8 @@ def scrape_lote(investiduras: list[dict], exoneracoes: list[dict]) -> list[dict]
                 )
 
     finally:
+        _aceitador_alertas = None
+        aceitador.parar()
         driver.quit()
 
     logging.info(

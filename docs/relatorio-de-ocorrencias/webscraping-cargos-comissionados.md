@@ -110,27 +110,32 @@ Alguns CPFs retornam o alerta *"CPF inexistente ou Usuário não pode acessar da
 
 ## Alerta Diploma legal (detalhe da ocorrência)
 
-De forma **intermitente**, ao clicar **Detalhar** na grid de Consulta Ocorrências, o RHNet exibe:
+De forma **intermitente**, ao clicar **Detalhar** na grid de Consulta Ocorrências, o RHNet exibe um `window.alert()`:
 
 > *"Não foi possível consultar Diploma legal."*
 
-Sem tratamento, o alert bloqueia o Selenium na janela da grid (1 handle) e o bot parece travado até clique manual em OK.
+O diálogo abre **durante** um comando do ChromeDriver (`click`, `find_elements` ou `window_handles`). Esse comando executa JavaScript na página; o modal bloqueia o JS e a chamada HTTP não retorna. O `try/except` e o poll entre comandos não rodam. O bot fica parado até um clique manual em OK. Por isso parece aleatório.
 
 ### Tratamento no código
 
+`AceitadorAlertasRhnet` sobe em `scrape_lote`, logo após `iniciar_chrome`, e encerra no `finally` antes de `driver.quit()`. Conecta no WebSocket do DevTools (`debuggerAddress`) — outra conexão, não a sessão Selenium presa — e chama `Page.handleJavaScriptDialog` com `accept: true` em `Page.javascriptDialogOpening`. O texto vai para um buffer com lock.
+
 | Ponto | Função | Comportamento |
 |-------|--------|---------------|
-| Pós-clique Detalhar | `aguardar_popup_ou_tratar_alerta` | Poll a cada 0,2s: aceita alert ou detecta 2ª janela |
-| Abertura do detalhe | `abrir_detalhe_na_grid` | Retorna `alerta` / `popup` / `timeout` |
-| Carregamento do formulário | `aguardar_formulario` | Interrompe wait se `alert_is_present` |
-| Fechamento / volta à grid | `fechar_detalhe_e_voltar` | `aceitar_alertas` **sempre** ao retornar à janela lista |
-| Loop por ocorrência | `processar_ocorrencias_servidor` | `try/except UnexpectedAlertPresentException` por item |
+| Sessão do Chrome | `AceitadorAlertasRhnet` | Aceita o alert mesmo com o ChromeDriver no meio de um comando |
+| Leitura do texto | `detectar_e_aceitar_alerta` | Consulta o buffer antes de `switch_to.alert` |
+| Pós-clique Detalhar | `aguardar_popup_ou_tratar_alerta` | Diploma legal não encerra a espera do popup |
+| Abertura do detalhe | `abrir_detalhe_na_grid` | Se o clique estourar por Diploma legal, segue para a espera do popup |
+| Carregamento do formulário | `aguardar_formulario` | Diploma legal não interrompe; outros alertas sim |
+| Fechamento / volta à grid | `fechar_detalhe_e_voltar` | `aceitar_alertas` drena o buffer e alertas ainda abertos |
+| CPF inacessível | `processar_ocorrencias_servidor` | Continua ignorando o grupo; Diploma legal não ignora |
 
 ### Comportamento esperado
 
-- Ocorrência com alert → `status=erro`, mensagem `Alerta RHNet: …` no resultado.
+- Diploma legal: o diálogo fecha sozinho, a leitura do formulário continua. Log `warning` com o texto.
+- Se o formulário não aparecer, o timeout mantém `status=erro` e o lote segue.
+- Alerta de CPF inacessível continua ignorando o grupo, mesmo se o aceitador já tiver fechado o diálogo (o texto está no buffer).
 - Demais ocorrências do mesmo servidor continuam sendo processadas.
-- Log `warning` quando o texto contém `"Diploma legal"` (filtro no terminal).
 
 ---
 
