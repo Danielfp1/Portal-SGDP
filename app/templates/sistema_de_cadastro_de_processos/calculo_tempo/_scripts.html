@@ -10,11 +10,7 @@
 // 1. CONSTANTES, TABELAS DE DOMÍNIO E REGRAS DE APOSENTADORIA
 // ============================================================================
 
-/**
- * Requisitos previdenciários detalhados por artigo e regra constitucional (EC 103/2019).
- */
 const REQUISITOS_DETALHADOS = {
-    // --- REGRAS TRANSITÓRIAS VIGENTES ---
     "Art. 10, § 1º, inciso I da EC nº 103/2019 (voluntária - benefício médio)": {
         F: { idade: 62, cont: 25 }, M: { idade: 65, cont: 25 }
     },
@@ -27,8 +23,6 @@ const REQUISITOS_DETALHADOS = {
     "Art. 10, § 2º, inciso III da EC nº 103/2019 (voluntária - benefício médio - magistério)": {
         F: { idade: 57, cont: 25 }, M: { idade: 60, cont: 25 }
     },
-
-    // --- REGRAS DE TRANSIÇÃO VIGENTES (PONTOS) ---
     "Art. 4º, § 6º, inciso I e § 7º, inciso I da EC nº 103/2019 (pontos - integralidade e paridade)": {
         F: { idade: 62, cont: 30, pontosBase: 86, pontosMax: 100 },
         M: { idade: 65, cont: 35, pontosBase: 96, pontosMax: 105 }
@@ -45,8 +39,6 @@ const REQUISITOS_DETALHADOS = {
         F: { idade: 52, cont: 25, pontosBase: 81, pontosMax: 92 },
         M: { idade: 57, cont: 30, pontosBase: 91, pontosMax: 100 }
     },
-
-    // --- REGRAS DE TRANSIÇÃO VIGENTES (PEDÁGIO 100%) ---
     "Art. 20, § 2º, inciso I, § 3º, inciso I da EC nº 103/2019 (pedágio - integralidade e paridade)": {
         F: { idade: 57, cont: 30, pedagio: 1.0 }, M: { idade: 60, cont: 35, pedagio: 1.0 }
     },
@@ -59,8 +51,6 @@ const REQUISITOS_DETALHADOS = {
     "Art. 20, §§ 1º e 2º, inciso II, § 3º, inciso II da EC nº 103/2019 (pedágio - benefício médio - magistério)": {
         F: { idade: 52, cont: 25, pedagio: 1.0 }, M: { idade: 55, cont: 30, pedagio: 1.0 }
     },
-
-    // --- REGRAS PERMANENTES REVOGADAS (DIREITO ADQUIRIDO) ---
     "Art. 40, § 1º, inciso I da CF/1988, com redação dada pela EC nº 41/2003 (invalidez permanente)": {
         F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 }
     },
@@ -76,8 +66,6 @@ const REQUISITOS_DETALHADOS = {
     "Art. 40, § 1º, inciso III, alínea \"b\" da CF/1988, com redação dada pela EC nº 20/1998 (proporcional por idade)": {
         F: { idade: 60, cont: 0 }, M: { idade: 65, cont: 0 }
     },
-
-    // --- REGRAS DE TRANSIÇÃO REVOGADAS ---
     "Art. 2º da EC nº 41/2003 (pedágio de 20% - benefício médio)": {
         F: { idade: 48, cont: 30, pedagio: 0.2 }, M: { idade: 53, cont: 35, pedagio: 0.2 }
     },
@@ -93,8 +81,6 @@ const REQUISITOS_DETALHADOS = {
     "Art. 3º da EC nº 47/2005 (integralidade e paridade)": {
         F: { idade: 55, cont: 30 }, M: { idade: 60, cont: 35 }
     },
-
-    // --- PCD ---
     "Art. 97 da EC nº 85/2024 (PCD - com paridade)": {
         F: { idade: 0, cont: 0 }, M: { idade: 0, cont: 0 }
     },
@@ -103,9 +89,6 @@ const REQUISITOS_DETALHADOS = {
     }
 };
 
-/**
- * Fatores de conversão de tempo especial para Servidores com Deficiência (Art. 97 da EC 85/2024 c/c LC 142/2013).
- */
 const FATORES_CONVERSAO_PCD = {
     F: {
         grave:    { grave: 1,    moderada: 1.2,  leve: 1.4,  ausente: 1.49 },
@@ -121,9 +104,6 @@ const FATORES_CONVERSAO_PCD = {
     }
 };
 
-/**
- * Mapeamento entre o Artigo Base selecionado na Interface e suas variações específicas.
- */
 const MAPA_REGRAS_DETALHADAS = {
     "4": [
         "Art. 4º, § 6º, inciso I e § 7º, inciso I da EC nº 103/2019 (pontos - integralidade e paridade)",
@@ -175,9 +155,6 @@ const fmtDecimal = (val) => parseFloat(val).toLocaleString('pt-BR', { minimumFra
 const fmtValorDecimal = (val) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(parseFloat(val) || 0);
 const fmtInt = (val) => new Intl.NumberFormat('pt-BR').format(parseInt(val) || 0);
 
-/**
- * Converte strings de data (ISO ou DD/MM/YYYY) para objeto Date de forma segura.
- */
 const parseDataBR = (valor) => {
     if (!valor || typeof valor !== 'string') return new Date(NaN);
     const texto = valor.trim();
@@ -240,14 +217,15 @@ const formatarDataBRparaISO = (str) => {
 };
 
 const setTextIfPresent = (elementId, value) => { const el = document.getElementById(elementId); if (el) el.textContent = value; };
-const setHtmlIfPresent = (elementId, html) => { const el = document.getElementById(elementId); if (el) el.innerHTML = html; };
 const setClassIfPresent = (elementId, className) => { const el = document.getElementById(elementId); if (el) el.className = className; };
 
 function converterDiasParaAnosMesesDias(totalDias) {
-    const anos = Math.floor(totalDias / 365);
-    const meses = Math.floor((totalDias % 365) / 30);
-    const dias = (totalDias % 365) % 30;
-    return `${anos} anos, ${meses} meses e ${dias} dias`;
+    const absDias = Math.abs(totalDias);
+    const anos = Math.floor(absDias / 365);
+    const meses = Math.floor((absDias % 365) / 30);
+    const dias = (absDias % 365) % 30;
+    const prefix = totalDias < 0 ? "-" : "";
+    return `${prefix}${anos} anos, ${meses} meses e ${dias} dias`;
 }
 
 function calcularDiferencaAnos(inicio, fim) {
@@ -406,12 +384,8 @@ function calcularPontosParaData(dataRef, pontosBase, pontosMax) {
 
 let listQuinquenios = [];
 
-/**
- * Apura os períodos aquisitivos de adicionais de tempo de serviço (Quinquênios)
- * considerando interrupções/afastamentos e marcos legais de Goiás (1996/1997 e 2020).
- */
-function autoGerarQuinquenios(dataNom, listAfastamentos = []) {
-    if (!dataNom || isNaN(dataNom.getTime())) {
+function autoGerarQuinquenios(dataNomBase, listAfastamentos = []) {
+    if (!dataNomBase || isNaN(dataNomBase.getTime())) {
         listQuinquenios = [];
         renderizarTabelaQuinquenios();
         return;
@@ -421,7 +395,6 @@ function autoGerarQuinquenios(dataNom, listAfastamentos = []) {
     const cargoNome = (cargoElement && cargoElement.value) ? cargoElement.value.toUpperCase() : "";
     const isProfessor = cargoNome.includes("PROFESSOR") || cargoNome.includes("PROF.") || cargoNome.includes("MAGISTERIO") || cargoNome.includes("MAGISTÉRIO") || cargoNome.trim() === "P";
 
-    // Marcos constitucionais e estaduais para alteração de alíquotas (10% x 5%) e congelamento (LC 173/2020)
     const limite10 = isProfessor ? new Date(1997, 1, 16, 12, 0, 0) : new Date(1996, 0, 25, 12, 0, 0); 
     const limite5  = isProfessor ? new Date(2020, 3, 28, 12, 0, 0) : new Date(2020, 6, 26, 12, 0, 0);
 
@@ -433,42 +406,11 @@ function autoGerarQuinquenios(dataNom, listAfastamentos = []) {
             dias: af.totalDias !== undefined ? af.totalDias : af.dias,
             usado: false
         }));
-    } else {
-        document.querySelectorAll('#tbody_ocorrencias_calculo .row-ocorrencia.row-incluida').forEach(tr => {
-            const descCell = tr.querySelector('td');
-            const descTexto = descCell ? descCell.innerText : "";
-            const tipoOp = (typeof determinarTipoOcorrencia === 'function') 
-                ? determinarTipoOcorrencia(descTexto, isProfessor) 
-                : tr.dataset.tipo;
-
-            if (tipoOp === 'subtrai') {
-                const cols = tr.querySelectorAll('td');
-                const strIni = cols[1] ? cols[1].innerText.trim() : "";
-                const strFim = cols[2] ? cols[2].innerText.trim() : "";
-                const totalDias = parseInt(tr.dataset.dias) || 0;
-
-                let dtIni = parseDataBR(strIni);
-                let dtFim = parseDataBR(strFim);
-
-                afastamentos.push({
-                    inicio: !isNaN(dtIni.getTime()) ? dtIni : null,
-                    fim: !isNaN(dtFim.getTime()) ? dtFim : null,
-                    dias: totalDias,
-                    usado: false
-                });
-            }
-        });
     }
-
-    afastamentos.sort((a, b) => {
-        if (!a.inicio) return -1;
-        if (!b.inicio) return 1;
-        return a.inicio - b.inicio;
-    });
 
     listQuinquenios = [];
     let contador = 1;
-    let dtStart = new Date(dataNom.getTime()); 
+    let dtStart = new Date(dataNomBase.getTime()); 
     
     while (true) {
         let dtEnd = new Date(dtStart.getTime());
@@ -598,41 +540,44 @@ function recalcularTudo() {
     }
 
     /**
-     * Calcula os dias efetivos de cada ocorrência aplicando fatores PCD se aplicável.
+     * Extrai e calcula dias efetivos de ocorrência na tabela de ocorrências
      */
     function calcularDiasEfetivosOcorrencia(tr) {
         const cols = tr.querySelectorAll('td');
+        const offset = cols.length >= 9 ? 1 : 0;
         
-        // Ajuste no offset: Coluna 0 é Subgrupo, Coluna 1 é Tipo/Descrição
-        const tdTipo = cols[1];
+        const tdTipo = cols[0 + offset];
         const descTexto = tdTipo ? tdTipo.innerText.trim() : "";
         const textoLower = descTexto.toLowerCase();
         const diasBrutosOc = parseInt(tr.dataset.dias) || 0;
         
-        const fimStr = cols[3] ? cols[3].innerText.trim() : "";
+        const fimStr = cols[2 + offset] ? cols[2 + offset].innerText.trim() : "";
         const dtFimOc = parseDataBR(fimStr);
 
         const isConvertida = textoLower.includes("convertida") || textoLower.includes("convertido") || artigoBase === "97";
         const { deveConverter, fator } = obterFatorEfetivoOcorrencia(dtFimOc, listaMovPCD, isConvertida, artigoBase);
         const diasEfetivos = deveConverter ? Math.round(diasBrutosOc * fator) : diasBrutosOc;
 
-        if (cols[7]) cols[7].textContent = diasEfetivos;
+        if (cols[6 + offset] && tr.dataset.editing !== "true") {
+            cols[6 + offset].textContent = diasEfetivos;
+        }
 
-        return { descTexto, textoLower, diasBrutosOc, diasEfetivos, dtFimOc, cols };
+        return { descTexto, textoLower, diasBrutosOc, diasEfetivos, dtFimOc, cols, offset };
     }
 
-    // 2. Apuração de afastamentos e averbações para o cálculo de quinquênios
+    // 2. Apuração de afastamentos e averbações para quinquênios
     let dataBaseQuinquenio = (dataNom && !isNaN(dataNom.getTime())) ? new Date(dataNom.getTime()) : null;
     let diasAverbacaoQuinquenio = 0;
     let listAfastamentosQuinquenio = [];
 
-    document.querySelectorAll('#tbody_ocorrencias_calculo .row-ocorrencia.row-incluida').forEach(tr => {
-        const { descTexto, textoLower, diasEfetivos, cols } = calcularDiasEfetivosOcorrencia(tr);
+    document.querySelectorAll('#tbody_ocorrencias_calculo .row-ocorrencia').forEach(tr => {
+        if (tr.dataset.status !== 'incluido' && !tr.classList.contains('row-incluida')) return;
+
+        const { descTexto, textoLower, diasEfetivos, cols, offset } = calcularDiasEfetivosOcorrencia(tr);
 
         const isAverb = textoLower.includes("averbação") || textoLower.includes("averbacao") || tr.dataset.tipo === 'soma';
 
         if (isAverb) {
-            // Checa a marcação do dataset de gratificação
             const comGratificacao = tr.dataset.comGratificacao === "true" || 
                                    (tr.dataset.comGratificacao === undefined && 
                                     (textoLower.includes("gratificação") || textoLower.includes("gratificacao") || textoLower.includes("convertida") || textoLower.includes("convertido")));
@@ -644,8 +589,8 @@ function recalcularTudo() {
 
         const tipoCalculado = tr.dataset.tipo || determinarTipoOcorrencia(descTexto, isProf);
         if (tipoCalculado === 'subtrai') {
-            const inicioStr = cols[2] ? cols[2].innerText.trim() : "";
-            const fimStr = cols[3] ? cols[3].innerText.trim() : "";
+            const inicioStr = cols[1 + offset] ? cols[1 + offset].innerText.trim() : "";
+            const fimStr = cols[2 + offset] ? cols[2 + offset].innerText.trim() : "";
 
             listAfastamentosQuinquenio.push({
                 dtIni: parseDataBR(inicioStr),
@@ -655,7 +600,6 @@ function recalcularTudo() {
         }
     });
 
-    // Recua a data base do quinquênio com os dias averbados que possuem incidência na gratificação
     if (dataBaseQuinquenio) {
         if (diasAverbacaoQuinquenio > 0) {
             dataBaseQuinquenio.setDate(dataBaseQuinquenio.getDate() - diasAverbacaoQuinquenio);
@@ -663,9 +607,8 @@ function recalcularTudo() {
         autoGerarQuinquenios(dataBaseQuinquenio, listAfastamentosQuinquenio);
     }
 
-    // Trava de segurança para campos sem preenchimento
     if (!dataNom || !dataSim || !dataNasc || isNaN(dataNom.getTime()) || isNaN(dataSim.getTime()) || isNaN(dataNasc.getTime())) {
-        console.warn("Cálculo aguardando preenchimento válido das datas de Nomeação, Simulação ou Nascimento.");
+        console.warn("Cálculo aguardando preenchimento válido das datas.");
         return;
     }
 
@@ -680,17 +623,17 @@ function recalcularTudo() {
     let diasBrutos = Math.floor((dataFimTempo - dataNom) / (1000 * 60 * 60 * 24)) + 1;
     if (diasBrutos < 0) diasBrutos = 0;
 
-    // 3. Saldo líquido de ocorrências (Soma - Subtrai)
+    // 3. Saldo líquido e montagem da Seção 4 (Detalhamento do Tempo)
     let saldoOcorrencias = 0;
 
-    document.querySelectorAll('.row-ocorrencia').forEach(tr => {
-        tr.classList.remove('table-warning');
-
+    document.querySelectorAll('#tbody_ocorrencias_calculo .row-ocorrencia').forEach(tr => {
         const { descTexto, diasEfetivos } = calcularDiasEfetivosOcorrencia(tr);
-        const tipoCalculado = determinarTipoOcorrencia(descTexto, isProf);
+        const tipoCalculado = tr.dataset.tipo || determinarTipoOcorrencia(descTexto, isProf);
         tr.dataset.tipo = tipoCalculado;
 
-        if (tr.classList.contains('row-incluida')) {
+        const isIncluida = tr.dataset.status === 'incluido' || tr.classList.contains('row-incluida');
+
+        if (isIncluida) {
             if (tipoCalculado === 'soma') {
                 saldoOcorrencias += diasEfetivos;
             } else if (tipoCalculado === 'subtrai') {
@@ -701,14 +644,13 @@ function recalcularTudo() {
 
     const totalDiasLiquido = diasBrutos + saldoOcorrencias;
 
+    atualizarTabelaDetalhamentoTempo(diasBrutos, totalDiasLiquido);
+
     setTextIfPresent('res_dias_totais', `${fmtInt(totalDiasLiquido)} dias`);
     setTextIfPresent('res_abatimentos', `${fmtInt(Math.abs(saldoOcorrencias))} dias`);
     if (typeof converterDiasParaAnosMesesDias === 'function') {
         setTextIfPresent('res_tempo_formatado', converterDiasParaAnosMesesDias(totalDiasLiquido));
     }
-
-    preencherLinhaTempo('base', diasBrutos);
-    preencherLinhaTempo('liquido', totalDiasLiquido);
 
     // 4. Painel de avaliação de regras elegíveis
     const divSugestao = document.getElementById('painel_sugestao');
@@ -767,10 +709,10 @@ function recalcularTudo() {
         }
 
         if (regrasAtingidas.length > 0) {
-            divSugestao.className = "alert alert-success mb-4 shadow-sm border-success";
+            divSugestao.className = "alert alert-success mb-2 p-2 shadow-sm border-success rounded-2";
             if (tituloSugestao) {
-                tituloSugestao.className = "fw-bold mb-2 text-success";
-                tituloSugestao.innerHTML = '<i class="bi bi-star-fill text-warning me-2"></i>Regras Atingidas e Recomendação';
+                tituloSugestao.className = "fw-bold mb-1 text-success";
+                tituloSugestao.innerHTML = '<i class="bi bi-star-fill text-warning me-1"></i>Regras Atingidas e Recomendação';
             }
 
             ulRegras.innerHTML = '';
@@ -793,14 +735,14 @@ function recalcularTudo() {
             });
 
             divMelhor.classList.remove('d-none');
-            divMelhor.className = "p-2 bg-white rounded border border-success text-success fw-bold small shadow-sm";
+            divMelhor.className = "p-2 bg-white rounded-2 border border-success text-success fw-bold shadow-sm";
             divMelhor.innerHTML = `<i class="bi bi-trophy-fill text-warning me-1"></i> <strong>Recomendação:</strong> O servidor possui os requisitos para a regra <u>${melhorRegra.nome}</u>, que oferece o cenário financeiro mais vantajoso.`;
             divSugestao.classList.remove('d-none');
         } else {
-            divSugestao.className = "alert alert-danger mb-4 shadow-sm border-danger";
+            divSugestao.className = "alert alert-danger mb-2 p-2 shadow-sm border-danger rounded-2";
             if (tituloSugestao) {
-                tituloSugestao.className = "fw-bold mb-2 text-danger";
-                tituloSugestao.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2"></i>Nenhuma Regra Atingida';
+                tituloSugestao.className = "fw-bold mb-1 text-danger";
+                tituloSugestao.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>Nenhuma Regra Atingida';
             }
 
             ulRegras.innerHTML = '<li class="text-danger fw-bold"><i class="bi bi-x-circle me-1"></i> O servidor não atinge os requisitos mínimos para nenhuma das regras de aposentadoria na data de simulação selecionada.</li>';
@@ -832,7 +774,6 @@ function recalcularTudo() {
 
     let tempoAvaliacao = totalDiasLiquido;
 
-    // Regra específica de conversão do Artigo 97 (PCD)
     if (artigoBase === "97") {
         config = { idade: 0, cont: sexoKey === 'M' ? 25 : 20, pontosBase: 0, pontosMax: 0 };
         const multPadrao = listaMovPCD.length > 0 ? listaMovPCD[0].fator : 1;
@@ -851,6 +792,7 @@ function recalcularTudo() {
     }
 
     let diasPedagio = 0;
+    let diasFaltavam2019 = 0;
     let displayIdade = idadeAnosSim;
     let displayPontoAt = Math.floor((diasIdadeSim + tempoAvaliacao) / 365);
     let displayPontoReq = "---";
@@ -882,10 +824,8 @@ function recalcularTudo() {
         let tempoTotalAte2019 = diasAteReforma + saldoOcorrencias; 
         let diasPos2019 = Math.max(0, diasBrutos - diasAteReforma);
         
-        let diasFaltavam = (config.cont * 365) - tempoTotalAte2019;
-        
-        diasPedagio = Math.max(0, diasFaltavam);
-        let diasTotalLinhaPedagio = diasPedagio > 0 ? (diasFaltavam + diasPedagio) : 0;
+        diasFaltavam2019 = (config.cont * 365) - tempoTotalAte2019;
+        diasPedagio = Math.max(0, diasFaltavam2019 * (config.pedagio || 1.0));
 
         displayPontoAt = fmtInt(diasPedagio);
         displayPontoReq = "Cumprir 100%";
@@ -893,14 +833,20 @@ function recalcularTudo() {
 
         preencherLinhaTempo('ate_2019', diasAteReforma);
         preencherLinhaTempo('falta_2019', tempoTotalAte2019); 
-        preencherLinhaTempo('pedagio', diasTotalLinhaPedagio);
         preencherLinhaTempo('pos_2019', diasPos2019);  
         preencherLinhaTempo('t_pos_2019', diasPos2019); 
         preencherLinhaTempo('total_art20', totalDiasLiquido); 
 
+        const seletorPedagioMode = document.getElementById('pedagio_display_mode')?.value || "pedagio";
+        const valorLinhaPedagio = (seletorPedagioMode === "faltava") 
+            ? Math.max(0, diasFaltavam2019) 
+            : (diasPedagio > 0 ? (Math.max(0, diasFaltavam2019) + diasPedagio) : 0);
+        
+        preencherLinhaTempo('pedagio', valorLinhaPedagio);
+
         const outrosPedagioEl = document.getElementById('outros_pedagio');
         if (outrosPedagioEl) {
-            if (diasFaltavam <= 0) {
+            if (diasFaltavam2019 <= 0) {
                 let dataIdadeReq = new Date(dataNasc.getTime());
                 dataIdadeReq.setFullYear(dataIdadeReq.getFullYear() + config.idade);
                 outrosPedagioEl.classList.remove("text-primary", "text-danger");
@@ -959,7 +905,7 @@ function recalcularTudo() {
     setTextIfPresent('f_ponto_at', finalRegraAt);
     setTextIfPresent('f_ponto_req', finalRegraReq);
 
-    // 6. Alertas constitucionais (Art. 3º e Idade Compulsória/75 Anos)
+    // 6. Alertas constitucionais
     const divAlerta = document.getElementById('alerta_regra');
     let msgAlerta = "";
     const dataLimiteArt3 = new Date(1998, 11, 16, 23, 59, 59);
@@ -1033,21 +979,132 @@ function recalcularTudo() {
     }
 }
 
+/**
+ * Função auxiliar para formatar valores de Anos, Meses e Dias.
+ * Se o valor for 0, retorna uma string vazia ("").
+ * Se for maior que 0, retorna o número sem zero à esquerda (ex: 3 em vez de 03).
+ */
+function formatarValorTempo(val) {
+    const num = parseInt(val) || 0;
+    return num === 0 ? '' : String(num);
+}
+
+/**
+ * Atualiza a tabela "4. Detalhamento do Tempo de Serviço" agrupando
+ * e consolidando Averbações, Afastamentos e suas Exclusões com formatação limpa.
+ */
+function atualizarTabelaDetalhamentoTempo(diasBase, totalDiasLiquido) {
+    const tbody = document.getElementById('tbody_tempo_detalhado');
+    if (!tbody) return;
+
+    preencherLinhaTempo('base', diasBase);
+    preencherLinhaTempo('liquido', totalDiasLiquido);
+
+    // Limpa apenas as linhas detalhadas de ocorrências geradas anteriormente
+    tbody.querySelectorAll('tr.row-detalhe-ocorrencia').forEach(tr => tr.remove());
+
+    const rowLiquido = document.getElementById('row_liquido');
+    if (!rowLiquido) return;
+
+    const todasOcorrencias = document.querySelectorAll('#tbody_ocorrencias_calculo .row-ocorrencia');
+
+    // Acumuladores de dias para consolidação em linha única
+    let totalDiasAverbacao = 0;
+    let totalDiasAfastamento = 0;
+    let totalDiasExclusaoAverbacao = 0;
+    let totalDiasExclusaoAfastamento = 0;
+
+    todasOcorrencias.forEach(tr => {
+        const isIncluida = (tr.dataset.status === 'incluido' || tr.classList.contains('row-incluida'));
+        const isExcluida = (tr.dataset.status === 'excluido' || tr.classList.contains('row-excluida'));
+        const incluirNoDoc = tr.dataset.incluirNoDoc === 'true';
+
+        // Processa apenas itens incluídos OU itens excluídos marcados para o Doc
+        if (!isIncluida && !(isExcluida && incluirNoDoc)) return;
+
+        const cols = tr.querySelectorAll('td');
+        const offset = cols.length >= 9 ? 1 : 0;
+
+        const tdDesc = cols[0 + offset];
+        const descTexto = tdDesc ? tdDesc.innerText.toLowerCase() : "";
+        
+        const isSoma = tr.dataset.tipo === 'soma' || 
+                       descTexto.includes('averbação') || 
+                       descTexto.includes('averbacao');
+
+        const totalDiasOc = parseInt(tr.dataset.dias) || 0;
+
+        if (isIncluida) {
+            if (isSoma) {
+                totalDiasAverbacao += totalDiasOc;
+            } else {
+                totalDiasAfastamento += totalDiasOc;
+            }
+        } else if (isExcluida && incluirNoDoc) {
+            if (isSoma) {
+                totalDiasExclusaoAverbacao += totalDiasOc;
+            } else {
+                totalDiasExclusaoAfastamento += totalDiasOc;
+            }
+        }
+    });
+
+    // Função interna para criar uma linha consolidada na tabela
+    const criarLinhaConsolidada = (rotulo, totalDias, corClasse, extraClass = "") => {
+        if (totalDias === 0) return;
+
+        const absDias = Math.abs(totalDias);
+        const anos = Math.floor(absDias / 365);
+        const restoAnos = absDias % 365;
+        const meses = Math.floor(restoAnos / 30);
+        const dias = restoAnos % 30;
+
+        // Formatação limpa conforme solicitado:
+        // - Sem zeros à esquerda (3 em vez de 03)
+        // - Vazio em vez de zero (se for 0, fica em branco)
+        const strAnos = formatarValorTempo(anos);
+        const strMeses = formatarValorTempo(meses);
+        const strDias = formatarValorTempo(dias);
+
+        const trDet = document.createElement('tr');
+        trDet.className = `row-detalhe-ocorrencia align-middle ${extraClass}`;
+        trDet.innerHTML = `
+            <td class="fw-bold text-start ps-2 py-1 ${corClasse}">
+                ${rotulo}
+            </td>
+            <td class="bruto fw-bold ${corClasse} py-1">${fmtInt(totalDias)}</td>
+            <td class="anos ${corClasse} py-1">${strAnos}</td>
+            <td class="meses ${corClasse} py-1">${strMeses}</td>
+            <td class="dias ${corClasse} py-1">${strDias}</td>
+            <td class="text-muted py-1">-----------</td>
+        `;
+
+        tbody.insertBefore(trDet, rowLiquido);
+    };
+
+    // Renderiza cada grupo consolidado
+    criarLinhaConsolidada("AVERBAÇÃO DE TEMPO DE SERVIÇO", totalDiasAverbacao, "text-success");
+    criarLinhaConsolidada("AFASTAMENTO", -Math.abs(totalDiasAfastamento), "text-danger");
+    criarLinhaConsolidada("EXCLUSÃO DE AVERBAÇÃO DE TEMPO DE SERVIÇO", totalDiasExclusaoAverbacao, "text-secondary", "table-light opacity-75");
+    criarLinhaConsolidada("EXCLUSÃO DE AFASTAMENTO", totalDiasExclusaoAfastamento, "text-secondary", "table-light opacity-75");
+}
+
 // ============================================================================
-// 6. GERENCIAMENTO DE OCORRÊNCIAS, SUBGRUPOS E AÇÕES NA TABELA
+// 6. GERENCIAMENTO DE OCORRÊNCIAS, SUBGRUPOS E AÇÕES NA TABELA (INLINE EDITING & MODAL)
 // ============================================================================
 
 function preencherLinhaTempo(rowId, totalDias) {
     const row = document.getElementById(`row_${rowId}`);
     if (!row) return;
-    const anos = Math.floor(totalDias / 365);
-    const meses = Math.floor((totalDias % 365) / 30);
-    const dias = (totalDias % 365) % 30;
+    const absDias = Math.abs(totalDias);
+    const anos = Math.floor(absDias / 365);
+    const meses = Math.floor((absDias % 365) / 30);
+    const dias = (absDias % 365) % 30;
 
     row.querySelector('.anos').textContent = anos;
     row.querySelector('.meses').textContent = meses;
     row.querySelector('.dias').textContent = dias;
-    row.querySelector('.bruto').textContent = fmtInt(totalDias);
+    row.querySelector('.bruto').textContent = (totalDias < 0 ? '-' : '') + fmtInt(absDias);
 }
 
 function determinarTipoOcorrencia(tipoTexto, isProfessor) {
@@ -1077,74 +1134,239 @@ function determinarTipoOcorrencia(tipoTexto, isProfessor) {
 
 let elementoLinhaAtual = null;
 
+/**
+ * Resposta do modal de gratificação
+ */
+function confirmarGratificacaoModal(comGratificacao) {
+    if (elementoOcorrenciaEmEdicao) {
+        elementoOcorrenciaEmEdicao.dataset.comGratificacao = comGratificacao ? "true" : "false";
+        
+        // Atualiza badge visual se necessário
+        const cellTipo = elementoOcorrenciaEmEdicao.querySelectorAll('td')[1];
+        if (cellTipo) {
+            let badgeGrat = cellTipo.querySelector('.badge-gratificacao');
+            if (!badgeGrat) {
+                badgeGrat = document.createElement('span');
+                cellTipo.appendChild(badgeGrat);
+            }
+            if (comGratificacao) {
+                badgeGrat.className = 'badge bg-warning text-dark ms-1 badge-gratificacao';
+                badgeGrat.innerHTML = '<i class="bi bi-cash-stack me-1"></i>+ Gratificação';
+            } else {
+                badgeGrat.className = 'badge bg-info text-dark ms-1 badge-gratificacao';
+                badgeGrat.innerHTML = '<i class="bi bi-clock me-1"></i>Apenas Tempo';
+            }
+        }
+    }
+
+    const modalEl = document.getElementById('modalConfirmarGratificacao');
+    if (modalEl) {
+        const modal = bootstrap.Modal.getInstance(modalEl);
+        if (modal) modal.hide();
+    }
+
+    recalcularTudo();
+}
+
+let linhaEmEdicaoDoc = null;
+
+/**
+ * Exibe o modal perguntando se a ocorrência (incluída ou excluída) deve constar no Histórico Funcional
+ */
+function abrirModalConfirmacaoDoc(tr, acao) {
+    linhaEmEdicaoDoc = tr;
+    const modalEl = document.getElementById('modalConfirmarDoc');
+    if (!modalEl) return;
+
+    const modalBody = modalEl.querySelector('.modal-body-texto');
+    if (modalBody) {
+        if (acao === 'excluir') {
+            modalBody.innerHTML = "Deseja que esta <strong>EXCLUSÃO DE OCORRÊNCIA</strong> seja exibida detalhadamente no <strong>Histórico Funcional / Documento Final</strong>?";
+        } else {
+            modalBody.innerHTML = "Deseja que esta <strong>OCORRÊNCIA INCLUÍDA</strong> seja exibida no <strong>Histórico Funcional / Documento Final</strong>?";
+        }
+    }
+
+    const bsModal = new bootstrap.Modal(modalEl);
+    bsModal.show();
+}
+
+/**
+ * Resposta do modal: define dataset.incluirNoDoc como 'true' ou 'false' e recalcula
+ */
+function responderModalDoc(incluir) {
+    if (linhaEmEdicaoDoc) {
+        linhaEmEdicaoDoc.dataset.incluirNoDoc = incluir ? "true" : "false";
+        
+        // Esconde o modal
+        const modalEl = document.getElementById('modalConfirmarDoc');
+        if (modalEl) {
+            const bsModal = bootstrap.Modal.getInstance(modalEl);
+            if (bsModal) bsModal.hide();
+        }
+
+        recalcularTudo();
+        linhaEmEdicaoDoc = null;
+    }
+}
+
+/**
+ * Atualiza visualmente o estilo dos botões na linha de acordo com o status ativo
+ */
+function atualizarBotoesAcaoLinha(tr, status) {
+    const colAcoes = tr.cells[tr.cells.length - 1];
+    if (!colAcoes) return;
+
+    const btnIncluir = colAcoes.querySelector('.btn-acao-incluir');
+    const btnExcluir = colAcoes.querySelector('.btn-acao-excluir');
+
+    if (status === 'incluido') {
+        if (btnIncluir) {
+            btnIncluir.className = 'btn btn-xs btn-success py-0 px-1 btn-acao-incluir';
+            btnIncluir.title = "Clique para DESFAZER a inclusão";
+        }
+        if (btnExcluir) {
+            btnExcluir.className = 'btn btn-xs btn-outline-danger py-0 px-1 btn-acao-excluir';
+            btnExcluir.title = "Marcar como Excluído";
+        }
+    } else if (status === 'excluido') {
+        if (btnIncluir) {
+            btnIncluir.className = 'btn btn-xs btn-outline-success py-0 px-1 btn-acao-incluir';
+            btnIncluir.title = "Incluir no cálculo";
+        }
+        if (btnExcluir) {
+            btnExcluir.className = 'btn btn-xs btn-danger py-0 px-1 btn-acao-excluir';
+            btnExcluir.title = "Clique para DESFAZER a exclusão";
+        }
+    } else { // status === 'neutro'
+        if (btnIncluir) {
+            btnIncluir.className = 'btn btn-xs btn-outline-success py-0 px-1 btn-acao-incluir';
+            btnIncluir.title = "Incluir no cálculo";
+        }
+        if (btnExcluir) {
+            btnExcluir.className = 'btn btn-xs btn-outline-danger py-0 px-1 btn-acao-excluir';
+            btnExcluir.title = "Marcar como Excluído";
+        }
+    }
+}
+
+/**
+ * Resposta do modal de exclusão (Decisão se vai para o Doc Histórico Funcional)
+ */
+function confirmarExclusaoDocModal(incluirNoDoc) {
+    if (elementoOcorrenciaEmEdicao) {
+        const tr = elementoOcorrenciaEmEdicao;
+        tr.dataset.status = 'excluido';
+        tr.dataset.incluirNoDoc = incluirNoDoc ? 'true' : 'false';
+
+        tr.classList.remove('row-incluida', 'table-active');
+        tr.classList.add('row-excluida', 'table-secondary', 'opacity-75');
+
+        // Atualiza a aparência gráfica dos botões
+        atualizarBotoesAcaoLinha(tr, 'excluido');
+    }
+
+    const modalEl = document.getElementById('modalConfirmarExclusaoDoc');
+    if (modalEl) {
+        const modal = bootstrap.Modal.getInstance(modalEl);
+        if (modal) modal.hide();
+    }
+
+    recalcularTudo();
+}
+
+let elementoOcorrenciaEmEdicao = null;
+
+/**
+ * Define e gerencia o fluxo de Ação com suporte a DESFAZER (toggle) para Incluir e Excluir
+ */
 function setAcaoOcorrencia(btn, acao) {
     const tr = btn.closest('tr');
     if (!tr) return;
 
-    const tdTipo = tr.children[1];
-    const tipoTexto = tdTipo ? tdTipo.textContent.trim() : "";
-    const isAverbacao = tipoTexto.toLowerCase().includes('averbação') || 
-                        tipoTexto.toLowerCase().includes('averbacao') || 
-                        tr.dataset.tipo === 'soma';
+    elementoOcorrenciaEmEdicao = tr;
+    const statusAtual = tr.dataset.status;
 
+    // --- CASE 1: CLIQUE EM "INCLUIR" ---
     if (acao === 'incluir') {
-        if (isAverbacao) {
-            elementoLinhaAtual = tr;
+        // Se já estava incluído, o clique DESFAZ a ação (retorna ao estado neutro)
+        if (statusAtual === 'incluido') {
+            resetarOcorrenciaParaNeutro(tr);
+            recalcularTudo();
+            return;
+        }
+
+        // Se não estava incluído, ativa a inclusão
+        const descTexto = tr.cells[1] ? tr.cells[1].innerText.toLowerCase() : "";
+        const eAverbacao = tr.dataset.tipo === 'soma' || descTexto.includes('averbação') || descTexto.includes('averbacao');
+
+        tr.dataset.status = 'incluido';
+        tr.dataset.incluirNoDoc = 'true';
+        tr.classList.remove('row-excluida', 'table-secondary', 'opacity-75');
+        tr.classList.add('row-incluida', 'table-active');
+
+        atualizarBotoesAcaoLinha(tr, 'incluido');
+
+        if (eAverbacao) {
             const modalEl = document.getElementById('modalConfirmarGratificacao');
-            
             if (modalEl) {
                 const modal = new bootstrap.Modal(modalEl);
                 modal.show();
             } else {
-                // Fallback de segurança
-                marcarComoIncluido(tr, false);
+                recalcularTudo();
             }
         } else {
-            marcarComoIncluido(tr, false);
+            recalcularTudo();
         }
+
+    // --- CASE 2: CLIQUE EM "EXCLUIR" ---
     } else if (acao === 'excluir') {
-        tr.classList.remove('row-incluida', 'table-active');
-        tr.classList.add('row-excluida', 'table-light', 'opacity-50');
-        tr.dataset.status = 'excluido';
-        tr.dataset.comGratificacao = 'false';
-        
-        const btnIncluir = tr.querySelector('.btn-acao-incluir');
-        if (btnIncluir) {
-            btnIncluir.classList.remove('btn-success');
-            btnIncluir.classList.add('btn-outline-success');
+        // Se já estava excluído, o clique DESFAZ a ação (retorna ao estado neutro)
+        if (statusAtual === 'excluido') {
+            resetarOcorrenciaParaNeutro(tr);
+            recalcularTudo();
+            return;
         }
 
-        const btnExcluir = tr.querySelector('.btn-acao-excluir');
-        if (btnExcluir) {
-            btnExcluir.classList.remove('btn-outline-danger');
-            btnExcluir.classList.add('btn-danger');
+        // Se não estava excluído, exibe o modal do Histórico Funcional
+        const modalEl = document.getElementById('modalConfirmarExclusaoDoc');
+        if (modalEl) {
+            const modal = new bootstrap.Modal(modalEl);
+            modal.show();
+        } else {
+            confirmarExclusaoDocModal(true);
         }
-        
-        const oldBadge = tr.querySelector('.badge-gratificacao');
-        if (oldBadge) oldBadge.remove();
-
-        if (typeof recalcularTudo === 'function') recalcularTudo();
     }
 }
 
-// Event Listeners dos botões do Modal (Sim / Não)
-document.addEventListener('DOMContentLoaded', function() {
-    const btnSim = document.getElementById('btnModalGratificacaoSim');
-    const btnNao = document.getElementById('btnModalGratificacaoNao');
-    const modalEl = document.getElementById('modalConfirmarGratificacao');
+/**
+ * Retorna uma linha de ocorrência ao seu estado padrão/neutro (Desfaz seleções)
+ */
+function resetarOcorrenciaParaNeutro(tr) {
+    tr.dataset.status = 'neutro';
+    tr.dataset.incluirNoDoc = 'false';
+    tr.classList.remove('row-incluida', 'row-excluida', 'table-active', 'table-secondary', 'opacity-75');
+    
+    atualizarBotoesAcaoLinha(tr, 'neutro');
+}
 
-    if (btnSim && btnNao && modalEl) {
-        btnSim.addEventListener('click', function() {
-            if (elementoLinhaAtual) marcarComoIncluido(elementoLinhaAtual, true);
-            bootstrap.Modal.getInstance(modalEl).hide();
-        });
+function desfazerAcaoOcorrencia(tr) {
+    tr.classList.remove('row-incluida', 'row-excluida', 'table-active', 'table-light', 'table-secondary', 'opacity-50');
+    tr.dataset.status = 'neutro';
+    tr.dataset.comGratificacao = 'false';
 
-        btnNao.addEventListener('click', function() {
-            if (elementoLinhaAtual) marcarComoIncluido(elementoLinhaAtual, false);
-            bootstrap.Modal.getInstance(modalEl).hide();
-        });
-    }
-});
+    const btnIncluir = tr.querySelector('.btn-acao-incluir');
+    if (btnIncluir) btnIncluir.className = 'btn btn-xs btn-outline-success py-0 px-1 btn-acao-incluir';
+
+    const btnExcluir = tr.querySelector('.btn-acao-excluir');
+    if (btnExcluir) btnExcluir.className = 'btn btn-xs btn-outline-danger py-0 px-1 btn-acao-excluir';
+
+    const oldBadge = tr.querySelector('.badge-gratificacao');
+    if (oldBadge) oldBadge.remove();
+
+    atualizarContainerDocFinalExcluido(tr);
+    if (typeof recalcularTudo === 'function') recalcularTudo();
+}
 
 function marcarComoIncluido(tr, comGratificacao) {
     tr.classList.remove('row-excluida', 'table-light', 'opacity-50');
@@ -1154,20 +1376,20 @@ function marcarComoIncluido(tr, comGratificacao) {
 
     const btnIncluir = tr.querySelector('.btn-acao-incluir');
     if (btnIncluir) {
-        btnIncluir.classList.remove('btn-outline-success');
-        btnIncluir.classList.add('btn-success');
+        btnIncluir.className = 'btn btn-xs btn-success py-0 px-1 btn-acao-incluir';
     }
 
     const btnExcluir = tr.querySelector('.btn-acao-excluir');
     if (btnExcluir) {
-        btnExcluir.classList.remove('btn-danger');
-        btnExcluir.classList.add('btn-outline-danger');
+        btnExcluir.className = 'btn btn-xs btn-outline-danger py-0 px-1 btn-acao-excluir';
     }
 
     const oldBadge = tr.querySelector('.badge-gratificacao');
     if (oldBadge) oldBadge.remove();
     
-    const tdTipo = tr.children[1]; // Coluna 2 (Descrição / Tipo)
+    const cols = tr.querySelectorAll('td');
+    const offset = cols.length >= 9 ? 1 : 0;
+    const tdTipo = cols[0 + offset];
     if (tdTipo) {
         if (comGratificacao) {
             tdTipo.insertAdjacentHTML('beforeend', 
@@ -1183,8 +1405,365 @@ function marcarComoIncluido(tr, comGratificacao) {
     if (typeof recalcularTudo === 'function') recalcularTudo();
 }
 
+function toggleIncluirNoDocFinal(btn) {
+    const tr = btn.closest('tr');
+    if (!tr) return;
+
+    const estaIncluido = tr.dataset.incluirNoDoc === 'true';
+    const novoEstado = !estaIncluido;
+    tr.dataset.incluirNoDoc = novoEstado ? 'true' : 'false';
+
+    btn.className = novoEstado 
+        ? 'btn btn-xs btn-primary py-0 px-1 btn-doc-final' 
+        : 'btn btn-xs btn-outline-secondary py-0 px-1 btn-doc-final';
+    btn.innerHTML = novoEstado 
+        ? '<i class="bi bi-file-earmark-check-fill me-1"></i>No Doc' 
+        : '<i class="bi bi-file-earmark-x me-1"></i>Fora Doc';
+
+    if (typeof recalcularTudo === 'function') recalcularTudo();
+}
+
+function atualizarContainerDocFinalExcluido(tr) {
+    let optContainer = tr.querySelector('.container-doc-final-excluido');
+    if (!optContainer) {
+        const tdAcoes = tr.cells[tr.cells.length - 1];
+        if (tdAcoes) {
+            optContainer = document.createElement('div');
+            optContainer.className = 'container-doc-final-excluido mt-1 text-center';
+            tdAcoes.appendChild(optContainer);
+        }
+    }
+
+    if (tr.classList.contains('row-excluida')) {
+        const estaIncluido = tr.dataset.incluirNoDoc === 'true';
+        optContainer.innerHTML = `
+            <button type="button" class="btn btn-xs ${estaIncluido ? 'btn-primary' : 'btn-outline-secondary'} py-0 px-1 btn-doc-final" 
+                    onclick="toggleIncluirNoDocFinal(this)" style="font-size: 0.60rem;" title="Incluir / Omitir no Documento Final">
+                <i class="bi ${estaIncluido ? 'bi-file-earmark-check-fill' : 'bi-file-earmark-x'} me-1"></i>${estaIncluido ? 'No Doc' : 'Fora Doc'}
+            </button>
+        `;
+    } else if (optContainer) {
+        optContainer.innerHTML = '';
+    }
+}
+
+/**
+ * Habilita a edição direta na linha mantendo a coluna de Subgrupo (coluna 0) intacta.
+ */
+function editarOcorrenciaManual(btn) {
+    const tr = btn.closest('tr');
+    if (!tr) return;
+
+    if (tr.dataset.editing === "true") return;
+
+    const cols = tr.querySelectorAll('td');
+    
+    // offset 1 garante que a coluna 0 (Subgrupo) fique preservada
+    const offset = 1; 
+
+    let descClone = cols[0 + offset].cloneNode(true);
+    descClone.querySelectorAll('.badge').forEach(b => b.remove());
+    const descAtual = descClone.innerText.replace(/\n/g, ' ').trim();
+
+    const inicioStr = cols[1 + offset]?.innerText.trim() || '';
+    const fimStr = cols[2 + offset]?.innerText.trim() || '';
+    const anosAtual = parseInt(cols[3 + offset]?.innerText) || 0;
+    const mesesAtual = parseInt(cols[4 + offset]?.innerText) || 0;
+    const diasAtual = parseInt(cols[5 + offset]?.innerText) || 0;
+    const totalDiasAtual = parseInt(tr.dataset.dias) || parseInt(cols[6 + offset]?.innerText) || 0;
+
+    tr.dataset.editing = "true";
+    tr.dataset.oldDesc = descAtual;
+    tr.dataset.oldIni = inicioStr;
+    tr.dataset.oldFim = fimStr;
+    tr.dataset.oldAnos = anosAtual;
+    tr.dataset.oldMeses = mesesAtual;
+    tr.dataset.oldDias = diasAtual;
+    tr.dataset.oldTotalDias = totalDiasAtual;
+
+    const iniIso = (inicioStr && inicioStr !== '--------') ? formatarDataBRparaISO(inicioStr) : '';
+    const fimIso = (fimStr && fimStr !== '--------') ? formatarDataBRparaISO(fimStr) : '';
+
+    // Coluna 1: Tipo / Descrição (preserva a Coluna 0 do Subgrupo intacta)
+    cols[0 + offset].innerHTML = `<input type="text" class="form-control form-control-sm edit-inline-tipo" value="${descAtual}" style="font-size: 0.8rem;">`;
+    cols[1 + offset].innerHTML = `<input type="date" class="form-control form-control-sm edit-inline-ini px-1" value="${iniIso}" style="font-size: 0.75rem;">`;
+    cols[2 + offset].innerHTML = `<input type="date" class="form-control form-control-sm edit-inline-fim px-1" value="${fimIso}" style="font-size: 0.75rem;">`;
+    cols[3 + offset].innerHTML = `<input type="number" class="form-control form-control-sm edit-inline-anos text-center px-1" value="${anosAtual}" min="0" style="font-size: 0.8rem;" oninput="atualizarTotalDiasPorAMD(this)">`;
+    cols[4 + offset].innerHTML = `<input type="number" class="form-control form-control-sm edit-inline-meses text-center px-1" value="${mesesAtual}" min="0" style="font-size: 0.8rem;" oninput="atualizarTotalDiasPorAMD(this)">`;
+    cols[5 + offset].innerHTML = `<input type="number" class="form-control form-control-sm edit-inline-dias text-center px-1" value="${diasAtual}" min="0" style="font-size: 0.8rem;" oninput="atualizarTotalDiasPorAMD(this)">`;
+    
+    cols[6 + offset].innerHTML = `
+        <input type="number" 
+               class="form-control form-control-sm edit-inline-totaldias text-center fw-bold w-100 px-1" 
+               value="${totalDiasAtual}" 
+               min="0" 
+               style="font-size: 0.75rem; padding-left: 2px; padding-right: 2px;"
+               oninput="atualizarValoresPorTotalDias(this)">
+    `;
+
+    // Coluna de Ações
+    cols[7 + offset].innerHTML = `
+        <div class="d-flex flex-column gap-1">
+            <button type="button" class="btn btn-xs btn-success py-1 px-2 w-100 fw-bold" onclick="salvarEdicaoInline(this)" title="Salvar Alterações" style="font-size: 0.70rem;">
+                <i class="bi bi-check-lg me-1"></i>Salvar
+            </button>
+            <button type="button" class="btn btn-xs btn-outline-secondary py-1 px-2 w-100" onclick="cancelarEdicaoInline(this)" title="Cancelar Edição" style="font-size: 0.70rem;">
+                <i class="bi bi-x-lg me-1"></i>Cancelar
+            </button>
+        </div>
+    `;
+
+    tr.classList.add('table-warning');
+}
+
+/**
+ * Recalcula e preenche os inputs de Anos, Meses e Dias dinamicamente quando o usuário altera o Total Dias
+ */
+function atualizarValoresPorTotalDias(inputTotal) {
+    const tr = inputTotal.closest('tr');
+    if (!tr) return;
+
+    const totalDias = parseInt(inputTotal.value) || 0;
+
+    // Decomposição matemática: 1 ano = 365 dias, 1 mês = 30 dias
+    const anos = Math.floor(totalDias / 365);
+    const diasRestAnos = totalDias % 365;
+    const meses = Math.floor(diasRestAnos / 30);
+    const dias = diasRestAnos % 30;
+
+    // Atualiza visualmente os inputs correspondentes na mesma linha
+    const inputAnos = tr.querySelector('.edit-inline-anos');
+    const inputMeses = tr.querySelector('.edit-inline-meses');
+    const inputDias = tr.querySelector('.edit-inline-dias');
+
+    if (inputAnos) inputAnos.value = anos;
+    if (inputMeses) inputMeses.value = meses;
+    if (inputDias) inputDias.value = dias;
+
+    // Atualiza dataset para recalcular o tempo geral e os quinquênios em tempo real
+    tr.dataset.dias = totalDias;
+    recalcularTudo();
+}
+
+/**
+ * Função auxiliar para refletir a alteração do Total Dias no cálculo em tempo real
+ */
+function atualizarTotalDiasEmTempoReal(input) {
+    const tr = input.closest('tr');
+    if (!tr) return;
+    const val = parseInt(input.value) || 0;
+    tr.dataset.dias = val;
+    recalcularTudo();
+}
+
+/**
+ * Atualiza o Total Dias se o usuário alterar diretamente os campos de Anos, Meses ou Dias
+ */
+function atualizarTotalDiasPorAMD(input) {
+    const tr = input.closest('tr');
+    if (!tr) return;
+
+    const anos = parseInt(tr.querySelector('.edit-inline-anos')?.value) || 0;
+    const meses = parseInt(tr.querySelector('.edit-inline-meses')?.value) || 0;
+    const dias = parseInt(tr.querySelector('.edit-inline-dias')?.value) || 0;
+
+    const totalCalculado = (anos * 365) + (meses * 30) + dias;
+
+    const inputTotal = tr.querySelector('.edit-inline-totaldias');
+    if (inputTotal) inputTotal.value = totalCalculado;
+
+    tr.dataset.dias = totalCalculado;
+    recalcularTudo();
+}
+
+/**
+ * Salva as alterações da edição inline mantendo as referências e reatualizando os Subgrupos
+ */
+function salvarEdicaoInline(btn) {
+    const tr = btn.closest('tr');
+    if (!tr) return;
+
+    const cols = tr.querySelectorAll('td');
+    const offset = 1; // Coluna 0 é o botão de Subgrupo, Coluna 1 é a Descrição/Tipo
+
+    const tipoVal = tr.querySelector('.edit-inline-tipo')?.value.trim() || "";
+    let iniVal = tr.querySelector('.edit-inline-ini')?.value || "";
+    let fimVal = tr.querySelector('.edit-inline-fim')?.value || "";
+    let anosVal = parseInt(tr.querySelector('.edit-inline-anos')?.value) || 0;
+    let mesesVal = parseInt(tr.querySelector('.edit-inline-meses')?.value) || 0;
+    let diasVal = parseInt(tr.querySelector('.edit-inline-dias')?.value) || 0;
+    const inputTotalDias = parseInt(tr.querySelector('.edit-inline-totaldias')?.value);
+
+    let totalDiasFinal = !isNaN(inputTotalDias) && inputTotalDias > 0 ? inputTotalDias : (anosVal * 365) + (mesesVal * 30) + diasVal;
+
+    if (totalDiasFinal <= 0) {
+        alert("Por favor, informe uma quantidade de dias válida.");
+        return;
+    }
+
+    if (iniVal && (!fimVal || totalDiasFinal > 0)) {
+        const dtIni = parseDataBR(formatarDataISOparaBR(iniVal));
+        if (!isNaN(dtIni.getTime())) {
+            const dtFimAuto = new Date(dtIni.getTime());
+            dtFimAuto.setDate(dtFimAuto.getDate() + totalDiasFinal - 1);
+            const yyyy = dtFimAuto.getFullYear();
+            const mm = String(dtFimAuto.getMonth() + 1).padStart(2, '0');
+            const dd = String(dtFimAuto.getDate()).padStart(2, '0');
+            fimVal = `${yyyy}-${mm}-${dd}`;
+        }
+    }
+
+    const anosDisplay = Math.floor(totalDiasFinal / 365);
+    const diasRestAnos = totalDiasFinal % 365;
+    const mesesDisplay = Math.floor(diasRestAnos / 30);
+    const diasDisplay = diasRestAnos % 30;
+
+    const fmtIni = iniVal ? formatarDataISOparaBR(iniVal) : '--------';
+    const fmtFim = fimVal ? formatarDataISOparaBR(fimVal) : '--------';
+
+    const tipoLower = tipoVal.toLowerCase();
+    let tipoOperacao = 'soma';
+    if (tipoLower.includes('afastamento') || tipoLower.includes('exclusão') || tipoLower.includes('disposição') || tipoLower.includes('sem remuneração')) {
+        tipoOperacao = 'subtrai';
+    }
+
+    const eGratificacaoManual = tipoLower.includes('gratificação') || tipoLower.includes('gratificacao') || tipoLower.includes('adicional');
+
+    tr.dataset.tipo = tipoOperacao;
+    tr.dataset.dias = totalDiasFinal;
+    tr.dataset.comGratificacao = eGratificacaoManual ? "true" : "false";
+    tr.removeAttribute('data-editing');
+    tr.classList.remove('table-warning');
+
+    // Se o status estivesse indefinido, restaura como 'incluido'
+    if (!tr.dataset.status || tr.dataset.status === 'neutro') {
+        tr.dataset.status = 'incluido';
+        tr.classList.add('row-incluida', 'table-active');
+    }
+
+    const isIncluida = tr.dataset.status === 'incluido' || tr.classList.contains('row-incluida');
+    const isExcluida = tr.dataset.status === 'excluido' || tr.classList.contains('row-excluida');
+
+    const badgeGrat = eGratificacaoManual 
+        ? '<span class="badge bg-warning text-dark ms-1 badge-gratificacao"><i class="bi bi-cash-stack me-1"></i>+ Gratificação</span>'
+        : (tipoOperacao === 'soma' ? '<span class="badge bg-info text-dark ms-1 badge-gratificacao"><i class="bi bi-clock me-1"></i>Apenas Tempo</span>' : '');
+
+    // Atualiza a coluna 1 de Descrição sem interferir na Coluna 0 (Subgrupo)
+    cols[0 + offset].innerHTML = `${tipoVal} <span class="badge bg-info ms-1" style="font-size: 0.6rem;">Manual</span> ${badgeGrat}`;
+    cols[1 + offset].textContent = fmtIni;
+    cols[2 + offset].textContent = fmtFim;
+    cols[3 + offset].textContent = anosDisplay;
+    cols[4 + offset].textContent = mesesDisplay;
+    cols[5 + offset].className = `text-center align-middle fw-bold ${tipoOperacao === 'soma' ? 'text-success' : 'text-danger'}`;
+    cols[5 + offset].textContent = diasDisplay;
+    cols[6 + offset].className = `text-center align-middle fw-bold ${tipoOperacao === 'soma' ? 'text-success' : 'text-danger'}`;
+    cols[6 + offset].textContent = totalDiasFinal;
+
+    // Garante que o botão da coluna 0 mantém o rótulo do subgrupo correto
+    const subGrupoNome = tr.dataset.subgrupo || "";
+    const btnSub = cols[0].querySelector('.btn-subgrupo');
+    if (btnSub) {
+        atualizarBotaoSubGrupo(btnSub, subGrupoNome);
+    }
+
+    // Exemplo do HTML limpo da célula de ações (sem os botões Fora Doc / No Doc)
+    cols[7 + offset].innerHTML = `
+        <div class="btn-group btn-group-xs w-100 mb-1" role="group">
+            <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" onclick="editarOcorrenciaManual(this)" title="Editar" style="font-size: 0.70rem;">
+                <i class="bi bi-pencil"></i>
+            </button>
+            <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1" onclick="removerOcorrenciaManual(this)" title="Remover" style="font-size: 0.70rem;">
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+        <div class="btn-group btn-group-xs w-100" role="group">
+            <button type="button" class="btn btn-xs ${isIncluida ? 'btn-success' : 'btn-outline-success'} py-0 px-1 btn-acao-incluir" 
+                    onclick="setAcaoOcorrencia(this, 'incluir')" style="font-size: 0.62rem;" title="Incluir no cálculo">
+                <i class="bi bi-check-circle me-1"></i>Incluir
+            </button>
+            <button type="button" class="btn btn-xs ${isExcluida ? 'btn-danger' : 'btn-outline-danger'} py-0 px-1 btn-acao-excluir" 
+                    onclick="setAcaoOcorrencia(this, 'excluir')" style="font-size: 0.62rem;" title="Marcar como Excluído">
+                <i class="bi bi-x-circle me-1"></i>Excluir
+            </button>
+        </div>
+    `;
+
+    atualizarContainerDocFinalExcluido(tr);
+    recalcularTudo();
+}
+
+/**
+ * Cancela a edição inline e restaura os valores originais da linha
+ */
+function cancelarEdicaoInline(btn) {
+    const tr = btn.closest('tr');
+    if (!tr) return;
+
+    const cols = tr.querySelectorAll('td');
+    const offset = cols.length >= 9 ? 1 : 0;
+
+    const oldDesc = tr.dataset.oldDesc || '';
+    const oldIni = tr.dataset.oldIni || '--------';
+    const oldFim = tr.dataset.oldFim || '--------';
+    const oldAnos = tr.dataset.oldAnos || 0;
+    const oldMeses = tr.dataset.oldMeses || 0;
+    const oldDias = tr.dataset.oldDias || 0;
+    const oldTotalDias = parseInt(tr.dataset.oldTotalDias) || parseInt(tr.dataset.dias) || 0;
+    const tipoOperacao = tr.dataset.tipo || 'soma';
+
+    tr.removeAttribute('data-editing');
+    tr.classList.remove('table-warning');
+
+    const isIncluida = tr.dataset.status === 'incluido' || tr.classList.contains('row-incluida');
+    const isExcluida = tr.dataset.status === 'excluido' || tr.classList.contains('row-excluida');
+
+    const eGratificacaoManual = tr.dataset.comGratificacao === "true" || oldDesc.toLowerCase().includes('gratificação') || oldDesc.toLowerCase().includes('gratificacao');
+
+    const badgeGrat = eGratificacaoManual 
+        ? '<span class="badge bg-warning text-dark ms-1 badge-gratificacao"><i class="bi bi-cash-stack me-1"></i>+ Gratificação</span>'
+        : (tipoOperacao === 'soma' ? '<span class="badge bg-info text-dark ms-1 badge-gratificacao"><i class="bi bi-clock me-1"></i>Apenas Tempo</span>' : '');
+
+    cols[0 + offset].innerHTML = `${oldDesc} <span class="badge bg-info ms-1" style="font-size: 0.6rem;">Manual</span> ${badgeGrat}`;
+    cols[1 + offset].textContent = oldIni;
+    cols[2 + offset].textContent = oldFim;
+    cols[3 + offset].textContent = oldAnos;
+    cols[4 + offset].textContent = oldMeses;
+    cols[5 + offset].className = `text-center align-middle fw-bold ${tipoOperacao === 'soma' ? 'text-success' : 'text-danger'}`;
+    cols[5 + offset].textContent = oldDias;
+    cols[6 + offset].className = `text-center align-middle fw-bold ${tipoOperacao === 'soma' ? 'text-success' : 'text-danger'}`;
+    cols[6 + offset].textContent = oldTotalDias;
+
+    // Restaura os botões em formato compacto
+    cols[8 + offset].innerHTML = `
+        <div class="btn-group btn-group-xs w-100 mb-1" role="group">
+            <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" onclick="editarOcorrenciaManual(this)" title="Editar" style="font-size: 0.70rem;">
+                <i class="bi bi-pencil"></i>
+            </button>
+            <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1" onclick="removerOcorrenciaManual(this)" title="Remover" style="font-size: 0.70rem;">
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+        <div class="btn-group btn-group-xs w-100" role="group">
+            <button type="button" class="btn btn-xs ${isIncluida ? 'btn-success' : 'btn-outline-success'} py-0 px-1 btn-acao-incluir" 
+                    onclick="setAcaoOcorrencia(this, 'incluir')" style="font-size: 0.62rem;" title="Incluir no cálculo">
+                <i class="bi bi-check-circle me-1"></i>Incluir
+            </button>
+            <button type="button" class="btn btn-xs ${isExcluida ? 'btn-danger' : 'btn-outline-danger'} py-0 px-1 btn-acao-excluir" 
+                    onclick="setAcaoOcorrencia(this, 'excluir')" style="font-size: 0.62rem;" title="Marcar como Excluído">
+                <i class="bi bi-x-circle me-1"></i>Excluir
+            </button>
+        </div>
+    `;
+
+    atualizarContainerDocFinalExcluido(tr);
+}
+
+/**
+ * Adiciona uma nova ocorrência manual já associando corretamente o subgrupo e disparando a atualização do resumo.
+ */
 function confirmarAddOcorrencia() {
-    const tipo = document.getElementById('add_oc_tipo').value;
+    const elTipo = document.getElementById('add_oc_tipo');
+    const tipo = elTipo ? (elTipo.options[elTipo.selectedIndex]?.text || elTipo.value) : "";
     const inicioStr = document.getElementById('add_oc_inicio').value;
     const fimStr = document.getElementById('add_oc_fim').value;
     const anosVal = parseInt(document.getElementById('add_oc_anos').value) || 0;
@@ -1194,8 +1773,8 @@ function confirmarAddOcorrencia() {
     let totalDias = (anosVal * 365) + (mesesVal * 30) + diasVal;
 
     if (totalDias <= 0 && inicioStr && fimStr) {
-        const dtIni = new Date(inicioStr + 'T12:00:00');
-        const dtFim = new Date(fimStr + 'T12:00:00');
+        const dtIni = parseDataBR(formatarDataISOparaBR(inicioStr));
+        const dtFim = parseDataBR(formatarDataISOparaBR(fimStr));
         if (!isNaN(dtIni.getTime()) && !isNaN(dtFim.getTime())) {
             totalDias = Math.floor((dtFim - dtIni) / (1000 * 60 * 60 * 24)) + 1;
         }
@@ -1216,28 +1795,39 @@ function confirmarAddOcorrencia() {
 
     const tipoLower = tipo.toLowerCase();
     let tipoOperacao = 'soma';
-    if (tipoLower.includes('afastamento') || tipoLower.includes('exclusão') || tipoLower.includes('disposição')) {
+    if (tipoLower.includes('afastamento') || tipoLower.includes('exclusão') || tipoLower.includes('disposição') || tipoLower.includes('sem remuneração')) {
         tipoOperacao = 'subtrai';
     }
 
+    const eGratificacaoManual = tipoLower.includes('gratificação') || tipoLower.includes('gratificacao') || tipoLower.includes('adicional');
+
     const tbody = document.getElementById('tbody_ocorrencias_calculo');
     const tr = document.createElement('tr');
+    
     tr.className = "row-ocorrencia row-incluida table-active";
     tr.dataset.origem = "manual";
+    tr.dataset.status = "incluido";
     tr.dataset.tipo = tipoOperacao;
     tr.dataset.dias = totalDias;
     tr.dataset.subgrupo = "";
+    tr.dataset.incluirNoDoc = "true";
+    tr.dataset.comGratificacao = eGratificacaoManual ? "true" : "false";
+
+    const badgeGrat = eGratificacaoManual 
+        ? '<span class="badge bg-warning text-dark ms-1 badge-gratificacao"><i class="bi bi-cash-stack me-1"></i>+ Gratificação</span>'
+        : (tipoOperacao === 'soma' ? '<span class="badge bg-info text-dark ms-1 badge-gratificacao"><i class="bi bi-clock me-1"></i>Apenas Tempo</span>' : '');
 
     tr.innerHTML = `
         <td class="text-center align-middle">
             <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1 btn-subgrupo" 
                     onclick="definirSubGrupo(this)" style="font-size: 0.65rem;">
-                <i class="bi bi-tag me-1"></i><span class="subgrupo-label">Sub Grupo</span>
+                <i class="bi bi-tag me-1"></i><span class="subgrupo-label">Subgrupo</span>
             </button>
         </td>
         <td class="align-middle">
             ${tipo}
             <span class="badge bg-info ms-1" style="font-size: 0.6rem;">Manual</span>
+            ${badgeGrat}
         </td>
         <td class="text-center align-middle">${fmtIni}</td>
         <td class="text-center align-middle">${fmtFim}</td>
@@ -1246,10 +1836,24 @@ function confirmarAddOcorrencia() {
         <td class="text-center align-middle fw-bold ${tipoOperacao === 'soma' ? 'text-success' : 'text-danger'}">${diasDisplay}</td>
         <td class="text-center align-middle fw-bold ${tipoOperacao === 'soma' ? 'text-success' : 'text-danger'}">${totalDias}</td>
         <td class="text-center align-middle">
-            <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1" 
-                    onclick="removerOcorrenciaManual(this)" style="font-size: 0.65rem;" title="Remover">
-                <i class="bi bi-trash me-1"></i>Remover
-            </button>
+            <div class="btn-group btn-group-xs w-100 mb-1" role="group">
+                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" onclick="editarOcorrenciaManual(this)" title="Editar" style="font-size: 0.70rem;">
+                    <i class="bi bi-pencil"></i>
+                </button>
+                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1" onclick="removerOcorrenciaManual(this)" title="Remover" style="font-size: 0.70rem;">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+            <div class="btn-group btn-group-xs w-100" role="group">
+                <button type="button" class="btn btn-xs btn-success py-0 px-1 btn-acao-incluir" 
+                        onclick="setAcaoOcorrencia(this, 'incluir')" style="font-size: 0.62rem;" title="Incluir no cálculo">
+                    <i class="bi bi-check-circle me-1"></i>Incluir
+                </button>
+                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1 btn-acao-excluir" 
+                        onclick="setAcaoOcorrencia(this, 'excluir')" style="font-size: 0.62rem;" title="Marcar como Excluído">
+                    <i class="bi bi-x-circle me-1"></i>Excluir
+                </button>
+            </div>
         </td>
     `;
 
@@ -1264,14 +1868,9 @@ function confirmarAddOcorrencia() {
     recalcularTudo();
 }
 
-function removerOcorrenciaManual(btn) {
-    const tr = btn.closest('tr');
-    if (tr) {
-        tr.remove();
-        recalcularTudo();
-    }
-}
-
+/**
+ * Atribui ou edita o nome do Subgrupo para a ocorrência
+ */
 function definirSubGrupo(btn) {
     const tr = btn.closest('tr');
     if (!tr) return;
@@ -1288,19 +1887,28 @@ function definirSubGrupo(btn) {
     atualizarTabelaSubGrupos();
 }
 
+/**
+ * Atualiza o visual e o rótulo do botão de Subgrupo
+ */
 function atualizarBotaoSubGrupo(btn, nomeGrupo) {
+    if (!btn) return;
     const label = btn.querySelector('.subgrupo-label');
     if (nomeGrupo) {
         if (label) label.textContent = nomeGrupo;
         btn.className = "btn btn-xs btn-info text-white py-0 px-1 btn-subgrupo";
         btn.title = `Sub Grupo: ${nomeGrupo} (Clique para alterar)`;
     } else {
-        if (label) label.textContent = "Sub Grupo";
+        if (label) label.textContent = "Subgrupo";
         btn.className = "btn btn-xs btn-outline-secondary py-0 px-1 btn-subgrupo";
-        btn.title = "Atribuir/Editar Sub Grupo";
+        btn.title = "Atribuir/Editar Subgrupo";
     }
 }
 
+/**
+ * Atualiza e consolida a tabela de resumo por Subgrupos.
+ * Permite agrupar e calcular qualquer ocorrência com Subgrupo definido,
+ * independentemente de estar incluída/excluída no cálculo principal.
+ */
 function atualizarTabelaSubGrupos() {
     const containerSecao = document.getElementById('secao_subgrupos');
     const tbody = document.getElementById('tbody_subgrupos');
@@ -1311,25 +1919,35 @@ function atualizarTabelaSubGrupos() {
     const gruposMap = {};
 
     linhasOcorrencias.forEach(tr => {
+        // REMOVIDA A RESTRIÇÃO DE STATUS:
+        // O subgrupo agora é processado para qualquer ocorrência que possua um nome de subgrupo atribuído.
         const grupo = (tr.dataset.subgrupo || "").trim();
         if (!grupo) return;
 
         const cols = tr.querySelectorAll('td');
-        const offset = cols.length >= 9 ? 1 : 0;
+        const temColunaSubgrupo = cols.length >= 9;
+        const offsetTipo = temColunaSubgrupo ? 1 : 0;
+        const offsetTotalDias = temColunaSubgrupo ? 7 : 6;
 
         let descTexto = "";
-        if (cols[0 + offset]) {
-            const cellClone = cols[0 + offset].cloneNode(true);
+        if (cols[offsetTipo]) {
+            const cellClone = cols[offsetTipo].cloneNode(true);
             cellClone.querySelectorAll('.badge').forEach(badge => badge.remove());
+            cellClone.querySelectorAll('input').forEach(inp => inp.remove());
             descTexto = cellClone.innerText.replace(/\n/g, ' ').trim();
         }
 
-        let diasNum = 0;
-        if (cols[6 + offset] && cols[6 + offset].innerText.trim() !== '') {
-            diasNum = parseInt(cols[6 + offset].innerText.trim()) || 0;
-        } else {
-            diasNum = parseInt(tr.dataset.dias) || 0;
+        let diasNum = parseInt(tr.dataset.dias) || 0;
+        if (diasNum === 0 && cols[offsetTotalDias]) {
+            diasNum = parseInt(cols[offsetTotalDias].innerText.trim()) || 0;
         }
+
+        // Identifica se a operação é de subtração (afastamento / exclusão)
+        const tipoOperacao = tr.dataset.tipo || 'soma';
+        const eSubtração = tipoOperacao === 'subtrai';
+
+        // Aplica o sinal correto aos dias
+        const diasEfetivos = eSubtração ? -Math.abs(diasNum) : Math.abs(diasNum);
 
         if (!gruposMap[grupo]) {
             gruposMap[grupo] = {
@@ -1340,7 +1958,7 @@ function atualizarTabelaSubGrupos() {
             };
         }
 
-        gruposMap[grupo].totalDias += diasNum;
+        gruposMap[grupo].totalDias += diasEfetivos;
         gruposMap[grupo].count += 1;
 
         if (descTexto && !gruposMap[grupo].descricoes.includes(descTexto)) {
@@ -1362,12 +1980,15 @@ function atualizarTabelaSubGrupos() {
         const totalDias = dados.totalDias;
         grandTotalDias += totalDias;
 
-        const anos = Math.floor(totalDias / 365);
-        const restoAnos = totalDias % 365;
+        const absDias = Math.abs(totalDias);
+        const anos = Math.floor(absDias / 365);
+        const restoAnos = absDias % 365;
         const meses = Math.floor(restoAnos / 30);
         const dias = restoAnos % 30;
 
         const descResumo = dados.descricoes.join(', ');
+        const classeCor = totalDias < 0 ? 'text-danger' : 'text-primary';
+        const sinal = totalDias < 0 ? '-' : '';
 
         const trSub = document.createElement('tr');
         trSub.innerHTML = `
@@ -1376,18 +1997,22 @@ function atualizarTabelaSubGrupos() {
                 <span class="badge bg-secondary" style="font-size: 0.6rem;">${dados.count} item(s)</span>
             </td>
             <td class="align-middle text-muted">${descResumo}</td>
-            <td class="text-center align-middle fw-bold">${anos}</td>
-            <td class="text-center align-middle fw-bold">${meses}</td>
-            <td class="text-center align-middle fw-bold">${dias}</td>
-            <td class="text-center align-middle fw-bold text-primary">${fmtInt(totalDias)}</td>
+            <td class="text-center align-middle fw-bold ${totalDias < 0 ? 'text-danger' : ''}">${sinal}${anos}</td>
+            <td class="text-center align-middle fw-bold ${totalDias < 0 ? 'text-danger' : ''}">${meses}</td>
+            <td class="text-center align-middle fw-bold ${totalDias < 0 ? 'text-danger' : ''}">${dias}</td>
+            <td class="text-center align-middle fw-bold ${classeCor}">${sinal}${fmtInt(absDias)}</td>
         `;
         tbody.appendChild(trSub);
     });
 
-    const totalAnos = Math.floor(grandTotalDias / 365);
-    const totalRestoAnos = grandTotalDias % 365;
+    const absGrandTotal = Math.abs(grandTotalDias);
+    const totalAnos = Math.floor(absGrandTotal / 365);
+    const totalRestoAnos = absGrandTotal % 365;
     const totalMeses = Math.floor(totalRestoAnos / 30);
     const totalDias = totalRestoAnos % 30;
+
+    const sinalGeral = grandTotalDias < 0 ? '-' : '';
+    const corGeral = grandTotalDias < 0 ? 'text-danger' : 'text-info';
 
     const trTotal = document.createElement('tr');
     trTotal.className = 'table-secondary border-top border-2 border-info fw-bold';
@@ -1395,10 +2020,10 @@ function atualizarTabelaSubGrupos() {
         <td class="ps-3 align-middle text-dark" colspan="2">
             <i class="bi bi-calculator-fill me-2 text-info"></i>TOTAL GERAL DOS SUB GRUPOS
         </td>
-        <td class="text-center align-middle text-dark">${totalAnos}</td>
+        <td class="text-center align-middle text-dark">${sinalGeral}${totalAnos}</td>
         <td class="text-center align-middle text-dark">${totalMeses}</td>
         <td class="text-center align-middle text-dark">${totalDias}</td>
-        <td class="text-center align-middle text-info">${fmtInt(grandTotalDias)}</td>
+        <td class="text-center align-middle ${corGeral}">${sinalGeral}${fmtInt(absGrandTotal)}</td>
     `;
     tbody.appendChild(trTotal);
 
@@ -1409,9 +2034,6 @@ function atualizarTabelaSubGrupos() {
 // 7. PERSISTÊNCIA DE DADOS, REQUISIÇÕES AJAX E CICLO DE VIDA (DOM)
 // ============================================================================
 
-/**
- * Salva o estado completo da simulação previdenciária via chamada AJAX POST.
- */
 async function salvarAnalise() {
     const btnSalvar = document.getElementById('btn_salvar_analise');
     if (btnSalvar) {
@@ -1457,8 +2079,8 @@ async function salvarAnalise() {
         const cols = tr.querySelectorAll('td');
         const offset = cols.length >= 9 ? 1 : 0;
         
-        const isIncluida = tr.classList.contains('row-incluida');
-        const isExcluida = tr.classList.contains('row-excluida');
+        const isIncluida = tr.dataset.status === 'incluido' || tr.classList.contains('row-incluida');
+        const isExcluida = tr.dataset.status === 'excluido' || tr.classList.contains('row-excluida');
         const situacao = isIncluida ? "INCLUÍDO" : (isExcluida ? "EXCLUÍDO" : "NEUTRO");
 
         let descTexto = "";
@@ -1483,6 +2105,7 @@ async function salvarAnalise() {
             total_dias: diasCalculados,
             is_incluida: isIncluida,
             is_excluida: isExcluida,
+            incluir_no_doc_final: isExcluida ? (tr.dataset.incluirNoDoc === "true") : true,
             situacao: situacao
         });
     });
@@ -1505,6 +2128,7 @@ async function salvarAnalise() {
         data_simulacao: dataSimulacaoIso,
         artigo_base: document.getElementById('artigo_base')?.value || "",
         artigo_especifico: document.getElementById('artigo_especifico')?.value || "",
+        opcao_exibicao_pedagio: document.getElementById('pedagio_display_mode')?.value || "pedagio",
         data_nomeacao: formatarParaDDMMYYYY(document.getElementById('data_nomeacao')?.value || ""),
         cargo_final: document.getElementById('cargo_final')?.value || "",
         classe_final: document.getElementById('classe_final')?.value || "",
@@ -1542,14 +2166,11 @@ async function salvarAnalise() {
     } finally {
         if (btnSalvar) {
             btnSalvar.disabled = false;
-            btnSalvar.innerHTML = '<i class="bi bi-save me-2"></i>Salvar Análise';
+            btnSalvar.innerHTML = '<i class="bi bi-save me-2"></i>Salvar Análise Previdenciária';
         }
     }
 }
 
-/**
- * Busca no banco de dados se existe um histórico previamente salvo para a data de simulação selecionada.
- */
 async function buscarHistoricoPorDataSimulacao() {
     const vinculoId = document.getElementById('vinculo_id_val')?.value;
     const processo = document.getElementById('processo_val')?.value;
@@ -1588,15 +2209,15 @@ async function buscarHistoricoPorDataSimulacao() {
     }
 }
 
-/**
- * Popula a tela com as informações vindas de um histórico recuperado do banco.
- */
 function carregarDadosSalvos(historicoSalvo) {
     if (!historicoSalvo) return;
 
     if (historicoSalvo.artigo_base) {
         document.getElementById('artigo_base').value = historicoSalvo.artigo_base;
         atualizarOpcoesArtigo(); 
+    }
+    if (historicoSalvo.opcao_exibicao_pedagio && document.getElementById('pedagio_display_mode')) {
+        document.getElementById('pedagio_display_mode').value = historicoSalvo.opcao_exibicao_pedagio;
     }
     if (historicoSalvo.data_nomeacao && document.getElementById('data_nomeacao')) {
         document.getElementById('data_nomeacao').value = historicoSalvo.data_nomeacao;
@@ -1622,7 +2243,6 @@ function carregarDadosSalvos(historicoSalvo) {
             document.getElementById('artigo_especifico').value = historicoSalvo.artigo_especifico;
         }
 
-        // Limpa lista PCD
         const pcdContainer = document.getElementById('pcd_lista_movimentacoes');
         if (pcdContainer) pcdContainer.innerHTML = '';
 
@@ -1644,7 +2264,6 @@ function carregarDadosSalvos(historicoSalvo) {
         if (historicoSalvo.ocorrencias && Array.isArray(historicoSalvo.ocorrencias)) {
             const tbodyOcorrencias = document.getElementById('tbody_ocorrencias_calculo');
             
-            // Remove ocorrências manuais carregadas em simulações anteriores
             tbodyOcorrencias.querySelectorAll('tr[data-origem="manual"]').forEach(tr => tr.remove());
 
             const linhasSistema = document.querySelectorAll('.row-ocorrencia[data-origem="api"], .row-ocorrencia[data-origem="sistema"]');
@@ -1653,17 +2272,28 @@ function carregarDadosSalvos(historicoSalvo) {
             historicoSalvo.ocorrencias.forEach((oc) => {
                 const isIncluida = oc.is_incluida || oc.situacao === "INCLUÍDO";
                 const isExcluida = oc.is_excluida || oc.situacao === "EXCLUÍDO";
+                const incDoc = oc.incluir_no_doc_final !== undefined ? String(oc.incluir_no_doc_final) : "true";
 
                 if (oc.origem === "manual") {
                     const tr = document.createElement('tr');
                     tr.className = `row-ocorrencia ${isIncluida ? 'row-incluida table-active' : isExcluida ? 'row-excluida table-secondary' : ''}`;
                     tr.dataset.origem = "manual";
+                    tr.dataset.status = isIncluida ? "incluido" : (isExcluida ? "excluido" : "neutro");
                     tr.dataset.tipo = oc.tipo_operacao || "soma";
                     tr.dataset.dias = oc.total_dias || oc.dias || 0;
                     tr.dataset.subgrupo = oc.subgrupo || "";
+                    tr.dataset.incluirNoDoc = incDoc;
+
+                    const descLower = (oc.descricao || '').toLowerCase();
+                    const eGratificacaoManual = descLower.includes('gratificação') || descLower.includes('gratificacao') || descLower.includes('adicional');
+                    tr.dataset.comGratificacao = eGratificacaoManual ? "true" : "false";
                     
-                    const subLabel = oc.subgrupo || 'Sub Grupo';
+                    const subLabel = oc.subgrupo || 'Subgrupo';
                     const btnClass = oc.subgrupo ? 'btn-info text-white' : 'btn-outline-secondary';
+
+                    const badgeGrat = eGratificacaoManual 
+                        ? '<span class="badge bg-warning text-dark ms-1 badge-gratificacao"><i class="bi bi-cash-stack me-1"></i>+ Gratificação</span>'
+                        : (oc.tipo_operacao === 'soma' ? '<span class="badge bg-info text-dark ms-1 badge-gratificacao"><i class="bi bi-clock me-1"></i>Apenas Tempo</span>' : '');
 
                     tr.innerHTML = `
                         <td class="text-center align-middle">
@@ -1672,7 +2302,7 @@ function carregarDadosSalvos(historicoSalvo) {
                                 <i class="bi bi-tag me-1"></i><span class="subgrupo-label">${subLabel}</span>
                             </button>
                         </td>
-                        <td class="align-middle">${oc.descricao} <span class="badge bg-info ms-1" style="font-size: 0.6rem;">Manual</span></td>
+                        <td class="align-middle">${oc.descricao} <span class="badge bg-info ms-1" style="font-size: 0.6rem;">Manual</span> ${badgeGrat}</td>
                         <td class="text-center align-middle">${oc.data_inicio || '--------'}</td>
                         <td class="text-center align-middle">${oc.data_fim || '--------'}</td>
                         <td class="text-center align-middle">${oc.anos || 0}</td>
@@ -1680,16 +2310,33 @@ function carregarDadosSalvos(historicoSalvo) {
                         <td class="text-center align-middle fw-bold ${oc.tipo_operacao === 'soma' ? 'text-success' : 'text-danger'}">${oc.dias || 0}</td>
                         <td class="text-center align-middle fw-bold ${oc.tipo_operacao === 'soma' ? 'text-success' : 'text-danger'}">${oc.total_dias || 0}</td>
                         <td class="text-center align-middle">
-                            <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1" onclick="removerOcorrenciaManual(this)" style="font-size: 0.65rem;" title="Remover">
-                                <i class="bi bi-trash me-1"></i>Remover
-                            </button>
+                            <div class="btn-group btn-group-xs w-100 mb-1" role="group">
+                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" onclick="editarOcorrenciaManual(this)" title="Editar" style="font-size: 0.70rem;">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1" onclick="removerOcorrenciaManual(this)" title="Remover" style="font-size: 0.70rem;">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                            <div class="btn-group btn-group-xs w-100" role="group">
+                                <button type="button" class="btn btn-xs ${isIncluida ? 'btn-success' : 'btn-outline-success'} py-0 px-1 btn-acao-incluir" 
+                                        onclick="setAcaoOcorrencia(this, 'incluir')" style="font-size: 0.62rem;" title="Incluir no cálculo">
+                                    <i class="bi bi-check-circle me-1"></i>Incluir
+                                </button>
+                                <button type="button" class="btn btn-xs ${isExcluida ? 'btn-danger' : 'btn-outline-danger'} py-0 px-1 btn-acao-excluir" 
+                                        onclick="setAcaoOcorrencia(this, 'excluir')" style="font-size: 0.62rem;" title="Marcar como Excluído">
+                                    <i class="bi bi-x-circle me-1"></i>Excluir
+                                </button>
+                            </div>
                         </td>
                     `;
                     tbodyOcorrencias.appendChild(tr);
+                    atualizarContainerDocFinalExcluido(tr);
                 } else {
                     if (linhasSistema[indexSistema]) {
                         const linha = linhasSistema[indexSistema];
                         linha.dataset.subgrupo = oc.subgrupo || "";
+                        linha.dataset.incluirNoDoc = incDoc;
                         
                         const btnSub = linha.querySelector('.btn-subgrupo');
                         if (btnSub && oc.subgrupo) {
@@ -1703,14 +2350,21 @@ function carregarDadosSalvos(historicoSalvo) {
 
                         if (isIncluida) {
                             linha.classList.add('row-incluida', 'table-active');
+                            linha.dataset.status = "incluido";
                             if (btnIncluir) btnIncluir.className = 'btn btn-xs btn-success py-0 px-1 btn-acao-incluir';
                             if (btnExcluir) btnExcluir.className = 'btn btn-xs btn-outline-danger py-0 px-1 btn-acao-excluir';
                         } else if (isExcluida) {
                             linha.classList.add('row-excluida', 'table-secondary');
+                            linha.dataset.status = "excluido";
                             if (btnExcluir) btnExcluir.className = 'btn btn-xs btn-danger py-0 px-1 btn-acao-excluir';
                             if (btnIncluir) btnIncluir.className = 'btn btn-xs btn-outline-success py-0 px-1 btn-acao-incluir';
+                        } else {
+                            linha.dataset.status = "neutro";
+                            if (btnIncluir) btnIncluir.className = 'btn btn-xs btn-outline-success py-0 px-1 btn-acao-incluir';
+                            if (btnExcluir) btnExcluir.className = 'btn btn-xs btn-outline-danger py-0 px-1 btn-acao-excluir';
                         }
 
+                        atualizarContainerDocFinalExcluido(linha);
                         indexSistema++;
                     }
                 }
@@ -1721,51 +2375,31 @@ function carregarDadosSalvos(historicoSalvo) {
     }, 100);
 }
 
-/**
- * Reseta o formulário para o estado inicial padrão quando a data selecionada não contiver registro salvo.
- */
 function limparErecalcular() {
-    // 1. Reseta Artigo Base e Específico
-    const elBase = document.getElementById('artigo_base');
-    if (elBase) {
-        elBase.value = "";
-        atualizarOpcoesArtigo();
-    }
-
-    // 2. Limpa dados de PCD
-    const pcdContainer = document.getElementById('pcd_lista_movimentacoes');
-    if (pcdContainer) pcdContainer.innerHTML = '';
-    const secaoPcd = document.getElementById('secao_pcd');
-    if (secaoPcd) secaoPcd.classList.add('d-none');
-
-    // 3. Limpa observações
-    const obs = document.getElementById('observacoes_finais');
-    if (obs) obs.value = "";
-
-    // 4. Reseta a tabela de ocorrências
     const tbody = document.getElementById('tbody_ocorrencias_calculo');
     if (tbody) {
         tbody.querySelectorAll('tr[data-origem="manual"]').forEach(tr => tr.remove());
-        
+
         tbody.querySelectorAll('tr.row-ocorrencia').forEach(linha => {
             linha.dataset.subgrupo = "";
-            const btnSub = linha.querySelector('.btn-subgrupo');
-            if (btnSub) atualizarBotaoSubGrupo(btnSub, "");
+            linha.dataset.incluirNoDoc = "false";
+            linha.dataset.status = "neutro";
 
-            linha.classList.add('row-incluida', 'table-active');
-            linha.classList.remove('row-excluida', 'table-secondary', 'table-warning');
+            linha.classList.remove('row-incluida', 'row-excluida', 'table-active', 'table-secondary', 'table-warning');
 
             const btnIncluir = linha.querySelector('.btn-acao-incluir');
             const btnExcluir = linha.querySelector('.btn-acao-excluir');
-            if (btnIncluir) btnIncluir.className = 'btn btn-xs btn-success py-0 px-1 btn-acao-incluir';
+
+            if (btnIncluir) btnIncluir.className = 'btn btn-xs btn-outline-success py-0 px-1 btn-acao-incluir';
             if (btnExcluir) btnExcluir.className = 'btn btn-xs btn-outline-danger py-0 px-1 btn-acao-excluir';
+
+            atualizarContainerDocFinalExcluido(linha);
         });
     }
 
     recalcularTudo();
 }
 
-// Inicialização da página após o carregamento completo do DOM
 document.addEventListener('DOMContentLoaded', function() {
     const hoje = new Date();
     const dd = String(hoje.getDate()).padStart(2, '0');
@@ -1774,19 +2408,16 @@ document.addEventListener('DOMContentLoaded', function() {
     const dataHojeBR = `${dd}/${mm}/${yyyy}`;
     const dataHojeISO = `${yyyy}-${mm}-${dd}`;
     
-    // Define a data de análise padrão em formato BR
     const campoDataAnalise = document.getElementById('data_analise');
     if (campoDataAnalise && (!campoDataAnalise.value || campoDataAnalise.value === '-')) {
         campoDataAnalise.value = dataHojeBR;
     }
 
-    // Define a data de simulação padrão em formato ISO
     const campoSimulacao = document.getElementById('data_simulacao');
     if (campoSimulacao && !campoSimulacao.value) {
         campoSimulacao.value = dataHojeISO;
     }
 
-    // Escuta mudanças na data de simulação para buscar dados salvos
     if (campoSimulacao) {
         campoSimulacao.addEventListener('change', function() {
             buscarHistoricoPorDataSimulacao();
@@ -1803,6 +2434,8 @@ document.addEventListener('DOMContentLoaded', function() {
         inputCH.value = fmtDecimal(valorLimpo);
     }
 
+    limparErecalcular();
+
     const historicoSalvo = {{ historico_json | default('null') | safe }};
 
     if (historicoSalvo) {
@@ -1812,4 +2445,20 @@ document.addEventListener('DOMContentLoaded', function() {
         setTimeout(() => recalcularTudo(), 150);
     }
 });
+
+function voltarComLoading(element) {
+    if (element.classList.contains('disabled')) return;
+
+    element.classList.add('disabled');
+    element.style.pointerEvents = 'none';
+    element.innerHTML = `
+        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" style="width: 0.75rem; height: 0.75rem;"></span>
+        <span>Voltando...</span>
+    `;
+
+    setTimeout(() => {
+        window.history.back();
+    }, 100);
+}
+
 </script>

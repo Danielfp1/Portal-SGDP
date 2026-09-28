@@ -9,29 +9,41 @@ if TYPE_CHECKING:
 
 class EscolaQuantitativo(db.Model):
     """
-    Model racionalizado para métricas físicas da Unidade Escolar (Escolas Quantitativos.xlsx).
-    Mapeia os dados quantitativos usando unidade_id como chave primária e estrangeira.
+    Model para métricas físicas e quantitativas da Unidade Escolar (Escolas Quantitativos.xlsx).
     """
     __tablename__ = 'SGDP_ESCOLAS_QUANTITATIVOS'
 
-    # Chave Primária e Estrangeira única ligada diretamente ao ID da SGDP_UNIDADES
+    # Chave Primária e Estrangeira única ligada diretamente à SGDP_UNIDADES
     unidade_id: Mapped[int] = mapped_column(ForeignKey('SGDP_UNIDADES.id'), primary_key=True)
 
-    # Classificação Operacional Específica
-    localizacao: Mapped[Optional[str]] = mapped_column(String(50))
+    # Classificação Operacional e Estrutural
     dep_administrativa: Mapped[Optional[str]] = mapped_column(String(50))
     convenio: Mapped[Optional[str]] = mapped_column(String(100))
-    caracteristica: Mapped[Optional[str]] = mapped_column(String(100))
-
-    # Quantitativos Físicos e Estruturais
-    qtd_turmas: Mapped[Optional[int]] = mapped_column(Integer)
-    qtd_matriculas: Mapped[Optional[int]] = mapped_column(Integer)
-    qtd_salas_existentes: Mapped[Optional[int]] = mapped_column(Integer)
-    qtd_salas_utilizadas: Mapped[Optional[int]] = mapped_column(Integer)
+    porte: Mapped[Optional[str]] = mapped_column(String(100))
+    capacidade: Mapped[Optional[str]] = mapped_column(String(100))
+    qtd_alunos: Mapped[Optional[int]] = mapped_column(Integer)
+    composicoes: Mapped[Optional[str]] = mapped_column(String(500))
+    
+    # Quantitativo de Pessoal
+    qtd_prof_efetivo: Mapped[Optional[int]] = mapped_column(Integer)
+    qtd_prof_temporario: Mapped[Optional[int]] = mapped_column(Integer)
+    qtd_adm_efetivo: Mapped[Optional[int]] = mapped_column(Integer)
+    qtd_adm_temporario: Mapped[Optional[int]] = mapped_column(Integer)
+    
+    # Quantitativo de Turmas e Infraestrutura Frequente
+    qtd_turmas_ef: Mapped[Optional[int]] = mapped_column(Integer)
+    qtd_turmas_em: Mapped[Optional[int]] = mapped_column(Integer)
+    qtd_turmas_eja: Mapped[Optional[int]] = mapped_column(Integer)
+    qtd_salas_ativas: Mapped[Optional[int]] = mapped_column(Integer)
+    
+    # Dados Geográficos e Operacionais
+    ocupacao: Mapped[Optional[str]] = mapped_column(String(100))
+    latitude: Mapped[Optional[str]] = mapped_column(String(100))
+    longitude: Mapped[Optional[str]] = mapped_column(String(100))
+    localizacao: Mapped[Optional[str]] = mapped_column(String(50))
 
     # Auditoria
     atualizado_em: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)
     criado_em: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
-    # USAR back_populates EM VEZ DE backref
     unidade: Mapped["Unidade"] = relationship("Unidade", back_populates="escola_quantitativo", uselist=False)

@@ -1,0 +1,176 @@
+<div class="custom-modal-overlay" id="modalEdicaoOverlay">
+  <div class="custom-modal modal-lg">
+
+    <!-- Cabeçalho -->
+    <div class="modal-header">
+      <h2>EDITAR FÉRIAS</h2>
+      <button type="button" class="modal-close-icon" onclick="fecharModalEdicao()">&times;</button>
+    </div>
+
+    <form id="formEdicaoFerias" method="POST" action="">
+      <!-- Identificador do registro em edição -->
+      <input type="hidden" id="editId" name="id">
+
+      <div class="modal-body">
+
+        <!-- Linha 1: Processo + CPF com botão de busca, na mesma grade de Nome + Vínculo -->
+        <div class="form-row grid-2-1">
+          <div class="form-group">
+            <label for="editInputProcesso" class="form-label">PROCESSO:</label>
+            <!-- O número do processo não muda numa edição de férias: somente leitura -->
+            <input type="text" id="editInputProcesso" name="processo" class="form-control-custom" readonly>
+          </div>
+          <div class="form-group">
+            <label for="editInputCpf" class="form-label">CPF:</label>
+            <div class="input-with-btn">
+              <input type="text" id="editInputCpf" name="cpf" class="form-control-custom" placeholder="000.000.000-00" readonly>
+              <button type="button" class="btn-buscar-cpf" id="btnBuscarCpfEdicao" title="Rebuscar servidor pelo CPF">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fora da linha 1 (o CPF ocupa só a coluna estreita) para ocupar a largura inteira do modal -->
+        <p class="form-hint" id="editCpfHint" aria-live="polite"></p>
+
+        <!-- Linha 2: Nome + Vínculo -->
+        <div class="form-row grid-2-1">
+          <div class="form-group">
+            <label for="editInputNome" class="form-label">NOME:</label>
+            <input type="text" id="editInputNome" name="nome" class="form-control-custom" readonly>
+          </div>
+          <div class="form-group">
+            <label for="editInputVinculo" class="form-label">VÍNCULO:</label>
+            <input type="text" id="editInputVinculo" name="vinculo" class="form-control-custom" readonly>
+          </div>
+        </div>
+
+        <!-- Linha 3: Lotação + Cargo (somente leitura: a edição da API não grava estes campos) -->
+        <div class="form-row grid-2-1">
+          <div class="form-group">
+            <label for="editInputLotacao" class="form-label">LOTAÇÃO:</label>
+            <input type="text" id="editInputLotacao" name="lotacao" class="form-control-custom" readonly>
+          </div>
+          <div class="form-group">
+            <label for="editInputCargo" class="form-label">CARGO:</label>
+            <input type="text" id="editInputCargo" name="cargo" class="form-control-custom" readonly>
+          </div>
+        </div>
+
+        <!-- Bloco Dividido em 2 Colunas -->
+        <div class="form-grid-split">
+
+          <!-- Coluna Esquerda -->
+          <div class="split-col">
+            <div class="section-block">
+              <span class="section-title">PERÍODO AQUISITIVO:</span>
+              <div class="periodo-inputs">
+                <div class="inline-field">
+                  <label for="editPaInicio">INÍCIO</label>
+                  <input type="date" id="editPaInicio" name="pa_inicio" class="form-control-custom">
+                </div>
+                <div class="inline-field">
+                  <label for="editPaFim">FIM</label>
+                  <input type="date" id="editPaFim" name="pa_fim" class="form-control-custom">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="editInputObservacao" class="form-label">OBSERVAÇÃO:</label>
+              <textarea id="editInputObservacao" name="observacao" rows="4" class="form-control-custom textarea-custom"></textarea>
+            </div>
+          </div>
+
+          <!-- Coluna Direita -->
+          <div class="split-col">
+            <div class="section-block">
+              <span class="section-title">
+                PERÍODO GOZO:
+                <!-- Críticas das parcelas aparecem aqui, coladas no título -->
+                <span class="section-aviso" id="editParcelasAviso" aria-live="assertive" hidden></span>
+              </span>
+
+              <div id="editParcelasGozo"></div>
+
+              <!-- Total de dias distribuído (informativo, sem crítica) -->
+              <p class="form-hint" id="editParcelasResumo" aria-live="polite"></p>
+
+              <button type="button" class="btn-toolbar btn-toolbar--ghost btn-adicionar-parcela" id="btnAdicionarParcelaEdicao">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Adicionar parcela</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Rodapé com Ações -->
+      <div class="modal-footer">
+        <button type="button" class="btn-fechar" onclick="fecharModalEdicao()">CANCELAR</button>
+        <button type="submit" class="btn-fechar btn-salvar">SALVAR ALTERAÇÕES</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<template id="templateParcelaEdicao">
+  <div class="parcela-row" data-parcela-id="">
+    <div class="parcela-cabecalho">
+      <span class="parcela-numero" data-parcela-numero>1ª parcela</span>
+
+      <!-- Só aparece na parcela bloqueada (Concluído ou Em andamento): o script troca texto e cor -->
+      <span class="badge concluído parcela-status" data-parcela-status hidden>Concluído</span>
+
+      <button type="button" class="row-btn row-btn--excluir parcela-remover"
+              title="Remover esta parcela" aria-label="Remover esta parcela" data-parcela-remover>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="periodo-inputs">
+      <div class="inline-field">
+        <label>INÍCIO</label>
+        <input type="date" class="form-control-custom" data-parcela-inicio>
+      </div>
+      <div class="inline-field">
+        <label>FIM</label>
+        <input type="date" class="form-control-custom" data-parcela-fim>
+      </div>
+      <div class="inline-field parcela-dias">
+        <label>DIAS</label>
+        <input type="text" class="form-control-custom" data-parcela-dias readonly tabindex="-1">
+      </div>
+    </div>
+
+    <!-- Documento do pedido no SEI, conferido contra o processo ao sair do campo.
+         Só leitura na parcela bloqueada; escondido quando ela não tem documento. -->
+    <div class="parcela-documento" data-parcela-documento-bloco>
+      <div class="inline-field">
+        <label>DOCUMENTO SEI</label>
+        <input type="text" class="form-control-custom" data-parcela-documento
+               inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Número do documento do pedido">
+      </div>
+    </div>
+
+    <!-- Folha de pagamento em que o lançamento no RHNet caiu, gravada pela esteira.
+         Sempre só leitura; escondido na parcela que ainda não foi lançada. -->
+    <div class="parcela-referencia" data-parcela-referencia-bloco>
+      <div class="inline-field">
+        <label>REFERÊNCIA</label>
+        <input type="text" class="form-control-custom" data-parcela-referencia readonly tabindex="-1">
+      </div>
+    </div>
+  </div>
+</template>

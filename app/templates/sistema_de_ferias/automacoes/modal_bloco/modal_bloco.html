@@ -1,0 +1,33 @@
+<div class="custom-modal-overlay" id="modalBlocoOverlay">
+  <div class="custom-modal custom-modal--sm">
+
+    <!-- Cabeçalho -->
+    <div class="modal-header">
+      <h2 id="blocoTitulo">BLOCO</h2>
+      <button type="button" class="modal-close-icon" onclick="fecharModalBloco()">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Resumo do consultarBloco; os valores são preenchidos pelo script -->
+      <dl class="bloco-resumo" id="blocoResumo">
+        <dt>Descrição</dt>              <dd data-campo="descricao">-</dd>
+        <dt>Tipo</dt>                   <dd data-campo="tipo">-</dd>
+        <dt>Estado</dt>                 <dd data-campo="estado">-</dd>
+        <dt>Unidade</dt>                <dd data-campo="unidade">-</dd>
+        <dt>Disponibilizado para</dt>   <dd data-campo="unidades_disponibilizacao">-</dd>
+        <dt>Atribuído a</dt>            <dd data-campo="usuario_atribuicao">-</dd>
+        <dt>Documentos</dt>             <dd data-campo="documentos">-</dd>
+      </dl>
+
+      <p class="form-hint" id="hintBloco" aria-live="polite"></p>
+    </div>
+
+    <!-- Rodapé -->
+    <div class="modal-footer">
+      <button type="button" class="btn-fechar" onclick="fecharModalBloco()">FECHAR</button>
+      <!-- Disponibilizar ou cancelar a disponibilização, conforme o estado do bloco -->
+      <button type="button" class="btn-fechar btn-salvar" id="btnDisponibilidadeBloco" hidden>DISPONIBILIZAR</button>
+    </div>
+
+  </div>
+</div>

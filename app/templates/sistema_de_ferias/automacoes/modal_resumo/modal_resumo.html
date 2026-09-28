@@ -1,0 +1,27 @@
+<div class="custom-modal-overlay" id="modalResumoOverlay">
+  <div class="custom-modal custom-modal--sm">
+
+    <!-- Cabeçalho -->
+    <div class="modal-header">
+      <h2 id="resumoTitulo">RESUMO</h2>
+      <button type="button" class="modal-close-icon" onclick="fecharModalResumo()">&times;</button>
+    </div>
+
+    <div class="modal-body resumo-corpo">
+      <!-- Totais do lote, ou o impedimento que barrou a etapa antes de começar -->
+      <p class="form-hint" id="resumoTotais" aria-live="polite"></p>
+
+      <!-- Uma linha por solicitação que não avançou; some quando todas avançaram -->
+      <div class="resumo-ocorrencias" id="resumoOcorrencias" hidden>
+        <h3>Não concluídas</h3>
+        <ul id="resumoLista"></ul>
+      </div>
+    </div>
+
+    <!-- Rodapé -->
+    <div class="modal-footer">
+      <button type="button" class="btn-fechar" onclick="fecharModalResumo()">FECHAR</button>
+    </div>
+
+  </div>
+</div>

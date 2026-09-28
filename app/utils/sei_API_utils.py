@@ -100,7 +100,7 @@ def requisicao_gerar_processo(
 
 
     response = requests_session.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/gerar_procedimento',
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/gerar_procedimento',
         json=payload,
         headers={'Authorization': f'Bearer {get_token()}'}
     )
@@ -222,7 +222,49 @@ def requisicao_incluir_documento_bloco(idUnidade, idBloco, protocoloDocumento, a
             "Anotacao": anotacao
         },
     )
-    return response    
+    return response
+
+def requisicao_retirar_documento_bloco(idUnidade, idBloco, protocoloDocumento):
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/retirar_documento_bloco',
+        json={
+            "IdUnidade": idUnidade,
+            "IdBloco": idBloco,
+            "ProtocoloDocumento": protocoloDocumento
+        },
+    )
+    return response
+
+def requisicao_consultar_bloco(idUnidade, idBloco, sinRetornarProtocolos="N"):
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/consultar_bloco',
+        json={
+            "IdUnidade": idUnidade,
+            "IdBloco": idBloco,
+            "SinRetornarProtocolos": sinRetornarProtocolos
+        },
+    )
+    return response
+
+def requisicao_disponibilizar_bloco(idUnidade, idBloco):
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/disponibilizar_bloco',
+        json={
+            "IdUnidade": idUnidade,
+            "IdBloco": idBloco
+        },
+    )
+    return response
+
+def requisicao_cancelar_disponibilizacao_bloco(idUnidade, idBloco):
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/cancelar_disponibilizacao_bloco',
+        json={
+            "IdUnidade": idUnidade,
+            "IdBloco": idBloco
+        },
+    )
+    return response
 
 
 def requisicao_consultar_documento(idUnidade, protocoloDocumento, sinRetornarAndamentoGeracao="N", sinRetornarAssinaturas="N", sinRetornarPublicacao="N", sinRetornarCampos="N", sinRetornarBlocos="N"):
