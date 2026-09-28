@@ -918,6 +918,8 @@ def calcular_pontuacao_validados_service(nro_processo: str | int):
         pontuacao_total_recalculada = response[0]
         logs = response[2]
 
+        efetivo_exercicio_desempenho = {"EFETIVO EXERCICIO": {"pontuacao": logs.get("efetivo_exercicio").get("pontuacao_total"), "dados_documento": logs.get("efetivo_exercicio")}, "DESEMPENHO": {"pontuacao": logs.get("desempenho").get("pontuacao_total"), "dados_documento": logs.get("desempenho")}}
+
     except Exception as e:
         logging.error("Erro Service: calcular_pontuacao_validados_service. Erro: %s", e)
         return {"status": "error", "message": "Erro no recalculo da pontuação do processo requisitado.", "data": "error"}
@@ -928,16 +930,35 @@ def calcular_pontuacao_validados_service(nro_processo: str | int):
                 raise Exception("Não foi possível salvar as novas pontuações dos aceleradores no banco de dados.")
 
             tentativa = 0
+            pontuacao_aceleradores = True
+            pontuacao_desempenho = True
             while tentativa < 5:
                 try:
-                    response = requests_session.put(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/update_pontuacao_progressao",
-                                                    json={
-                                                        "id_solicitacao": dados_progressao[0].get("id_solicitacao"),
-                                                        "pontuacao_total": pontuacao_total_recalculada
-                                                }, timeout=300)
-                    response = response.json()
-                    if response.get("status") != "success":
-                        raise ConnectionError("Não foi possível editar a pontuação da progressão requisitada.")
+                    # Pontuações da progressão (aceleradores)
+                    if pontuacao_aceleradores:
+                        response = requests_session.put(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/update_pontuacao_progressao",
+                                                        json={
+                                                            "id_solicitacao": dados_progressao[0].get("id_solicitacao"),
+                                                            "pontuacao_total": pontuacao_total_recalculada
+                                                    }, timeout=300)
+                        response = response.json()
+                        if response.get("status") != "success":
+                            raise ConnectionError("Não foi possível editar a pontuação dos aceleradores da progressão requisitada.")
+                        else:
+                            pontuacao_aceleradores = False
+
+                    # Pontuações do desempenho
+                    if pontuacao_desempenho:
+                        response = requests_session.put(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/update_desempenho_promove",
+                                                        json={
+                                                            "id_solicitacao": dados_progressao[0].get("id_solicitacao"),
+                                                            "efetivo_exercicio_desempenho": efetivo_exercicio_desempenho
+                                                    }, timeout=300)
+                        response = response.json()
+                        if response.get("status") != "success":
+                            raise ConnectionError("Não foi possível editar a pontuação do desempenho da progressão requisitada.")
+                        else:
+                            pontuacao_desempenho = False
                 
                 except Exception as e:
                     logging.error(f"Erro service: calcular_pontuacao_validados_service. Tentativa: {tentativa}. Erro: %s", e)
