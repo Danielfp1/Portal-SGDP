@@ -127,8 +127,8 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     # Converte a carga horária de aula para hora-relógio para as modulações e hora-aula para as aulas
     df['carga_horaria'] = df['carga_horaria'].replace({None: 0})
     df['carga_horaria'] = df['carga_horaria'].astype('float')
-    df.loc[df['tipo_carga_horaria'] == 'Aula', 'carga_horaria'] = df[df['tipo_carga_horaria'] == 'Aula']['carga_horaria'] / 0.8
-    df['carga_horaria_aulas'] = df['carga_horaria'] / 1.25
+    df.loc[df['tipo_carga_horaria'] == 'Aula', 'carga_horaria'] = df[df['tipo_carga_horaria'] == 'Aula']['carga_horaria'] / 0.75
+    df['carga_horaria_aulas'] = df['carga_horaria'] / 1.333333
     df = df.drop(columns=['tipo_carga_horaria'])
 
     logging.info("Extraindo aulas.")
