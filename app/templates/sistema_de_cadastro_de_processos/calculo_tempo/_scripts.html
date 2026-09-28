@@ -1997,10 +1997,10 @@ function atualizarTabelaSubGrupos() {
                 <span class="badge bg-secondary" style="font-size: 0.6rem;">${dados.count} item(s)</span>
             </td>
             <td class="align-middle text-muted">${descResumo}</td>
+            <td class="text-center align-middle fw-bold ${classeCor}">${sinal}${fmtInt(absDias)}</td>
             <td class="text-center align-middle fw-bold ${totalDias < 0 ? 'text-danger' : ''}">${sinal}${anos}</td>
             <td class="text-center align-middle fw-bold ${totalDias < 0 ? 'text-danger' : ''}">${meses}</td>
-            <td class="text-center align-middle fw-bold ${totalDias < 0 ? 'text-danger' : ''}">${dias}</td>
-            <td class="text-center align-middle fw-bold ${classeCor}">${sinal}${fmtInt(absDias)}</td>
+            <td class="text-center align-middle fw-bold ${totalDias < 0 ? 'text-danger' : ''}">${sinal}${dias}</td>
         `;
         tbody.appendChild(trSub);
     });
@@ -2020,10 +2020,10 @@ function atualizarTabelaSubGrupos() {
         <td class="ps-3 align-middle text-dark" colspan="2">
             <i class="bi bi-calculator-fill me-2 text-info"></i>TOTAL GERAL DOS SUB GRUPOS
         </td>
+        <td class="text-center align-middle ${corGeral}">${sinalGeral}${fmtInt(absGrandTotal)}</td>
         <td class="text-center align-middle text-dark">${sinalGeral}${totalAnos}</td>
         <td class="text-center align-middle text-dark">${totalMeses}</td>
         <td class="text-center align-middle text-dark">${totalDias}</td>
-        <td class="text-center align-middle ${corGeral}">${sinalGeral}${fmtInt(absGrandTotal)}</td>
     `;
     tbody.appendChild(trTotal);
 
