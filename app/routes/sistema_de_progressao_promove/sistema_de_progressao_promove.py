@@ -881,10 +881,10 @@ def analise_comissao_page():
     try:
         # Busca os dados vindo da requisição
         query = request.args.get("query", default="")
-        status = request.args.get("status", default="AGUARDANDO ANÁLISE - CSEF")
+        status = request.args.get("status", default="AGUARDANDO ANÁLISE - COMISSÃO")
         page = request.args.get("page", default=1)
 
-        status_list = ["TODOS", "AGUARDANDO ANÁLISE - CSEF", "CONCLUIDO"]
+        status_list = ["TODOS", "AGUARDANDO ANÁLISE - COMISSÃO", "CONCLUIDO"]
 
         # Chama o serviço que busca as solicitações
         data = buscar_progressoes_solicitadas(query, status, page)
