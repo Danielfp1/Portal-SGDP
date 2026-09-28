@@ -45,7 +45,7 @@ Com processo, o POST manda `processo` e, depois do cálculo, a API grava `Proces
 
 Com averbação, o wrap do Recalcular ganha o checkbox *Usar a data de início da averbação como início do cálculo* (padrão desmarcado). O estado também fica no `sessionStorage` do vínculo. Desmarcado: quinquênios começam em `Vinculo.data_inicio` e o marco 2020 soma os dias inclusivos da averbação (`AVERBAÇÃO: N dias` no último adquirido, se o fim passar do marco original). Marcado: o 1º quinquênio começa no menor `data_de_inicio` das averbações; o marco **não** é deslocado; a justificativa do 1º quinquênio registra `INÍCIO: averbação dd/mm/aaaa | intervalo à nomeação: N dias`. Sem averbação, a flag é ignorada e o checkbox some. O lote (`calculo.py`) não tem a opção.
 
-Não importa os scripts de lote (`calculo.py` / `marcar_lp_usurfruidos.py` — SQL no import). Serviço: `calculo_vinculo_lp.py`. Sucesso: flash + `reload: true` para atualizar as tabelas. Erro: alerta inline. O botão fica entre as tabelas de LP concedidas e de quinquênios.
+Não importa os scripts de lote (`calculo.py` / `marcar_lp_usurfruidos.py` — SQL no import). Serviço: `calculo_vinculo_lp.py`. Cada período nasce ADQUIRIDO: afastamento que ficou de fora naquele Recalcular não repassa o status ao seguinte. Os dias contam a partir do início do período; o trecho da licença anterior a essa data não soma. Sucesso: flash + `reload: true` para atualizar as tabelas. Erro: alerta inline. O botão fica entre as tabelas de LP concedidas e de quinquênios.
 
 ## Elaborar despacho (status 1, 7 e 8)
 

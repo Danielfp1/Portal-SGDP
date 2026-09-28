@@ -104,6 +104,54 @@ def calcular_status(licencas: Dict[str, int]) -> str:
     return status
 
 
+def avaliar_periodo_quinquenio(
+    inicio: date,
+    fim: date,
+    afastamentos: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Avalia um período nominal com a lista de afastamentos já filtrada.
+
+    O status nasce ADQUIRIDO: lista vazia não herda o período anterior.
+    Os dias contam a partir do início do período. VERIFICAR não soma nem empurra o fim.
+    """
+    licencas = {"LIP": 0, "LAC": 0, "LMB": 0, "LMA": 0, "DISP": 0}
+    status = "ADQUIRIDO"
+    fim_periodo = fim
+    total_dias = 0
+
+    for afastamento in afastamentos:
+        inicio_afast = _parse_data(afastamento.get("data_de_inicio"))
+        fim_afast = _parse_data(afastamento.get("data_de_termino"))
+        if not inicio_afast or not fim_afast:
+            continue
+        inicio_contagem = max(inicio_afast, inicio)
+        if fim_afast < inicio_contagem:
+            continue
+        tipo = afastamento.get("tipo_afastamento")
+        dias = (fim_afast + relativedelta(days=1) - inicio_contagem).days
+        if tipo in licencas:
+            licencas[tipo] += dias
+        status = calcular_status(licencas)
+        total_dias = sum(licencas.values())
+        if status == "INTERROMPIDO":
+            return {
+                "status": status,
+                "fim": fim_afast,
+                "justificativa": tipo or "",
+                "dias": total_dias,
+            }
+
+    if total_dias:
+        fim_periodo = fim + relativedelta(days=total_dias)
+
+    return {
+        "status": status,
+        "fim": fim_periodo,
+        "justificativa": "",
+        "dias": total_dias,
+    }
+
+
 def normalizar_intervalos(
     lista: List[Dict[str, Any]],
     ids_confirmados: Optional[Set[int]] = None,
@@ -309,10 +357,8 @@ def montar_payload_calculo_vinculo(
         data_marco = data_marco + timedelta(days=dias_de_averbacao)
 
     lista_quinquenios: List[Dict[str, Any]] = []
-    justificativa = ""
     ordem = 0
     fim = inicio + relativedelta(years=5) - relativedelta(days=1)
-    status = ""
     inicio_de_cargo = inicio
     status_ultimo = None
 
@@ -336,37 +382,13 @@ def montar_payload_calculo_vinculo(
         if isinstance(resposta, dict):
             afastamentos_data = resposta.get("data") or []
 
-        licencas = {
-            "LIP": 0,
-            "LAC": 0,
-            "LMB": 0,
-            "LMA": 0,
-            "DISP": 0,
-            "VERIFICAR": 0,
-        }
-        total_dias = 0
+        afastamentos = []
         if afastamentos_data:
             afastamentos = normalizar_intervalos(afastamentos_data, ids_afastamentos)
-            for afastamento in afastamentos:
-                inicio_afast = _parse_data(afastamento.get("data_de_inicio"))
-                fim_afast = _parse_data(afastamento.get("data_de_termino"))
-                if not inicio_afast or not fim_afast:
-                    continue
-                tipo_afastamento = afastamento.get("tipo_afastamento")
-                dias = (fim_afast + relativedelta(days=1) - inicio_afast).days
-                if tipo_afastamento in licencas:
-                    licencas[tipo_afastamento] += dias
-                status = calcular_status(licencas)
-                if status == "INTERROMPIDO":
-                    fim = fim_afast
-                    justificativa = afastamento.get("tipo_afastamento") or ""
-                    total_dias = sum(licencas.values())
-                    break
-                total_dias = sum(licencas.values())
-            if status != "INTERROMPIDO":
-                fim = fim + relativedelta(days=total_dias)
-        else:
-            status = "ADQUIRIDO"
+        avaliacao = avaliar_periodo_quinquenio(inicio, fim, afastamentos)
+        status = avaliacao["status"]
+        fim = avaliacao["fim"]
+        justificativa = avaliacao["justificativa"]
 
         if not status_ultimo or status_ultimo != "INTERROMPIDO":
             ordem += 1
@@ -382,7 +404,6 @@ def montar_payload_calculo_vinculo(
             "tipo_cargo": tipo_cargo,
         }
         lista_quinquenios.append(nova_linha)
-        justificativa = ""
         inicio = fim + relativedelta(days=1)
         fim += relativedelta(years=5)
 
