@@ -286,9 +286,18 @@
                                     <td class="fw-bold text-start ps-2 py-1">Tempo total até 30/12/2019</td>
                                     <td class="bruto fw-bold py-1">0</td><td class="anos py-1">0</td><td class="meses py-1">0</td><td class="dias py-1">0</td><td class="text-muted py-1">-----------</td>
                                 </tr>
-                                <tr id="row_pedagio" class="d-none table-warning bg-opacity-25 text-dark">
-                                    <td class="fw-bold text-start ps-2 py-1">+ Pedágio (100%)</td>
-                                    <td class="bruto fw-bold text-primary py-1">0</td><td class="anos py-1">0</td><td class="meses py-1">0</td><td class="dias py-1">0</td><td id="outros_pedagio" class="fw-bold py-1">-----------</td>
+                                <tr id="row_pedagio" class="d-none table-warning bg-opacity-25 text-dark align-middle">
+                                    <td class="fw-bold text-start ps-2 py-1">
+                                        <select id="pedagio_display_mode" class="form-select form-select-sm border-warning fw-bold d-inline-block w-auto py-0 px-1" style="font-size: 0.65rem;" onchange="recalcularTudo()">
+                                            <option value="pedagio" selected>+ Pedágio (100%)</option>
+                                            <option value="faltava">Faltava em 30/12/2019</option>
+                                        </select>
+                                    </td>
+                                    <td class="bruto fw-bold text-primary py-1">0</td>
+                                    <td class="anos py-1">0</td>
+                                    <td class="meses py-1">0</td>
+                                    <td class="dias py-1">0</td>
+                                    <td id="outros_pedagio" class="fw-bold py-1">-----------</td>
                                 </tr>
                                 <tr id="row_pos_2019" class="d-none">
                                     <td class="fw-bold text-start ps-2 py-1">De 31/12/2019</td>
@@ -500,7 +509,7 @@
 
             <!-- BARRA DE AÇÕES (RODAPÉ) -->
             <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
-                <a href="javascript:history.back()" class="btn btn-xs btn-outline-secondary fw-bold px-3 py-1 rounded-pill d-flex align-items-center gap-1" style="font-size: 0.70rem;">
+                <a id="btn_voltar_pagina" href="javascript:void(0)" onclick="voltarComLoading(this)" class="btn btn-xs btn-outline-secondary fw-bold px-3 py-1 rounded-pill d-flex align-items-center gap-1" style="font-size: 0.70rem;">
                     <i class="bi bi-arrow-left"></i>
                     <span>Voltar</span>
                 </a>
@@ -516,28 +525,61 @@
 
 
 <!-- MODAL DE CONFIRMAÇÃO DE GRATIFICAÇÃO -->
-<div class="modal fade" id="modalConfirmarGratificacao" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content shadow border-0">
-            <div class="modal-header bg-primary text-white py-2 px-3">
-                <h6 class="modal-title fw-bold" style="font-size: 0.75rem;">
-                    <i class="bi bi-question-circle-fill me-1"></i> Computar Gratificação?
-                </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body text-center p-3" style="font-size: 0.68rem;">
-                Esta averbação deve incidir no cálculo de <strong>Quinquênios / Gratificação Adicional</strong>?
-            </div>
-            <div class="modal-footer d-flex justify-content-center gap-2 py-2 border-top-0">
-                <button type="button" class="btn btn-sm btn-success fw-bold px-3 py-1" id="btnModalGratificacaoSim" style="font-size: 0.68rem;">
-                    <i class="bi bi-check-lg me-1"></i>Sim
-                </button>
-                <button type="button" class="btn btn-sm btn-secondary fw-bold px-3 py-1" id="btnModalGratificacaoNao" style="font-size: 0.68rem;">
-                    <i class="bi bi-x-lg me-1"></i>Não
-                </button>
-            </div>
-        </div>
+<div class="modal fade" id="modalConfirmarGratificacao" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white py-2">
+        <h6 class="modal-title fw-bold">
+          <i class="bi bi-question-circle-fill me-1"></i>Computar Gratificação?
+        </h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center py-3">
+        <p class="mb-0 fw-semibold text-secondary" style="font-size: 0.9rem;">
+          Esta averbação deve incidir no cálculo de <strong>Quinquênios / Gratificação Adicional</strong>?
+        </p>
+      </div>
+      <div class="modal-footer justify-content-center py-2 border-0">
+        <!-- Sim Button -->
+        <button type="button" class="btn btn-sm btn-success px-3 fw-bold" onclick="confirmarGratificacaoModal(true)">
+          <i class="bi bi-check-lg me-1"></i>Sim
+        </button>
+        <!-- Não Button -->
+        <button type="button" class="btn btn-sm btn-secondary px-3 fw-bold" onclick="confirmarGratificacaoModal(false)">
+          <i class="bi bi-x-lg me-1"></i>Não
+        </button>
+      </div>
     </div>
+  </div>
+</div>
+
+<!-- MODAL DE CONFIRMAÇÃO DE INCLUSÃO NO DOC (HISTÓRICO FUNCIONAL) PARA EXCLUSÃO -->
+<div class="modal fade" id="modalConfirmarExclusaoDoc" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white py-2">
+        <h6 class="modal-title fw-bold">
+          <i class="bi bi-exclamation-triangle-fill me-1"></i>Excluir do Cálculo
+        </h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center py-3">
+        <p class="mb-0 fw-semibold text-secondary" style="font-size: 0.85rem;">
+          Deseja que esta exclusão conste no quadro do <strong>Documento Histórico Funcional</strong>?
+        </p>
+      </div>
+      <div class="modal-footer justify-content-center py-2 border-0">
+        <!-- Sim Button -->
+        <button type="button" class="btn btn-sm btn-danger px-3 fw-bold" onclick="confirmarExclusaoDocModal(true)">
+          <i class="bi bi-file-earmark-check me-1"></i>Sim, constar no Doc
+        </button>
+        <!-- Não Button -->
+        <button type="button" class="btn btn-sm btn-outline-secondary px-3 fw-bold" onclick="confirmarExclusaoDocModal(false)">
+          <i class="bi bi-eye-slash me-1"></i>Não (Fora do Doc)
+        </button>
+      </div>
+    </div>
+  </div>
 </div>
 
 {% include "sistema_de_cadastro_de_processos/calculo_tempo/_scripts.html" %}
