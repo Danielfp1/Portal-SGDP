@@ -1,8 +1,8 @@
 """Automated migration
 
-Revision ID: a977fd5b71e8
+Revision ID: 89ff65a314c2
 Revises: 73cfa7efca97
-Create Date: 2026-09-28 08:25:03.186224
+Create Date: 2026-09-28 10:08:39.462454
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = 'a977fd5b71e8'
+revision = '89ff65a314c2'
 down_revision = '73cfa7efca97'
 branch_labels = None
 depends_on = None
@@ -39,10 +39,6 @@ def upgrade():
     sa.Column('logradouro', sa.String(length=500), nullable=True),
     sa.Column('programa_fomento', sa.String(length=3), nullable=True),
     sa.Column('composicao', sa.String(length=1000), nullable=True),
-    sa.Column('caracterizacao_escola', sa.String(length=150), nullable=True),
-    sa.Column('modalidade_ensino', sa.String(length=150), nullable=True),
-    sa.Column('porte_escola', sa.String(length=50), nullable=True),
-    sa.Column('tipo_gestao', sa.String(length=100), nullable=True),
     sa.Column('atualizado_em', sa.DateTime(), nullable=False),
     sa.Column('criado_em', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['unidade_id'], ['SGDP_UNIDADES.id'], ),
@@ -76,7 +72,6 @@ def upgrade():
     op.create_table('SGDP_TURMAS',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('unidade_id', sa.Integer(), nullable=True),
-    sa.Column('codigo_turma', sa.Integer(), nullable=True),
     sa.Column('dep_administrativa', sa.String(length=100), nullable=True),
     sa.Column('convenio', sa.String(length=100), nullable=True),
     sa.Column('localizacao', sa.String(length=100), nullable=True),
@@ -88,8 +83,8 @@ def upgrade():
     sa.Column('ensino_nivel', sa.String(length=100), nullable=True),
     sa.Column('cod_composicao', sa.Integer(), nullable=True),
     sa.Column('composicao', sa.String(length=200), nullable=True),
-    sa.Column('cod_serie', sa.Integer(), nullable=True),
     sa.Column('serie', sa.String(length=50), nullable=True),
+    sa.Column('codigo_turma', sa.Integer(), nullable=True),
     sa.Column('turma', sa.String(length=100), nullable=True),
     sa.Column('local_diferenciado', sa.String(length=100), nullable=True),
     sa.Column('integral', sa.String(length=3), nullable=True),
@@ -110,8 +105,7 @@ def upgrade():
     sa.PrimaryKeyConstraint('id')
     )
     with op.batch_alter_table('SGDP_TURMAS', schema=None) as batch_op:
-        batch_op.create_index('idx_turmas_escola_serie', ['unidade_id', 'cod_serie'], unique=False)
-        batch_op.create_index(batch_op.f('ix_SGDP_TURMAS_codigo_turma'), ['codigo_turma'], unique=False)
+        batch_op.create_index('idx_turmas_escola_serie', ['unidade_id', 'codigo_turma'], unique=False)
         batch_op.create_index(batch_op.f('ix_SGDP_TURMAS_unidade_id'), ['unidade_id'], unique=False)
 
     with op.batch_alter_table('SGDP_CH_MATRIZ', schema=None) as batch_op:
@@ -127,7 +121,6 @@ def downgrade():
 
     with op.batch_alter_table('SGDP_TURMAS', schema=None) as batch_op:
         batch_op.drop_index(batch_op.f('ix_SGDP_TURMAS_unidade_id'))
-        batch_op.drop_index(batch_op.f('ix_SGDP_TURMAS_codigo_turma'))
         batch_op.drop_index('idx_turmas_escola_serie')
 
     op.drop_table('SGDP_TURMAS')
