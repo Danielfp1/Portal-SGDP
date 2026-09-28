@@ -178,6 +178,13 @@
                         <dt>Documento SEI</dt>
                         <dd>{{ p.documento_sei or '—' }}</dd>
                       </div>
+                      {# Folha de pagamento do lançamento, gravada pela esteira ao lançar no RHNet #}
+                      {% if p.referencia %}
+                      <div>
+                        <dt>Referência</dt>
+                        <dd>{{ p.referencia }}</dd>
+                      </div>
+                      {% endif %}
                       {# Gozo lançado no RHNet que ainda não tem linha no Sistema de Férias #}
                       {% if p.origem == 'RHNet' %}
                       <div>

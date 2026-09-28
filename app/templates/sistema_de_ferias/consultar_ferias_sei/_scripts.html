@@ -177,6 +177,7 @@ function adicionarParcelaEdicao(dados, forcar) {
     const inicio = linha.querySelector('[data-parcela-inicio]');
     const fim = linha.querySelector('[data-parcela-fim]');
     const documento = linha.querySelector('[data-parcela-documento]');
+    const referencia = linha.querySelector('[data-parcela-referencia]');
 
     if (dados) {
         // Sem id a parcela é nova e será criada; com id, atualizada no lugar.
@@ -187,6 +188,11 @@ function adicionarParcelaEdicao(dados, forcar) {
 
         documento.value = dados.documento_sei ?? '';
     }
+
+    // A referência da folha só existe depois do lançamento no RHNet: sem ela, o bloco nem aparece.
+    // Vale para qualquer status, inclusive a parcela nova, que ainda não foi lançada.
+    referencia.value = dados?.referencia ?? '';
+    linha.querySelector('[data-parcela-referencia-bloco]').hidden = !referencia.value;
 
     if (dados?.status === 'Concluído' || dados?.status === 'Em andamento') {
         // Continua no payload com id e datas originais: a API confere que nada mudou.

@@ -163,5 +163,14 @@
                inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Número do documento do pedido">
       </div>
     </div>
+
+    <!-- Folha de pagamento em que o lançamento no RHNet caiu, gravada pela esteira.
+         Sempre só leitura; escondido na parcela que ainda não foi lançada. -->
+    <div class="parcela-referencia" data-parcela-referencia-bloco>
+      <div class="inline-field">
+        <label>REFERÊNCIA</label>
+        <input type="text" class="form-control-custom" data-parcela-referencia readonly tabindex="-1">
+      </div>
+    </div>
   </div>
 </template>

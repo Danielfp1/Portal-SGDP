@@ -969,7 +969,8 @@ transition: background .15s ease, transform .1s ease;
 
 /* Documento SEI do pedido, abaixo das datas. O hint vazio não reserva altura,
    senão cada parcela ganharia uma faixa em branco. */
-.parcela-documento { margin-top: 8px; }
+.parcela-documento,
+.parcela-referencia { margin-top: 8px; }
 .parcela-documento .form-hint { min-height: 0; margin-top: 4px; }
 .parcela-documento .form-hint:empty { margin-top: 0; }
 
