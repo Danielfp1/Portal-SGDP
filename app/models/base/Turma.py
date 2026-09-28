@@ -20,9 +20,6 @@ class Turma(db.Model):
     # Chave de Relacionamento com a Unidade Escolar
     unidade_id: Mapped[Optional[int]] = mapped_column(ForeignKey('SGDP_UNIDADES.id'), index=True)
 
-    # Identificador do SIGE
-    codigo_turma: Mapped[Optional[int]] = mapped_column(Integer, index=True) # CÓD. TURMA
-    
     dep_administrativa: Mapped[Optional[str]] = mapped_column(String(100))
     convenio: Mapped[Optional[str]] = mapped_column(String(100))
     localizacao: Mapped[Optional[str]] = mapped_column(String(100))
@@ -36,8 +33,8 @@ class Turma(db.Model):
     ensino_nivel: Mapped[Optional[str]] = mapped_column(String(100))
     cod_composicao: Mapped[Optional[int]] = mapped_column(Integer)
     composicao: Mapped[Optional[str]] = mapped_column(String(200))
-    cod_serie: Mapped[Optional[int]] = mapped_column(Integer)
     serie: Mapped[Optional[str]] = mapped_column(String(50))
+    codigo_turma: Mapped[Optional[int]] = mapped_column(Integer)
     turma: Mapped[Optional[str]] = mapped_column(String(100))
 
     # Indicadores Organizacionais
@@ -64,5 +61,5 @@ class Turma(db.Model):
     unidade: Mapped[Optional["Unidade"]] = relationship("Unidade", back_populates="turmas_sige")
 
     __table_args__ = (
-        Index('idx_turmas_escola_serie', 'unidade_id', 'cod_serie'),
+        Index('idx_turmas_escola_serie', 'unidade_id', 'codigo_turma'),
     )
