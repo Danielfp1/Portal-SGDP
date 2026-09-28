@@ -88,3 +88,8 @@ class ErroLiquidarEmpenho(Exception):
     """Usado para erro ao tentar liquidar algum empenho no SIOF"""
     def __init__(self, mensagem="Erro ao liquidar empenho"):
         super().__init__(mensagem)
+
+class ErroFolhaBloqueada(Exception):
+    """Usado quando a folha do RHNet está bloqueada e não aceita lançamentos"""
+    def __init__(self, mensagem="Folha bloqueada. Aguarde liberação do sistema."):
+        super().__init__(mensagem)

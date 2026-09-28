@@ -1,0 +1,23 @@
+<div class="custom-modal-overlay" id="modalConfirmacaoOverlay">
+  <div class="custom-modal custom-modal--sm">
+
+    <!-- Cabeçalho -->
+    <div class="modal-header">
+      <h2 id="confirmacaoTitulo">CONFIRMAR AÇÃO</h2>
+      <button type="button" class="modal-close-icon" onclick="fecharModalConfirmacao()">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Quantas linhas serão processadas e quantas ficam de fora por estarem em outra etapa -->
+      <p class="confirmacao-texto" id="confirmacaoTexto"></p>
+    </div>
+
+    <!-- Rodapé -->
+    <div class="modal-footer">
+      <button type="button" class="btn-fechar" onclick="fecharModalConfirmacao()">CANCELAR</button>
+      <!-- O rótulo vira o verbo da ação escolhida -->
+      <button type="button" class="btn-fechar btn-salvar" id="btnConfirmarAcao">CONFIRMAR</button>
+    </div>
+
+  </div>
+</div>

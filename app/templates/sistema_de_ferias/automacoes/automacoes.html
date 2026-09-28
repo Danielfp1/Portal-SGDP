@@ -1,0 +1,130 @@
+{% extends 'base/template/template.html' %}
+{% block head %}
+<!-- Reaproveita o design system do módulo; o CSS local traz só o que é desta tela -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ferias/processos_sei/styles.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ferias/automacoes/styles.css') }}">
+{% endblock %}
+
+{# Resultado de uma etapa: "-" quando não rodou, a mensagem em verde ou vermelho quando rodou #}
+{% macro celula_etapa(dados) %}
+  {% if not dados %}
+    <span class="etapa-vazia">-</span>
+  {% else %}
+    <span class="etapa {{ 'etapa--erro' if dados.situacao == 'erro' else 'etapa--ok' }}" title="{{ dados.mensagem }}">{{ dados.mensagem }}</span>
+    {% if dados.assinada_em %}<span class="etapa etapa--ok">· assinado</span>{% endif %}
+    {% if dados.aviso %}<span class="etapa etapa--aviso" title="{{ dados.aviso }}">{{ dados.aviso }}</span>{% endif %}
+    {% if dados.erro %}<span class="etapa etapa--erro" title="{{ dados.erro }}">{{ dados.erro }}</span>{% endif %}
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+{# Ordem dos botões conforme o esboço; os textos longos vêm do mapa de etapas #}
+{% set botoes = [('verificar', 'Verificar assinatura'), ('concessao', 'Concessão'), ('rhnet', 'Rhnet'), ('despacho', 'Despacho')] %}
+
+<div class="panel">
+  <header class="panel-header">
+    <h1>Automações</h1>
+    <p>Etapas automatizadas das férias cadastradas: concessão no bloco de assinatura, verificação das assinaturas, RHNet e despacho conclusivo, também assinado pelo bloco.</p>
+  </header>
+
+  <!-- Bloco onde a Concessão e o Despacho põem os documentos para assinatura -->
+  <div class="toolbar toolbar--bloco">
+    <div class="toolbar-actions">
+      <label for="selectBloco" class="toolbar-rotulo">Bloco de assinatura</label>
+      <div class="select-wrap">
+        <select id="selectBloco">
+          <option value="">Selecione o bloco</option>
+          {% for bloco in blocos %}
+            <option value="{{ bloco.id }}" data-documento="{{ bloco.documento }}">ID {{ bloco.id }} · {{ bloco.descricao }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button type="button" class="btn-toolbar btn-toolbar--ghost" id="btnInfoBloco" title="Ver no SEI o tipo, o estado e os documentos do bloco">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        <span>Ver bloco</span>
+      </button>
+
+      <!-- Só aparece com o bloco disponibilizado: nesse estado o SEI recusa as concessões -->
+      <span class="badge disponibilizado" id="blocoEstado" hidden></span>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="cell-selecao">
+            <label class="sr-only" for="selecionarTodos">Selecionar todas as solicitações</label>
+            <input type="checkbox" id="selecionarTodos">
+          </th>
+          <th>id</th>
+          <th>processo</th>
+          <th>servidor</th>
+          <th>cpf</th>
+          <th>vinculo</th>
+          <th>status</th>
+          <th>concessão</th>
+          <th>rhnet</th>
+          <th>despacho</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        {% for s in solicitacoes %}
+          {% set automacoes = s.automacoes or {} %}
+          <tr data-id="{{ s.id }}" data-status="{{ s.automacao_status }}">
+            <td class="cell-selecao">
+              <input type="checkbox" class="selecao-linha" aria-label="Selecionar o processo {{ s.processo }}">
+            </td>
+            <td class="cell-id">{{ s.id }}</td>
+            <td>{{ s.processo }}</td>
+            <td class="cell-servidor">{{ s.nome }}</td>
+            <td class="cell-cpf">{{ s.cpf }}</td>
+            <td class="cell-vinculo">{{ s.vinculo }}</td>
+            <td class="cell-status" data-celula="status">
+              <span class="badge {{ 'aprovado' if s.automacao_status == 'concluido' else 'pendente' }}">{{ s.automacao_rotulo }}</span>
+            </td>
+            <td class="cell-etapa" data-celula="concessao">{{ celula_etapa(automacoes.concessao) }}</td>
+            <td class="cell-etapa" data-celula="rhnet">{{ celula_etapa(automacoes.rhnet) }}</td>
+            <td class="cell-etapa" data-celula="despacho">{{ celula_etapa(automacoes.despacho) }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="10" class="empty-row">
+              Nenhuma solicitação na esteira. As férias cadastradas aparecem aqui até a esteira terminar.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Barra de ações: só habilita o botão quando há linha marcada elegível para aquela etapa -->
+  <div class="barra-acoes">
+    <span class="barra-acoes__contador" id="contadorSelecao">nenhuma selecionada</span>
+
+    <div class="barra-acoes__botoes">
+      {% for acao, texto in botoes %}
+        <button type="button" class="btn-toolbar" data-acao="{{ acao }}"
+                title="{{ etapas[acao].verbo }} das solicitações selecionadas" disabled>
+          <span>{{ texto }}</span>
+        </button>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+{# Dentro do bloco: fora dele o Jinja emite os includes antes do doctype, sem CSS. #}
+{% include 'sistema_de_ferias/automacoes/modal_confirmacao/modal_confirmacao.html' %}
+{% include 'sistema_de_ferias/automacoes/modal_bloco/modal_bloco.html' %}
+{% include 'sistema_de_ferias/automacoes/modal_resumo/modal_resumo.html' %}
+{% include 'sistema_de_ferias/automacoes/_scripts.html' %}
+{% endblock %}

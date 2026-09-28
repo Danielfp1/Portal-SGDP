@@ -16,7 +16,6 @@ from multiprocessing import Process, Queue
 from queue import Empty
 import logging
 from sqlalchemy import text
-from selenium import webdriver
 from datetime import datetime
 
 # Imports locais
@@ -44,6 +43,17 @@ def formatar_data(data_str):
     # Converte de dd/mm/yyyy para o objeto datetime e depois para yyyy-mm-dd
     return datetime.strptime(data_str, "%d/%m/%Y").strftime("%Y-%m-%d")
 
+
+def registrar_processado(vinculo_id, situacao):
+    """
+    Grava o vínculo que já passou pela busca, com ou sem férias encontradas.
+    """
+
+    # Só o processo do result_writer escreve neste arquivo, então não há concorrência
+    with open("tmp/buscar_ferias_processados.txt", "a", encoding="utf-8") as arquivo:
+        arquivo.write(f"{vinculo_id};{situacao}\n")
+
+
 def buscar_registros_db():
     """
     Traz os registros do banco.
@@ -65,9 +75,16 @@ def buscar_registros_db():
 
     rows = resultado.fetchall()
 
+    # Lê quem já passou pela busca antes, para não repetir o vínculo que rodou e não tinha férias
+    processados = set()
+    if os.path.isfile("tmp/buscar_ferias_processados.txt"):
+        with open("tmp/buscar_ferias_processados.txt", encoding="utf-8") as arquivo:
+            processados = {linha.split(";")[0] for linha in arquivo}
+
     list_data = [
         {"vinculo_id": row[0], "vinculo": row[1], "cpf": row[2]}
         for row in rows
+        if str(row[0]) not in processados
     ]
 
     return split_ordered_data(list_data, num_processos)
@@ -87,14 +104,13 @@ def iniciar_driver():
     return driver
 
 
-def finalizar_driver():
+def finalizar_driver(driver):
+    # Fecha o Chrome da instância recebida, senão a janela fica aberta a cada recuperação
     try:
-        webdriver.quit()
+        driver.quit()
     except Exception as e:
         pass
-    finally:
-        driver = None
-    return driver
+    return None
 
 
 def buscar_periodos(rows: list, result_queue) -> None:
@@ -107,12 +123,12 @@ def buscar_periodos(rows: list, result_queue) -> None:
                     driver = iniciar_driver()
 
                 periodos = buscar_dados_ferias(driver, row.get("cpf"), row.get("vinculo"))
-                result_queue.put({"vinculo_id": row.get("vinculo_id"), "periodos": periodos})
+                result_queue.put({"vinculo_id": row.get("vinculo_id"), "periodos": periodos, "falhou": False})
                 break
             except Exception as e:
                 tentativas += 1
                 if tentativas >= 5:
-                    result_queue.put({"vinculo_id": row.get("vinculo_id"), "ocorrencias_rhnet": []})
+                    result_queue.put({"vinculo_id": row.get("vinculo_id"), "periodos": [], "falhou": True})
                     break
 
                 try:
@@ -122,7 +138,7 @@ def buscar_periodos(rows: list, result_queue) -> None:
                         driver.switch_to.window(driver.window_handles[0])
                     acessar_rhnet(driver, portal="Goiás")
                 except Exception as e:
-                    driver = finalizar_driver()
+                    driver = finalizar_driver(driver)
 
 
 def atualizar_db(result):
@@ -132,8 +148,14 @@ def atualizar_db(result):
     vinculo_id = result.get("vinculo_id")
     periodos = result.get("periodos", [])
 
+    # O vínculo esgotou as cinco tentativas no RHNet e não trouxe dados para gravar
+    if result.get("falhou"):
+        logging.error(f"Vínculo {vinculo_id} falhou nas cinco tentativas no RHNet.")
+        registrar_processado(vinculo_id, "falha_rhnet")
+        return
+
     try:
-        
+
         for periodo in periodos:
             periodo.pop("observacao", None)  # Remove a chave "observacao" se existir
             for gozo in periodo.get("gozos", []):
@@ -160,10 +182,13 @@ def atualizar_db(result):
                     db.session.add(ferias)
         # Comita todas as alterações com sucesso
         db.session.commit()
+        registrar_processado(vinculo_id, "ok")
 
     except Exception as e:
         # Em caso de erro, desfaz tudo o que foi feito na transação corrente
         db.session.rollback()
+        logging.error(f"Erro ao gravar as férias do vínculo {vinculo_id}: {e}")
+        registrar_processado(vinculo_id, "falha_banco")
 
 def result_writer(result_queue):
     """

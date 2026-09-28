@@ -1,0 +1,136 @@
+/* Tela Automações — só o que é desta tela. A base (tokens, painel, tabela, badges,
+   botões e modais) vem de sistema_de_ferias/processos_sei/styles.css. */
+
+/* Coluna de seleção: estreita, como a .cell-toggle da consulta de férias */
+.cell-selecao{
+width: 1%;
+padding-right: 4px;
+}
+
+.cell-selecao input[type="checkbox"]{
+width: 16px;
+height: 16px;
+margin: 0;
+cursor: pointer;
+vertical-align: middle;
+accent-color: var(--accent);
+}
+
+.cell-selecao input[type="checkbox"]:focus-visible{
+outline: 2px solid var(--accent);
+outline-offset: 2px;
+}
+
+.cell-selecao input[type="checkbox"]:disabled{ cursor: progress; }
+
+tbody tr.is-selecionada,
+tbody tr.is-selecionada:hover{ background: var(--accent-soft); }
+
+/* Status e etapas quebram linha, como no esboço, para caber em telas de 1366px */
+.cell-status .badge{ white-space: normal; line-height: 1.3; }
+
+.cell-etapa{
+white-space: normal;
+min-width: 110px;
+max-width: 180px;
+font-size: 13px;
+}
+
+.etapa{ display: inline; }
+.etapa--ok{ color: var(--green-dark); }
+.etapa--erro{ color: var(--rejected-text); display: block; }
+/* Assinada, mas algo paralelo falhou (ex.: não saiu do bloco): não trava a esteira */
+.etapa--aviso{ color: var(--amber-text); display: block; }
+.etapa-vazia{ color: var(--text-muted); }
+
+/* Toolbar do bloco de assinatura: rótulo, select e botão "Ver bloco" alinhados à esquerda */
+.toolbar--bloco{ justify-content: flex-start; }
+
+.toolbar-rotulo{
+font-size: 13px;
+font-weight: 600;
+color: var(--text-secondary);
+}
+
+.toolbar--bloco .select-wrap select{ min-width: 260px; }
+
+/* Disponibilizado: o SEI recusa novas concessões enquanto o bloco estiver assim */
+.badge.disponibilizado{ background: var(--rejected-bg); color: var(--rejected-text); }
+
+/* O .badge define display, que vence o [hidden] da folha do navegador */
+.badge[hidden]{ display: none; }
+
+/* Modal do bloco: rótulo à esquerda, valor à direita */
+.bloco-resumo{
+display: grid;
+grid-template-columns: max-content 1fr;
+gap: 8px 16px;
+margin: 0 0 12px;
+font-size: 14px;
+}
+
+.bloco-resumo dt{
+font-weight: 600;
+color: var(--text-secondary);
+}
+
+.bloco-resumo dd{
+margin: 0;
+color: var(--text-primary);
+overflow-wrap: anywhere;
+}
+
+/* Modal de resumo: os totais são o conteúdo principal, não uma nota de campo */
+.resumo-corpo .form-hint{
+font-size: 14px;
+margin: 0;
+}
+
+.resumo-ocorrencias h3{
+margin: 16px 0 6px;
+font-size: 13px;
+font-weight: 600;
+color: var(--text-secondary);
+}
+
+.resumo-ocorrencias ul{
+margin: 0;
+padding-left: 18px;
+font-size: 13px;
+}
+
+.resumo-ocorrencias li{
+margin-bottom: 4px;
+overflow-wrap: anywhere;
+}
+
+/* Barra de ações: fica visível no rodapé mesmo com a tabela comprida */
+.barra-acoes{
+position: sticky;
+bottom: 0;
+z-index: 1;
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 10px;
+margin-top: 16px;
+padding: 14px 16px;
+background: var(--surface);
+border-top: 1px solid var(--border);
+}
+
+.barra-acoes__contador{
+font-size: 13px;
+font-weight: 600;
+color: var(--text-secondary);
+}
+
+.barra-acoes__botoes{
+display: flex;
+flex-wrap: wrap;
+justify-content: center;
+gap: 12px;
+}
+
+/* Sem seleção elegível: o :disabled do design system usa cursor de carregamento */
+.btn-toolbar.btn-toolbar--inativo:disabled{ cursor: not-allowed; }

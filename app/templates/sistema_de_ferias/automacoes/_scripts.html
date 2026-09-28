@@ -1,0 +1,526 @@
+<script>
+/* ===========================================================================
+ *  Constantes e estado
+ * ========================================================================= */
+
+/* Os botões da tela vêm do servidor, que é quem decide qual etapa cada um roda. */
+const ETAPAS = {{ etapas | tojson }};
+
+// Ação aguardando a confirmação no modal.
+let acaoPendente = '';
+
+// Resumo do bloco exibido no modal; o botão de disponibilidade age a partir dele.
+let blocoAberto = null;
+
+/* ===========================================================================
+ *  1. UI e modais — manipulação do DOM e interações da página
+ * ========================================================================= */
+
+/* ---------------------------------------------------------------------------
+ *  Helpers de DOM
+ * ------------------------------------------------------------------------- */
+
+const el = (id) => document.getElementById(id);
+
+/** Mensagem de um hint dos modais. Estados: error, ok, loading. */
+function definirHint(id, mensagem, estado) {
+    const hint = el(id);
+    if (!hint) return;
+    hint.textContent = mensagem || '';
+    hint.className = 'form-hint' + (estado ? ` is-${estado}` : '');
+}
+
+function alternarOverlay(id, aberto) {
+    el(id)?.classList.toggle('open', aberto);
+}
+
+function aoClicar(id, handler) {
+    el(id)?.addEventListener('click', handler);
+}
+
+/** Botão da barra de ações correspondente à etapa. */
+function botaoDaAcao(acao) {
+    return document.querySelector(`.barra-acoes__botoes [data-acao="${acao}"]`);
+}
+
+/* ---------------------------------------------------------------------------
+ *  Modal de confirmação
+ * ------------------------------------------------------------------------- */
+
+function fecharModalConfirmacao() {
+    alternarOverlay('modalConfirmacaoOverlay', false);
+    acaoPendente = '';
+}
+
+/**
+ * Abre a confirmação dizendo quantas linhas entram e quantas ficam de fora.
+ * Na etapa que usa o bloco, consulta antes o estado dele: com o bloco
+ * disponibilizado, o SEI recusa a inclusão das concessões.
+ */
+async function abrirModalConfirmacao(acao) {
+    const etapa = ETAPAS[acao];
+    const aptas = elegiveis(acao).length;
+    const ignoradas = selecionadas().length - aptas;
+    if (aptas === 0) return;
+
+    let textoBloco = '';
+
+    if (etapa.exige_bloco) {
+        const botao = botaoDaAcao(acao);
+        const conteudoOriginal = botao.innerHTML;
+
+        travarTela(true);
+        botao.innerHTML = '<span>Consultando o bloco…</span>';
+
+        const resultado = await consultarBloco(blocoSelecionado());
+
+        botao.innerHTML = conteudoOriginal;
+        travarTela(false);
+
+        const erro = erroDe(resultado, 'Não foi possível consultar o bloco');
+        if (erro) {
+            abrirModalResumo(etapa.rotulo, erro, 'error', []);
+            return;
+        }
+
+        // A consulta já veio: aproveita para deixar o selo da toolbar em dia.
+        const bloco = resultado.data.bloco;
+        pintarEstadoDoBloco(bloco);
+
+        if (!bloco.recebe_documentos) {
+            const dica = bloco.estado === 'D' ? ` Cancele a disponibilização em "Ver bloco" antes de ${etapa.verbo.toLowerCase()}.` : '';
+            abrirModalResumo(etapa.rotulo, `O bloco ${bloco.id} está ${bloco.estado_rotulo.toLowerCase()} e não recebe documentos.${dica}`, 'error', []);
+            return;
+        }
+
+        textoBloco = ` Os documentos vão para o bloco ${bloco.id} (${bloco.estado_rotulo.toLowerCase()}).`;
+    }
+
+    acaoPendente = acao;
+
+    el('confirmacaoTitulo').textContent = etapa.rotulo.toUpperCase();
+    el('confirmacaoTexto').textContent =
+        `${etapa.verbo} de ${aptas} solicita${aptas > 1 ? 'ções' : 'ção'}?`
+        + (ignoradas > 0
+            ? ` ${ignoradas} selecionada${ignoradas > 1 ? 's estão' : ' está'} em outra etapa e ser${ignoradas > 1 ? 'ão' : 'á'} ignorada${ignoradas > 1 ? 's' : ''}.`
+            : '')
+        + textoBloco;
+    el('btnConfirmarAcao').textContent = etapa.rotulo;
+
+    alternarOverlay('modalConfirmacaoOverlay', true);
+}
+
+/* ---------------------------------------------------------------------------
+ *  Modal de resumo
+ * ------------------------------------------------------------------------- */
+
+function fecharModalResumo() {
+    alternarOverlay('modalResumoOverlay', false);
+}
+
+/**
+ * Mostra o desfecho da etapa: os totais e, quando houver, uma linha por
+ * solicitação que não avançou. Serve também para o impedimento que barra o
+ * lote antes de começar, quando a lista vem vazia.
+ */
+function abrirModalResumo(titulo, texto, estado, ocorrencias) {
+    el('resumoTitulo').textContent = titulo.toUpperCase();
+    definirHint('resumoTotais', texto, estado);
+
+    const lista = el('resumoLista');
+    lista.innerHTML = '';
+    ocorrencias.forEach((mensagem) => {
+        const item = document.createElement('li');
+        item.textContent = mensagem;  // textContent: a mensagem vem do SEI
+        lista.appendChild(item);
+    });
+    el('resumoOcorrencias').hidden = ocorrencias.length === 0;
+
+    alternarOverlay('modalResumoOverlay', true);
+}
+
+/* ---------------------------------------------------------------------------
+ *  Modal do bloco de assinatura
+ * ------------------------------------------------------------------------- */
+
+function fecharModalBloco() {
+    alternarOverlay('modalBlocoOverlay', false);
+    blocoAberto = null;
+}
+
+/** Abre o modal já em carregamento e o preenche com o resumo que vem do SEI. */
+async function abrirModalBloco() {
+    const id = blocoSelecionado();
+    if (!id) return;
+
+    el('blocoTitulo').textContent = `BLOCO ${id}`;
+    preencherModalBloco(null);
+    definirHint('hintBloco', 'Consultando o bloco no SEI…', 'loading');
+    alternarOverlay('modalBlocoOverlay', true);
+
+    const resultado = await consultarBloco(id);
+    const erro = erroDe(resultado, 'Não foi possível consultar o bloco');
+
+    if (erro) {
+        definirHint('hintBloco', erro, 'error');
+        return;
+    }
+
+    definirHint('hintBloco', '', '');
+    preencherModalBloco(resultado.data.bloco);
+    pintarEstadoDoBloco(resultado.data.bloco);
+}
+
+/** Escreve o resumo nos campos do modal; null limpa os campos para o carregamento. */
+function preencherModalBloco(bloco) {
+    blocoAberto = bloco;
+
+    const valores = bloco ? {
+        descricao: bloco.descricao,
+        tipo: bloco.tipo,
+        unidade: bloco.unidade,
+        unidades_disponibilizacao: bloco.unidades_disponibilizacao.join(', '),
+        usuario_atribuicao: bloco.usuario_atribuicao,
+        documentos: `${bloco.total_documentos} (${bloco.assinados} assinado${bloco.assinados === 1 ? '' : 's'})`,
+    } : {};
+
+    document.querySelectorAll('#blocoResumo [data-campo]').forEach((dd) => {
+        dd.textContent = valores[dd.dataset.campo] || '-';
+    });
+
+    // Estado em badge: verde quando o bloco recebe concessões, âmbar nos demais.
+    if (bloco) {
+        document.querySelector('#blocoResumo [data-campo="estado"]').innerHTML =
+            `<span class="badge ${bloco.recebe_documentos ? 'aprovado' : 'pendente'}">${escaparHtml(bloco.estado_rotulo)}</span>`;
+    }
+
+    const botao = el('btnDisponibilidadeBloco');
+    botao.hidden = !bloco || !bloco.operacao;
+    botao.disabled = false;
+    botao.textContent = bloco?.operacao === 'cancelar_disponibilizacao' ? 'CANCELAR DISPONIBILIZAÇÃO' : 'DISPONIBILIZAR';
+}
+
+/* ---------------------------------------------------------------------------
+ *  Estado do bloco na toolbar
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Marca na toolbar quando o bloco está disponibilizado: nesse estado o SEI
+ * recusa as concessões. Nos demais o selo some, para não poluir a barra.
+ */
+function pintarEstadoDoBloco(bloco) {
+    const selo = el('blocoEstado');
+    if (!selo) return;
+
+    const disponibilizado = bloco?.estado === 'D';
+    selo.hidden = !disponibilizado;
+    selo.textContent = disponibilizado ? bloco.estado_rotulo : '';
+    selo.title = disponibilizado ? 'O SEI não aceita novos documentos enquanto o bloco estiver disponibilizado.' : '';
+}
+
+/* ---------------------------------------------------------------------------
+ *  Seleção e atualização das linhas
+ * ------------------------------------------------------------------------- */
+
+function linhas() {
+    return Array.from(document.querySelectorAll('#tableBody tr[data-id]'));
+}
+
+function selecionadas() {
+    return linhas().filter((tr) => tr.querySelector('.selecao-linha')?.checked);
+}
+
+/** Número do bloco escolhido no select, ou '' sem escolha. */
+function blocoSelecionado() {
+    return el('selectBloco')?.value || '';
+}
+
+/**
+ * Sincroniza contador, checkbox do cabeçalho e botões com a seleção atual.
+ * Um botão só habilita quando há ao menos uma linha marcada elegível e, na
+ * etapa que usa o bloco, o bloco daquela etapa escolhido.
+ */
+function atualizarSelecao() {
+    const todas = linhas();
+    const marcadas = selecionadas();
+    const bloco = blocoSelecionado();
+
+    // Documento que o bloco escolhido recebe: cada etapa só usa o bloco do seu documento.
+    const documentoDoBloco = el('selectBloco')?.selectedOptions[0]?.dataset.documento || '';
+
+    todas.forEach((tr) => tr.classList.toggle('is-selecionada', tr.querySelector('.selecao-linha').checked));
+
+    const cabecalho = el('selecionarTodos');
+    if (cabecalho) {
+        cabecalho.checked = todas.length > 0 && marcadas.length === todas.length;
+        cabecalho.indeterminate = marcadas.length > 0 && marcadas.length < todas.length;
+    }
+
+    el('contadorSelecao').textContent = marcadas.length === 0
+        ? 'nenhuma selecionada'
+        : `${marcadas.length} selecionada${marcadas.length > 1 ? 's' : ''}`;
+
+    document.querySelectorAll('.barra-acoes__botoes [data-acao]').forEach((botao) => {
+        const acao = botao.dataset.acao;
+        const blocoErrado = ETAPAS[acao].exige_bloco && documentoDoBloco !== acao;
+        const inativo = elegiveis(acao).length === 0 || blocoErrado;
+        botao.disabled = inativo;
+        // Estado próprio: o :disabled do design system usa cursor de carregamento.
+        botao.classList.toggle('btn-toolbar--inativo', inativo);
+        // O botão fica cinza sem sumir: o título diz que falta escolher o bloco da etapa.
+        botao.title = blocoErrado
+            ? 'Escolha no topo da tela o bloco de assinatura desta etapa.'
+            : `${ETAPAS[acao].verbo} das solicitações selecionadas`;
+    });
+
+    const verBloco = el('btnInfoBloco');
+    if (verBloco) {
+        verBloco.disabled = !bloco;
+        verBloco.classList.toggle('btn-toolbar--inativo', !bloco);
+    }
+}
+
+/** Trava a tela enquanto o lote roda, para não disparar a mesma etapa duas vezes. */
+function travarTela(travado) {
+    document.querySelectorAll('.selecao-linha, #selecionarTodos, #selectBloco').forEach((campo) => { campo.disabled = travado; });
+    document.querySelectorAll('.barra-acoes__botoes [data-acao], #btnInfoBloco').forEach((botao) => { botao.disabled = travado; });
+    if (!travado) atualizarSelecao();
+}
+
+function atualizarLinha(tr, resultado) {
+    const automacoes = resultado.automacoes || {};
+
+    ['concessao', 'rhnet', 'despacho'].forEach((campo) => {
+        const celula = tr.querySelector(`[data-celula="${campo}"]`);
+        if (celula) celula.innerHTML = textoDaEtapa(automacoes[campo]);
+    });
+
+    if (!resultado.status) return;
+
+    tr.dataset.status = resultado.status;
+    const badge = tr.querySelector('[data-celula="status"] .badge');
+    if (badge) {
+        badge.className = `badge ${resultado.status === 'concluido' ? 'aprovado' : 'pendente'}`;
+        // O rótulo do status vem pronto do servidor, junto do resultado da etapa.
+        badge.textContent = resultado.rotulo || resultado.status;
+    }
+}
+
+/* ===========================================================================
+ *  2. Utilitários — máscaras, validações, regras locais e transformações
+ * ========================================================================= */
+
+function escaparHtml(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
+
+/** Linhas marcadas que estão em um dos status exigidos pela ação (a verificação atende concessão e despacho). */
+function elegiveis(acao) {
+    return selecionadas().filter((tr) => ETAPAS[acao].exige.includes(tr.dataset.status));
+}
+
+/** Mesma leitura da macro do template: "-", ou a mensagem em verde/vermelho. */
+function textoDaEtapa(dados) {
+    if (!dados) return '<span class="etapa-vazia">-</span>';
+
+    const classe = dados.situacao === 'erro' ? 'etapa--erro' : 'etapa--ok';
+    const partes = [`<span class="etapa ${classe}" title="${escaparHtml(dados.mensagem)}">${escaparHtml(dados.mensagem)}</span>`];
+
+    if (dados.assinada_em) partes.push('<span class="etapa etapa--ok">· assinado</span>');
+    if (dados.aviso) partes.push(`<span class="etapa etapa--aviso" title="${escaparHtml(dados.aviso)}">${escaparHtml(dados.aviso)}</span>`);
+    if (dados.erro) partes.push(`<span class="etapa etapa--erro" title="${escaparHtml(dados.erro)}">${escaparHtml(dados.erro)}</span>`);
+
+    return partes.join(' ');
+}
+
+/* ===========================================================================
+ *  3. Chamadas — rotas do Portal e da API
+ * ========================================================================= */
+
+/**
+ * fetch + parse de JSON que nunca lança: falha de rede vira status 0 e corpo
+ * não-JSON (ex.: redirecionamento da tela de login) vira data null.
+ */
+async function pedirJson(url, options) {
+    try {
+        const response = await fetch(url, options);
+        const data = await response.json().catch(() => null);
+        return { ok: response.ok, status: response.status, data };
+
+    } catch (falhaDeRede) {
+        console.error('Falha de rede em', url, falhaDeRede);
+        return { ok: false, status: 0, data: null };
+    }
+}
+
+/** Devolve null quando deu tudo certo, ou a mensagem de erro pronta para exibir. */
+function erroDe(resultado, padrao) {
+    if (resultado.ok && resultado.data && resultado.data.status === 'success') return null;
+    if (resultado.data && resultado.data.message) return resultado.data.message;
+    if (resultado.status === 0) return 'Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.';
+    return `${padrao} (erro ${resultado.status}).`;
+}
+
+/** Resumo do bloco de assinatura no SEI: tipo, estado, unidades e documentos. */
+function consultarBloco(id) {
+    return pedirJson(`/sistema_de_ferias/automacoes/bloco/${encodeURIComponent(id)}`);
+}
+
+/** Lê o estado do bloco escolhido e o reflete na toolbar; falha do SEI só deixa o selo apagado. */
+async function carregarEstadoDoBloco() {
+    pintarEstadoDoBloco(null);
+
+    const id = blocoSelecionado();
+    if (!id) return;
+
+    const resultado = await consultarBloco(id);
+    if (!erroDe(resultado, 'Não foi possível consultar o bloco')) pintarEstadoDoBloco(resultado.data.bloco);
+}
+
+/** Disponibiliza o bloco do modal, ou cancela a disponibilização, e redesenha o resumo. */
+async function alterarDisponibilidadeBloco() {
+    if (!blocoAberto || !blocoAberto.operacao) return;
+
+    const botao = el('btnDisponibilidadeBloco');
+    botao.disabled = true;
+    definirHint('hintBloco', 'Enviando ao SEI…', 'loading');
+
+    const resultado = await pedirJson(
+        `/sistema_de_ferias/automacoes/bloco/${encodeURIComponent(blocoSelecionado())}/${blocoAberto.operacao}`,
+        { method: 'POST' }
+    );
+    const erro = erroDe(resultado, 'Não foi possível alterar a disponibilização do bloco');
+
+    if (erro) {
+        botao.disabled = false;
+        definirHint('hintBloco', erro, 'error');
+        return;
+    }
+
+    // Sem a releitura, o estado exibido ficou velho: esconde o botão para não repetir a operação.
+    if (resultado.data.bloco) {
+        preencherModalBloco(resultado.data.bloco);
+        pintarEstadoDoBloco(resultado.data.bloco);
+    } else {
+        botao.hidden = true;
+    }
+
+    definirHint('hintBloco', resultado.data.message, 'ok');
+}
+
+/**
+ * Executa a etapa nas linhas elegíveis e atualiza cada linha com o resultado.
+ *
+ * As etapas do SEI vão uma requisição por solicitação, porque cada uma demora e
+ * a tela mostra o progresso. A etapa de lote vai numa requisição só, porque
+ * abre um Chrome para todas as parcelas de uma vez.
+ */
+async function executarAcao(acao) {
+    const etapa = ETAPAS[acao];
+    const alvos = elegiveis(acao);
+    const bloco = blocoSelecionado();
+    if (alvos.length === 0) return;
+
+    const botao = botaoDaAcao(acao);
+    const conteudoOriginal = botao.innerHTML;
+
+    travarTela(true);
+
+    const totais = { sucesso: 0, pendente: 0, erro: 0, ignorado: 0 };
+    const mensagensDeErro = [];
+
+    // A etapa de lote manda todas as linhas juntas; as demais, uma linha por requisição.
+    const grupos = etapa.lote ? [alvos] : alvos.map((tr) => [tr]);
+
+    for (const [indice, grupo] of grupos.entries()) {
+        botao.innerHTML = etapa.lote
+            ? `<span>${escaparHtml(etapa.rotulo)}: ${alvos.length} solicita${alvos.length > 1 ? 'ções' : 'ção'}…</span>`
+            : `<span>${escaparHtml(etapa.rotulo)} ${indice + 1} de ${grupos.length}…</span>`;
+
+        const corpo = { ids: grupo.map((tr) => Number(tr.dataset.id)) };
+        if (etapa.exige_bloco) corpo.bloco = Number(bloco);
+
+        const resposta = await pedirJson(`/sistema_de_ferias/automacoes/${acao}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(corpo)
+        });
+
+        // Erro da requisição inteira vale para todas as linhas do grupo; senão cada linha pega o seu
+        // resultado pelo id, porque o servidor devolve um resultado por solicitação.
+        const erro = erroDe(resposta, 'Não foi possível executar a automação');
+
+        for (const tr of grupo) {
+            const resultado = erro
+                ? { resultado: 'erro', mensagem: erro }
+                : resposta.data.resultados.find((item) => item.id === Number(tr.dataset.id));
+
+            totais[resultado.resultado] = (totais[resultado.resultado] || 0) + 1;
+
+            if (!erro) atualizarLinha(tr, resultado);
+
+            // Quem avançou sai da seleção; quem falhou ou ainda espera continua marcado.
+            if (resultado.resultado === 'sucesso') {
+                tr.querySelector('.selecao-linha').checked = false;
+            } else {
+                mensagensDeErro.push(`ID ${tr.dataset.id}: ${resultado.mensagem}`);
+            }
+        }
+    }
+
+    botao.innerHTML = conteudoOriginal;
+    travarTela(false);
+
+    const resumo = `${totais.sucesso} com sucesso, ${totais.erro} com erro e ${totais.ignorado} ignorada(s).`
+        + (totais.pendente ? ` ${totais.pendente} ainda pendente(s).` : '');
+    abrirModalResumo(etapa.rotulo, resumo, totais.erro > 0 ? 'error' : 'ok', mensagensDeErro);
+}
+
+/* ===========================================================================
+ *  Inicialização
+ * ========================================================================= */
+
+document.addEventListener('DOMContentLoaded', () => {
+
+    // Delegação: a seleção de qualquer linha recalcula contador e botões
+    aoClicar('tableBody', (e) => { if (e.target.classList.contains('selecao-linha')) atualizarSelecao(); });
+
+    aoClicar('selecionarTodos', (e) => {
+        linhas().forEach((tr) => { tr.querySelector('.selecao-linha').checked = e.target.checked; });
+        atualizarSelecao();
+    });
+
+    // Bloco de assinatura: a escolha libera a etapa daquele bloco e o "Ver bloco", e revela o estado do bloco
+    el('selectBloco')?.addEventListener('change', () => {
+        atualizarSelecao();
+        carregarEstadoDoBloco();
+    });
+    aoClicar('btnInfoBloco', abrirModalBloco);
+    aoClicar('btnDisponibilidadeBloco', alterarDisponibilidadeBloco);
+
+    document.querySelectorAll('.barra-acoes__botoes [data-acao]').forEach((botao) => {
+        botao.addEventListener('click', () => abrirModalConfirmacao(botao.dataset.acao));
+    });
+
+    aoClicar('btnConfirmarAcao', () => {
+        const acao = acaoPendente;
+        fecharModalConfirmacao();
+        if (acao) executarAcao(acao);
+    });
+
+    // Fechar clicando no fundo escurecido / ESC
+    aoClicar('modalConfirmacaoOverlay', (e) => { if (e.target.id === 'modalConfirmacaoOverlay') fecharModalConfirmacao(); });
+    aoClicar('modalBlocoOverlay', (e) => { if (e.target.id === 'modalBlocoOverlay') fecharModalBloco(); });
+    aoClicar('modalResumoOverlay', (e) => { if (e.target.id === 'modalResumoOverlay') fecharModalResumo(); });
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (el('modalConfirmacaoOverlay')?.classList.contains('open')) fecharModalConfirmacao();
+        if (el('modalBlocoOverlay')?.classList.contains('open')) fecharModalBloco();
+        if (el('modalResumoOverlay')?.classList.contains('open')) fecharModalResumo();
+    });
+
+    atualizarSelecao();
+});
+</script>
