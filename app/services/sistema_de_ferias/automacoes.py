@@ -5,6 +5,7 @@
 # Imports padrões
 import html
 import logging
+import os
 import re
 import traceback
 import unicodedata
@@ -12,6 +13,9 @@ from datetime import datetime
 
 # Imports locais
 from app.services.sistema_de_ferias.sistema_de_ferias import listar_automacoes_service, salvar_automacao_service
+from app.utils.exceptions import ErroFolhaBloqueada
+from app.utils.expresso_utils import realizar_login_with_credentials
+from app.utils.rhnet_utils import acessar_rhnet, lancar_gozo_ferias
 from app.utils.sei_API_utils import (
     requisicao_cancelar_disponibilizacao_bloco,
     requisicao_consultar_bloco,
@@ -22,6 +26,7 @@ from app.utils.sei_API_utils import (
     requisicao_incluir_documento_generico_sei,
     requisicao_retirar_documento_bloco,
 )
+from app.utils.selenium_utils import iniciar_chrome
 
 # =================================================================================================================================================================
 # Auxiliares
@@ -391,11 +396,24 @@ def _executar_verificacao(solicitacao, automacoes, usuario_id, opcoes):
     return _verificar_assinaturas("concessao", automacoes, usuario_id)
 
 def _executar_rhnet(solicitacao, automacoes, usuario_id, opcoes):
-    """Lança as férias no RHNet."""
+    """
+    Lança a parcela de gozo na programação de férias do RHNet, pelo Chrome que o lote abriu.
 
-    # TODO: automação pendente. O caminho no RHNet (Ocorrências Servidor > Afastamento) está
-    # esboçado em app/scripts/suspensao_de_ferias/bot_rhnet.py e precisa virar um bot próprio.
-    raise NotImplementedError("Lançamento no RHNet ainda não automatizado.")
+    A folha bloqueada não é falha da parcela: o bot levanta ErroFolhaBloqueada e a esteira registra
+    a etapa como pendente, para ser repetida quando a folha abrir.
+    """
+
+    mensagem = lancar_gozo_ferias(
+        opcoes["driver"],
+        solicitacao.get("cpf"),
+        solicitacao.get("vinculo"),
+        solicitacao.get("inicio_aquisitivo"),
+        solicitacao.get("fim_aquisitivo"),
+        solicitacao.get("inicio_gozo"),
+        solicitacao.get("dias"),
+    )
+
+    return mensagem, {"inicio_gozo": solicitacao.get("inicio_gozo"), "dias": solicitacao.get("dias")}
 
 def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
     """
@@ -442,7 +460,8 @@ def _executar_verificacao_despacho(solicitacao, automacoes, usuario_id, opcoes):
 def etapas_da_tela():
     """
     Um item por botão da tela, com o que o template e o JavaScript usam: os status em que o botão
-    age, o texto do próprio botão e se ele pede um bloco de assinatura.
+    age, o texto do próprio botão, se ele pede um bloco de assinatura e se as solicitações vão numa
+    requisição só. `lote` é do RHNet, que abre um Chrome para todas as parcelas de uma vez.
     """
 
     return {
@@ -451,6 +470,7 @@ def etapas_da_tela():
             "rotulo": "Gerar concessão",
             "verbo": "Gerar a concessão",
             "exige_bloco": True,
+            "lote": False,
         },
         "verificar": {
             # O mesmo botão confere a assinatura da concessão e a do despacho: o status da linha decide qual.
@@ -458,18 +478,21 @@ def etapas_da_tela():
             "rotulo": "Verificar assinatura",
             "verbo": "Verificar a assinatura",
             "exige_bloco": False,
+            "lote": False,
         },
         "rhnet": {
             "exige": ["aguardando_rhnet"],
             "rotulo": "Incluir no RHNet",
             "verbo": "Incluir no RHNet",
             "exige_bloco": False,
+            "lote": True,
         },
         "despacho": {
             "exige": ["aguardando_informativo"],
             "rotulo": "Gerar despacho",
             "verbo": "Gerar o despacho",
             "exige_bloco": True,
+            "lote": False,
         },
     }
 
@@ -486,6 +509,42 @@ def automacao_inicial(usuario_id):
         "rhnet": None,
         "despacho": None,
     }
+
+def executar_etapas_service(acao, ids, usuario_id, opcoes=None):
+    """
+    Executa a etapa em cada solicitação do lote e devolve um resultado por solicitação.
+
+    A etapa do RHNet abre um Chrome só para o lote inteiro, porque o login no Expresso é o que mais
+    demora, e passa o driver adiante em `opcoes`. As demais falam com a API do SEI, uma a uma.
+    """
+
+    opcoes = opcoes or {}
+
+    if not etapas_da_tela().get(acao, {}).get("lote"):
+        return [executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes) for solicitacao_id in ids]
+
+    try:
+
+        # A credencial do Expresso é a que o usuário cadastrou na tela de login do Portal.
+        with iniciar_chrome() as driver:
+            realizar_login_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
+            acessar_rhnet(driver)
+
+            return [
+                executar_etapa_service(acao, solicitacao_id, usuario_id, {**opcoes, "driver": driver})
+                for solicitacao_id in ids
+            ]
+
+    except Exception as e:
+
+        # O Chrome que não abre e o login que falha derrubam o lote inteiro, não uma parcela: todas
+        # recebem o mesmo motivo, em vez de a tela mostrar só um erro genérico de servidor.
+        logging.error(f"Erro ao abrir o RHNet para a esteira de férias: {e}\n{traceback.format_exc()}")
+
+        return [
+            {"id": solicitacao_id, "resultado": "erro", "mensagem": str(e), "automacoes": None, "status": None, "rotulo": ""}
+            for solicitacao_id in ids
+        ]
 
 def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
     """
@@ -540,12 +599,9 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
     try:
         mensagem, extras = executar(solicitacao, automacoes, usuario_id, opcoes or {})
 
-    except NotImplementedError as e:
-        # Integração pendente não é falha do registro: nada é gravado.
-        return {**resposta, "mensagem": str(e)}
-
-    except AssinaturaPendente as e:
-        # Ainda faltam assinaturas: nada é gravado e a solicitação segue na mesma etapa.
+    except (AssinaturaPendente, ErroFolhaBloqueada) as e:
+        # Ainda falta algo de fora, a assinatura ou a folha do RHNet abrir: nada é gravado e a
+        # solicitação segue na mesma etapa, para ser repetida depois.
         return {**resposta, "resultado": "pendente", "mensagem": str(e)}
 
     except Exception as e:

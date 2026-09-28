@@ -38,7 +38,7 @@
         <select id="selectBloco">
           <option value="">Selecione o bloco</option>
           {% for bloco in blocos %}
-            <option value="{{ bloco.id }}">ID {{ bloco.id }} · {{ bloco.descricao }}</option>
+            <option value="{{ bloco.id }}" data-documento="{{ bloco.documento }}">ID {{ bloco.id }} · {{ bloco.descricao }}</option>
           {% endfor %}
         </select>
       </div>

@@ -238,12 +238,15 @@ function blocoSelecionado() {
 /**
  * Sincroniza contador, checkbox do cabeçalho e botões com a seleção atual.
  * Um botão só habilita quando há ao menos uma linha marcada elegível e, na
- * etapa que usa o bloco, um bloco escolhido.
+ * etapa que usa o bloco, o bloco daquela etapa escolhido.
  */
 function atualizarSelecao() {
     const todas = linhas();
     const marcadas = selecionadas();
     const bloco = blocoSelecionado();
+
+    // Documento que o bloco escolhido recebe: cada etapa só usa o bloco do seu documento.
+    const documentoDoBloco = el('selectBloco')?.selectedOptions[0]?.dataset.documento || '';
 
     todas.forEach((tr) => tr.classList.toggle('is-selecionada', tr.querySelector('.selecao-linha').checked));
 
@@ -259,10 +262,15 @@ function atualizarSelecao() {
 
     document.querySelectorAll('.barra-acoes__botoes [data-acao]').forEach((botao) => {
         const acao = botao.dataset.acao;
-        const inativo = elegiveis(acao).length === 0 || (ETAPAS[acao].exige_bloco && !bloco);
+        const blocoErrado = ETAPAS[acao].exige_bloco && documentoDoBloco !== acao;
+        const inativo = elegiveis(acao).length === 0 || blocoErrado;
         botao.disabled = inativo;
         // Estado próprio: o :disabled do design system usa cursor de carregamento.
         botao.classList.toggle('btn-toolbar--inativo', inativo);
+        // O botão fica cinza sem sumir: o título diz que falta escolher o bloco da etapa.
+        botao.title = blocoErrado
+            ? 'Escolha no topo da tela o bloco de assinatura desta etapa.'
+            : `${ETAPAS[acao].verbo} das solicitações selecionadas`;
     });
 
     const verBloco = el('btnInfoBloco');
@@ -403,9 +411,11 @@ async function alterarDisponibilidadeBloco() {
 }
 
 /**
- * Executa a etapa nas linhas elegíveis, uma requisição por solicitação: cada
- * uma fala com o SEI e demora, então a tela mostra o progresso e atualiza
- * cada linha assim que a resposta chega.
+ * Executa a etapa nas linhas elegíveis e atualiza cada linha com o resultado.
+ *
+ * As etapas do SEI vão uma requisição por solicitação, porque cada uma demora e
+ * a tela mostra o progresso. A etapa de lote vai numa requisição só, porque
+ * abre um Chrome para todas as parcelas de uma vez.
  */
 async function executarAcao(acao) {
     const etapa = ETAPAS[acao];
@@ -421,10 +431,15 @@ async function executarAcao(acao) {
     const totais = { sucesso: 0, pendente: 0, erro: 0, ignorado: 0 };
     const mensagensDeErro = [];
 
-    for (const [indice, tr] of alvos.entries()) {
-        botao.innerHTML = `<span>${escaparHtml(etapa.rotulo)} ${indice + 1} de ${alvos.length}…</span>`;
+    // A etapa de lote manda todas as linhas juntas; as demais, uma linha por requisição.
+    const grupos = etapa.lote ? [alvos] : alvos.map((tr) => [tr]);
 
-        const corpo = { ids: [Number(tr.dataset.id)] };
+    for (const [indice, grupo] of grupos.entries()) {
+        botao.innerHTML = etapa.lote
+            ? `<span>${escaparHtml(etapa.rotulo)}: ${alvos.length} solicita${alvos.length > 1 ? 'ções' : 'ção'}…</span>`
+            : `<span>${escaparHtml(etapa.rotulo)} ${indice + 1} de ${grupos.length}…</span>`;
+
+        const corpo = { ids: grupo.map((tr) => Number(tr.dataset.id)) };
         if (etapa.exige_bloco) corpo.bloco = Number(bloco);
 
         const resposta = await pedirJson(`/sistema_de_ferias/automacoes/${acao}`, {
@@ -433,18 +448,25 @@ async function executarAcao(acao) {
             body: JSON.stringify(corpo)
         });
 
+        // Erro da requisição inteira vale para todas as linhas do grupo; senão cada linha pega o seu
+        // resultado pelo id, porque o servidor devolve um resultado por solicitação.
         const erro = erroDe(resposta, 'Não foi possível executar a automação');
-        const resultado = erro ? { resultado: 'erro', mensagem: erro } : resposta.data.resultados[0];
 
-        totais[resultado.resultado] = (totais[resultado.resultado] || 0) + 1;
+        for (const tr of grupo) {
+            const resultado = erro
+                ? { resultado: 'erro', mensagem: erro }
+                : resposta.data.resultados.find((item) => item.id === Number(tr.dataset.id));
 
-        if (!erro) atualizarLinha(tr, resultado);
+            totais[resultado.resultado] = (totais[resultado.resultado] || 0) + 1;
 
-        // Quem avançou sai da seleção; quem falhou ou ainda espera assinatura continua marcado.
-        if (resultado.resultado === 'sucesso') {
-            tr.querySelector('.selecao-linha').checked = false;
-        } else {
-            mensagensDeErro.push(`ID ${tr.dataset.id}: ${resultado.mensagem}`);
+            if (!erro) atualizarLinha(tr, resultado);
+
+            // Quem avançou sai da seleção; quem falhou ou ainda espera continua marcado.
+            if (resultado.resultado === 'sucesso') {
+                tr.querySelector('.selecao-linha').checked = false;
+            } else {
+                mensagensDeErro.push(`ID ${tr.dataset.id}: ${resultado.mensagem}`);
+            }
         }
     }
 
@@ -452,7 +474,7 @@ async function executarAcao(acao) {
     travarTela(false);
 
     const resumo = `${totais.sucesso} com sucesso, ${totais.erro} com erro e ${totais.ignorado} ignorada(s).`
-        + (totais.pendente ? ` ${totais.pendente} ainda sem as assinaturas.` : '');
+        + (totais.pendente ? ` ${totais.pendente} ainda pendente(s).` : '');
     abrirModalResumo(etapa.rotulo, resumo, totais.erro > 0 ? 'error' : 'ok', mensagensDeErro);
 }
 
@@ -470,7 +492,7 @@ document.addEventListener('DOMContentLoaded', () => {
         atualizarSelecao();
     });
 
-    // Bloco de assinatura: a escolha libera a Concessão, o Despacho e o "Ver bloco", e revela o estado do bloco
+    // Bloco de assinatura: a escolha libera a etapa daquele bloco e o "Ver bloco", e revela o estado do bloco
     el('selectBloco')?.addEventListener('change', () => {
         atualizarSelecao();
         carregarEstadoDoBloco();

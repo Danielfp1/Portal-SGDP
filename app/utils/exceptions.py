@@ -93,3 +93,8 @@ class ErroEnviarRascop(Exception):
     """Usado para erro quando tentar gerar e enviar o Rascunho de OP para o SEI"""
     def __init__(self, mensagem="Erro ao enviar rascunho de op"):
         super().__init__(mensagem)
+
+class ErroFolhaBloqueada(Exception):
+    """Usado quando a folha do RHNet está bloqueada e não aceita lançamentos"""
+    def __init__(self, mensagem="Folha bloqueada. Aguarde liberação do sistema."):
+        super().__init__(mensagem)

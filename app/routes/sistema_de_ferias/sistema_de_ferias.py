@@ -18,7 +18,7 @@ from app.services.sistema_de_ferias.automacoes import (
     status_da_automacao,
     rotulo_da_etapa,
     etapas_da_tela,
-    executar_etapa_service,
+    executar_etapas_service,
     consultar_bloco_service,
     alterar_disponibilizacao_bloco_service,
 )
@@ -610,6 +610,9 @@ def executar_automacao(acao):
       só é exigido pelas etapas que incluem a concessão ou o despacho no bloco
       de assinatura.
 
+    As etapas do SEI chegam com uma solicitação por requisição; a do RHNet chega
+    com o lote inteiro, porque abre um Chrome só para todas as parcelas.
+
     A elegibilidade é validada no servidor, registro a registro.
     """
 
@@ -629,11 +632,15 @@ def executar_automacao(acao):
             if not opcoes["bloco"]:
                 return jsonify({"status": "error", "message": "Selecione um bloco de assinatura válido."}), 400
 
+            # Cada bloco recebe o documento de uma etapa só: concessão e despacho não se misturam.
+            if opcoes["bloco"]["documento"] != acao:
+                return jsonify({"status": "error", "message": f"O bloco {opcoes['bloco']['id']} não recebe o documento desta etapa."}), 400
+
         usuario_id = session['usuario']['id']
 
         return jsonify({
             "status": "success",
-            "resultados": [executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes) for solicitacao_id in ids],
+            "resultados": executar_etapas_service(acao, ids, usuario_id, opcoes),
         }), 200
 
     except Exception as e:

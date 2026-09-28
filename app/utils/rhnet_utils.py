@@ -18,7 +18,7 @@ from selenium.common.exceptions import NoSuchElementException, UnexpectedAlertPr
 
 # Imports locais
 from app.config.socketio import socketio
-from app.utils.exceptions import ErroTirarPrintContracheque
+from app.utils.exceptions import ErroFolhaBloqueada, ErroTirarPrintContracheque
 from app.utils.selenium_utils import click, get_table_data, send_keys, clear, switch_to_frame, click_on_invisible_element, select_option, alert_is_present, alert_is_present, switch_to_window, find, remove_implicit_wait_for
 
 # =================================================================================================================================================================
@@ -713,6 +713,178 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
 
     # Retorna os dados encontrados
     return aquisitivos
+
+
+def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisitivo: str, fim_aquisitivo: str, inicio_gozo: str, dias) -> str:
+    """
+    Lança uma parcela de gozo na programação de férias do servidor.
+
+    Args:
+        driver: Instância do WebDriver, já logada no RHNet.
+        cpf: CPF a ser consultado.
+        vinculo: Vínculo a ser consultado.
+        inicio_aquisitivo: Início do período aquisitivo, em dd/mm/aaaa, que identifica a linha da tabela.
+        fim_aquisitivo: Fim do período aquisitivo, em dd/mm/aaaa.
+        inicio_gozo: Data de início do gozo, em dd/mm/aaaa.
+        dias: Quantidade de dias da parcela.
+
+    Returns:
+        str: o que foi feito, para a esteira registrar.
+    """
+
+    # A navegação até a tela é a mesma de buscar_dados_ferias, copiada de propósito: aquela função
+    # alimenta o scraping noturno do banco e não deve ser mexida para atender a esteira.
+    driver.switch_to.default_content()
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Busca o CPF e seleciona o vínculo
+    driver.execute_script("arguments[0].click();", driver.find_elements(By.XPATH, '//*[text()="Vínculo"]')[1])
+    send_keys(driver, (By.NAME, "txtCPF"), cpf)
+    click(driver, (By.XPATH, "/html/body/form/table/tbody/tr[1]/td[2]/input[2]"))
+
+    # Aguarda até o alerta ou a linha do vínculo ativo aparecer
+    linha_do_vinculo = f'//tr[td[4][normalize-space(text())="{vinculo}"] and td[7][normalize-space(text())="Ativo"]]/td[1]/input'
+    for _ in range(20):
+        if alert_is_present(driver) or len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, linha_do_vinculo)) > 0:
+            break
+        time.sleep(0.1)
+
+    # Verifica por alerta
+    if alert_is_present(driver):
+        texto = driver.switch_to.alert.text
+        driver.switch_to.alert.accept()
+        raise Exception(texto)
+
+    # Seleciona o vínculo que está ATIVO
+    if not remove_implicit_wait_for(driver, click, driver, (By.XPATH, linha_do_vinculo), 1, 0, False, False):
+        raise Exception(f"Vínculo '{vinculo}' não está ativo ou não foi localizado.")
+    click(driver, (By.NAME, 'Consultar'))
+
+    # Abre a programação de férias, que sai em outra janela
+    click(driver, (By.XPATH, '//*[text()="Manter Programação de Férias - NOVO"]'))
+    switch_to_window(driver, 1)
+
+    # Daqui para a frente a janela precisa ser fechada mesmo quando dá erro, senão a próxima parcela
+    # do lote começa na janela errada
+    try:
+
+        # Espera o AJAX do PrimeFaces terminar. O sleep antes é necessário: o painel demora a aparecer
+        def aguardar_ajax():
+            time.sleep(0.3)
+            while find(driver, (By.ID, "ajaxStatusPanelGeral_start")).is_displayed():
+                time.sleep(0.1)
+
+        # Verifica por erro
+        if len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, "//*[contains(text(),'Nenhum período aquisitivo encontrado.')]")) > 0:
+            raise Exception("Nenhum período aquisitivo encontrado.")
+
+        # Coloca todos os períodos aquisitivos em uma página só e aguarda a tabela carregar
+        select_option(driver, (By.XPATH, '//*[@id="frmSolicitacaoFerias:tblPeriodos_paginator_bottom"]/select'), option_value="50")
+        aguardar_ajax()
+
+        # Lê a tabela de períodos aquisitivos de uma vez para achar a linha do período da parcela
+        linhas = driver.execute_script("""
+            var corpo = document.getElementById('frmSolicitacaoFerias:tblPeriodos_data');
+            return Array.from(corpo.rows).map(function (tr) {
+                return {
+                    "indice": tr.getAttribute('data-ri'),
+                    "celulas": Array.from(tr.cells).map(function (td) { return td.innerText.trim(); })
+                };
+            });
+        """)
+
+        # A tabela mostra o início e o fim do período aquisitivo nas colunas 2 e 3, no mesmo formato que vem da API
+        indice = next(
+            (linha["indice"] for linha in linhas if linha["celulas"][1] == inicio_aquisitivo and linha["celulas"][2] == fim_aquisitivo),
+            None
+        )
+        if indice is None:
+            raise Exception(f"O período aquisitivo de {inicio_aquisitivo} a {fim_aquisitivo} não existe no RHNet.")
+
+        # Abre a linha do período, quando ainda não estiver aberta, e devolve as datas de início dos gozos lançados
+        seletor_das_parcelas = f"[id^='frmSolicitacaoFerias:tblPeriodos:{indice}:'][id*='_data']"
+
+        def gozos_lancados():
+
+            if driver.execute_script(f"return document.querySelectorAll(\"{seletor_das_parcelas}\").length;") == 0:
+
+                tr_aquisitivo = find(driver, (By.XPATH, f"//*[@id='frmSolicitacaoFerias:tblPeriodos_data']/tr[@data-ri='{indice}']"))
+                driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", tr_aquisitivo)
+                tr_aquisitivo.find_elements(By.TAG_NAME, "td")[0].click()
+
+                # Desiste depois de 5 segundos para quem chamou tentar o servidor de novo
+                espera = 0
+                while driver.execute_script(f"return document.querySelectorAll(\"{seletor_das_parcelas}\").length;") == 0:
+                    time.sleep(0.05)
+                    espera += 1
+                    if espera > 100:
+                        raise Exception(f"A tabela de parcelas de gozo do CPF {cpf} não abriu.")
+
+            # A linha de gozo começa com a parcela e a data de início; as linhas das outras tabelas caem fora
+            return driver.execute_script(f"""
+                var datas = [];
+                document.querySelectorAll("{seletor_das_parcelas}").forEach(function (corpo) {{
+                    Array.from(corpo.rows).forEach(function (tr) {{
+                        if (tr.cells.length >= 5) {{
+                            datas.push(tr.cells[1].innerText.trim());
+                        }}
+                    }});
+                }});
+                return datas;
+            """)
+
+        # Parcela já lançada não entra de novo: é o que torna segura a nova tentativa depois de uma falha
+        if inicio_gozo in gozos_lancados():
+            return "Já lançado no RHNet"
+
+        # Com a folha bloqueada o RHNet desabilita os botões da linha e avisa na tela. Não é falha da
+        # parcela: basta repetir quando a folha abrir.
+        botao_incluir = f"frmSolicitacaoFerias:tblPeriodos:{indice}:btnIncluirGozo"
+        if not find(driver, (By.ID, botao_incluir)).is_enabled():
+
+            aviso = remove_implicit_wait_for(driver, driver.find_elements, By.CLASS_NAME, "ui-messages-warn-summary")
+            texto = aviso[0].text if aviso else "Folha bloqueada. Aguarde liberação do sistema."
+
+            # A folha fechada é temporária e vira pendência; o botão travado por outro motivo é erro mesmo
+            if "folha bloqueada" in texto.lower():
+                raise ErroFolhaBloqueada(texto)
+
+            raise Exception(f"O RHNet não permitiu incluir o gozo: {texto}")
+
+        # Abre o modal "Registro de Gozo"
+        click(driver, (By.ID, botao_incluir))
+        aguardar_ajax()
+
+        # A data de início é um datepicker somente-leitura, então o valor entra por JavaScript
+        driver.execute_script("""
+            var campo = arguments[0];
+            campo.removeAttribute('readonly');
+            campo.value = arguments[1];
+            campo.dispatchEvent(new Event('input', { bubbles: true }));
+            campo.dispatchEvent(new Event('change', { bubbles: true }));
+        """, find(driver, (By.ID, "frmSolicitacaoFerias:dataInicioGozo_input")), inicio_gozo)
+        aguardar_ajax()
+
+        # A quantidade de dias tem máscara, e por isso o valor digitado não bate com o que fica no campo.
+        # A data fim o RHNet calcula sozinho, e o campo "Informação" fica em branco.
+        send_keys(driver, (By.ID, "frmSolicitacaoFerias:numeroDiasGozo"), str(dias), check_value=False)
+
+        # Inclui a parcela
+        click(driver, (By.ID, "frmSolicitacaoFerias:incluirGozoFerias"))
+        aguardar_ajax()
+
+        # Confere na tabela que o gozo entrou mesmo, que é a única prova real da inclusão
+        if inicio_gozo not in gozos_lancados():
+            erro = remove_implicit_wait_for(driver, driver.find_elements, By.CLASS_NAME, "ui-messages-error-summary")
+            raise Exception(erro[0].text if erro else f"O gozo de {inicio_gozo} não apareceu na programação depois da inclusão.")
+
+        return "Lançado no RHNet"
+
+    finally:
+
+        # Fecha a janela da programação de férias e volta para a do RHNet
+        driver.close()
+        switch_to_window(driver, 0)
 
 
 def baixar_ficha_financeira_anual_completa(driver: webdriver, cpf: str, download_folder: str, storage_folder: str, filename: str):
