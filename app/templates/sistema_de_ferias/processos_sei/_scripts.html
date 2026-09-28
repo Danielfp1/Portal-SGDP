@@ -469,96 +469,8 @@ function renderarVinculos(containerId, vinculos) {
 }
 
 /* ---------------------------------------------------------------------------
- *  Tabela, busca e campos com atalho
+ *  Campos com atalho
  * ------------------------------------------------------------------------- */
-
-/**
- * Filtro por processo, servidor ou CPF, combinado com a atribuição escolhida
- * no select: a linha só aparece quando atende aos dois.
- */
-function filtrarTabela(termo) {
-    const t = (termo || '').trim().toLowerCase();
-    const atribuicao = el('filtroAtribuicao')?.value || '';
-    let visiveis = 0;
-
-    document.querySelectorAll('#tableBody tr').forEach((tr) => {
-        // data-search já chega em minúsculas do template
-        const casaBusca = t === '' || (tr.dataset.search || '').includes(t);
-        const casaAtribuicao = atribuicao === '' || (tr.dataset.atribuicao || 'sem-atribuicao') === atribuicao;
-        const mostrar = casaBusca && casaAtribuicao;
-        tr.hidden = !mostrar;
-        if (mostrar) visiveis++;
-    });
-
-    const emptyState = el('emptyState');
-    if (emptyState) emptyState.hidden = visiveis !== 0;
-}
-
-function inicializarBusca() {
-    const searchInput = el('searchInput');
-    if (!searchInput) return;
-
-    // Alguns navegadores ignoram autocomplete="off" e tratam o campo como um
-    // formulário de login (oferecem credenciais / preenchem com um CPF salvo).
-    // Defesa: o input começa "readonly", impedindo o autofill no load, e só vira
-    // editável no primeiro foco/clique. Como reforço, limpa o que for injetado.
-    const tornarEditavel = () => searchInput.removeAttribute('readonly');
-    searchInput.addEventListener('focus', tornarEditavel);
-    searchInput.addEventListener('pointerdown', tornarEditavel);
-
-    const limparAutofill = () => {
-        if (searchInput.value === '') return;
-        searchInput.value = '';
-        filtrarTabela('');
-    };
-    [0, 200, 600].forEach((ms) => window.setTimeout(limparAutofill, ms));
-
-    searchInput.addEventListener('input', (e) => filtrarTabela(e.target.value));
-    searchInput.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        filtrarTabela(searchInput.value);
-    });
-
-    aoClicar('searchBtn', () => filtrarTabela(searchInput.value));
-}
-
-/**
- * Preenche o select com as siglas presentes na tabela e seleciona a que veio
- * na URL. Uma sigla da URL que não está mais na lista (ex.: depois de
- * "Atualizar") continua como opção, com (0), para explicar a tabela vazia.
- */
-function inicializarFiltroAtribuicao() {
-    const select = el('filtroAtribuicao');
-    if (!select) return;
-
-    const contagem = contarAtribuicoes(document.querySelectorAll('#tableBody tr'));
-    // O filtro escolhido viaja na URL: o reload feito depois de cadastrar, criar
-    // ou atualizar abre a página já filtrada.
-    const escolhida = new URLSearchParams(window.location.search).get('atribuicao') || '';
-
-    if (escolhida && !contagem.some(([valor]) => valor === escolhida)) {
-        contagem.push([escolhida, 0]);
-    }
-
-    contagem.forEach(([valor, quantidade]) => {
-        select.add(new Option(`${valor === 'sem-atribuicao' ? 'Sem atribuição' : valor} (${quantidade})`, valor));
-    });
-
-    select.value = escolhida;
-    filtrarTabela(el('searchInput')?.value);
-
-    select.addEventListener('change', () => {
-        // URL atual com o filtro de atribuição trocado; vazio tira o parâmetro.
-        const url = new URL(window.location.href);
-
-        if (select.value) url.searchParams.set('atribuicao', select.value);
-        else url.searchParams.delete('atribuicao');
-
-        history.replaceState(null, '', url.toString());
-        filtrarTabela(el('searchInput')?.value);
-    });
-}
 
 /** Liga a máscara de CPF e o atalho Enter a um campo. */
 function ligarCampoCpf(id, aoConfirmar) {
@@ -611,31 +523,6 @@ function lotacaoDoVinculo(v) {
 
 function dataDoRegistro(registro, chave) {
     return String(registro?.[`${chave}_iso`] ?? '').slice(0, 10);
-}
-
-/* ---------------------------------------------------------------------------
- *  Filtro de atribuição
- * ------------------------------------------------------------------------- */
-
-/**
- * Quantidade de linhas por atribuição, como pares [valor, quantidade]: siglas
- * em ordem alfabética e os sem atribuição por último, só quando houver.
- */
-function contarAtribuicoes(linhas) {
-    const contagem = new Map();
-
-    linhas.forEach((tr) => {
-        const valor = tr.dataset.atribuicao || 'sem-atribuicao';
-        contagem.set(valor, (contagem.get(valor) || 0) + 1);
-    });
-
-    const semAtribuicao = contagem.get('sem-atribuicao');
-    contagem.delete('sem-atribuicao');
-
-    const pares = [...contagem].sort(([a], [b]) => a.localeCompare(b, 'pt-BR'));
-    if (semAtribuicao) pares.push(['sem-atribuicao', semAtribuicao]);
-
-    return pares;
 }
 
 /* ---------------------------------------------------------------------------
@@ -1131,8 +1018,14 @@ async function atualizarProcessosSei(botao) {
  * ========================================================================= */
 
 document.addEventListener('DOMContentLoaded', () => {
-    inicializarBusca();
-    inicializarFiltroAtribuicao();
+    // Alguns navegadores ignoram autocomplete="off" e preenchem o campo de busca com
+    // credenciais salvas. O input nasce readonly e só vira editável no primeiro foco.
+    const searchInput = el('searchInput');
+    if (searchInput) {
+        const tornarEditavel = () => searchInput.removeAttribute('readonly');
+        searchInput.addEventListener('focus', tornarEditavel);
+        searchInput.addEventListener('pointerdown', tornarEditavel);
+    }
 
     aoClicar('btnAtualizarProcessos', (e) => atualizarProcessosSei(e.currentTarget));
 

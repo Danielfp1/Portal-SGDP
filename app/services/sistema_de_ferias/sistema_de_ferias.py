@@ -17,14 +17,18 @@ from app.config.requests import requests_session
 # Services — Processos SEI e vínculos
 ################################################################################################################################################################################################
 
-def buscar_processos_sei_service():
-    """Busca na API os processos SEI da SUFOP."""
+def buscar_processos_sei_service(page=1, page_size=10, query="", atribuicao=""):
+    """
+    Busca na API os processos SEI da SUFOP. A busca livre (processo, servidor, CPF ou vínculo), o filtro
+    de atribuição e a paginação são todos resolvidos pela API.
+    """
 
     try:
-        # Faz a requisição para a API
-        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_processos_sei")
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_processos_sei",
+            params={"page": page, "page_size": page_size, "query": query, "atribuicao": atribuicao},
+        )
 
-        # Devolve a resposta da API
         return response.json()
 
     except Exception as e:

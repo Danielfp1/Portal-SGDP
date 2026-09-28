@@ -238,24 +238,39 @@ def verificar_vinculos_por_cpf():
 def processos_sei_page():
     """
         Rota para a página de processos SEI.
-    
-        - / (GET) - Rota para a página de validação de férias coletivas.
-    
+
+        - /processos_sei?page=1&query=...&atribuicao=... (GET)
+
+        A busca, o filtro por atribuição do SEI e a paginação são resolvidos pela
+        API; aqui só repassamos os parâmetros da URL e devolvemos ao template o
+        que veio de lá.
+
         Returns:
             render_template: Template HTML da página de cadastro de férias.
     """
-    
+
     try:
-        data = buscar_processos_sei_service()
+
+        # A navegação pode chegar em page=0 pelo link "anterior" da primeira página
+        page = max(request.args.get("page", 1, type=int), 1)
+        query = request.args.get("query", "", type=str)
+        atribuicao = request.args.get("atribuicao", "", type=str)
+
+        data = buscar_processos_sei_service(page=page, page_size=10, query=query, atribuicao=atribuicao)
 
         if data["status"] != "success":
             flash(data["message"], "error")
             return redirect(url_for("sistema_de_ferias.home_page", **request.args))
-        
+
         return render_template(
             "sistema_de_ferias/processos_sei/processos_sei.html",
             processos=data["processos"],
-            quantidade=data["quantidade"],
+            atribuicoes=data["atribuicoes"],
+            page=data["page"],
+            pages=data["pages"],
+            total=data["total"],
+            query=query,
+            atribuicao=atribuicao,
             voltar_href=url_for("sistema_de_ferias.home_page"),
         )
 
