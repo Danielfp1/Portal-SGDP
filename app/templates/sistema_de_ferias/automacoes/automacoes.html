@@ -27,10 +27,10 @@
 <div class="panel">
   <header class="panel-header">
     <h1>Automações</h1>
-    <p>Etapas automatizadas das férias cadastradas: concessão no bloco de assinatura, verificação das assinaturas, RHNet e despacho conclusivo, também assinado pelo bloco.</p>
+    <p>Etapas automazidas </p>
   </header>
 
-  <!-- Bloco onde a Concessão e o Despacho põem os documentos para assinatura -->
+  <!-- Bloco onde a Concessão e o Despacho põem os documentos para assinatura, e o filtro da referência ao lado -->
   <div class="toolbar toolbar--bloco">
     <div class="toolbar-actions">
       <label for="selectBloco" class="toolbar-rotulo">Bloco de assinatura</label>
@@ -55,6 +55,19 @@
       <!-- Só aparece com o bloco disponibilizado: nesse estado o SEI recusa as concessões -->
       <span class="badge disponibilizado" id="blocoEstado" hidden></span>
     </div>
+
+    <!-- Referência (folha) em que cada parcela vai ser lançada, decidida no cadastro. A contagem vem da API, sobre a esteira inteira -->
+    <form class="toolbar-actions toolbar-referencia" method="GET" action="{{ url_for('sistema_de_ferias.automacoes_page') }}">
+      <label for="filtroReferencia" class="toolbar-rotulo">Referência</label>
+      <div class="select-wrap">
+        <select id="filtroReferencia" name="referencia" onchange="this.form.submit()">
+          <option value="">Todas as referências</option>
+          {% for item in referencias %}
+            <option value="{{ item.referencia }}" {% if referencia == item.referencia %}selected{% endif %}>{{ item.referencia }} ({{ item.quantidade }})</option>
+          {% endfor %}
+        </select>
+      </div>
+    </form>
   </div>
 
   <div class="table-wrap">
@@ -70,6 +83,7 @@
           <th>servidor</th>
           <th>cpf</th>
           <th>vinculo</th>
+          <th>referência</th>
           <th>status</th>
           <th>concessão</th>
           <th>rhnet</th>
@@ -88,6 +102,10 @@
             <td class="cell-servidor">{{ s.nome }}</td>
             <td class="cell-cpf">{{ s.cpf }}</td>
             <td class="cell-vinculo">{{ s.vinculo }}</td>
+            <td class="cell-vinculo">
+              {{ s.referencia or "-" }}
+              {% if automacoes.extemporanea %}<span class="etapa etapa--aviso" title="A folha do mês anterior ao gozo já passou: é lançada na folha do mês do gozo">extemporânea</span>{% endif %}
+            </td>
             <td class="cell-status" data-celula="status">
               <span class="badge {{ 'aprovado' if s.automacao_status == 'concluido' else 'pendente' }}">{{ s.automacao_rotulo }}</span>
             </td>
@@ -97,8 +115,8 @@
           </tr>
         {% else %}
           <tr>
-            <td colspan="10" class="empty-row">
-              Nenhuma solicitação na esteira. As férias cadastradas aparecem aqui até a esteira terminar.
+            <td colspan="11" class="empty-row">
+              Nenhuma solicitação na esteira{{ ' nesta referência' if referencia }}. As férias cadastradas aparecem aqui até a esteira terminar.
             </td>
           </tr>
         {% endfor %}

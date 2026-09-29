@@ -11,14 +11,10 @@ import traceback
 import unicodedata
 from datetime import datetime
 
-# Imports de terceiros
-from selenium.webdriver.common.by import By
-
 # Imports locais
 from app.services.sistema_de_ferias.sistema_de_ferias import listar_automacoes_service, salvar_automacao_service
 from app.utils.exceptions import ErroFolhaBloqueada
 from app.utils.expresso_utils import realizar_login_with_credentials
-from app.utils.formatacoes_utils import mes_para_numero
 from app.utils.rhnet_utils import acessar_rhnet, lancar_gozo_ferias
 from app.utils.sei_API_utils import (
     requisicao_cancelar_disponibilizacao_bloco,
@@ -30,7 +26,7 @@ from app.utils.sei_API_utils import (
     requisicao_incluir_documento_generico_sei,
     requisicao_retirar_documento_bloco,
 )
-from app.utils.selenium_utils import iniciar_chrome, switch_to_frame
+from app.utils.selenium_utils import iniciar_chrome
 
 # =================================================================================================================================================================
 # Auxiliares
@@ -417,14 +413,7 @@ def _executar_rhnet(solicitacao, automacoes, usuario_id, opcoes):
         solicitacao.get("dias"),
     )
 
-    # "Já lançado no RHNet" é parcela que entrou antes: a folha aberta hoje não é a dela, e registrá-la
-    # seria guardar a competência errada.
-    extras = {"inicio_gozo": solicitacao.get("inicio_gozo"), "dias": solicitacao.get("dias")}
-
-    if mensagem == "Lançado no RHNet":
-        extras["referencia"] = opcoes.get("referencia")
-
-    return mensagem, extras
+    return mensagem, {"inicio_gozo": solicitacao.get("inicio_gozo"), "dias": solicitacao.get("dias")}
 
 def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
     """
@@ -541,19 +530,7 @@ def executar_etapas_service(acao, ids, usuario_id, opcoes=None):
             realizar_login_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
             acessar_rhnet(driver)
 
-            # A folha corrente fica na página inicial do RHNet, num span do tipo "SETEMBRO/2026". É lida
-            # uma vez só: o lote roda em minutos e a referência não vira no meio dele.
-            switch_to_frame(driver, (By.NAME, "principal"))
-            span = driver.find_element(By.XPATH, '//*[@id="textoPadraoPaginaInicial"]/p[1]/span[2]').text
-            referencia = {
-                "mes": mes_para_numero[re.search(r"(\w+)", span).group(0).upper()],
-                "ano": int(re.search(r"(\d{4})", span).group(0)),
-            }
-
-            return [
-                executar_etapa_service(acao, solicitacao_id, usuario_id, {**opcoes, "driver": driver, "referencia": referencia})
-                for solicitacao_id in ids
-            ]
+            return [executar_etapa_service(acao, solicitacao_id, usuario_id, {**opcoes, "driver": driver}) for solicitacao_id in ids]
 
     except Exception as e:
 
@@ -591,8 +568,9 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
     if not solicitacao:
         return {**resposta, "resultado": "ignorado", "mensagem": "registro não está mais na esteira"}
 
-    # Parcela ainda pendente entra na esteira agora: nasce com o esqueleto, na etapa inicial.
-    automacoes = solicitacao.get("automacoes") or automacao_inicial(usuario_id)
+    # Parcela ainda pendente entra na esteira agora: nasce com o esqueleto, na etapa inicial. O que o
+    # cadastro já gravou no JSON, como a marca de extemporânea, fica por cima do esqueleto.
+    automacoes = {**automacao_inicial(usuario_id), **(solicitacao.get("automacoes") or {})}
     status_atual = status_da_automacao(automacoes)
     resposta.update({"automacoes": automacoes, "status": status_atual, "rotulo": rotulo_da_etapa(status_atual)})
 

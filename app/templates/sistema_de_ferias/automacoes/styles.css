@@ -54,6 +54,9 @@ color: var(--text-secondary);
 
 .toolbar--bloco .select-wrap select{ min-width: 260px; }
 
+/* Filtro da referência encostado na ponta direita da mesma linha do bloco */
+.toolbar-referencia{ margin-left: auto; }
+
 /* Disponibilizado: o SEI recusa novas concessões enquanto o bloco estiver assim */
 .badge.disponibilizado{ background: var(--rejected-bg); color: var(--rejected-text); }
 

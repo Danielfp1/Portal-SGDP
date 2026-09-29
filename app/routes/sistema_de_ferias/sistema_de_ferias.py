@@ -576,12 +576,14 @@ def automacoes_page():
     - /automacoes (GET)
 
     Lista as solicitações que ainda não concluíram a esteira de automações, com
-    o status e o resultado de cada etapa vindos do campo `automacoes`.
+    o status e o resultado de cada etapa vindos do campo `automacoes`. O parâmetro
+    `referencia` ("10/2026") filtra pela folha do lançamento.
     """
 
     try:
 
-        data = listar_automacoes_service()
+        referencia = request.args.get("referencia", "", type=str)
+        data = listar_automacoes_service(referencia=referencia)
 
         if data["status"] != "success":
             flash(data["message"], "error")
@@ -601,6 +603,8 @@ def automacoes_page():
         return render_template(
             "sistema_de_ferias/automacoes/automacoes.html",
             solicitacoes=solicitacoes,
+            referencias=data.get("referencias") or [],
+            referencia=referencia,
             blocos=blocos_de_assinatura(),
             etapas=etapas_da_tela(),
             voltar_href=url_for("sistema_de_ferias.home_page"),
