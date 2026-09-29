@@ -93,9 +93,9 @@ Exemplos de `tipo_de_ocorrencia`:
 - `"Licença para Tratamento de Saúde"`
 - `"Licença para Atividade Política sem Remuneração"`
 
-Se o tipo já vier com `registro_manual` no fim, o cadastro grava sem esse sufixo. Linha antiga que ainda tem o sufixo no banco permanece assim até a limpeza do texto.
+O cadastro grava o nome da licença. O script `app/scripts/licença_premio/tirar_sufixo_registro_manual_afastamentos.sql` preenche `origem` quando ela ainda está vazia e tira `registro_manual` do fim das linhas antigas. `sujeito_confirmacao` não muda.
 
-`buscar_afastamentos_lp_novo` (tabela **Ocorrências de Afastamentos** na Análise) lista o tipo oficial e o mesmo tipo com o sufixo, para a linha antiga continuar aparecendo. A linha nova segue amarela por `sujeito_confirmacao`, com **Confirmar** desmarcado.
+`buscar_afastamentos_lp_novo` (tabela **Ocorrências de Afastamentos** na Análise) lista o nome da licença. A linha nova segue amarela por `sujeito_confirmacao`, com **Confirmar** desmarcado.
 
 ### `tipo_afastamento` derivado do tipo
 

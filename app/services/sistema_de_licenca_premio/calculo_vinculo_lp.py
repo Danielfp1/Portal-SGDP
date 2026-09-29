@@ -59,18 +59,15 @@ def ocorrencia_entra_no_calculo(
     item: Dict[str, Any],
     ids_confirmados: Optional[Set[int]] = None,
 ) -> bool:
-    """Quinquênios e LP usufruídas ignoram pendentes de confirmação e registro manual.
+    """Quinquênios e LP usufruídas ignoram pendentes de confirmação.
 
     Item amarelo (`sujeito_confirmacao`) entra se o `id` estiver em `ids_confirmados`
-    (Recalcular da ficha). Nesse caso também vale `registro_manual`.
+    (Recalcular da ficha).
     """
     ids = ids_confirmados or set()
     if _eh_sujeito_confirmacao(item.get("sujeito_confirmacao")):
         item_id = _id_do_item(item)
         return item_id is not None and item_id in ids
-    tipo = str(item.get("tipo_de_ocorrencia") or "")
-    if "registro_manual" in tipo.lower():
-        return False
     return True
 
 

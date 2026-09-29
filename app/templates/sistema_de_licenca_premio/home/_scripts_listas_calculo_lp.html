@@ -235,8 +235,6 @@
         if (estaSujeitoConfirmacao(item.sujeito_confirmacao)) {
             return idEstaMarcado(idsMarcados, item.id);
         }
-        var tipo = String(item.tipo_de_ocorrencia || "");
-        if (tipo.toLowerCase().indexOf("registro_manual") !== -1) return false;
         return true;
     }
 

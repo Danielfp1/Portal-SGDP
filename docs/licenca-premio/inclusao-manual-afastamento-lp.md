@@ -35,7 +35,7 @@ O endpoint `POST /incluir_afastamento_lp_manual` permanece na API e no BFF, sem 
 | `cpf` | resolvido via `Vinculo` → `Servidor` |
 | `data_de_inicio` / `data_de_termino` | do body |
 | `tipo_de_ocorrencia` | `Licença-Prêmio` |
-| `origem` | `inclusao_lp` |
+| `origem` | `inclusao_lp` (o script `app/scripts/licença_premio/tirar_sufixo_registro_manual_afastamentos.sql` não troca essa origem) |
 | `sujeito_confirmacao` | `True` |
 | `tipo_afastamento` | `LP` |
 
