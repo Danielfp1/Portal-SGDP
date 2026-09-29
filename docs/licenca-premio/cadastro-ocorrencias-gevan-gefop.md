@@ -1,4 +1,4 @@
-﻿# Licença Prêmio — Cadastro de ocorrências GEVAN e GEFOP
+# Licença Prêmio — Cadastro de ocorrências GEVAN e GEFOP
 
 **Data:** 20/08/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`  
@@ -81,6 +81,7 @@ A API não recebe o binário: só persiste o caminho em `SGDP_SISTEMA_LP_AFASTAM
 | `vinculo_id` / `cpf` | do vínculo selecionado |
 | `data_de_inicio` / `data_de_termino` | do formulário |
 | `tipo_de_ocorrencia` | `"<tipo da licença> registro_manual"` |
+| `origem` | `gevan` |
 | `tipo_afastamento` | sigla derivada do tipo (ver tabela abaixo) |
 | `caminho_pdf` | caminho no Z: |
 | `sujeito_confirmacao` | `True` |
@@ -93,6 +94,8 @@ Exemplos de `tipo_de_ocorrencia`:
 - `"Licença para Atividade Política sem Remuneração registro_manual"`
 
 Se o tipo já vier com `registro_manual`, o sufixo não é duplicado.
+
+`buscar_afastamentos_lp_novo` (tabela **Ocorrências de Afastamentos** na Análise) lista o tipo oficial e o mesmo tipo com o sufixo, para a linha amarela aparecer com **Confirmar** desmarcado.
 
 ### `tipo_afastamento` derivado do tipo
 
@@ -137,6 +140,7 @@ A GEFOP não faz upload de PDF: só consulta o arquivo já gravado pela GEVAN.
 | Coluna | Uso neste fluxo |
 |--------|-----------------|
 | `tipo_de_ocorrencia` | tipo da licença + sufixo `registro_manual` |
+| `origem` | `gevan` |
 | `tipo_afastamento` | sigla (`LMA`, `LIP`, `DISP`, …) |
 | `caminho_pdf` | caminho do PDF no Z: |
 | `detalhes` | diploma legal, órgão, observação; GEFOP grava `validado` |
