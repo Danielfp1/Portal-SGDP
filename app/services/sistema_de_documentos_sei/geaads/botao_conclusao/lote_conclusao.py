@@ -6,6 +6,7 @@ import os
 from app.services.sistema_de_documentos_sei.geaads.sub_execs.exportar_doc_sei import verificar_por_aviso
 from app.utils.sei_utils import realizar_login
 from app.services.sistema_de_documentos_sei.geaads.botao_conclusao.extrair_portaria_e_enviar import extrair_portarias_e_enviar
+import tempfile
 
 def executar_conclusao_lote_service(lista_vinculos, diretorios):
     """
@@ -13,7 +14,10 @@ def executar_conclusao_lote_service(lista_vinculos, diretorios):
     """
     resultados = []
     driver = None
-    download_dir = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Documentos SEI\geaads"
+    # download_dir = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Documentos SEI\geaads"
+    # Cria/usa diretório temporário LOCAL seguro em qualquer máquina Windows/Linux
+    download_dir = os.path.join(tempfile.gettempdir(), "sgdp_sei_downloads")
+    os.makedirs(download_dir, exist_ok=True)
 
     try:
         # Inicia o driver uma única vez para o lote

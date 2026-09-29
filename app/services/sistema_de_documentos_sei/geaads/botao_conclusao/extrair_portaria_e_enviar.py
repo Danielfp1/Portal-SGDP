@@ -108,19 +108,35 @@ def extrair_portarias_e_enviar(dados_vinculo, driver=None, download_dir=None, di
                         # 3. Garante que as pastas base existem
                         if caminho_portaria_leya:
                             os.makedirs(caminho_portaria_leya, exist_ok=True)
-                            
+                            destino_leya = os.path.abspath(os.path.join(caminho_portaria_leya, nome_arquivo_leya))
+                            if os.name == 'nt' and not destino_leya.startswith('\\\\?\\'):
+                                destino_leya = '\\\\?\\' + destino_leya
+                            shutil.copy2(resultado_portaria, destino_leya)
+                            logging.info(f"Portaria copiada para Leya: {destino_leya}")
+
                         if caminho_portaria_gabinete:
                             os.makedirs(caminho_portaria_gabinete, exist_ok=True)
+                            destino_gabinete = os.path.abspath(os.path.join(caminho_portaria_gabinete, nome_arquivo_gabinete))
+                            if os.name == 'nt' and not destino_gabinete.startswith('\\\\?\\'):
+                                destino_gabinete = '\\\\?\\' + destino_gabinete
+                            shutil.copy2(resultado_portaria, destino_gabinete)
+                            logging.info(f"Portaria copiada para Gabinete: {destino_gabinete}")
 
-                        # --- Cópia para o diretório Leya ---
-                        destino_leya = f"\\\\?\\{os.path.join(caminho_portaria_leya, nome_arquivo_leya)}"
-                        shutil.copy2(resultado_portaria, destino_leya)
-                        logging.info(f"Portaria copiada para Leya: {destino_leya}")
+                        # if caminho_portaria_leya:
+                        #     os.makedirs(caminho_portaria_leya, exist_ok=True)
+                            
+                        # if caminho_portaria_gabinete:
+                        #     os.makedirs(caminho_portaria_gabinete, exist_ok=True)
+
+                        # # --- Cópia para o diretório Leya ---
+                        # destino_leya = f"\\\\?\\{os.path.join(caminho_portaria_leya, nome_arquivo_leya)}"
+                        # shutil.copy2(resultado_portaria, destino_leya)
+                        # logging.info(f"Portaria copiada para Leya: {destino_leya}")
                         
-                        # --- Cópia para o diretório Gabinete ---
-                        destino_gabinete = f"\\\\?\\{os.path.join(caminho_portaria_gabinete, nome_arquivo_gabinete)}"
-                        shutil.copy2(resultado_portaria, destino_gabinete)
-                        logging.info(f"Portaria copiada para Gabinete: {destino_gabinete}")
+                        # # --- Cópia para o diretório Gabinete ---
+                        # destino_gabinete = f"\\\\?\\{os.path.join(caminho_portaria_gabinete, nome_arquivo_gabinete)}"
+                        # shutil.copy2(resultado_portaria, destino_gabinete)
+                        # logging.info(f"Portaria copiada para Gabinete: {destino_gabinete}")
 
                         # --- Deleção do arquivo original (resultado_portaria) e Limpeza Geral ---
                         try:
