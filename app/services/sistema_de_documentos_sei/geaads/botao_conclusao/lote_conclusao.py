@@ -73,7 +73,6 @@ def executar_conclusao_lote_service(lista_vinculos, diretorios):
 def start_new_driver_session(download_dir):
     options = webdriver.ChromeOptions()
     
-    # Configura o Chrome para ter o "Salvar como PDF" como impressora padrão
     appState = {
         "recentDestinations": [
             {
@@ -88,7 +87,7 @@ def start_new_driver_session(download_dir):
     
     prefs = {
         "download.default_directory": download_dir,
-        "savefile.default_directory": download_dir,  # Define o destino do "Salvar como PDF"
+        "savefile.default_directory": download_dir,
         "download.prompt_for_download": False,
         "download.directory_upgrade": True,
         "plugins.always_open_pdf_externally": True,
@@ -97,15 +96,19 @@ def start_new_driver_session(download_dir):
     
     options.add_experimental_option("prefs", prefs)
     
-    # Argumento crucial: Pula a janela de diálogo e imprime/salva automaticamente
+    # Previne janelas de impressão e popups
     options.add_argument('--kiosk-printing')
-    
-    # Otimizações de performance opcionais
     options.add_argument('--disable-gpu')
     options.add_argument('--no-sandbox')
     options.add_argument('--disable-dev-shm-usage')
     
-    # Initialize the driver
+    # Desativa atualizações em segundo plano e notificações de serviço do Chrome que travavam no perfil do usuário
+    options.add_argument('--disable-component-update')
+    options.add_argument('--disable-background-networking')
+    options.add_argument('--disable-sync')
+    options.add_argument('--disable-default-apps')
+    options.add_argument('--log-level=3')  # Suprime warnings desnecessários do console
+
     driver = webdriver.Chrome(options=options)
     driver.maximize_window()
     
