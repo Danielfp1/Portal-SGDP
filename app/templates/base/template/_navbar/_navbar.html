@@ -1,5 +1,18 @@
 {% if session['jwt'] %}
-<nav class="sidebar navbar navbar-expand-lg bg-custom-green-grad align-items-start p-0" id="ancora-inicio">
+
+{# Sistema da página atual, identificado pela URL #}
+{% set sistema_atual_sidebar = sistemas|selectattr('ativo')|first %}
+
+{# Destino do Voltar: o voltar_href da página, senão a home do sistema atual, senão o Início #}
+{% if voltar_href %}
+  {% set url_voltar = voltar_href %}
+{% elif sistema_atual_sidebar and request.path != sistema_atual_sidebar.url %}
+  {% set url_voltar = sistema_atual_sidebar.url %}
+{% elif request.path != url_for('home_page.home') %}
+  {% set url_voltar = url_for('home_page.home') %}
+{% endif %}
+
+<nav class="sidebar navbar navbar-expand-lg navbar-dark bg-custom-green-grad align-items-start p-0">
   <div class="container-fluid flex-lg-column align-items-lg-start p-0 w-100">
     <div class="d-flex align-items-center justify-content-between w-100 mb-1 mb-lg-2 px-3 pt-3 brand-container">
       <a class="navbar-brand d-flex align-items-center gap-2 brand-top m-0" href="{{ url_for('home_page.home') }}">
@@ -9,7 +22,7 @@
 
       <button type="button" id="btn-fixar-sidebar"
               class="btn text-white border-0 p-2 d-none d-lg-inline-flex align-items-center justify-content-center rounded custom-background-transparency flex-shrink-0"
-              title="Fixar sidebar" aria-pressed="false">
+              title="Ocultar menu" aria-pressed="true">
         <i class="bi bi-pin-angle-fill fs-5"></i>
       </button>
 
@@ -47,17 +60,18 @@
     </div>
 
     {# Navegação #}
-    <div class="d-flex justify-content-between align-items-center w-100 px-2 my-2 brand-container" style="height: 48px;" {% if hide_sidebar_nav %} hidden {% endif %}>
-      <a class="d-flex text-decoration-none align-items-center justify-content-center custom-background-transparency sidenav-nav-items rounded h-100 fw-semibold fs-6" 
-        style="cursor: pointer; width: 49%; color: white;" 
-        href="{{ url_for('home_page.home') }}" 
+    <div class="d-flex justify-content-between align-items-center w-100 px-2 my-2 brand-container" style="height: 48px;">
+      <a class="d-flex text-decoration-none align-items-center justify-content-center custom-background-transparency sidenav-nav-items rounded h-100 fw-semibold fs-6"
+        style="width: 49%; color: white;"
+        href="{{ url_for('home_page.home') }}"
         id="btn-inicio-pagina-navegador">
           <i class="bi bi-house fs-5 me-2"></i>
           <span>Início</span>
       </a>
 
-      <a class="d-flex text-decoration-none align-items-center justify-content-center custom-background-transparency sidenav-nav-items rounded h-100 fw-semibold fs-6" 
-        style="cursor: pointer; width: 49%; color: white;" 
+      <a class="d-flex text-decoration-none align-items-center justify-content-center custom-background-transparency sidenav-nav-items rounded h-100 fw-semibold fs-6 {% if not url_voltar %}opacity-50 pe-none{% endif %}"
+        style="width: 49%; color: white;"
+        {% if url_voltar %}href="{{ url_voltar }}"{% else %}aria-disabled="true"{% endif %}
         id="btn-voltar-pagina-navegador">
           <i class="bi bi-arrow-left fs-5 me-2"></i>
           <span>Voltar</span>
@@ -66,34 +80,32 @@
 
     {# Itens da navbar que só aparecem quando o usuário está logado #}
     <div class="collapse navbar-collapse flex-column align-items-start w-100 sidebar-scrollable" id="navbarText">
-      
-      {# Links dos Sistemas na Barra Lateral #}
-      <ul class="navbar-nav flex-column w-100 gap-1 px-2 mt-2">
+
+      {# Links dos Sistemas na Barra Lateral (abrir um submenu fecha os outros) #}
+      <ul class="navbar-nav flex-column w-100 gap-1 px-2 mt-2" id="lista-sistemas">
         {% if sistemas|length == 0 %}
           <li class="nav-item">
-            <span class="nav-link text-white-50 fs-6 italic px-2">Nenhum sistema disponível</span>
+            <span class="nav-link text-white-50 fs-6 fst-italic px-2">Nenhum sistema disponível</span>
           </li>
         {% else %}
           {% for sistema in sistemas %}
-            {% set tem_paginas = sistema.paginas is defined and sistema.paginas|length > 0 %}
-            {% set sistema_ativo = request.path.startswith(sistema.url) %}
             <li class="nav-item">
-              {% if tem_paginas %}
-                <a class="nav-link text-white d-flex align-items-center gap-2 px-3 py-2 rounded sidebar-link {% if sistema_ativo %}active{% endif %}"
+              {% if sistema.paginas %}
+                <a class="nav-link text-white d-flex align-items-center gap-2 px-3 py-2 rounded sidebar-link {% if sistema.ativo %}active{% endif %}"
                   href="#submenu-{{ loop.index }}"
                   data-bs-toggle="collapse"
                   role="button"
-                  aria-expanded="{{ 'true' if sistema_ativo else 'false' }}"
+                  aria-expanded="{{ 'true' if sistema.ativo else 'false' }}"
                   aria-controls="submenu-{{ loop.index }}">
-                  <i class="bi bi-window"></i>
+                  <i class="bi {{ sistema.icone }}"></i>
                   <span class="fw-medium flex-grow-1">{{ sistema.nome }}</span>
                   <i class="bi bi-chevron-down submenu-chevron"></i>
                 </a>
-                <div class="collapse {% if sistema_ativo %}show{% endif %}" id="submenu-{{ loop.index }}">
+                <div class="collapse {% if sistema.ativo %}show{% endif %}" id="submenu-{{ loop.index }}" data-bs-parent="#lista-sistemas">
                   <ul class="navbar-nav flex-column w-100 ps-4 gap-1 mt-1 mb-1">
                     {% for pagina in sistema.paginas %}
                       <li class="nav-item">
-                        <a class="nav-link text-white text-opacity-75 px-3 py-1 rounded sidebar-sublink {% if request.path == pagina.url %}active{% endif %}"
+                        <a class="nav-link text-white text-opacity-75 px-3 py-1 rounded sidebar-sublink {% if pagina.ativo %}active{% endif %}"
                           href="{{ pagina.url }}">
                           <i class="bi bi-dot"></i> {{ pagina.nome }}
                         </a>
@@ -102,9 +114,9 @@
                   </ul>
                 </div>
               {% else %}
-                <a class="nav-link text-white d-flex align-items-center gap-2 px-3 py-2 rounded sidebar-link {% if request.path == sistema.url %}active{% endif %}"
+                <a class="nav-link text-white d-flex align-items-center gap-2 px-3 py-2 rounded sidebar-link {% if sistema.ativo %}active{% endif %}"
                   href="{{ sistema.url }}">
-                  <i class="bi bi-window"></i> <span class="fw-medium">{{ sistema.nome }}</span>
+                  <i class="bi {{ sistema.icone }}"></i> <span class="fw-medium">{{ sistema.nome }}</span>
                 </a>
               {% endif %}
             </li>
@@ -114,28 +126,27 @@
 
     </div>
 
-    <footer class="sidebar-footer w-100 text-white px-3 py-2 text-center" id="ancora-final">
-        {% block footer %}
-            {% if session.sistema_atual != 'Portal SGDP' %}
-                {{ session.sistema_atual.nome }} - {{ session.sistema_atual.versao }}
-            {% else %}
-                Portal SGDP - {{ config['Portal SGDP'] }}
-            {% endif %}
-        {% endblock %}
+    {# Sistema da página atual e a versão instalada #}
+    <footer class="sidebar-footer w-100 text-white px-3 py-2 text-center">
+      {% if sistema_atual_sidebar %}
+        {{ sistema_atual_sidebar.nome }}{% if config.get(sistema_atual_sidebar.nome) %} - {{ config.get(sistema_atual_sidebar.nome) }}{% endif %}
+      {% else %}
+        Portal SGDP - {{ config['Portal SGDP'] }}
+      {% endif %}
     </footer>
-
-      {% include 'base/template/_navbar/_modal_alterar_senha.html' %}
 
   </div>
 </nav>
 
+{# Seta que indica a sidebar oculta; ao clicar, fixa a sidebar #}
 <button type="button"
         id="btn-mostrar-sidebar"
-        class="sidebar-peek-arrow d-none d-lg-flex"
+        class="sidebar-peek-arrow"
         title="Mostrar menu"
-        aria-label="Mostrar menu"
-        onclick="document.getElementById('btn-fixar-sidebar').click();">
+        aria-label="Mostrar menu">
   <i class="bi bi-chevron-left"></i>
 </button>
+
+{% include 'base/template/_navbar/_scripts.html' %}
 
 {% endif %}

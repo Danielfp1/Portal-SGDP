@@ -1,3 +1,5 @@
+ICONE = "bi-shield-exclamation"
+
 MENU_PAGINAS = [
     {
         "nome": "Alocar setores",

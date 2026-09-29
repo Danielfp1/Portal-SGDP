@@ -28,10 +28,10 @@ painel_sgdp_blueprint = Blueprint('painel_sgdp', __name__)
 @acesso_requerido(sistema="Painel SGDP", descricao_nivel_minimo="Usuário")
 def menu():
     # Busca o nível de acesso do usuário para esse sistema
-    nivel_acesso = get_nivel_acesso_usuario("Painel Contratos")
+    nivel_acesso = get_nivel_acesso_usuario("Painel SGDP")
 
     # Renderiza a página
-    return render_template("painel_sgdp/painel_contratos.html", nivel_acesso=nivel_acesso)
+    return render_template("painel_sgdp/menu/menu.html", nivel_acesso=nivel_acesso)
 
 @painel_sgdp_blueprint.route("/painel_contratos")
 @login_requerido()

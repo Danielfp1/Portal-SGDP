@@ -7,15 +7,20 @@
   padding: 0 !important;
 }
 
+/* Seta da sidebar oculta: só aparece no desktop, em modo oculto */
+.sidebar-peek-arrow {
+  display: none;
+}
+
 /* ==========================================
-   DESKTOP 
+   DESKTOP
 ========================================== */
 @media (min-width: 992px) {
-  
+
   /* ==========================================
      SIDEBAR FIXA
   ========================================== */
-  #sidebar, .sidebar {
+  .sidebar {
     position: fixed;
     top: 0;
     left: 0;
@@ -48,14 +53,12 @@
   ========================================== */
   
   /* Esconde a barra para a esquerda */
-  body.hover-mode #sidebar,
   body.hover-mode .sidebar {
     transform: translateX(-100%);
     box-shadow: none;
   }
 
   /* Área sensível na borda esquerda da tela (10px invisíveis) */
-  body.hover-mode #sidebar::after,
   body.hover-mode .sidebar::after {
     content: '';
     position: absolute;
@@ -67,7 +70,6 @@
   }
 
   /* Exibe a sidebar (não mexer)*/
-  body.hover-mode #sidebar:hover,
   body.hover-mode .sidebar:hover {
     transform: translateX(0);
     box-shadow: 5px 0 15px rgba(0, 0, 0, 0.4);
@@ -79,7 +81,6 @@
   }
 
   .sidebar-peek-arrow {
-    display: none; /* sobrescrito para 'flex' quando body.hover-mode */
     position: fixed;
     top: 47%;
     left: 10px;
@@ -112,14 +113,16 @@
     animation-play-state: paused;
   }
 
+  /* Movimento leve da seta para chamar atenção */
+  @keyframes sidebar-peek-float {
+    0%, 100% { transform: translateY(-50%) translateX(0); }
+    50%      { transform: translateY(-50%) translateX(-4px); }
+  }
+
   .sidebar-peek-arrow i {
     font-size: 1.6rem;
-    font-weight: bold;
     color: var(--custom-green-1); /* verde do tema, sem fundo atrás */
-
     -webkit-text-stroke: 2px var(--custom-green-1);
-    text-stroke: 1px var(--custom-green-1);
-
     transition: transform 0.25s ease;
   }
 
@@ -128,12 +131,8 @@
   }
 
   .sidebar-footer {
-  flex-shrink: 0; /* garante que não encolha nem seja empurrado pra fora */
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
-}
-
-  .sidebar-footer span {
-    letter-spacing: 0.03em;
+    flex-shrink: 0; /* garante que não encolha nem seja empurrado pra fora */
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
   }
 }
 

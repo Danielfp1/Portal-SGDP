@@ -1,3 +1,5 @@
+ICONE = "bi-cash-coin"
+
 MENU_PAGINAS = [
     {
         "nome": "Gerar Dare Ressarcimento",

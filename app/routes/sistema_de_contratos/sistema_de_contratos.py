@@ -36,7 +36,7 @@ def home_page():
     # Busca o nível de acesso do usuário para esse sistema
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Contratos")
 
-    return render_template("sistema_de_contratos/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
+    return render_template("sistema_de_contratos/controle_vagas/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
 
 @sistema_de_contratos_blueprint.route('/controle_vagas')
 @login_requerido()

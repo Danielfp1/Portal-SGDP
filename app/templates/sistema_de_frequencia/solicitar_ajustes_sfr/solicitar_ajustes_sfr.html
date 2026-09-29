@@ -102,11 +102,6 @@
     
     {# Botões do final da página. Substitui o botão de voltar original #}
     <div class="position-relative mt-auto mb-3">
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                document.getElementById('btn-voltar').remove()
-            })
-        </script>
 
         <a href="{{ url_for('sistema_de_frequencia.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
             <img src="{{ url_for('static', filename='sistema_de_frequencia/ajustes_sfr/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">

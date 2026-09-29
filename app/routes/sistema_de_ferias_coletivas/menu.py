@@ -1,3 +1,5 @@
+ICONE = "bi-calendar-week"
+
 MENU_PAGINAS = [
     {
         "nome": "Validar Férias",

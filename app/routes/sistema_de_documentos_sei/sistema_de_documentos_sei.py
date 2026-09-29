@@ -53,6 +53,10 @@ def menu():
         else:
             flash(f"Erro ao consultar API de acessos: {response.status_code}", "error")
 
+        # Guarda os cartões na sessão para a sidebar mostrar as mesmas páginas dos cards
+        session.setdefault("cartoes_permitidos", {})["Sistema de Documentos SEI"] = cartoes_permitidos
+        session.modified = True
+
         # 2. Renderiza o menu
         # Passa a lista para o template decidir quais cards mostrar
         return render_template(

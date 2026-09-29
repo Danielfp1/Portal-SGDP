@@ -45,8 +45,10 @@
 
     <main class="container-fluid p-0 d-flex flex-column flex-grow-1">
         <div class="container p-0 d-flex flex-column flex-grow-1">
+            {# Âncoras do início e do fim do conteúdo (usadas pelos botões de rolagem das páginas) #}
+            <span id="ancora-inicio"></span>
             {% block content %}{% endblock %}
-            {% include 'base/template/_voltar/_voltar.html' %}
+            <span id="ancora-final"></span>
         </div>
     </main>
 

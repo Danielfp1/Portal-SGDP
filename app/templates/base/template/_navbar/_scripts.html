@@ -1,0 +1,57 @@
+<script>
+    /* ============================================================================================================================
+       Estado
+       ============================================================================================================================ */
+
+    // Chave do localStorage que guarda se a sidebar está oculta (modo hover). O template base lê a mesma chave ao carregar.
+    const CHAVE_SIDEBAR_OCULTA = 'sidebarOculta';
+
+    /* ============================================================================================================================
+       UI
+       ============================================================================================================================ */
+
+    /*
+    * Alterna a sidebar entre fixa e oculta (abre ao passar o mouse na borda da tela) e guarda a escolha.
+    */
+    function alternarFixacaoSidebar() {
+        const oculta = document.body.classList.toggle('hover-mode');
+        try {
+            localStorage.setItem(CHAVE_SIDEBAR_OCULTA, oculta);
+        } catch (e) {}
+        atualizarBotaoFixar();
+    }
+
+    /*
+    * Atualiza o ícone, o título e o aria-pressed do botão de fixar conforme o estado da sidebar.
+    */
+    function atualizarBotaoFixar() {
+        const botao = document.getElementById('btn-fixar-sidebar');
+        const fixada = !document.body.classList.contains('hover-mode');
+
+        botao.querySelector('i').className = `bi ${fixada ? 'bi-pin-angle-fill' : 'bi-pin-angle'} fs-5`;
+        botao.title = fixada ? 'Ocultar menu' : 'Fixar menu';
+        botao.setAttribute('aria-pressed', fixada);
+    }
+
+    /*
+    * Rola a lista de sistemas até a página ou o sistema atual, se estiver fora da área visível (só no desktop).
+    */
+    function rolarAteSistemaAtivo() {
+        const itemAtivo = document.querySelector('#lista-sistemas .sidebar-sublink.active') || document.querySelector('#lista-sistemas .sidebar-link.active');
+        if (itemAtivo && window.matchMedia('(min-width: 992px)').matches) {
+            itemAtivo.scrollIntoView({ block: 'nearest' });
+        }
+    }
+
+    /* ============================================================================================================================
+       Inicialização
+       ============================================================================================================================ */
+
+    document.addEventListener('DOMContentLoaded', () => {
+        atualizarBotaoFixar();
+        rolarAteSistemaAtivo();
+
+        document.getElementById('btn-fixar-sidebar').addEventListener('click', alternarFixacaoSidebar);
+        document.getElementById('btn-mostrar-sidebar').addEventListener('click', alternarFixacaoSidebar);
+    });
+</script>

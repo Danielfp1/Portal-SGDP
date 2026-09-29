@@ -51,7 +51,7 @@ def home_page():
     page = request.args.get("page", 1, type=int)
 
     # Busca os dados da página
-    sistemas = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/crud/Sistema').json()["records"]
+    lista_sistemas = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/crud/Sistema').json()["records"]
     niveis_acesso = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/crud/NivelAcesso').json()["records"]
     acessos_paginated = get_acessos_paginated(query, page, 10)
 
@@ -63,7 +63,7 @@ def home_page():
         query=query,
         pages=acessos_paginated["pages"],
         total=acessos_paginated["total"],
-        sistemas=sistemas,
+        lista_sistemas=lista_sistemas,
         niveis_acesso=niveis_acesso)
 
 

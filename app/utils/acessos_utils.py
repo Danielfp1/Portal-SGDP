@@ -4,14 +4,18 @@
 
 # Imports padrões
 import importlib
-from functools import wraps, lru_cache
+from functools import wraps
 import logging
 import os
 import traceback
 import subprocess
+from urllib.parse import urlsplit
 
 # Imports de terceiros
-from flask import flash, redirect, request, session, url_for, current_app, url_for
+import requests
+from flask import flash, redirect, request, session, url_for, current_app
+from werkzeug.exceptions import HTTPException
+from werkzeug.routing import BuildError
 
 # Imports locais
 from app.config.requests import requests_session
@@ -194,7 +198,8 @@ def atualizar_sistema():
 
         # Busca o instalador de acordo com a modulação do usuário
         flash("O seu sistema está desatualizado. Por favor, atualize para a última versão.", "update")
-        
+
+
 def mostrar_sistemas_em_desenvolvimento() -> bool:
     """
     Verifica, de forma segura, se a flag de exibição de sistemas em
@@ -213,7 +218,7 @@ def get_sistemas_do_usuario() -> list[dict]:
     respeitando a flag de exibição de sistemas em desenvolvimento.
 
     Returns:
-        list[dict]: Lista de dicionários com "nome" e "url" de cada sistema.
+        list[dict]: Lista de dicionários com "nome", "url", "nivel" e "nivel_acesso_id" de cada sistema.
     """
     if 'jwt' not in session:
         return []
@@ -224,53 +229,185 @@ def get_sistemas_do_usuario() -> list[dict]:
     return [
         {
             "nome": acesso["sistema"]["nome"],
-            "url": "/" + formatar_nome_sistema(acesso["sistema"]["nome"]),
+            "url": "/" + formatar_nome_sistema(acesso["sistema"]["nome"]) + "/",
+            "nivel": acesso["nivel_acesso"]["nivel"],
+            "nivel_acesso_id": acesso["nivel_acesso_id"],
         }
         for acesso in acessos
         if acesso["sistema"]["desktop"]
         and (not acesso["sistema"]["desenvolvimento"] or acesso["sistema"]["desenvolvimento"] == mostrar_dev)
     ]
-    
-def _get_menu_module(slug: str):
-    """Importa e cacheia o módulo menu.py do sistema, se existir."""
+
+# =================================================================================================================================================================
+# Sidebar
+# =================================================================================================================================================================
+
+def _get_blueprint_sistema(url: str):
+    """
+    Retorna o blueprint que atende a rota inicial do sistema.
+
+    Args:
+        url (str): URL inicial do sistema.
+
+    Returns:
+        Blueprint | None: Blueprint do sistema, ou None se a URL não tiver rota registrada no portal.
+    """
+
     try:
-        return importlib.import_module(f"app.routes.{slug}.menu")
+        endpoint, _ = current_app.url_map.bind_to_environ(request.environ).match(url, method="GET")
+    except HTTPException:
+        return None
+
+    return current_app.blueprints.get(endpoint.rsplit(".", 1)[0])
+
+
+def _get_menu_module(blueprint):
+    """
+    Importa o menu.py da pasta do blueprint do sistema, se existir.
+
+    Args:
+        blueprint (Blueprint): Blueprint do sistema.
+
+    Returns:
+        module | None: Módulo menu.py do sistema.
+    """
+
+    try:
+        return importlib.import_module(blueprint.import_name.rsplit(".", 1)[0] + ".menu")
     except ModuleNotFoundError:
         return None
 
 
+def _get_cartoes_permitidos(sistema: str, rota: str) -> list:
+    """
+    Busca na API os cartões liberados para o usuário no sistema e guarda na sessão, para não repetir a chamada.
+
+    Args:
+        sistema (str): Nome do sistema.
+        rota (str): Rota da API que devolve os cartões do sistema.
+
+    Returns:
+        list: Nomes dos cartões liberados.
+    """
+
+    cartoes = session.setdefault("cartoes_permitidos", {})
+
+    if sistema not in cartoes:
+        try:
+            data = requests_session.post(f'{os.getenv("API_BASE_URL")}{rota}', json={"servidor_id": session["servidor"]["id"]}).json()
+        except (requests.RequestException, ValueError) as e:
+            logging.error(f"Erro ao buscar os cartões do {sistema}: {e}")
+            data = {}
+
+        # Sem sucesso na API, nenhum cartão é liberado, como nos cards da home do sistema
+        cartoes[sistema] = data.get("cartoes", []) if data.get("status") == "success" else []
+        session.modified = True
+
+    return cartoes[sistema]
+
+
+def _pagina_permitida(pagina: dict, sistema: dict, cartoes: list) -> bool:
+    """
+    Verifica se o usuário pode ver a página no menu, com as mesmas regras dos cards da home do sistema.
+
+    Os critérios de nível são alternativos (basta um): nivel_acesso (lista exata), nivel_minimo (nível >= mínimo)
+    e nivel_acesso_id (id do nível de acesso). O cartão e os argumentos, quando definidos, são obrigatórios.
+
+    Args:
+        pagina (dict): Item do MENU_PAGINAS.
+        sistema (dict): Sistema do usuário, com "nivel" e "nivel_acesso_id".
+        cartoes (list): Cartões liberados pela API para o sistema.
+
+    Returns:
+        bool: True se a página deve aparecer no menu.
+    """
+
+    # Critérios de nível de acesso
+    niveis = pagina.get("nivel_acesso")
+    minimo = pagina.get("nivel_minimo")
+    ids = pagina.get("nivel_acesso_id")
+    if niveis is not None or minimo is not None or ids is not None:
+        if not (
+            (niveis is not None and sistema["nivel"] in niveis)
+            or (minimo is not None and sistema["nivel"] >= minimo)
+            or (ids is not None and sistema["nivel_acesso_id"] in ids)
+        ):
+            return False
+
+    # Cartão liberado pela API
+    if pagina.get("cartao") and pagina["cartao"] not in cartoes:
+        return False
+
+    # Argumentos obrigatórios na URL atual
+    return all(argumento in request.args for argumento in pagina.get("argumentos", []))
+
+
+def _montar_paginas(modulo, sistema: dict) -> list[dict]:
+    """
+    Monta as páginas do menu do sistema que o usuário pode ver.
+
+    Args:
+        modulo (module): Módulo menu.py do sistema.
+        sistema (dict): Sistema do usuário.
+
+    Returns:
+        list[dict]: Páginas com "nome", "url" e "ativo".
+    """
+
+    # Cartões liberados pela API, só nos sistemas que filtram as páginas por cartão
+    rota_cartoes = getattr(modulo, "ROTA_CARTOES", None)
+    cartoes = _get_cartoes_permitidos(sistema["nome"], rota_cartoes) if rota_cartoes else []
+
+    paginas = []
+    for pagina in getattr(modulo, "MENU_PAGINAS", []):
+
+        if not _pagina_permitida(pagina, sistema, cartoes):
+            continue
+
+        # Argumentos da URL atual que o link leva junto (a query string inteira só dentro do próprio sistema)
+        if pagina.get("manter_query_args") and sistema["ativo"]:
+            argumentos = request.args.to_dict()
+        else:
+            argumentos = {argumento: request.args[argumento] for argumento in pagina.get("argumentos", [])}
+
+        # Um endpoint inválido no menu é ignorado para não derrubar todas as páginas do portal
+        try:
+            url = url_for(pagina["endpoint"], **argumentos)
+        except BuildError:
+            logging.error(f"Endpoint inválido no menu do {sistema['nome']}: {pagina['endpoint']}")
+            continue
+
+        paginas.append({"nome": pagina["nome"], "url": url, "ativo": request.path == urlsplit(url).path})
+
+    return paginas
+
+
 def get_navbar_sistemas() -> list[dict]:
-    """Monta sistemas + opções de menu, já filtrados pelo acesso do usuário."""
-    
+    """
+    Monta os sistemas da sidebar e dos cards da home, com as páginas de cada um já filtradas pelo acesso do usuário.
+
+    Returns:
+        list[dict]: Sistemas com "nome", "url", "icone", "ativo" e, quando houver, "paginas".
+    """
+
     navbar = []
-    
     for sistema in get_sistemas_do_usuario():
-        
-        slug = sistema["url"].lstrip("/")
-        modulo = _get_menu_module(slug)
-        
-        sistema_montado = dict(sistema)
 
-        if modulo and getattr(modulo, "MENU_PAGINAS", None):
-            
-            nivel_usuario = get_nivel_acesso_usuario(sistema["nome"])
-            
-            paginas = []
-            for pagina in modulo.MENU_PAGINAS:
-                
-                niveis_permitidos = pagina.get("nivel_acesso")
+        # Sistema sem rota registrada no portal não aparece, para não levar a uma página inexistente
+        blueprint = _get_blueprint_sistema(sistema["url"])
+        if not blueprint:
+            logging.debug(f"Sistema sem rota registrada no portal: {sistema['nome']} ({sistema['url']})")
+            continue
 
-                if niveis_permitidos is not None and nivel_usuario not in niveis_permitidos:
-                    continue
-                
-                extra_args = request.args.to_dict() if pagina.get("manter_query_args") else {}
-                paginas.append({
-                    "nome": pagina["nome"],
-                    "url": url_for(pagina["endpoint"], **extra_args),
-                })
-            
-            if paginas:
-                sistema_montado["paginas"] = paginas
-            
-        navbar.append(sistema_montado)
+        modulo = _get_menu_module(blueprint)
+        sistema["ativo"] = request.path.startswith(sistema["url"])
+        sistema["icone"] = getattr(modulo, "ICONE", "bi-window")
+
+        # Páginas do submenu
+        paginas = _montar_paginas(modulo, sistema) if modulo else []
+        if paginas:
+            sistema["paginas"] = paginas
+
+        navbar.append(sistema)
+
     return navbar

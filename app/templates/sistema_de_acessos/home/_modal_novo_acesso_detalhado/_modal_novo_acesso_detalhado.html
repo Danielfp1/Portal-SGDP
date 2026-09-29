@@ -17,7 +17,7 @@
                     <label for="sistema_detalhado" class="form-label">Selecione o sistema</label>
                     <select class="form-select mb-4" id="sistema_detalhado" name="sistema_detalhado" onchange="select_cards_sistema()" required>
                         <option value="" selected>Selecione o sistema</option>
-                        {% for sistema in sistemas %}
+                        {% for sistema in lista_sistemas %}
                             <option value="{{ sistema.id }}">{{ sistema.nome }}</option>
                         {% endfor %}
                     </select>
