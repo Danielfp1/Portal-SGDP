@@ -583,7 +583,9 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
         campo, mesclar, proximo, executar = "concessao", True, "aguardando_rhnet", _executar_verificacao
 
     elif acao == "rhnet" and status_atual == "aguardando_rhnet":
-        campo, mesclar, proximo, executar = "rhnet", False, "aguardando_informativo", _executar_rhnet
+        # A parcela importada do Access já tem o despacho concessivo: o lançamento no RHNet encerra a esteira.
+        proximo = "concluido" if automacoes.get("importacao") else "aguardando_informativo"
+        campo, mesclar, executar = "rhnet", False, _executar_rhnet
 
     elif acao == "despacho" and status_atual == "aguardando_informativo":
         campo, mesclar, proximo, executar = "despacho", False, "aguardando_assinatura_despacho", _executar_despacho
