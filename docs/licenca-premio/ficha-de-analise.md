@@ -110,7 +110,7 @@ O PDF é montado por `gerar_ficha_de_analise_pdf_bytes` que:
 7. Número do vínculo no PDF: `Vinculo.vinculo` (número RH), não o `vinculo_id`.
 8. **Gera / não gera contrato:** marca **X** no quadrado correspondente ao checkbox do formulário.
 
-A tabela de afastamentos do PDF imprime `tipo_de_ocorrencia` como está gravado, ainda com o sufixo `registro_manual`. A coluna `origem` não entra na geração.
+A tabela de afastamentos do PDF imprime `tipo_de_ocorrencia` como está gravado. Cadastro novo sai só com o nome da licença. Linha já gravada com o sufixo `registro_manual` continua impressa assim. A coluna `origem` não entra na geração.
 
 ## Enviar ao SEI
 
