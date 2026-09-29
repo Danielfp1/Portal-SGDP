@@ -91,16 +91,16 @@ const REQUISITOS_DETALHADOS = {
 
 const FATORES_CONVERSAO_PCD = {
     F: {
-        grave:    { grave: 1,    moderada: 1.2,  leve: 1.4,  ausente: 1.49 },
-        moderada: { grave: 0.83, moderada: 1,    leve: 1.17, ausente: 1.25 },
-        leve:     { grave: 0.71, moderada: 0.86, leve: 1,    ausente: 1.08 },
-        ausente:  { grave: 0.67, moderada: 0.8,  leve: 0.93, ausente: 1 }
+        grave:    { grave: 1,    moderada: 1.2,  leve: 1.4,  ausente: 1.49, requisito: 20},
+        moderada: { grave: 0.83, moderada: 1,    leve: 1.17, ausente: 1.25, requisito: 24},
+        leve:     { grave: 0.71, moderada: 0.86, leve: 1,    ausente: 1.08, requisito: 28},
+        ausente:  { grave: 0.67, moderada: 0.8,  leve: 0.93, ausente: 1, requisito: 30}
     },
     M: {
-        grave:    { grave: 1,    moderada: 1.16, leve: 1.32, ausente: 1.41 },
-        moderada: { grave: 0.86, moderada: 1,    leve: 1.14, ausente: 1.20 },
-        leve:     { grave: 0.76, moderada: 0.88, leve: 1,    ausente: 1.06 },
-        ausente:  { grave: 0.71, moderada: 0.83, leve: 0.94, ausente: 1 }
+        grave:    { grave: 1,    moderada: 1.16, leve: 1.32, ausente: 1.41, requisito: 25},
+        moderada: { grave: 0.86, moderada: 1,    leve: 1.14, ausente: 1.20, requisito: 29},
+        leve:     { grave: 0.76, moderada: 0.88, leve: 1,    ausente: 1.06, requisito: 33},
+        ausente:  { grave: 0.71, moderada: 0.83, leve: 0.94, ausente: 1, requisito: 35}
     }
 };
 
@@ -384,7 +384,7 @@ function calcularPontosParaData(dataRef, pontosBase, pontosMax) {
 
 let listQuinquenios = [];
 
-function autoGerarQuinquenios(dataNomBase, listAfastamentos = []) {
+function autoGerarQuinquenios(dataNomBase, listAfastamentos = [], dataNomEfetiva = null) {
     if (!dataNomBase || isNaN(dataNomBase.getTime())) {
         listQuinquenios = [];
         renderizarTabelaQuinquenios();
@@ -397,6 +397,7 @@ function autoGerarQuinquenios(dataNomBase, listAfastamentos = []) {
 
     const limite10 = isProfessor ? new Date(1997, 1, 16, 12, 0, 0) : new Date(1996, 0, 25, 12, 0, 0); 
     const limite5  = isProfessor ? new Date(2020, 3, 28, 12, 0, 0) : new Date(2020, 6, 26, 12, 0, 0);
+    const dataCorteNomeacao10 = new Date(1999, 0, 1, 12, 0, 0); // 01/01/1999
 
     let afastamentos = [];
     if (listAfastamentos && listAfastamentos.length > 0) {
@@ -412,6 +413,9 @@ function autoGerarQuinquenios(dataNomBase, listAfastamentos = []) {
     let contador = 1;
     let dtStart = new Date(dataNomBase.getTime()); 
     
+    // Usa a data de NOMEAÇÃO EFETIVA DO SERVIDOR para checar o direito a 10%
+    const dtReferenciaCorte = dataNomEfetiva || dataNomBase;
+
     while (true) {
         let dtEnd = new Date(dtStart.getTime());
         dtEnd.setDate(dtEnd.getDate() + 1825); // 5 anos (1825 dias)
@@ -438,7 +442,12 @@ function autoGerarQuinquenios(dataNomBase, listAfastamentos = []) {
 
         if (dtEnd > limite5) break;
 
-        let percentual = (dtEnd <= limite10) ? 10 : 5;
+        // Se a data de NOMEAÇÃO EFETIVA for >= 01/01/1999, atribui APENAS 5%
+        let percentual = 5;
+        if (dtReferenciaCorte < dataCorteNomeacao10) {
+            percentual = (dtEnd <= limite10) ? 10 : 5;
+        }
+
         const dd = String(dtEnd.getDate()).padStart(2, '0');
         const mm = String(dtEnd.getMonth() + 1).padStart(2, '0');
         const yyyy = dtEnd.getFullYear();
@@ -604,7 +613,8 @@ function recalcularTudo() {
         if (diasAverbacaoQuinquenio > 0) {
             dataBaseQuinquenio.setDate(dataBaseQuinquenio.getDate() - diasAverbacaoQuinquenio);
         }
-        autoGerarQuinquenios(dataBaseQuinquenio, listAfastamentosQuinquenio);
+        // Passa a dataNom original para avaliar o direito aos 10%
+        autoGerarQuinquenios(dataBaseQuinquenio, listAfastamentosQuinquenio, dataNom);
     }
 
     if (!dataNom || !dataSim || !dataNasc || isNaN(dataNom.getTime()) || isNaN(dataSim.getTime()) || isNaN(dataNasc.getTime())) {
@@ -774,8 +784,18 @@ function recalcularTudo() {
 
     let tempoAvaliacao = totalDiasLiquido;
 
+    // AJUSTE ARTIGO 97 (PCD): REQUISITO BASEADO NA SITUAÇÃO POSTERIOR
     if (artigoBase === "97") {
-        config = { idade: 0, cont: sexoKey === 'M' ? 25 : 20, pontosBase: 0, pontosMax: 0 };
+        let reqContPcd = sexoKey === 'M' ? 35 : 30; // Valor limite padrão
+        if (listaMovPCD.length > 0) {
+            // Pega o estado resultante/posterior de deficiência
+            const posSit = listaMovPCD[listaMovPCD.length - 1].pos || 'ausente';
+            if (FATORES_CONVERSAO_PCD[sexoKey] && FATORES_CONVERSAO_PCD[sexoKey][posSit]) {
+                reqContPcd = FATORES_CONVERSAO_PCD[sexoKey][posSit].requisito || reqContPcd;
+            }
+        }
+
+        config = { idade: 0, cont: reqContPcd, pontosBase: 0, pontosMax: 0 };
         const multPadrao = listaMovPCD.length > 0 ? listaMovPCD[0].fator : 1;
         tempoAvaliacao = Math.round(totalDiasLiquido * multPadrao);
 
@@ -1059,9 +1079,6 @@ function atualizarTabelaDetalhamentoTempo(diasBase, totalDiasLiquido) {
         const meses = Math.floor(restoAnos / 30);
         const dias = restoAnos % 30;
 
-        // Formatação limpa conforme solicitado:
-        // - Sem zeros à esquerda (3 em vez de 03)
-        // - Vazio em vez de zero (se for 0, fica em branco)
         const strAnos = formatarValorTempo(anos);
         const strMeses = formatarValorTempo(meses);
         const strDias = formatarValorTempo(dias);
@@ -1289,14 +1306,12 @@ function setAcaoOcorrencia(btn, acao) {
 
     // --- CASE 1: CLIQUE EM "INCLUIR" ---
     if (acao === 'incluir') {
-        // Se já estava incluído, o clique DESFAZ a ação (retorna ao estado neutro)
         if (statusAtual === 'incluido') {
             resetarOcorrenciaParaNeutro(tr);
             recalcularTudo();
             return;
         }
 
-        // Se não estava incluído, ativa a inclusão
         const descTexto = tr.cells[1] ? tr.cells[1].innerText.toLowerCase() : "";
         const eAverbacao = tr.dataset.tipo === 'soma' || descTexto.includes('averbação') || descTexto.includes('averbacao');
 
@@ -1321,14 +1336,12 @@ function setAcaoOcorrencia(btn, acao) {
 
     // --- CASE 2: CLIQUE EM "EXCLUIR" ---
     } else if (acao === 'excluir') {
-        // Se já estava excluído, o clique DESFAZ a ação (retorna ao estado neutro)
         if (statusAtual === 'excluido') {
             resetarOcorrenciaParaNeutro(tr);
             recalcularTudo();
             return;
         }
 
-        // Se não estava excluído, exibe o modal do Histórico Funcional
         const modalEl = document.getElementById('modalConfirmarExclusaoDoc');
         if (modalEl) {
             const modal = new bootstrap.Modal(modalEl);
@@ -1448,6 +1461,19 @@ function atualizarContainerDocFinalExcluido(tr) {
 }
 
 /**
+ * Remove uma ocorrência criada manualmente da tabela e dispara o cálculo
+ */
+function removerOcorrenciaManual(btn) {
+    const tr = btn.closest('tr');
+    if (!tr) return;
+
+    if (confirm("Tem certeza que deseja remover esta ocorrência manual?")) {
+        tr.remove();
+        recalcularTudo();
+    }
+}
+
+/**
  * Habilita a edição direta na linha mantendo a coluna de Subgrupo (coluna 0) intacta.
  */
 function editarOcorrenciaManual(btn) {
@@ -1457,8 +1483,6 @@ function editarOcorrenciaManual(btn) {
     if (tr.dataset.editing === "true") return;
 
     const cols = tr.querySelectorAll('td');
-    
-    // offset 1 garante que a coluna 0 (Subgrupo) fique preservada
     const offset = 1; 
 
     let descClone = cols[0 + offset].cloneNode(true);
@@ -1484,7 +1508,6 @@ function editarOcorrenciaManual(btn) {
     const iniIso = (inicioStr && inicioStr !== '--------') ? formatarDataBRparaISO(inicioStr) : '';
     const fimIso = (fimStr && fimStr !== '--------') ? formatarDataBRparaISO(fimStr) : '';
 
-    // Coluna 1: Tipo / Descrição (preserva a Coluna 0 do Subgrupo intacta)
     cols[0 + offset].innerHTML = `<input type="text" class="form-control form-control-sm edit-inline-tipo" value="${descAtual}" style="font-size: 0.8rem;">`;
     cols[1 + offset].innerHTML = `<input type="date" class="form-control form-control-sm edit-inline-ini px-1" value="${iniIso}" style="font-size: 0.75rem;">`;
     cols[2 + offset].innerHTML = `<input type="date" class="form-control form-control-sm edit-inline-fim px-1" value="${fimIso}" style="font-size: 0.75rem;">`;
@@ -1501,7 +1524,6 @@ function editarOcorrenciaManual(btn) {
                oninput="atualizarValoresPorTotalDias(this)">
     `;
 
-    // Coluna de Ações
     cols[7 + offset].innerHTML = `
         <div class="d-flex flex-column gap-1">
             <button type="button" class="btn btn-xs btn-success py-1 px-2 w-100 fw-bold" onclick="salvarEdicaoInline(this)" title="Salvar Alterações" style="font-size: 0.70rem;">
@@ -1516,22 +1538,17 @@ function editarOcorrenciaManual(btn) {
     tr.classList.add('table-warning');
 }
 
-/**
- * Recalcula e preenche os inputs de Anos, Meses e Dias dinamicamente quando o usuário altera o Total Dias
- */
 function atualizarValoresPorTotalDias(inputTotal) {
     const tr = inputTotal.closest('tr');
     if (!tr) return;
 
     const totalDias = parseInt(inputTotal.value) || 0;
 
-    // Decomposição matemática: 1 ano = 365 dias, 1 mês = 30 dias
     const anos = Math.floor(totalDias / 365);
     const diasRestAnos = totalDias % 365;
     const meses = Math.floor(diasRestAnos / 30);
     const dias = diasRestAnos % 30;
 
-    // Atualiza visualmente os inputs correspondentes na mesma linha
     const inputAnos = tr.querySelector('.edit-inline-anos');
     const inputMeses = tr.querySelector('.edit-inline-meses');
     const inputDias = tr.querySelector('.edit-inline-dias');
@@ -1540,14 +1557,10 @@ function atualizarValoresPorTotalDias(inputTotal) {
     if (inputMeses) inputMeses.value = meses;
     if (inputDias) inputDias.value = dias;
 
-    // Atualiza dataset para recalcular o tempo geral e os quinquênios em tempo real
     tr.dataset.dias = totalDias;
     recalcularTudo();
 }
 
-/**
- * Função auxiliar para refletir a alteração do Total Dias no cálculo em tempo real
- */
 function atualizarTotalDiasEmTempoReal(input) {
     const tr = input.closest('tr');
     if (!tr) return;
@@ -1556,9 +1569,6 @@ function atualizarTotalDiasEmTempoReal(input) {
     recalcularTudo();
 }
 
-/**
- * Atualiza o Total Dias se o usuário alterar diretamente os campos de Anos, Meses ou Dias
- */
 function atualizarTotalDiasPorAMD(input) {
     const tr = input.closest('tr');
     if (!tr) return;
@@ -1576,15 +1586,12 @@ function atualizarTotalDiasPorAMD(input) {
     recalcularTudo();
 }
 
-/**
- * Salva as alterações da edição inline mantendo as referências e reatualizando os Subgrupos
- */
 function salvarEdicaoInline(btn) {
     const tr = btn.closest('tr');
     if (!tr) return;
 
     const cols = tr.querySelectorAll('td');
-    const offset = 1; // Coluna 0 é o botão de Subgrupo, Coluna 1 é a Descrição/Tipo
+    const offset = 1;
 
     const tipoVal = tr.querySelector('.edit-inline-tipo')?.value.trim() || "";
     let iniVal = tr.querySelector('.edit-inline-ini')?.value || "";
@@ -1635,7 +1642,6 @@ function salvarEdicaoInline(btn) {
     tr.removeAttribute('data-editing');
     tr.classList.remove('table-warning');
 
-    // Se o status estivesse indefinido, restaura como 'incluido'
     if (!tr.dataset.status || tr.dataset.status === 'neutro') {
         tr.dataset.status = 'incluido';
         tr.classList.add('row-incluida', 'table-active');
@@ -1648,7 +1654,6 @@ function salvarEdicaoInline(btn) {
         ? '<span class="badge bg-warning text-dark ms-1 badge-gratificacao"><i class="bi bi-cash-stack me-1"></i>+ Gratificação</span>'
         : (tipoOperacao === 'soma' ? '<span class="badge bg-info text-dark ms-1 badge-gratificacao"><i class="bi bi-clock me-1"></i>Apenas Tempo</span>' : '');
 
-    // Atualiza a coluna 1 de Descrição sem interferir na Coluna 0 (Subgrupo)
     cols[0 + offset].innerHTML = `${tipoVal} <span class="badge bg-info ms-1" style="font-size: 0.6rem;">Manual</span> ${badgeGrat}`;
     cols[1 + offset].textContent = fmtIni;
     cols[2 + offset].textContent = fmtFim;
@@ -1659,14 +1664,12 @@ function salvarEdicaoInline(btn) {
     cols[6 + offset].className = `text-center align-middle fw-bold ${tipoOperacao === 'soma' ? 'text-success' : 'text-danger'}`;
     cols[6 + offset].textContent = totalDiasFinal;
 
-    // Garante que o botão da coluna 0 mantém o rótulo do subgrupo correto
     const subGrupoNome = tr.dataset.subgrupo || "";
     const btnSub = cols[0].querySelector('.btn-subgrupo');
     if (btnSub) {
         atualizarBotaoSubGrupo(btnSub, subGrupoNome);
     }
 
-    // Exemplo do HTML limpo da célula de ações (sem os botões Fora Doc / No Doc)
     cols[7 + offset].innerHTML = `
         <div class="btn-group btn-group-xs w-100 mb-1" role="group">
             <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" onclick="editarOcorrenciaManual(this)" title="Editar" style="font-size: 0.70rem;">
@@ -1692,9 +1695,6 @@ function salvarEdicaoInline(btn) {
     recalcularTudo();
 }
 
-/**
- * Cancela a edição inline e restaura os valores originais da linha
- */
 function cancelarEdicaoInline(btn) {
     const tr = btn.closest('tr');
     if (!tr) return;
@@ -1733,7 +1733,6 @@ function cancelarEdicaoInline(btn) {
     cols[6 + offset].className = `text-center align-middle fw-bold ${tipoOperacao === 'soma' ? 'text-success' : 'text-danger'}`;
     cols[6 + offset].textContent = oldTotalDias;
 
-    // Restaura os botões em formato compacto
     cols[8 + offset].innerHTML = `
         <div class="btn-group btn-group-xs w-100 mb-1" role="group">
             <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" onclick="editarOcorrenciaManual(this)" title="Editar" style="font-size: 0.70rem;">
@@ -1758,9 +1757,6 @@ function cancelarEdicaoInline(btn) {
     atualizarContainerDocFinalExcluido(tr);
 }
 
-/**
- * Adiciona uma nova ocorrência manual já associando corretamente o subgrupo e disparando a atualização do resumo.
- */
 function confirmarAddOcorrencia() {
     const elTipo = document.getElementById('add_oc_tipo');
     const tipo = elTipo ? (elTipo.options[elTipo.selectedIndex]?.text || elTipo.value) : "";
@@ -1868,9 +1864,6 @@ function confirmarAddOcorrencia() {
     recalcularTudo();
 }
 
-/**
- * Atribui ou edita o nome do Subgrupo para a ocorrência
- */
 function definirSubGrupo(btn) {
     const tr = btn.closest('tr');
     if (!tr) return;
@@ -1887,9 +1880,6 @@ function definirSubGrupo(btn) {
     atualizarTabelaSubGrupos();
 }
 
-/**
- * Atualiza o visual e o rótulo do botão de Subgrupo
- */
 function atualizarBotaoSubGrupo(btn, nomeGrupo) {
     if (!btn) return;
     const label = btn.querySelector('.subgrupo-label');
@@ -1904,11 +1894,6 @@ function atualizarBotaoSubGrupo(btn, nomeGrupo) {
     }
 }
 
-/**
- * Atualiza e consolida a tabela de resumo por Subgrupos.
- * Permite agrupar e calcular qualquer ocorrência com Subgrupo definido,
- * independentemente de estar incluída/excluída no cálculo principal.
- */
 function atualizarTabelaSubGrupos() {
     const containerSecao = document.getElementById('secao_subgrupos');
     const tbody = document.getElementById('tbody_subgrupos');
@@ -1919,8 +1904,6 @@ function atualizarTabelaSubGrupos() {
     const gruposMap = {};
 
     linhasOcorrencias.forEach(tr => {
-        // REMOVIDA A RESTRIÇÃO DE STATUS:
-        // O subgrupo agora é processado para qualquer ocorrência que possua um nome de subgrupo atribuído.
         const grupo = (tr.dataset.subgrupo || "").trim();
         if (!grupo) return;
 
@@ -1942,11 +1925,9 @@ function atualizarTabelaSubGrupos() {
             diasNum = parseInt(cols[offsetTotalDias].innerText.trim()) || 0;
         }
 
-        // Identifica se a operação é de subtração (afastamento / exclusão)
         const tipoOperacao = tr.dataset.tipo || 'soma';
         const eSubtração = tipoOperacao === 'subtrai';
 
-        // Aplica o sinal correto aos dias
         const diasEfetivos = eSubtração ? -Math.abs(diasNum) : Math.abs(diasNum);
 
         if (!gruposMap[grupo]) {
