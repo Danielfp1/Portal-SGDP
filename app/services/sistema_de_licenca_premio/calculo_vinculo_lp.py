@@ -104,6 +104,54 @@ def calcular_status(licencas: Dict[str, int]) -> str:
     return status
 
 
+def avaliar_periodo_quinquenio(
+    inicio: date,
+    fim: date,
+    afastamentos: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Avalia um período nominal com a lista de afastamentos já filtrada.
+
+    O status nasce ADQUIRIDO: lista vazia não herda o período anterior.
+    Os dias contam a partir do início do período. VERIFICAR não soma nem empurra o fim.
+    """
+    licencas = {"LIP": 0, "LAC": 0, "LMB": 0, "LMA": 0, "DISP": 0}
+    status = "ADQUIRIDO"
+    fim_periodo = fim
+    total_dias = 0
+
+    for afastamento in afastamentos:
+        inicio_afast = _parse_data(afastamento.get("data_de_inicio"))
+        fim_afast = _parse_data(afastamento.get("data_de_termino"))
+        if not inicio_afast or not fim_afast:
+            continue
+        inicio_contagem = max(inicio_afast, inicio)
+        if fim_afast < inicio_contagem:
+            continue
+        tipo = afastamento.get("tipo_afastamento")
+        dias = (fim_afast + relativedelta(days=1) - inicio_contagem).days
+        if tipo in licencas:
+            licencas[tipo] += dias
+        status = calcular_status(licencas)
+        total_dias = sum(licencas.values())
+        if status == "INTERROMPIDO":
+            return {
+                "status": status,
+                "fim": fim_afast,
+                "justificativa": tipo or "",
+                "dias": total_dias,
+            }
+
+    if total_dias:
+        fim_periodo = fim + relativedelta(days=total_dias)
+
+    return {
+        "status": status,
+        "fim": fim_periodo,
+        "justificativa": "",
+        "dias": total_dias,
+    }
+
+
 def normalizar_intervalos(
     lista: List[Dict[str, Any]],
     ids_confirmados: Optional[Set[int]] = None,
@@ -253,8 +301,14 @@ def montar_payload_calculo_vinculo(
     on_erro: Optional[Callable[..., None]] = None,
     afastamentos_confirmados: Optional[List[Any]] = None,
     lp_confirmadas: Optional[List[Any]] = None,
+    usar_inicio_averbacao: bool = False,
 ) -> Optional[Dict[str, Any]]:
-    """Monta o payload de incluir_quinquenios para um vínculo (lógica de calculo.py)."""
+    """Monta o payload de incluir_quinquenios para um vínculo (lógica de calculo.py).
+
+    Com usar_inicio_averbacao e averbações: o 1º quinquênio começa no menor
+    data_de_inicio das averbações e o marco 2020 não soma os dias da averbação.
+    Sem averbação, a flag é ignorada.
+    """
     ids_afastamentos = _ids_confirmados_set(afastamentos_confirmados)
     if "Professor" in (cargo or ""):
         data_marco = date(2020, 4, 28)
@@ -282,21 +336,29 @@ def montar_payload_calculo_vinculo(
         averbacoes_data = resposta_averb.get("data") or []
 
     dias_de_averbacao = 0
+    inicio_averbacao_min = None
+    fim_averbacao_max = None
     for averbacao in averbacoes_data:
         inicio_averb = _parse_data(averbacao.get("data_de_inicio"))
         fim_averb = _parse_data(averbacao.get("data_de_termino"))
         if inicio_averb and fim_averb:
             dias_de_averbacao += (fim_averb - inicio_averb).days + 1
+        if inicio_averb and (inicio_averbacao_min is None or inicio_averb < inicio_averbacao_min):
+            inicio_averbacao_min = inicio_averb
+        if fim_averb and (fim_averbacao_max is None or fim_averb > fim_averbacao_max):
+            fim_averbacao_max = fim_averb
+
+    usar_averbacao_como_inicio = bool(usar_inicio_averbacao) and inicio_averbacao_min is not None
+    if usar_averbacao_como_inicio:
+        inicio = inicio_averbacao_min
 
     data_marco_original = data_marco
-    if dias_de_averbacao > 0:
+    if dias_de_averbacao > 0 and not usar_averbacao_como_inicio:
         data_marco = data_marco + timedelta(days=dias_de_averbacao)
 
     lista_quinquenios: List[Dict[str, Any]] = []
-    justificativa = ""
     ordem = 0
     fim = inicio + relativedelta(years=5) - relativedelta(days=1)
-    status = ""
     inicio_de_cargo = inicio
     status_ultimo = None
 
@@ -320,37 +382,13 @@ def montar_payload_calculo_vinculo(
         if isinstance(resposta, dict):
             afastamentos_data = resposta.get("data") or []
 
-        licencas = {
-            "LIP": 0,
-            "LAC": 0,
-            "LMB": 0,
-            "LMA": 0,
-            "DISP": 0,
-            "VERIFICAR": 0,
-        }
-        total_dias = 0
+        afastamentos = []
         if afastamentos_data:
             afastamentos = normalizar_intervalos(afastamentos_data, ids_afastamentos)
-            for afastamento in afastamentos:
-                inicio_afast = _parse_data(afastamento.get("data_de_inicio"))
-                fim_afast = _parse_data(afastamento.get("data_de_termino"))
-                if not inicio_afast or not fim_afast:
-                    continue
-                tipo_afastamento = afastamento.get("tipo_afastamento")
-                dias = (fim_afast + relativedelta(days=1) - inicio_afast).days
-                if tipo_afastamento in licencas:
-                    licencas[tipo_afastamento] += dias
-                status = calcular_status(licencas)
-                if status == "INTERROMPIDO":
-                    fim = fim_afast
-                    justificativa = afastamento.get("tipo_afastamento") or ""
-                    total_dias = sum(licencas.values())
-                    break
-                total_dias = sum(licencas.values())
-            if status != "INTERROMPIDO":
-                fim = fim + relativedelta(days=total_dias)
-        else:
-            status = "ADQUIRIDO"
+        avaliacao = avaliar_periodo_quinquenio(inicio, fim, afastamentos)
+        status = avaliacao["status"]
+        fim = avaliacao["fim"]
+        justificativa = avaliacao["justificativa"]
 
         if not status_ultimo or status_ultimo != "INTERROMPIDO":
             ordem += 1
@@ -366,11 +404,10 @@ def montar_payload_calculo_vinculo(
             "tipo_cargo": tipo_cargo,
         }
         lista_quinquenios.append(nova_linha)
-        justificativa = ""
         inicio = fim + relativedelta(days=1)
         fim += relativedelta(years=5)
 
-    if dias_de_averbacao > 0:
+    if dias_de_averbacao > 0 and not usar_averbacao_como_inicio:
         adquiridos = [q for q in lista_quinquenios if "ADQUIRIDO" in (q.get("status_q") or "")]
         if adquiridos:
             ultimo = adquiridos[-1]
@@ -381,6 +418,20 @@ def montar_payload_calculo_vinculo(
                     ultimo["justificativa"] += " | " + texto_averb
                 else:
                     ultimo["justificativa"] = texto_averb
+
+    if usar_averbacao_como_inicio and lista_quinquenios and inicio_averbacao_min:
+        dias_intervalo = 0
+        if fim_averbacao_max:
+            dias_intervalo = max(0, (data_inicio - fim_averbacao_max).days - 1)
+        texto_inicio = (
+            f"INÍCIO: averbação {inicio_averbacao_min.strftime('%d/%m/%Y')} "
+            f"| intervalo à nomeação: {dias_intervalo} dias"
+        )
+        primeiro = lista_quinquenios[0]
+        if primeiro.get("justificativa"):
+            primeiro["justificativa"] += " | " + texto_inicio
+        else:
+            primeiro["justificativa"] = texto_inicio
 
     partes_descricao = [
         f"{q['ordem_quinquenio']}º | {(q.get('status_q') or '').strip()} | {(q.get('justificativa') or '').strip()}"
@@ -429,6 +480,7 @@ def calcular_vinculo_lp_service(
     usuario_id: Any,
     afastamentos_confirmados: Optional[List[Any]] = None,
     lp_confirmadas: Optional[List[Any]] = None,
+    usar_inicio_averbacao: bool = False,
 ) -> Dict[str, Any]:
     """Calcula quinquênios de um vínculo, grava e marca LPs usufruídas."""
     try:
@@ -458,6 +510,7 @@ def calcular_vinculo_lp_service(
         usuario_id=usuario_id_int,
         afastamentos_confirmados=afastamentos_confirmados,
         lp_confirmadas=lp_confirmadas,
+        usar_inicio_averbacao=bool(usar_inicio_averbacao),
     )
     if not payload:
         return {
@@ -508,6 +561,25 @@ def calcular_vinculo_lp_service(
             "message": marcacao.get("message") or "Erro ao marcar LP usufruídas.",
             "http_status": marcacao.get("http_status") or 400,
         }
+
+    numero_processo = str(processo or "").strip()
+    if numero_processo:
+        confirmacao = _post_json(
+            "/api/sistema_de_licenca_premio/salvar_ocorrencias_confirmadas",
+            {
+                "processo": numero_processo,
+                "vinculo_id": vinculo_id_int,
+                "afastamentos": list(afastamentos_confirmados or []),
+                "lp": list(lp_confirmadas or []),
+            },
+            timeout=API_TIMEOUT_GRAVAR,
+        )
+        if isinstance(confirmacao, dict) and confirmacao.get("status") == "error":
+            return {
+                "status": "error",
+                "message": confirmacao.get("message") or "Erro ao salvar as ocorrências confirmadas.",
+                "http_status": confirmacao.get("http_status") or 400,
+            }
 
     return {
         "status": "success",

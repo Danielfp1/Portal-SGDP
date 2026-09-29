@@ -20,7 +20,7 @@ from app.config.config import create_context
 from app.config.db import db
 from app.models.base.Servidor import Servidor
 from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
-    calcular_status,
+    avaliar_periodo_quinquenio,
     checar_lp_meses,
     normalizar_intervalos,
 )
@@ -177,10 +177,8 @@ def calcular_quinquenios(df, usuario_id):
 
             lista_quinquenios = []
             resultado = pd.DataFrame(columns=['vinculo_id', 'ordem_quinquenio', 'inicio', 'fim', 'status_q', 'justificativa'])
-            justificativa = ''
             ordem = 0
             fim = inicio + relativedelta(years=5) - relativedelta(days=1)
-            status = ""
             inicio_de_cargo = inicio
 
             status_ultimo = None
@@ -214,48 +212,11 @@ def calcular_quinquenios(df, usuario_id):
                     print(f"Erro ao buscar afastamentos (vinculo {vinculo_id}): {e}", flush=True)
                     break
 
-                licencas = {
-                    "LIP": 0,
-                    "LAC": 0,
-                    "LMB": 0,
-                    "LMA": 0,
-                    "DISP": 0,
-                    "VERIFICAR": 0
-                }
-
-                if len(afastamentos_data) > 0:
-                    afast_cont = 0
-                    afastamentos = normalizar_intervalos(afastamentos_data)
-                    for afastamento in afastamentos:
-                        afast_cont += 1
-                        # Converte em tipo date
-                        inicio_afast = datetime.strptime(afastamento['data_de_inicio'], "%Y-%m-%d").date()
-                        fim_afast = datetime.strptime(afastamento['data_de_termino'], "%Y-%m-%d").date()
-                        tipo_afastamento = afastamento.get('tipo_afastamento')
-                        dias = (fim_afast + relativedelta(days=1) - inicio_afast).days
-                        
-                        # Caso o tipo do afastamento não interferir na contagem de dias
-                        if tipo_afastamento in licencas:
-                            licencas[tipo_afastamento] += dias
-                            
-                        status = calcular_status(licencas)
-
-                        if status == "INTERROMPIDO":
-                            fim = fim_afast
-                            justificativa = afastamento.get('tipo_afastamento', '')
-                            total_dias = sum(licencas.values())
-                            break
-                        else:
-                            total_dias = sum(licencas.values())
-                   
-                    if status != "INTERROMPIDO":
-                        fim = fim + relativedelta(days=total_dias)
-                    # print(ordem,"º quinquenio")
-                    # print(afast_cont," afastamento(s)")
-                    # print(total_dias," dia(s)\n")
-                else:
-                    # Se vetor estiver vazio, não existe afastamento e a data fim não será alterada.
-                    status = "ADQUIRIDO"
+                afastamentos = normalizar_intervalos(afastamentos_data) if afastamentos_data else []
+                avaliacao = avaliar_periodo_quinquenio(inicio, fim, afastamentos)
+                status = avaliacao["status"]
+                fim = avaliacao["fim"]
+                justificativa = avaliacao["justificativa"]
 
                 # Se não for o primeiro quinquenio, verificar o status do último: se for diferente de "INTERROMPIDO", somar no contador
                 if not status_ultimo or status_ultimo != "INTERROMPIDO":
@@ -277,7 +238,6 @@ def calcular_quinquenios(df, usuario_id):
                 resultado = pd.concat([resultado, pd.DataFrame([nova_linha])], ignore_index=True)
                 lista_quinquenios.append(nova_linha)
 
-                justificativa = ''
                 inicio = fim + relativedelta(days=1)
                 fim += relativedelta(years=5) 
 

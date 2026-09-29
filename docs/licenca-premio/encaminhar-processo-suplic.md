@@ -1,15 +1,15 @@
 ﻿# Licença Prêmio — Encaminhar processo SUPLIC
 
-**Status:** fase 2 implementada — teste com destino **SGDP** (`15916`); produção prevista concomitante **CORSET** (`16095`) + **GEMOS** (`10994`). Destinos e `status_id` pós-envio podem mudar com o fluxo de status.  
-**Data:** 09/09/2026
+**Status:** fase 2 implementada — status 1 (teste SGDP; produção CORSET+GEMOS); status 8 → SGDP / `status_id` 9; status 7 → SUCA / `status_id` 11.  
+**Data:** 21/09/2026
 
 ## Objetivo
 
-Completar a UX do fluxo **Análise SUPLIC** após a geração do despacho SUPLIC:
+Completar a UX do fluxo **SUPLIC** após a geração do despacho da etapa:
 
 1. Exibir link do documento ao criar o despacho no SEI.
-2. Trocar o botão **Analisar** por **Assinar despacho** quando `evento_despacho_suplic` existir e o documento ainda não estiver assinado; **Encaminhar** só quando a consulta ao SEI confirmar a assinatura.
-3. Ao clicar **Encaminhar**, verificar assinatura do despacho de novo e, se assinado, encaminhar o processo no SEI.
+2. Trocar o botão **Elaborar/Gerar** por **Assinar despacho** quando o evento da etapa existir e o documento ainda não estiver assinado; **Encaminhar** só quando a consulta ao SEI confirmar a assinatura.
+3. Ao clicar **Encaminhar**, verificar assinatura do despacho de novo e, se assinado, encaminhar o processo no SEI (destino conforme o status).
 
 Não há operação SOAP de assinar. **Assinar despacho** abre o documento no SEI.
 
@@ -21,27 +21,27 @@ As ações da listagem (**Analisar**, **Assinar despacho**, **Encaminhar**) vêm
 
 Constantes em `sgdp/app/services/api/sistema_de_licenca_premio/constantes_lp.py` (`LP_SEI_AMBIENTE`, `ENCAMINHAMENTO_APOS_DESPACHO_SUPLIC`).
 
-| Parâmetro | Teste (ativo: `LP_SEI_AMBIENTE = "teste"`) | Produção (`"producao"`) |
-|-----------|--------------------------------------------|-------------------------|
-| Origem `IdUnidade` | SUPLIC — `12479` | idem |
-| `UnidadesDestino` | SGDP — `15916` | CORSET `16095` e GEMOS `10994` |
-| `SinManterAbertoUnidade` | `N` | `N` |
-| Consulta assinatura | `consultar_documento` com `IdUnidade` **12479** | idem |
-| Pós-sucesso banco | `status_id` → **2** (*Análise CORSET*) — **provisório** | idem (revisar com o fluxo de status) |
+| Parâmetro | Status 1 teste (`LP_SEI_AMBIENTE = "teste"`) | Status 1 produção (`"producao"`) | Status 8 | Status 7 |
+|-----------|--------------------------------------------|-------------------------------|----------|----------|
+| Origem `IdUnidade` | SUPLIC — `12479` | idem | idem | idem |
+| `UnidadesDestino` | SGDP — `15916` | CORSET `16095` e GEMOS `10994` | SGDP `15916` | SUCA `6627` |
+| `SinManterAbertoUnidade` | `N` | `N` | `N` | `N` |
+| Consulta assinatura | `consultar_documento` com `IdUnidade` **12479** | idem | idem | idem |
+| Pós-sucesso banco | `status_id` → **2** (*Análise CORSET*) — **provisório** | idem | `status_id` → **9** (RH NET) | `status_id` → **11** (Finalizado) |
 
 No lançamento, trocar só `LP_SEI_AMBIENTE` para `"producao"`. Não espalhar IDs de unidade no restante do código.
 
-## Coluna Ação (`status_id = 1`)
+## Coluna Ação (`status_id` 1, 7 e 8)
 
-A API resolve em `acoes[]` (`analisar` / `assinar_despacho` / `encaminhar`). O JS só desenha `acoes[0]`.
+A API resolve em `acoes[]` (`analisar` / `assinar_despacho` / `encaminhar`). O JS só desenha `acoes[0]`. A chave consultada é a da etapa (`evento_despacho_suplic`, `evento_despacho_indeferido` ou `evento_despacho_concessorio`). A row leva `evento_para_assinar`; o JS de Assinar usa esse campo se vier.
 
 | Condição | `id` | Botão |
-|----------|------|-------|
-| `evento_despacho_suplic` vazio | `analisar` | **Analisar** |
-| `evento_despacho_suplic` preenchido e documento **não** assinado (ou falha na consulta SEI) | `assinar_despacho` | **Assinar despacho** |
-| `evento_despacho_suplic` preenchido e documento **assinado** | `encaminhar` | **Encaminhar** |
+|----------|------|--------|
+| evento da etapa vazio | `analisar` | **Analisar** (1) / **Elaborar despacho** (7) / **Gerar despacho concessório** (8) |
+| evento preenchido e documento **não** assinado (ou falha na consulta SEI) | `assinar_despacho` | **Assinar despacho** |
+| evento preenchido e documento **assinado** | `encaminhar` | **Encaminhar** |
 
-A listagem consulta `consultar_documento` (unidade **12479**) só nas linhas Atribuídas com despacho e expõe `evento_despacho_suplic`, `despacho_assinado`, `link_documento` e `acoes` em cada row. Não grava flag de assinatura no banco.
+A listagem consulta `consultar_documento` (unidade **12479**) nas linhas 1, 7 e 8 com despacho da etapa e expõe `evento_para_assinar`, `evento_despacho_suplic`, `despacho_assinado`, `link_documento` e `acoes` em cada row. Não grava flag de assinatura no banco.
 
 ## Fluxo
 
@@ -71,12 +71,12 @@ sequenceDiagram
     Note over Lista: Encaminhar
     Lista->>Portal: POST verificar_encaminhar_processo
     Portal->>API: verificacao + envio
-    API->>API: valida status_id=1, evento_despacho_suplic
+    API->>API: valida status_id 1, 7 ou 8 e a chave da etapa
     API->>SEI: consultar_documento Assinaturas IdUnidade 12479
     alt nao assinado
         Portal-->>Lista: flash warning com link + reload
     else assinado
-        API->>SEI: enviar_processo 12479 -> destinos do LP_SEI_AMBIENTE
+        API->>SEI: enviar_processo 12479 -> destinos do status
         API->>API: status_id=2, commit
         Portal-->>Lista: flash success + reload
     end
