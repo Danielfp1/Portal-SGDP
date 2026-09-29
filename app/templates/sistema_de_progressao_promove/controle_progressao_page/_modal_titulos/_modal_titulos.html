@@ -21,7 +21,7 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
 
-            <div class="modal-body">
+            <div class="modal-body" style="background-color: #f7f9fb;">
                 <form class="mt-2 mb-2 px-3" id="form_edit_titulos" action="{{ url_for('sistema_de_progressao_promove.editar_titulos') }}" method="POST" enctype="multipart/form-data">
                     
                     <input type="text" class="form-control" id="progressao_id_titulos" name="progressao_id_titulos" hidden readonly>
@@ -35,6 +35,9 @@
                                 <i class="bi bi-person-badge me-2"></i>
                                 Dados Pessoais
                             </h5>
+                            <span class="badge card-plum fs-6 px-3 py-2 rounded-pill" id="pontuacaoTitulos">
+                                0 pts
+                            </span>
                         </div>
 
                         <div class="row g-2 mt-2">
@@ -91,7 +94,7 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary mt-3" data-bs-dismiss="modal">CANCELAR</button>
-                        <button type="submit" id="btnEditarTitulo" class="btn btn-success mt-3">EDITAR</button>
+                        <button type="submit" id="btnEditarTitulo" class="btn btn-success mt-3" hidden>EDITAR</button>
                     </div>
                 </form>
             </div>

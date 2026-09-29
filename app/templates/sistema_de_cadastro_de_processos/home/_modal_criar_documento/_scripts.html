@@ -42,6 +42,7 @@
     var CURRENT_DESPACHO_SUPLIC_INTRO_KEY = "";
     var CURRENT_OFICIO_KEY = "";
     var CURRENT_GOIASPREV_INTRO_KEY = "";
+    var CURRENT_NOTIFICACAO_LP_INTRO_KEY
     
 
     /**
@@ -104,6 +105,10 @@
         'despacho_suplic': {
             needs_servidor_data: true,
             container_id: 'form_despacho_suplic_container'
+        },
+        'notificacao_lp': {
+            needs_servidor_data: true,
+            container_id: 'form_notificacao_lp_container'
         }
     };
 
@@ -196,7 +201,9 @@
         { value: 'corset_consta_penalidade', label: 'CONSTA Penalidade Disciplinar', class: 'text-danger fw-bold' },
         { value: 'corset_nada_consta_penalidade', label: 'NADA CONSTA Penalidade Disciplinar', class: 'text-success fw-bold' },
         { value: 'corset_consta_segundo', label: 'CONSTA (TAC)', class: 'text-danger fw-bold' },
-        { value: 'corset_nada_consta_segundo', label: 'NADA CONSTA (TAC)', class: 'text-success fw-bold' }
+        { value: 'corset_nada_consta_segundo', label: 'NADA CONSTA (TAC)', class: 'text-success fw-bold' },
+        { value: 'corset_consta_tad', label: 'CONSTA (TAD)', class: 'text-danger fw-bold' },
+        { value: 'corset_nada_consta_tad', label: 'NADA CONSTA (TAD)', class: 'text-success fw-bold' }
     ];
 
     // ============================================================================
@@ -540,6 +547,7 @@
         
         // --- CRITICAL: THE RESET LOGIC ---
         modalElement.addEventListener('hidden.bs.modal', function() {
+            if (event.target !== modalElement) return;
             limparBackdropModal();
             
             if (!skipResetWhenEditorOpen) {
@@ -961,6 +969,7 @@
             certidaoCorset: document.getElementById('form_certidao_corset_container'),
             despachoCorset: document.getElementById('form_despacho_corset_container'),
             despachoSuplic: document.getElementById('form_despacho_suplic_container'),
+            notificacaoLP: document.getElementById('form_notificacao_lp_container'),
             oficioCompulsoria: document.getElementById('form_oficio_compulsoria_container'),
             despachoGoiasprev: document.getElementById('form_despacho_goiasprev_container'),
             areaTabelaCargaHoraria: document.getElementById('form_tabela_carga_horaria_container'),
@@ -1140,6 +1149,15 @@
             case 'despacho_suplic':
                 if (typeof atualizarDespachoSuplicIntro === 'function') {
                     atualizarDespachoSuplicIntro();
+                }
+                break;
+            case 'notificacao_lp':
+                if (typeof atualizarNotificacaoLPIntro === 'function') {
+                    atualizarNotificacaoLPIntro();
+                }
+                // Dispara a verificação para pintar a data de vermelho se vazia e esconder o botão
+                if (typeof verificarLiberacaoBotaoGerar === 'function') {
+                    verificarLiberacaoBotaoGerar();
                 }
                 break;
         }
@@ -1638,6 +1656,78 @@
         }
         prepararModal(CURRENT_DESPACHO_SUPLIC_INTRO_KEY, 'texto_despacho_suplic_intro', true);
     }
+
+    // Atualiza o texto do Despacho SUPLIC / Notificação LP
+    function atualizarNotificacaoLPIntro() {
+        const cpfInput = document.getElementById('cpf_interessado_doc');
+        const vinculoSelect = document.getElementById('vinculo_interessado');
+        const dataTerminoInput = document.getElementById('data_termino_lp'); // Captura o novo input
+
+        // 1. Validação de CPF
+        if (!cpfInput || !cpfInput.value.trim()) {
+            if (cpfInput) {
+                cpfInput.classList.add('is-invalid', 'border-danger');
+                cpfInput.addEventListener('input', function() { this.classList.remove('is-invalid', 'border-danger'); }, {once: true});
+                cpfInput.focus();
+            }
+            return;
+        }
+
+        // 2. Validação de Vínculo
+        if (vinculoSelect && !vinculoSelect.value) {
+            vinculoSelect.classList.add('is-invalid', 'border-danger');
+            vinculoSelect.addEventListener('input', function() { this.classList.remove('is-invalid', 'border-danger'); }, {once: true});
+            vinculoSelect.focus();
+            return;
+        }
+
+        // 3. Formatação da Data de Término
+        let dataFormatada = "___/___/_____";
+        if (dataTerminoInput && dataTerminoInput.value) {
+            // O input type="date" retorna no formato YYYY-MM-DD
+            const partes = dataTerminoInput.value.split('-');
+            if (partes.length === 3) {
+                dataFormatada = `${partes[2]}/${partes[1]}/${partes[0]}`; // Formata para DD/MM/YYYY
+            }
+        }
+
+        // Seleciona a chave do template (fixa para Notificação LP)
+        const templateKey = 'notificacao_lp';
+        CURRENT_NOTIFICACAO_LP_INTRO_KEY = templateKey;
+
+        // Recupera texto base
+        let textoBase = GLOBAL_TEMPLATES[templateKey] || "";
+
+        // Captura o número do processo em segurança
+        const numeroProcessoDoc = document.getElementById('numero_processo_doc');
+        const numeroProcesso = numeroProcessoDoc ? numeroProcessoDoc.value : "{PROCESSO}";
+
+        // Substituições padrão
+        textoBase = textoBase.replace(/{NOME}/g, DADOS_CACHE.nome || "NOME")
+                             .replace(/{CPF}/g, DADOS_CACHE.cpf_servidor || "CPF") // Ajustado para {CPF}
+                             .replace(/{CARGO}/g, DADOS_CACHE.cargo || "CARGO")
+                             .replace(/{LOTACAO}/g, DADOS_CACHE.lotacao || "LOTAÇÃO")
+                             .replace(/{CRE}/g, DADOS_CACHE.cre || "CRE")
+                             .replace(/{NUMERO_PROCESSO}/g, numeroProcesso)
+                             .replace(/{DATA_TERMINO_LP}/g, dataFormatada)
+                             .replace(/{CPF_SERVIDOR}/g, DADOS_CACHE.cpf_servidor || "CPF"); // Inserindo a variável tratada
+
+        setRichText('texto_notificacao_lp_intro', textoBase);
+    }
+
+    // Abre o modal de edição para Notificação LP
+    function abrirModalEdicaoNotificacaoLP(tipo) {
+        if (!CURRENT_NOTIFICACAO_LP_INTRO_KEY) {
+            // tenta carregar o texto automaticamente antes de abrir
+            atualizarNotificacaoLPIntro();
+            if (!CURRENT_NOTIFICACAO_LP_INTRO_KEY) {
+                alert('Template não disponível para a Notificação de Licença-Prêmio selecionada.');
+                return;
+            }
+        }
+        prepararModal(CURRENT_NOTIFICACAO_LP_INTRO_KEY, 'texto_notificacao_lp_intro', true);
+    }
+
 
     // --- HELPER PARA APLICAR TEMPLATE ---
     function aplicarTemplate(key, targetId) {
@@ -2850,6 +2940,17 @@
                     
                     // 2. Atualiza o input invisível que vai no formulário pro backend
                     const hiddenTextarea = document.getElementById('texto_despacho_suplic_intro');
+                    if (hiddenTextarea) hiddenTextarea.value = novoTexto;
+                }
+                else if (idRef === 'texto_notificacao_lp_intro') {
+                    console.debug('Atualizando visual Despacho SUPLIC via JS (sem refresh)');
+                    
+                    // 1. Atualiza a caixa azul editável visualmente
+                    const displayDiv = document.getElementById('div_texto_notificacao_lp_intro');
+                    if (displayDiv) displayDiv.innerHTML = novoTexto;
+                    
+                    // 2. Atualiza o input invisível que vai no formulário pro backend
+                    const hiddenTextarea = document.getElementById('texto_notificacao_lp_intro');
                     if (hiddenTextarea) hiddenTextarea.value = novoTexto;
                 }
                 // =========================================================
@@ -5235,18 +5336,43 @@
         }
     }
 
+function setGerarDocumentoButtonLoading(isLoading) {
+        const btn = document.getElementById('btn_submit_geral');
+        if (!btn) return;
+
+        const spinner = btn.querySelector('.btn-submit-spinner');
+        const text = btn.querySelector('.btn-submit-text');
+
+        if (isLoading) {
+            btn.disabled = true;
+            btn.setAttribute('aria-busy', 'true');
+            if (spinner) spinner.classList.remove('d-none');
+            if (text) text.textContent = 'Gerando...';
+            return;
+        }
+
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        if (spinner) spinner.classList.add('d-none');
+        if (text) text.textContent = 'Gerar Documento';
+    }
+
     // Capturar dados no Submit
     const form = document.getElementById('modalCriarDocumentoForm');
     if (form) {
+        // Remover o click listener do botao para evitar conflito com o submit nativo do form
+        // A animacao de loading deve ocorrer no evento "submit" da tag <form>
+
         form.addEventListener('submit', function(e) {
             
             // =================================================================
             // 0. NOVA VALIDAÇÃO: VERIFICAR ALTERAÇÕES NÃO SALVAS NA CARGA HORÁRIA
             // =================================================================
             // Verifica se o objeto de alterações tem alguma chave (propriedade)
-            if (Object.keys(alteracoesCargaHoraria).length > 0) {
+            if (typeof alteracoesCargaHoraria !== 'undefined' && Object.keys(alteracoesCargaHoraria).length > 0) {
                 e.preventDefault(); // Impede o envio do formulário
                 e.stopPropagation(); // Para a propagação do evento
+                setGerarDocumentoButtonLoading(false);
 
                 // Tenta usar SweetAlert se estiver disponível, senão usa alert nativo
                 if (typeof Swal !== 'undefined') {
@@ -5277,7 +5403,7 @@
 
             // 1. IDENTIFICAÇÃO DO TIPO DE DOCUMENTO
             const selectPrincipal = document.getElementById('tipo_documento_selecao');
-            let tipoReal = selectPrincipal.value;
+            let tipoReal = selectPrincipal ? selectPrincipal.value : '';
 
             // Se a opção principal for o "Grupo", verificamos qual Radio Button está marcado
             if (tipoReal === 'grupo_carga_horaria') {
@@ -5302,12 +5428,13 @@
                 if (artigoSelect && artigoSelect.offsetParent !== null && artigoSelect.value === "") {
                     e.preventDefault();
                     e.stopPropagation();
+                    setGerarDocumentoButtonLoading(false);
                     
                     // Remove classe d-none do alerta
                     const alertArtigo = document.getElementById('alert_artigo_termo');
                     if(alertArtigo) alertArtigo.classList.remove('d-none');
                     
-                    alert('⚠️ ATENÇÃO: O campo "Tipo de Artigo" é obrigatório!');
+                    alert('ATENÇÃO: O campo "Tipo de Artigo" é obrigatório!');
                     artigoSelect.focus();
                     return false;
                 }
@@ -5321,7 +5448,8 @@
                     const qqInput = document.getElementById('qq_qtd_input');
                     if (!qqInput || !qqInput.value.trim()) {
                         e.preventDefault();
-                        alert('⚠️ Campo GRATIFICAÇÃO ADICIONAL (QQ) é obrigatório!');
+                        setGerarDocumentoButtonLoading(false);
+                        alert('Campo GRATIFICAÇÃO ADICIONAL (QQ) é obrigatório!');
                         if(qqInput) qqInput.focus();
                         return false;
                     }
@@ -5330,7 +5458,8 @@
                 // Validação B2: Confirmação
                 if (qqConfirmedFlag && qqConfirmedFlag.value !== "1") {
                     e.preventDefault();
-                    alert('⚠️ ATENÇÃO: Confirme o valor de QQ antes de gerar!');
+                    setGerarDocumentoButtonLoading(false);
+                    alert('ATENÇÃO: Confirme o valor de QQ antes de gerar!');
                     return false;
                 }
             }
@@ -5374,14 +5503,82 @@
                 }
             }
 
-// Garante que a planilha esteja atualizada antes do envio
-                if (tipoReal === 'planilha_carga_horaria' && typeof calcularTudoFinanceiro === 'function') {
-                    calcularTudoFinanceiro();
-                }
+            // Garante que a planilha esteja atualizada antes do envio
+            if (tipoReal === 'planilha_carga_horaria' && typeof calcularTudoFinanceiro === 'function') {
+                calcularTudoFinanceiro();
+            }
 
-                // SE NÃO FOR PLANILHA NEM TABELA, O FORMULÁRIO SEGUE NORMALMENTE AQUI
+            // Ativa o loading SE tudo passou
+            setGerarDocumentoButtonLoading(true);
+
+            // Permite o comportamento nativo de envio do form
             return true;
         });
+    }
+
+    /**
+     * Função Central de Validação (Artigo + QQ + LP)
+     */
+    function verificarLiberacaoBotaoGerar() {
+        const btnGerar = document.getElementById('btn_submit_geral');
+        if (!btnGerar) return;
+
+        let tipoReal = '';
+        const selectPrincipal = document.getElementById('tipo_documento_selecao');
+        if (selectPrincipal) {
+            tipoReal = selectPrincipal.value;
+            if (tipoReal === 'grupo_carga_horaria') {
+                const radioSelecionado = document.querySelector('input[name="subtipo_carga_horaria"]:checked');
+                if (radioSelecionado) tipoReal = radioSelecionado.value;
+            }
+        }
+
+        if (tipoReal === 'tabela_carga_horaria') {
+            btnGerar.classList.remove('d-none');
+            return; 
+        }
+
+        // ==========================================
+        // NOVO: Validação Específica Notificação LP
+        // ==========================================
+        if (tipoReal === 'notificacao_lp') {
+            const inputDataLP = document.getElementById('data_termino_lp');
+            if (inputDataLP && !inputDataLP.value.trim()) {
+                // Se estiver vazio, aplica estilo de erro e esconde o botão
+                inputDataLP.classList.add('is-invalid', 'border-danger');
+                btnGerar.classList.add('d-none');
+            } else {
+                // Se estiver preenchido, remove erro e mostra o botão
+                if (inputDataLP) {
+                    inputDataLP.classList.remove('is-invalid', 'border-danger');
+                }
+                btnGerar.classList.remove('d-none');
+            }
+            return; // Sai da função, pois a validação da LP já definiu o estado do botão
+        }
+        // ==========================================
+
+
+        // Validações originais para outros documentos
+        const selectArtigo = document.getElementById('tipo_artigo_termo_ciencia');
+        const temArtigo = selectArtigo && selectArtigo.value !== "";
+        
+        // Verifica QQ
+        const temRubricaQQ = document.getElementById('btn_acao_qq') !== null || 
+                            (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k.includes("GRATIFICAÇÃO ADICIONAL")));
+        const qqOk = !temRubricaQQ || (typeof isQQConfirmed !== 'undefined' && isQQConfirmed);
+
+        // Verifica Incentivo Funcional
+        const temRubricaIncentivo = document.getElementById('btn_acao_incentivo') !== null || 
+                                   (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k === "GRATIFICAÇÃO DE INCENTIVO FUNCIONAL"));
+        const incentivoOk = !temRubricaIncentivo || (typeof isIncentivoConfirmed !== 'undefined' && isIncentivoConfirmed);
+
+        // O botão só aparece se TUDO estiver OK
+        if (temArtigo && qqOk && incentivoOk) {
+            btnGerar.classList.remove('d-none');
+        } else {
+            btnGerar.classList.add('d-none');
+        }
     }
 
     /**
@@ -5935,50 +6132,6 @@
         verificarLiberacaoBotaoGerar();
     }
 
-    /**
-     * Função Central de Validação (Artigo + QQ)
-     * Certifique-se de chamar essa função também no 'onchange' do Select de Artigo
-     */
-    function verificarLiberacaoBotaoGerar() {
-        const btnGerar = document.getElementById('btn_submit_geral');
-        if (!btnGerar) return;
-
-        let tipoReal = '';
-        const selectPrincipal = document.getElementById('tipo_documento_selecao');
-        if (selectPrincipal) {
-            tipoReal = selectPrincipal.value;
-            if (tipoReal === 'grupo_carga_horaria') {
-                const radioSelecionado = document.querySelector('input[name="subtipo_carga_horaria"]:checked');
-                if (radioSelecionado) tipoReal = radioSelecionado.value;
-            }
-        }
-
-        if (tipoReal === 'tabela_carga_horaria') {
-            btnGerar.classList.remove('d-none');
-            return; 
-        }
-
-        const selectArtigo = document.getElementById('tipo_artigo_termo_ciencia');
-        const temArtigo = selectArtigo && selectArtigo.value !== "";
-        
-        // Verifica QQ
-        const temRubricaQQ = document.getElementById('btn_acao_qq') !== null || 
-                            (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k.includes("GRATIFICAÇÃO ADICIONAL")));
-        const qqOk = !temRubricaQQ || (typeof isQQConfirmed !== 'undefined' && isQQConfirmed);
-
-        // NOVO: Verifica Incentivo Funcional
-        const temRubricaIncentivo = document.getElementById('btn_acao_incentivo') !== null || 
-                                   (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k === "GRATIFICAÇÃO DE INCENTIVO FUNCIONAL"));
-        const incentivoOk = !temRubricaIncentivo || (typeof isIncentivoConfirmed !== 'undefined' && isIncentivoConfirmed);
-
-        // O botão só aparece se TUDO estiver OK
-        if (temArtigo && qqOk && incentivoOk) {
-            btnGerar.classList.remove('d-none');
-        } else {
-            btnGerar.classList.add('d-none');
-        }
-    }
-
     // ============================================================================
     // LÓGICA DE EDIÇÃO E CÁLCULO
     // ============================================================================
@@ -6419,33 +6572,42 @@
             const numAno = parseInt(ano);
             const meses = dadosCargas[ano];
             
-            meses.forEach(valor => {
+            meses.forEach((valor, mesIndex) => {
                 if (valor && !isNaN(parseFloat(valor)) && valor !== '-') {
-                    const chOriginal = parseFloat(valor);
+                    let chOriginal = parseFloat(valor);
+
+                    // Normaliza 157 para 157.50 conforme a regra de equivalência
+                    if (Math.abs(chOriginal - 157) < 0.1 || Math.abs(chOriginal - 157.5) < 0.1) {
+                        chOriginal = 157.5;
+                    }
+
                     let chParaCalculo = chOriginal;
                     let tipoAjuste = "";
 
-                    // --- REGRA NOVA (iii): Até 1991 ---
-                    if (numAno <= 1991) {
-                        if ([90, 108, 135, 180].some(v => Math.abs(chOriginal - v) < 0.1)) {
+                    const numMes = mesIndex + 1;
+
+                    // --- REGRA NOVA (iii): Até 1991 --- 100, 150
+                    // if (numAno <= 1991) {
+                    if (numAno < 1990 || (numAno === 1990 && numMes < 11)) {
+                        
+                        // Verifica se a carga horária original é 100, 150 ou 130
+                        const eh100 = Math.abs(chOriginal - 100) < 0.1;
+                        const eh150 = Math.abs(chOriginal - 150) < 0.1;
+                        const eh130 = Math.abs(chOriginal - 130) < 0.1;
+
+                        if (eh130) {
+                            // Se for 130, transforma para 150 sob a regra (iii)
+                            chParaCalculo = 150;
+                            tipoAjuste = "iii";
+                            usouRegraIII = true;
+                        } 
+                        else if (!(eh100 || eh150)) {
+                            // REGRA GERAL para os demais valores
                             chParaCalculo = (Math.abs(chOriginal - 108) < 0.1) ? 100 : chOriginal * (200 / 180);
                             tipoAjuste = "iii";
-                            usouRegraIII = true; // Rastreia uso da regra III
+                            usouRegraIII = true; 
                         }
-
-                        if ([130].some(v => Math.abs(chOriginal - v) < 0.1)) {
-                            chParaCalculo = (Math.abs(chOriginal - 108) < 0.1) ? 100 : 150;
-                            tipoAjuste = "iii";
-                            usouRegraIII = true
-                        }
-
-                        if ([105, 157.5, 210].some(v => Math.abs(chOriginal - v) < 0.1)) {
-                            chParaCalculo = chOriginal * (200 / 210);
-                            tipoAjuste = "i";
-                            usouRegraI = true; // Rastreia uso da regra I
-                        }
-
-                    } 
+                    }
                     // --- REGRA ANTIGA (i): Pós 1991 ---
                     else {
                         if ([105, 157.5, 210].some(v => Math.abs(chOriginal - v) < 0.1)) {
@@ -6464,7 +6626,7 @@
             });
         });
 
-        // ... (Renderização do tbody permanece igual ao seu código) ...
+        // Renderização do tbody
         const tbody = document.getElementById('tbody_calculo_editavel');
         tbody.innerHTML = '';
         let totalMeses = 0;
@@ -6488,6 +6650,12 @@
 
             const tr = document.createElement('tr');
             const chDisplay = item.original.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+
+            const chCalculadaDisplay = item.calculada.toLocaleString('pt-BR', { 
+                minimumFractionDigits: 2, 
+                maximumFractionDigits: 2 
+            });
+
             const totalDisplay = subtotalLinha.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             
             let classeAjuste = item.tipoAjuste ? "text-primary fw-bold" : "";
@@ -6498,8 +6666,11 @@
             tr.innerHTML = `
                 <td class="text-start ps-3 text-muted small fst-italic align-middle">CARGA HORÁRIA X QUANTIDADE DE MESES:</td>
                 <td class="text-center ${classeAjuste} align-middle">${chDisplay} ${indicadorAjuste}</td>
+                <td class="text-center align-middle fw-bold ${item.tipoAjuste ? 'text-muted' : 'text-muted'}">
+                    ${chCalculadaDisplay}
+                </td>
                 <td class="text-center align-middle">${item.meses}</td>
-                <td class="text-end pe-3 fw-bold align-middle cell-total">${totalDisplay}</td>
+                <td class="text-center fw-bold align-middle cell-total">${totalDisplay}</td>
             `;
             tbody.appendChild(tr);
         });

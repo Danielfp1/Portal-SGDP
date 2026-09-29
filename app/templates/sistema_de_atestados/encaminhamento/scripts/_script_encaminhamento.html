@@ -1,0 +1,400 @@
+<script>
+    window.addEventListener("load", () => {
+
+        const inputCpf = document.getElementById('input-buscar-chefia-cpf');
+        const vinculosList = document.getElementById("lista-vinculos");
+        const containerSelecionados = document.getElementById("container-responsaveis-selecionados");
+        const containerHidden = document.getElementById("container-inputs-hidden");
+        
+        // Set para gerenciar os IDs únicos selecionados
+        const selecionadosIds = new Set();
+
+        // --- INICIALIZAÇÃO DOS RESPONSÁVEIS EXISTENTES (CARREGADOS VIA JINJA2) ---
+        function inicializarResponsaveisExistentes() {
+            const badgesIniciais = containerSelecionados.querySelectorAll(".badge-vinculo");
+            
+            badgesIniciais.forEach(badge => {
+                const id = badge.getAttribute("data-id");
+                if (id) {
+                    selecionadosIds.add(id);
+                    const btnClose = badge.querySelector(".btn-close");
+                    if (btnClose) {
+                        btnClose.addEventListener("click", function () {
+                            removerResponsavel(id, badge);
+                        });
+                    }
+                }
+            });
+        }
+
+        inicializarResponsaveisExistentes();
+
+        // --- MÁSCARA CPF ---
+        function aplicarMascaraCPF(valor) {
+            let v = valor.replace(/\D/g, '');
+            if (v.length > 11) v = v.substring(0, 11);
+            
+            v = v.replace(/(\d{3})(\d)/, '$1.$2');
+            v = v.replace(/(\d{3})(\d)/, '$1.$2');
+            v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+            return v;
+        }
+
+        if (inputCpf) {
+            inputCpf.addEventListener('input', (e) => {
+                e.target.value = aplicarMascaraCPF(e.target.value);
+            });
+
+            inputCpf.addEventListener('paste', (e) => {
+                e.preventDefault();
+                const pastedData = (e.clipboardData || window.clipboardData).getData('text');
+                e.target.value = aplicarMascaraCPF(pastedData);
+            });
+        }
+
+        // --- GERENCIAMENTO DE DROPDOWNS ---
+        window.addEventListener("click", windowClickEvent => {
+            const target = windowClickEvent.target;
+            const clickedHeader = target.closest(".selected-item");
+
+            if (clickedHeader) {
+                const currentDropdown = clickedHeader.closest(".dropdown-box");
+
+                if (currentDropdown) {
+                    const isActive = currentDropdown.classList.contains("active");
+
+                    fecharTodosDropdowns();
+
+                    if (!isActive) {
+                        currentDropdown.classList.add("active");
+
+                        const searchInput = currentDropdown.querySelector(".search-input input");
+                        if (searchInput) {
+                            setTimeout(() => searchInput.focus(), 50);
+                        }
+                    }
+                }
+            } else if (!target.closest(".dropdown-content")) {
+                fecharTodosDropdowns();
+            }
+        });
+
+        function fecharTodosDropdowns() {
+            document.querySelectorAll(".dropdown-box.active").forEach(dropdown => {
+                dropdown.querySelectorAll(".dropdown-item.teclado-foco").forEach(item => item.classList.remove("teclado-foco"));
+                dropdown.classList.remove("active");
+            });
+        }
+
+        function configurarItemDropdown(dropdownItem, dropdownBox) {
+            if (dropdownBox.classList.contains("vinculos")) {
+                dropdownItem.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const id = dropdownItem.getAttribute("data-id");
+                    const texto = dropdownItem.textContent.trim();
+
+                    if (id && !dropdownItem.classList.contains("disabled")) {
+                        adicionarResponsavel(id, texto);
+                        fecharTodosDropdowns();
+                    }
+                });
+                return;
+            }
+
+            const selectedItemInput = dropdownBox.querySelector(".selected-item input");
+            const inputHidden = dropdownBox.querySelector("input[type='hidden']");
+
+            dropdownItem.addEventListener("click", (e) => {
+                selecionarItem(dropdownItem, dropdownBox, selectedItemInput, inputHidden);
+                e.stopPropagation();
+            });
+        }
+
+        function selecionarItem(dropdownItem, dropdownBox, selectedItemInput, inputHidden) {
+            const todosItens = dropdownBox.querySelectorAll(".dropdown-item");
+            todosItens.forEach(innerDropdownItem => innerDropdownItem.classList.remove("active"));
+
+            dropdownItem.classList.add("active");
+
+            const idSelecionado = dropdownItem.getAttribute('data-id');
+            const textoSelecionado = dropdownItem.textContent.trim();
+
+            if (selectedItemInput) {
+                selectedItemInput.value = textoSelecionado;
+                selectedItemInput.removeAttribute('required');
+            }
+
+            if (inputHidden) {
+                inputHidden.value = idSelecionado;
+            }
+
+            fecharTodosDropdowns();
+
+            const headerInput = dropdownBox.querySelector(".selected-item input");
+            if (headerInput) headerInput.focus();
+        }
+
+        function inicializarFiltroPesquisa(dropdownBox) {
+            const searchInput = dropdownBox.querySelector(".search-input input");
+            const selectedItemInput = dropdownBox.querySelector(".selected-item input");
+            const inputHidden = dropdownBox.querySelector("input[type='hidden']");
+
+            if (searchInput) {
+                let cacheItens = null;
+
+                searchInput.addEventListener("keyup", (e) => {
+                    if (['ArrowUp', 'ArrowDown', 'Enter', 'Escape'].includes(e.key)) return;
+
+                    if (!cacheItens || dropdownBox.classList.contains("vinculos")) {
+                        cacheItens = dropdownBox.querySelectorAll(".dropdown-item:not(.disabled)");
+                    }
+
+                    const filter = searchInput.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+                    cacheItens.forEach(dropdownItem => {
+                        const itemText = dropdownItem.textContent.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+                        if (itemText.includes(filter)) {
+                            dropdownItem.classList.remove("hide");
+                        } else {
+                            dropdownItem.classList.add("hide");
+                            dropdownItem.classList.remove("teclado-foco");
+                        }
+                    });
+                });
+
+                searchInput.addEventListener("keydown", (e) => {
+                    const itensVisiveis = Array.from(dropdownBox.querySelectorAll(".dropdown-item:not(.hide):not(.disabled)"));
+
+                    if (itensVisiveis.length === 0) return;
+
+                    const indiceAtual = itensVisiveis.findIndex(item => item.classList.contains("teclado-foco"));
+
+                    if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        e.stopPropagation();
+
+                        let proximoIndice = indiceAtual + 1;
+                        if (proximoIndice >= itensVisiveis.length) proximoIndice = 0;
+
+                        if (indiceAtual >= 0) itensVisiveis[indiceAtual].classList.remove("teclado-foco");
+                        itensVisiveis[proximoIndice].classList.add("teclado-foco");
+                        itensVisiveis[proximoIndice].scrollIntoView({ block: "nearest" });
+
+                    } else if (e.key === "ArrowUp") {
+                        e.preventDefault();
+                        e.stopPropagation();
+
+                        let indiceAnterior = indiceAtual - 1;
+                        if (indiceAnterior < 0) indiceAnterior = itensVisiveis.length - 1;
+
+                        if (indiceAtual >= 0) itensVisiveis[indiceAtual].classList.remove("teclado-foco");
+                        itensVisiveis[indiceAnterior].classList.add("teclado-foco");
+                        itensVisiveis[indiceAnterior].scrollIntoView({ block: "nearest" });
+
+                    } else if (e.key === "Enter") {
+                        e.preventDefault();
+                        e.stopPropagation();
+
+                        const itemAlvo = indiceAtual >= 0 ? itensVisiveis[indiceAtual] : itensVisiveis[0];
+
+                        if (dropdownBox.classList.contains("vinculos")) {
+                            const id = itemAlvo.getAttribute("data-id");
+                            const texto = itemAlvo.textContent.trim();
+                            if (id) adicionarResponsavel(id, texto);
+                            fecharTodosDropdowns();
+                        } else {
+                            selecionarItem(itemAlvo, dropdownBox, selectedItemInput, inputHidden);
+                        }
+
+                    } else if (e.key === "Escape") {
+                        e.stopPropagation();
+                        fecharTodosDropdowns();
+                        if (selectedItemInput) selectedItemInput.focus();
+                    }
+                });
+            }
+        }
+
+        document.querySelectorAll(".dropdown-box").forEach(dropdown => {
+            inicializarFiltroPesquisa(dropdown);
+
+            const dropdownItems = dropdown.querySelectorAll(".dropdown-item");
+            dropdownItems.forEach(item => configurarItemDropdown(item, dropdown));
+        });
+
+        // --- GERENCIAMENTO DINÂMICO DE RESPONSÁVEIS (MÚLTIPLOS) ---
+        function adicionarResponsavel(id, texto) {
+            if (selecionadosIds.has(id)) return;
+
+            selecionadosIds.add(id);
+
+            const placeholder = containerSelecionados.querySelector(".id-placeholder-vazio");
+            if (placeholder) placeholder.remove();
+
+            const badge = document.createElement("div");
+            badge.className = "badge-vinculo";
+            badge.setAttribute("data-id", id);
+            badge.innerHTML = `
+                <span>${texto}</span>
+                <button type="button" class="btn-close ms-1" style="font-size: 0.65rem;" aria-label="Remover"></button>
+            `;
+
+            badge.querySelector(".btn-close").addEventListener("click", function () {
+                removerResponsavel(id, badge);
+            });
+
+            containerSelecionados.appendChild(badge);
+
+            const hiddenInput = document.createElement("input");
+            hiddenInput.type = "hidden";
+            hiddenInput.name = "vinculos_chefia_ids[]";
+            hiddenInput.value = id;
+            hiddenInput.id = `input-vinculo-${id}`;
+
+            containerHidden.appendChild(hiddenInput);
+        }
+
+        function removerResponsavel(id, elementoBadge) {
+            selecionadosIds.delete(id);
+            elementoBadge.remove();
+
+            const inputHidden = document.getElementById(`input-vinculo-${id}`);
+            if (inputHidden) inputHidden.remove();
+
+            if (selecionadosIds.size === 0) {
+                containerSelecionados.innerHTML = '<span class="text-muted small id-placeholder-vazio">Nenhum responsável adicionado até o momento.</span>';
+            }
+        }
+
+        // --- REQUISIÇÕES AJAX (BUSCA DE CHEFIA POR NOME) ---
+        document.getElementById('input-buscar-chefia-nome').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+                document.getElementById('btn-procurar-chefia-nome').click();
+            }
+        });
+
+        document.getElementById('btn-procurar-chefia-nome').addEventListener('click', function (e) {
+            e.preventDefault();
+            document.getElementById('input-buscar-chefia-cpf').value = '';
+
+            const query_nome = document.getElementById('input-buscar-chefia-nome').value;
+            const lista = document.getElementById('lista-vinculos');
+            const dropdownVinculos = lista.closest(".dropdown-box");
+
+            if (!query_nome) {
+                alert('Digite um nome para buscar');
+                return;
+            }
+
+            const url = "{{ url_for('sistema_de_atestados.ajax_encaminhamento') }}?query_nome=" + encodeURIComponent(query_nome);
+
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) throw new Error('Erro ao buscar vínculos');
+                    return response.json();
+                })
+                .then(data => {
+                    lista.innerHTML = '';
+
+                    if (data.status === 'error') {
+                        alert('Erro na API: ' + data.message);
+                        return;
+                    }
+
+                    const vinculos = data.vinculos || [];
+
+                    if (vinculos.length === 0) {
+                        lista.innerHTML = '<li class="dropdown-item disabled">Nenhum vínculo encontrado</li>';
+                        return;
+                    }
+
+                    vinculos.forEach(vinculo => {
+                        const li = document.createElement('li');
+                        li.className = 'dropdown-item';
+                        li.setAttribute('data-id', vinculo.vinculo_id);
+                        li.textContent = `${vinculo.vinculo_servidor_nome} - ${vinculo.unidade_nome}`;
+
+                        configurarItemDropdown(li, dropdownVinculos);
+                        lista.appendChild(li);
+                    });
+
+                    fecharTodosDropdowns();
+                    dropdownVinculos.classList.add("active");
+
+                    const inputFocoInterno = dropdownVinculos.querySelector(".search-input input");
+                    if (inputFocoInterno) {
+                        setTimeout(() => inputFocoInterno.focus(), 50);
+                    }
+                })
+                .catch(err => console.error('Erro ao buscar vínculos:', err));
+        });
+
+        // --- REQUISIÇÕES AJAX (BUSCA DE CHEFIA POR CPF) ---
+        document.getElementById('input-buscar-chefia-cpf').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+                document.getElementById('btn-procurar-chefia-cpf').click();
+            }
+        });
+
+        document.getElementById('btn-procurar-chefia-cpf').addEventListener('click', function (e) {
+            e.preventDefault();
+            document.getElementById('input-buscar-chefia-nome').value = '';
+
+            const query_cpf = document.getElementById('input-buscar-chefia-cpf').value;
+            const lista = document.getElementById('lista-vinculos');
+            const dropdownVinculos = lista.closest(".dropdown-box");
+
+            if (!query_cpf) {
+                alert('Digite um CPF válido para buscar');
+                return;
+            }
+
+            const url = "{{ url_for('sistema_de_atestados.ajax_encaminhamento') }}?query_cpf=" + encodeURIComponent(query_cpf);
+
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) throw new Error('Erro ao buscar vínculos');
+                    return response.json();
+                })
+                .then(data => {
+                    lista.innerHTML = '';
+
+                    if (data.status === 'error') {
+                        alert('Erro na API: ' + data.message);
+                        return;
+                    }
+
+                    const vinculos = data.vinculos || [];
+
+                    if (vinculos.length === 0) {
+                        lista.innerHTML = '<li class="dropdown-item disabled">Nenhum vínculo encontrado</li>';
+                        return;
+                    }
+
+                    vinculos.forEach(vinculo => {
+                        const li = document.createElement('li');
+                        li.className = 'dropdown-item';
+                        li.setAttribute('data-id', vinculo.vinculo_id);
+                        li.textContent = `${vinculo.vinculo_servidor_nome} - ${vinculo.unidade_nome}`;
+
+                        configurarItemDropdown(li, dropdownVinculos);
+                        lista.appendChild(li);
+                    });
+
+                    fecharTodosDropdowns();
+                    dropdownVinculos.classList.add("active");
+
+                    const inputFocoInterno = dropdownVinculos.querySelector(".search-input input");
+                    if (inputFocoInterno) {
+                        setTimeout(() => inputFocoInterno.focus(), 50);
+                    }
+                })
+                .catch(err => console.error('Erro ao buscar vínculos:', err));
+        });
+    });
+</script>

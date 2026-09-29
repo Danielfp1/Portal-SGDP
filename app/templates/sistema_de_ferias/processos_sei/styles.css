@@ -1,0 +1,1103 @@
+:root{
+--bg: #EEF1F7;
+--surface: #FFFFFF;
+--border: #E5E8F0;
+--text-primary: #1E2233;
+--text-secondary: #6B7280;
+--text-muted: #9CA3AF;
+
+--accent: #3B6EF6;
+--accent-dark: #2B57D6;
+--accent-soft: #EAF0FF;
+
+--green: #22C55E;
+--green-dark: #16A34A;
+--green-soft: #E9FBF0;
+
+/* Intenção "editar" (âmbar) — distinta de azul (SEI) e verde (cadastrar) */
+--edit-dark: #D97706;
+--edit-soft: #FEF3E2;
+
+--amber-bg: #FFF3E0;
+--amber-text: #B45309;
+--approved-bg: #E7F8EE;
+--approved-text: #15803D;
+--rejected-bg: #FDEAEA;
+--rejected-text: #B91C1C;
+
+--radius-lg: 20px;
+--radius-md: 12px;
+--radius-sm: 8px;
+--shadow-panel: 0 24px 60px -20px rgba(20, 30, 60, 0.25);
+--shadow-btn: 0 6px 14px -4px rgba(0,0,0,0.18);
+}
+
+*{ box-sizing: border-box; }
+
+body{
+margin:0;
+font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+background: var(--bg);
+color: var(--text-primary);
+min-height: 100vh;
+}
+
+main{
+display:flex;
+justify-content:center;
+padding: 0 20px 60px;
+margin-top: 60px;
+}
+
+/* O layout base envolve o conteúdo num .container do Bootstrap, que trava a
+   largura em 1140px (1320px em telas xxl). Como estas tabelas têm muitas
+   colunas, ampliamos o container — o override vale só para as páginas que
+   carregam esta folha de estilo. */
+.container{
+max-width: min(1560px, 96vw);
+}
+
+.panel{
+width:100%;
+max-width: 1560px;
+/* O <main> do layout base é flex-column (Bootstrap usa !important), então o
+   justify-content não centraliza na horizontal. As margens automáticas
+   centralizam o painel em qualquer um dos dois contextos. */
+margin-inline: auto;
+background: var(--surface);
+border-radius: var(--radius-lg);
+box-shadow: var(--shadow-panel);
+padding: 22px;
+border: 1px solid var(--border);
+}
+
+/* ==========================================================================
+   Título da página, dentro do painel e acima da toolbar
+   ========================================================================== */
+.panel-header{
+padding: 2px 6px 0;
+margin-bottom: 16px;
+}
+
+.panel-header h1{
+margin:0;
+font-size: 20px;
+font-weight: 800;
+letter-spacing: .04em;
+text-transform: uppercase;
+color: var(--text-primary);
+}
+
+.panel-header p{
+margin: 6px 0 0;
+font-size: 13px;
+color: var(--text-secondary);
+}
+
+/* Toolbar */
+.toolbar{
+display:flex;
+align-items:center;
+justify-content: space-between;
+gap: 16px;
+flex-wrap: wrap;
+padding: 6px 6px 20px;
+border-bottom: 1px solid var(--border);
+margin-bottom: 18px;
+}
+
+.select-wrap{
+position: relative;
+}
+
+.select-wrap select{
+appearance: none;
+-webkit-appearance: none;
+background: #F7F8FB;
+border: 1px solid var(--border);
+color: var(--text-primary);
+font-family: inherit;
+font-size: 14px;
+font-weight: 500;
+padding: 10px 34px 10px 14px;
+border-radius: 999px;
+cursor:pointer;
+min-width: 110px;
+transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.select-wrap select:hover{ border-color:#C9D0E0; }
+.select-wrap select:focus{
+outline:none;
+border-color: var(--accent);
+box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.select-wrap::after{
+content:"";
+position:absolute;
+right: 14px;
+top:50%;
+width:8px; height:8px;
+border-right:2px solid var(--text-secondary);
+border-bottom:2px solid var(--text-secondary);
+transform: translateY(-65%) rotate(45deg);
+pointer-events:none;
+}
+
+.search-wrap{
+display:flex;
+align-items:center;
+background:#F7F8FB;
+border:1px solid var(--border);
+border-radius: 999px;
+padding: 4px 6px 4px 18px;
+min-width: 260px;
+flex:1;
+max-width: 380px;
+transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.search-wrap:focus-within{
+border-color: var(--accent);
+box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.search-wrap input{
+border:none;
+background:transparent;
+outline:none;
+flex:1;
+font-family: inherit;
+font-size: 14px;
+color: var(--text-primary);
+padding: 8px 4px;
+}
+
+.search-wrap input::placeholder{ color: var(--text-muted); }
+
+.search-btn{
+width:34px; height:34px;
+border-radius:50%;
+border:none;
+background: var(--accent);
+color:#fff;
+display:flex;
+align-items:center;
+justify-content:center;
+cursor:pointer;
+flex-shrink:0;
+transition: background .15s ease, transform .1s ease;
+}
+.search-btn:hover{ background: var(--accent-dark); }
+.search-btn:active{ transform: scale(0.94); }
+.search-btn svg{ width:16px; height:16px; }
+
+/* ==========================================================================
+   Ações da toolbar  (grupo à direita: "Criar processo")
+   ========================================================================== */
+.toolbar-actions{
+display:flex;
+align-items:center;
+gap: 12px;
+flex-shrink:0;
+}
+
+/* Botão primário da toolbar — intenção "criar" clara (accent sólido + ícone +) */
+.btn-toolbar{
+display:inline-flex;
+align-items:center;
+gap: 8px;
+background: var(--accent);
+color:#fff;
+border:none;
+font-family: inherit;
+font-size: 14px;
+font-weight: 600;
+padding: 11px 18px;
+border-radius: 999px;
+cursor:pointer;
+white-space:nowrap;
+box-shadow: var(--shadow-btn);
+transition: background .15s ease, transform .1s ease;
+}
+.btn-toolbar:hover{ background: var(--accent-dark); transform: translateY(-1px); }
+.btn-toolbar:active{ transform: translateY(0) scale(.97); }
+.btn-toolbar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.btn-toolbar svg{ width:18px; height:18px; }
+.btn-toolbar:disabled{ opacity:.65; cursor:progress; transform:none; }
+
+/* Variante secundária — usada no botão "Atualizar", ao lado do CTA "Criar processo" */
+.btn-toolbar--ghost{
+background: #F7F8FB;
+color: var(--text-primary);
+border: 1px solid var(--border);
+box-shadow: none;
+}
+.btn-toolbar--ghost:hover{ background: #EEF1F7; }
+
+/* Variante verde sólida — "Cadastrar processo". O verde é o mesmo do design
+   system, mas na tabela ele aparece só como fundo suave (.row-btn--cadastrar);
+   aqui vem preenchido, para o botão da toolbar não se confundir com eles. */
+.btn-toolbar--verde{
+background: var(--green-dark);
+color:#fff;
+border:none;
+box-shadow: var(--shadow-btn);
+}
+.btn-toolbar--verde:hover{ background: var(--approved-text); }
+.btn-toolbar--verde:focus-visible{ box-shadow: 0 0 0 3px var(--green-soft); }
+
+/* ==========================================================================
+   Paginação (tela de férias cadastradas)
+   ========================================================================== */
+.paginacao{
+display:flex;
+align-items:center;
+justify-content:center;
+gap: 14px;
+flex-wrap: wrap;
+padding: 18px 6px 4px;
+}
+
+.paginacao-link{
+display:inline-flex;
+align-items:center;
+font-size: 13px;
+font-weight: 600;
+color: var(--accent);
+text-decoration:none;
+background: #F7F8FB;
+border: 1px solid var(--border);
+border-radius: 999px;
+padding: 8px 16px;
+transition: background .15s ease, border-color .15s ease;
+}
+.paginacao-link:hover{ background: var(--accent-soft); border-color: var(--accent); }
+.paginacao-link:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* Extremos da lista: continua ocupando o mesmo espaço, sem virar link */
+.paginacao-link.is-desativado{
+color: var(--text-muted);
+background: transparent;
+border-color: transparent;
+pointer-events:none;
+}
+
+.paginacao-info{
+font-size: 13px;
+font-weight: 600;
+color: var(--text-secondary);
+}
+.paginacao-total{ font-weight: 400; color: var(--text-muted); }
+
+/* Linha de "nenhum registro", dentro do corpo da tabela */
+.empty-row{
+text-align:center;
+color: var(--text-secondary);
+padding: 28px 16px;
+}
+
+/* Rótulo só para leitores de tela */
+.sr-only{
+position:absolute;
+width:1px; height:1px;
+padding:0; margin:-1px;
+overflow:hidden;
+clip: rect(0,0,0,0);
+white-space:nowrap;
+border:0;
+}
+
+/* Table */
+.table-wrap{
+overflow-x:auto;
+border-radius: var(--radius-md);
+}
+
+table{
+width:100%;
+border-collapse: collapse;
+min-width: 880px;
+}
+
+thead th{
+text-align:left;
+font-size: 12px;
+text-transform: uppercase;
+letter-spacing: .06em;
+color: var(--text-secondary);
+font-weight: 700;
+padding: 12px 16px;
+background: #F7F8FB;
+border-bottom: 1px solid var(--border);
+white-space: nowrap;
+}
+
+thead th:first-child{ border-top-left-radius: var(--radius-sm); }
+thead th:last-child{ border-top-right-radius: var(--radius-sm); }
+
+tbody td{
+padding: 14px 16px;
+font-size: 14px;
+color: var(--text-primary);
+border-bottom: 1px solid var(--border);
+white-space: nowrap;
+}
+
+tbody tr:hover{ background: #FAFBFD; }
+tbody tr:last-child td{ border-bottom:none; }
+
+.cell-id{ color: var(--text-secondary); font-weight:600; }
+
+/* Única coluna que pode quebrar em duas linhas: é o que evita a barra de
+   rolagem horizontal quando o nome do servidor é muito longo. */
+.cell-servidor{
+font-weight:600;
+white-space: normal;
+min-width: 190px;
+}
+
+.cell-cpf{ font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.cell-vinculo{ font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+/* Sigla do usuário a quem o processo está atribuído no SEI */
+.cell-atribuicao{ color: var(--text-secondary); }
+
+/* Datas dos períodos aquisitivo e de gozo */
+.cell-data{
+font-variant-numeric: tabular-nums;
+color: var(--text-secondary);
+}
+
+.badge{
+display:inline-flex;
+align-items:center;
+gap:6px;
+padding: 5px 12px;
+border-radius: 999px;
+font-size: 12px;
+font-weight: 700;
+/* Neutro por padrão: um status ainda sem cor própria continua parecendo um
+   badge, em vez de virar texto solto. */
+background: #EEF1F7;
+color: var(--text-secondary);
+white-space: nowrap;
+}
+.badge::before{
+content:"";
+width:6px; height:6px;
+border-radius:50%;
+background: currentColor;
+}
+.badge.pendente{ background: var(--amber-bg); color: var(--amber-text); }
+.badge.aprovado{ background: var(--approved-bg); color: var(--approved-text); }
+.badge.rejeitado{ background: var(--rejected-bg); color: var(--rejected-text); }
+/* Parcela já lançada no RHNet quando foi cadastrada (a classe vem de status | lower) */
+.badge.concluído{ background: var(--approved-bg); color: var(--approved-text); }
+/* Confirmada e na esteira de automações. O | lower de "Em andamento" gera duas classes. */
+.badge.em.andamento{ background: var(--accent-soft); color: var(--accent-dark); }
+
+/* Coluna de ações — mantém tudo alinhado à esquerda e sem quebra */
+.actions-cell{ display:flex; align-items:center; gap:8px; }
+
+/* ==========================================================================
+   Botões de ação dentro da linha da tabela.
+
+   Todos compartilham a mesma forma (pílula, fundo suave, ícone + rótulo) e se
+   distinguem só pela cor da intenção:
+     SEI       azul     — navegação externa
+     Cadastrar verde    — cria um registro
+     Editar    âmbar    — corrige algo existente
+     Excluir   vermelho — destrutivo
+   ========================================================================== */
+.row-btn{
+display:inline-flex;
+align-items:center;
+gap: 6px;
+border:none;
+cursor:pointer;
+font-family: inherit;
+font-size: 13px;
+font-weight: 600;
+padding: 8px 14px;
+border-radius: 999px;
+white-space:nowrap;
+transition: background .15s ease, transform .12s ease, box-shadow .15s ease;
+}
+.row-btn:active{ transform: scale(.97); }
+.row-btn svg{ width:15px; height:15px; }
+
+/* SEI — azul (abre o processo em outra aba) */
+.row-btn--sei{ background: var(--accent-soft); color: var(--accent-dark); }
+.row-btn--sei:hover{ background: #DCE6FF; }
+.row-btn--sei:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.row-btn--sei:disabled{ opacity:.6; cursor: progress; }
+
+/* Cadastrar — verde (ação positiva, cria registro) */
+.row-btn--cadastrar{ background: var(--green-soft); color: var(--green-dark); }
+.row-btn--cadastrar:hover{ background: #D8F5E4; }
+.row-btn--cadastrar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--green-soft); }
+
+/* ---------------------------------------------------------------------------
+   Parcelas de gozo: botão na linha do servidor e a faixa que ele abre logo
+   abaixo, com um cartão por parcela lado a lado.
+   --------------------------------------------------------------------------- */
+.cell-toggle{ width: 1%; white-space: nowrap; }
+
+.parcelas-toggle{
+display:inline-flex;
+align-items:center;
+justify-content:center;
+width: 30px;
+height: 30px;
+background: #F7F8FB;
+border: 1px solid var(--border);
+border-radius: 50%;
+color: var(--text-secondary);
+cursor:pointer;
+transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.parcelas-toggle:hover{ background:#EEF1F7; border-color:#C9D0E0; }
+.parcelas-toggle:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.parcelas-toggle svg{ width:16px; height:16px; transition: transform .15s ease; }
+
+/* Aberto: a seta aponta para cima e o botão assume o verde do gozo */
+.parcelas-toggle[aria-expanded="true"]{
+background: var(--green-soft);
+border-color: #BFEBD2;
+color: var(--green-dark);
+}
+.parcelas-toggle[aria-expanded="true"] svg{ transform: rotate(180deg); }
+
+.parcelas-detalhe > td{
+padding: 0 16px 16px;
+background: #F7F8FB;
+border-bottom: 1px solid var(--border);
+}
+
+/* Cartões de largura igual, dividindo a faixa inteira entre si: com 3 parcelas
+   cada uma fica com um terço. O auto-fit descarta as trilhas vazias, então 1 ou
+   2 parcelas também ocupam todo o espaço em vez de deixarem um vão à direita.
+   Abaixo de 240px por cartão eles quebram para a linha de baixo. */
+.parcelas-grid{
+display:grid;
+grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+gap: 12px;
+}
+
+.parcela-card{
+background: var(--surface);
+border: 1px solid var(--border);
+border-left: 3px solid var(--green);
+border-radius: var(--radius-sm);
+padding: 14px 16px;
+/* Afasta o cartão da linha do servidor, logo acima */
+margin-top: 10px;
+}
+
+/* Cabeçalho do cartão: identificação à esquerda; dias e excluir à direita */
+.parcela-card__topo{
+display:flex;
+align-items:center;
+justify-content: space-between;
+gap: 10px;
+margin-bottom: 12px;
+padding-bottom: 10px;
+border-bottom: 1px solid var(--border);
+}
+
+/* Em cartão estreito o par "dias + excluir" desce inteiro para a 2ª linha */
+.parcela-card__acoes{
+display:flex;
+align-items:center;
+gap: 8px;
+flex-shrink:0;
+}
+
+/* Excluir da parcela: só o ícone, redondo, sem rótulo — a identificação do que
+   será apagado é o próprio cartão em que ele está. */
+.parcela-card__excluir{
+padding: 7px;
+border-radius: 50%;
+}
+.parcela-card__excluir svg{ width:14px; height:14px; }
+
+.parcela-card__titulo{
+font-size: 11.5px;
+font-weight: 700;
+text-transform: uppercase;
+letter-spacing: .06em;
+color: var(--green-dark);
+}
+
+.parcela-card__dias{
+font-size: 12px;
+font-weight: 700;
+color: var(--approved-text);
+background: var(--green-soft);
+border-radius: 999px;
+padding: 3px 10px;
+white-space: nowrap;
+}
+
+/* Início e Fim lado a lado, cada um com o rótulo acima da data */
+.parcela-card__dados{
+margin:0;
+display:grid;
+grid-template-columns: 1fr 1fr;
+gap: 12px;
+}
+
+.parcela-card__dados dt{
+font-size: 11px;
+text-transform: uppercase;
+letter-spacing: .05em;
+color: var(--text-secondary);
+margin-bottom: 3px;
+}
+
+.parcela-card__dados dd{
+margin:0;
+font-size: 14px;
+font-weight: 600;
+color: var(--text-primary);
+white-space: nowrap;
+}
+
+/* Rodapé do cartão: situação da parcela */
+.parcela-card__rodape{
+display:flex;
+align-items:center;
+justify-content: space-between;
+gap: 10px;
+margin-top: 12px;
+padding-top: 10px;
+border-top: 1px solid var(--border);
+}
+
+.parcela-card__rotulo{
+font-size: 11px;
+text-transform: uppercase;
+letter-spacing: .05em;
+color: var(--text-secondary);
+}
+
+/* Coluna "status" da tabela */
+.cell-status{ white-space: nowrap; }
+
+/* Editar — âmbar (ação de correção sobre algo já existente) */
+.row-btn--editar{ background: var(--edit-soft); color: var(--edit-dark); }
+.row-btn--editar:hover{ background: #FCE9C8; }
+.row-btn--editar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--edit-soft); }
+
+/* Excluir — vermelho suave (ação destrutiva e irreversível) */
+.row-btn--excluir{ background: var(--rejected-bg); color: var(--rejected-text); }
+.row-btn--excluir:hover{ background: #FBD5D5; }
+.row-btn--excluir:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--rejected-bg); }
+.row-btn--excluir:disabled{ opacity:.6; cursor: progress; }
+
+/* Texto do modal de confirmação das automações */
+.confirmacao-texto{
+margin: 0;
+font-size: 15px;
+line-height: 1.5;
+color: var(--text-primary);
+}
+
+/* Botão fantasma para navegação secundária (ex.: link discreto) */
+.btn.btn-primary{ /* preserva o botão Bootstrap já usado, sem quebrar o layout */
+white-space: nowrap;
+}
+
+.empty-state{
+text-align:center;
+color: var(--text-secondary);
+font-size: 14px;
+padding: 28px 0 6px;
+}
+
+/* Modal */
+.modal{
+background:#fff;
+width:100%;
+max-width: 460px;
+border-radius: var(--radius-lg);
+box-shadow: 0 30px 70px -15px rgba(0,0,0,0.35);
+transform: translateY(10px) scale(.98);
+transition: transform .18s ease;
+overflow:hidden;
+}
+
+.modal-header{
+display:flex;
+align-items:center;
+justify-content:space-between;
+padding: 20px 22px;
+border-bottom: 1px solid var(--border);
+}
+
+.modal-header h2{
+margin:0;
+font-size: 17px;
+font-weight: 700;
+}
+
+.modal-close-icon{
+width:30px; height:30px;
+border:none;
+background:#F1F2F6;
+border-radius:50%;
+font-size:18px;
+line-height:1;
+color: var(--text-secondary);
+cursor:pointer;
+display:flex;
+align-items:center;
+justify-content:center;
+}
+.modal-close-icon:hover{ background:#E5E7EE; }
+
+.modal-body{ 
+  padding: 20px 22px; 
+  overflow-y:auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.modal-footer{
+padding: 16px 22px 22px;
+display:flex;
+justify-content:flex-end;
+gap: 10px;
+border-top: 1px solid var(--border);
+}
+
+.btn-fechar{
+background: var(--text-primary);
+color:#fff;
+border:none;
+padding: 10px 22px;
+border-radius: 999px;
+font-family:inherit;
+font-size: 14px;
+font-weight: 600;
+cursor:pointer;
+transition: background .15s ease, transform .1s ease;
+}
+.btn-fechar:hover{ background:#000; }
+.btn-fechar:active{ transform: scale(.98); }
+
+/* Custom Modal Overlay */
+.custom-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 20, 35, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease;
+  z-index: 9999; /* Garante prioridade na camada de visualização */
+}
+
+.custom-modal-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.custom-modal {
+  background: #fff;
+  width: 100%;
+  max-width: 980px; /* Largura maior para formato bem retangular */
+  max-height: 90vh; /* Limita a altura a 90% da tela */
+  display: flex !important; /* Força flexbox para fix do Bootstrap */
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 30px 70px -15px rgba(0,0,0,0.35);
+  transform: translateY(10px) scale(.98);
+  transition: transform .18s ease;
+  overflow: hidden;
+}
+
+.custom-modal-overlay.open .custom-modal {
+  transform: translateY(0) scale(1);
+}
+
+/* No modal de cadastro o filho flex do .custom-modal é o <form>, e não o
+   .modal-body. Sem repassar o flex/min-height para ele, o body nunca encolhe
+   e a barra de rolagem não aparece: o conteúdo só é cortado pelo overflow
+   hidden do modal. */
+.custom-modal > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Estilos dos campos internos */
+.form-group {
+  margin-bottom: 14px;
+}
+
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.form-control-custom {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 14px;
+  background: #F7F8FB;
+  outline: none;
+  transition: border-color .15s ease, background .15s ease;
+}
+
+.form-control-custom:focus {
+  border-color: var(--accent);
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Campo somente-leitura (ex.: número do processo já existente) */
+.form-control-custom[readonly]{
+  background: #EEF1F7;
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.btn-salvar {
+  background: var(--accent);
+  margin-left: 8px;
+}
+.btn-salvar:hover {
+  background: var(--accent-dark);
+}
+
+/* Modal de Cadastro customizado estilo wireframe */
+.custom-modal.modal-lg {
+  max-width: 1100px;
+  width: 95%;
+}
+
+/* Variante pequena — modal "Criar processo".
+   560px comporta dois vínculos lado a lado na lista de resultados. */
+.custom-modal.custom-modal--sm {
+  max-width: 560px;
+}
+
+.modal-header h2 {
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-primary);
+}
+
+/* Form Layout */
+.form-row {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.grid-2-1 {
+  grid-template-columns: 2fr 1fr;
+}
+
+.input-with-btn {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-buscar-cpf {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.btn-buscar-cpf:hover {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+/* Desabilitado quando o processo já tem servidor vinculado */
+.btn-buscar-cpf:disabled,
+.btn-buscar-cpf:disabled:hover {
+  background: #EEF1F7;
+  color: var(--text-muted);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+
+.btn-buscar-cpf svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Split em duas colunas */
+.form-grid-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 10px;
+}
+
+.split-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Estilo para Períodos (Aquisitivo / Gozo) */
+.section-block {
+  background: #F7F8FB;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
+.section-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.periodo-inputs {
+  display: flex;
+  gap: 12px;
+}
+
+.inline-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.inline-field label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.textarea-custom {
+  resize: vertical;
+  min-height: 96px;
+}
+
+/* ==========================================================================
+   Parcelas do período de gozo (férias fracionadas)
+   ========================================================================== */
+/* Cada parcela é um bloco: rótulo em cima, datas embaixo. */
+.parcela-row {
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.parcela-row:last-of-type { border-bottom: none; }
+
+.parcela-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.parcela-numero {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--text-primary);
+}
+
+/* Datas ocupam a largura toda do bloco */
+.parcela-row .periodo-inputs { min-width: 0; }
+.parcela-row .inline-field { min-width: 0; }
+.parcela-row .inline-field input { min-width: 0; }
+
+/* Largura suficiente para o rótulo DIAS mais um número de dois dígitos sem
+   cortar: o input herda padding lateral de 14px do .form-control-custom. */
+.parcela-dias { flex: 0 0 104px; }
+.parcela-dias input {
+  padding-left: 8px;
+  padding-right: 8px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botão redondo de remover, sem rótulo */
+.parcela-remover {
+  flex-shrink: 0;
+  padding: 6px;
+  border-radius: 50%;
+}
+.parcela-remover svg { width: 14px; height: 14px; }
+
+/* Parcela já lançada: badge colado ao número, em vez de centralizado pelo
+   space-between do cabeçalho, e rótulo esmaecido como os campos readonly. */
+.parcela-status {
+  margin-right: auto;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.parcela-row.is-bloqueada .parcela-numero { color: var(--text-secondary); }
+
+/* Documento SEI do pedido, abaixo das datas. O hint vazio não reserva altura,
+   senão cada parcela ganharia uma faixa em branco. */
+.parcela-documento,
+.parcela-referencia { margin-top: 8px; }
+.parcela-documento .form-hint { min-height: 0; margin-top: 4px; }
+.parcela-documento .form-hint:empty { margin-top: 0; }
+
+/* Crítica das parcelas, ao lado do título "PERÍODO GOZO:" */
+.section-aviso {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--rejected-bg);
+  color: var(--rejected-text);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.btn-adicionar-parcela {
+  margin-top: 4px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+.btn-adicionar-parcela svg { width: 15px; height: 15px; }
+
+/* ==========================================================================
+   Modal "Criar processo" — lista de vínculos do servidor
+   ========================================================================== */
+/* Lista de vínculos: ocupa a largura inteira do modal (rompe o padding lateral
+   de 22px do .modal-body) e distribui os itens em colunas — dois lado a lado
+   quando couber, em vez de empilhados dentro de uma caixa com rolagem própria.
+   Quem rola, quando a lista cresce, é o .modal-body. */
+.criar-processo-resultado{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  margin: 6px -22px 0;
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+  background: #FBFCFE;
+}
+
+/* Estilo de autor vence o [hidden] do navegador: sem isto a faixa ficaria
+   visível (e vazia) enquanto a lista está escondida. */
+.criar-processo-resultado[hidden]{ display: none; }
+
+.cp-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap: wrap;          /* em colunas estreitas o badge desce para a 2ª linha */
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+
+/* Variante clicável: no modal de cadastro cada vínculo é um botão de escolha */
+button.cp-item{
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+button.cp-item:hover{ background:#EEF1F7; border-color: var(--accent); }
+button.cp-item:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--accent-soft); }
+button.cp-item.is-selecionado{
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.cp-item__info{
+  display:flex;
+  flex-direction:column;
+  gap: 2px;
+  font-size: 13px;
+  min-width: 0;
+}
+.cp-item__info span{ color: var(--text-secondary); }
+
+.cp-badge{
+  flex-shrink:0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space:nowrap;
+}
+.cp-badge--ok{ background: var(--approved-bg); color: var(--approved-text); }
+.cp-badge--pendente{ background: var(--amber-bg); color: var(--amber-text); }
+
+/* Feedback inline dentro do modal (busca de CPF, validações leves) */
+.form-hint{
+  font-size: 12px;
+  margin-top: 6px;
+  min-height: 16px;
+}
+.form-hint.is-error{ color: var(--rejected-text); }
+.form-hint.is-ok{ color: var(--green-dark); }
+.form-hint.is-loading{ color: var(--text-secondary); }
+
+/* Responsividade para telas menores */
+@media (max-width: 720px) {
+    .grid-2-1 {
+        grid-template-columns: 1fr;
+    }
+    .form-grid-split {
+        grid-template-columns: 1fr;
+    }
+    .periodo-inputs {
+        flex-direction: column;
+    }
+
+    .toolbar{ 
+        flex-direction:column; align-items:stretch; 
+    }
+    .toolbar-actions{
+        justify-content: stretch;
+    }
+    .btn-toolbar{
+        flex: 1;
+        justify-content: center;
+    }
+    .search-wrap{
+        max-width:none;
+    }
+    .panel{
+        padding:16px; 
+    }
+}

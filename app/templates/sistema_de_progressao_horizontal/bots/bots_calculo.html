@@ -30,8 +30,10 @@
                         {{ counts.busca_manual or '0' }}
                     </td>
                     <td>
-                        <button class="btn bg-custom-green-1 text-white" 
-                                onclick="executeBot('busca_manual')">
+                        <button type="button" class="btn bg-custom-green-1 text-white" 
+                                data-bot-name="busca_manual"
+                                data-route="{{ url_for('sistema_de_progressao_horizontal.busca_manual') }}"
+                                onclick="executeBot(this, event)">
                             Executar
                         </button>
                         <div id="busca_manual-status" class="mt-2 small"></div>
@@ -48,8 +50,10 @@
                         {{ counts.tempo_afastamento or '0' }}
                     </td>
                     <td>
-                        <button class="btn bg-custom-green-1 text-white" 
-                                onclick="executeBot('tempo_afastamento')">
+                        <button type="button" class="btn bg-custom-green-1 text-white" 
+                                data-bot-name="tempo_afastamento"
+                                data-route="{{ url_for('sistema_de_progressao_horizontal.tempo_afastamento') }}"
+                                onclick="executeBot(this, event)">
                             Executar
                         </button>
                         <div id="tempo_afastamento-status" class="mt-2 small"></div>
@@ -66,11 +70,88 @@
                         {{ counts.calculo_impacto or '0' }}
                     </td>
                     <td>
-                        <button class="btn bg-custom-green-1 text-white" 
-                                onclick="executeBot('calculo_impacto')">
+                        <button type="button" class="btn bg-custom-green-1 text-white" 
+                                data-bot-name="calculo_impacto"
+                                data-route="{{ url_for('sistema_de_progressao_horizontal.calculo_impacto') }}"
+                                onclick="executeBot(this, event)">
                             Executar
                         </button>
                         <div id="calculo_impacto-status" class="mt-2 small"></div>
+                    </td>
+                </tr>
+
+                <!-- Atualizar Progressões -->
+                <tr>
+                    <td>
+                        <h5 class="mb-0">Atualizar Progressões</h5>
+                        <small class="text-muted">Atualizar data da última progressão no banco </small>
+                    </td>
+                    <td id="atualizar_banco_novas_prog-count">
+                        {{ counts.atualizar_banco_novas or '0' }}
+                    </td>
+                    <td>
+                        <div class="d-flex gap-2 mb-2">
+                            <select id="input_mes_prog" class="form-select form-select-sm" style="width: 80px;">
+                                <option value="01">01</option><option value="02">02</option>
+                                <option value="03">03</option><option value="04">04</option>
+                                <option value="05">05</option><option value="06">06</option>
+                                <option value="07">07</option><option value="08">08</option>
+                                <option value="09" selected>09</option><option value="10">10</option>
+                                <option value="11">11</option><option value="12">12</option>
+                            </select>
+                            <select id="input_ano_prog" class="form-select form-select-sm" style="width: 100px;">
+                                <option value="2025">2025</option>
+                                <option value="2026" selected>2026</option>
+                                <option value="2027">2027</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn bg-custom-green-1 text-white w-100" 
+                                data-bot-name="atualizar_banco_novas_prog"
+                                data-route="{{ url_for('sistema_de_progressao_horizontal.atualizar_banco_novas_prog') }}"
+                                onclick="executeBot(this, event)">
+                            Executar
+                        </button>
+                        <div id="atualizar_banco_novas_prog-status" class="mt-2 small"></div>
+                    </td>
+                </tr>
+
+                <!-- Atualizar Impedidos -->
+                <tr>
+                    <td>
+                        <h5 class="mb-0">Atualizar Impedidos</h5>
+                        <small class="text-muted">Atualizar Impedidos no banco</small>
+                    </td>
+                    <td id="atualizar_impedidos-count">
+                        {{ counts.atualizar_impedidos or '0' }}
+                    </td>
+                    <td>
+                        <button type="button" class="btn bg-custom-green-1 text-white" 
+                                data-bot-name="atualizar_impedidos"
+                                data-route="{{ url_for('sistema_de_progressao_horizontal.atualizar_impedidos') }}"
+                                onclick="executeBot(this, event)">
+                            Executar
+                        </button>
+                        <div id="atualizar_impedidos-status" class="mt-2 small"></div>
+                    </td>
+                </tr>
+
+                <!-- Atualizar Histórico de Progressões -->
+                <tr>
+                    <td>
+                        <h5 class="mb-0">Atualizar Histórico</h5>
+                        <small class="text-muted">Analisa as ocorrências e cria um histórico cronológico de progressões.</small>
+                    </td>
+                    <td id="atualizar_historico_progressoes-count">
+                        {{ counts.atualizar_historico_progressoes or '0' }}
+                    </td>
+                    <td>
+                        <button type="button" class="btn bg-custom-green-1 text-white w-100" 
+                                data-bot-name="atualizar_historico_progressoes"
+                                data-route="{{ url_for('sistema_de_progressao_horizontal.atualizar_historico_progressoes') }}"
+                                onclick="executeBot(this, event)">
+                            Executar
+                        </button>
+                        <div id="atualizar_historico_progressoes-status" class="mt-2 small"></div>
                     </td>
                 </tr>
 
@@ -79,6 +160,12 @@
     </div>
 </div>
 
+<div class="position-relative mt-auto mb-3">
+    <a href="{{ url_for('sistema_de_progressao_horizontal.home') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+        <span>Voltar</span>
+    </a>
+</div>
 {# Modais #}
 {% include 'sistema_de_progressao_horizontal/bots/_scripts.html' %}
 {% include 'sistema_do_processo_seletivo_simplificado/entrevistar_convocados/_modal_concluir_convocacao/_modal_concluir_convocacao.html' %}

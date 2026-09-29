@@ -1,0 +1,188 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<style>
+    .container {
+        max-width: 90%;
+    }
+
+    .table tbody tr.linha-zebra td {
+        background-color: var(--bs-table-striped-bg, rgba(0, 0, 0, 0.05)) !important;
+    }
+
+    .card, .table-responsive {
+        overflow: visible !important;
+    }
+
+    /* Configuração do container do tooltip */
+    .tooltip-servidor,
+    .tooltip-unidade {
+        cursor: pointer;
+        position: relative;
+    }
+
+    /* Cria o balão oculto usando o conteúdo do data-tooltip */
+    .tooltip-servidor::after,
+    .tooltip-unidade::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 130%;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #333;
+        color: #fff;
+        padding: 6px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        white-space: normal;
+        width: max-content;
+        max-width: 200px;
+        word-wrap: break-word;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease-in-out;
+        z-index: 9999;
+        box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Cria a setinha do balão */
+    .tooltip-servidor::before,
+    .tooltip-unidade::before{
+        content: "";
+        position: absolute;
+        bottom: 130%;
+        margin-bottom: -11px;
+        left: 50%;
+        transform: translateX(-50%);
+        border-width: 5px;
+        border-style: solid;
+        border-color: #333 transparent transparent transparent;
+        opacity: 0;
+        transition: opacity 0.2s ease-in-out;
+        z-index: 10000;
+    }
+
+    /* Mostra o balão e a seta no HOVER */
+    .tooltip-servidor:hover::after,
+    .tooltip-servidor:hover::before,
+    .tooltip-unidade:hover::after,
+    .tooltip-unidade:hover::before {
+        opacity: 1;
+    }
+</style>
+
+<div class="container my-4">
+    <h2 class="text-center fw-bold my-3">
+        <span class="text-primary-emphasis">CONSULTA DE ENCAMINHAMENTOS ESPECIAIS</span>
+    </h2>
+    {% block botao_voltar %}
+        <div class="position-relative mt-auto mb-3">
+            <a href="{{ voltar_href }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+                <i class="bi bi-arrow-left mt-1"></i>
+                <span>Voltar</span>
+            </a>
+        </div>
+    {% endblock %}
+    
+    <div class="col-12 d-flex align-items-center flex-wrap gap-3 mx-auto my-3" style="width: 100%;">
+        <div style="flex: 1;" class="d-flex justify-content-start">
+            <a class="btn btn-primary px-4" href="{{ url_for('sistema_de_atestados.criar_encaminhamento_excecao_page') }}" method="GET">
+                Criar Encaminhamento Exceção
+            </a>
+        </div>
+
+        {# Barra de pesquisa #}
+        <form style="width: 47%" class="input-group my-0" id="form-pesquisa-tabela" onsubmit="event.preventDefault()">
+            <input type="text" class="form-control" placeholder="Procurar por MDL, nome da unidade ou nome do servidor"
+                aria-label="Procurar" id="input-pesquisa-tabela">
+            <button class="btn btn-primary bg-custom-green-1 border-0" type="button"
+                id="btn-limpar-pesquisa">Limpar</button>
+        </form>
+
+        <div style="flex: 1;" class="d-none d-md-block"></div>
+    </div>
+
+    <div class="mx-auto text-secondary small md-2" style="width: 96%;" id="contador-resultados">
+        exibindo <strong id="total-registros">{{ linhas_encaminhamentos|length }}</strong> registro(s).
+    </div>
+
+    {# Tabela de encaminhamentos #}
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover table-zebra align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center text-secondary py-3">Servidor</th>
+                        <th class="text-center text-secondary py-3">Unidade de Encaminhamento</th>
+                        <th class="text-center text-secondary py-3">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for linha in encaminhamentos %}
+                    <tr>
+                        <td style="width: 30%; position: relative;" class="align-middle text-center py-2 tooltip-servidor" data-tooltip="Os atestados desse servidor serão encaminhados para {{ linha.unidade_nome }}">
+                            {{ linha.servidor_nome }}
+                        </td>
+                        <td style="width: 30%; position: relative;" class="align-middle text-center py-0 tooltip-unidade" data-tooltip="Os atestados do servidor serão encaminhados para essa unidade">
+                            {{ linha.unidade_mdl }} - {{ linha.unidade_nome }}
+                        </td>
+                        <td class="text-center align-middle text-nowrap py-0" style="padding: 8px !important;">
+                            <a class="text-decoration-none btn btn-primary px-3 py-0" title="Editar encaminhamento" href="{{ url_for('sistema_de_atestados.editar_encaminhamento_excecao_page', encaminhamento_id=linha.id, vinculo_id=linha.vinculo_id, servidor_nome=linha.servidor_nome, unidade_id=linha.unidade_id, unidade_mdl=linha.unidade_mdl, unidade_nome=linha.unidade_nome) }}" method="GET">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar encaminhamento" style="width: 16px; height: 16px;">
+                            </a>
+
+                            <button type="button" class="text-decoration-none btn px-3 py-0 btn-danger" title="Deletar encaminhamento" data-bs-toggle="modal" data-bs-target="#modalDeletar{{ linha.id }}">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/Lixo.svg') }}" alt="Deletar encaminhamento" style="width: 16px; height: 16px;">
+                            </button>
+
+                            <div class="modal fade" id="modalDeletar{{ linha.id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Confirmar Exclusão</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body text-start">
+                                            <p>Deseja mesmo deletar o encaminhamento?</p>
+                                            <strong>Servidor:</strong>
+                                            <div class="d-block text-break" style="white-space: normal;" title="{{ linha.servidor_nome }}">
+                                                {{ linha.servidor_nome }}
+                                            </div>
+
+                                            <strong>Unidade de encaminhamento:</strong>
+                                            <div class="d-block text-break" style="white-space: normal;" title="{{ linha.unidade_mdl }} - {{ linha.unidade_nome }}">
+                                                {{ linha.unidade_mdl }} - {{ linha.unidade_nome }}
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                                Cancelar
+                                            </button>
+
+                                            <form action="{{ url_for('sistema_de_atestados.deletar_encaminhamento_excecao_page') }}" method="POST" style="display: inline;">
+                                                <input type="hidden" name="encaminhamento_id" value="{{ linha.id }}">
+                                                <button type="submit" class="btn btn-danger">
+                                                    Deletar
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center">Nenhum dado encontrado.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% include 'sistema_de_atestados/encaminhamento/scripts/_script_consulta_encaminhamento.html' %}
+
+{% endblock %}

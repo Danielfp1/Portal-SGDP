@@ -100,7 +100,7 @@ def requisicao_gerar_processo(
 
 
     response = requests_session.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/gerar_procedimento',
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/gerar_procedimento',
         json=payload,
         headers={'Authorization': f'Bearer {get_token()}'}
     )
@@ -222,7 +222,49 @@ def requisicao_incluir_documento_bloco(idUnidade, idBloco, protocoloDocumento, a
             "Anotacao": anotacao
         },
     )
-    return response    
+    return response
+
+def requisicao_retirar_documento_bloco(idUnidade, idBloco, protocoloDocumento):
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/retirar_documento_bloco',
+        json={
+            "IdUnidade": idUnidade,
+            "IdBloco": idBloco,
+            "ProtocoloDocumento": protocoloDocumento
+        },
+    )
+    return response
+
+def requisicao_consultar_bloco(idUnidade, idBloco, sinRetornarProtocolos="N"):
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/consultar_bloco',
+        json={
+            "IdUnidade": idUnidade,
+            "IdBloco": idBloco,
+            "SinRetornarProtocolos": sinRetornarProtocolos
+        },
+    )
+    return response
+
+def requisicao_disponibilizar_bloco(idUnidade, idBloco):
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/disponibilizar_bloco',
+        json={
+            "IdUnidade": idUnidade,
+            "IdBloco": idBloco
+        },
+    )
+    return response
+
+def requisicao_cancelar_disponibilizacao_bloco(idUnidade, idBloco):
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/cancelar_disponibilizacao_bloco',
+        json={
+            "IdUnidade": idUnidade,
+            "IdBloco": idBloco
+        },
+    )
+    return response
 
 
 def requisicao_consultar_documento(idUnidade, protocoloDocumento, sinRetornarAndamentoGeracao="N", sinRetornarAssinaturas="N", sinRetornarPublicacao="N", sinRetornarCampos="N", sinRetornarBlocos="N"):
@@ -504,5 +546,32 @@ def requisicao_listar_documentos_processo(idUnidade, processo):
             "IdUnidade": idUnidade,
             "ProtocoloFormatado": processo,
     })
+    json = response.json()
+    return json
+
+def requisicao_enviar_email(idUnidade, processo, remetente, destinatario, assunto, mensagem):
+    """
+    Encaminha um email usando o servidor do sei.
+    Args:
+        idUnidade (int): ID da unidade onde o processo está localizado.
+        processo (str): Protocolo do processo a ser atribuído.
+        remetente (str): Email que está fazendo o encaminhamento e será usado para uma possivel resposta do destinatário.
+        destinatario (str): Email que será destinado a mensagem.
+        assunto (str): Assunto que será usado no email.
+        mensagem (str): Corpo da mensagem que será enviado.
+    Returns:
+        dict: Resposta da API com o resultado da atribuição.
+    """
+    
+    response = requests_session.post(f'{os.getenv('API_BASE_URL')}/api/sei_api/enviar_email', json={
+            "IdUnidade": str(idUnidade),
+            "ProtocoloProcedimento": processo,
+            "De": remetente,
+            "Para": destinatario,
+            "Assunto": assunto,
+            "Mensagem": mensagem,
+            "NivelAcesso": 0
+    })
+
     json = response.json()
     return json

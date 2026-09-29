@@ -20,16 +20,16 @@ from app.utils.exceptions import ErroAoGerarDareLiquido, ErroGerarDaresEconomia,
 from app.utils.expresso_utils import realizar_login_with_credentials
 from app.scripts.gerof.dare import criar_pasta_processo, gerar_dare_liquido, valor_dare_valido, preencher_contribuinte, gerar_dares_eco, unir_pdfs, volta_efetuar_guia
 from app.scripts.gerof.liquidar_folha import liquidar_empenhos_folha
-from app.scripts.gerof.liquidar import liquidar_empenhos
-
+from app.scripts.gerof.liquidar import liquidar_empenhos 
+# from app.scripts.gerof.enviar_documentos_sei import buscar_rascunhos_processos, baixar_rascunho, enviar_rascunho_sei
 ################################################################################################################################################################################################
 # Services
 ################################################################################################################################################################################################
 
 
-####################
-# Services DARES
-####################
+#============================================
+# SERVICE GERAR DARE (FOLHA)
+#============================================
 
 PASTA_CONTROLE_LIQUIDAR_FOLHA= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar Folha")
 PASTA_CONTROLE_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar")
@@ -62,8 +62,6 @@ def buscar_registros(arquivo, query, status, competencia):
 
    except Exception as e:
         raise Exception(f"Erro ao ler a planilha: {str(e)}")
-
-
 
 def gerar_dare_financeiro (data_vencimento_dares, data_vencimento_liquido, processos):
     
@@ -158,9 +156,9 @@ def gerar_dare_financeiro (data_vencimento_dares, data_vencimento_liquido, proce
         if driver_eco:
             driver_eco.quit()        
 
-##########################
-# Services Liquidar Folha
-##########################
+#===========================================
+# SERVICE LIQUIDAR (FOLHA)
+#===========================================
 
 def liquidar_folha_service (empenhos):
     
@@ -172,10 +170,10 @@ def liquidar_folha_service (empenhos):
         driver_liquidar_folha= iniciar_chrome()
         driver_liquidar_folha.maximize_window()
         realizar_login_with_credentials(driver_liquidar_folha, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
-        
+
         driver_liquidar_folha.switch_to.default_content()
         click(driver_liquidar_folha, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-        sleep(10)
+        sleep(20)
 
         click(driver_liquidar_folha, (By.XPATH, '//*[text()="Liq.Despesa"]'), delay=2)
         click(driver_liquidar_folha, (By.XPATH, '//*[text()="Liquidar Despesa"]'))
@@ -216,10 +214,9 @@ def liquidar_folha_service (empenhos):
         if driver_liquidar_folha:
             driver_liquidar_folha.quit()
 
-##########################
-# Services Liquidar
-##########################
-
+#===========================================
+# SERVICE LIQUIDAR (GERAL)
+#===========================================
 def liquidar_empenhos_service(empenhos):
     
     erros_liquidar= []
@@ -233,7 +230,7 @@ def liquidar_empenhos_service(empenhos):
 
         driver_liquidar.switch_to.default_content()
         click(driver_liquidar, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
-        sleep(10)
+        sleep(20)
 
         click(driver_liquidar, (By.XPATH, '//*[text()="Liq.Despesa"]'), delay=2)
         click(driver_liquidar, (By.XPATH, '//*[text()="Liquidar Despesa"]'))
@@ -272,4 +269,98 @@ def liquidar_empenhos_service(empenhos):
     
     finally:
         if driver_liquidar:
-            driver_liquidar.quit()        
+            driver_liquidar.quit()
+
+
+
+#===========================================
+# Services Rascunho de OP
+#===========================================
+
+# def service_buscar_rascop(processo):
+
+#     driver_rascop= None
+
+#     try:
+#         driver_rascop= iniciar_chrome()
+#         driver_rascop.maximize_window()
+
+#         # Por enquanto usando senha do matheus
+#         realizar_login_with_credentials(driver_rascop, "matheuslemes", "matheus25")
+#         driver_rascop.switch_to.default_content()
+#         click(driver_rascop, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
+#         sleep(15)
+#         click(driver_rascop, (By.XPATH, '//*[text()="Ex.Financeira"]'))
+#         click(driver_rascop, (By.XPATH, '//*[text()="Consultas"]'))
+#         click(driver_rascop, (By.XPATH, '//*[text()="Rascunho de OP"]')) 
+
+#         # Trocar o frame
+#         driver_rascop.switch_to.default_content()
+#         switch_to_frame(driver_rascop, (By.NAME, "principal"))
+
+#         click(driver_rascop, (By.NAME, "txtOrgao"))
+#         send_keys(driver_rascop, (By.NAME, "txtOrgao"), "2401")
+#         click(driver_rascop, (By.XPATH, '//input[@value="Consultar"]'))
+
+#         try:
+#             rascunhos= buscar_rascunhos_processos(driver_rascop, processo)
+#             print(rascunhos)
+#             return rascunhos
+
+#         except Exception as e:
+#             raise Exception(f"erro ao encontrar rascunhos: {str(e)}")
+
+#     finally:
+#         if driver_rascop:
+#             driver_rascop.quit()
+
+
+# def service_baixar_rascops(rascunhos):
+
+#     driver_rascop= None
+#     try:
+#         driver_rascop= iniciar_chrome()
+#         driver_rascop.maximize_window()
+
+#         realizar_login_with_credentials(driver_rascop, "matheuslemes", "matheus25")
+#         sleep(2)
+
+#         driver_rascop.switch_to.default_content()
+#         click(driver_rascop, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
+#         sleep(15)
+
+#         click(driver_rascop, (By.XPATH, '//*[text()="Ex.Financeira"]'))
+#         click(driver_rascop, (By.XPATH, '//*[text()="Consultas"]'))
+#         click(driver_rascop, (By.XPATH, '//*[text()="Rascunho de OP"]'))
+#         driver_rascop.switch_to.default_content()
+#         switch_to_frame(driver_rascop, (By.NAME, "principal"))
+#         click(driver_rascop, (By.NAME, "txtOrgao"))
+#         send_keys(driver_rascop, (By.NAME, "txtOrgao"), "2401")
+#         click(driver_rascop, (By.XPATH, '//input[@value="Consultar"]'))
+
+#         # Percorre os rascunhos vindo da rota
+#         for rascunho in rascunhos:
+#             baixar_rascunho(driver_rascop, rascunho)
+
+#     finally:
+#         if driver_rascop:
+#             driver_rascop.quit()
+
+# def service_enviar_rascop(rascunhos):
+
+#     resultados= []
+
+#     for rascunho in rascunhos:
+#         try:
+#             resultado= enviar_rascunho_sei(rascunho)
+#             resultados.append(resultado)
+
+#         except Exception as erro:
+#             resultados.append({
+#                 "status": "error",
+#                 "rascunho": rascunho.get("Rascunho"),
+#                 "processo": rascunho.get("Processo"),
+#                 "message": str(erro)
+#             })
+
+#     return resultados

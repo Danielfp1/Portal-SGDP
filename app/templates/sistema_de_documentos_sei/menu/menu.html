@@ -22,5 +22,13 @@
             ) }}
     {% endif %}
 
+    {# CARD 2: GEAADS #}
+    {% if 'geaads' in cartoes_permitidos %}
+            {{ option(
+                "GEAADS",
+                url_for('sistema_de_documentos_sei.geaads_page')
+            ) }}
+    {% endif %}
+
 </div>
 {% endblock %}

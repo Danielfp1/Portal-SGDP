@@ -1,0 +1,1018 @@
+<script>
+
+function resetarConfirmacao() {
+    validarCamposGerarDeferimento();
+}
+// 13.909 Prof
+// 10.460 adm
+
+// 2. Função para jogar os dados na tabela de edição
+function preencherParaEdicao(base64Data) {
+    try {
+        const oc = JSON.parse(decodeURIComponent(escape(atob(base64Data))));
+        
+        // Adiciona a linha de edição
+        addOcorrenciaRow(oc);
+        
+        // Feedback visual (Toast)
+        const toast = document.createElement('div');
+        toast.className = "alert alert-info position-fixed bottom-0 end-0 m-3 shadow-sm";
+        toast.style.zIndex = "9999";
+        toast.innerHTML = `<i class="bi bi-pencil-square me-2"></i> Editando ocorrência de ${oc.inicio}`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    } catch (e) {
+        console.error("Erro ao decodificar dados para edição:", e);
+    }
+}
+
+function addOcorrenciaRow(dadosPrevios = null) {
+    const tbody = document.getElementById('tbody_ocorrencias_manuais');
+    const rowId = Date.now();
+    
+    // ====================================================================
+    // NOVO: Descobre se é Professor lendo o texto do cabeçalho do modal
+    // ====================================================================
+    const textoCargo = document.getElementById('display_cargo_funcao_interessado')?.textContent || '';
+    const isProfessor = textoCargo.toUpperCase().includes('PROFESSOR');
+    // ====================================================================
+    
+    // Função corrigida para aceitar ISO (YYYY-MM-DD) ou BR (DD/MM/YYYY)
+    const formatarParaInput = (data) => {
+        if (!data) return '';
+        // Se já estiver no formato ISO (contém hífen e começa com o ano)
+        if (data.includes('-') && data.split('-')[0].length === 4) {
+            return data;
+        }
+        // Se estiver no formato brasileiro
+        const partes = data.split('/');
+        if (partes.length === 3) {
+            return `${partes[2]}-${partes[1]}-${partes[0]}`;
+        }
+        return '';
+    };
+
+    // Extrai dados dos detalhes caso existam
+    const d = dadosPrevios?.detalhes || {};
+
+    // Lista de Diplomas Legais
+    const diplomas = [
+        { cod: "1", label: "Lei" },
+        { cod: "2", label: "Decreto" },
+        { cod: "5", label: "Lei Complementar" },
+        { cod: "8", label: "Portaria" },
+        { cod: "11", label: "Parecer" },
+        { cod: "13", label: "Ofício" },
+        { cod: "14", label: "Despacho" },
+        { cod: "15", label: "Memorando" },
+        { cod: "18", label: "Decisão Judicial" },
+        { cod: "22", label: "Atestado Médico" },
+        { cod: "36", label: "Requerimento" },
+        { cod: "37", label: "Processo Judicial" },
+        { cod: "39", label: "Apostila" },
+        { cod: "43", label: "Laudo Pericial de Inspeção de Saúde" },
+        { cod: "52", label: "Diário Oficial" },
+        { cod: "57", label: "Ato" },
+        { cod: "58", label: "Processo" },
+        { cod: "73", label: "Despacho / SEI" }
+    ];
+
+    // Órgão
+    const orgaosDestino = [
+        {cod: "101", nome: "ASSEMBLÉIA LEGISLATIVA DO ESTADO DE GOIÁS"},,
+        {cod: "102", nome: "TRIBUNAL DE CONTAS DO ESTADO DE GOIÁS"},,
+        {cod: "103", nome: "TRIBUNAL DE CONTAS DOS MUNICÍPIOS"},,
+        {cod: "201", nome: "TRIBUNAL DE JUSTIÇA DO ESTADO DE GOIÁS"},,
+        {cod: "300", nome: "SECRETARIA-GERAL DE GOVERNO"},,
+        {cod: "301", nome: "ESTADO DE GOIAS"},,
+        {cod: "302", nome: "POLÍCIA MILITAR"},
+        {cod: "303", nome: "MINISTÉRIO PÚBLICO DO ESTADO DE GOIÁS"},
+        {cod: "304", nome: "PROCURADORIA-GERAL DO ESTADO"},
+        {cod: "308", nome: "SECRETARIA DE ESTADO DA ADMINISTRAÇÃO"},
+        {cod: "310", nome: "SECRETARIA DE ESTADO DE ESPORTE E LAZER"},
+        {cod: "311", nome: "SECRETARIA DE ESTADO DA CULTURA"},
+        {cod: "312", nome: "DELEGACIA-GERAL DA POLÍCIA CIVIL"},
+        {cod: "315", nome: "SECRETARIA DE ESTADO DA SAÚDE"},
+        {cod: "316", nome: "SECRETARIA DE ESTADO DE COMUNICAÇÃO"},
+        {cod: "319", nome: "CORPO DE BOMBEIROS MILITAR"},
+        {cod: "321", nome: "VICE-GOVERNADORIA"},
+        {cod: "326", nome: "SECRETARIA DE ESTADO DA CASA MILITAR"},
+        {cod: "333", nome: "SECRETARIA DE ESTADO DA SEGURANÇA PÚBLICA"},
+        {cod: "337", nome: "SECRETARIA DE ESTADO DE MEIO AMBIENTE E DESENVOLVIMENTO SUSTENTÁVEL"},
+        {cod: "341", nome: "SECRETARIA DE ESTADO DE CIÊNCIA, TECNOLOGIA E INOVAÇÃO"},
+        {cod: "342", nome: "SECRETARIA DE ESTADO DE INDÚSTRIA, COMÉRCIO E SERVIÇOS"},
+        {cod: "343", nome: "SECRETARIA DE ESTADO DE AGRICULTURA, PECUÁRIA E ABASTECIMENTO"},
+        {cod: "344", nome: "SECRETARIA DE ESTADO DA RETOMADA"},
+        {cod: "346", nome: "SECRETARIA DE ESTADO DA INFRAESTRUTURA"},
+        {cod: "347", nome: "SECRETARIA DE ESTADO DO ENTORNO DO DISTRITO FEDERAL"},
+        {cod: "348", nome: "SERVIÇO SOCIAL AUTÔNOMO DE ASSISTÊNCIA À SAÚDE DOS SERVIDORES PÚBLICOS E MILITARES DO ESTADO DE GOIÁS"},
+        {cod: "349", nome: "DIRETORIA DA POLÍCIA CIENTÍFICA"},
+        {cod: "352", nome: "UNIVERSIDADE ESTADUAL DE GOIÁS - UEG"},
+        {cod: "353", nome: "SECRETARIA DE ESTADO DA ECONOMIA"},
+        {cod: "401", nome: "EMPRESA ESTADUAL DE PROCESSAMENTO DE DADOS DE GOIÁS - PRODAGO"},
+        {cod: "407", nome: "CONSÓRCIO DE EMPRESAS DE RADIODIFUSÃO E NOTÍCIAS DO ESTADO DE GOIÁS - CERNE"},
+        {cod: "414", nome: "JUNTA COMERCIAL DO ESTADO DE GOIÁS - JUCEG"},
+        {cod: "418", nome: "DEPARTAMENTO ESTADUAL DE TRANSITO"},
+        {cod: "419", nome: "INDÚSTRIA QUÍMICA DO ESTADO DE GOIÁS IQUEGO"},
+        {cod: "431", nome: "EMPRESA DE ASSISTÊNCIA TÉCNICA E EXTENSÃO RURAL DO ESTADO DE GOIÁS - EMATER-GO"},
+        {cod: "447", nome: "GOIÁS TURISMO - AGÊNCIA ESTADUAL DE TURISMO"},
+        {cod: "448", nome: "AGÊNCIA BRASIL CENTRAL"},
+        {cod: "449", nome: "AGÊNCIA GOIANA DE REGULAÇÃO, CONTROLE E FISCALIZAÇÃO DE SERVIÇOS PÚBLICOS"},
+        {cod: "452", nome: "EMPRESA DE TRANSPORTE URBANO DO ESTADO DE GOIÁS S. A . - TRANSURB"},
+        {cod: "455", nome: "CELG DISTRIBUIÇÃO S.A. - CELG D"},
+        {cod: "458", nome: "AGENCIA GOIANA DE HABITAÇÃO S/A"},
+        {cod: "460", nome: "CENTRAIS DE ABASTECIMENTO DE GOIÁS S A- CEASA - GO"},
+        {cod: "496", nome: "AGÊNCIA GOIANA DE INFRAESTRUTURA E TRANSPORTES"},
+        {cod: "502", nome: "SANEAMENTO DE GOIÁS S/A - SANEAGO"},
+        {cod: "503", nome: "CONSORCIO RODOVIARIO INTERMUNICIPAL S/A - CRISA"},
+        {cod: "520", nome: "ORGANIZAÇÃO DAS VOLUNTÁRIAS DE GOIÁS - O V G"},
+        {cod: "575", nome: "GOIÁS PREVIDÊNCIA - GOIASPREV"},
+        {cod: "600", nome: "DIRETORIA-GERAL DE POLÍCIA PENAL"},
+        {cod: "647", nome: "DEFENSORIA PÚBLICA DO ESTADO DE GOIÁS"},
+        {cod: "648", nome: "AGÊNCIA GOIANA DE ASSISTÊNCIA TÉCNICA, EXTENSÃO RURAL E PESQUISA AGROPECUÁRIA"},
+        {cod: "656", nome: "FUNDO ESTADUAL DO MEIO AMBIENTE - FEMA"},
+        {cod: "659", nome: "SECRETARIA DE ESTADO DE DESENVOLVIMENTO DA REGIÃO METROPOLITANA DE GOIÂNIA"},
+        {cod: "660", nome: "CONTROLADORIA-GERAL DO ESTADO"},
+        {cod: "662", nome: "FUNDO DE CAPACITAÇÃO DO SERVIDOR E DE MODERNIZAÇÃO DO ESTADO DE GOIÁS - FUNCAM"},
+        {cod: "663", nome: "GOIAS TELECOMUNICACOES S.A."},
+        {cod: "665", nome: "FUNDO DE MANUTENÇÃO E REAPAR}ELHAMENTO DA PROCURADORIA GERAL DO ESTADO - FUNPROGE"},
+        {cod: "666", nome: "SECRETARIA DE ESTADO DA CASA} CIVIL"},
+        {cod: "670", nome: "SECRETARIA-GERAL DA GESTÃO"},
+        {cod: "671", nome: "SECRETARIA DE ESTADO DAS CI}DADES"},
+        {cod: "672", nome: "SECRETARIA DE ESTADO DE REL}AÇÕES }IN}STITUCIONAIS"},
+        {cod: "678", nome: "AGÊNCIA GOIANA DE DEFESA AG}ROPECU}ÁRIA"},
+        {cod: "683", nome: "FUNDO ESTADUAL DE SAÚDE ? FES"},
+        {cod: "684", nome: "FUNDAÇÃO DE AMPARO A PESQUISA DO ESTADO DE GOIÁS"},
+        {cod: "686", nome: "SECRETARIA DE ESTADO DE DESENVOLVIMENTO SOCIAL"},
+        {cod: "689", nome: "COMPANHIA DE DESENVOLVIMENTO ECONÔMICO DE GOIÁS"},
+        {cod: "690", nome: "EMPRESA DE TURISMO DO ESTADO DE GOIAS SA - GOIASTUR"},
+	    {cod: "0", nome: "ADVOCACIA GERAL DA UNIÃO"},
+	    {cod: "0", nome: "AGENCIA DE FOMENTO DE GOIAS - GOIASFOMENTO"},
+	    {cod: "0", nome: "AGENCIA GOIANA DE GÁS CANALIZADO S A"},
+	    {cod: "0", nome: "BANCO DO ESTADO DE GOIAS"},
+	    {cod: "0", nome: "BANCO DO NORDESTE DO BRASIL S/A"},
+	    {cod: "0", nome: "CASA CIVIL DO DISTRITO FEDERAL"},
+	    {cod: "0", nome: "CELG GERAÇÃO E TRANSMISSÃO S.A. - CELG G T"},
+	    {cod: "0", nome: "COMPANHIA CELG DE PARTICIPAÇÕES - CELGPAR"},
+	    {cod: "0", nome: "COMPANHIA DE AGUAS E ESGOTOS DO RIO GRANDE DO NORTE"},
+	    {cod: "0", nome: "COMPANHIA DE INVESTIMENTO E PARCERIAS DO ESTADO DE GOIÁS"},
+	    {cod: "0", nome: "COMPANHIA DE TECNOLOGIA DA INFORMAÇÃO DO ESTADO DE MINAS GERAIS"},
+	    {cod: "0", nome: "COMPANHIA METROPOLITANA DE TRANSPORTE COLETIVO"},
+	    {cod: "0", nome: "COMPANHIA PAULISTA DE TRENS METROPOLITANOS - CPTM"},
+	    {cod: "0", nome: "CONSORCIO INTERESTADUAL DE DESENVOLVIMENTO DO BRASIL CENTRAL"},
+	    {cod: "0", nome: "DEPARTAMENTO DE TRÂNSITO DE MINAS GERAIS"},
+	    {cod: "0", nome: "ESTADO DA BAHIA"},
+	    {cod: "0", nome: "ESTADO DE MATO GROSSO"},
+	    {cod: "0", nome: "ESTADO DE MATO GROSSO DO SUL"},
+	    {cod: "0", nome: "ESTADO DE MINAS GERAIS"},
+	    {cod: "0", nome: "ESTADO DE RONDONIA"},
+	    {cod: "0", nome: "ESTADO DE SANTA CATARINA"},
+	    {cod: "0", nome: "ESTADO DE SÃO PAULO"},
+	    {cod: "0", nome: "ESTADO DO ACRE"},
+	    {cod: "0", nome: "ESTADO DO AMAZONAS"},
+	    {cod: "0", nome: "ESTADO DO MATO GROSSO DO SUL"},
+	    {cod: "0", nome: "ESTADO DO PARANA"},
+	    {cod: "0", nome: "ESTADO DO RIO GRANDE DO SUL"},
+	    {cod: "0", nome: "ESTADO DO TOCANTINS"},
+	    {cod: "0", nome: "FIRMINOPOLIS TRANSMISSAO"},
+	    {cod: "0", nome: "FUNDAÇÃO DE PREVIDÊNCIA COMPLEMENTAR DO BRASIL CENTRAL"},
+	    {cod: "0", nome: "FUNDAÇÃO UNIVERSITARIA EVANGELICA - FUNEV"},
+	    {cod: "0", nome: "FUNDO CONSTITUCIONAL DE TRANSPORTES - FCT"},
+	    {cod: "0", nome: "FUNDO DE APORTE A CELG D"},
+	    {cod: "0", nome: "FUNDO DE ARTE E CULTURA DO ESTADO DE GOIÁS"},
+	    {cod: "0", nome: "FUNDO DE ASSISTÊNCIA SOCIAL - FEAS"},
+	    {cod: "0", nome: "FUNDO DE DESENVOLVIMENTO DE ATIVIDADES INDUSTRIAIS - FUNPRODUZIR"},
+	    {cod: "0", nome: "FUNDO DE DESENVOLVIMENTO METROPOLITANO DE GOIÂNIA - FUNDEMETRO"},
+	    {cod: "0", nome: "FUNDO DE FINANCIAMENTO DO BANCO DO POVO DE GOIAS"},
+	    {cod: "0", nome: "FUNDO DE FOMENTO A MINERAÇÃO"},
+	    {cod: "0", nome: "FUNDO DE FOMENTO AO DESENVOLVIMENTO ECONÔMICO E SOCIAL DE GOIÁS - FUNDES"},
+	    {cod: "0", nome: "FUNDO DE MANUTENÇÃO E REAPARELHAMENTO DA DEFENSORIA PÚBLICA DO ESTADO DE GOIÁS - FUNDEPEG"},
+	    {cod: "0", nome: "FUNDO DE MODERNIZAÇÃO DA ADMINISTRAÇÃO FAZENDÁRIA - FUNDAF-GO"},
+	    {cod: "0", nome: "FUNDO DE MODERNIZAÇÃO DO TRIBUNAL DE CONTAS DO ESTADO DE GOIÁS"},
+	    {cod: "0", nome: "FUNDO DE MODERNIZAÇÃO E APRIMORAMENTO FUNCIONAL DA ASSEMBLÉIA LEGISLATIVA DO ESTADO DE GOIÁS - FEMAL-GO"},
+	    {cod: "0", nome: "FUNDO DE PARTICIPAÇÃO E FOMENTO A INDUSTRIALIZAÇÃO DO ESTADO DE GOIÁS - FOMENTAR"},
+	    {cod: "0", nome: "FUNDO DE PROTEÇÃO SOCIAL DO ESTADO DE GOIÁS - PROTEGEGOIAS"},
+	    {cod: "0", nome: "FUNDO ESPECIAL DE APOIO A CRIANÇA E AO JOVEM"},
+	    {cod: "0", nome: "FUNDO ESPECIAL DE COMUNICAÇÃO"},
+	    {cod: "0", nome: "FUNDO ESPECIAL DE DESENVOLVIMENTO RURAL - FUNDER"},
+	    {cod: "0", nome: "FUNDO ESPECIAL DE ENFRENTAMENTO AS DROGAS"},
+	    {cod: "0", nome: "FUNDO ESPECIAL DE ESPORTE E LAZER"},
+	    {cod: "0", nome: "FUNDO ESPECIAL DE FOMENTO A TRANSPARÊNCIA E COMBATE A CORRUPÇÃO"},
+	    {cod: "0", nome: "FUNDO ESPECIAL DE GESTÃO DA ESCOLA ESTADUAL DE SAÚDE PÚBLICA DE GOIÁS CANDIDO SANTIAGO - FUNGESP"},
+	    {cod: "0", nome: "FUNDO ESPECIAL DE IMPLANTAÇÃO DO PROGRAMA VEICULO LEVE SOBRE TRILHOS-FVLT"},
+	    {cod: "0", nome: "FUNDO ESPECIAL DE PAGAMENTO DOS ADVOGADOS DATIVOS E DO SISTEMA DE ACESSO A JUSTICA"},
+	    {cod: "0", nome: "FUNDO ESPECIAL DE REAPARELHAMENTO DO TRIBUNAL DE CONTAS DOS MUNICÍPIOS"},
+	    {cod: "0", nome: "FUNDO ESPECIAL DE REAPARELHAMENTO E MODERNIZAÇÃO DO CORPO DE BOMBEIROS MILITAR DO ESTADO DE GOIAS"},
+	    {cod: "0", nome: "FUNDO ESPECIAL DE REAPARELHAMENTO E MODERNIZAÇÃO DO PODER JUDICIÁRIO - FUNDESP-PJ"},
+	    {cod: "0", nome: "FUNDO ESPECIAL DOS JUIZADOS DO PODER JUDICIÁRIO"},
+	    {cod: "0", nome: "FUNDO ESTADUAL DE CIÊNCIA E TECNOLOGIA"},
+	    {cod: "0", nome: "FUNDO ESTADUAL DE HABITAÇÃO DE INTERESSE SOCIAL - FEHIS"},
+	    {cod: "0", nome: "FUNDO ESTADUAL DE PROTEÇÃO E DEFESA DO CONSUMIDOR - FEDC"},
+	    {cod: "0", nome: "FUNDO ESTADUAL DE SEGURANÇA PÚBLICA - FUNESP"},
+	    {cod: "0", nome: "FUNDO ESTADUAL DO CENTRO CULTURAL OSCAR NIEMEYER - FECCON"},
+	    {cod: "0", nome: "FUNDO ESTADUAL DOS DIREITOS DA CRIANÇA E DO ADOLESCENTE - FECAD"},
+	    {cod: "0", nome: "FUNDO ESTADUAL DOS DIREITOS DA PESSOA IDOSA"},
+	    {cod: "0", nome: "FUNDO FINANCEIRO DO REGIME PRÓPRIO DE PREVIDÊNCIA DO SERVIDOR"},
+	    {cod: "0", nome: "FUNDO FINANCEIRO DO REGIME PRÓPRIO DE PREVIDÊNCIA MILITAR"},
+	    {cod: "0", nome: "FUNDO PENITENCIÁRIO ESTADUAL - FUNPES"},
+	    {cod: "0", nome: "FUNDO PREVIDENCIARIO"},
+	    {cod: "0", nome: "FUNDOO ESPECIAL DE MODERNIZAÇÃO E APRIMORAMENTO FUNCIONAL DO MINISTÉRIO PÚBLICO"},
+	    {cod: "0", nome: "GEAP AUTOGESTAO EM SAUDE"},
+	    {cod: "0", nome: "GOIÁS TECNOLOGIA S.A."},
+	    {cod: "0", nome: "GOVERNO DO DISTRITO FEDERAL"},
+	    {cod: "0", nome: "GOVERNO DO ESTADO DO RIO DE JANEIRO"},
+	    {cod: "0", nome: "GOVERNO NO ESTADO DE RORAIMA"},
+	    {cod: "0", nome: "INSTITUTO FEDERAL DE EDUCAÇÃO, CIÊNCIA TECNOLOGIA GOIANO - CAMPUS MORRINHOS"},
+	    {cod: "0", nome: "INSTITUTO PARA FORTALECIMENTO DA AGROPECUARIA DE GOIAS"},
+	    {cod: "0", nome: "LAGO AZUL TRANSMISSAO S.A."},
+	    {cod: "0", nome: "LAGO S A"},
+	    {cod: "0", nome: "METROBUS TRANSPORTE COLETIVO S A"},
+	    {cod: "0", nome: "MUNICÍPIO DE GURUPI"},
+	    {cod: "0", nome: "PLATAFORMA LOGÍSTICA DE GOIÁS S A"},
+	    {cod: "0", nome: "PREFEITURA MUNICIPAL DE CAMPOS BELOS"},
+	    {cod: "0", nome: "PREFEITURA MUNICIPAL DE COMBINADO - TO"},
+	    {cod: "0", nome: "PREFEITURA MUNICIPAL DE GOIANIRA"},
+	    {cod: "0", nome: "PREFEITURA MUNICIPAL DE PIRANHAS"},
+	    {cod: "0", nome: "PROCURADORIA GERAL DO ESTADO DO RIO DE JANEIRO"},
+	    {cod: "0", nome: "SECRETARIA DA FAZENDA DO ESTADO DE MATO GROSSO"},
+	    {cod: "0", nome: "SECRETARIA DA FAZENDA DO ESTADO DO TOCANTINS"},
+	    {cod: "0", nome: "SECRETARIA DE ESTADO DA EDUCAÇÃO DO AMAPÁ"},
+	    {cod: "0", nome: "SECRETARIA DE ESTADO DE EDUCACAO DO DISTRITO FEDERAL"},
+	    {cod: "0", nome: "SECRETARIA DE ESTADO DE EDUCAÇÃO ESPORTE E LAZER - MATO GROSSO"},
+	    {cod: "0", nome: "SECRETARIA DE ESTADO DE JUSTICA E CIDADANIA"},
+	    {cod: "0", nome: "SECRETARIA DE JUSTIÇA E SEGURANÇA PÚBLICA (MINAS GERAIS)"},
+	    {cod: "0", nome: "SECRETARIA DE SAUDE - DISTRITO FEDERAL"},
+	    {cod: "0", nome: "SECRETARIA PARA ASSUNTOS DA REGIÃO INTEGRADA DO ENTORNO DO DISTRITO FEDERAL"},
+	    {cod: "0", nome: "TELEPORTO DE GOIÁS S A"},
+	    {cod: "0", nome: "TRIBUNAL REGIONAL ELEITORAL DE GOIÁS"}
+    ];
+
+    // 2. Gerar o HTML das opções para o Datalist
+    const optionsHtml = orgaosDestino.map(o => 
+        `<option value="${o.cod ? o.cod + ' - ' : ''}${o.nome}">`
+    ).join('');
+
+    const caminhoPdf = dadosPrevios?.caminho_pdf || dadosPrevios?.caminho_pdf_individual;
+    const temPdf = dadosPrevios && dadosPrevios.caminho_pdf ? 'true' : 'false';
+
+    const html = `
+        <tr id="row_data_${rowId}" class="ocorrencia-row" 
+            data-id-existente="${dadosPrevios?.id || ''}" 
+            data-possui-pdf="${temPdf}">
+            <td> 
+                <select class="form-select form-select-sm input-tipo mb-1" required onchange="verificarTipoOcorrencia(this, ${rowId})">
+                    <option value="">Selecione o tipo...</option>
+                    <option value="Afastamento para Exercício de Mandato Eletivo Com Opção pela Remuneração do Cargo Efetivo" ${dadosPrevios?.tipo.includes('Afastamento para Exercício de Mandato Eletivo Com Opção pela Remuneração do Cargo Efetivo') ? 'selected' : ''}>4 - Afastamento para Exercício de Mandato Eletivo Com Opção pela Remuneração do Cargo Efetivo</option>
+                    <option value="Afastamento para Exercício de Mandato Eletivo Sem Opção pela Remuneração do Cargo Efetivo" ${dadosPrevios?.tipo.includes('Afastamento para Exercício de Mandato Eletivo Sem Opção pela Remuneração do Cargo Efetivo') ? 'selected' : ''}>5 - Afastamento para Exercício de Mandato Eletivo Sem Opção pela Remuneração do Cargo Efetivo</option>
+                    <option value="Licença para Atividade Política com Remuneração" ${dadosPrevios?.tipo.includes('Licença para Atividade Política com Remuneração') ? 'selected' : ''}>50 - Licença para Atividade Política com Remuneração</option>
+                    <option value="Licença para Atividade Política sem Remuneração" ${dadosPrevios?.tipo.includes('Licença para Atividade Política sem Remuneração') ? 'selected' : ''}>51 - Licença para Atividade Política sem Remuneração</option>
+                    <option value="Licença por Motivo de Afastamento do Cônjuge" ${dadosPrevios?.tipo.includes('Licença por Motivo de Afastamento do Cônjuge') ? 'selected' : ''}>61 - Licença por Motivo de Afastamento do Cônjuge</option>
+                    <option value="Licença-Prêmio" ${dadosPrevios?.tipo.includes('Licença-Prêmio') ? 'selected' : ''}>65 - Licença-Prêmio</option>
+                    <option value="Licença para Tratamento de Saúde" ${dadosPrevios?.tipo.includes('Licença para Tratamento de Saúde') ? 'selected' : ''}>284 - Licença para Tratamento de Saúde</option>
+                    <option value="Licença por Motivo de Doença em Pessoa da Família com Remuneração" ${dadosPrevios?.tipo.includes('Licença por Motivo de Doença em Pessoa da Família com Remuneração') ? 'selected' : ''}>285 - Licença por Motivo de Doença em Pessoa da Família com Remuneração</option>
+                    <option value="Prorrogação de Licença por Motivo de Doença em Pessoa da Família sem Remuneração" ${dadosPrevios?.tipo.includes('Prorrogação de Licença por Motivo de Doença em Pessoa da Família sem Remuneração') ? 'selected' : ''}>286 - Prorrogação de Licença por Motivo de Doença em Pessoa da Família sem Remuneração</option>
+                    
+                    ${isProfessor ? 
+                        `<option value="Licença para Tratar de Interesses Particulares Lei 13.909" ${dadosPrevios?.tipo.includes('Licença para Tratar de Interesses Particulares Lei 13.909') ? 'selected' : ''}>349 - Licença para Tratar de Interesses Particulares Lei 13.909</option>`
+                        : ''
+                    }
+                    
+                    <option value="Averbação de Tempo de Serviço Público para Concessão de Gratificação Adicional por Tempo de Serviço" ${dadosPrevios?.tipo.includes('Averbação de Tempo de Serviço Público para Concessão de Gratificação Adicional por Tempo de Serviço') ? 'selected' : ''}>355 - Averbação de Tempo de Serviço Público para Concessão de Gratificação Adicional por Tempo de Serviço</option>
+                    <option value="Licença para Aprimoramento Profissional e Participação em Curso de Pós-Graduação - Lei 13.909" ${dadosPrevios?.tipo.includes('Licença para Aprimoramento Profissional e Participação em Curso de Pós-Graduação - Lei 13.909') ? 'selected' : ''}>865 - Licença para Aprimoramento Profissional e Participação em Curso de Pós-Graduação - Lei 13.909</option>
+                    <option value="Disposição de Servidor sem Ônus para Origem Órgãos e Entidades do Poder Executivo" ${dadosPrevios?.tipo.includes('Disposição de Servidor sem Ônus para Origem Órgãos e Entidades do Poder Executivo') ? 'selected' : ''}>1114 - Disposição de Servidor sem Ônus para Origem Órgãos e Entidades do Poder Executivo</option>
+                    
+                    ${!isProfessor ? 
+                        `<option value="Licença para Tratar de Interesses Particulares" ${dadosPrevios?.tipo.includes('Licença para Tratar de Interesses Particulares') ? 'selected' : ''}>1124 - Licença para Tratar de Interesses Particulares</option>`
+                        : ''
+                    }
+
+                    <option value="Prorrogação de Licença por Motivo de Doença em Pessoa da Família com Remuneração" ${dadosPrevios?.tipo.includes('Prorrogação de Licença por Motivo de Doença em Pessoa da Família com Remuneração') ? 'selected' : ''}>1135 - Prorrogação de Licença por Motivo de Doença em Pessoa da Família com Remuneração</option>
+                    <option value="Licença para Tratamento de Saúde Decisão Judicial" ${dadosPrevios?.tipo.includes('Licença para Tratamento de Saúde Decisão Judicial') ? 'selected' : ''}>1163 - Licença para Tratamento de Saúde Decisão Judicial</option>
+                </select>
+                <input type="text" 
+                    list="list_orgaos_${rowId}" 
+                    class="form-control form-control-sm input-orgao-destino mt-1 ${d.orgao_destino ? '' : 'd-none'}" 
+                    placeholder="Busque por Cód ou Nome..." 
+                    id="orgao_${rowId}" 
+                    value="${d.orgao_destino || ''}"
+                    onchange="limparValorOrgao(this)">
+                <datalist id="list_orgaos_${rowId}">
+                    ${optionsHtml}
+                </datalist>
+            </td>
+            <td>
+                <input type="date" class="form-control form-control-sm input-inicio mb-1" required 
+                       value="${formatarParaInput(dadosPrevios?.inicio_iso || dadosPrevios?.inicio)}">
+                <input type="date" class="form-control form-control-sm input-fim" required 
+                       value="${formatarParaInput(dadosPrevios?.termino_iso || dadosPrevios?.termino)}">
+            </td>
+            <td>
+                <select class="form-select form-select-sm input-diploma" required>
+                    <option value="">Cód</option>
+                    ${diplomas.map(dip => `
+                        <option value="${dip.cod}" ${String(d.diploma_legal) === String(dip.cod) ? 'selected' : ''}>
+                            ${dip.cod} - ${dip.label}
+                        </option>
+                    `).join('')}
+                </select>
+            </td>
+            <td>
+                <input type="text" class="form-control form-control-sm input-numero text-center" 
+                       required value="${d.numero_diploma || ''}">
+            </td>
+            <td>
+                <input type="date" class="form-control form-control-sm input-data-diploma" 
+                       required value="${formatarParaInput(d.data_diploma)}">
+            </td>
+            <td>
+                <input type="date" class="form-control form-control-sm input-data-publicacao" 
+                       required value="${formatarParaInput(d.data_publicacao)}">
+            </td>
+            <td style="width: 150px;">
+                <input type="file" class="form-control form-control-sm input-pdf-individual" 
+                    id="file_${rowId}" accept=".pdf" onchange="validarCamposGerarDeferimento()">
+                <div class="text-muted mt-1 text-center" style="font-size: 0.55rem;">
+                    ${temPdf === 'true' 
+                        ? `<span class="text-success fw-bold"><i class="bi bi-file-check"></i> PDF Mantido</span>` 
+                        : '<span class="text-danger">PDF Obrigatório</span>'}
+                </div>
+            </td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-outline-danger border-0" onclick="removeOcorrenciaRow(${rowId})">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        </tr>
+        <tr id="row_obs_${rowId}" class="ocorrencia-obs-row bg-light">
+            <td colspan="6" class="py-1">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white text-muted small">Histórico/Observação</span>
+                    <input type="text" class="form-control input-observacao" 
+                           value="${d.observacao || ''}">
+                </div>
+            </td>
+            <td class="bg-light"></td>
+        </tr>`;
+    
+    tbody.insertAdjacentHTML('beforeend', html);
+
+    // Adiciona listeners para validação em tempo real
+    const novaLinha = document.getElementById(`row_data_${rowId}`);
+    novaLinha.querySelectorAll('input, select').forEach(input => {
+        input.addEventListener('change', validarCamposGerarDeferimento);
+    });
+
+    validarCamposGerarDeferimento();
+}
+
+// 2. FUNÇÕES DE SUPORTE (Adicione ao seu script)
+function filtrarOrgaos(input, rowId) {
+    const termo = input.value.toUpperCase();
+    const menu = document.getElementById(`menu_orgaos_${rowId}`);
+    
+    // orgaosDestino é o seu array com os 167 itens
+    const filtrados = orgaosDestino.filter(o => 
+        (o.cod && o.cod.includes(termo)) || o.nome.toUpperCase().includes(termo)
+    );
+
+    if (filtrados.length === 0) {
+        menu.innerHTML = '<li><span class="dropdown-item-text text-muted">Nenhum resultado</span></li>';
+    } else {
+        menu.innerHTML = filtrados.map(o => `
+            <li>
+                <a class="dropdown-item py-1 text-wrap" href="javascript:void(0)" 
+                   onclick="selecionarOrgao(${rowId}, '${o.cod}', '${o.nome}')"
+                   style="border-bottom: 1px solid #eee; display: block; width: 100%;">
+                    <strong class="text-primary">${o.cod ? o.cod + ' - ' : ''}</strong>${o.nome}
+                </a>
+            </li>
+        `).join('');
+    }
+    
+    // Força o Bootstrap a mostrar o menu
+    const dropdown = new bootstrap.Dropdown(input);
+    dropdown.show();
+}
+
+function selecionarOrgao(rowId, cod, nome) {
+    const input = document.getElementById(`orgao_${rowId}`);
+    // Insere apenas o código no input final
+    input.value = cod ? cod : nome;
+    validarCamposGerarDeferimento();
+}
+
+function verificarTipoOcorrencia(select, rowId) {
+    const inputOrgao = document.getElementById(`orgao_${rowId}`);
+    // Usei .includes() para ser mais robusto contra erros de espaço ou strings longas
+    const isDisposicao = select.value.includes("Disposição de Servidor sem Ônus");
+    
+    if (isDisposicao) {
+        inputOrgao.classList.remove('d-none');
+        inputOrgao.setAttribute('required', 'required');
+    } else {
+        inputOrgao.classList.add('d-none');
+        inputOrgao.removeAttribute('required');
+        inputOrgao.value = '';
+    }
+    validarCamposGerarDeferimento();
+}
+
+function removeOcorrenciaRow(rowId) {
+    const rowData = document.getElementById(`row_data_${rowId}`);
+    const rowObs = document.getElementById(`row_obs_${rowId}`);
+    if (rowData) rowData.remove();
+    if (rowObs) rowObs.remove();
+    validarCamposGerarDeferimento();
+}
+
+// 1. VALIDAÇÃO DINÂMICA (Com Alertas Visuais)
+function validarCamposGerarDeferimento() {
+    const btn = document.getElementById('btnExecutarGerarDeferimento');
+    const rows = document.querySelectorAll('.ocorrencia-row');
+    let valid = true;
+
+    if (rows.length === 0) {
+        valid = false;
+        btn.innerHTML = '<i class="bi bi-cloud-upload-fill me-1"></i>Salvar Ocorrências';
+        btn.classList.replace('btn-danger', 'btn-primary');
+    } else {
+        rows.forEach(row => {
+            const inputs = row.querySelectorAll('input[required], select[required]');
+            const fileInput = row.querySelector('.input-pdf-individual');
+            const pdfFeedback = fileInput.nextElementSibling; // Captura a div de aviso embaixo do input
+            
+            // Captura os estados da linha
+            const idExistente = row.getAttribute('data-id-existente'); 
+            const jaPossuiPdf = row.getAttribute('data-possui-pdf') === 'true'; 
+
+            // 1. Valida campos de texto obrigatórios (Tipo, Datas, Diploma, Número)
+            inputs.forEach(i => {
+                if (!i.value || i.value.trim() === '') {
+                    valid = false;
+                    i.classList.add('is-invalid'); // Adiciona borda VERMELHA de erro
+                } else {
+                    i.classList.remove('is-invalid'); // Remove a borda se estiver preenchido
+                }
+            });
+
+            // 2. Lógica Refinada do PDF com Alerta Visual
+            const ehNova = (!idExistente || idExistente === 'null' || idExistente === '');
+            const ehAccess = (idExistente && !jaPossuiPdf);
+
+            if (ehNova || ehAccess) {
+                if (fileInput.files.length === 0) {
+                    valid = false;
+                    fileInput.classList.add('is-invalid'); // Borda vermelha no input de arquivo
+                    if(pdfFeedback) {
+                        pdfFeedback.innerHTML = '<span class="text-danger fw-bold"><i class="bi bi-exclamation-triangle-fill"></i> Falta o PDF!</span>';
+                    }
+                } else {
+                    fileInput.classList.remove('is-invalid');
+                    if(pdfFeedback) {
+                        pdfFeedback.innerHTML = '<span class="text-success fw-bold"><i class="bi bi-file-check"></i> PDF Anexado</span>';
+                    }
+                }
+            } else {
+                // Caso GEVAN já tenha PDF, removemos qualquer alerta residual
+                fileInput.classList.remove('is-invalid');
+            }
+        });
+    }
+
+    // 3. Controle e Feedback do Botão de Salvar
+    btn.disabled = !valid;
+    
+    if (!valid && rows.length > 0) {
+        // Se for inválido E tiver linhas, avisa o usuário do porquê
+        btn.style.opacity = "0.8";
+        btn.style.cursor = "not-allowed";
+        btn.classList.replace('btn-primary', 'btn-danger'); // Muda a cor do botão para perigo
+        btn.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>Preencha os campos em vermelho';
+    } else if (valid && rows.length > 0) {
+        // Se estiver tudo OK, volta o botão ao normal
+        btn.style.opacity = "1";
+        btn.style.cursor = "pointer";
+        btn.classList.replace('btn-danger', 'btn-primary');
+        btn.innerHTML = '<i class="bi bi-cloud-upload-fill me-1"></i>Salvar Ocorrências';
+    }
+}
+
+// 1. FUNÇÃO PARA ABRIR PDF (Caso queira visualizar o que já foi assinado)
+function abrirPdfGevan(idAfastamento) {
+    if (!idAfastamento) return;
+    
+    const iframe = document.getElementById('framePdfGevan');
+    const modalElement = document.getElementById('modalVisualizarPdf');
+    
+    const url = `/sistema_de_licenca_premio/ver_pdf_gevan/${idAfastamento}`;
+    iframe.src = url;
+    
+    const modalPdf = new bootstrap.Modal(modalElement);
+    
+    // Evento disparado quando o modal de PDF começa a abrir
+    modalElement.addEventListener('show.bs.modal', function () {
+        // Pequeno delay para garantir que o Bootstrap criou o backdrop
+        setTimeout(() => {
+            const backdrops = document.querySelectorAll('.modal-backdrop.show');
+            if (backdrops.length > 1) {
+                // Sobe o z-index do último fundo criado para 1060 
+                // (ficando acima do modal de cadastro que é 1055)
+                backdrops[backdrops.length - 1].style.zIndex = '1065';
+            }
+        }, 10);
+    }, { once: true });
+
+    modalPdf.show();
+    
+    modalElement.addEventListener('hidden.bs.modal', function () {
+        iframe.src = '';
+        // Remove qualquer resquício de estilo de z-index ao fechar
+        document.body.style.overflow = 'auto'; 
+    }, { once: true });
+}
+
+// 2. CARGA DE DADOS (Atualizada para a rota unificada)
+async function carregarOcorrencias(vinculoId) {
+    const containerDash = document.getElementById('container_dashboard_quinquenios');
+    const cRhnet = document.getElementById('container_rhnet');
+    const cAccess = document.getElementById('container_manuais_access');
+    const cGevan = document.getElementById('container_manuais_gevan');
+
+    containerDash.innerHTML = '<div class="text-center py-3"><span class="spinner-border spinner-border-sm text-primary"></span> Carregando histórico...</div>';
+    cRhnet.innerHTML = ''; cAccess.innerHTML = ''; cGevan.innerHTML = '';
+
+    try {
+        const response = await fetch("{{ url_for('sistema_de_licenca_premio.portal_get_ocorrencias_manuais_vinculo') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ vinculo_id: vinculoId })
+        });
+        
+        // Verifica se a resposta HTTP é OK antes de dar o parse no JSON
+        if (!response.ok) {
+            throw new Error(`Erro no servidor: ${response.status}`);
+        }
+
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            renderizarTabelasOcorrencias(data.dados);
+        } else {
+            // Se o status não for success (ex: erro mapeado no backend), tira o loading e mostra o erro
+            containerDash.innerHTML = `<div class="alert alert-warning text-center py-2"><i class="bi bi-exclamation-triangle-fill me-2"></i> ${data.message || 'Falha ao buscar histórico de ocorrências.'}</div>`;
+        }
+    } catch (error) {
+        console.error("Erro:", error);
+        // Em caso de erro de rede, timeout, ou erro de código no servidor (500), retira o loading e alerta
+        containerDash.innerHTML = `<div class="alert alert-danger text-center py-2"><i class="bi bi-wifi-off me-2"></i> Erro de conexão. Não foi possível carregar o histórico. Tente novamente.</div>`;
+    }
+}
+
+// 3. RENDERIZAÇÃO UNIFICADA
+function renderizarTabelasOcorrencias(dados) {
+    const containerDash = document.getElementById('container_dashboard_quinquenios');
+    const cRhnet = document.getElementById('container_rhnet');
+    const cAccess = document.getElementById('container_manuais_access');
+    const cGevan = document.getElementById('container_manuais_gevan');
+
+    // 3.1 Dashboard (Mantido)
+    if (dados.quinquenios_dashboard) {
+        const q = dados.quinquenios_dashboard;
+        containerDash.innerHTML = `
+            <div class="d-flex gap-2 flex-wrap justify-content-center">
+                <div class="border rounded p-2 text-center flex-fill bg-white shadow-sm border-start border-4 border-dark" style="min-width: 110px;">
+                    <div class="small text-muted fw-bold" style="font-size: 0.6rem;">TOTAL QQ</div>
+                    <div class="fw-bold text-dark fs-5">${q.total}</div>
+                </div>
+                <div class="border rounded p-2 text-center flex-fill shadow-sm border-start border-4 border-success" style="min-width: 110px; background-color: #d1e7dd; color: #0f5132;">
+                    <div class="small fw-bold" style="font-size: 0.6rem;">USUFRUÍDOS</div>
+                    <div class="fw-bold fs-5">${q.usufruidos}</div>
+                </div>
+                <div class="border rounded p-2 text-center flex-fill shadow-sm border-start border-4 border-info" style="min-width: 110px; background-color: #cff4fc; color: #055160;">
+                    <div class="small fw-bold" style="font-size: 0.6rem;">USUFRUINDO</div>
+                    <div class="fw-bold fs-5">${q.usufruindo}</div>
+                </div>
+                <div class="border rounded p-2 text-center flex-fill shadow-sm border-start border-4 border-warning" style="min-width: 110px; background-color: #fff3cd; color: #664d03;">
+                    <div class="small fw-bold" style="font-size: 0.6rem;">A USUFRUIR</div>
+                    <div class="fw-bold fs-5">${q.a_usufruir}</div>
+                </div>
+                <div class="border rounded p-2 text-center flex-fill shadow-sm border-start border-4 border-primary" style="min-width: 110px; background-color: #cfe2ff; color: #084298;">
+                    <div class="small fw-bold" style="font-size: 0.6rem;">RESTANTES</div>
+                    <div class="fw-bold fs-5">${q.restantes}</div>
+                </div>
+            </div>`;
+    }
+
+    // 3.2 Helper de Tabela
+    const criarTabela = (titulo, lista, corClasse, icone, permitirPdf = false, permitirAcao = false) => {
+        if (!lista || lista.length === 0) return '';
+        
+        return `
+            <div class="card shadow-sm border-${corClasse} mt-3">
+                <div class="card-header bg-${corClasse} bg-opacity-10 text-${corClasse} fw-bold py-1 small border-${corClasse}">
+                    <i class="bi ${icone} me-2"></i>${titulo}
+                </div>
+                <table class="table table-sm table-hover mb-0 align-middle small">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Tipo</th>
+                            <th class="text-center">Início</th>
+                            <th class="text-center">Término</th>
+                            <th class="text-center">Dias</th>
+                            ${permitirPdf ? '<th class="text-center">Doc</th>' : ''}
+                            <th class="text-center">Status</th>
+                            ${permitirAcao ? '<th class="text-center">Ação</th>' : ''}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${lista.map(oc => {
+                            // --- DEFINIÇÃO DO OBJETO SEGURO ---
+                            const ocSeguro = btoa(unescape(encodeURIComponent(JSON.stringify(oc))));
+                            
+                            const clLinha = oc.is_invalidado ? "linha-invalidada d-none table-danger opacity-50" : (oc.caminho_pdf ? "table-success" : "");
+                            const statusTxt = oc.is_invalidado ? "Invalidado" : (oc.is_manual ? "Manual" : oc.status_uso);
+                            const badgeCl = oc.is_invalidado ? "bg-danger" : (oc.caminho_pdf ? "bg-success" : "bg-secondary");
+                            const iconeInvalidado = oc.is_invalidado ? '<i class="bi bi-x-circle-fill text-danger me-1"></i>' : '';
+
+                            return `
+                                <tr class="${clLinha}">
+                                    <td class="fw-bold ps-3">${iconeInvalidado}${oc.tipo}</td>
+                                    <td class="text-center text-primary">${oc.inicio}</td>
+                                    <td class="text-center text-primary">${oc.termino}</td>
+                                    <td class="text-center">${oc.texto_dias}</td>
+                                    
+                                    ${permitirPdf ? `
+                                        <td class="text-center">
+                                            ${oc.caminho_pdf ? `
+                                                <button class="btn btn-sm btn-outline-danger border-0 py-0" onclick="abrirPdfGevan('${oc.id}')" title="Visualizar PDF">
+                                                    <i class="bi bi-file-earmark-pdf-fill fs-5"></i>
+                                                </button>
+                                            ` : '<span class="text-muted">-</span>'}
+                                        </td>
+                                    ` : ''}
+
+                                    <td class="text-center">
+                                        <span class="badge ${badgeCl}" style="font-size:0.6rem">${statusTxt}</span>
+                                    </td>
+                                    
+                                    ${permitirAcao ? `
+                                        <td class="text-center">
+                                            ${(!oc.caminho_pdf && !oc.is_invalidado) ? `
+                                                <!-- Botão para registros do Access (Vincular) -->
+                                                <button class="btn btn-sm btn-primary py-0" onclick="preencherParaEdicao('${ocSeguro}')" title="Vincular Documento/Editar">
+                                                    <i class="bi bi-plus-lg"></i>
+                                                </button>
+                                            ` : (oc.caminho_pdf && !oc.is_invalidado) ? `
+                                                <!-- Botões para registros do GEVAN (Editar e Excluir) -->
+                                                <div class="d-flex justify-content-center gap-1">
+                                                    <button class="btn btn-sm btn-warning py-0" onclick="preencherParaEdicao('${ocSeguro}')" title="Editar Ocorrência">
+                                                        <i class="bi bi-pencil-fill text-white"></i>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-danger py-0" onclick="excluirOcorrenciaGevan('${oc.id}')" title="Excluir Ocorrência">
+                                                        <i class="bi bi-trash-fill text-white"></i>
+                                                    </button>
+                                                </div>
+                                            ` : '<span class="text-muted">-</span>'}
+                                        </td>
+                                    ` : ''}
+                                </tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>`;
+    };
+
+    // 3.3 Renderização das Seções
+    cRhnet.innerHTML = criarTabela("Afastamentos RHnet (Oficiais)", dados.rhnet, "primary", "bi-database-check", false, false);
+    
+    // Filtramos os manuais que NÃO possuem PDF (Access) e os que POSSUEM (GEVAN)
+    const manuaisAccess = (dados.manuais || []).filter(oc => !oc.caminho_pdf);
+    const manuaisGevan = (dados.manuais || []).filter(oc => oc.caminho_pdf);
+
+    cAccess.innerHTML = criarTabela("Afastamentos Cadastrados Manualmente (Access)", manuaisAccess, "secondary", "bi-pencil-square", true, true);
+    cGevan.innerHTML = criarTabela("Afastamentos Cadastrados Manualmente (GEVAN)", manuaisGevan, "success", "bi-patch-check-fill", true, true);
+}
+
+async function excluirOcorrenciaGevan(id) {
+    if (!confirm("Tem certeza que deseja EXCLUIR esta ocorrência? Esta ação não pode ser desfeita.")) {
+        return;
+    }
+    
+    try {
+        if (typeof travarPagina === 'function') travarPagina();
+        
+        // Ajuste a URL abaixo de acordo com o Blueprint do seu portal
+        const response = await fetch("{{ url_for('sistema_de_licenca_premio.excluir_ocorrencia_manual_gevan') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id })
+        });
+        
+        const res = await response.json();
+        
+        if (res.status === 'success') {
+            alert("Ocorrência excluída com sucesso!");
+            window.location.reload();
+        } else {
+            throw new Error(res.message);
+        }
+    } catch (e) {
+        alert("Erro ao excluir: " + e.message);
+    } finally {
+        if (typeof destravarPagina === 'function') destravarPagina();
+    }
+}
+
+// 4. INICIALIZAÇÃO
+document.addEventListener('DOMContentLoaded', function() {
+    const modalElement = document.getElementById('modalGerarDeferimento');
+    if (!modalElement) return;
+    
+    const modalBS = new bootstrap.Modal(modalElement);
+    const inputProcesso = document.getElementById('lp_num_processo_sei');
+
+    if (inputProcesso) {
+        inputProcesso.addEventListener('input', validarCamposGerarDeferimento);
+    }
+
+    // AJUSTE: Clique assíncrono para verificar o Lock antes de abrir
+    document.addEventListener('click', async function(event) {
+        const row = event.target.closest('.btn-abrir-modal');
+        if (!row) return;
+
+        // 1. Bloqueio visual/imediato (se o HTML já veio marcado como locked para outros)
+        if (row.classList.contains('row-locked')) {
+            event.preventDefault();
+            event.stopPropagation();
+            alert(`Este registro está sendo analisado por: ${row.dataset.lockUser}`);
+            return;
+        }
+
+        if (event.target.closest('.btn-verificar-gevan')) return;
+        
+        const d = row.dataset;
+        const vinculoId = d.vinculoId;
+        
+        try {
+            // 1. Tenta bloquear o vínculo no banco de dados
+            const resp = await fetch("/sistema_de_licenca_premio/controle_lock_vinculo", {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ vinculo_id: vinculoId, acao: 'bloquear' })
+            });
+            
+            const lockData = await resp.json();
+            
+            // Se o status for 'locked', mostra a mensagem: "Este vínculo está sendo analisado por Fulano"
+            if (lockData.status === 'locked') {
+                alert(lockData.message); 
+                return; 
+            }
+            
+            // Se não for sucesso nem locked, lança o erro com a mensagem que veio do servidor
+            if (lockData.status !== 'success') {
+                throw new Error(lockData.message || "Erro desconhecido ao verificar bloqueio.");
+            }
+
+            resetarModalGevan();
+            
+            // 2. Se o bloqueio foi bem-sucedido, segue com a lógica original de preenchimento
+            const parts = [
+                d.nome,
+                d.cpf,
+                d.dataInicio,
+                d.cargo
+            ].filter(p => p && p !== '-' && p !== 'undefined' && p.trim() !== '');
+            
+            
+            const infoTexto = parts.join(' - ');
+            // 1. Preenchimento do Cabeçalho Principal
+            const displayVinculo = document.getElementById('display_vinculo_texto');
+            if (displayVinculo) {
+                displayVinculo.value = `${d.nome} [${d.vinculo || '-'}]`;
+            }
+            
+            // 2. Preenchimento dos Detalhes (Grid)
+            document.getElementById('vinculo_interessado').value = vinculoId;
+            document.getElementById('display_cpf_interessado').textContent = d.cpf || '-';
+            document.getElementById('display_sexo_interessado').textContent = d.sexo || '-';
+            
+            // CORREÇÃO: d.data_inicio (conforme data-data_inicio no HTML)
+            document.getElementById('display_posse_interessado').textContent = d.data_inicio || '-'; 
+            
+            // Formatação de Idade (Usa a string pronta da API)
+            document.getElementById('display_idade_interessado').textContent = d.idadeFormatada || '-';
+            
+            // Cargo e Função combinados
+            document.getElementById('display_cargo_funcao_interessado').innerHTML = 
+            `${d.cargo || '-'}<br><small class="text-primary fw-bold">FUNÇÃO: ${d.funcao || 'NÃO CONSTA'}</small>`;
+            
+            // Lotação e CRE combinados
+            document.getElementById('display_lotacao_cre_interessado').innerHTML = 
+            `${d.lotacao || '-'}<br><small class="text-muted">CRE: ${d.cre || '-'}</small>`;
+            
+            // Tempos e Datas de Função
+            // CORREÇÃO: d.tempo (conforme data-tempo no HTML)
+            document.getElementById('display_servico_publico_interessado').textContent = d.tempo || '-'; 
+            
+            document.getElementById('display_inicio_funcao_interessado').textContent = d.inicioFuncao || '-';
+            document.getElementById('display_tempo_funcao_interessado').textContent = d.tempoFuncao || '-';
+            
+            // mostrar modal
+            modalBS.show();
+
+            carregarOcorrencias(vinculoId);
+            setTimeout(validarCamposGerarDeferimento, 200);
+
+        } catch (e) {
+            console.error("Erro no Lock:", e);
+            // AGORA EXIBE A MENSAGEM REAL:
+            alert(e.message); 
+        }
+    });
+});
+
+// 5. EXECUÇÃO DO BOTÃO FINAL
+document.getElementById('btnExecutarGerarDeferimento').addEventListener('click', async function() {
+    // Bloqueia o reload nativo do navegador!
+    event.preventDefault();
+
+    const btn = this;
+    const vinculoId = document.getElementById('vinculo_interessado').value;
+    const rows = document.querySelectorAll('.ocorrencia-row');
+    
+    try {
+        if (typeof travarPagina === 'function') travarPagina();
+        btn.disabled = true;
+
+        if (rows.length > 0) {
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Salvando Ocorrências...';
+            
+            // 1. Criamos o FormData PRIMEIRO
+            const formData = new FormData();
+            formData.append('vinculo_id', vinculoId);
+
+            // 2. Mapeamos as ocorrências incluindo o INDEX
+            const ocorrencias = Array.from(rows).map((row, index) => { // <--- ADICIONADO 'index' AQUI
+                const rowId = row.id.replace('row_data_', '');
+                const obsRow = document.getElementById(`row_obs_${rowId}`);
+                
+                // 3. Aproveitamos o loop para já anexar o arquivo correspondente ao FormData
+                const fileInput = row.querySelector('.input-pdf-individual');
+                if (fileInput && fileInput.files.length > 0) {
+                    formData.append(`arquivo_pdf_${index}`, fileInput.files[0]);
+                }
+
+                return {
+                    temp_index: index, // Agora o index existe!
+                    id: row.dataset.idExistente || null,
+                    tipo_de_ocorrencia: row.querySelector('.input-tipo').value,
+                    data_de_inicio: row.querySelector('.input-inicio').value,
+                    data_de_termino: row.querySelector('.input-fim').value,
+                    diploma_legal: row.querySelector('.input-diploma').value,
+                    numero_diploma: row.querySelector('.input-numero').value,
+                    data_diploma: row.querySelector('.input-data-diploma').value,
+                    data_publicacao: row.querySelector('.input-data-publicacao').value,
+                    orgao_destino: row.querySelector('.input-orgao-destino').value || null,
+                    observacao: obsRow ? obsRow.querySelector('.input-observacao').value : ""
+                };
+            });
+
+            // 4. Anexamos o JSON das ocorrências
+            formData.append('ocorrencias', JSON.stringify(ocorrencias));
+
+            // 5. Enviamos para o Portal
+            const response = await fetch("{{ url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_manual_gevan') }}", {
+                method: 'POST',
+                body: formData
+            });
+
+            const res = await response.json();
+
+            if (res.status === 'success') {
+                // REMOVIDO: A chamada de 'liberar' lock daqui.
+                // O lock deve permanecer ativo (Amarelo) para o usuário.
+                
+                alert("Ocorrências salvas com sucesso!");
+                window.location.reload(); 
+                return; // Finaliza a execução aqui após o reload
+            } else {
+                throw new Error(res.message || "Erro ao salvar ocorrências.");
+            }
+        } else {
+            alert("Adicione pelo menos uma ocorrência antes de salvar.");
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-cloud-upload-fill me-1"></i>Salvar Ocorrências';
+        }
+
+    } catch (e) {
+        console.error(e);
+        alert("Erro: " + e.message);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-cloud-upload-fill me-1"></i>Salvar Ocorrências';
+    } finally {
+        if (typeof destravarPagina === 'function') destravarPagina();
+    }
+});
+
+// 6 Botão Sem Ocorrências
+document.getElementById('btnSemOcorrencias').addEventListener('click', async function() {
+    const vinculoId = document.getElementById('vinculo_interessado').value;
+    
+    if (!confirm("Confirma que este servidor não possui ocorrências manuais a serem lançadas?")) return;
+
+    try {
+        if (typeof travarPagina === 'function') travarPagina();
+        
+        // Rota no Portal que chamará a API
+        const response = await fetch("{{ url_for('sistema_de_licenca_premio.marcar_sem_ocorrencias') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ vinculo_id: vinculoId })
+        });
+
+        const res = await response.json();
+        if (res.status === 'success') {
+            alert("Vínculo validado com sucesso!");
+            window.location.reload();
+        } else {
+            throw new Error(res.message);
+        }
+    } catch (e) {
+        alert("Erro: " + e.message);
+    } finally {
+        if (typeof destravarPagina === 'function') destravarPagina();
+    }
+});
+
+function toggleInvalidadas() {
+    const switchEl = document.getElementById('switchMostrarInvalidadas');
+    if (!switchEl) return;
+    
+    const mostrar = switchEl.checked;
+    const linhas = document.querySelectorAll('.linha-invalidada');
+    
+    linhas.forEach(linha => {
+        if (mostrar) {
+            linha.classList.remove('d-none'); // Exibe a linha
+        } else {
+            linha.classList.add('d-none'); // Oculta a linha
+        }
+    });
+}
+
+// Exemplo de como deve ficar a lógica de montagem da linha (dentro do seu loop JS)
+function montarLinhaOcorrencia(oc) {
+    // Se is_invalidado for true, adiciona as classes de controle
+    const classeInvalidada = oc.is_invalidado ? 'linha-invalidada d-none-invalidada' : '';
+    const badgeInvalidada = oc.is_invalidado ? '<span class="badge bg-danger ms-2">INVALIDADA</span>' : '';
+
+    return `
+        <tr class="${classeInvalidada}">
+            <td>${oc.tipo} ${badgeInvalidada}</td>
+            <td class="text-center">${oc.inicio} - ${oc.termino}</td>
+            <td class="text-center">${oc.texto_dias}</td>
+            <!-- ... outras colunas ... -->
+        </tr>
+    `;
+}
+
+function resetarModalGevan() {
+    // 1. Limpa o corpo da tabela de novas ocorrências
+    const tbody = document.getElementById('tbody_ocorrencias_manuais');
+    if (tbody) tbody.innerHTML = '';
+
+    // 2. Limpa campos de texto e inputs
+    const camposParaLimpar = [
+        'lp_num_processo_sei', 
+        'vinculo_interessado'
+    ];
+    camposParaLimpar.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+
+    // 4. Reseta o botão de execução
+    const btnExecutar = document.getElementById('btnExecutarGerarDeferimento');
+    if (btnExecutar) {
+        btnExecutar.disabled = true;
+        btnExecutar.style.opacity = '0.6';
+    }
+
+    // 5. Limpa os containers de histórico para evitar "flash" do servidor anterior
+    ['container_dashboard_quinquenios', 'container_rhnet', 'container_manuais_access', 'container_manuais_gevan'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '';
+    });
+    
+    // 6. Reseta o switch de invalidadas para o padrão (desmarcado)
+    const sw = document.getElementById('switchMostrarInvalidadas');
+    if (sw) sw.checked = false;
+
+    arquivoSelecionado = null; // Reset da variável global
+    
+    validarCamposGerarDeferimento(); // Força o botão a travar
+
+}
+
+</script>

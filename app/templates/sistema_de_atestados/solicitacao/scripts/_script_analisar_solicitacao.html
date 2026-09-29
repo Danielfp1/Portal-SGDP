@@ -1,0 +1,156 @@
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.getElementById('form-principal');
+        const inputDecisao = document.getElementById('decisao_analise');
+        const justificativa = document.getElementById('justificativa');
+        const divJustificativa = document.getElementById('div_justificativa');
+
+        // Mapeamento dos botões criados
+        const btnAguardando = document.getElementById('btn_aguardando');
+        const btnAprovar = document.getElementById('btn_aprovar');
+        const btnIndeferir = document.getElementById('btn_indeferir');
+        const btnDevolver = document.getElementById('btn_devolver');
+
+        // ============================================================
+        // VISUALIZADOR DE PDF (MOBILE X DESKTOP)
+        // ============================================================
+
+        const modalPdfElement = document.getElementById("modalArquivo");
+        const modalArquivoTitle = document.getElementById("modal-arquivo-title");
+        const iframe = document.getElementById("iframeArquivo");
+
+        const modalPdf = modalPdfElement ? bootstrap.Modal.getOrCreateInstance(modalPdfElement) : null;
+
+        function dispositivoMovel() {
+            return window.matchMedia("(max-width: 767.98px)").matches;
+        }
+
+        function configurarVisualizador(linkId) {
+            const link = document.getElementById(linkId);
+            if (!link) return;
+
+            link.addEventListener("click", function (e) {
+                e.preventDefault();
+
+                const url = this.href;
+                const titulo = this.dataset.title || "Documento";
+
+                // Se for dispositivo móvel, abre diretamente em nova guia
+                if (dispositivoMovel()) {
+                    const novaAba = window.open(url, "_blank");
+                    if (!novaAba) window.location.href = url;
+                    return;
+                }
+
+                // Se for desktop, carrega no modal com iframe
+                if (!modalPdf) return;
+
+                if (modalArquivoTitle) modalArquivoTitle.textContent = titulo;
+                if (iframe) iframe.src = url;
+
+                modalPdf.show();
+            });
+        }
+
+        configurarVisualizador("btn-ver-atestado");
+        configurarVisualizador("btn-ver-comprovante");
+
+        if (modalPdfElement) {
+            modalPdfElement.addEventListener("hidden.bs.modal", () => {
+                if (iframe) iframe.src = "";
+            });
+        }
+
+        // ============================================================
+        // LÓGICA DE GERENCIAMENTO DAS AÇÕES DE ANÁLISE
+        // ============================================================
+
+        function gerenciarPainelDeAcoes() {
+            // Coleta dinamicamente todos os nomes dos grupos de switches (radios) injetados na tela
+            const grupos = new Set();
+            document.querySelectorAll('input[type="radio"]').forEach(radio => grupos.add(radio.name));
+
+            let totalGrupos = grupos.size;
+            let respondidos = 0;
+            let contemRejeicao = false;
+
+            grupos.forEach(nomeGrupo => {
+                const selecionado = document.querySelector(`input[type="radio"][name="${nomeGrupo}"]:checked`);
+                if (selecionado) {
+                    respondidos++;
+                    if (selecionado.value === 'rejeitado') {
+                        contemRejeicao = true;
+                    }
+                }
+            });
+
+            // Caso 1: Ainda faltam switches para responder
+            if (respondidos < totalGrupos) {
+                btnAguardando.classList.remove('d-none');
+                btnAprovar.classList.add('d-none');
+                btnIndeferir.classList.add('d-none');
+                btnDevolver.classList.add('d-none');
+
+                justificativa.required = false;
+
+                const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
+                if (divJustificativaObrigatoria) divJustificativa.removeChild(divJustificativaObrigatoria);
+            }
+            // Caso 2: Todos respondidos e existe ao menos um "Não"
+            else if (contemRejeicao) {
+                btnAguardando.classList.add('d-none');
+                btnAprovar.classList.add('d-none');
+                btnIndeferir.classList.remove('d-none');
+                btnDevolver.classList.remove('d-none');
+
+                // Justificativa torna-se obrigatória em cenários de recusa/devolução
+                justificativa.required = true;
+
+                const divJustificativaObrigatoriaExistente = document.getElementById('justificativa_obrigatoria');
+
+                if (!divJustificativaObrigatoriaExistente) {
+                    const divJustificativaObrigatoria = document.createElement('div');
+                    divJustificativaObrigatoria.className = 'mb-2 pb-2 border-bottom border-light';
+                    divJustificativaObrigatoria.id = "justificativa_obrigatoria";
+                    divJustificativaObrigatoria.style = "color: orange;";
+                    divJustificativaObrigatoria.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> Por favor, informe detalhes sobre o problema com a solicitação analisada.`;
+                    divJustificativa.appendChild(divJustificativaObrigatoria);
+                }
+            }
+            // Caso 3: Todos respondidos com "Sim"
+            else {
+                btnAguardando.classList.add('d-none');
+                btnAprovar.classList.remove('d-none');
+                btnIndeferir.classList.add('d-none');
+                btnDevolver.classList.add('d-none');
+
+                justificativa.required = false;
+
+                const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
+                if (divJustificativaObrigatoria) divJustificativa.removeChild(divJustificativaObrigatoria);
+            }
+        }
+
+        // Monitora as alterações efetuadas em tempo de execução nos switches
+        document.querySelectorAll('input[type="radio"]').forEach(radio => {
+            radio.addEventListener('change', gerenciarPainelDeAcoes);
+        });
+
+        function adicionarJustificativaPadrao(event) {
+            const selectElement = event.target;
+            const textoSelecionado = selectElement.value;
+            const campoTextarea = document.getElementById('justificativa');
+
+            if (!textoSelecionado) return;
+
+            campoTextarea.value = textoSelecionado;
+            campoTextarea.dispatchEvent(new Event('input'));
+        }
+
+        // Apenas o nome da função (sem parênteses)
+        document.getElementById('select-justificativa-padrao').addEventListener('change', adicionarJustificativaPadrao);
+
+        // Executa a primeira verificação caso a rota traga dados pré-selecionados
+        gerenciarPainelDeAcoes();
+    });
+</script>

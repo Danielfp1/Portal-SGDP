@@ -18,7 +18,8 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
 from selenium.common.exceptions import StaleElementReferenceException, ElementClickInterceptedException, UnexpectedAlertPresentException
-import socketio
+from app.config.socketio import socketio
+from selenium.common.exceptions import TimeoutException
 
 # Imports locais
 from app.utils.selenium_utils import clear, select_option, wait_for_staleness_or_timeout, send_keys, click, click_on_invisible_element, switch_to_frame, find, iniciar_chrome
@@ -26,6 +27,8 @@ from app.utils.selenium_utils import clear, select_option, wait_for_staleness_or
 #from app.utils.mdl_utils import realizar_login as realizar_login_mdl
 from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.file_utils import limpar_diretorio, juntar_pdfs, contar_arquivos
+
+from app.utils.mdl_utils import realizar_login as realizar_login_mdl_utils
 
 def realizar_login_expresso(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
     """
@@ -83,6 +86,61 @@ def realizar_login_expresso(driver: webdriver, exception: bool = True, socket: b
     # Retorna False se o login falhou
     return False
 
+def realizar_login_portal_antigo(driver, exception: bool = True, socket: bool = True, goias_prev: bool = False) -> bool:
+    """
+    Realiza o login no sistema Expresso.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        exception (bool): Se True, lança exceção em caso de erro.
+        socket (bool): Se True, envia mensagens de erro para o frontend.
+
+    Returns:
+        bool: Indica se o login foi realizado com sucesso.
+    """
+
+    # Acessa a página de login
+    driver.get("https://portal.go.gov.br/pas-acesso-app/app/#/apps")
+
+    # Envia o usuário
+    clear(driver, (By.ID, "username"))
+    send_keys(driver, (By.ID, "username"), os.getenv("usuario_Expresso"))
+
+    # Envia a senha
+    clear(driver, (By.ID, "password"))
+    send_keys(driver, (By.ID, "password"), os.getenv("senha_Expresso"))
+
+    # Clica no botão de login
+    click(driver, (By.NAME, 'submit'))
+
+    # ---------------------------------------------------------
+    # NOVO: Tratamento do Modal Intermitente de Boas-Vindas
+    # ---------------------------------------------------------
+    try:
+        # Aguarda até 3 segundos para ver se o botão "Pular" aparece
+        pular_btn = WebDriverWait(driver, 3).until(
+            EC.element_to_be_clickable((By.XPATH, "//a[contains(@class, 'introjs-skipbutton')]"))
+        )
+        pular_btn.click()
+    except TimeoutException:
+        # Se o botão não aparecer no tempo determinado, apenas ignora e segue a vida
+        pass
+    # ---------------------------------------------------------
+
+    # Verifica se o login foi realizado com sucesso
+    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
+        # Retorna True se o login foi realizado com sucesso
+        return True
+    
+    # Envia mensagem de erro para o frontend de acordo com a flag socket
+    if socket:
+        # Assumindo que 'socketio' está importado ou acessível no seu contexto real
+        socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
+    
+    # Retorna False se o login falhou
+    return False
+
+
 def consultar_vinculos_rhnet(cpf: str, driver) -> list:
     """
     Consults the user's bonds on RHNet using the provided CPF.
@@ -98,6 +156,7 @@ def consultar_vinculos_rhnet(cpf: str, driver) -> list:
     flag_multiplas_inclusoes = False
 
     # Inicia o driver
+    # realizar_login_portal_antigo(driver)
     realizar_login_expresso(driver)
     WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[text()="RHNet"]'))).click()
 
@@ -216,27 +275,48 @@ def realizar_login_mdl(driver: webdriver, exception: bool = True, socket: bool =
     # Clica no botão de login
     driver.find_element(By.ID, 'btnLogon').click()
 
-    # Verifica se o login foi realizado com sucesso. A modulação não mostra indicador de usuário/senha inválidos
-    WebDriverWait(driver, 10).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))))
+    try:
+        WebDriverWait(driver, 10).until(EC.any_of(
+            EC.presence_of_element_located((By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))))
+    except Exception:
+        pass # Ignora o timeout, a validação real será feita abaixo
     
     # Verifica se o login foi realizado com sucesso
     if len(driver.find_elements(By.XPATH, '//*[text()="Consultar Modulação Servidor"]')) > 0:
-
-        # Retorna True se o login foi realizado com sucesso
         return True
     
-    # Se o login falhou, lança exceção
-    if exception:
-        driver.quit()
-        raise Exception("Erro ao realizar login no sistema Expresso.")
+    # # Se o login falhou, lança exceção com a tag LOGIN_FAILED
+    # if exception:
+    #     driver.quit()
+    #     raise Exception("LOGIN_FAILED: Credenciais inválidas para Modulação/Expresso.")
     
-    # Retorna False se o login falhou
-    return False
+    # return False
+
+    # Verifica se o login foi realizado com sucesso. A modulação não mostra indicador de usuário/senha inválidos
+    try:
+        driver.find_element(By.XPATH, '//*[text()="Consultar Modulação Servidor"]')
+        return True
+    
+    # Se não encontrou o elemento, o login falhou
+    except:
+
+        # Envia mensagem de erro para o frontend de acordo com a flag socket
+        if socket:
+            socketio.emit('login_error', {'sistema': 'Modulacao', 'message': 'Tempo de espera excedido.'})
+
+        # Se o login falhou, lança exceção
+        if exception:
+            raise Exception("Erro ao realizar login no sistema Expresso.")
+        
+        driver.quit()
+        
+        # Retorna False se o login falhou
+        return False
 
 def baixar_modulacoes(vinculos: list, periodo: str, download_folder: str, driver) -> tuple:
     """
     Baixa as modulações dos vínculos fornecidos, consultando Janeiro e Dezembro de cada ano.
+    Inclui tratamento anti-travamento para erros ASP.NET e race conditions.
     """
     anos_encontrados = re.findall(r'\d{4}', str(periodo))
     
@@ -247,10 +327,12 @@ def baixar_modulacoes(vinculos: list, periodo: str, download_folder: str, driver
     else:
         ano_ini = ano_fim = datetime.now().year
 
-    if not os.path.exists(download_folder): os.makedirs(download_folder)
+    if not os.path.exists(download_folder): 
+        os.makedirs(download_folder)
     limpar_diretorio(download_folder)
 
     realizar_login_mdl(driver)
+    # realizar_login_mdl_utils(driver)
 
     # Navegação inicial
     WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, 'lblNomeSistema'))).click()
@@ -282,38 +364,78 @@ def baixar_modulacoes(vinculos: list, periodo: str, download_folder: str, driver
                     break
             
             if vinculo_ativo:
+                # Seleciona o vínculo no dropdown
+                select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=vinculo_ativo['vinculo'])
+                
+                # Preenche a data de vigência com tratamento para StaleElementReferenceException
+                while True:
+                    try:
+                        WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
+                        break
+                    except StaleElementReferenceException:
+                        pass
+                
+                clear(driver, (By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00'))
+                send_keys(driver, (By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00'), data_referencia_str)
+                
+                click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
+                time.sleep(1) # Aguarda a tabela carregar ou o modal aparecer
+
                 try:
-                    # Seleciona o vínculo no dropdown
-                    select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=vinculo_ativo['vinculo'])
+                    # Verifica se o botão de gerar PDF apareceu
+                    btn_gerar = driver.find_elements(By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF')
                     
-                    # Preenche a data de vigência (Jan ou Dez)
-                    campo_data = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
-                    campo_data.clear()
-                    campo_data.send_keys(data_referencia_str)
-                    
-                    click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
-                    time.sleep(1.5) # Aguarda processamento
-                    
-                    # Tenta gerar o PDF
-                    if len(driver.find_elements(By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF')) > 0:
+                    if btn_gerar:
+                        # 1. Respiro para evitar que o servidor trave o arquivo (Race Condition)
+                        time.sleep(0.5)
                         click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
+                        
+                        # 2. Aguarda a resposta do servidor e verifica a tela de erro ASP.NET
+                        time.sleep(1)
+                        erros_servidor = driver.find_elements(By.XPATH, "//*[contains(text(), 'Server Error in') or contains(text(), 'Nullable object must have a value') or contains(text(), 'being used by another process')]")
+                        
+                        if erros_servidor:
+                            logging.warning(f"Erro do servidor ASP.NET detectado para {data_referencia_str}. Recuperando sessão...")
+                            driver.back()
+                            time.sleep(1)
+                            continue # Pula para o próximo intervalo sem incrementar o contador
+
+                        # 3. Só incrementa se o clique passou sem erros do servidor
                         num_modulacoes_baixadas += 1
                         logging.info(f"Modulação baixada: {data_referencia_str}")
                     else:
                         # Se não achou o botão, tenta fechar o modal de "Não encontrado"
                         if len(driver.find_elements(By.XPATH, '//*[@id="painelMensagem"]/div/div/input')) > 0:
                             click(driver, (By.XPATH, '//*[@id="painelMensagem"]/div/div/input'))
-                
+                            
+                except ElementClickInterceptedException:
+                    # Se o clique foi interceptado, geralmente é o modal de "Nenhuma lotação/resumo encontrada"
+                    try:
+                        click(driver, (By.XPATH, '//*[@id="painelMensagem"]/div/div/input'))
+                    except Exception:
+                        pass
+                    continue
                 except Exception as e:
-                    logging.warning(f"Erro ao processar {data_referencia_str}: {str(e)}")
+                    logging.warning(f"Erro inesperado ao processar {data_referencia_str}: {str(e)}")
+                    continue
 
-    # 4. Finalização
+    # 4. Finalização com Timeout de Segurança (Evita loop infinito em falhas silenciosas de download)
     if num_modulacoes_baixadas == 0:
         return None, None
 
-    # Aguarda os arquivos aparecerem na pasta
-    while contar_arquivos(download_folder) < num_modulacoes_baixadas:
+    timeout_start = time.time()
+    timeout_seconds = num_modulacoes_baixadas * 25 # 25 segundos de tolerância máxima por arquivo
+
+    while True:
+        num_baixados = contar_arquivos(download_folder)
+        if num_baixados >= num_modulacoes_baixadas:
+            break
+        if time.time() - timeout_start > timeout_seconds:
+            logging.warning(f"Timeout no download. Esperados: {num_modulacoes_baixadas}, Baixados: {num_baixados}")
+            break
         time.sleep(1)
+
+    time.sleep(2) # Pausa de segurança final para garantir que o arquivo temporário (.crdownload) foi finalizado
 
     nome_final = f"modulacao_{vinculos[0]['cpf'].replace('.','').replace('-','')}.pdf"
     output_path = os.path.join(download_folder, nome_final)

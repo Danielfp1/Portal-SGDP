@@ -130,6 +130,7 @@ def liquidar_empenhos_folha(driver, empenho):
 
     preencher_valor(driver, empenho["Natureza"], formatar_moeda_br(empenho["Soma de SomaARRED"]))
 
+    sleep(1)
     click(driver, (By.NAME, "botao3"))
 
     try: 
@@ -146,4 +147,5 @@ def liquidar_empenhos_folha(driver, empenho):
     except TimeoutException:
         print("Nenhum alerta encontrado")
 
+    sleep(2)
     click(driver,(By.NAME, "botao8"))

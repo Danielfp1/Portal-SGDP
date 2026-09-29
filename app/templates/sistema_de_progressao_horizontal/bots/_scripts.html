@@ -1,112 +1,125 @@
 <script>
-    function executeBot(botName) {
-        const endpoints = {
-            'busca_manual': "{{ url_for('sistema_de_progressao_horizontal.busca_manual') }}",
-            'check_status': "{{ url_for('sistema_de_progressao_horizontal.check_status') }}",
-            'tempo_afastamento': "{{ url_for('sistema_de_progressao_horizontal.tempo_afastamento') }}",
-            'calculo_impacto': "{{ url_for('sistema_de_progressao_horizontal.calculo_impacto') }}",
-            'update_counts': "{{ url_for('sistema_de_progressao_horizontal.update_counts') }}"
-        };
+function executeBot(btn, event) {
+    event.preventDefault();
 
-        const statusDiv = document.getElementById(`${botName}-status`);
-        const button = document.querySelector(`button[onclick="executeBot('${botName}')"]`);
+    const botName = btn.dataset.botName;
+    const route = btn.dataset.route;
+    const statusDiv = document.getElementById(`${botName}-status`);
+    let pollTimer = null;
 
-        // Disable button during execution
-        button.disabled = true;
-        statusDiv.innerHTML = `
-            <div class="spinner-border spinner-border-sm text-primary" role="status">
-                <span class="visually-hidden">Loading...</span>
-            </div>
-            <span>Executando...</span>
-        `;
+    const originalHtml = btn.innerHTML;
+    const originalDisabled = btn.disabled;
 
-        fetch(endpoints[botName], {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-            }
-        })
-        .then(response => {
-            if (!response.ok) throw new Error('Network response was not ok');
-            return response.json();
-        })
-        .then(data => {
-            const checkInterval = setInterval(() => {
-                fetch(`${endpoints.check_status}?bot=${botName}`)
-                    .then(res => res.json())
-                    .then(statusData => {
-                        if (statusData.error) {
-                            clearInterval(checkInterval);
-                            statusDiv.innerHTML = `
-                                <div class="alert alert-danger">
-                                    Error: ${statusData.error}
-                                </div>
-                            `;
-                            button.disabled = false;
-                        } else if (!statusData.running) {
-                            if (statusData.processed === statusData.total) {
-                                clearInterval(checkInterval);
-                                statusDiv.innerHTML = `
-                                    <div class="alert alert-success">
-                                        ${statusData.message || 'Execução Finalizada'}
-                                        <br>Processados: ${statusData.processed}/${statusData.total}
-                                    </div>
-                                `;
-                            // Update counts
-                                fetch(endpoints.update_counts)
-                                    .then(res => res.json())
-                                    .then(countData => {
-                                        document.getElementById(`${botName}-count`).textContent = countData[botName];
-                                    });
-                            
-                                button.disabled = false;
-                            } 
-                            else {
-                                const progress = (statusData.processed / statusData.total * 100).toFixed(1);
-                                statusDiv.innerHTML = `
-                                    <div class="progress">
-                                        <div class="progress-bar" role="progressbar" style="width: ${progress}%">
-                                            ${statusData.processed} / ${statusData.total} (${progress}%)
-                                        </div>
-                                    </div>
-                                    <div class="mt-1">${statusData.message}</div>
-                                `;
-                            }
-                        }
-                    })
-                    .catch(error => {
-                        clearInterval(checkInterval);
-                        statusDiv.innerHTML = `
-                            <div class="alert alert-warning">
-                                Status check error: ${error.message}
-                            </div>
-                        `;
-                        button.disabled = false;
-                    });
-            }, 1000);
-        })
-        .catch(error => {
-            statusDiv.innerHTML = `
-                <div class="alert alert-danger">
-                    Failed to start process: ${error.message}
-                </div>
-            `;
-            button.disabled = false;
-        });
-    }
+    const finishExecution = () => {
+        if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+        }
+        // Restore original content and disabled state
+        btn.disabled = originalDisabled;
+        try {
+            btn.innerHTML = originalHtml;
+        } catch (e) {
+            // fallback: remove spinner if present
+            const sp = btn.querySelector('.spinner-border');
+            if (sp) sp.remove();
+        }
+        delete btn.dataset.__spinnerAdded;
+    };
 
-    function refreshBotCounts() {
-        fetch("{{ url_for('sistema_de_progressao_horizontal.update_counts') }}")
-            .then(res => res.json())
+    const updateStatus = (message, type = 'warning') => {
+        if (statusDiv) {
+            statusDiv.innerHTML = `<span class="text-${type} fw-bold">${message}</span>`;
+        }
+    };
+
+    const pollStatus = () => {
+        fetch(`/sistema_de_progressao_horizontal/check_status?bot=${encodeURIComponent(botName)}`)
+            .then(response => response.json())
             .then(data => {
-                document.getElementById('busca_manual-count').textContent = data.busca_manual;
-                document.getElementById('tempo_afastamento-count').textContent = data.tempo_afastamento;
-                document.getElementById('calculo_impacto-count').textContent = data.calculo_impacto;
+                if (data.running) {
+                    updateStatus(data.message || 'Processando...', 'warning');
+                    return;
+                }
+
+                if (data.error) {
+                    updateStatus(`Erro: ${data.error}`, 'danger');
+                } else {
+                    updateStatus(data.message || 'Finalizado com sucesso.', 'success');
+                }
+
+                finishExecution();
             })
-            .catch(error => console.error('Error refreshing counts:', error));
+            .catch(() => {
+                updateStatus('Erro de comunicação.', 'danger');
+                finishExecution();
+            });
+    };
+
+    // Captura mês e ano se for o bot de atualização
+    let payload = {};
+    if (botName === 'atualizar_banco_novas_prog') {
+        payload = {
+            mes: document.getElementById('input_mes_prog').value,
+            ano: document.getElementById('input_ano_prog').value
+        };
     }
 
-    // Initialize counts on page load
-    refreshBotCounts();
+
+    // Add a spinner element and keep original HTML safe
+    if (!btn.dataset.__spinnerAdded) {
+        const spinner = document.createElement('span');
+        spinner.className = 'spinner-border spinner-border-sm me-2';
+        spinner.setAttribute('role', 'status');
+        spinner.setAttribute('aria-hidden', 'true');
+        // insert spinner before existing content
+        btn.prepend(spinner);
+        btn.dataset.__spinnerAdded = '1';
+    }
+    btn.disabled = true;
+    // Update visible text while preserving original html for restore
+    // Prefer a small text node after spinner
+    const textNode = btn.querySelector('.__spinner_text');
+    if (textNode) {
+        textNode.textContent = ' Executando...';
+    } else {
+        const tn = document.createElement('span');
+        tn.className = '__spinner_text';
+        tn.textContent = ' Executando...';
+        btn.appendChild(tn);
+    }
+    updateStatus('Processando...', 'warning');
+
+    fetch(route, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            updateStatus(`Erro: ${data.error}`, 'danger');
+            finishExecution();
+            return;
+        }
+
+        // =========================================================
+        // NOVO CÓDIGO: Lida com rotas síncronas que já retornam prontas
+        // =========================================================
+        if (data.success) {
+            updateStatus(data.message || 'Finalizado com sucesso.', 'success');
+            finishExecution();
+            return;
+        }
+        // =========================================================
+
+        updateStatus(data.message || 'Processando...', 'info');
+        pollTimer = setInterval(pollStatus, 1000);
+        pollStatus();
+    })
+    .catch(() => {
+        updateStatus('Erro de comunicação.', 'danger');
+        finishExecution();
+    });
+}
 </script>

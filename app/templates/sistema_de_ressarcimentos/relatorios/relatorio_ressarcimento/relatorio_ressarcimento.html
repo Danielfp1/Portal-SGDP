@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 24px;
+
+            @bottom-right {
+                content: "Página " counter(page) " de " counter(pages);
+                font-size: 9px;
+                color: #777;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #eef2f5;
+            font-family: Arial, sans-serif;
+            color: #333;
+        }
+
+        /* CONTAINER */
+        .container {
+            padding: 18px;
+        }
+
+        /* HEADER */
+        .header {
+            background: #fff;
+            border-radius: 14px;
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, .08);
+            border-left: 6px solid #08830e;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            height: 52px;
+        }
+
+        .header-text h1 {
+            margin: 0;
+            font-size: 14px;
+            color: #1d1d1d;
+        }
+
+        .sub {
+            font-size: 11px;
+            color: #666;
+            margin-top: 2px;
+        }
+
+        .codigo {
+            font-size: 10px;
+            color: #999;
+            margin-top: 2px;
+        }
+
+        .data {
+            font-size: 13px;
+            font-weight: bold;
+            color: #1d1d1d;
+        }
+
+        /* CARDS */
+        .cards {
+            margin-top: 16px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 10px 12px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, .05);
+            border: 1px solid #eee;
+        }
+
+        .card-title {
+            font-size: 11px;
+            color: #777;
+            margin-bottom: 4px;
+        }
+
+        /* NÚMEROS */
+        .card-value {
+            font-size: 18px;
+            font-weight: 400;
+            color: #08830e;
+            line-height: 1.1;
+        }
+
+        /* RESUMO EXECUTIVO */
+        .resumo {
+            margin-top: 16px;
+            background: linear-gradient(135deg, #08830e, #35a74a);
+            color: white;
+            padding: 14px 16px;
+            border-radius: 12px;
+        }
+
+        .resumo h2 {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .resumo p {
+            margin: 5px 0 0 0;
+            font-size: 12px;
+        }
+
+        /* BLOCO */
+        .bloco {
+            margin-top: 16px;
+            background: #fff;
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, .05);
+            border-left: 4px solid #08830e;
+        }
+
+        .titulo-bloco {
+            font-size: 15px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #08830e;
+        }
+
+        .info-bloco {
+            font-size: 13px;
+            color: #131212;
+            margin: 4px 0;
+        }
+
+        /* TABELA */
+        .tabela {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .tabela thead {
+            background: linear-gradient(90deg, #08830e, #35a74a);
+            color: white;
+        }
+
+        .tabela th {
+            padding: 10px;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .tabela td {
+            padding: 9px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .tabela td,
+        .tabela th {
+            border-right: 1px solid #e4e4e4;
+        }
+
+        .tabela td:last-child,
+        .tabela th:last-child {
+            border-right: none;
+        }
+
+        .tabela tbody tr:nth-child(even) {
+            background: #f7f7f7;
+        }
+
+        /* LINHA DO ÓRGÃO */
+        .orgao-row td {
+            background: #eaf7ec;
+            font-weight: bold;
+            color: #08830e;
+            text-align: left;
+            border-right: none !important;
+        }
+
+        /* ESPAÇO ENTRE ÓRGÃOS */
+        .orgao-space td {
+            height: 14px;
+            border: none;
+            background: transparent;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- HEADER -->
+        <div class="header">
+
+            <div class="header-left">
+
+                <img class="logo" src="data:image/png;base64,{{ logo_principal }}">
+
+                <div class="header-text">
+                    <h1>RELATÓRIO DE RESSARCIMENTOS</h1>
+                    <div class="sub">Sistema SGDP • Secretaria de Estado da Educação</div>
+                    <div class="codigo">REF-SGDP-001</div>
+                </div>
+
+            </div>
+
+            <div class="data">
+                {{ current_date }}
+            </div>
+
+        </div>
+
+        <!-- CARDS -->
+        <div class="cards">
+
+            <div class="card">
+                <div class="card-title">Servidores</div>
+                <div class="card-value" style="color: #424040;">{{ total_servidores }}</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Processos Ativos</div>
+                <div class="card-value">{{ total_ativos }}</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Processos Finalizados</div>
+                <div class="card-value" style="color: rgb(221, 15, 15)">{{ total_finalizados }}</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Órgão</div>
+                <div class="card-value">SEDUC</div>
+            </div>
+
+        </div>
+
+        <!-- RESUMO -->
+        <div class="resumo">
+            <h2>Resumo Executivo</h2>
+            <p>Consolidação dos dados de ressarcimento referentes às cessões ativas no sistema SGDP.</p>
+        </div>
+
+        <!-- VISÃO GERAL -->
+        <div class="bloco">
+
+            <div class="titulo-bloco">Visão Geral</div>
+
+            <p class="info-bloco">
+                <b>Origem:</b> Secretaria de Estado da Educação - Centralizada
+            </p>
+
+            <p class="info-bloco">
+                <b>Gerado:</b> {{ current_date }}
+            </p>
+
+        </div>
+
+        <!-- TABELA -->
+        <div class="bloco">
+
+            <div class="titulo-bloco">
+                Processos encontrados
+            </div>
+
+            <table class="tabela">
+
+                <thead>
+                    <tr>
+                        <th>Processo</th>
+                        <th>Servidor</th>
+                        <th>Início</th>
+                        <th>Fim</th>
+                        <th>Retorno</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% set ultimo_orgao = None %}
+
+                    {% for orgao, lista in servidores_agrupados.items() %}
+
+                    <tr>
+                        <td colspan="5" style="font-weight:bold; background:#e8f5e9;">
+                            Órgão de Cessão: {{ orgao }}
+                        </td>
+                    </tr>
+
+                    {% for servidor in lista %}
+                    <tr>
+                        <td>{{ servidor.processo_cessao }}</td>
+                        <td>{{ servidor.nome }}</td>
+                        <td>{{ servidor.data_inicio_cessao }}</td>
+                        <td>{{ servidor.data_fim_cessao }}</td>
+                        <td>{{ servidor.data_retorno }}</td>
+                    </tr>
+                    {% endfor %}
+
+                    <tr class="orgao-space">
+                        <td colspan="5"></td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</body>
+
+</html>

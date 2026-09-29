@@ -1,0 +1,291 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<style>
+    .container {
+        max-width: 90%;
+    }
+
+    .table tbody tr.linha-zebra td {
+        background-color: var(--bs-table-striped-bg, rgba(0, 0, 0, 0.05)) !important;
+    }
+
+    .table custom-td {
+        vertical-align: middle;
+    }
+
+    th.sortable {
+        user-select: none;
+        transition: background-color 0.2s ease;
+    }
+
+    th.sortable:hover {
+        background-color: #f1f3f5 !important;
+    }
+
+    .sort-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        vertical-align: middle;
+        margin-left: 5px;
+        color: #bbb;
+    }
+
+    .btn-visualizar:hover{
+        background-color: #198754 !important;
+        border-color: #198754 !important;
+    }
+</style>
+
+<div class="container my-4">
+
+    <h2 class="text-center fw-bold my-4 text-primary-emphasis">
+        SOLICITAÇÕES PARA ANÁLISE E LANÇAMENTO
+    </h2>
+    {% block botao_voltar %}
+        <div class="position-relative mt-auto mb-3">
+            <a href="{{ voltar_href }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+                <i class="bi bi-arrow-left mt-1"></i>
+                <span>Voltar</span>
+            </a>
+        </div>
+    {% endblock %}
+
+    <div class="row g-3 align-items-end mb-4">
+        <!-- Seção de Filtro -->
+        <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-bold text-muted mb-1">Filtrar por data do atestado</label>
+            <div class="input-group">
+                <span class="input-group-text small">De</span>
+                <input type="date" id="inicio" class="form-control" />
+                <span class="input-group-text small">Até</span>
+                <input type="date" id="fim" class="form-control" />
+            </div>
+        </div>
+
+        <!-- Seção de Ação para Lançamento -->
+        <div class="d-flex justify-content-between align-items-center mt-4 me-2 p-3 bg-light border rounded shadow-sm ms-auto style-launch-bar" style="width: 40%;">
+            <span class="text-muted fw-bold">
+                Selecionados: <span id="contador-selecionados" class="badge bg-primary fs-6">0</span>
+            </span>
+            <button type="button" class="btn btn-success btn-lg px-4" id="btn-lancar-rhnet" onclick="lancar_rhnet()">
+                <i class="bi bi-cloud-upload me-2"></i> Lançar no RHNet
+            </button>
+        </div>
+    </div>
+
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover table-zebra align-middle mb-0" id="tabela-atestados">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center py-3" style="width: 3%;">
+                            <input type="checkbox" class="form-check-input" id="check-todos" title="Selecionar Todos">
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 5%; cursor: pointer;">
+                            Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
+                            Data do Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 9%; cursor: pointer;">
+                            Servidor<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
+                            Lotação<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
+                            Vínculo(s)<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
+                            Tipo de Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 7%; cursor: pointer;">
+                            Horas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3" style="width: 2%;">
+                            Ações
+                        </th>
+                        <th class="text-center text-secondary py-3" style="width: 5%;">
+                            Arquivos
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for linha in linhas_solicitacoes %}
+                    <tr
+                        data-id="{{ linha.id }}"
+                        data-status="{{ linha.status }}"
+                        data-categoria="{{ linha.categoria }}"
+                        data-parentesco="{{ linha.parentesco }}"
+                        data-data_inicio="{{ linha.data_inicio }}"
+                        data-data_cadastro="{{ linha.data_cadastro }}"
+                        data-tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                        data-minutos="{{ linha.minutos }}"
+                        data-tipo_periodo="{{ linha.tipo_periodo }}"
+                        data-carga_horaria="{{ linha.carga_horaria }}"
+                        data-criado_em="{{ linha.criado_em }}"
+                        data-nome_profissional="{{ linha.nome_profissional }}"
+                        data-registro_profissional="{{ linha.registro_profissional }}"
+                        data-especialidade="{{ linha.especialidade }}"
+                        data-data_consulta="{{ linha.data_consulta }}"
+                        data-caminho_atestado="{{ linha.caminho_atestado }}"
+                        data-caminho_parentesco="{{ linha.caminho_parentesco }}"
+                        data-servidor_nome="{{ linha.servidor_nome }}"
+                        data-cpf="{{ linha.cpf }}"
+                        data-vinculos='{{ linha.vinculos | tojson }}'
+                        data-resposta_lancamento='{{ linha.resposta_lancamento | tojson }}'
+                    >
+                        <td class="text-center">
+                            <input type="checkbox" class="form-check-input check-solicitacao" value="{{ linha.id }}">
+                        </td>
+                        <td class="text-center" id="td_data_cadastro_{{ loop.index }}">{{ linha.data_cadastro }}</td>
+                        <td class="text-center" id="td_data_inicio_{{ loop.index }}">{{ linha.data_inicio }}</td>
+                        <td class="text-center" id="td_servidor_nome_{{ loop.index }}"><span class="badge bg-secondary-subtle text-dark border border-secondary-subtle fw-bold" style="font-size: 0.90rem;">{{ linha.cpf }}</span><br>{{ linha.servidor_nome }}</td>
+                        <td class="text-center" id="td_unidade_lotacao_{{ loop.index }}">{{ linha.unidade_lotacao }}</td>
+                        <td class="text-center" id="td_vinculos_{{ loop.index }}">
+                            {% for vinculo in linha.vinculos %}
+                                <div class="mb-1">
+                                    <strong>{{ vinculo.cargo }}</strong>
+                                    
+                                    {% if not linha.resposta_lancamento %}
+                                        <div class="small text-muted">
+                                            <i class="bi bi-clock-history"></i> Aguardando lançamento
+                                        </div>
+                                    {% else %}
+                                        {% set status_geral = linha.resposta_lancamento.get('status_execucao') %}
+                                        
+                                        {% if status_geral in ['parcial', 'erro'] %}
+                                            <!-- Procura o erro específico para este vínculo dentro de detalhes -->
+                                            {% set erro_encontrado = namespace(msg=None) %}
+                                            {% for detalhe in linha.resposta_lancamento.get('detalhes', []) %}
+                                                {% if detalhe.get('vinculo') == (vinculo.numero | string) and detalhe.get('resultado') == 'erro' %}
+                                                    {% set erro_encontrado.msg = detalhe.get('mensagem') %}
+                                                {% endif %}
+                                            {% endfor %}
+                                    
+                                            {% if erro_encontrado.msg %}
+                                                <div class="small text-danger fw-bold mt-1">
+                                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                                    Erro: {{ erro_encontrado.msg }}
+                                                </div>
+                                            {% endif %}
+                                        {% elif status_geral == 'sucesso' %}
+                                            <div class="small text-success fw-bold">
+                                                <i class="bi bi-check-circle-fill me-1"></i> Lançado com sucesso
+                                            </div>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            
+                                {% if not loop.last %}
+                                    <hr class="my-1 text-muted">
+                                {% endif %}
+                            {% endfor %}
+                        </td>
+                        <td class="text-center" id="td_categoria_{{ loop.index }}">
+                            {% if linha.categoria == 'comparecimento' %}
+                            Atestado de Comparecimento
+                            {% elif linha.categoria == 'medico' %}
+                            Atestado Médico
+                            {% elif linha.categoria == 'acompanhamento' %}
+                            Acompanhamento de Familiar
+                            {% endif %}
+                        </td>
+                        <td class="text-center" id="td_horas_{{ loop.index }}">{{ linha.tempo_de_atestado }}{% if 'hora' in linha.tipo_periodo %}:{{ linha.minutos }}{% endif %} {{ linha.tipo_periodo }}</td>
+                        <td class="text-center text-nowrap" id="td_acoes_{{ loop.index }}">
+                            <button
+                                type="button" 
+                                class="btn-visualizar btn btn-sm btn-success d-inline-flex align-items-center justify-content-center"
+                                title="Visualizar solicitação"
+                                data-solicitacao_id="{{ linha.id }}"
+                                data-status="{{ linha.status }}"
+                                data-categoria="{{ linha.categoria }}"
+                                data-parentesco="{{ linha.parentesco }}"
+                                data-data_inicio="{{ linha.data_inicio }}"
+                                data-data_cadastro="{{ linha.data_cadastro }}"
+                                data-tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                data-minutos="{{ linha.minutos }}"
+                                data-tipo_periodo="{{ linha.tipo_periodo }}"
+                                data-criado_em="{{ linha.criado_em }}"
+                                data-nome_profissional="{{ linha.nome_profissional }}"
+                                data-registro_profissional="{{ linha.registro_profissional }}"
+                                data-especialidade="{{ linha.especialidade }}"
+                                data-data_consulta="{{ linha.data_consulta }}"
+                                data-caminho_atestado="{{ linha.caminho_atestado }}"
+                                data-caminho_parentesco="{{ linha.caminho_parentesco }}"
+                                data-servidor_nome="{{ linha.servidor_nome }}"
+                                data-vinculos='{{ linha.vinculos }}'
+                                data-cpf="{{ linha.cpf }}"
+                                style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                            </button>
+                        </td>
+                        <td class="text-center">
+                            <button
+                                type="button"
+                                class="btn-ver-pdf btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center"
+                                title="Visualizar Atestado"
+                                data-url="{{ url_for(
+                                    'sistema_de_atestados.visualizar_atestado',
+                                    cpf=linha.cpf,
+                                    solicitacao_id=linha.id
+                                ) }}"
+                                data-title="Atestado">
+                                <i class="bi bi-file-earmark-pdf"></i>
+                            </button>
+                        
+                            {% if linha.parentesco %}
+                            <button
+                                type="button"
+                                class="btn-ver-pdf btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center"
+                                title="Visualizar Comprovante de Parentesco"
+                                data-url="{{ url_for(
+                                    'sistema_de_atestados.visualizar_comprovante_de_parentesco',
+                                    cpf=linha.cpf,
+                                    solicitacao_id=linha.id
+                                ) }}"
+                                data-title="Comprovante de Parentesco">
+                                <i class="bi bi-people"></i>
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<div class="modal fade" id="modalPdf" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-pdf-title"></h5>
+
+                <button type="button" class="btn-close" data-bs-dismiss="modal">
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <iframe id="iframePdf" width="100%" height="700" style="border:none">
+                </iframe>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% include 'sistema_de_atestados/solicitacao/visualizar_solicitacao_modal.html' %}
+
+{% include 'sistema_de_atestados/solicitacao/scripts/_script_lancar_rhnet.html' %}
+
+{% endblock %}

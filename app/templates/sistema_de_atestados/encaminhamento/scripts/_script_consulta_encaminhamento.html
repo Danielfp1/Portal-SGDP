@@ -1,0 +1,106 @@
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const inputPesquisa = document.getElementById("input-pesquisa-tabela");
+        const btnLimpar = document.getElementById("btn-limpar-pesquisa");
+        const linhasTabela = document.querySelectorAll("table.table tbody tr");
+        const elementoTotal = document.getElementById("total-registros");
+
+        if (inputPesquisa) {
+            inputPesquisa.addEventListener("keyup", () => {
+                const filtro = inputPesquisa.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+                let encontrouQualquerItem = false;
+
+                linhasTabela.forEach(linha => {
+                    // Ignora a linha de "Nehnhum dado encontrado"
+                    if (linha.cells.length === 1 && linha.cells[0].colSpan === 9) return;
+                    if (linha.id === "linha-feedback-vazio") return;
+
+                    const textoLinha = linha.textContent.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+                    if (textoLinha.includes(filtro)) {
+                        linha.style.display = "";
+                        encontrouQualquerItem = true;
+                    } else {
+                        linha.style.display = "none";
+                    }
+                });
+
+                gerenciarMensagemVazia(encontrouQualquerItem);
+                atualizarContador();
+                revezarCoresLinhas();
+            });
+        }
+
+        if (btnLimpar) {
+            btnLimpar.addEventListener("click", () => {
+                inputPesquisa.value = "";
+                linhasTabela.forEach(linha => linha.style.display = "");
+                gerenciarMensagemVazia(true);
+                atualizarContador();
+                revezarCoresLinhas();
+                inputPesquisa.focus();
+            });
+        }
+
+        // Função para injetar dinamicamente o aviso de "Nenhum resultado"
+        function gerenciarMensagemVazia(temResultados) {
+            let linhaFeedback = document.getElementById("linha-feedback-vazio");
+            const tbody = document.querySelector("table.table tbody");
+
+            if (!temResultados) {
+                if (!linhaFeedback && tbody) {
+                    linhaFeedback = document.createElement("tr");
+                    linhaFeedback.id = "linha-feedback-vazio";
+                    linhaFeedback.innerHTML = '<td colspan="5" class="text-center text-muted py-3" style="text-align:center">Nenhum resultado corresponde à sua pesquisa de filtro.</td>';
+                    tbody.appendChild(linhaFeedback);
+                }
+            } else {
+                if (linhaFeedback) {
+                    linhaFeedback.remove();
+                }
+            }
+        }
+
+        // Função para atualizar o total de resultados encontrados
+        function atualizarContador() {
+            if (!elementoTotal) return;
+
+            let totalVisiveis = 0;
+            linhasTabela.forEach(linha => {
+                const feedbackVazio = linha.id === "linha-feedback-vazio";
+                const nenhumDado = linha.cells.length === 1 && linha.cells[0].colSpan === 9;
+
+                if (linha.style.display !== "none" && !feedbackVazio && !nenhumDado) {
+                    totalVisiveis++;
+                }
+            });
+
+            elementoTotal.textContent = totalVisiveis;
+        }
+
+        // Função para deixar a tabela listrada dinamicamente
+        function revezarCoresLinhas() {
+
+            let contadorVisiveis = 0;
+
+            linhasTabela.forEach(linha => {
+                const feedbackVazio = linha.id === "linha-feedback-vazio";
+                const nenhumDado = linha.cells.length === 1 && linha.cells[0].colSpan === 9;
+
+                if (linha.style.display !== "none" && !feedbackVazio && !nenhumDado) {
+                    contadorVisiveis++;
+
+                    if (contadorVisiveis % 2 !== 0) {
+                        linha.classList.add("linha-zebra");
+                    } else {
+                        linha.classList.remove("linha-zebra");
+                    }
+                } else {
+                    linha.classList.remove("linha-zebra");
+                }
+            });
+        }
+
+        revezarCoresLinhas();
+    });
+</script>

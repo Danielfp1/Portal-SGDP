@@ -6,6 +6,25 @@
             display: none !important;
         }
 
+        .btn.bg-azul-escuro {
+            background-color: var(--cp-blue-dark);
+            border-color: var(--cp-blue-dark);
+            color: #fff;
+            transition: background-color .3s ease, border-color .3s ease;
+        }
+
+        .btn.bg-azul-escuro:hover:not(:disabled) {
+            background-color: #1f3a5f;
+            border-color: #1f3a5f;
+        }
+
+        .btn.bg-azul-escuro:disabled {
+            background-color: #1f3a5f;
+            border-color: #1f3a5f;
+            color: #fff;
+            opacity: 0.65;
+        }
+
         :root {
             --cp-blue-dark: #1f3a5f;
             --cp-blue: #2c5282;
@@ -71,6 +90,14 @@
             color: var(--cp-plum);
             border-color: var(--cp-plum-border);
         }
+
+        .status-badge {
+            font-size: .68rem;
+            white-space: normal;
+            line-height: 1.25;
+            padding: .4em .6em;
+            display: inline-block;
+        }
     </style>
 
     <h1 class="text-center fw-bold my-3">CONSULTAR PROGRESSOES SOLICITADAS</h1>
@@ -96,9 +123,12 @@
                     <thead class="">
                         <tr>
                             <th><p class="m-1" style="text-align: center;">Processo</p></th>
-                            <th><p class="m-1" style="text-align: center;">Vínculo</p></th>
+                            <th><p class="m-1" style="text-align: center;">Nivel</p></th>
+                            <th><p class="m-1" style="text-align: center;">Data de Pontuação</p></th>
                             <th><p class="m-1" style="text-align: center;">CPF</p></th>
                             <th><p class="m-1" style="text-align: center;">Nome</p></th>
+                            <th><p class="m-1" style="text-align: center;">Dt. Início</p></th>
+                            <th><p class="m-1" style="text-align: center;">Pontos</p></th>
                             <th><p class="m-1" style="text-align: center;">Aceleradores</p></th>
                             <th><p class="m-1" style="text-align: center;">Status</p></th>
                             <th><p class="m-1" style="text-align: center;">Ações</p></th>
@@ -110,9 +140,13 @@
                                 <tr>
                                     <td hidden><p>{{ progressao["id_solicitacao"] }}</p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["processo"] }}</p></td>
-                                    <td><p class="m-1" style="text-align: center;">{{ progressao["vinculo"] }}</p></td>
+                                    <td><p class="m-1 text-nowrap text-center"><span class="badge bg-secondary">{{ progressao["nivel_atual"] }}</span><span class="mx-2 text-muted">→</span><span class="badge bg-success">{{ progressao["proximo_nivel"] }}</span></p></td>
+                                    <td><p class="m-1" style="text-align: center;">{{ progressao["dt_pontuacao_atingida"] }}</p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["cpf"] }}</p></td>
                                     <td><p class="m-1" style="text-align: left;">{{ progressao["nome"] }}</p></td>
+                                    {% set dt_inicio = progressao["efetivo_exercicio"]["dados_documento"]["dt_inicio_pontos"] %}
+                                    <td><p class="m-1" style="text-align: center;">{{ dt_inicio[8:] }}/{{ dt_inicio[5:7] }}/{{ dt_inicio[:4] }}</p></td>
+                                    <td><p class="m-1" style="text-align: center;">{{ progressao["pontos"] }}</p></td>
                                     <td class="text-nowrap">
 
                                         {% if "Aperfeiçoamento" in progressao["aceleradores"] %}
@@ -120,7 +154,7 @@
                                                 class="btn btn-sm accel-btn accel-aperfeicoamento"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarAperfeicoamentos"
-                                                onclick="abrirModalAperfeicoamentos({{ progressao['id_solicitacao'] }})"
+                                                onclick="abrirModalAperfeicoamentos({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
                                                 title="Aperfeiçoamento">
                                                 <i class="bi bi-award-fill"></i>
                                             </button>
@@ -131,7 +165,7 @@
                                                 class="btn btn-sm accel-btn accel-atuacoes-unicas"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarAtuacoesUnicas"
-                                                onclick="abrirModalAtuacoesUnicas({{ progressao['id_solicitacao'] }})"
+                                                onclick="abrirModalAtuacoesUnicas({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
                                                 title="Atuações Únicas">
                                                 <i class="bi bi-person-check-fill"></i>
                                             </button>
@@ -142,7 +176,7 @@
                                                 class="btn btn-sm accel-btn accel-mensais-contratos"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarAtuacoesMensaisContratosConvenios"
-                                                onclick="abrirModalAtuacoesMensaisContratosConvenios({{ progressao['id_solicitacao'] }})"
+                                                onclick="abrirModalAtuacoesMensaisContratosConvenios({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
                                                 title="Atuações Mensais - Contratos ou Convênios">
                                                 <i class="bi bi-file-earmark-text-fill"></i>
                                             </button>
@@ -153,7 +187,7 @@
                                                 class="btn btn-sm accel-btn accel-mensais-geral"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarAtuacoesMensaisGeral"
-                                                onclick="abrirModalAtuacoesMensaisGerais({{ progressao['id_solicitacao'] }})"
+                                                onclick="abrirModalAtuacoesMensaisGerais({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
                                                 title="Atuações Mensais - Geral">
                                                 <i class="bi bi-calendar-check-fill"></i>
                                             </button>
@@ -164,30 +198,61 @@
                                                 class="btn btn-sm accel-btn accel-titulacao"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarTitulos"
-                                                onclick="abrirModalTitulos({{ progressao['id_solicitacao'] }})"
+                                                onclick="abrirModalTitulos({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
                                                 title="Titulação Acadêmica">
                                                 <i class="bi bi-mortarboard-fill"></i>
                                             </button>
                                         {% endif %}
                                     </td>
-                                    <td><p class="m-1" style="text-align: center;">{{ progressao["status"] }}</p></td>
-                                    <td>
+                                    <td class="text-center" style="max-width: 130px;">
+                                        <span class="badge bg-secondary bg-opacity-75 fw-normal status-badge">
+                                            {{ progressao["status"] }}
+                                        </span>
+                                    </td>
+                                    <td class="text-nowrap">
                                         <p class="m-1" style="text-align: center;">
-                                            <button 
-                                            type="button" 
-                                            onclick="abrirModalDadosServidor({{ progressao['id_solicitacao'] }}, {{ progressao["processo"] }}, {{ progressao["aceleradores"] }})" 
-                                            data-bs-toggle="modal" 
-                                            data-bs-target="#modalDadosServidor" 
-                                            class="btn btn-sm btn-outline-success">
-                                            Gerar Documentação
-                                        </button>
+                                            <span
+                                                {% if not progressao["aceleradores_pronto"] %}
+                                                    title="Preencha os dados dos aceleradores para habilitar o botão."
+                                                {% endif %}
+                                            >
+                                                {% if progressao["status"] == "AGUARDANDO DOCUMENTAÇÃO" %}
+                                                    <button
+                                                        type="button"
+                                                        onclick="abrirModalDadosServidor({{progressao["id_solicitacao"]}},{{progressao["processo"]}},{{progressao["aceleradores"]}})"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#modalDadosServidor"
+                                                        class="btn btn-sm btn-outline-success"
+                                                        {% if not progressao["aceleradores_pronto"] %}disabled{% endif %}>
+                                                        Gerar Documentação
+                                                    </button>
+                                                {% endif %}
+                                                {% if progressao["status"] == "AGUARDANDO ASSINATURAS - SERVIDOR" %}
+                                                    <button
+                                                        type="button"
+                                                        onclick="abrirModalAssinaturas({{progressao["id_solicitacao"]}}, {{progressao["processo"]}}, '{{ progressao["nome"] }}', '{{ progressao["status"] }}', {{ progressao["pontos"] }}, '{{ progressao["nivel_atual"] }}', '{{ progressao["proximo_nivel"] }}')"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#modalAssinaturas"
+                                                        class="btn btn-sm btn-outline-warning">
+                                                        Confirmar Assinaturas
+                                                    </button>
+                                                {% endif %}
+                                                <button
+                                                    type="button"
+                                                    onclick="abrirModalExclusao({{progressao["id_solicitacao"]}}, {{progressao["processo"]}}, '{{ progressao["nome"] }}', '{{ progressao["status"] }}', {{ progressao["pontos"] }}, '{{ progressao["nivel_atual"] }}', '{{ progressao["proximo_nivel"] }}')"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalExclusao"
+                                                    class="btn btn-sm btn-outline-danger">
+                                                    <i class="bi bi-trash3-fill"></i>
+                                                </button>
+                                            </span>
                                         </p>
                                     </td>
                                 </tr>
                             {% endfor %}
                         {% else %}
                         <tr>
-                            <td colspan="5"><p class="m-1 d-flex flex-row justify-content-center">Nenhum servidor encontrado</p></td>
+                            <td colspan="9"><p class="m-1 d-flex flex-row justify-content-center">Nenhuma solicitação encontrada</p></td>
                         </tr>
                         {% endif %}
                     </tbody>
@@ -216,15 +281,15 @@
             <span class="legenda-dot accel-aperfeicoamento"><i class="bi bi-award-fill"></i></span>
             <span>Aperfeiçoamento - Servidor</span>
         </li>
+        
+        <li class="legenda-item mb-2">
+            <span class="legenda-dot accel-atuacoes-unicas"><i class="bi bi-person-check-fill"></i></span>
+            <span>Assunção de Responsabilidades - Atuações Únicas</span>
+        </li>
 
         <li class="legenda-item mb-2">
             <span class="legenda-dot accel-mensais-geral"><i class="bi bi-calendar-check-fill"></i></span>
             <span>Assunção de Responsabilidades - Atuações Mensais - Geral</span>
-        </li>
-
-        <li class="legenda-item mb-2">
-            <span class="legenda-dot accel-atuacoes-unicas"><i class="bi bi-person-check-fill"></i></span>
-            <span>Assunção de Responsabilidades - Atuações Únicas</span>
         </li>
 
         <li class="legenda-item mb-2">
@@ -254,6 +319,8 @@
 
     {# script #}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_scripts.html' %}
+
+    {# modais #}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_aperfeicoamentos/_modal_aperfeicoamentos.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_titulos/_modal_titulos.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_mensais_geral/_modal_atuacoes_mensais_geral.html' %}
@@ -261,5 +328,7 @@
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_unicas/_modal_atuacoes_unicas.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_pdf_preview/_modal_pdf_preview.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_dados_servidor/_modal_dados_servidor.html' %}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_assinaturas/_modal_assinaturas.html' %}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_exclusao/_modal_exclusao.html' %}
 
 {% endblock %}

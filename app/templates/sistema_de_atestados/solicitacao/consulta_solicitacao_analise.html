@@ -3,13 +3,15 @@
 {% block content %}
 
 <style>
-    .container { max-width: 90%; }
+    .container {
+        max-width: 90%;
+    }
 
     .table tbody tr.linha-zebra td {
         background-color: var(--bs-table-striped-bg, rgba(0, 0, 0, 0.05)) !important;
     }
 
-    .table custom-td{
+    .table custom-td {
         vertical-align: middle;
     }
 
@@ -21,7 +23,7 @@
     th.sortable:hover {
         background-color: #f1f3f5 !important;
     }
-    
+
     .sort-icon {
         display: inline-flex;
         align-items: center;
@@ -32,13 +34,26 @@
         margin-left: 5px;
         color: #bbb;
     }
+
+    .btn-visualizar:hover{
+        background-color: #198754 !important;
+        border-color: #198754 !important;
+    }
 </style>
 
 <div class="container my-4">
 
     <h2 class="text-center fw-bold my-4 text-primary-emphasis">
-        SOLICITAÇÕES SUBMETIDAS PARA ANÁLISE
+        SOLICITAÇÕES PARA ANÁLISE
     </h2>
+    {% block botao_voltar %}
+        <div class="position-relative mt-auto mb-3">
+            <a href="{{ voltar_href }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+                <i class="bi bi-arrow-left mt-1"></i>
+                <span>Voltar</span>
+            </a>
+        </div>
+    {% endblock %}
 
     <div class="row g-3 align-items-end mb-4">
 
@@ -46,9 +61,9 @@
             <label class="form-label small fw-bold text-muted mb-1">Filtrar por data do atestado</label>
             <div class="input-group">
                 <span class="input-group-text small">De</span>
-                <input type="date" id="inicio" class="form-control"/>
+                <input type="date" id="inicio" class="form-control" />
                 <span class="input-group-text small">Até</span>
-                <input type="date" id="fim" class="form-control"/>
+                <input type="date" id="fim" class="form-control" />
             </div>
         </div>
     </div>
@@ -58,19 +73,32 @@
             <table class="table table-hover table-zebra align-middle mb-0" id="tabela-atestados">
                 <thead class="table-light">
                     <tr>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 8%; cursor: pointer;">Data de Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 8%; cursor: pointer;">Data do Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Servidor<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">Vínculo(s)<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">Tipo de Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 8%; cursor: pointer;">Horas Abonadas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span></th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 8%; cursor: pointer;">
+                            Data de Cadastro<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 8%; cursor: pointer;">
+                            Data do Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
+                            Servidor<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
+                            Vínculo(s)<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
+                            Tipo de Atestado<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 8%; cursor: pointer;">
+                            Horas Abonadas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
                         <th class="text-center text-secondary py-3" style="width: 5%;">Ações</th>
+                        <th class="text-center text-secondary py-3" style="width: 5%;">Arquivos</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for linha in linhas_solicitacoes %}
                     <tr>
-                        <td class="text-center" id="td_data_criacao_{{ loop.index }}">{{ linha.data_criacao }}</td>
+                        <td class="text-center" id="td_data_cadastro_{{ loop.index }}">{{ linha.data_cadastro }}</td>
                         <td class="text-center" id="td_data_inicio_{{ loop.index }}">{{ linha.data_inicio }}</td>
                         <td class="text-center" id="td_servidor_nome_{{ loop.index }}">{{ linha.servidor_nome }}</td>
                         <td class="text-center" id="td_vinculos_{{ loop.index }}">
@@ -78,33 +106,110 @@
                         </td>
                         <td class="text-center" id="td_categoria_{{ loop.index }}">
                             {% if linha.categoria == 'comparecimento' %}
-                                Atestado de Comparecimento
+                            Atestado de Comparecimento
                             {% elif linha.categoria == 'medico' %}
-                                Atestado Médico
+                            Atestado Médico
                             {% elif linha.categoria == 'acompanhamento' %}
-                                Acompanhamento de Familiar
+                            Acompanhamento de Familiar
                             {% endif %}
                         </td>
-                        <td class="text-center" id="td_horas_{{ loop.index }}">{{ linha.tempo_de_atestado }} {{ linha.tipo_periodo }}</td>
+                        <td class="text-center" id="td_horas_{{ loop.index }}">
+                            {{ linha.tempo_de_atestado }}{% if 'hora' in linha.tipo_periodo %}:{{ linha.minutos }}{% endif %} {{ linha.tipo_periodo }}
+                        </td>
                         <td class="text-center text-nowrap" id="td_acoes_{{ loop.index }}">
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-secondary me-1 btn-visualizar"
-                                    title="Visualizar solicitação"
-                                    solicitacao_id="{{ linha.id }}"
-                                    status = "{{ linha.status }}"
-                                    categoria="{{ linha.categoria }}"
-                                    parentesco="{{ linha.parentesco }}"
-                                    data_inicio="{{ linha.data_inicio }}"
-                                    tempo_de_atestado="{{ linha.tempo_de_atestado }}"
-                                    tipo_periodo="{{ linha.tipo_periodo }}"
-                                    caminho_atestado="{{ linha.caminho_atestado }}"
-                                    caminho_parentesco="{{ linha.caminho_parentesco }}"
-                                    servidor_nome="{{ linha.servidor_nome }}"
-                                    vinculos_num="{{ linha.vinculos_num }}"
-                                    vinculos="{{ linha.vinculos }}"
-                                    style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20; display: inline-flex; align-items: center; justify-content: center;">
-                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                            <button
+                                type="button" 
+                                class="btn-visualizar btn btn-sm btn-success d-inline-flex align-items-center justify-content-center"
+                                title="Visualizar solicitação"
+                                solicitacao_id="{{ linha.id }}"
+                                status="{{ linha.status }}"
+                                categoria="{{ linha.categoria }}"
+                                parentesco="{{ linha.parentesco }}"
+                                data_inicio="{{ linha.data_inicio }}"
+                                data_cadastro="{{ linha.data_cadastro}}"
+                                tempo_de_atestado="{{ linha.tempo_de_atestado }}"
+                                minutos="{{ linha.minutos }}"
+                                tipo_periodo="{{ linha.tipo_periodo }}"
+                                criado_em="{{ linha.criado_em }}"
+                                nome_profissional="{{ linha.nome_profissional }}"
+                                registro_profissional="{{ linha.registro_profissional }}"
+                                especialidade="{{ linha.especialidade }}"
+                                data_consulta="{{ linha.data_consulta }}"
+                                caminho_atestado="{{ linha.caminho_atestado }}"
+                                caminho_parentesco="{{ linha.caminho_parentesco }}"
+                                servidor_nome="{{ linha.servidor_nome }}"
+                                vinculos_num="{{ linha.vinculos_num }}"
+                                vinculos="{{ linha.vinculos }}"
+                                situacao_vinculos="{{ linha.situacao_vinculos }}"
+                                cpf="{{ linha.cpf }}"
+                                style="width: 34px; height: 31px; background-color: #3b9c20; border-color: #3b9c20;">
+                                <img src="{{ url_for('static', filename='sistema_de_atestados/olho.svg') }}"
+                                    alt="Visualizar" style="width: 16px; height: 16px;">
                             </button>
+
+                            <a class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center"
+                                title="Analisar solicitação"
+                                style="width: 34px; height: 31px;"
+                                href="{{
+                                    url_for('sistema_de_atestados.analisar_solicitacao_page',
+                                        solicitacao_id=linha.id,
+                                        status=linha.status,
+                                        categoria=linha.categoria,
+                                        parentesco=linha.parentesco,
+                                        data_cadastro=linha.data_cadastro,
+                                        data_inicio=linha.data_inicio,
+                                        entrega_fora_do_prazo=linha.entrega_fora_do_prazo,
+                                        tempo_de_atestado=linha.tempo_de_atestado,
+                                        minutos=linha.minutos,
+                                        tipo_periodo=linha.tipo_periodo,
+                                        criado_em=linha.criado_em,
+                                        nome_profissional=linha.nome_profissional,
+                                        registro_profissional=linha.registro_profissional,
+                                        especialidade=linha.especialidade,
+                                        data_consulta=linha.data_consulta,
+                                        caminho_atestado=linha.caminho_atestado,
+                                        caminho_parentesco=linha.caminho_parentesco,
+                                        servidor_nome=linha.servidor_nome,
+                                        vinculos_id=linha.vinculos_id,
+                                        vinculos_num=linha.vinculos_num,
+                                        situacao_vinculos=linha.situacao_vinculos,
+                                        cargo_descricao=linha.vinculos,
+                                        cpf=linha.cpf
+                                        )
+                                    }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-file-earmark-check-fill" viewBox="0 0 16 16">
+                                    <path d="M9.293 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.707A1 1 0 0 0 13.707 4L10 .293A1 1 0 0 0 9.293 0M9.5 3.5v-2l3 3h-2a1 1 0 0 1-1-1m1.354 4.354-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 9.793l2.646-2.647a.5.5 0 0 1 .708.708"/>
+                                </svg>
+                            </a>
+                        </td>
+                        <td class="text-center">
+                            <button
+                                type="button"
+                                class="btn-ver-pdf btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center"
+                                title="Visualizar Atestado"
+                                data-url="{{ url_for(
+                                    'sistema_de_atestados.visualizar_atestado',
+                                    cpf=linha.cpf,
+                                    solicitacao_id=linha.id
+                                ) }}"
+                                data-title="Atestado">
+                                <i class="bi bi-file-earmark-pdf"></i>
+                            </button>
+                        
+                            {% if linha.parentesco %}
+                            <button
+                                type="button"
+                                class="btn-ver-pdf btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center"
+                                title="Visualizar Comprovante de Parentesco"
+                                data-url="{{ url_for(
+                                    'sistema_de_atestados.visualizar_comprovante_de_parentesco',
+                                    cpf=linha.cpf,
+                                    solicitacao_id=linha.id
+                                ) }}"
+                                data-title="Comprovante de Parentesco">
+                                <i class="bi bi-people"></i>
+                            </button>
+                            {% endif %}
                         </td>
                     </tr>
                     {% endfor %}
@@ -114,8 +219,28 @@
     </div>
 </div>
 
+<div class="modal fade" id="modalPdf" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-pdf-title"></h5>
+
+                <button type="button" class="btn-close" data-bs-dismiss="modal">
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <iframe id="iframePdf" width="100%" height="700" style="border:none">
+                </iframe>
+            </div>
+
+        </div>
+    </div>
+</div>
+
 {% include 'sistema_de_atestados/solicitacao/visualizar_solicitacao_modal.html' %}
 
-{% include 'sistema_de_atestados/solicitacao/_script_consulta_solicitacao.html' %}
+{% include 'sistema_de_atestados/solicitacao/scripts/_script_consulta_solicitacao.html' %}
 
 {% endblock %}

@@ -57,6 +57,14 @@ def liquidar_empenhos(driver, empenho):
 
     click(driver, (By.NAME, "botao1"))
 
+    if empenho['SIGMATE'].lower() == "sim":
+        nota_fiscal= str(empenho["DocLiquidação"]).strip()
+        linha= driver.find_element(By.XPATH, f"//tr[td[normalize-space()='{nota_fiscal}']]")
+        opcao= linha.find_element(By.XPATH, ".//input[@type='radio']")
+        opcao.click()
+
+        click(driver, (By.NAME,"botao3"))
+
     # Verifica se deu alguma alerta de SALDO    
     try: 
 
@@ -68,24 +76,23 @@ def liquidar_empenhos(driver, empenho):
             raise ErroLiquidarEmpenho(texto)
         
     except TimeoutException:
-        print("Nenhum alertta encontrado")
+        print("Nenhum alerta encontrado")
 
-    # Selecionar o tipo de docmunto
-    selecionar_documento(driver, str(empenho["TipoDOC"]).strip())
-
-    click(driver, (By.NAME, "numeroDocumento"))
-
-    send_keys(driver, (By.NAME, "numeroDocumento"), str(empenho["DocLiquidação"]).strip())
-
-    # Separa a data de hoje
     data_hoje = datetime.today().strftime("%d/%m/%Y").split("/")
-    
-    # Data Documento
-    click(driver, (By.NAME, "diaDocumento"))
-    send_keys(driver, (By.NAME, "diaDocumento"), data_hoje[0])
-    send_keys(driver, (By.NAME, "mesDocumento"), data_hoje[1])
-    send_keys(driver, (By.NAME, "anoDocumento"), data_hoje[2])
+    # Selecionar o tipo de docmunto
+    if empenho['SIGMATE'] != "Sim":
+        selecionar_documento(driver, str(empenho["TipoDOC"]).strip())
 
+        click(driver, (By.NAME, "numeroDocumento"))
+
+        send_keys(driver, (By.NAME, "numeroDocumento"), str(empenho["DocLiquidação"]).strip())
+
+        # Data Documento
+        click(driver, (By.NAME, "diaDocumento"))
+        send_keys(driver, (By.NAME, "diaDocumento"), data_hoje[0])
+        send_keys(driver, (By.NAME, "mesDocumento"), data_hoje[1])
+        send_keys(driver, (By.NAME, "anoDocumento"), data_hoje[2])
+        
     # Data Referência
     click(driver, (By.NAME, "diaReferencia"))
     send_keys(driver, (By.NAME, "diaReferencia"), data_hoje[0])
@@ -99,7 +106,7 @@ def liquidar_empenhos(driver, empenho):
     send_keys(driver, (By.NAME, "txtAnoAtesto"), data_hoje[2])
 
     # Nota Fiscal ele possue campos especificos para preencher
-    if empenho['TipoDOC'] == "Nota Fiscal":
+    if empenho['TipoDOC'] == "Nota Fiscal" or empenho['SIGMATE'].lower()== "sim":
         
         click(driver, (By.ID, "serie"))
         send_keys(driver, (By.ID, "serie"), "999999999")
@@ -108,15 +115,16 @@ def liquidar_empenhos(driver, empenho):
         send_keys(driver, (By.ID, "modelo"), "99999")
 
         # Pegar o ultimo dia do ano
-        ultimo_dia= date.today().replace(month=12, day=31).strftime("%d/%m/%Y").split("/")
-        click(driver, (By.NAME, "diaValidade"))
-        send_keys(driver, (By.NAME, "diaValidade"), ultimo_dia[0])
-        send_keys(driver, (By.NAME, "mesValidade"), ultimo_dia[1])
-        send_keys(driver, (By.NAME, "anoValidade"), ultimo_dia[2])
+        if empenho['TipoDOC'] == "Nota Fiscal" and empenho['SIGMATE'].lower() != "sim":
+            ultimo_dia= date.today().replace(month=12, day=31).strftime("%d/%m/%Y").split("/")
+            click(driver, (By.NAME, "diaValidade"))
+            send_keys(driver, (By.NAME, "diaValidade"), ultimo_dia[0])
+            send_keys(driver, (By.NAME, "mesValidade"), ultimo_dia[1])
+            send_keys(driver, (By.NAME, "anoValidade"), ultimo_dia[2])
 
 
     # Verifica o TRIBUTO
-    if empenho["Tributos"] == "Não":
+    if empenho["Tributos"].lower() == "não":
         click(driver, (By.ID, "rdTributoN"))
     else:
         click(driver, (By.ID, "rdTributoS"))
@@ -124,9 +132,12 @@ def liquidar_empenhos(driver, empenho):
     click(driver, (By.NAME, "textHistorico"))
     send_keys(driver, (By.NAME, "textHistorico"), empenho['Histórico'])
 
-    click(driver, (By.ID, "valorDocLiq1"))
-    valor= formatar_moeda_br(empenho["Valor"])
-    send_keys(driver, (By.NAME, "valorDocLiq1"), valor)
+    campo_valor = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH,"//input[starts-with(@id, 'valorDocLiq') and starts-with(@name, 'valorDocLiq')]")))
+    valor = formatar_moeda_br(empenho["Valor"])
+
+    campo_valor.click()
+    campo_valor.clear()
+    campo_valor.send_keys(valor)
 
     sleep(1)
     click(driver, (By.NAME, "botao3"))

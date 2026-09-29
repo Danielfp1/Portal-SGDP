@@ -222,7 +222,7 @@ def atualizar_db(result):
         processo_db = ProcessosSEI.query.get(processo_id)
         
         if not processo_db:
-            print(f"✗ Processo ID {processo_id} não encontrado no banco.")
+            print(f" Processo ID {processo_id} não encontrado no banco.")
             return
 
         mudou = False
@@ -257,7 +257,7 @@ def atualizar_db(result):
 
         if mudou:
             db.session.commit()
-            print(f"✓ Atualizado ID {processo_id}: {processo_db.processo}")
+            print(f" Atualizado ID {processo_id}: {processo_db.processo}")
         
         elif "erro" in resultado_api:
             print(f"⚠ Falha API: {processo_db.processo} -> {resultado_api['erro']}")

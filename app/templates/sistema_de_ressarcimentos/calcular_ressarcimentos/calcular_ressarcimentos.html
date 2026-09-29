@@ -1,300 +1,1169 @@
+{% set hide_btn_voltar = True %}
 {% extends 'base/template/template.html' %}
 
 {% block content %}
 
-<!-- <link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ressarcimentos/analise_valores/customizacao.css') }}" /> -->
-
 <style>.container {max-width: 99%;}</style>
 
-<!-- CABEÇALHO DO PRIMEIRO TEMPLATE -->
-<div class="container-fluid py-4 mb-4 border-bottom bg-white shadow-sm">
-    <div class="container d-flex justify-content-between align-items-center">
-        <div>
-            <h2 class="fw-bold text-dark mb-1">Calcular Ressarcimento</h2>
-            <small class="text-muted">Verificar valores </small>
-        </div>
-    </div>
-</div>
+<style>
 
-<!-- CONTEÚDO PRINCIPAL (SEU CÓDIGO ORIGINAL) -->
-<div class="container py-0">
-  <div class="row">
-    
-    <!-- Coluna da esquerda - Dados Cessão -->
-    <div class="col-md-4">
-      <div class="card shadow-sm rounded-4 mb-4 h-100">
-        <div class="card-header bg-custom-green-1 text-white fw-bold">Dados Cessão</div>
+
+.content{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+    margin-right:80px;
+}
+
+/* =====================================================
+   ROOT (VARIÁVEIS BASE)
+===================================================== */
+
+:root{
+
+    --sidebar-width:290px;
+
+    --primary:#14b31c;
+    --primary-dark:#0c832a;
+
+    --success:#16a34a;
+    --warning:#f59e0b;
+    --danger:#dc2626;
+
+    --background:#f5f7fb;
+    --surface:#ffffff;
+
+    --border:#e2e8f0;
+
+    --text:#0f172a;
+    --text-light:#64748b;
+
+    --hover-bg:#eff6ff;
+    --active-bg:#dbeafe;
+
+    --shadow:0 10px 25px rgba(15,23,42,.05);
+
+    --container-cadastro:#e8f5e9;
+}
+
+/* =====================================================
+   DARK MODE (SÓ ALTERA VARIÁVEIS)
+===================================================== */
+
+body.dark-mode{
+
+    --background:#0f172a;
+    --surface:#111827;
+
+    --border:#1f2937;
+
+    --text:#f8fafc;
+    --text-light:#94a3b8;
+
+    --hover-bg:#1e293b;
+    --active-bg:#334155;
+
+    --container-cadastro:#18261a;
+
+    --shadow:0 10px 25px rgba(0,0,0,.35);
+}
+
+/* =====================================================
+   GLOBAL
+===================================================== */
+
+body{
+    margin:0;
+    background:var(--background);
+    color:var(--text);
+    font-family:Inter, Segoe UI, sans-serif;
+    overflow-x:hidden;
+
+    transition:background .3s ease, color .3s ease;
+}
+
+a{
+    text-decoration:none;
+}
+
+.wrapper{
+    display:flex;
+    min-height:100vh;
+}
+
+/* =====================================================
+   SIDEBAR
+===================================================== */
+
+.sidebar {
+
+    width: var(--sidebar-width);
+
+    min-height: 100vh;
+
+    background:
+        linear-gradient(
+            180deg,
+            #ffffff 0%,
+            #fafafa 100%
+        );
+
+    border-right: 1px solid #e8ecef;
+
+    display: flex;
+
+    flex-direction: column;
+
+    flex-shrink: 0;
+
+    box-shadow:
+        4px 0 20px rgba(0,0,0,.04);
+
+    transition: .3s ease;
+
+}
+
+
+
+/* =====================================================
+   HEADER
+===================================================== */
+
+
+.sidebar-header {
+
+    padding: 28px 24px;
+
+    border-bottom: 1px solid #edf1f4;
+
+}
+
+
+
+/* LOGO */
+
+.sidebar-logo {
+
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--primary);
+    text-transform: uppercase;
+
+}
+
+
+
+/* SUBTITULO */
+
+.sidebar-subtitle {
+
+    margin-top: 6px;
+
+    font-size: 12px;
+
+    color: #8b949e;
+
+}
+
+
+
+/* =====================================================
+   MENU
+===================================================== */
+
+
+.sidebar-menu {
+
+    padding: 18px;
+
+    overflow-y: auto;
+
+    flex:1;
+
+}
+
+
+
+/* =====================================================
+   SEÇÕES
+===================================================== */
+
+
+.sidebar-section h2 {
+
+    margin: 24px 0 10px;
+
+    padding-left: 12px;
+
+    font-size: 11px;
+
+    font-weight: 700;
+
+    letter-spacing: 1.5px;
+
+    color: #9aa5b1;
+
+    text-transform: uppercase;
+
+}
+
+
+
+/* =====================================================
+   LINKS
+===================================================== */
+
+
+.sidebar-link {
+
+    position: relative;
+
+    display:flex;
+
+    align-items:center;
+
+    gap:14px;
+
+
+    padding:13px 16px;
+
+
+    margin-bottom:8px;
+
+
+    border-radius:14px;
+
+
+    text-decoration:none;
+
+
+    color:#374151;
+
+
+    transition:
+        background .25s ease,
+        transform .25s ease,
+        color .25s ease;
+
+
+}
+
+
+
+/* HOVER */
+
+.sidebar-link:hover {
+
+    background:#f3f8f4;
+
+    color:var(--primary);
+
+    transform:translateX(5px);
+
+}
+
+
+
+/* ITEM ATIVO */
+
+.sidebar-link.active {
+
+
+    background:
+        linear-gradient(
+            90deg,
+            rgba(20,179,28,.15),
+            rgba(20,179,28,.05)
+        );
+
+
+    color:var(--primary);
+
+
+    font-weight:700;
+
+
+}
+
+
+
+/* BARRA LATERAL DO ATIVO */
+
+.sidebar-link.active::before {
+
+
+    content:"";
+
+
+    position:absolute;
+
+
+    left:-18px;
+
+
+    top:10px;
+
+
+    width:5px;
+
+
+    height:32px;
+
+
+    border-radius:10px;
+
+
+    background:var(--primary);
+
+
+}
+
+
+
+/* =====================================================
+   ICONES
+===================================================== */
+
+
+.sidebar-link i {
+
+
+    width:38px;
+
+
+    height:38px;
+
+
+    display:flex;
+
+
+    align-items:center;
+
+
+    justify-content:center;
+
+
+    border-radius:12px;
+
+
+    background:#f5f6f8;
+
+
+    color:#6b7280;
+
+
+    font-size:18px;
+
+
+    transition:.25s ease;
+
+
+}
+
+
+
+/* ICONE ATIVO */
+
+.sidebar-link.active i {
+
+
+    background:
+        linear-gradient(
+            135deg,
+            #14b31c,
+            #70e879
+        );
+
+
+    color:white;
+
+
+    box-shadow:
+
+        0 8px 18px rgba(20,179,28,.30);
+
+
+}
+
+
+
+/* HOVER ICONE */
+
+.sidebar-link:hover i {
+
+
+    transform:
+
+        scale(1.08)
+
+        rotate(-5deg);
+
+
+}
+
+
+
+/* =====================================================
+   FOOTER SIDEBAR (CASO USE)
+===================================================== */
+
+
+.sidebar-footer {
+
+
+    padding:18px;
+
+
+    border-top:1px solid #edf1f4;
+
+
+}
+
+
+
+/* =====================================================
+   SCROLLBAR
+===================================================== */
+
+
+.sidebar-menu::-webkit-scrollbar {
+
+
+    width:6px;
+
+
+}
+
+
+
+.sidebar-menu::-webkit-scrollbar-track {
+
+
+    background:transparent;
+
+
+}
+
+
+
+.sidebar-menu::-webkit-scrollbar-thumb {
+
+
+    background:#d5dadd;
+
+
+    border-radius:10px;
+
+
+}
+
+
+
+.sidebar-menu::-webkit-scrollbar-thumb:hover {
+
+
+    background:var(--primary);
+
+
+}
+
+
+
+/* =====================================================
+   RESPONSIVIDADE
+===================================================== */
+
+
+@media(max-width:900px){
+
+
+    .sidebar {
+
+        width:80px;
+
+    }
+
+
+    .sidebar-logo,
+    .sidebar-subtitle,
+    .sidebar-section h2,
+    .sidebar-link span {
+
+        display:none;
+
+    }
+
+
+    .sidebar-link {
+
+        justify-content:center;
+
+        padding:12px;
+
+    }
+
+
+    .sidebar-link i {
+
+        margin:0;
+
+    }
+
+
+}
+
+/* =====================================================
+   CONTENT
+===================================================== */
+
+.content{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+}
+
+/* =====================================================
+   TOPBAR
+===================================================== */
+
+.topbar{
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+    height:75px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:0 25px;
+}
+
+.page-title{
+    font-size:22px;
+    font-weight:700;
+}
+
+.page-subtitle{
+    font-size:12px;
+    color:var(--text-light);
+}
+
+/* BOTÃO TEMA */
+.theme-toggle{
+    width:42px;
+    height:42px;
+    border-radius:50%;
+    border:none;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:18px;
+    background:#f8fafc;
+    transition:.3s;
+}
+
+body.dark-mode .theme-toggle{
+    background:#1f2937;
+    color:#fff;
+}
+
+/* =====================================================
+   MAIN
+===================================================== */
+
+.main{
+    padding:30px;
+    animation:pageEnter .45s ease;
+}
+
+@keyframes pageEnter{
+    from{opacity:0; transform:translateY(15px);}
+    to{opacity:1; transform:translateY(0);}
+}
+
+/* =====================================================
+   CARDS
+===================================================== */
+
+.card-sgdp{
+    border:none;
+    border-radius:20px;
+    background:var(--surface);
+    box-shadow:var(--shadow);
+}
+
+/* =====================================================
+   KPI
+===================================================== */
+
+.kpi-card{
+    border:none;
+    border-radius:20px;
+    background:var(--surface);
+    box-shadow:var(--shadow);
+    transition:.3s;
+}
+
+.kpi-card:hover{
+    transform:translateY(-5px);
+}
+
+.kpi-number{
+    font-size:42px;
+    font-weight:700;
+}
+
+/* =====================================================
+   CONTAINER CADASTRO
+===================================================== */
+
+.res-container-cadastro{
+    width:100%;
+    max-width:95%;
+    margin:0 auto;
+    padding:12px;
+    background:var(--container-cadastro);
+    border-radius:12px;
+}
+
+/* =====================================================
+   RESPONSIVO
+===================================================== */
+
+@media(max-width:991px){
+    .sidebar{
+        width:100%;
+        height:auto;
+    }
+
+    .wrapper{
+        flex-direction:column;
+    }
+}
+
+</style>
+
+<!-- Estilo padrão dos botões -->
+<style>
+.btn-padrao {
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 10px;
+  color: #fff;
+  border: none;
+  transition: all .25s ease;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
+.btn-padrao:hover {
+  transform: scale(1.05);
+}
+
+#selectNome {
+    height: 38px;
+}
+</style>
+
+
+
+
+
+<body>
+  <div class="wrapper">
+    <!-- SIDEBAR - MENU LATERAL -->
+    <aside class="sidebar">
+
+      <header class="sidebar-header">
+          <h1 class="sidebar-logo">SGDP</h1>
+          <p class="sidebar-subtitle">Sistema de Gestão de Pessoas</p>
+      </header>
+
+      <nav class="sidebar-menu">
+
+        <section class="sidebar-section"><h2>Principal</h2>
+
+          <a href="/sistema_de_ressarcimentos/disposicao" class="sidebar-link"><i class="bi bi-graph-up-arrow"></i>Dashboard</a>
+          <a href="/sistema_de_ressarcimentos/cadastrar_cessao" class="sidebar-link"><i class="bi bi-grid"></i>Cadastro</a>
+          <a href="/sistema_de_ressarcimentos/consultar_cessoes" class="sidebar-link"><i class="bi bi-people"></i>Consultar</a>
+          <!-- <a href="#" class="sidebar-link">
+              <i class="bi bi-building"></i>
+              Órgãos
+          </a> -->
+          <!-- <a href="#" class="sidebar-link">
+              <i class="bi bi-arrow-left-right"></i>
+              Movimentações
+          </a> -->
+          <a href="/sistema_de_ressarcimentos/calcular_ressarcimentos" class="sidebar-link active"><i class="bi bi-calculator"></i>Calcular</a>
+
+        </section>
+
+          <section class="sidebar-section"><h2>Processos</h2>
+
+            <!-- <a href="#" class="sidebar-link">
+                <i class="bi bi-person-check"></i>
+                Disposição
+            </a> -->
+            <!-- <a href="#" class="sidebar-link">
+                <i class="bi bi-person-workspace"></i>
+                Requisições
+            </a> -->
+            <a href="/sistema_de_ressarcimentos/servidores_ressarcidos" class="sidebar-link"><i class="bi bi-cash-stack"></i>Ressarcimentos</a>
+            <!-- <a href="#" class="sidebar-link">
+                <i class="bi bi-arrow-return-left"></i>
+                Devoluções
+            </a> -->
+          </section>
+
+          <section class="sidebar-section"><h2>Administração</h2>
+            <a href="/sistema_de_ressarcimentos/menu_relatorio" class="sidebar-link"><i class="bi bi-file-earmark-bar-graph"></i>Relatórios</a>
+            <!-- <a href="#" class="sidebar-link">
+                <i class="bi bi-gear"></i>
+                Configurações
+            </a> -->
+          </section>
         
-        <div class="card-body">
+      </nav>
 
-          <!-- Nome + Ano -->
-          <div class="row g-1 mb-1">
-            <div class="col-md-8">
-              <div class="form-floating">
-                <select class="form-select" id="selectNome">
-                  <option value="">Selecione o Nome</option>
-                </select>
-                <label for="selectNome">Nome</label>
-              </div>
-            </div>
+    </aside>
 
-            <div class="col-md-4">
-              <div class="form-floating">
-                <select class="form-select" id="selectAno" disabled>
-                  <option value="">Selecione o ano</option>
-                </select>
-                <label for="selectAno">Ano</label>
-              </div>
-            </div>
-          </div>
+    <main class="content"> <!-- CONTENT -->
 
-          <!-- Vínculo + CPF + Processo -->
-          <div class="row g-1 mb-1">
-            <div class="col-md-4">
-              <div class="form-floating">
-                <select class="form-select" id="selectVinculo" disabled>
-                  <option value="">Selec. vínculo</option>
-                </select>
-                <label for="selectVinculo">Vínculo</label>
-              </div>
-            </div>
+      <header class="topbar"> <!-- TOPBAR -->
 
-            <div class="col-md-4">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="inputCpf" name="inputCpf" disabled>
-                <label for="inputCpf">CPF</label>
-              </div>
-            </div>
+        <section>
+          <h1 class="page-title">Calculo de Ressarcimento do servidor</h1>
+          <div class="page-subtitle">Calcula o Ressarcimento do servidor no periodo requisitado</div>
+        </section>
 
-            <div class="col-md-4">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="visualizarNumProcesso" disabled>
-                <label for="visualizarNumProcesso">N° Processo Cessão</label>
-              </div>
-            </div>
-          </div>
-
-          <!-- Cargo Interno -->
-          <div class="row g-2 mb-1">
-            <div class="col-md-12">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="visualizarCargoInternoCadastro" disabled>
-                <label for="visualizarCargoInternoCadastro">Cargo Interno</label>
-              </div>
-            </div>
-          </div>
-
-          <!-- Lotação Interna -->
-          <div class="row g-2 mb-1">
-            <div class="col-12">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="visualizarLotacaoInternaCadastro" disabled>
-                <label for="visualizarLotacaoInternaCadastro">Lotação Interna</label>
-              </div>
-            </div>
-          </div>
-
-          <!-- Cessionário + Portaria -->
-          <div class="row g-2 mb-1">
-            <div class="col-md-8">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="visualizarCessionario" disabled>
-                <label for="visualizarCessionario">Cessionário</label>
-              </div>
-            </div>
-
-            <div class="col-md-4">
-              <div class="form-floating">
-                <input type="number" class="form-control" id="visualizarNumPortaria" disabled>
-                <label for="visualizarNumPortaria">Nº Portaria</label>
-              </div>
-            </div>
-          </div>
-
-          <!-- Origem + Data Portaria -->
-          <div class="row g-2 mb-1">
-            <div class="col-md-8">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="visualizarOrigem" disabled>
-                <label for="visualizarOrigem">Origem</label>
-              </div>
-            </div>
-
-            <div class="col-md-4">
-              <div class="form-floating">
-                <input type="date" class="form-control" id="selectDataPortaria" disabled>
-                <label for="selectDataPortaria">Data Portaria</label>
-              </div>
-            </div>
-          </div>
-
-          <!-- Proc Ressarcimento + Datas -->
-          <div class="row g-2 mb-1">
-            <div class="col-md-4">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="visualizarNumeroRessarcimento" disabled>
-                <label for="visualizarNumeroRessarcimento">Proc. Ressarcimento</label>
-              </div>
-            </div>
-
-            <div class="col-md-4">
-              <div class="form-floating">
-                <input type="date" class="form-control" id="selectDataInicio" disabled>
-                <label for="selectDataInicio">Data Início</label>
-              </div>
-            </div>
-
-            <div class="col-md-4">
-              <div class="form-floating">
-                <input type="date" class="form-control" id="selectDataFim" disabled>
-                <label for="selectDataFim">Data Fim</label>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tipo Diploma -->
-          <div class="row g-2 mb-1">
-            <div class="col-md-4">
-              <div class="form-floating">
-                <select class="form-select" id="visualizarDiplomaLegal" disabled>
-                  <option value="">Selecione</option>
-                  <option value="decreto">Decreto</option>
-                  <option value="portaria">Portaria</option>
-                </select>
-                <label for="visualizarDiplomaLegal">Tipo do Ato</label>
-              </div>
-            </div>
-
-            <!-- <div class="col-md-4">
-              <div class="form-floating">
-                <input type="number" class="form-control" id="vizualizarNumDiploma" disabled>
-                <label for="vizualizarNumDiploma">N° Diploma</label>
-              </div>
-            </div>
-
-            <div class="col-md-4">
-              <div class="form-floating">
-                <input type="date" class="form-control" id="selectDataDocumento" disabled>
-                <label for="selectDataFim">Data documento</label>
-              </div>
-            </div>
-          </div> -->
-
-          <!-- Observação -->
-          <!-- <div class="row g-2 mt-1"> -->
-            <div class="col-md-8">
-              <div class="form-floating">
-                <textarea class="form-control" id="visualizarObservacao" rows="3" disabled></textarea>
-                <label for="visualizarObservacao">Observação</label>
-              </div>
-            </div>
-          </div>
-
-          <!-- Botão -->
-          <div class="d-flex justify-content-end mt-2">
-            <button type="button" id="btnAtualizarNumProcesso" class="btn btn-sm"
-              style="background-color:#0d6efd; color:white; transition:0.2s;"
-              onmouseover="this.style.transform='scale(1.08)'"
-              onmouseout="this.style.transform='scale(1)'">
-              Atualizar Proc. Ressarcimento
-            </button>
-          </div>
-
-        </div>
-      </div>
-    </div>
-
-    <!-- Coluna Valores -->
-    <div class="col-md-8">
-      <div class="card shadow-sm rounded-4 mb-4 h-100">
-        <div class="card-header bg-custom-green-1 text-white fw-bold">Valores</div>
-        <div class="card-body">
-          <div class="row g-1">
-            <!-- <div class="col-md-1">
-              <div class="form-floating">
-                <button type="button" id="valorButtonData" class="btn btn-primary w-200">
-                  Ver
-                </button>
-              </div>
+          <div class="topbar-right">
+            <button class="btn btn-light" id="toggleTheme"><i class="bi bi-moon"></i></button>
+            <!-- <div class="notification-btn">
+                <i class="bi bi-bell"></i>
             </div> -->
-            <!-- Cabeçalho (opcional, mas recomendado) -->
-            <div class="d-flex fw-medium mb-2 border-bottom pb-1">
 
-              <div style="width: 60px;" class="text-center">Ref.</div>
-              <div style="width: 150px;" class="text-center">Bruto</div>
-              <div style="width: 70px;" class="text-center">Férias</div>
-              <div style="width: 110px;" class="text-center">13°</div>
-              <div style="width: 100px;" class="text-center">Patronal</div>
-              <div style="width: 140px;" class="text-center">Total</div>
-              <div style="width: 70px;" class="text-center">status</div>
-              <div style="width: 220px;" class="text-center">Data pagamento</div>
-              <div style="width: 120px;" class="text-center">Observação</div>
-              <div style="width: 140px;" class="text-center">Ver</div>
+            <!-- <div class="user-box">
+                  <div class="user-avatar">LF</div>
 
-            </div>
+                  <div>
+                      <div style="font-weight:600">Lucas França</div>
 
-            <!-- container dinâmico -->
-            <div id="containerExibir" class="mt-2"></div>
-
-            <div class="d-flex justify-content-between align-items-center">
-
-              <!-- Lado esquerdo -->
-              <div class="d-flex gap-2">
-                <button type="button" id="btnRelatorioProventos" class="btn btn-sm btn-success"
-                  style="transition:0.2s"
-                  onmouseover="this.style.transform='scale(1.05)'"
-                  onmouseout="this.style.transform='scale(1)'">
-                  Relatório Proventos
-                </button>
-
-                <button type="button" id="btnRelatorioDescontos" class="btn btn-sm btn-warning"
-                  style="transition:0.2s"
-                  onmouseover="this.style.transform='scale(1.05)'"
-                  onmouseout="this.style.transform='scale(1)'">
-                  Relatório Descontos
-                </button>
-              </div>
-
-              <!-- Lado direito -->
-              <div class="d-flex justify-content-end gap-2 mt-2">
-                <button type="button" id="btnCalcular" class="btn btn-sm btn-primary"
-                  style="transition:0.2s"
-                  onmouseover="this.style.transform='scale(1.05)'"
-                  onmouseout="this.style.transform='scale(1)'">
-                  Calcular Valores
-                </button>
-
-                <button type="button" id="btnAtualizarDados" class="btn btn-sm"
-                  style="background-color:#6c757d; color:white; transition:0.2s;"
-                  onmouseover="this.style.transform='scale(1.08)'"
-                  onmouseout="this.style.transform='scale(1)'">
-                  Atualizar Dados
-                </button>
-
-              </div>
-            </div>
-            <div class="modal fade" id="modalPdf" tabindex="-1">
-              <div class="modal-dialog modal-xl modal-dialog-centered">
-                <div class="modal-content">
-
-                  <div class="modal-header">
-                    <h5 class="modal-title">Pré-visualização do Relatório</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                      <small class="text-secondary">Administrador</small>
                   </div>
 
-                  <div class="modal-body p-0" style="height:80vh;">
-                    <iframe id="pdfFrame" style="width:100%; height:100%; border:none;"></iframe>
+              </div> -->
+          </div>
+      </header>
+
+      <!-- MAIN -->
+      <main class="main">
+        <!-- HERO -->
+        <section class="row mb-4">
+
+          <div class="col-12">
+
+            <article class="card-sgdp" style="background:linear-gradient(135deg,#0d9b09,#34b314); color:white; min-height:150px;">
+
+              <div class="card-body-sgdp">
+
+                <div class="row align-items-center">
+
+                  <header class="col-lg-8 ps-4">
+                    <h2 style=" font-size:34px; font-weight:700;">Calculo do Ressarcimento</h2>
+                    <p style="font-size:16px; opacity:.9; margin-bottom:0;">Registro detalhado do Calculo do Ressarcimento.</p>
+                  </header>
+
+                  <div class="col-lg-4 text-end"><i class="bi bi-calculator" style=" font-size:90px; opacity:.2; margin-right:30px;"></i>
+
+                </div>
+
+              </div>
+
+            </article>
+
+          </div>
+          
+        </section>
+
+        <!-- CONTEÚDO PRINCIPAL -->
+        <section class="container-fluid py-0">
+
+            <div class="row">
+
+              <!-- Coluna da esquerda - Dados Cessão -->
+              <div class="col-md-12">
+
+                <div class="card shadow-sm rounded-4 mb-4 h-100">
+
+                  <div class="card-header bg-custom-green-1 text-white fw-bold">Dados Cessão</div>
+                  <div class="card-body">
+
+                    <!-- Nome + Ano + Vínculo -->
+                    <div class="row g-1 mb-1">
+
+                      <div class="col-md-4">
+                        <div class="form-floating">
+                          <select class="form-select" id="selectNome" disabled><option value="">Selecione o Nome</option></select>
+                          <label for="selectNome">Nome</label>
+                        </div>
+                      </div>
+
+                      <div class="col-md-2">
+                        <div class="form-floating">
+                          <input type="text" class="form-control" id="inputCpf" name="inputCpf" disabled>
+                          <label for="inputCpf">CPF</label>
+                        </div>
+                      </div>
+
+                      <div class="col-md-2">
+                        <div class="form-floating">
+                          <select class="form-select" id="selectVinculo" disabled><option value="">Selec. vínculo</option></select>
+                          <label for="selectVinculo">Vínculo</label>
+                        </div>
+                      </div>
+
+                      <div class="col-md-2">
+                        <div class="form-floating">
+                          <input type="text" class="form-control" id="visualizarNumProcesso" disabled>
+                          <label for="visualizarNumProcesso">N° Processo Cessão</label>
+                        </div>
+                      </div>
+
+                      <div class="col-md-2">
+                        <div class="form-floating">
+
+                          <input type="text" class="form-control" id="selectAno" list="listaAnos" placeholder="Selecione/Digite o Ano" disabled>
+
+                          <datalist id="listaAnos"></datalist>
+
+                          <label for="selectAno">Digite o Ano</label>
+
+                        </div>
+                      </div>
+                      <!-- <div class="col-md-2">
+                        <div class="form-floating">
+                          <select class="form-select" id="selectAno" disabled>
+                            <option value="">Selecione o ano</option>
+                          </select>
+                          <label for="selectAno">Ano</label>
+                        </div>
+                      </div> -->
+
+                    </div>
+
+                    <!-- Cargo Interno -->
+                    <div class="row g-2 mb-1">
+
+                      <div class="col-6">
+                        <div class="form-floating">
+                          <input type="text" 
+                                 class="form-control" 
+                                 id="visualizarCargoInternoCadastro" disabled>
+                          <label for="visualizarCargoInternoCadastro">Cargo Interno</label>
+                        </div>
+                      </div>
+
+                      <div class="col-6">
+                        <div class="form-floating">
+                          <input type="text" 
+                                 class="form-control" 
+                                 id="visualizarLotacaoInternaCadastro" disabled>
+                          <label for="visualizarLotacaoInternaCadastro">Lotação Interna</label>
+                        </div>
+                      </div>
+
+                    </div>
+
+                    <!-- Cessionário + Portaria -->
+                    <div class="row g-2 mb-1">
+
+                      <div class="col-md-6">
+                        <div class="form-floating">
+                          <input type="text" 
+                                 class="form-control" 
+                                 id="visualizarCessionario" disabled>
+                          <label for="visualizarCessionario">Requisitante</label>
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="form-floating">
+                          <input type="text" 
+                                 class="form-control" 
+                                 id="visualizarOrigem" disabled>
+                          <label for="visualizarOrigem">Origem</label>
+                        </div>
+                      </div>
+
+                    </div>
+
+                    <!-- Origem + Data Portaria -->
+                    <div class="row g-2 mb-1">
+
+                      <div class="col-md-2">
+                        <div class="form-floating">
+                          <select class="form-select" 
+                                  id="visualizarDiplomaLegal" disabled>
+                            <option value="">Selecione</option>
+                            <option value="decreto">Decreto</option>
+                            <option value="portaria">Portaria</option>
+                          </select>
+                          <label for="visualizarDiplomaLegal">Tipo do Ato</label>
+                        </div>
+                      </div>
+
+                      <div class="col-md-2">
+                        <div class="form-floating">
+                          <input type="number" 
+                                 class="form-control" 
+                                 id="visualizarNumPortaria" disabled>
+                          <label for="visualizarNumPortaria">Nº Portaria</label>
+                        </div>
+                      </div>
+
+                      <div class="col-md-2">
+                        <div class="form-floating">
+                          <input type="date" 
+                                 class="form-control" 
+                                 id="selectDataPortaria" disabled>
+                          <label for="selectDataPortaria">Data Portaria</label>
+                        </div>
+                      </div>
+
+                      <div class="col-md-2">
+                        <div class="form-floating">
+                          <input type="date" 
+                                 class="form-control" 
+                                 id="selectDataInicio" disabled>
+                          <label for="selectDataInicio">Data Início</label>
+                        </div>
+                      </div>
+
+                      <div class="col-md-2">
+                        <div class="form-floating">
+                          <input type="date" 
+                                 class="form-control" 
+                                 id="selectDataFim" disabled>
+                          <label for="selectDataFim">Data Fim</label>
+                        </div>
+                      </div>
+
+                      <div class="col-md-2">
+                        <div class="form-floating">
+                          <input type="text" 
+                                 class="form-control" 
+                                 id="visualizarNumeroRessarcimento" disabled>
+                          
+                          <label for="visualizarNumeroRessarcimento">N° Processo Ressarcimento</label>
+                        </div>
+                      </div>
+
+                    </div>
+
+                    <!-- Observação -->
+                    <div class="row g-2 mt-1">
+                      <div class="col-md-12">
+                        <div class="form-floating">
+                          <textarea class="form-control" 
+                                    id="visualizarObservacao" 
+                                    rows="3" disabled></textarea>
+                          <label for="visualizarObservacao">Observação</label>
+                        </div>
+                      </div>
+                    </div>
+
+                  </div>
+
+                    <!-- Botão -->
+                    <div class="d-flex justify-content-end mt-2">
+                      <button
+                          id="btnAtualizarNumProcesso"
+                          type="button"
+                          class="btn btn-primary btn-sm px-3 shadow-sm"
+                          style="
+                              border-radius: 8px;
+                              font-weight: 500;
+                              transition: all .2s ease;
+                          "
+                          onmouseover="
+                              this.style.transform='translateY(-2px)';
+                              this.style.boxShadow='0 8px 20px rgba(13,110,253,.25)';
+                          "
+                          onmouseout="
+                              this.style.transform='translateY(0)';
+                              this.style.boxShadow='';
+                          ">
+                          <i class="bi bi-arrow-repeat me-2"></i>
+                          Atualizar Processo
+                      </button>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+              <br>
+              
+              <!-- Coluna Valores -->
+              <div class="col-md-12">
+                <div class="card shadow-sm rounded-4 mb-4 h-100">
+                  <div class="card-header bg-custom-green-1 text-white fw-bold">Valores</div>
+                  <div class="card-body">
+                    <div class="row g-1">
+                      <!-- <div class="col-md-1">
+                        <div class="form-floating">
+                          <button type="button" id="valorButtonData" class="btn btn-primary w-200">Ver</button>
+                        </div>
+                      </div> -->
+                      <!-- Cabeçalho (opcional, mas recomendado) -->
+                      <div class="d-flex fw-medium mb-2 border-bottom pb-1">
+
+                        <div style="width: 70px;" 
+                             class="text-center">Ref.
+                        </div>
+
+                        <div style="width: 150px;" 
+                             class="text-center">Bruto
+                        </div>
+
+                        <div style="width: 100px;" 
+                             class="text-center">Férias
+                        </div>
+
+                        <div style="width: 130px;" 
+                             class="text-center">13°
+                        </div>
+
+                        <div style="width: 130px;" 
+                             class="text-center">Patronal
+                        </div>
+
+                        <div style="width: 150px;" 
+                             class="text-center">Total
+                        </div>
+
+                        <div style="width: 140px;" 
+                             class="text-center">status
+                        </div>
+
+                        <div style="width: 190px;" 
+                             class="text-center">Data pagamento
+                        </div>
+
+                        <div style="width: 170px;" 
+                             class="text-center">Observação
+                        </div>
+
+                        <div style="width: 150px;" 
+                             class="text-center">Ver
+                        </div>
+                        <!-- <div style="width: 60px;" class="text-center">Sel.</div> -->
+
+                      </div>
+
+                      <!-- container dinâmico -->
+                      <div id="containerExibir" class="mt-2"></div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+
+                      <!-- Lado esquerdo -->
+                      <div class="d-flex gap-2">
+                        <button type="button"
+                                id="btnRelatorioProventos"   
+                                class="btn-padrao" 
+                                style="background: linear-gradient(135deg,#15b838,#116d20);">Relatório Proventos
+                        </button>
+
+                        <button type="button" 
+                                id="btnRelatorioDescontos" 
+                                class="btn-padrao" 
+                                style="background: linear-gradient(135deg,#eebe22,#ee9d08); color:#1f1f1f;">Relatório Descontos
+                              </button>
+                      </div>
+
+                      <!-- Lado direito -->
+                      <div class="d-flex gap-2 mt-2">
+                        <button type="button" 
+                                id="btnCalcular"
+                                class="btn-padrao" 
+                                style="background: linear-gradient(135deg,#2563eb,#1e3a8a);">Calcular Valores
+                        </button>
+
+                        <!-- <button type="button" id="gerar_documento_sei" class="btn-padrao" style="background: linear-gradient(135deg,#7c3aed,#4c1d95);">Gerar Documento SEI</button> -->
+                        <button type="button" 
+                                id="btnSalvarDados" 
+                                class="btn-padrao" 
+                                style="background: linear-gradient(135deg,#6b7280,#374151);">Atualizar e Salvar Dados
+                        </button>
+                      </div>
+
+                    </div>
+
+                      <div class="modal fade" 
+                            id="modalPdf" 
+                            tabindex="-1" 
+                            aria-labelledby="modalPdfLabel" 
+                            aria-hidden="true">
+
+                        <div class="modal-dialog modal-xl modal-dialog-centered">
+
+                          <div class="modal-content">
+
+                            <div class="modal-header">
+                              <h5 class="modal-title" 
+                                  id="modalPdfLabel">Pré-visualização do Relatório
+                              </h5>
+
+                              <button type="button" 
+                                      class="btn-close" 
+                                      data-bs-dismiss="modal">
+                              </button>
+                            </div>
+
+                            <div class="modal-body p-0" 
+                                 style="height:80vh;">
+                              <iframe id="pdfFrame" 
+                                      style="width:100%; height:100%; border:none;">
+                              </iframe>
+                            </div>
+
+                          </div>
+
+                        </div>
+
+                      </div>
+
+                    </div>
+      
                   </div>
 
                 </div>
-              </div>
-            </div>
-        </div>
-      </div>
-    </div>  <!-- Fim da coluna direita -->
-  </div>  <!-- Fim da linha -->
-</div>  <!-- Fim do container -->
+                  <footer class="page-footer">
+                    <!-- BOTÃO VOLTAR -->
+                    <a href="/sistema_de_ressarcimentos/" class="text-decoration-none text-custom-green-3 d-flex gap-2 align-items-center" style="max-width: 120px;" id="btn-voltar">
+                        
+                        <img src="/static/base/template/_voltar/arrow-left.svg" 
+                              alt="Voltar" 
+                              height="20">
+                                
+                        <span>Voltar</span>
+                    </a>
+                  </footer>  
 
+              </div>  <!-- Fim da coluna direita -->
+
+            </div>  <!-- Fim da linha -->
+
+          </div>  <!-- Fim do container -->
+
+        </section>
+        
+      </main>
+    </main>
+  </div>
+</body>
+
+
+{% include 'sistema_de_ressarcimentos/calcular_ressarcimentos/modals/modal_informativos_documento.html' %}
 {% include 'sistema_de_ressarcimentos/calcular_ressarcimentos/_scripts.html' %}
 
 {% endblock %}

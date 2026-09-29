@@ -43,6 +43,9 @@ def executar_lote_retificados(processos, assinaturas):
             
             # Passamos o driver ativo. O 'gerar_docs' usará este e NÃO irá fechá-lo.
             result = gerar_docs_retificados(processo, cpf, vinculo, assinaturas, driver=driver, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
+
+            if result.get('login_failed'):
+                raise Exception("LOGIN_FAILED: Credenciais inválidas ou sessão do SEI expirada.")
             
             results.append({
                 'processo': processo,
@@ -54,6 +57,7 @@ def executar_lote_retificados(processos, assinaturas):
             
     except Exception as e:
         logging.error(f"Erro crítico na execução do lote: {str(e)}")
+        raise e
     finally:
         # O driver só é fechado aqui, após o loop terminar ou em caso de erro grave
         if driver:

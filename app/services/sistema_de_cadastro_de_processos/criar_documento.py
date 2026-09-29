@@ -80,12 +80,29 @@ def inserir_documento_service(
         # ==============================================================================
         # 1. PREPARAÇÃO DE TEXTOS COMUNS E LINKS
         # ==============================================================================
+
         id_bloco = None
         def clean_html(text):
             if not text: return ""
             t = text.replace('\n', '<br>')
             t = t.replace('<b>', '<strong>').replace('</b>', '</strong>')
             return t
+
+        def limpar_caracteres_html(texto):
+            if not texto:
+                return ""
+            mapeamento = {
+                '—': '&mdash;',  # Travessão longo (Em dash)
+                '–': '&ndash;',  # Meio travessão (En dash)
+                '“': '&ldquo;',  # Aspas curvas abrindo
+                '”': '&rdquo;',  # Aspas curvas fechando
+                '"': '&quot;',   # Aspas retas
+                '‘': '&lsquo;',  # Aspa simples curva abrindo
+                '’': '&rsquo;',  # Aspa simples curva fechando
+            }
+            for char, html_entity in mapeamento.items():
+                texto = texto.replace(char, html_entity)
+            return texto
 
         def processar_links_evento(text):
             if not text: return ""
@@ -374,7 +391,7 @@ def inserir_documento_service(
 
             data_assinatura = """<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Ciente da Servidora:__________________________________________</p><p class='Texto_Justificado_Recuo_Primeira_Linha'>Data:_____/_____/_____</p>"""
             nome_funcao = """<br><br><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>Elisangela Silva Moreira</b></p><p class='Texto_Centralizado'>Supervisora de Aposentadoria</p><br><p class='Texto_Centralizado'><b>Jaqueline Batista Lago</b></p><p class='Texto_Centralizado'>Gerente de Direitos e Vantagens</p><br>"""
-            rodape = """<p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>"""
+            # rodape = """<p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>"""
             tipo_aposentadoria_assunto = f"<p class='Texto_Alinhado_Esquerda'>Assunto: {tipo_aposentadoria}</p>"
 
             payload = {
@@ -388,7 +405,7 @@ def inserir_documento_service(
                         {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
                         {"Nome": "Data do Documento", "Conteudo": data_assinatura},
                         {"Nome": "Nome e cargo/função do servidor", "Conteudo": nome_funcao},
-                        {"Nome": "Rodapé", "Conteudo": rodape}
+                        {"Nome": "Rodapé", "Conteudo": ""}
                     ]
                 }
             }
@@ -641,12 +658,7 @@ def inserir_documento_service(
                 <br><br>
                 <div style="{style_calibri}">
                 <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;</strong>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, data da assinatura eletrônica.</p>
-                </div>
-                """
-
-                # --- 3. FOOTER HTML ---
-                html_footer = f"""
-                <br><br>
+                <br><br><br>
                 <div style="{style_calibri}">
                 <p class="Texto_Centralizado"><b>Elisangela Silva Moreira</b></p>
                 <p class="Texto_Centralizado">Supervisora de Aposentadoria</p>
@@ -654,7 +666,12 @@ def inserir_documento_service(
                 <p class="Texto_Centralizado"><b>Jaqueline Batista Lago</b></p>
                 <p class="Texto_Centralizado">Gerente de Direitos e Vantagens</p>
                 </div>
+                </div>
                 """
+
+                # --- 3. FOOTER HTML ---
+                # html_footer = f"""
+                # """
 
                 # --- 4. COMBINE ---
                 corpo_texto = html_header + html_table + html_legend
@@ -678,7 +695,7 @@ def inserir_documento_service(
                             "ConteudoSecoes": [
                                 {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
                                 {"Nome": "Data do documento", "Conteudo": html_data},
-                                {"Nome": "Rodapé", "Conteudo": html_footer}
+                                {"Nome": "Rodapé", "Conteudo": ""}
                             ]
                         }
                     }
@@ -798,13 +815,23 @@ def inserir_documento_service(
                 """
 
                 # 2. TABELA 1: MEMÓRIA DE CÁLCULO
+                # html_memoria = f"""
+                # <table border="1" style="{style_table} text-align:center;">
+                #     <tr style="{style_th}">
+                #         <th width="40%">DESCRIÇÃO</th>
+                #         <th width="20%">CH</th>
+                #         <th width="15%">MESES</th>
+                #         <th width="25%">TOTAL</th>
+                #     </tr>
+                # """
                 html_memoria = f"""
                 <table border="1" style="{style_table} text-align:center;">
                     <tr style="{style_th}">
-                        <th width="40%">DESCRIÇÃO</th>
-                        <th width="20%">CH</th>
-                        <th width="15%">MESES</th>
-                        <th width="25%">TOTAL</th>
+                        <th width="35%">SOMATÓRIA DA CARGA HORÁRIA GLOBAL</th>
+                        <th width="15%">Carga Horária</th>
+                        <th width="20%">Carga Horária Equivalente</th>
+                        <th width="10%">Quantidade</th>
+                        <th width="20%">Total</th>
                     </tr>
                 """
                 for row in linhas_memoria:
@@ -813,20 +840,33 @@ def inserir_documento_service(
                     qtd_meses = row.get('qtd_meses', 0)
                     total_linha = row.get('total', 0)
                     
-                    ch_display = f"{float(ch_original):.2f}".replace('.', ',')
-                    style_ch = ""
+                    # Formata a CH Original
+                    ch_original_display = f"{float(ch_original):.2f}".replace('.', ',')
+                    
+                    # Formata a CH Equivalente
+                    ch_calc_display = f"{float(ch_calculada):.2f}".replace('.', ',')
+                    
+                    # Estilo condicional se houve ajuste
+                    style_ch_original = ""
                     if abs(float(ch_original) - float(ch_calculada)) > 0.1:
-                        style_ch = "font-weight:bold;"
-                        ch_display += "<sup> (i)</sup>"
-
+                        style_ch_original = "font-weight:bold; color: #000;"
+                        
+                        # Verifica qual regra foi aplicada baseada no dicionário frontend
+                        tipo_ajuste = str(row.get('tipo_ajuste', '')).strip().lower()
+                        if tipo_ajuste == 'iii':
+                            ch_original_display += "<sup> (iii)</sup>"
+                        else:
+                            ch_original_display += "<sup> (i)</sup>"
+                    
                     total_display = fmt_total_horas(total_linha)
 
                     html_memoria += f"""
                     <tr>
                         <td style="text-align:left; padding-left:10px; font-style:italic; {style_td}">CARGA HORÁRIA X QUANTIDADE DE MESES:</td>
-                        <td style="{style_ch} {style_td}">{ch_display}</td>
+                        <td style="{style_ch_original} {style_td}">{ch_original_display}</td>
+                        <td style="font-weight:bold; {style_td}">{ch_calc_display}</td>
                         <td style="{style_td}">{qtd_meses}</td>
-                        <td style="{style_td}">{total_display}</td>
+                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}">{total_display}</td>
                     </tr>
                     """
                 
@@ -835,18 +875,19 @@ def inserir_documento_service(
 
                 html_memoria += f"""
                     <tr style="font-weight:bold; background-color:#f9f9f9;">
-                        <td style="text-align:left; padding-left:10px; {style_td}">SOMATÓRIA DA CARGA HORÁRIA GLOBAL</td>
+                        <td style="text-align:left; padding-left:10px; {style_td}">-</td>
+                        <td style="{style_td}">-</td>
                         <td style="{style_td}">-</td>
                         <td style="{style_td}">{total_meses_acumulados}</td>
-                        <td style="{style_td}">{total_geral_display}</td>
+                        <td style="text-align:right; padding-right:10px; {style_td}">{total_geral_display}</td>
                     </tr>
                     <tr style="font-weight:bold;">
-                        <td colspan="3" style="text-align:center; {style_td}">MÉDIA DA CARGA HORÁRIA DO PERÍODO LABORADO
+                        <td colspan="4" style="text-align:center; {style_td}">MÉDIA DA CARGA HORÁRIA DO PERÍODO LABORADO
                             <div style="font-weight:normal; font-size: 0.85em; margin-top: 2px;">
                                 (somatório da carga horária dividido pelo total de meses)
                             </div>
                         </td>
-                        <td style="{style_td}">{media_final_display}</td>
+                        <td style="text-align:right; padding-right:10px; {style_td}">{media_final_display}</td>
                     </tr>
                 </table>
                 <br>
@@ -997,7 +1038,7 @@ def inserir_documento_service(
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(i)</strong> Conforme disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, os valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(ii)</strong> O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, ou seja, os valores das cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380 em valores atuais.</p>
                     {f'<p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(iii)</strong> Conforme a lei 10.872, de 01 de julho de 1989, os valores das cargas horárias de 90h, 135h e 180h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>' if usou_regra_iii else ''}
-                    {f'<p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(iv)</strong> O cálculo da média da carga horária tem como base a lei 10.872, de 01 de julho de 1989, ou seja, os valores das cargas horárias exercidas antes de 31 de dezembro de 1991, correspondem a 1,111111 em valores atuais.</p>' if usou_regra_iii else ''}
+                    {f'<p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(iv)</strong> O cálculo da média da carga horária tem como base a lei 10.872, de 01 de julho de 1989, ou seja, os valores das cargas horárias exercidas antes de 01 de novembro de 1990, correspondem a 1,111111 em valores atuais.</p>' if usou_regra_iii else ''}
                 </div>
                 """
 
@@ -1141,12 +1182,10 @@ def inserir_documento_service(
                     <br>
                     """
 
-                    data_termo = """
+                    data_termo = f"""
                     <p class='Texto_Alinhado_Direita'>Goiânia, _______ de ________________ de 2026</p>
                     <br>
-                    """
-
-                    rodape_termo = f"""
+                    <br>
                     <br>
                     <br>
                     <p class='Texto_Centralizado'>_______________________________________________<br><b>{nome_servidor}</b></p>
@@ -1165,7 +1204,7 @@ def inserir_documento_service(
                             "ConteudoSecoes": [
                                 {"Nome": "Corpo do Texto", "Conteudo": corpo_texto_termo},
                                 {"Nome": "Data", "Conteudo": data_termo},
-                                {"Nome": "Rodapé", "Conteudo": rodape_termo}
+                                {"Nome": "Rodapé", "Conteudo": ""}
                             ]
                         }
                     }
@@ -1276,6 +1315,99 @@ def inserir_documento_service(
                 }
             }
 
+        if tipo_documento == "despacho_gevan":
+
+            id_unidade_sei = "12479"
+            assunto = "Aposentadoria"
+
+            html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>" if texto_intro_processado else ""
+            serie_documento = "291"
+            corpo_texto = f"""
+                {html_intro}
+            """
+
+            rodape = f"""
+                <br>
+                <br>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p>
+                <br>
+                <br>
+                <br>
+                <p class='Texto_Centralizado'><i><strong>{nome_analista}</strong></i></p><p class='Texto_Centralizado'><i>Analista de Processos</i></p>
+                <br>
+                <br>
+                <p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>
+            """
+
+            assunto_urgente = f"""
+                <p class='Texto_Justificado'>Assunto: Aposentadoria.</p>
+                <br>
+                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E</b></span></p>
+            """
+
+            payload = {
+                "IdUnidade": str(id_unidade_sei),
+                "Documento": {
+                    "Interessados": [{"Nome": nome_servidor}],
+                    "IdProcedimento": str(numero_processo),
+                    "Tipo": "G", "IdSerie": serie_documento, "NivelAcesso": "0",
+                    "ConteudoSecoes": [
+                        {"Nome": "Endereçamento-assunto", "Conteudo": assunto_urgente},
+                        {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+                        {"Nome": "Data do Documento", "Conteudo": ''},
+                        {"Nome": "Nome e cargo/função do servidor", "Conteudo": rodape}
+                    ]
+                }
+            }
+
+        # ==============================================================================
+        # LÓGICA ESPECÍFICA: Notificação LP
+        # ==============================================================================
+        elif tipo_documento == 'notificacao_lp':
+
+            id_unidade_sei = "06631"
+
+            texto_intro_processado = limpar_caracteres_html(texto_intro_processado)
+
+            html_intro = f"{texto_intro_processado}" if texto_intro_processado else ""
+            serie_documento = "270"
+            corpo_texto = f"""
+                {html_intro}
+            """
+
+            data = f"""
+                <p class='Texto_Centralizado'><hr></p>
+                <p class='Texto_Centralizado_Maiusculas'><b>MANIFESTAÇÃO DO(A) SERVIDOR(A)</b></p>
+                <br>
+                <p class='Tabela_Texto_Alinhado_Esquerda'>Eu, {nome_servidor}, CPF nº {cpf_raw}, ciente do teor da presente notificação, manifesto minha opção, de forma livre e expressa, pela alternativa abaixo assinalada:</p>
+                <br>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha'>(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;) Alternativa &ldquo;a&rdquo; &mdash; prosseguimento imediato da aposentadoria, com envio dos autos a Goiasprev e consequente formalização da publicação do ato de aposentadoria.</p>
+                <br>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha'>(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;) Alternativa &ldquo;b&rdquo; &mdash; continuidade do usufruto da licença-prêmio até o seu término. Informa que ao optar pela continuidade do usufruto da licença-prêmio o processo de aposentadoria aguardará o encerramento do respectivo período, quando então o feito retornará seu regular processamento.</p>
+                <br>
+                <br>
+                <br>
+                <p class='Tabela_Texto_Alinhado_Esquerda'>Data: _____/_____/________</p>
+                <br>
+                <p class='Texto_Centralizado'>_______________________________________________</p>
+                <p class='Texto_Centralizado'>{nome_servidor}</p>
+                <br>
+            """
+
+            payload = {
+                "IdUnidade": str(id_unidade_sei),
+                "Documento": {
+                    "Interessados": [{"Nome": nome_servidor}],
+                    "IdProcedimento": str(numero_processo),
+                    "Tipo": "G", "IdSerie": serie_documento, "NivelAcesso": "0",
+                    "ConteudoSecoes": [
+                        {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+                        {"Nome": "Data", "Conteudo": data},
+                        {"Nome": "Rodapé", "Conteudo": ""}
+                    ]
+                }
+            }
+
         # ==============================================================================
         # 4. ENVIO PARA API
         # ==============================================================================
@@ -1300,9 +1432,34 @@ def inserir_documento_service(
                     else: msg_bloco = f", mas erro ao incluir no bloco: {response_bloco.text}"
                 except Exception as e_bloco: msg_bloco = f", mas erro ao incluir no bloco: {str(e_bloco)}"
 
+            # Lógica de atualização do evento LP (Apenas para certidão que NÃO é de aposentadoria)
+            if tipo_documento == "certidao_corset" and tipo_certidao != "aposentadoria":
+                
+                # A lógica: Se o usuário tem ocorrências, "CONSTA" vai aparecer. 
+                # Porém "NADA CONSTA" também contém a palavra "CONSTA".
+                # Para evitar falsos positivos, removemos todas as instâncias exatas de "NADA CONSTA". 
+                # Se ainda sobrar a palavra "CONSTA", significa que ele tem pelo menos 1 ocorrência registrada.
+                texto_verificacao = html_status.upper().replace("NADA CONSTA", "")
+                
+                if "CONSTA" in texto_verificacao:
+                    status_processo = "3" # Com ocorrência
+                else:
+                    status_processo = "4" # Limpo (Todos foram NADA CONSTA)
+                    
+                response_log = requests_session.post(
+                    f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/registar_evento_criado",
+                    json={
+                        "numero_processo": numero_processo, 
+                        "documento_gerado": documento_gerado, 
+                        "status_processo": status_processo,
+                        "numero_vinculo": numero_vinculo
+                    } 
+                )
+
             return {"status": "success", "message": f"Documento {documento_gerado} criado com sucesso{msg_bloco}!"}
         else:
             return {"status": "error", "message": data_resp.get("message", "Erro desconhecido ao criar documento")}
+
 
     except Exception as e:
         print(f"Erro no service: {e}")

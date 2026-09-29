@@ -1,0 +1,515 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+<div class="container-fluid mt-4 pb-4">
+    
+    <div class="card shadow-sm border-0 rounded-3 mb-3">
+        <div class="card-body py-3 px-4 text-center">
+            <h5 class="fw-bold text-primary mb-0">
+                <i class="bi bi-folder2-open me-2"></i>Incluir Processo SEI
+            </h5>
+        </div>
+
+        <div class="col-auto">
+            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 rounded-pill fw-semibold">
+                <i class="bi bi-database me-1"></i>{{ total }} registros
+            </span>
+        </div>
+
+    </div>
+
+<input type="hidden" name="modo" value="{{ modo }}">
+
+<div class="card shadow-sm border-0 rounded-3 mb-3">
+        <div class="card-body p-3">
+            <form method="GET" class="w-100" id="formFiltros">
+                
+                <!-- LINHA 1: Filtros de Estado, PDFs, Status e Busca -->
+                <div class="row g-2 align-items-end mb-3">
+
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold text-secondary mb-1">Fase</label>
+                        <select class="form-select form-select-sm border-primary" name="tipo_execucao" onchange="this.form.submit()">
+                            <option value="em_execucao" {{ 'selected' if tipo_execucao == 'em_execucao' }}>Em Execução (Sem Ref)</option>
+                            <option value="concluidos" {{ 'selected' if tipo_execucao == 'concluidos' }}>Concluídos (Com Ref)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold text-secondary mb-1">PDFs Anexados</label>
+                        <select class="form-select form-select-sm" name="filtro_pdf" onchange="this.form.submit()">
+                            <option value="">Todos os Arquivos</option>
+                            <option value="tem_pdfs" {{ 'selected' if filtro_pdf == 'tem_pdfs' }}>Com Parecer e Consolidado</option>
+                            <option value="faltam_pdfs" {{ 'selected' if filtro_pdf == 'faltam_pdfs' }}>Faltando PDF(s)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold text-secondary mb-1">Status</label>
+                        <select class="form-select form-select-sm" name="status_filtro" onchange="this.form.submit()">
+                            <option value="">Todos os Status</option>
+                            <option value="pendente" {{ 'selected' if status_filtro == 'pendente' }}>Pendente</option>
+                            <option value="processo_geaads" {{ 'selected' if status_filtro == 'processo_geaads' }}>Processos Gerados</option>
+                            <option value="exportado_excel" {{ 'selected' if status_filtro == 'exportado_excel' }}>Exportado Excel</option>
+                            <option value="numero_portaria" {{ 'selected' if status_filtro == 'numero_portaria' }}>Nº Portaria Importado</option>
+                            <option value="doc_supvf" {{ 'selected' if status_filtro == 'doc_supvf' }}>Info Funcional Gerada</option>
+                            <option value="enviar_pasta_z" {{ 'selected' if status_filtro == 'enviar_pasta_z' }}>Portaria/Despacho Gerados</option>
+                            <option value="concluido" {{ 'selected' if status_filtro == 'concluido' }}>Concluído</option>
+                        </select>
+                    </div>
+
+                    <!-- FILTRO DE CRE -->
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold text-secondary mb-1">CRE</label>
+                        <select class="form-select form-select-sm" name="cre_filtro" onchange="this.form.submit()">
+                            <option value="">Todas as CREs</option>
+                            {% for cre in cres %}
+                                <option value="{{ cre }}" {{ 'selected' if cre_filtro == cre }}>{{ cre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                <div class="col-md-2 flex-grow-1">
+                    <label class="form-label small fw-bold text-secondary mb-1">Buscar</label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control border-start-0" name="query" 
+                            placeholder="CPF, nome ou vínculo..." value="{{ query or '' }}">
+                        <button class="btn btn-primary" type="submit">Buscar</button>
+                        <!-- Botão Limpar atualizado para checar o cre_filtro -->
+                        <a href="?tipo_execucao={{ tipo_execucao }}" 
+                        class="btn btn-outline-secondary {% if not query and not status_filtro and not filtro_pdf and not cre_filtro %}d-none{% endif %}" 
+                        id="btnLimpar">Limpar</a>
+                    </div>
+                </div>
+            </div>
+
+                <!-- LINHA 2: Meses/Anos Disponíveis e Botões de Ação -->
+                <div class="row g-2 align-items-end justify-content-between pt-2 border-top">
+                    
+                    <div class="col-md-4 d-flex gap-2">
+                        <!-- Oculta os selects se estiver em "Em Execução", mas mantém o HTML alinhado -->
+                        <div class="{{ 'd-none' if tipo_execucao != 'concluidos' else 'd-flex gap-2 w-100' }}">
+                            <div class="flex-grow-1">
+                                <label class="form-label small fw-bold text-secondary mb-1">Mês Ref.</label>
+                                <select class="form-select form-select-sm" name="ref_mes" onchange="this.form.submit()">
+                                    {% if not meses %}
+                                        <option value="">Sem dados</option>
+                                    {% else %}
+                                        {% for m in meses %}
+                                        <option value="{{ m }}" {{ 'selected' if m == ref_mes }}>{{ '%02d'|format(m) }}</option>
+                                        {% endfor %}
+                                    {% endif %}
+                                </select>
+                            </div>
+                            
+                            <div class="flex-grow-1">
+                                <label class="form-label small fw-bold text-secondary mb-1">Ano Ref.</label>
+                                <select class="form-select form-select-sm" name="ref_ano" onchange="this.form.submit()">
+                                    {% if not anos %}
+                                        <option value="">Sem dados</option>
+                                    {% else %}
+                                        {% for a in anos %}
+                                        <option value="{{ a }}" {{ 'selected' if a == ref_ano }}>{{ a }}</option>
+                                        {% endfor %}
+                                    {% endif %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VERIFICAÇÃO DE STATUS PARA HABILITAR BOTÕES -->
+                    {% set has_pendente = namespace(value=false) %}
+                    {% set has_processo = namespace(value=false) %}
+                    {% set has_excel = namespace(value=false) %}
+                    {% set has_numero_portaria = namespace(value=false) %}
+                    {% set has_supvf = namespace(value=false) %}
+                    {% set has_pasta_z = namespace(value=false) %}
+
+                    {% for r in dados %}
+                        {% if r.status == 'pendente' %}{% set has_pendente.value = true %}{% endif %}
+                        {% if r.status == 'processo_geaads' %}{% set has_processo.value = true %}{% endif %}
+                        {% if r.status == 'exportado_excel' %}{% set has_excel.value = true %}{% endif %}
+                        {% if r.status == 'numero_portaria' %}{% set has_numero_portaria.value = true %}{% endif %}
+                        {% if r.status == 'doc_supvf' %}{% set has_supvf.value = true %}{% endif %}
+                        {% if r.status == 'enviar_pasta_z' %}{% set has_pasta_z.value = true %}{% endif %}
+                    {% endfor %}
+
+                    <!-- GRUPO DE BOTÕES DE AÇÃO (ALINHADOS À DIREITA) -->
+                    <div class="col-md-8 d-flex justify-content-end gap-1">
+                        
+                        <!-- BOTÃO 1 (Ativo para: GEAADS, Supervisor, Dev) -->
+                        <button type="button" id="btnGerarLote1" 
+                        class="btn {{ 'btn-danger' if has_pendente.value and modo in ['geaads', 'geaads_supervisor', 'desenvolvedor'] else 'btn-secondary' }}" 
+                        data-bs-toggle="tooltip" data-bs-title="Gerar Processos e ANEXOS (GEAADS)" title="Gerar Processos e ANEXOS (GEAADS)"
+                        {{ 'disabled' if not has_pendente.value or modo not in ['geaads', 'geaads_supervisor', 'desenvolvedor'] }}>
+                            <i class="bi bi-1-square"></i>
+                        </button>
+                        
+                        <!-- BOTÃO 2 (Ativo para: GEAADS, Supervisor, Dev) -->
+                        <button type="button" id="btnGerarLote2" 
+                        class="btn {{ 'btn-success' if has_processo.value and modo in ['geaads', 'geaads_supervisor', 'desenvolvedor'] else 'btn-secondary' }}" 
+                        data-bs-toggle="tooltip" data-bs-title="Exportar Processos para Excel" title="Exportar Processos para Excel"
+                        {{ 'disabled' if not has_processo.value or modo not in ['geaads', 'geaads_supervisor', 'desenvolvedor'] }}>
+                            <i class="bi bi-2-square"></i>
+                        </button>
+                        
+                        <!-- BOTÃO 3 (Ativo para: GEAADS, Supervisor, Dev) -->
+                        <button type="button" id="btnGerarLote3" 
+                        class="btn text-white {{ '' if has_excel.value and modo in ['geaads', 'geaads_supervisor', 'desenvolvedor'] else 'btn-secondary' }}" 
+                        style="{{ 'background-color: #fd7e14; border-color: #e86e10;' if has_excel.value and modo in ['geaads', 'geaads_supervisor', 'desenvolvedor'] else '' }}" 
+                        onclick="{% if has_excel.value and modo in ['geaads', 'geaads_supervisor', 'desenvolvedor'] %}document.getElementById('inputImportarExcel').click(){% endif %}" 
+                        data-bs-toggle="tooltip" data-bs-title="Importar Excel (N° Portaria)" title="Importar Excel (N° Portaria)"
+                        {{ 'disabled' if not has_excel.value or modo not in ['geaads', 'geaads_supervisor', 'desenvolvedor'] }}>
+                            <i class="bi bi-3-square"></i>
+                        </button>
+                        <input type="file" id="inputImportarExcel" accept=".xlsx, .xls" style="display: none;" onchange="enviarExcelPortarias(event)">
+                        
+                        <!-- BOTÃO 4 (Ativo para: SUPVF, Dev) -->
+                        <button type="button" id="btnGerarLote4" 
+                        class="btn text-white {{ '' if has_numero_portaria.value and modo in ['supvf', 'desenvolvedor'] else 'btn-secondary' }}" 
+                        style="{{ 'background-color: #d4af37; border-color: #c5a028;' if has_numero_portaria.value and modo in ['supvf', 'desenvolvedor'] else '' }}" 
+                        data-bs-toggle="tooltip" data-bs-title="Gerar Informação Funcional (SUPVF)" title="Gerar Informação Funcional (SUPVF)"
+                        {{ 'disabled' if not has_numero_portaria.value or modo not in ['supvf', 'desenvolvedor'] }}>
+                            <i class="bi bi-4-square"></i>
+                        </button>
+                        
+                        <!-- BOTÃO 5 (Ativo para: GEAADS, Supervisor, Dev) -->
+                        <button type="button" id="btnGerarLote5" 
+                        class="btn {{ 'btn-primary' if has_supvf.value and modo in ['geaads', 'geaads_supervisor', 'desenvolvedor'] else 'btn-secondary' }}" 
+                        data-bs-toggle="tooltip" data-bs-title="Gerar Portaria e Despacho" title="Gerar Portaria e Despacho"
+                        {{ 'disabled' if not has_supvf.value or modo not in ['geaads', 'geaads_supervisor', 'desenvolvedor'] }}>
+                            <i class="bi bi-5-square"></i>
+                        </button>
+
+                        <!-- BOTÃO 6 (Ativo para: Supervisor, Dev) -->
+                        <button type="button" id="btnGerarLote6" 
+                        class="btn text-white {{ '' if has_pasta_z.value and modo in ['geaads_supervisor', 'desenvolvedor'] else 'btn-secondary' }}" 
+                        style="{{ 'background-color: #6f42c1; border-color: #59339d;' if has_pasta_z.value and modo in ['geaads_supervisor', 'desenvolvedor'] else '' }}" 
+                        data-bs-toggle="tooltip" data-bs-title="Encaminhar Portarias para a Pasta Z" title="Encaminhar Portarias para a Pasta Z"
+                        {{ 'disabled' if not has_pasta_z.value or modo not in ['geaads_supervisor', 'desenvolvedor'] }}>
+                            <i class="bi bi-6-square"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-secondary fw-bold text-dark">Nome</th>
+                    <th class="text-secondary fw-bold text-dark" style="width: 11%;">Status</th>
+                    <th class="text-secondary fw-bold text-dark" style="width: 9%;">Início Vínculo</th>
+                    <th class="text-secondary fw-bold text-dark" style="width: 11%;">Efetivo Exercício</th>
+                    <th class="text-secondary fw-bold text-dark" style="width: 10%;">CRE</th>
+                    <th class="text-secondary fw-bold text-dark" style="width: 10%;">Município</th>
+                    <th class="text-secondary fw-bold text-dark" style="width: 11%;">Processo Gerado</th>
+                    <th class="text-secondary fw-bold text-dark" style="width: 8%;">N° Portaria</th>
+                    <th class="text-secondary fw-semibold text-center text-dark" style="width: 8%;">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in dados %}
+                {% set status_map = {
+                    'pendente': {'label': 'Pendente (GEAADS)', 'class': 'bg-secondary', 'style': ''},
+                    
+                    'processo_geaads': {'label': 'Processos Gerados', 'class': 'bg-danger text-white', 'style': ''},
+                    
+                    'exportado_excel': {'label': 'Aguardando Importação (Excel)', 'class': 'text-white', 'style': 'background-color: #0dcaf0;'}, 
+                    
+                    'numero_portaria': {'label': 'Nº Portaria Importado', 'class': 'text-white', 'style': 'background-color: #d4af37;'},
+                    
+                    'doc_supvf': {'label': 'Info Funcional Gerada', 'class': 'bg-primary text-white', 'style': ''},
+                    
+                    'enviar_pasta_z': {'label': 'Portaria/Despacho Gerados', 'class': 'text-white', 'style': 'background-color: #6f42c1;'},
+                    
+                    'concluido': {'label': 'Concluído na Pasta Z', 'class': 'bg-success text-white', 'style': ''}
+                } %}
+
+                {% set info_status = status_map.get(row.status, {'label': 'Desconhecido', 'class': 'bg-light text-dark', 'style': ''}) %}
+
+                {# Flags para controle de botões #}
+                {% set status_raw = row.status %}
+
+                <tr class="border-bottom {{ 'table-success bg-opacity-25' if row.numero_portaria }}">
+                    <td class="font-monospace small fw-bold">{{ row.nome }}</td>
+                    <td>
+                        <span class="badge {{ info_status.class }} w-100" style="font-size: 0.7rem; {{ info_status.style }}">
+                            {{ info_status.label }}
+                        </span>
+                    </td>
+                    <td class="font-monospace small text-center">{{ row.data_inicio or '-' }}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            {# 1. Criamos a lógica de divergência usando 'row' e comparando as duas datas #}
+                            {% set diverge = row.data_efetivo_sei and row.data_inicio and row.data_efetivo_sei != row.data_inicio %}
+                            
+                            <input type="text" 
+                                class="form-control form-control-sm efetivo-input {{ 'border-danger text-danger fw-bold' if diverge else '' }}" 
+                                value="{{ row.data_efetivo_sei or '' }}" 
+                                data-vinculo-id="{{ row.vinculo_id }}"
+                                placeholder="DD/MM/AAAA"
+                                readonly>
+
+                            {# 2. Se houver divergência, mostra o botão de edição/aviso #}
+                            {% if diverge %}
+                                <button type="button" 
+                                        class="btn btn-sm btn-outline-danger editar-efetivo-btn" 
+                                        data-vinculo-id="{{ row.vinculo_id }}"
+                                        data-bs-toggle="tooltip" 
+                                        title="Divergência: No SEI consta {{ row.data_efetivo_sei }} mas o início do vínculo é {{ row.data_inicio }}. Clique para editar.">
+                                    <i class="bi bi-exclamation-triangle-fill"></i>
+                                </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td class="font-monospace small fw-bold text-muted">{{ row.cre or '-' }}</td>
+                    <td class="font-monospace small">{{ row.municipio or '-' }}</td>
+                    <td class="font-monospace small text-primary">{{ row.processo or '-' }}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-1">
+                            <input type="text" class="form-control form-control-sm portaria-input {% if row.numero_portaria %}border-success bg-light text-dark fw-medium{% endif %}" 
+                                data-vinculo-id="{{ row.vinculo_id }}"
+                                value="{{ row.numero_portaria or '' }}" 
+                                placeholder="Nº Portaria"
+                                style="min-width: 110px; transition: all 0.2s ease;">
+                                
+                            <button class="btn btn-sm confirmar-portaria-btn"
+                                    data-vinculo-id="{{ row.vinculo_id }}"
+                                    style="display: none; white-space: nowrap; transition: all 0.2s ease;">
+                            </button>
+                        </div>
+
+                    <!-- AÇÕES - UPLOAD DE PDFS -->
+                    <td class="text-center">
+                        <div class="d-flex justify-content-center gap-2">
+                            
+                            <!-- Flags de verificação de PDF no BD -->
+                            {% set tem_parecer = row.caminho_parecer is not none and row.caminho_parecer|string|trim != '' %}
+                            {% set tem_consolidado = row.caminho_consolidado is not none and row.caminho_consolidado|string|trim != '' %}
+
+                            <!-- Input e Botão PARECER -->
+                            <input type="file" id="file_parecer_{{ row.vinculo_id }}" accept=".pdf" style="display: none;" onchange="uploadPdfGeaads('{{ row.vinculo_id }}', 'Parecer')">
+                            
+                            <div class="btn-group shadow-sm" role="group">
+                                <button type="button" 
+                                        class="btn {{ 'btn-success text-white' if tem_parecer else 'btn-outline-danger' }} d-flex flex-column align-items-center justify-content-center px-3 py-1" 
+                                        title="{% if tem_parecer %}Clique para Visualizar | Arraste um novo para substituir{% else %}Anexar Parecer (Clique ou Arraste o PDF){% endif %}" 
+                                        onclick="{% if tem_parecer %}visualizarPdfModal('{{ row.vinculo_id }}', 'parecer', 'Parecer - {{ row.nome }}'){% else %}document.getElementById('file_parecer_{{ row.vinculo_id }}').click(){% endif %}" 
+                                        id="btn_parecer_{{ row.vinculo_id }}"
+                                        ondragover="handleDragOver(event)"
+                                        ondragleave="handleDragLeave(event)"
+                                        ondrop="handleDrop(event, '{{ row.vinculo_id }}', 'Parecer')"
+                                        style="transition: all 0.2s ease; min-width: 80px; border-radius: {% if tem_parecer %}6px 0 0 6px{% else %}6px{% endif %};">
+                                    <i class="bi {{ 'bi-file-earmark-check-fill' if tem_parecer else 'bi-file-earmark-pdf' }} fs-6 mb-1"></i> 
+                                    <span style="font-size: 0.75rem; font-weight: 500;">Parecer</span>
+                                </button>
+                                
+                                {% if tem_parecer %}
+                                <!-- Botão secundário de Re-upload caso o arquivo já exista -->
+                                <button type="button" 
+                                        class="btn btn-success text-white border-start border-white border-opacity-25 px-1" 
+                                        title="Re-anexar / Substituir Parecer" 
+                                        onclick="document.getElementById('file_parecer_{{ row.vinculo_id }}').click()">
+                                    <i class="bi bi-upload" style="font-size: 0.7rem;"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+
+                            <!-- Input e Botão CONSOLIDADO -->
+                            <input type="file" id="file_consolidado_{{ row.vinculo_id }}" accept=".pdf" style="display: none;" onchange="uploadPdfGeaads('{{ row.vinculo_id }}', 'Consolidado')">
+                            
+                            <div class="btn-group shadow-sm" role="group">
+                                <button type="button" 
+                                        class="btn {{ 'btn-success text-white' if tem_consolidado else 'btn-outline-primary' }} d-flex flex-column align-items-center justify-content-center px-2 py-1" 
+                                        title="{% if tem_consolidado %}Clique para Visualizar | Arraste um novo para substituir{% else %}Anexar Consolidado (Clique ou Arraste o PDF){% endif %}" 
+                                        onclick="{% if tem_consolidado %}visualizarPdfModal('{{ row.vinculo_id }}', 'consolidado', 'Consolidado - {{ row.nome }}'){% else %}document.getElementById('file_consolidado_{{ row.vinculo_id }}').click(){% endif %}" 
+                                        id="btn_consolidado_{{ row.vinculo_id }}"
+                                        ondragover="handleDragOver(event)"
+                                        ondragleave="handleDragLeave(event)"
+                                        ondrop="handleDrop(event, '{{ row.vinculo_id }}', 'Consolidado')"
+                                        style="transition: all 0.2s ease; min-width: 80px; border-radius: {% if tem_consolidado %}6px 0 0 6px{% else %}6px{% endif %};">
+                                    <i class="bi {{ 'bi-file-earmark-check-fill' if tem_consolidado else 'bi-file-earmark-pdf' }} fs-6 mb-1"></i> 
+                                    <span style="font-size: 0.75rem; font-weight: 500;">Consolidado</span>
+                                </button>
+
+                                {% if tem_consolidado %}
+                                <!-- Botão secundário de Re-upload caso o arquivo já exista -->
+                                <button type="button" 
+                                        class="btn btn-success text-white border-start border-white border-opacity-25 px-1" 
+                                        title="Re-anexar / Substituir Consolidado" 
+                                        onclick="document.getElementById('file_consolidado_{{ row.vinculo_id }}').click()">
+                                    <i class="bi bi-upload" style="font-size: 0.7rem;"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+
+                        </div>
+                    </td>
+
+                    <!-- <td class="text-center">
+                        {% if not tem_processo and not tem_portaria %}
+
+                            <button class="btn btn-sm btn-outline-warning gerar-procedimento-btn"
+                                    data-vinculo-id="{{ row.vinculo_id }}"
+                                    data-vinculo-numero="{{ row.vinculo_numero }}"
+                                    data-nome="{{ row.nome }}"
+                                    title="Gerar Procedimento">
+                                <i class="bi bi-file-earmark-plus"></i> Gerar
+                            </button>
+                        {% elif tem_processo and not tem_portaria %}
+
+                            <button class="btn btn-sm btn-outline-primary" disabled
+                                    title="Processo já gerado">
+                                <i class="bi bi-check-circle"></i> Gerado
+                            </button>
+                        {% elif tem_portaria %}
+
+                            <span class="text-success" title="Portaria já gerada">
+                                <i class="bi bi-check-circle-fill fs-5"></i>
+                            </span>
+                        {% endif %}
+                    </td>-->
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" class="text-center text-muted py-5">
+                        <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                        Nenhum registro selecionado.<br>
+                        <a href="{{ url_for('sistema_de_documentos_sei.geaads_page') }}" 
+                           class="btn btn-sm btn-primary mt-2">Ir para tbETL</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Rodapé de Ações e Paginação -->
+    <div class="row align-items-center mt-3">
+        <!-- O botão Voltar agora fica sempre visível, independente do número de páginas -->
+        <div class="col-3 d-flex justify-content-start align-items-center gap-3">
+            <a href="{{ url_for('sistema_de_documentos_sei.geaads_page') }}"
+            class="text-decoration-none text-success d-flex gap-2 align-items-center" 
+            id="btn-voltar">
+                <i class="bi bi-arrow-left fs-5"></i>
+                <span>Voltar</span>
+            </a>
+            {% if total > 0 %}
+            <small class="text-muted text-nowrap border-start ps-3">
+                Página <span class="text-dark fw-bold">{{ pagina_atual }}</span> de <span class="text-dark fw-bold">{{ paginas }}</span>
+            </small>
+            {% endif %}
+        </div>
+        
+        <!-- A paginação central só aparece se houver mais de 1 página -->
+        <div class="col-6 d-flex justify-content-center">
+            {% if paginas > 1 %}
+            
+            <!-- PREPARAÇÃO DOS FILTROS DA URL PARA A PAGINAÇÃO -->
+            {% set url_sufixo = "" %}
+            {% if modo %}{% set url_sufixo = url_sufixo ~ "&modo=" ~ modo %}{% endif %}
+            {% if query %}{% set url_sufixo = url_sufixo ~ "&query=" ~ query %}{% endif %}
+            {% if status_filtro %}{% set url_sufixo = url_sufixo ~ "&status_filtro=" ~ status_filtro %}{% endif %}
+            {% if tipo_execucao %}{% set url_sufixo = url_sufixo ~ "&tipo_execucao=" ~ tipo_execucao %}{% endif %}
+            {% if filtro_pdf %}{% set url_sufixo = url_sufixo ~ "&filtro_pdf=" ~ filtro_pdf %}{% endif %}
+            {% if cre_filtro %}{% set url_sufixo = url_sufixo ~ "&cre_filtro=" ~ cre_filtro %}{% endif %}
+            {% if ref_mes %}{% set url_sufixo = url_sufixo ~ "&ref_mes=" ~ ref_mes %}{% endif %}
+            {% if ref_ano %}{% set url_sufixo = url_sufixo ~ "&ref_ano=" ~ ref_ano %}{% endif %}
+
+            <nav aria-label="Navegação de páginas">
+                <ul class="pagination pagination-sm mb-0 bg-white rounded shadow-sm border p-1 justify-content-center">
+                    
+                    <!-- Primeira Página -->
+                    <li class="page-item {{ 'disabled' if pagina_atual == 1 }}">
+                        <a class="page-link border-0 text-secondary rounded shadow-none" href="?page=1{{ url_sufixo }}" title="Primeira">
+                            <i class="bi bi-chevron-double-left"></i>
+                        </a>
+                    </li>
+                    
+                    <!-- Página Anterior -->
+                    <li class="page-item {{ 'disabled' if pagina_atual == 1 }}">
+                        <a class="page-link border-0 text-secondary rounded shadow-none" href="?page={{ pagina_atual - 1 }}{{ url_sufixo }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    
+                    {% set metade = 3 %}
+                    {% set inicio = [1, pagina_atual - metade] | max %}
+                    {% set fim = [paginas, pagina_atual + metade] | min %}
+                    
+                    {% if inicio > 1 %}
+                        <li class="page-item disabled"><span class="page-link border-0 text-secondary">…</span></li>
+                    {% endif %}
+                    
+                    <!-- Números das Páginas -->
+                    {% for p in range(inicio, fim + 1) %}
+                    <li class="page-item {{ 'active' if p == pagina_atual }}">
+                        <a class="page-link border-0 {{ 'bg-primary text-white' if p == pagina_atual else 'text-secondary' }}" 
+                        href="?page={{ p }}{{ url_sufixo }}">
+                        {{ p }}
+                        </a>
+                    </li>
+                    {% endfor %}
+                    
+                    {% if fim < paginas %}
+                        <li class="page-item disabled"><span class="page-link border-0 text-secondary">…</span></li>
+                    {% endif %}
+                    
+                    <!-- Próxima Página -->
+                    <li class="page-item {{ 'disabled' if pagina_atual == paginas }}">
+                        <a class="page-link border-0 text-secondary rounded shadow-none" href="?page={{ pagina_atual + 1 }}{{ url_sufixo }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    
+                    <!-- Última Página -->
+                    <li class="page-item {{ 'disabled' if pagina_atual == paginas }}">
+                        <a class="page-link border-0 text-secondary rounded shadow-none" href="?page={{ paginas }}{{ url_sufixo }}" title="Última">
+                            <i class="bi bi-chevron-double-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+        
+        <div class="col-3"></div>
+    </div>
+</div>
+
+<!-- Modal de Visualização de PDF -->
+<div class="modal fade" id="modalVisualizarPdf" tabindex="-1" aria-labelledby="modalVisualizarPdfLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered style-modal-pdf" style="max-width: 90vw; height: 90vh;">
+        <div class="modal-content h-100 shadow-lg border-0 rounded-3">
+            <div class="modal-header bg-dark text-white py-2 px-3">
+                <h6 class="modal-title fw-bold" id="modalVisualizarPdfLabel">
+                    <i class="bi bi-file-earmark-pdf me-2 text-danger"></i>
+                    <span id="tituloModalPdf">Visualização do Documento</span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body p-0 bg-secondary bg-opacity-10 d-flex justify-content-center align-items-center">
+                <!-- Frame onde o PDF será carregado -->
+                <iframe id="iframePdfViewer" src="" class="w-100 h-100 border-0" style="min-height: 75vh;"></iframe>
+            </div>
+            <div class="modal-footer py-1 px-3 bg-light d-flex justify-content-between">
+                <a id="btnDownloadPdfModal" href="#" target="_blank" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-download me-1"></i> Abrir em Nova Aba / Baixar
+                </a>
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'sistema_de_documentos_sei/geaads/incluir_processo/_scripts.html' %}
+{% include 'sistema_de_documentos_sei/geaads/incluir_processo/_modal_assinatura_supvf/_modal_assinatura_supvf.html' %}
+{% include 'sistema_de_documentos_sei/geaads/incluir_processo/_modal_assinatura_portaria_despacho/_modal_assinatura_portaria_despacho.html' %}
+{% include 'sistema_de_documentos_sei/geaads/incluir_processo/_modal_diretorio_portarias/_modal_diretorio_portarias.html' %}
+
+{% endblock %}

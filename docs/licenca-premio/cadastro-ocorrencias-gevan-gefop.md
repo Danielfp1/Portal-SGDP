@@ -1,0 +1,211 @@
+﻿# Licença Prêmio — Cadastro de ocorrências GEVAN e GEFOP
+
+**Data:** 20/08/2026  
+**Repositórios:** `sgdp`, `Portal-SGDP`  
+**Status:** GEVAN em uso; GEFOP em desenvolvimento  
+**Telas:** Cadastrar Ocorrência GEVAN, Cadastrar Ocorrência GEFOP
+
+## Objetivo
+
+A GEVAN cadastra ocorrências manuais (com PDF na pasta Z) para servidores do ranking de Licença Prêmio. A GEFOP analisa esses registros e, depois de validar, insere a ocorrência no RHNet via bot (Selenium).
+
+A inclusão manual de **Licença-Prêmio** no modal de Cálculo é outro fluxo: [inclusao-manual-afastamento-lp.md](inclusao-manual-afastamento-lp.md).
+
+## Perfis e cards da home
+
+A home (`/sistema_de_licenca_premio/`) mostra cards conforme acesso **exclusivo** (`home.html` + `usuarios_permitidos_lp`).
+
+| `nivel_acesso_id` | Unidade / papel | Cards visíveis |
+|-------------------|-----------------|----------------|
+| 6 | GEVAN | **Cadastrar Ocorrência GEVAN** |
+| 7 | GEFOP | **Cadastrar Ocorrência GEFOP** |
+| 11 | Desenvolvedor | Todos os cards, inclusive GEVAN e GEFOP |
+
+GEVAN (6) **não** acessa rotas GEFOP; GEFOP (7) **não** acessa rotas GEVAN (o decorator global `>=` não vale sozinho no LP). Os cards de análise (Atribuir, Ficha, Processos, Cálculo, Modulação) ficam só no 11 até `LP_LIBERADO_PARA_UNIDADES = True`.
+
+GEVAN e GEFOP não veem card inativo um do outro: o card simplesmente não aparece.
+
+## Fluxo
+
+```mermaid
+flowchart TD
+    Ranking[SGDP_SISTEMA_LP_RANKING] --> Filtro[Exclui vinculos em SGDP_PROCESSOS_GOIASPREV]
+    Filtro --> Gevan[GEVAN cadastra ocorrencia e anexa PDF]
+    Gevan --> Afast[SGDP_SISTEMA_LP_AFASTAMENTOS]
+    Gevan --> PastaZ[Pasta Z pdfs_gevan]
+    Gevan --> Verif[RankingLP.verificado]
+    Verif --> Gefop[GEFOP analisa e valida]
+    Gefop --> Rhnet[Bot Selenium grava no RHNet]
+```
+
+1. A GEVAN trabalha a lista do ranking (servidores ainda não verificados).
+2. Cadastra a ocorrência manual, anexa o PDF e grava em `SGDP_SISTEMA_LP_AFASTAMENTOS`.
+3. Marca o servidor como verificado (ou “sem ocorrências”).
+4. A GEFOP vê só os já verificados, analisa o registro manual e valida.
+5. Com a validação, o bot insere a ocorrência no RHNet.
+
+## Tela Cadastrar Ocorrência GEVAN
+
+**Rota GET:** `/sistema_de_licenca_premio/cadastrar_ocorrencia_gevan`
+
+### O que a tela faz
+
+Lista servidores de `SGDP_SISTEMA_LP_RANKING` que ainda não foram verificados (`verificado` nulo). Ficam de fora:
+
+- quem já tem processo de aposentadoria em `SGDP_PROCESSOS_GOIASPREV`;
+- quem está marcado como aposentado no ranking (`aposentado = 0` exigido);
+- vínculo encerrado (`data_fim` preenchida e já passada).
+
+Na listagem o usuário pode:
+
+- filtrar por CRE, cargo, busca e lock;
+- travar o vínculo em análise (lock);
+- cadastrar ocorrência manualmente no modal (tipo, datas, diploma legal e PDF);
+- marcar o servidor como **sem ocorrências**;
+- enviar o servidor para a fila da GEFOP (`RankingLP.verificado = "1"`).
+
+### PDF na pasta Z
+
+O Portal grava o arquivo em:
+
+```text
+Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Licença-Prêmio\pdfs_gevan\{vinculo_id}\{timestamp}_{nome_original}.pdf
+```
+
+A API não recebe o binário: só persiste o caminho em `SGDP_SISTEMA_LP_AFASTAMENTOS.caminho_pdf`. A leitura usa `GET /sistema_de_licenca_premio/ver_pdf_gevan/<id>`.
+
+### Valores gravados em `SGDP_SISTEMA_LP_AFASTAMENTOS`
+
+| Coluna | Valor |
+|--------|-------|
+| `vinculo_id` / `cpf` | do vínculo selecionado |
+| `data_de_inicio` / `data_de_termino` | do formulário |
+| `tipo_de_ocorrencia` | `"<tipo da licença> registro_manual"` |
+| `origem` | `gevan` |
+| `tipo_afastamento` | sigla derivada do tipo (ver tabela abaixo) |
+| `caminho_pdf` | caminho no Z: |
+| `sujeito_confirmacao` | `True` |
+| `usuario_id` | usuário logado |
+| `detalhes` | JSON com diploma, órgão de destino e observação |
+
+Exemplos de `tipo_de_ocorrencia`:
+
+- `"Licença para Tratamento de Saúde registro_manual"`
+- `"Licença para Atividade Política sem Remuneração registro_manual"`
+
+Se o tipo já vier com `registro_manual`, o sufixo não é duplicado.
+
+`buscar_afastamentos_lp_novo` (tabela **Ocorrências de Afastamentos** na Análise) lista o tipo oficial e o mesmo tipo com o sufixo, para a linha amarela aparecer com **Confirmar** desmarcado.
+
+### `tipo_afastamento` derivado do tipo
+
+| Tipo informado (resumo) | `tipo_afastamento` |
+|-------------------------|--------------------|
+| Disposição / atividade política / aprimoramento (casos de conferência) / averbação | `VERIFICAR` |
+| Demais disposições | `DISP` |
+| Licença por Motivo de Afastamento do Cônjuge | `LAC` |
+| Licença para Tratar de Interesses Particulares | `LIP` |
+| Licença para Tratamento de Saúde | `LMA` |
+| Licença por Motivo de Doença em Pessoa da Família | `LMB` |
+| Licença-Prêmio | `LP` |
+| Mandato | `MAND` |
+| Demais tipos manuais GEVAN | `MANUAL_GEVAN` |
+
+### `RankingLP.verificado`
+
+| Valor | Significado | Onde aparece |
+|-------|-------------|--------------|
+| `NULL` | pendente | lista GEVAN |
+| `"1"` | verificado pela GEVAN | lista GEFOP |
+| `2` | sem ocorrências | sai da fila GEVAN |
+
+## Tela Cadastrar Ocorrência GEFOP
+
+**Rota GET:** `/sistema_de_licenca_premio/cadastrar_ocorrencia_gefop`  
+**Nível:** GEFOP (7), exclusivo. Desenvolvedor (11) também acessa.
+
+### O que a tela vai fazer
+
+1. Listar os servidores já verificados pela GEVAN (`RankingLP.verificado = 1`), com o mesmo recorte do ranking (sem processo em `SGDP_PROCESSOS_GOIASPREV`).
+2. Abrir a análise do vínculo, comparando ocorrências do RHNet, do Access e o registro manual da GEVAN (incluindo o PDF anexado).
+3. Validar o registro manual (`detalhes.validado = "sim"`).
+4. Depois de validado, inserir a ocorrência no RHNet via bot Selenium.
+
+A GEFOP não faz upload de PDF: só consulta o arquivo já gravado pela GEVAN.
+
+## Tabelas
+
+### `SGDP_SISTEMA_LP_AFASTAMENTOS`
+
+| Coluna | Uso neste fluxo |
+|--------|-----------------|
+| `tipo_de_ocorrencia` | tipo da licença + sufixo `registro_manual` |
+| `origem` | `gevan` |
+| `tipo_afastamento` | sigla (`LMA`, `LIP`, `DISP`, …) |
+| `caminho_pdf` | caminho do PDF no Z: |
+| `detalhes` | diploma legal, órgão, observação; GEFOP grava `validado` |
+| `sujeito_confirmacao` | `True` no cadastro GEVAN |
+| `usuario_id` | quem cadastrou |
+
+### `SGDP_SISTEMA_LP_RANKING`
+
+| Coluna | Uso neste fluxo |
+|--------|-----------------|
+| `vinculo_id` | servidor da lista |
+| `aposentado` | excluído se verdadeiro |
+| `verificado` | fila GEVAN × fila GEFOP |
+| `meses_adquiridos` / `meses_usufruidos` | recorte de quem ainda tem saldo |
+
+### `SGDP_PROCESSOS_GOIASPREV`
+
+Servidores com processo de aposentadoria nesta tabela **não entram** nas listas GEVAN/GEFOP (anti-join por `vinculo_id`).
+
+## Rotas
+
+Prefixo Portal: `/sistema_de_licenca_premio`  
+Prefixo API: `/api/sistema_de_licenca_premio`
+
+| Função | Portal | API |
+|--------|--------|-----|
+| Home (cards) | `GET /` | — |
+| Tela GEVAN | `GET /cadastrar_ocorrencia_gevan` | `POST /buscar_dados_ranking` (`apenas_verificados=false`) |
+| Tela GEFOP | `GET /cadastrar_ocorrencia_gefop` | `POST /buscar_dados_ranking` (`apenas_verificados=true`) |
+| Cadastrar ocorrência + PDF | `POST /cadastrar_ocorrencia_manual_gevan` | `POST /incluir_ocorrencia_gevan_manual` |
+| Excluir ocorrência manual | `POST /excluir_ocorrencia_manual_gevan` | `POST /excluir_ocorrencia_gevan_manual` |
+| Histórico do vínculo | `POST /get_ocorrencias_manuais_vinculo` | `POST /get_ocorrencias_manuais_vinculo` |
+| Lock do vínculo | `POST /controle_lock_vinculo` | `POST /gerenciar_lock` |
+| Sem ocorrências | `POST /marcar_sem_ocorrencias` | `POST /marcar_sem_ocorrencias` |
+| Enviar para GEFOP | `POST /verificar_servidor_gevan` | `POST /verificar_servidor_gevan` |
+| Ver PDF | `GET /ver_pdf_gevan/<id>` | `GET /buscar_caminho_pdf/<id>` |
+| Validar ocorrência | `POST /validar_ocorrencia_vinculo` | `POST /validar_ocorrencia_vinculo` |
+| Ocorrências validadas | `POST /get_ocorrencias_validadas_vinculo` | `POST /get_ocorrencias_validadas_vinculo` |
+| Gravar no RHNet | `POST /cadastrar_ocorrencia_lp_rhnet` | (Selenium no Portal; confirmação na API) |
+
+O Portal atua como BFF: templates e upload no Z:; persistência e ranking na API `sgdp`.
+
+## Organização do código (split por área)
+
+Desde o refactor de split, o Licença Prêmio usa **um blueprint por repo** e **dois arquivos de ocorrências** (`ocorrencias_lp.py` rotas + services) — URLs e nomes de endpoint não mudam.
+
+| Área | Quem costuma editar | Portal (`app/.../sistema_de_licenca_premio/`) | sgdp (`app/.../sistema_de_licenca_premio/`) |
+|------|---------------------|-----------------------------------------------|---------------------------------------------|
+| Core LP (home, cálculo, ficha, atribuir processo, despacho SEI, PDFs) | Daniel | `sistema_de_licenca_premio.py` (rotas + services) | `sistema_de_licenca_premio.py` (rotas API + services) |
+| Ocorrências LP (ranking, lock, PDF, cadastro manual, validação, RHNet) | Gabriel | `ocorrencias_lp.py` (rotas + services) | `ocorrencias_lp.py` (rotas API + services) |
+
+Dentro de `ocorrencias_lp.py`, seções comentadas: **Ranking e lock**, **Inclusão manual (PDF)**, **Validação e RHNet**.
+
+Padrão de registro:
+
+- O arquivo principal define o blueprint e importa `ocorrencias_lp` **no final** (`# noqa: F401`).
+- `ocorrencias_lp.py` importa o blueprint do principal e declara as rotas.
+
+Outros módulos já extraídos (core): `cadastrar_ocorrencia_lp_rhnet.py` (Portal), `sync_processos_sei.py` e `registro_interessados_lp.py` (sgdp).
+
+Branches LP: ver regra `licenca-premio-branches.mdc` (`dashboard_licenca_premio` no sgdp, `sistema_de_licenca_premio` no Portal).
+
+## Documentação relacionada
+
+- [Inclusão manual de Licença-Prêmio](inclusao-manual-afastamento-lp.md)
+- [Certidão CORSET e relatório de modulação](certidao-corset-e-relatorio-de-modulacao.md)
+- [Atribuir Processo](atribuir-processo.md)
+- [Restrição de atribuição por perfil](atribuicao-por-perfil.md)

@@ -1,7 +1,17 @@
 <script>
-    async function abrirModalTitulos(id_solicitacao){
+    async function abrirModalTitulos(id_solicitacao, status){
+
+        // Esconde ou mostra o botão de acordo com o status
+        const buttonEditar = document.getElementById("btnEditarTitulo")
+
+        if (status == "AGUARDANDO DOCUMENTAÇÃO"){
+            buttonEditar.hidden = false
+        } else{
+            buttonEditar.hidden = true
+        }
+
         // Faz a requisição para a API
-        const response = await fetch(`/sistema_de_progressao_promove/editar_titulos?id_solicitacao=${id_solicitacao}`,{
+        const response = await fetch(`/sistema_de_progressao_promove/editar_titulos?id_solicitacao=${id_solicitacao}&acelerador=Titulação+Acadêmica`,{
             method: "GET",
             headers: {
                 "Content-Type": "application/json"
@@ -26,13 +36,14 @@
             document.getElementById("status_titulos").value = "{{ request.args.get('status', "") }}"
             document.getElementById("query_titulos").value = "{{ request.args.get('query', "") }}"
             document.getElementById("page_titulos").value = {{ request.args.get('page', 1) }}
+            document.getElementById("pontuacaoTitulos").innerText = data['dados']['pontuacao'] + " pts"
             
             const tbody = document.querySelector("#tabelaTitulos tbody")
             tbody.innerHTML=""
 
             const tipos = [
                 "Graduação de nível superior",
-                "Especialização",
+                "Especialização lato sensu",
                 "Mestrado",
                 "Doutorado"
             ]
@@ -42,7 +53,7 @@
                 "Utilizado previamente"
             ]
 
-            tbody.innerHTML = data["dados"]["titulos"].map((titulo, index) => {
+            tbody.innerHTML = data["dados"]["aceleradores"].map((titulo, index) => {
                 
                 // Cria as options do alinhamento 
                 const optionsTipos = tipos.map(tipo => `
@@ -184,7 +195,7 @@
                                     class="form-control form-control-sm"
                                     style="min-width: 250px;"
                                     name="anexo[]"
-                                    accept=".pdf,.jpg,.jpeg,.png"
+                                    accept=".pdf"
                                 >
                             </div>
                         </td>

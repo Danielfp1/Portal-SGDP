@@ -1,5 +1,15 @@
 <script>
-    async function abrirModalAtuacoesMensaisContratosConvenios(id_solicitacao){
+    async function abrirModalAtuacoesMensaisContratosConvenios(id_solicitacao, status){
+        
+        // Esconde ou mostra o botão de acordo com o status
+        const buttonEditar = document.getElementById("btnEditarMensaisContratosConvenios")
+
+        if (status == "AGUARDANDO DOCUMENTAÇÃO"){
+            buttonEditar.hidden = false
+        } else{
+            buttonEditar.hidden = true
+        }
+
         // Faz a requisição para a API
         const response = await fetch(`/sistema_de_progressao_promove/editar_atuacoes_mensais_contratos_convenios?id_solicitacao=${id_solicitacao}&acelerador=Mensais+-+Contratos`,{
             method: "GET",
@@ -26,6 +36,7 @@
             document.getElementById("status_mensais_contratos_convenios").value = "{{ request.args.get('status', "") }}"
             document.getElementById("query_mensais_contratos_convenios").value = "{{ request.args.get('query', "") }}"
             document.getElementById("page_mensais_contratos_convenios").value = {{ request.args.get('page', 1) }}
+            document.getElementById("pontuacaoMensaisContratosConvenios").innerText = data['dados']['pontuacao'] + " pts"
             
             const tbodyAgenteContratacao = document.querySelector("#tabelaAtuacoesMensaisContratosConveniosAgente tbody")
             const tbodyGestorFiscal = document.querySelector("#tabelaAtuacoesMensaisContratosConveniosGestorFiscal tbody")
@@ -34,16 +45,25 @@
             tbodyGestorFiscal.innerHTML=""
             
             if (data["dados"]["aceleradores"]["agente_contratacao"].length === 0 ){
-                tbodyAgenteContratacao.innerHTML = `<td colspan="5"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+                tbodyAgenteContratacao.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
             } else {
                 tbodyAgenteContratacao.innerHTML = data["dados"]["aceleradores"]["agente_contratacao"].map((atuacao, index) => {
                     
                     return`
                         <tr>
+                            <td hidden>
+                                <input
+                                    id="id_acelerador_${index}"
+                                    name="ids_agente_contratacao[]"
+                                    value="${atuacao.id}"
+                                    hidden
+                                >
+                            </td>
                             <td style="width: 3.8%;">
+
                                 <button
                                     type="button"
-                                    class="btn btn-sm btn-primary align-middle"
+                                    class="btn btn-sm bg-azul-escuro align-middle"
                                     data-bs-toggle="collapse"
                                     data-bs-target="#processos-${atuacao.faixa}-${index}">
                                     <i class="bi bi-chevron-down"></i>
@@ -62,6 +82,15 @@
                             </td>
                             <td class="fw-semibold text-center align-middle">${formatarData(atuacao.dt_inicio)}</td>
                             <td class="fw-semibold text-center align-middle">${formatarData(atuacao.dt_fim)}</td>
+                            <td>
+                                <input
+                                    type="number"
+                                    class="form-control form-control-sm text-center"
+                                    name="periodo_agente_contratacao_${index}"
+                                    id="periodo_agente_contratacao_atuacao_contratos_convenios_${index}"
+                                    value="${atuacao.periodo || ""}"
+                                >
+                            </td>
                             <td class="fw-semibold text-center align-middle">
                                 <div class="form-check form-switch d-flex justify-content-center">
                                     <input
@@ -77,7 +106,7 @@
                         </tr>
 
                         <tr>
-                            <td colspan="5" class="p-0 border-0">
+                            <td colspan="6" class="p-0 border-0">
                                 <div class="collapse" id="processos-${atuacao.faixa}-${index}">
                                     <div class="p-3 bg-light">
                                         <table class="table table-sm table-bordered table-striped mt-2 mb-0">
@@ -87,23 +116,20 @@
                                                     <th class="fw-semibold text-center align-middle">Processo SEI</th>
                                                     <th class="fw-semibold text-center align-middle">Objeto</th>
                                                     <th class="fw-semibold text-center align-middle">Portaria</th>
-                                                    <th class="fw-semibold text-center align-middle">
-                                                        Periodo
-                                                        <i
-                                                            class="bi bi-question-circle ms-1 text-primary"
-                                                            data-bs-toggle="tooltip"
-                                                            data-bs-placement="top"
-                                                            data-bs-html="true"
-                                                            title="Quantidade de dias de efetiva atuação do servidor como agente de contratação no mês.">
-                                                        </i>   
-                                                    </th>
                                                     <th class="fw-semibold text-center align-middle text-nowrap">Anexo</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 ${atuacao.processos_atuados.map((p) => `
                                                     <tr>
-                                                        <td class="text-center align-middle">${p.id}</td>
+                                                        <td class="text-center align-middle">
+                                                            <input
+                                                                name="ids_agente_contratacao_${index}"
+                                                                id="ids_agente_contratacao_atuacao_mensal_contratos_convenios_${p.id}"
+                                                                value="${p.id}"
+                                                                hidden
+                                                            >${p.id}
+                                                        </td>
                                                         <td>
                                                             <input
                                                             type="text"
@@ -132,16 +158,6 @@
                                                             name="portaria_agente_contratacao_${index}"
                                                             id="portaria_agente_contratacao_atuacao_contratos_convenios_${p.id}"
                                                             value="${p.portaria || ""}"
-                                                            required
-                                                            >
-                                                        </td>
-                                                        <td>
-                                                            <input
-                                                            type="number"
-                                                            class="form-control form-control-sm w-auto"
-                                                            name="periodo_agente_contratacao_${index}"
-                                                            id="periodo_agente_contratacao_atuacao_contratos_convenios_${p.id}"
-                                                            value="${p.periodo || ""}"
                                                             required
                                                             >
                                                         </td>
@@ -184,7 +200,7 @@
             }
             
             if (data["dados"]["aceleradores"]["gestor_fiscal"].length === 0 ){
-                tbodyGestorFiscal.innerHTML = `<td colspan="6"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
+                tbodyGestorFiscal.innerHTML = `<td colspan="7"><p class="m-1 d-flex flex-row justify-content-center">Nenhum dado foi cadastrado</p></td>`
             } else {
                 const niveisQuantidade = [
                     "I",
@@ -193,21 +209,21 @@
                 ]
 
                 tbodyGestorFiscal.innerHTML = data["dados"]["aceleradores"]["gestor_fiscal"].map((atuacao, index) => {
-                    const optionsNiveisQtd = niveisQuantidade.map(nivel_qtd => `
-                        <option
-                            value="${nivel_qtd}"
-                            ${atuacao.nivel_qtd === nivel_qtd ? "selected" : ""}
-                        >
-                            ${nivel_qtd}
-                        </option>
-                    `).join("")
 
                     return`
-                        <tr>
+                        <tr id="gestor_fiscal_${index}">
+                            <td hidden>
+                                <input
+                                    id="id_acelerador_${index}"
+                                    name="ids_gestor_fiscal[]"
+                                    value="${atuacao.id}"
+                                    hidden
+                                >
+                            </td>
                             <td style="width: 3.8%;">
                                 <button
                                     type="button"
-                                    class="btn btn-sm btn-primary align-middle"
+                                    class="btn btn-sm bg-azul-escuro align-middle"
                                     data-bs-toggle="collapse"
                                     data-bs-target="#processos-${atuacao.faixa}-${index}-gestor-fiscal">
                                     <i class="bi bi-chevron-down"></i>
@@ -228,15 +244,23 @@
                             <td class="fw-semibold text-center align-middle">${formatarData(atuacao.dt_inicio)}</td>
                             <td class="fw-semibold text-center align-middle">${formatarData(atuacao.dt_fim)}</td>
                             <td>
-                                <select
-                                class="form-select form-select-sm"
-                                name="nivel_qtd_gestor_fiscal_${index}"
-                                id="nivel_qtd_gestor_fiscal_atuacao_mensal_contratos_convenios_${index}"
-                                required
+                                <input
+                                    type="text"
+                                    class="form-control form-control-sm text-center"
+                                    name="nivel_qtd_gestor_fiscal_${index}"
+                                    id="nivel_qtd_gestor_fiscal_atuacao_mensal_contratos_convenios_${index}"
+                                    value="${atuacao.nivel_qtd || ""}"
+                                    readonly
+                                >    
+                            </td>
+                            <td>
+                                <input
+                                    type="number"
+                                    class="form-control form-control-sm text-center"
+                                    name="periodo_gestor_fiscal_${index}"
+                                    id="periodo_gestor_fiscal_atuacao_contratos_convenios_${index}"
+                                    value="${atuacao.periodo || ""}"
                                 >
-                                    <option value="">Selecione...</option>
-                                    ${optionsNiveisQtd}
-                                </select>
                             </td>
                             <td class="fw-semibold text-center align-middle">
                                  <div class="form-check form-switch d-flex justify-content-center">
@@ -251,11 +275,13 @@
                                 </div>
                             </td>
                         </tr>
-
+                        
                         <tr>
-                            <td colspan="6" class="p-0 border-0">
+                            <td colspan="7" class="p-0 border-0">
                                 <div class="collapse" id="processos-${atuacao.faixa}-${index}-gestor-fiscal">
                                     <div class="p-3 bg-light">
+                                        <button type="button" class="btn btn-sm btn-success" onclick="addLinhaTabelaGestor(this)"><i class="bi bi-plus"></i></button>
+
                                         <table class="table table-sm table-bordered table-striped mt-2 mb-0">
                                             <thead>
                                                 <tr>
@@ -273,17 +299,8 @@
                                                             title="A complexidade será classificada em 3 (três) níveis, de acordo com o objeto do contrato ou convênio: I - baixa: fornecimento contínuo de bens ou itens de pronta entrega, dos quais não decorram obrigações futuras; II - média: prestação de serviços contínuos sem dedicação exclusiva de mão de obra e locações de imóveis ou serviços não contínuos; e III - alta: prestação de serviços com dedicação exclusiva de mão de obra e obras e serviços de engenharia (conforme Instrução Normativa SEAD nº 7/2025, art. 3º, § 5º).">
                                                         </i>   
                                                     </th>
-                                                    <th class="fw-semibold text-center align-middle">
-                                                        Periodo
-                                                        <i
-                                                            class="bi bi-question-circle ms-1 text-primary"
-                                                            data-bs-toggle="tooltip"
-                                                            data-bs-placement="top"
-                                                            data-bs-html="true"
-                                                            title="A quantidade será classificada em três níveis: I - baixa: até 9 processos; II - média: de 10 a 19 processos; e III - alta: 20 ou mais processos (conforme Instrução Normativa SEAD nº 7/2025, art. 3º, § 6º)">
-                                                        </i>   
-                                                    </th>
                                                     <th class="fw-semibold text-center align-middle text-nowrap">Anexo</th>
+                                                    <th></th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -299,7 +316,15 @@
 
                                                     return`
                                                     <tr>
-                                                        <td class="text-center align-middle">${p.id}</td>
+                                                        <td class="text-center align-middle">
+                                                            <input
+                                                                name="ids_gestor_fiscal_${index}"
+                                                                id="ids_gestor_fiscal_atuacao_mensal_contratos_convenios_${p.id}"
+                                                                value="${p.id}"
+                                                                hidden
+                                                            >
+                                                            ${p.id}
+                                                        </td>
                                                         <td>
                                                             <input
                                                             type="text"
@@ -308,7 +333,6 @@
                                                             id="processo_gestor_fiscal_atuacao_mensal_contratos_convenios_${p.id}"
                                                             value="${p.processo || ""}"
                                                             maxlength="15"
-                                                            required
                                                             >
                                                         </td>
                                                         <td>
@@ -318,7 +342,6 @@
                                                             name="objeto_gestor_fiscal_${index}"
                                                             id="objeto_gestor_fiscal_atuacao_contratos_convenios_${p.id}"
                                                             value="${p.objeto || ""}"
-                                                            required
                                                             >
                                                         </td>
                                                         <td>
@@ -328,7 +351,6 @@
                                                             name="portaria_gestor_fiscal_${index}"
                                                             id="portaria_gestor_fiscal_atuacao_contratos_convenios_${p.id}"
                                                             value="${p.portaria || ""}"
-                                                            required
                                                             >
                                                         </td>
                                                         <td>
@@ -337,21 +359,10 @@
                                                             name="nivel_complexidade_gestor_fiscal_${index}"
                                                             style="min-width: 150px;"
                                                             id="nivel_complexidade_gestor_fiscal_atuacao_contratos_convenios_${p.id}"
-                                                            required
                                                             >
                                                                 <option value="">Selecione...</option>
                                                                 ${optionsNiveisComplexidade}
                                                             </select>
-                                                        </td>
-                                                        <td>
-                                                            <input
-                                                            type="number"
-                                                            class="form-control form-control-sm w-auto"
-                                                            name="periodo_gestor_fiscal_${index}"
-                                                            id="periodo_gestor_fiscal_atuacao_contratos_convenios_${p.id}"
-                                                            value="${p.periodo || ""}"
-                                                            required
-                                                            >
                                                         </td>
                                                         <td>
                                                             <div class="input-group input-group-sm flex-nowrap">
@@ -377,7 +388,7 @@
                                                                 >
                                                             </div>
                                                         </td>
-
+                                                        <td><button type="button" class="btn btn-sm btn-danger" onclick="excluirLinhaTabelaGestor(this)" title="Excluir Processo"><i class="bi bi-trash"></i></button></td>
                                                     </tr>
                                                 `}).join("")}
                                             </tbody>
@@ -400,6 +411,116 @@
         if (!data) return "";
         const [ano, mes, dia] = data.split("T")[0].split("-");
         return `${dia}/${mes}/${ano}`;
+    }
+
+    function addLinhaTabelaGestor(botao){
+        // Extrai o index a partir do id do collapse
+        const collapseDiv = botao.closest('.collapse');
+        const tabela = collapseDiv.querySelector('table tbody');
+        const match = collapseDiv.id.match(/^processos-(.+)-(\d+)-gestor-fiscal$/);
+        const index = match ? match[2] : '';
+
+        let elementNivelQtd = document.getElementById(`nivel_qtd_gestor_fiscal_atuacao_mensal_contratos_convenios_${index}`)
+
+        const novoId = tabela.querySelectorAll('tr').length;
+
+        if (novoId + 1 <= 9){
+            elementNivelQtd.value = "I";
+        }else if(novoId + 1 <= 19){
+            elementNivelQtd.value = "II";
+        }else{
+            elementNivelQtd.value = "III";
+        }
+
+        const niveisQuantidade = [
+            "I",
+            "II",
+            "III"
+        ]
+        
+        const optionsNiveisComplexidade = niveisQuantidade.map(nivel => `
+            <option value="${nivel}">${nivel}</option>
+        `).join('');
+
+        const novaLinha = `
+            <tr>
+                <td class="text-center align-middle">
+                    <input
+                        name="ids_gestor_fiscal_${index}"
+                        id="ids_gestor_fiscal_atuacao_mensal_contratos_convenios_${novoId}"
+                        value="${novoId}"
+                        hidden
+                    >${novoId}
+                </td>
+                <td>
+                    <input type="text" class="form-control form-control-sm w-auto"
+                        name="processo_gestor_fiscal_${index}"
+                        id="processo_gestor_fiscal_atuacao_mensal_contratos_convenios_${novoId}"
+                        maxlength="15" required>
+                </td>
+                <td>
+                    <input type="text" class="form-control form-control-sm w-auto"
+                        name="objeto_gestor_fiscal_${index}"
+                        id="objeto_gestor_fiscal_atuacao_contratos_convenios_${novoId}"
+                        required>
+                </td>
+                <td>
+                    <input type="text" class="form-control form-control-sm w-auto"
+                        name="portaria_gestor_fiscal_${index}"
+                        id="portaria_gestor_fiscal_atuacao_contratos_convenios_${novoId}"
+                        required>
+                </td>
+                <td>
+                    <select class="form-select form-select-sm" style="min-width: 150px;"
+                        name="nivel_complexidade_gestor_fiscal_${index}"
+                        id="nivel_complexidade_gestor_fiscal_atuacao_contratos_convenios_${novoId}"
+                        required>
+                        <option value="">Selecione...</option>
+                        ${optionsNiveisComplexidade}
+                    </select>
+                </td>
+                <td>
+                    <div class="input-group input-group-sm flex-nowrap">
+                        <input type="file" class="form-control form-control-sm" style="min-width: 250px;"
+                            name="anexo_gestor_fiscal_${index}" accept=".pdf">
+                    </div>
+                </td>
+                <td><button type="button" class="btn btn-sm btn-danger" onclick="excluirLinhaTabelaGestor(this)" title="Excluir Processo"><i class="bi bi-trash"></i></button></td>
+            </tr>
+        `;
+
+        tabela.insertAdjacentHTML('beforeend', novaLinha);
+    }
+
+    function excluirLinhaTabelaGestor(botao) {
+        const linha = botao.closest('tr');
+
+        if (!confirm('Deseja realmente excluir este processo?')) {
+            return;
+        }
+        
+        // Extrai o index a partir do id do collapse
+        const collapseDiv = botao.closest('.collapse');
+        const tabela = collapseDiv.querySelector('table tbody');
+        const match = collapseDiv.id.match(/^processos-(.+)-(\d+)-gestor-fiscal$/);
+        const index = match ? match[2] : '';
+
+        // Busca o campo de nivel_quantidade para alterar o valor 
+        let elementNivelQtd = document.getElementById(`nivel_qtd_gestor_fiscal_atuacao_mensal_contratos_convenios_${index}`)
+        const novoId = tabela.querySelectorAll('tr').length - 1; // Nova qtd de processos
+
+        // Calssifica de acordo com a qtd de processos
+        if (novoId == 0){
+            elementNivelQtd.value = "";
+        }else if (novoId <= 9){
+            elementNivelQtd.value = "I";
+        }else if(novoId <= 19){
+            elementNivelQtd.value = "II";
+        }else{
+            elementNivelQtd.value = "III";
+        }
+
+        linha.remove();
     }
 
 </script>

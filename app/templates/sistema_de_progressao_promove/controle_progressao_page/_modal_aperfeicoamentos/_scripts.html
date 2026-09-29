@@ -1,7 +1,17 @@
 <script>
-    async function abrirModalAperfeicoamentos(id_solicitacao){
+    async function abrirModalAperfeicoamentos(id_solicitacao, status){
+        
+        // Esconde ou mostra o botão de acordo com o status
+        const buttonEditar = document.getElementById("btnEditarProcessoModal")
+
+        if (status == "AGUARDANDO DOCUMENTAÇÃO"){
+            buttonEditar.hidden = false
+        } else{
+            buttonEditar.hidden = true
+        }
+        
         // Faz a requisição para a API
-        const response = await fetch(`/sistema_de_progressao_promove/editar_aperfeicoamentos?id_solicitacao=${id_solicitacao}`,{
+        const response = await fetch(`/sistema_de_progressao_promove/editar_aperfeicoamentos?id_solicitacao=${id_solicitacao}&acelerador=Aperfeiçoamento`,{
             method: "GET",
             headers: {
                 "Content-Type": "application/json"
@@ -26,6 +36,7 @@
             document.getElementById("status_aperfeicoamentos").value = "{{ request.args.get('status', "") }}"
             document.getElementById("query_aperfeicoamentos").value = "{{ request.args.get('query', "") }}"
             document.getElementById("page_aperfeicoamentos").value = {{ request.args.get('page', 1) }}
+            document.getElementById("pontuacaoAperfeicoamentos").innerText = data['dados']['pontuacao'] + " pts"
             
             const tbody = document.querySelector("#tabelaAperfeicoamentos tbody")
             tbody.innerHTML=""
@@ -55,7 +66,7 @@
                 "Workshop"
             ]
 
-            tbody.innerHTML = data["dados"]["aperfeicoamentos"].map((aperfeicoamento, index) => {
+            tbody.innerHTML = data["dados"]["aceleradores"].map((aperfeicoamento, index) => {
                 
                 // Cria as options do alinhamento 
                 const optionsTipos = tipos.map(tipo => `
@@ -170,7 +181,7 @@
                                     class="form-control form-control-sm"
                                     style="min-width: 250px;"
                                     name="anexo[]"
-                                    accept=".pdf,.jpg,.jpeg,.png"
+                                    accept=".pdf"
                                 >
                             </div>
                         </td>

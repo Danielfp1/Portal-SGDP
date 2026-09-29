@@ -175,6 +175,7 @@
                                 <option value="retificacao_casa_civil">Ofício Retificação Casa Cívil</option>
                                 <option value="despacho_ch_cre" hidden>Despacho Carga Horária CRE</option>
                                 <option value="despacho_suplic">Despacho/SUPLIC</option>
+                                <option value="notificacao_lp">Notificação de Licença-Prêmio</option>
                             </select>
                         </div>
                     </div>
@@ -537,14 +538,14 @@
                                 </table>
                             </div>
 
-                            <!-- Legenda com cores para LIP, LAC, LPF -->
+                            <!-- Legenda com cores para LIP, LAC, LPF &emsp;&emsp;&emsp;&emsp;&ensp;&ensp;&ensp;<span -->
                             <div style="font-family: Calibri, sans-serif; font-size: 0.8rem; margin-top: 10px; text-align: center;">
                                 <span style="background-color: #cfe2ff; border: 1px solid #ccc; padding: 2px 6px; margin-right: 10px; display: inline-block;"><strong>LIP</strong></span> Licença por interesse particular &nbsp; &nbsp;
-                                <span style="background-color: #d1e7dd; border: 1px solid #ccc; padding: 2px 6px; margin-right: 10px; display: inline-block;"><strong>LAC</strong></span> Licença por afastamento de cônjuge &nbsp; &nbsp;
                                 <span style="background-color: #fff3cd; border: 1px solid #ccc; padding: 2px 6px; margin-right: 10px; display: inline-block;"><strong>LPF</strong></span> Licença para acompanhamento de pessoa da família sem remuneração
                             </div>
-                            <div style="font-family: Calibri, sans-serif; font-size: 0.8rem; margin-top: 10px;">
-                            &emsp;&emsp;&emsp;&emsp;&ensp;&ensp;&ensp;<span style="background-color: #f8d7da; border: 1px solid #ccc; padding: 2px 6px; display: inline-block;"><strong>LAPOL</strong></span> Licença para Atividade Política sem Remuneração
+                            <div style="font-family: Calibri, sans-serif; font-size: 0.8rem; margin-top: 10px; text-align: center;">
+                                <span style="background-color: #d1e7dd; border: 1px solid #ccc; padding: 2px 6px; margin-right: 10px; display: inline-block;"><strong>LAC</strong></span> Licença por afastamento de cônjuge &nbsp; &nbsp;
+                                <span style="background-color: #f8d7da; border: 1px solid #ccc; padding: 2px 6px; display: inline-block;"><strong>LAPOL</strong></span> Licença para Atividade Política sem Remuneração
                             </div>
                             <!-- Botão Salvar Alterações -->
                             <div class="d-flex justify-content-end gap-2 mt-3">
@@ -642,6 +643,43 @@
                     <!-- FIM do bloco DESPACHO SUPLIC -->
 
                     <!-- ================================================= -->
+                    <!-- ÁREA ESPECÍFICA: Notificação de Licença-Prêmio -->
+                    <!-- ================================================= -->
+                    <div id="form_notificacao_lp_container" class="d-none p-4 border rounded bg-light">
+                        <h5 class="fw-bold mb-3 text-dark">Dados Notificação de Licença-Prêmio</h5>
+
+                        <!-- Input para a Data de Término da Licença-Prêmio -->
+                        <div class="row mb-3">
+                            <div class="col-md-2">
+                                <label for="data_termino_lp" class="form-label small fw-bold text-dark">Data de Término (LP)</label>
+                                <input type="date" class="form-control form-control-sm shadow-sm" id="data_termino_lp" name="data_termino_lp" onchange="atualizarNotificacaoLPIntro(); verificarLiberacaoBotaoGerar();">
+                            </div>
+                        </div>
+
+                        <!-- Texto Introdutório NOTIFICAÇÃO LP -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-end mb-1">
+                                <label class="form-label small label-dark">Texto Introdutório</label>
+                                <div>
+                                    <div class="btn-group btn-group-sm me-2" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')"><i class="bi bi-type-italic"></i></button>
+                                    </div>
+                                    {% if exibir_btn_edit_html %}
+                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoNotificacaoLP('notificacao_lp')">
+                                        <i class="bi bi-pencil-square"></i> Editar HTML
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div id="div_texto_notificacao_lp_intro" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_notificacao_lp_intro')"></div>
+                            <textarea class="d-none" id="texto_notificacao_lp_intro" name="texto_notificacao_lp_intro"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- FIM do bloco DESPACHO SUPLIC -->
+
+                    <!-- ================================================= -->
                     <!-- ÁREA ESPECÍFICA: DESPACHO CH CRE -->
                     <!-- ================================================= -->
                     <div id="form_despacho_ch_cre_container" class="d-none p-4 border rounded bg-light">
@@ -723,14 +761,21 @@
                                     style="table-layout: fixed; width: 100%; border-color: #000 !important;">
                                     
                                     <colgroup>
-                                        <col style="width: 40%;"> <!-- Ano/Período -->
-                                        <col style="width: 20%;"> <!-- Meses -->
-                                        <col style="width: 15%;"> <!-- CH -->
-                                        <col style="width: 25%;"> <!-- Total -->
+                                        <col style="width: 30%;"> <!-- Ano/Período -->
+                                        <col style="width: 22%;"> <!-- CH -->
+                                        <col style="width: 22%;"> <!-- CH Equiv -->
+                                        <col style="width: 11%;"> <!-- Meses -->
+                                        <col style="width: 15%;"> <!-- Total -->
                                     </colgroup>
 
-                                    <thead class="d-none">
-                                        <tr><th></th><th></th><th></th><th></th></tr>
+                                    <thead class="table-light fw-bold text-center align-middle border-dark">
+                                        <tr>
+                                            <th class="text-start ps-3">SOMATÓRIA DA CARGA HORÁRIA GLOBAL</th>
+                                            <th>Carga Horária</th>
+                                            <th>Carga Horária Equivalente</th>
+                                            <th>Quantidade</th>
+                                            <th class="text-end pe-3">Total</th>
+                                        </tr>
                                     </thead>
                                     
                                     <tbody id="tbody_calculo_editavel" class="border-bottom-0"></tbody>
@@ -738,8 +783,8 @@
                                     <tfoot class="table-light fw-bold border-dark border-top-0">
                                         <tr>
                                             <!-- Coluna 1: Título (40%) -->
-                                            <td class="text-start text-uppercase ps-3 align-middle">
-                                                SOMATÓRIA DA CARGA HORÁRIA GLOBAL
+                                            <td class="text-center align-middle">
+                                                -
                                             </td>
                                             
                                             <!-- Coluna 2: CH (20%) - SEM TOTAL, APENAS TRAÇO -->
@@ -747,20 +792,24 @@
                                                 -
                                             </td>
 
+                                            <td class="text-center align-middle">
+                                                -
+                                            </td>                                            
+
                                             <!-- Coluna 3: Total de Meses (15%) - ID MOVIDO PARA CÁ -->
                                             <td class="text-center align-middle" id="footer_total_meses">
                                                 0
                                             </td>
 
                                             <!-- Coluna 4: Total de Horas (25%) -->
-                                            <td class="text-center pe-3 align-middle" id="footer_total_horas">
+                                            <td class="text-center align-middle" id="footer_total_horas">
                                                 0
                                             </td>
                                         </tr>
                                         
                                         <!-- Linha da Média (Mantida igual) -->
                                         <tr>
-                                            <td colspan="3" class="text-center text-primary ps-3 align-middle">
+                                            <td colspan="4" class="text-center text-primary ps-3 align-middle">
                                                 MÉDIA DA CARGA HORÁRIA DO PERÍODO LABORADO
                                                 <div class="fw-normal text-muted" style="font-size: 0.85em; margin-top: 2px;">
                                                     (somatório da carga horária dividido pelo total de meses)
@@ -925,7 +974,7 @@
                                 
                                 <p id="nota_regra_iii" class="text-muted mb-2" style="font-size: 0.95rem; display: none;">(iii) Conforme a lei 10.872, de 01 de julho de 1989, os valores das cargas horárias de 90h, 135h e 180h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>
                                 
-                                <p id="nota_regra_iv" class="text-muted mb-2" style="font-size: 0.95rem; display: none;">(iv) O cálculo da média da carga horária tem como base a lei 10.872, de 01 de julho de 1989, ou seja, os valores das cargas horárias exercidas antes de 31 de dezembro de 1991, correspondem a 1,111111 em valores atuais.</p>
+                                <p id="nota_regra_iv" class="text-muted mb-2" style="font-size: 0.95rem; display: none;">(iv) O cálculo da média da carga horária tem como base a lei 10.872, de 01 de julho de 1989, ou seja, os valores das cargas horárias exercidas antes de 01 de novembro de 1990, correspondem a 1,111111 em valores atuais.</p>
                             </div>
 
                             <br>
@@ -1016,7 +1065,8 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" id="btn_submit_geral" class="btn btn-primary bg-custom-green-1 border-0 d-none">
-                        Gerar Documento
+                        <span class="spinner-border spinner-border-sm me-2 d-none btn-submit-spinner" role="status" aria-hidden="true"></span>
+                        <span class="btn-submit-text">Gerar Documento</span>
                     </button>
                 </div>
             </form>

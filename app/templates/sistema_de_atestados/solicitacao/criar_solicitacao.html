@@ -5,90 +5,140 @@
     .form-section {
         background-color: #ffffff;
         border-radius: 8px;
-        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.375);
-        padding: 2rem;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.15);
     }
+
     .disabled-radio {
         opacity: 0.5;
         cursor: not-allowed;
     }
+
     .border-dashed {
         border-style: dashed !important;
     }
-    #upload-box-atestado, #upload-box-parentesco {
+
+    #upload-box-atestado,
+    #upload-box-parentesco {
         transition: all 0.2s ease-in-out;
         border-color: #dee2e6 !important;
     }
-    /* Efeito individual ao passar o mouse */
+
     .position-relative:hover #upload-box-atestado,
     .position-relative:hover #upload-box-parentesco {
         background-color: #f1f3f5 !important;
         border-color: #0d6efd !important;
     }
+
+    /* Ajustes das Opções de Categoria em Mobile */
+    .categoria-option {
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        padding: 10px 12px;
+        transition: background-color 0.2s ease;
+    }
+
+    .categoria-option:hover {
+        background-color: #f8f9fa;
+    }
+
+    /* Tooltip ajustado para não quebrar telas pequenas */
+    .tooltip-categoria {
+        cursor: pointer;
+        position: relative;
+        display: inline-block;
+    }
+
+    .tooltip-text {
+        font-size: 0.8rem;
+        color: #6c757d;
+        display: block;
+        margin-top: 2px;
+    }
 </style>
 
-<div class="container my-5" style="max-width: 900px;">
-    <h2 class="text-center fw-bold mb-4 text-primary-emphasis">
+<div class="container my-3 my-md-5 px-2 px-md-3" style="max-width: 900px;">
+    <h3 class="text-center fw-bold mb-3 mb-md-4 text-primary-emphasis">
         NOVA SOLICITAÇÃO DE ATESTADO
-    </h2>
+    </h3>
 
-    <div class="form-section">
-        <form action="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}" method="POST" id="form-principal">
-            
-            <div class="row g-4 mb-4">
+    <form action="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}" method="POST" enctype="multipart/form-data" id="form-principal">
+        
+        <div class="form-section p-3 p-md-4">
 
+            <div class="row g-3 g-md-4 mb-3 mb-md-4">
+
+                <!-- Vínculos -->
                 <div class="col-12 col-md-6">
                     <label class="form-label d-block fw-bold text-secondary mb-2">Selecione o(s) Vínculo(s)</label>
                     {% for vinculo in vinculos_usuario %}
-                    <div class="form-check">
-                        <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}" name="vinculo[]" value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}">
-                        <label class="form-check-label" for="vinculo_{{ loop.index }}">
-                            <strong>{{ vinculo['vinculo_usuario'] }}</strong> - {{ vinculo['cargo_descricao'] }}
-                        </label>
-                    </div>
+                        <div class="bg-light p-3 rounded border mb-2">
+                            <div class="form-check">
+                                <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_{{ loop.index }}" name="vinculo[]" value="{{ vinculo['vinculo_id'] }}" data-tipo="{{ vinculo['tipo_vinculo'] }}">
+                                <label class="form-check-label" for="vinculo_{{ loop.index }}">
+                                    <strong>{{ vinculo['vinculo_usuario'] }}</strong> - {{ vinculo['cargo_descricao'] }}
+                                </label>
+                            </div>
+                        </div>
                     {% endfor %}
 
                     <div class="invalid-feedback d-block" id="erro-vinculo" style="display: none !important;">
                         Selecione pelo menos um vínculo.
                     </div>
 
-                    <div class="form-text mt-3" id="chefia_unidade"></div>
+                    <div class="form-text mt-2" id="chefia_unidade"></div>
                 </div>
-                
+
+                <!-- Categoria do Atestado -->
                 <div class="col-12 col-md-6">
-                    <div class="mb-4">
-                        <label class="form-label d-block fw-bold text-secondary mb-2">Selecione a Categoria do Atestado</label>
+                    <div class="mb-3">
+                        <label class="form-label d-block fw-bold text-secondary mb-2">
+                            Selecione a Categoria do Atestado
+                        </label>
+                    
+                        <div class="d-flex flex-column gap-2">
+                            <div class="form-check ps-4 categoria-option">
+                                <div class="ms-2">
+                                    <input class="form-check-input" type="radio" id="comparecimento" name="categoria" value="comparecimento" required>
+                                    <label class="form-check-label w-100" for="comparecimento">
+                                        <strong class="d-block text-dark">Atestado de Comparecimento</strong>
+                                        <span class="tooltip-text">Consulta, exame ou procedimento por horas (sem afastamento por dias).</span>
+                                    </label>
+                                </div>
+                            </div>
                         
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" id="comparecimento" name="categoria" value="comparecimento" required>
-                            <label class="form-check-label" for="comparecimento">Atestado de Comparecimento</label>
-                        </div>
+                            <div class="form-check ps-4 categoria-option">
+                                <div class="ms-2">
+                                    <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico">
+                                    <label class="form-check-label w-100" for="medico">
+                                        <strong class="d-block text-dark">Atestado Médico</strong>
+                                        <span class="tooltip-text">Afastamento do próprio servidor por motivo de saúde.</span>
+                                    </label>
+                                </div>
+                            </div>
                         
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" id="medico" name="categoria" value="medico">
-                            <label class="form-check-label" for="medico">Atestado Médico</label>
-                        </div>
-                        
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento">
-                            <label class="form-check-label" for="acompanhamento">Acompanhamento de Familiar</label>
+                            <div class="form-check ps-4 categoria-option">
+                                <div class="ms-2">
+                                    <input class="form-check-input" type="radio" id="acompanhamento" name="categoria" value="acompanhamento">
+                                    <label class="form-check-label w-100" for="acompanhamento">
+                                        <strong class="d-block text-dark">Acompanhamento de Familiar</strong>
+                                        <span class="tooltip-text">Acompanhar dependente legal (pais, cônjuge ou filhos menores).</span>
+                                    </label>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="p-3 bg-light rounded border radio-parentesco" style="display: none;">
+                    <!-- Grau de Parentesco -->
+                    <div class="p-3 bg-light rounded border radio-parentesco mt-3" style="display: none;">
                         <label class="form-label d-block fw-bold text-secondary mb-2">Grau de Parentesco</label>
-                        
-                        <div class="form-check">
+
+                        <div class="form-check mb-2">
                             <input class="form-check-input" type="radio" id="pai" name="parentesco" value="pai">
-                            <label class="form-check-label" for="pai">
-                                Mãe/Pai
-                            </label>
+                            <label class="form-check-label" for="pai">Mãe/Pai</label>
                         </div>
-                        <div class="form-check">
+                        <div class="form-check mb-2">
                             <input class="form-check-input" type="radio" id="conjuge" name="parentesco" value="conjuge">
-                            <label class="form-check-label" for="conjuge">
-                                Cônjuge
-                            </label>
+                            <label class="form-check-label" for="conjuge">Cônjuge</label>
                         </div>
                         <div class="form-check">
                             <input class="form-check-input" type="radio" id="filho" name="parentesco" value="filho">
@@ -100,75 +150,135 @@
             </div>
 
             <div id="div_quantidade_atestados"></div>
-            
-            <hr class="my-4 text-muted">
 
-            <div class="row g-3 mb-4">
+            <hr class="my-3 my-md-4 text-muted">
+
+            <!-- Datas e Período -->
+            <div class="row g-3 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
                     <label for="data_de_inicio" class="form-label fw-bold text-secondary">Data de Início</label>
-                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control" value="{{ hoje }}" max="{{ hoje }}" data-feriados='{{ feriados|tojson }}' required/>
+                    <input type="date" id="data_de_inicio" name="data_inicio" class="form-control form-control-lg fs-6" value="{{ hoje }}"
+                        max="{{ hoje }}" data-feriados='{{ feriados|tojson }}' required />
                 </div>
 
                 <div class="col-12 col-md-6">
-                    <label for="duracao_periodo" class="form-label fw-bold text-secondary">Duração do Afastamento</label>
+                    <label for="duracao_periodo" class="form-label fw-bold text-secondary">Período de Afastamento</label>
                     <div class="input-group">
-                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo" class="form-control" placeholder="Ex: 3" required>
-                        <select class="form-select bg-light" name="tipo_periodo" id="tipo_periodo" style="max-width: 120px;">
+                        <input type="number" step="1" min="1" id="duracao_periodo" name="duracao_periodo" class="form-control form-control-lg fs-6" placeholder="Horas" required>
+                    
+                        <span class="input-group-text bg-light fw-bold" id="separador_minutos">:</span>
+                    
+                        <input type="number" step="1" min="0" max="59" id="minutos" name="minutos" class="form-control form-control-lg fs-6" placeholder="Minutos">
+                    
+                        <select class="form-select bg-light fs-6" name="tipo_periodo" id="tipo_periodo" style="max-width: 110px;">
                             <option value="horas" selected>Horas</option>
                             <option value="dias">Dias</option>
                         </select>
                     </div>
                 </div>
 
-                <div id="div_alerta"></div>
+                <div id="div_alerta" class="col-12"></div>
             </div>
 
-            <div class="mb-4">
-                <label for="justificativa" class="form-label fw-bold text-secondary">Justificativa / Observações</label>
-                <div id="div_justificativa"></div>
-                <textarea class="form-control" id="justificativa" name="justificativa" rows="3" placeholder="Digite aqui informações adicionais sobre a solicitação..."></textarea>
+            <hr class="my-3 my-md-4 text-muted">
+
+            <!-- Profissional de Saúde -->
+            <div class="row g-3 mb-3 mb-md-4">
+                <div class="col-12 col-md-6">
+                    <label for="nome_profissional" class="form-label fw-bold text-secondary">Nome do Profissional</label>
+                    <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6" required>
+
+                    <div id="wrapper_chk_nome_profissional" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_nome_profissional">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_nome_profissional">
+                            Não consta
+                        </label>
+                    </div>
+                </div>
+            
+                <div class="col-12 col-md-6">
+                    <label for="registro_profissional" class="form-label fw-bold text-secondary">Registro Conselho (CRM, CRO...)</label>
+                    <input type="text" id="registro_profissional" name="registro_profissional" class="form-control form-control-lg fs-6" required>
+
+                    <div id="wrapper_chk_registro_profissional" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_registro_profissional">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_registro_profissional">
+                            Não consta
+                        </label>
+                    </div>
+                </div>
+            
+                <div class="col-12 col-md-6">
+                    <label for="especialidade" class="form-label fw-bold text-secondary">Especialidade</label>
+                    <input type="text" id="especialidade" name="especialidade" class="form-control form-control-lg fs-6" required>
+
+                    <div id="wrapper_chk_especialidade" class="form-check mt-1 d-none">
+                        <input class="form-check-input" type="checkbox" id="chk_nao_consta_especialidade">
+                        <label class="form-check-label small text-muted" for="chk_nao_consta_especialidade">
+                            Não consta
+                        </label>
+                    </div>
+                </div>
+            
+                <div class="col-12 col-md-6">
+                    <label for="data_consulta" class="form-label fw-bold text-secondary">Data da Consulta</label>
+                    <input type="date" id="data_consulta" name="data_consulta" class="form-control form-control-lg fs-6" value="{{ hoje }}" max="{{ hoje }}" required>
+                    <input type="hidden" id="entrega_fora_do_prazo" name="entrega_fora_do_prazo" value="False">
+                </div>
             </div>
 
-            <div class="row g-4 mb-4">
+            <hr class="my-3 my-md-4 text-muted">
+
+            <!-- Anexo de Arquivos -->
+            <div class="row g-3 g-md-4 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
                     <label class="form-label fw-bold text-secondary mb-2">Anexar Atestado</label>
                     <div class="position-relative">
-                        <input type="file" id="arquivoAtestado" name="atestado_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;" required>
-                        <input type="hidden" name="caminho_atestado" value="pasta_z/teste" required>
+                        <input type="file" accept=".pdf" id="arquivoAtestado" name="atestado_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;" required>
 
-                        <div id="upload-box-atestado" class="p-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
-                            <i class="bi bi-cloud-arrow-up-fill text-primary fs-2 mb-2 d-block"></i>
+                        <div id="upload-box-atestado"
+                            class="p-3 p-md-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
+                            <i class="bi bi-cloud-arrow-up-fill text-primary fs-2 mb-1 d-block"></i>
                             <span class="fw-semibold text-dark d-block" id="upload-text-atestado">Selecionar um arquivo</span>
                             <span class="text-secondary small d-block mt-1">Formatos aceitos: PDF (Máx: 1MB)</span>
                         </div>
                     </div>
                 </div>
-            
+
                 <div class="col-12 col-md-6" id="container-anexo-parentesco" style="display: none;">
                     <label class="form-label fw-bold text-secondary mb-2">Anexar Comprovante de Parentesco</label>
                     <div class="position-relative">
-                        <input type="file" id="arquivoParentesco" name="parentesco_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;">
-                        <input type="hidden" name="caminho_parentesco" value="" required>
+                        <input type="file" accept=".pdf" id="arquivoParentesco" name="parentesco_file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer; z-index: 2;">
 
-                        <div id="upload-box-parentesco" class="p-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
-                            <i class="bi bi-cloud-arrow-up-fill text-primary fs-2 mb-2 d-block"></i>
+                        <div id="upload-box-parentesco"
+                            class="p-3 p-md-4 border border-2 border-dashed rounded text-center bg-light text-muted transition-all">
+                            <i class="bi bi-cloud-arrow-up-fill text-primary fs-2 mb-1 d-block"></i>
                             <span class="fw-semibold text-dark d-block" id="upload-text-parentesco">Selecionar um arquivo</span>
                             <span class="text-secondary small d-block mt-1">Formatos aceitos: PDF (Máx: 1MB)</span>
                         </div>
                     </div>
                 </div>
+            </div>
             
-            </div> <hr class="my-4 text-muted">
-
-            <div class="d-flex justify-content-end gap-2 mt-4">
-                <a href="javascript:history.back()" class="btn btn-light border px-4">Cancelar</a>
-                <button type="submit" id="btn_enviar" class="btn btn-primary px-5">Enviar Solicitação</button>
+            <!-- Observações -->
+            <div class="mt-4 mb-2">
+                <label for="justificativa" class="form-label fw-bold text-secondary">Justificativa / Observações</label>
+                <div id="div_justificativa"></div>
+                <textarea class="form-control" id="justificativa" name="justificativa" rows="3"
+                    placeholder="Digite aqui informações adicionais sobre a solicitação..."></textarea>
             </div>
 
-        </form>
-    </div>
+        </div>
+
+        <!-- Botões de Ação Adaptativos para Mobile -->
+        <div class="d-flex flex-column-reverse flex-md-row justify-content-md-end gap-2 mt-4">
+            <a href="{{ url_for('sistema_de_atestados.solicitacao_page') }}"
+                class="btn btn-light border px-4 py-2 w-100 w-md-auto text-center">Cancelar</a>
+            <button type="submit" id="btn_enviar" class="btn btn-primary px-5 py-2 w-100 w-md-auto">Enviar Solicitação</button>
+        </div>
+    </form>
 </div>
 
-{% include 'sistema_de_atestados/solicitacao/_script_solicitacao.html' %}
+{% include 'sistema_de_atestados/solicitacao/scripts/_script_solicitacao.html' %}
 
 {% endblock %}

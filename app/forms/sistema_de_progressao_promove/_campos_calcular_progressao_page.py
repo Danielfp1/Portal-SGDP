@@ -20,7 +20,8 @@ AFASTAMENTOS = (
     "Período de cessão",
     "Desempenho de mandato diretivo em empresa pública e em sociedade de economia mista",
     "Período de inabilitação funcional no cumprimento de penalidade por transgressão disciplinar",
-    "Período de falta injustificada"
+    "Período de falta injustificada",
+    "Período de indicação de substituto (considerado apenas para as assunções de responsabilidades)"
 )
 
 APERFEICOAMENTOS = (
@@ -44,9 +45,9 @@ APERFEICOAMENTOS = (
 
 TITULACOES = (
     "Graduação de nível superior",
-    "Pós-graduação lato sensu - Especialização",
-    "Pós-graduação stricto sensu - Mestrado",
-    "Pós-graduação stricto sensu - Doutorado"
+    "Especialização lato sensu",
+    "Mestrado",
+    "Doutorado"
 )
 ############################
 ##### PONTUAÇÃO MENSAL #####

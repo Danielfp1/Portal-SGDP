@@ -1,0 +1,43 @@
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const linhasTabela = document.querySelectorAll("table.table tbody tr");
+        const inputPesquisa = document.getElementById("input-pesquisa-tabela");
+        const btnLimpar = document.getElementById("btn-limpar-pesquisa");
+        const checkTerceirizados = document.getElementById("checkTerceirizados");
+        
+        function aplicarFiltros() {
+            const filtro = inputPesquisa
+                ? inputPesquisa.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+                : "";
+            const somenteTerceirizados = checkTerceirizados ? checkTerceirizados.checked : false;
+
+            linhasTabela.forEach(linha => {
+                // Ignora a linha de "Nenhum dado encontrado"
+                if (linha.cells.length === 1 && linha.cells[0].colSpan === 9) return;
+                if (linha.id === "linha-feedback-vazio") return;
+
+                const textoLinha = linha.textContent.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+                const bateTexto = textoLinha.includes(filtro);
+                const bateTerceirizado = !somenteTerceirizados || linha.classList.contains("linha-terceirizado");
+
+                linha.style.display = (bateTexto && bateTerceirizado) ? "" : "none";
+            });
+        }
+
+        if (inputPesquisa) {
+            inputPesquisa.addEventListener("keyup", aplicarFiltros);
+        }
+
+        if (btnLimpar) {
+            btnLimpar.addEventListener("click", () => {
+                inputPesquisa.value = "";
+                linhasTabela.forEach(linha => linha.style.display = "");
+                inputPesquisa.focus();
+            });
+        }
+
+        if (checkTerceirizados) {
+            checkTerceirizados.addEventListener("change", aplicarFiltros)
+        }
+    })
+</script>

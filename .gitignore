@@ -8,6 +8,7 @@ output/
 teste.py
 teste.txt
 .env*
+!.env.example
 relatorio.xlsx
 
 # Created by https://www.toptal.com/developers/gitignore/api/visualstudiocode,python,flask
@@ -272,6 +273,10 @@ poetry.toml
 # LSP config files
 pyrightconfig.json
 
+### Claude ###
+.claude
+CLAUDE.md
+
 ### VisualStudioCode ###
 .vscode/*
 .vscode
@@ -293,5 +298,4 @@ pyrightconfig.json
 .ionide
 
 # End of https://www.toptal.com/developers/gitignore/api/visualstudiocode,python,flask
-
 teste.py

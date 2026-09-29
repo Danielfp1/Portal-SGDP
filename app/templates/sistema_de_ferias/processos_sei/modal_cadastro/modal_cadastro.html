@@ -1,0 +1,181 @@
+<div class="custom-modal-overlay" id="modalCadastroOverlay">
+  <div class="custom-modal modal-lg">
+    
+    <!-- Cabeçalho -->
+    <div class="modal-header">
+      <h2>CADASTRO DE FÉRIAS</h2>
+      <button type="button" class="modal-close-icon" onclick="fecharModal()">&times;</button>
+    </div>
+
+    <form id="formCadastroProcesso" method="POST" action="">
+      <div class="modal-body">
+        
+        <!-- Linha 1: Processo + CPF com botão de busca, na mesma grade de Nome + Vínculo.
+             O processo trava quando o modal vem da linha da tabela: os documentos
+             SEI das parcelas são conferidos contra ele. -->
+        <div class="form-row grid-2-1">
+          <div class="form-group">
+            <label for="inputProcesso" class="form-label">PROCESSO:</label>
+            <input type="text" id="inputProcesso" name="processo" class="form-control-custom">
+          </div>
+          <div class="form-group">
+            <label for="inputCpf" class="form-label">CPF:</label>
+            <div class="input-with-btn">
+              <input type="text" id="inputCpf" name="cpf" class="form-control-custom" placeholder="000.000.000-00" autocomplete="off" inputmode="numeric" maxlength="14">
+              <button type="button" class="btn-buscar-cpf" id="btnBuscarCpf" title="Buscar Servidor">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hint e lista de vínculos ficam FORA da linha 1 (o CPF ocupa só a
+             coluna estreita) para ocuparem a largura inteira do modal. -->
+        <p class="form-hint" id="cadastroCpfHint" aria-live="polite"></p>
+
+        <!-- Vínculos encontrados para o CPF: usado quando o processo ainda
+             não está vinculado a um servidor no banco. -->
+        <div id="cadastroVinculosResultado" class="criar-processo-resultado" hidden></div>
+
+        <!-- Linha 2: Nome + Vínculo -->
+        <div class="form-row grid-2-1">
+          <div class="form-group">
+            <label for="inputNome" class="form-label">NOME:</label>
+            <input type="text" id="inputNome" name="nome" class="form-control-custom" readonly>
+          </div>
+          <div class="form-group">
+            <label for="inputVinculo" class="form-label">VÍNCULO:</label>
+            <input type="text" id="inputVinculo" name="vinculo" class="form-control-custom" readonly>
+          </div>
+        </div>
+
+        <!-- Linha 3: Lotação + Cargo -->
+        <div class="form-row grid-2-1">
+          <div class="form-group">
+            <label for="inputLotacao" class="form-label">LOTAÇÃO:</label>
+            <input type="text" id="inputLotacao" name="lotacao" class="form-control-custom" readonly>
+          </div>
+          <div class="form-group">
+            <label for="inputCargo" class="form-label">CARGO:</label>
+            <input type="text" id="inputCargo" name="cargo" class="form-control-custom" readonly>
+          </div>
+        </div>
+
+        <!-- Bloco Dividido em 2 Colunas (Aquisitivo / Observação / Gozo) -->
+        <div class="form-grid-split">
+          
+          <!-- Coluna Esquerda -->
+          <div class="split-col">
+            <div class="section-block">
+              <span class="section-title">PERÍODO AQUISITIVO:</span>
+              <div class="periodo-inputs">
+                <div class="inline-field">
+                  <label for="paInicio">INÍCIO</label>
+                  <input type="date" id="paInicio" name="pa_inicio" class="form-control-custom">
+                </div>
+                <div class="inline-field">
+                  <label for="paFim">FIM</label>
+                  <input type="date" id="paFim" name="pa_fim" class="form-control-custom">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="inputObservacao" class="form-label">OBSERVAÇÃO:</label>
+              <textarea id="inputObservacao" name="observacao" rows="4" class="form-control-custom textarea-custom"></textarea>
+            </div>
+          </div>
+
+          <!-- Coluna Direita -->
+          <div class="split-col">
+            <!-- Período de gozo: o servidor pode fracionar as férias (ex.: 15 dias
+                 em janeiro e 15 em maio), então esta seção aceita N parcelas.
+                 Os campos NÃO têm atributo `name`: o payload é montado em JS,
+                 porque o FormData colapsaria campos repetidos num valor só. -->
+            <div class="section-block">
+              <span class="section-title">
+                PERÍODO GOZO:
+                <!-- Críticas das parcelas aparecem aqui, coladas no título da
+                     seção, e não lá em cima no hint do CPF. -->
+                <span class="section-aviso" id="parcelasAviso" aria-live="assertive" hidden></span>
+              </span>
+
+              <!-- Parcelas do período já lançadas no RHNet (SGDP_FERIAS). Entram na
+                   lista abaixo bloqueadas e contam no total de dias. -->
+              <p class="form-hint" id="parcelasLancadasHint" aria-live="polite"></p>
+
+              <div id="parcelasGozo"></div>
+
+              <!-- Total de dias distribuído (informativo, sem crítica) -->
+              <p class="form-hint" id="parcelasResumo" aria-live="polite"></p>
+
+              <button type="button" class="btn-toolbar btn-toolbar--ghost btn-adicionar-parcela" id="btnAdicionarParcela">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Adicionar parcela</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Rodapé com Ações -->
+      <div class="modal-footer">
+        <button type="button" class="btn-fechar" onclick="fecharModal()">CANCELAR</button>
+        <button type="submit" class="btn-fechar btn-salvar">CADASTRAR</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Molde de uma parcela de gozo, clonado por adicionarParcela(). Fica fora do
+     <form> porque o conteúdo de <template> é inerte e não deve ser submetido. -->
+<template id="templateParcela">
+  <div class="parcela-row">
+    <div class="parcela-cabecalho">
+      <span class="parcela-numero" data-parcela-numero>1ª parcela</span>
+
+      <!-- Só aparece na parcela já lançada no RHNet, que não se edita nem remove -->
+      <span class="badge concluído parcela-status" data-parcela-status hidden>Concluído</span>
+
+      <button type="button" class="row-btn row-btn--excluir parcela-remover"
+              title="Remover esta parcela" aria-label="Remover esta parcela" data-parcela-remover>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="periodo-inputs">
+      <div class="inline-field">
+        <label>INÍCIO</label>
+        <input type="date" class="form-control-custom" data-parcela-inicio>
+      </div>
+      <div class="inline-field">
+        <label>FIM</label>
+        <input type="date" class="form-control-custom" data-parcela-fim>
+      </div>
+      <div class="inline-field parcela-dias">
+        <label>DIAS</label>
+        <input type="text" class="form-control-custom" data-parcela-dias readonly tabindex="-1">
+      </div>
+    </div>
+
+    <!-- Documento do pedido no SEI, conferido contra o processo ao sair do campo.
+         Escondido na parcela já lançada no RHNet, que não tem documento. -->
+    <div class="parcela-documento" data-parcela-documento-bloco>
+      <div class="inline-field">
+        <label>DOCUMENTO SEI</label>
+        <input type="text" class="form-control-custom" data-parcela-documento
+               inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Número do documento do pedido">
+      </div>
+    </div>
+  </div>
+</template>

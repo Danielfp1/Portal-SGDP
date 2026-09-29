@@ -8,7 +8,8 @@ import sqlalchemy_access
 from dateutil.relativedelta import relativedelta
 
 def calculo_tempo_afastamento():
-    db_path = r"C:\Users\70462036103\Documents\Database1.accdb"
+    # db_path = r"C:\Users\70462036103\Documents\Database1.accdb"
+    db_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb"
     prog_horizontal_path = r"C:\Users\70462036103\Desktop\ProgHorizontal.xlsx"
     dados_progressao_path = r"C:\Users\70462036103\Desktop\RelatorioEstendidoPH.xlsx"
     output_path = r"C:\Users\70462036103\Desktop\ContagemTempoAfastamento.xlsx"
@@ -37,12 +38,27 @@ def calculo_tempo_afastamento():
     dados_progressao['data_ultima_progressao'] = pd.to_datetime(
         dados_progressao['data_ultima_progressao'], format='%d/%m/%Y', errors='coerce'
     )
+    # dados_progressao['data_analise'] = pd.to_datetime(
+    #     dados_progressao['data_analise'], format='%d/%m/%Y', errors='coerce'
+    # )
+
+    # df_vinculos = pd.read_sql("SELECT DISTINCT vinculo FROM ResultadoBuscarAfastamentos", engine)
+    # df_vinculos['vinculo'] = df_vinculos['vinculo'].astype(str).str.strip()
+
+    # Find this line in your service:
+    df_vinculos = pd.read_sql("SELECT DISTINCT vinculo FROM ResultadoBuscarAfastamentos", engine)
+    
+    # Replace the strip line with this safer cleaning method to remove .0:
+    df_vinculos['vinculo'] = df_vinculos['vinculo'].astype(str).str.replace(r'\.0$', '', regex=True).str.strip()
+
+    # Find this line in your service:
     dados_progressao['data_analise'] = pd.to_datetime(
         dados_progressao['data_analise'], format='%d/%m/%Y', errors='coerce'
     )
-
-    df_vinculos = pd.read_sql("SELECT DISTINCT vinculo FROM ResultadoBuscarAfastamentos", engine)
-    df_vinculos['vinculo'] = df_vinculos['vinculo'].astype(str).str.strip()
+    
+    # Add this line right below it to clean the other side of the merge:
+    dados_progressao['vinculo'] = dados_progressao['vinculo'].astype(str).str.replace(r'\.0$', '', regex=True).str.strip()
+    df_prog_full['vinculo'] = df_prog_full['vinculo'].astype(str).str.replace(r'\.0$', '', regex=True).str.strip()
 
     df_afastamentos = pd.DataFrame(columns=['vinculo', 'total_dias', 'proxima_data_progressao', 'ocorrencias'])
 
@@ -122,8 +138,10 @@ def calculo_tempo_afastamento():
             if vinculo_valor == "251118":
                 print(f"⚠️ Tem ocorrência especial: {[o for o in todas_ocorrencias_lista if o in ocorrencias_especiais]}")
             
+            # Decide what happens here. If they are exonerated, they shouldn't progress.
+            # Setting total_dias = 0 and prox_date = NaT (Not a Time) or some flag date.
             total_dias = 0
-            prox_date = data_inicio + relativedelta(years=2)
+            prox_date = pd.NaT # Or keep your logic: data_inicio + relativedelta(years=2)
             ocorrencias_finais = todas_ocorrencias_str
             
             df_afastamentos.loc[len(df_afastamentos)] = [
@@ -132,11 +150,7 @@ def calculo_tempo_afastamento():
                 prox_date, 
                 ocorrencias_finais
             ]
-            
-            if vinculo_valor == "251118":
-                print(f"📊 Resultado final (especial): {total_dias} dias")
-                print(f"📋 Ocorrências finais: {ocorrencias_finais}")
-            continue
+            continue # Skip the rest of the calculation loop
 
         # 🔧 PROCESSAR CÁLCULO DE DIAS COM FILTRO MAIS INCLUSIVO
         query_calculo = f"""

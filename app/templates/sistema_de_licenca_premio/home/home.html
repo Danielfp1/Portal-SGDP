@@ -3,23 +3,44 @@
 {% from 'base/home/_card/_card.html' import option %}
 {% from 'sistema_de_licenca_premio/home/_card/_card.html' import option_inativo %}
 
-{% set pode_atribuir = nivel_acesso_id in (4, 11) %}
+{% set pode_desenvolvedor = nivel_acesso_id == 11 %}
+{% set pode_gevan = nivel_acesso_id == 6 %}
+{% set pode_gefop = nivel_acesso_id == 7 %}
 
 {% block content %}
 
 <style>.container {max-width: 100%;}</style>
 
-<h2 class="text-center my-3 fs-4">Sistema de Licença de Prêmio</h2>
+<h2 class="text-center my-3 fs-4">Sistema de Licença-Prêmio</h2>
 
 <div class="p-5 d-flex flex-wrap gap-5">
-    {% if pode_atribuir %}
+    {# Opções exclusivas de Desenvolvedor #}
+    {% if pode_desenvolvedor %}
         {{ option('Atribuir Processo', url_for('sistema_de_licenca_premio.atribuir_processo')) }}
+        {{ option('Ficha de análise', url_for('sistema_de_licenca_premio.ficha_de_analise_page')) }}
+        {{ option('Modulação GEMOS', url_for('sistema_de_licenca_premio.modulacao_gemos_page')) }}
+        {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
+        {{ option('Cálculo', url_for('sistema_de_licenca_premio.calculo')) }}
     {% else %}
         {{ option_inativo('Atribuir Processo') }}
+        {{ option_inativo('Ficha de análise') }}
+        {{ option_inativo('Modulação GEMOS') }}
+        {{ option_inativo('Processos Atribuídos a Mim') }}
     {% endif %}
-    {{ option('Ficha de análise', url_for('sistema_de_licenca_premio.ficha_de_analise_page')) }}
-    {{ option('Cálculo', url_for('sistema_de_licenca_premio.calculo')) }}
-    {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
+
+    {# Opção comum a todos #}
+
+    {# Lógica corrigida: Desenvolvedor OU Analista #}
+    {% if pode_gevan or pode_desenvolvedor %}
+        {{ option('Cadastrar Ocorrência GEVAN', url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gevan')) }}
+    {% else %}
+    {% endif %}
+
+    {# Lógica corrigida: Desenvolvedor OU Analista 2 #}
+    {% if pode_gefop or pode_desenvolvedor %}
+        {{ option('Cadastrar Ocorrência GEFOP', url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gefop')) }}
+    {% else %}
+    {% endif %}
 </div>
 
 <script>

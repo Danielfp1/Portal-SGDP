@@ -3,7 +3,7 @@
         background-color: var(--cp-amber);
     }
 </style>
-
+ 
 <div class="modal fade modal-xl" data-bs-backdrop="static" id="modalEditarAtuacoesUnicas" tabindex="-1" aria-labelledby="modalEditarAtuacoesUnicas" aria-hidden="true">
     <div class="modal-dialog modal-fullscreen-xl-down modal-xl">
         <div class="modal-content">
@@ -11,30 +11,33 @@
                 <div class="d-flex align-items-center justify-content-center rounded-circle bg-white bg-opacity-10" style="width: 48px; height: 48px;">
                     <i class="bi bi-person-check-fill"></i>
                 </div>
-
+ 
                 <div>
                     <h4 class="fw-bold mb-0">Editar Atuações Únicas</h4>
                     <small class="text-white-50">Atualize os dados das atuações únicas do servidor</small>
                 </div>
-
+ 
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
            
-            <div class="modal-body">
+            <div class="modal-body" style="background-color: #f7f9fb;">
                 <form class="mt-2 mb-2 px-3" id="form_edit_unicas" action="{{ url_for('sistema_de_progressao_promove.editar_atuacoes_unicas') }}" method="POST" enctype="multipart/form-data">
                     <input type="text" class="form-control" id="progressao_id_atuacoes_unicas" name="progressao_id_atuacoes_unicas" hidden readonly>
                     <input type="text" class="form-control" id="status_atuacoes_unicas" name="status_atuacoes_unicas" hidden readonly>
                     <input type="text" class="form-control" id="query_atuacoes_unicas" name="query_atuacoes_unicas" hidden readonly>
                     <input type="text" class="form-control" id="page_atuacoes_unicas" name="page_atuacoes_unicas" hidden readonly>
-                    
+                   
                     <div class="bg-white rounded-3 shadow-sm p-4 mb-4 border-start border-4" style="border-color: #b45309 !important;">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <h5 class="fw-bold mb-0">
                                 <i class="bi bi-person-badge me-2"></i>
                                 Dados Pessoais
                             </h5>
+                            <span class="badge card-amber fs-6 px-3 py-2 rounded-pill" id="pontuacaoAtuacoesUnicas">
+                                0 pts
+                            </span>
                         </div>
-
+ 
                         <div class="row g-2 mt-2">
                             <div class="col-lg-6">
                                 <label for="editNomeAtuacoesUnicas" class="form-label fw-semibold small text-uppercase text-muted">Nome</label>
@@ -59,7 +62,7 @@
                             </div>
                         </div>
                     </div>
-                    
+                   
                     <div class="mt-5 mb-3">
                         <h5 class="fw-bold mb-0">
                             <i class="bi bi-1-square-fill me-2"></i>
@@ -80,11 +83,11 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                
+                               
                             </tbody>
                         </table>
                     </div>
-
+ 
                     <div class="mt-5 mb-3">
                         <h5 class="fw-bold mb-0">
                             <i class="bi bi-2-square-fill me-2"></i>
@@ -105,11 +108,11 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                
+                               
                             </tbody>
                         </table>
                     </div>
-
+ 
                     <div class="mt-5 mb-3">
                         <h5 class="fw-bold mb-0">
                             <i class="bi bi-3-square-fill me-2"></i>
@@ -129,11 +132,11 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                
+                               
                             </tbody>
                         </table>
                     </div>
-
+ 
                     <div class="mt-5 mb-3">
                         <h5 class="fw-bold mb-0">
                             <i class="bi bi-4-square-fill me-2"></i>
@@ -154,11 +157,11 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                
+                               
                             </tbody>
                         </table>
                     </div>
-
+ 
                     <div class="mt-5 mb-3">
                         <h5 class="fw-bold mb-0">
                             <i class="bi bi-5-square-fill me-2"></i>
@@ -180,19 +183,20 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                
+                               
                             </tbody>
                         </table>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary mt-3" data-bs-dismiss="modal">CANCELAR</button>
-                        <button type="submit" id="btnEditarMensaisGerais" class="btn btn-success mt-3">EDITAR</button>
+                        <button type="submit" id="btnEditarMensaisGerais" class="btn btn-success mt-3" hidden>EDITAR</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
 </div>
-
+ 
 {# Script para validação de dados #}
 {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_unicas/_scripts.html' %}
+ 

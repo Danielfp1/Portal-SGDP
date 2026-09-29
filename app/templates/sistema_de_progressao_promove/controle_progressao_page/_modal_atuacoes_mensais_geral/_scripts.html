@@ -1,5 +1,15 @@
 <script>
-    async function abrirModalAtuacoesMensaisGerais(id_solicitacao){
+    async function abrirModalAtuacoesMensaisGerais(id_solicitacao, status){
+        
+        // Esconde ou mostra o botão de acordo com o status
+        const buttonEditar = document.getElementById("btnEditarMensaisGerais")
+
+        if (status == "AGUARDANDO DOCUMENTAÇÃO"){
+            buttonEditar.hidden = false
+        } else{
+            buttonEditar.hidden = true
+        }
+
         // Faz a requisição para a API
         const response = await fetch(`/sistema_de_progressao_promove/editar_atuacoes_mensais_geral?id_solicitacao=${id_solicitacao}&acelerador=Mensais+-+Geral`,{
             method: "GET",
@@ -26,6 +36,7 @@
             document.getElementById("status_mensais_geral").value = "{{ request.args.get('status', "") }}"
             document.getElementById("query_mensais_geral").value = "{{ request.args.get('query', "") }}"
             document.getElementById("page_mensais_geral").value = {{ request.args.get('page', 1) }}
+            document.getElementById("pontuacaoMensaisGeral").innerText = data['dados']['pontuacao'] + " pts"
             
             const tbodyCargosComissionados = document.querySelector("#tabelaAtuacoesMensaisGeraisCargosComissionados tbody")
             const tbodyFuncoesComissionadasGratificadas = document.querySelector("#tabelaAtuacoesMensaisGeraisFuncoesComissionadasGratificadas tbody")
@@ -138,7 +149,7 @@
 
                 tbodyFuncoesComissionadasGratificadas.innerHTML = data["dados"]["aceleradores"]['fcs_grats'].map((atuacao, index) => {
                     const tiposFuncoes = [
-                        "Funcão Comissionada",
+                        "Função Comissionada",
                         "Função Gratificada"
                     ]
 
@@ -426,6 +437,7 @@
                                 name="data_fim_conselhos_comites[]"
                                 id="data_fim_atuacao_mensal_conselhos_comites_${index}"
                                 value="${atuacao.dt_fim || ""}"
+                                required
                                 >
                             </td>
 
@@ -515,6 +527,7 @@
                                 name="data_fim_prioritarias[]"
                                 id="data_fim_atuacao_mensal_prioritarias_${index}"
                                 value="${atuacao.dt_fim || ""}"
+                                required
                                 >
                             </td>
 

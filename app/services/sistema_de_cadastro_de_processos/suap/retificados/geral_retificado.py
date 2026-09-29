@@ -136,13 +136,13 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
         #     raise Exception("Falha no Despacho final.")
 
         # Retirar do bloco interno de origem
-        payload_bloco_interno = {
+        payload_bloco_interno_origem = {
             "IdUnidade": idUnidade,
             "IdBloco": "1848069",
             "ProtocoloProcedimento": process_number
         }
 
-        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_processo_bloco", json=payload_bloco_interno)
+        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_processo_bloco", json=payload_bloco_interno_origem)
 
         # Enviar p/ bloco interno de destino
         payload_bloco_interno = {
@@ -171,10 +171,22 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
         }
 
     except Exception as e:
-        logging.error(f"Erro no processo {process_number}: {str(e)}")
-        return {'success': False, 'message': str(e), 'steps': steps}
+        error_msg = str(e)
+        logging.error(f"Erro no processo {process_number}: {error_msg}")
+        
+        # Verifica se o erro foi de login (SEI ou Expresso)
+        is_login_error = "LOGIN_FAILED" in error_msg or "Login falhou no SEI" in error_msg
+        
+        return {
+            'success': False, 
+            'message': error_msg, 
+            'steps': steps,
+            'login_failed': is_login_error
+        }
     finally:
         if driver and driver_proprio:
             driver.quit()
-            if temp_download_dir:
-                shutil.rmtree(temp_download_dir)
+        # Evita erro se temp_download_dir não foi definida antes do except
+        if 'temp_download_dir' in locals() and temp_download_dir:
+            import shutil
+            shutil.rmtree(temp_download_dir, ignore_errors=True)

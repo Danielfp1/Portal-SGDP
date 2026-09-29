@@ -20,7 +20,7 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
 
-            <div class="modal-body">
+            <div class="modal-body" style="background-color: #f7f9fb;">
                 <form class="mt-2 mb-2 px-3" id="form_edit_mensais_geral" action="{{ url_for('sistema_de_progressao_promove.editar_atuacoes_mensais_geral') }}" method="POST" enctype="multipart/form-data">
                     
                     <input type="text" class="form-control" id="progressao_id_mensais_geral" name="progressao_id_mensais_geral" hidden readonly>
@@ -34,6 +34,9 @@
                                 <i class="bi bi-person-badge me-2"></i>
                                 Dados Pessoais
                             </h5>
+                            <span class="badge card-green fs-6 px-3 py-2 rounded-pill" id="pontuacaoMensaisGeral">
+                                0 pts
+                            </span>
                         </div>
 
                         <div class="row g-2 mt-2">
@@ -145,7 +148,7 @@
                                     <td class="fw-semibold text-center align-middle text-nowrap">Objeto</td>
                                     <td class="fw-semibold text-center align-middle text-nowrap">Portaria de Designação</td>
                                     <td class="fw-semibold text-center align-middle">Data Início</td>
-                                    <td class="fw-semibold text-center align-middle">Data Fim</td>
+                                    <td class="fw-semibold text-center align-middle">Data Fim Prevista</td>
                                     <td class="fw-semibold text-center align-middle text-nowrap">Comprovante</td>
                                 </tr>
                             </thead>
@@ -168,7 +171,7 @@
                                     <td class="fw-semibold text-center align-middle text-nowrap">Descrição</td>
                                     <td class="fw-semibold text-center align-middle text-nowrap">Portaria de Designação</td>
                                     <td class="fw-semibold text-center align-middle">Data Início</td>
-                                    <td class="fw-semibold text-center align-middle">Data Fim</td>
+                                    <td class="fw-semibold text-center align-middle">Data Fim Prevista</td>
                                     <td class="fw-semibold text-center align-middle text-nowrap">Comprovante</td>
                                 </tr>
                             </thead>
@@ -179,7 +182,7 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary mt-3" data-bs-dismiss="modal">CANCELAR</button>
-                        <button type="submit" id="btnEditarMensaisGerais" class="btn btn-success mt-3">EDITAR</button>
+                        <button type="submit" id="btnEditarMensaisGerais" class="btn btn-success mt-3" hidden>EDITAR</button>
                     </div>
                 </form>
             </div>

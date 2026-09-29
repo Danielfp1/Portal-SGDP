@@ -8,7 +8,7 @@ import traceback
 import sys
 import time
 import random
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 # Import your Flask app and models
 try:
@@ -46,24 +46,80 @@ afastamentos_permitidos = [
     'Averbação de Tempo de Contribuição para Concessão de Aposentadoria',
     'Reversão de Aposentadoria',
     'Afastamento para Exercício de Mandato Eletivo Sem Opção pela Remuneração do Cargo Efetivo',
-    'Afastamento para Exercício de Mandato Eletivo Com Opção pela Remuneração do Cargo Efetivo'
+    'Afastamento para Exercício de Mandato Eletivo Com Opção pela Remuneração do Cargo Efetivo',
+    'Suspensão Convertida em Multa - Ativo'
 ]
 
-def execute_with_retry(query_func, max_retries=5, base_delay=1):
-    """Execute a database query with retry logic for deadlocks"""
+def execute_with_retry(query_func, max_retries=10, base_delay=1):
+    """Execute a database query with retry logic for deadlocks."""
+    last_error = None
+
     for attempt in range(max_retries):
         try:
             return query_func()
-        except DBAPIError as e:
-            if hasattr(e, 'orig') and ('1205' in str(e.orig) or 'deadlock' in str(e.orig).lower()):
-                if attempt == max_retries - 1:
-                    raise
-                delay = base_delay * (2 ** attempt) + random.uniform(0, 0.1)
-                print(f"Deadlock detected, retrying in {delay:.2f} seconds (attempt {attempt + 1}/{max_retries})")
-                time.sleep(delay)
-            else:
+        except (DBAPIError, SQLAlchemyError, Exception) as e:
+            last_error = e
+            error_text = str(e).lower()
+            is_deadlock = (
+                '1205' in error_text or
+                'deadlock' in error_text or
+                '40001' in error_text or
+                'lock timeout' in error_text or
+                'transaction was deadlocked' in error_text
+            )
+
+            if not is_deadlock or attempt == max_retries - 1:
                 raise
+
+            delay = base_delay * (2 ** attempt) + random.uniform(0, 0.1)
+            print(f"Deadlock detected, retrying in {delay:.2f} seconds (attempt {attempt + 1}/{max_retries})")
+            time.sleep(delay)
+
+    if last_error is not None:
+        raise last_error
     return None
+
+
+def _normalize_date(value):
+    """Normalize date-like values to a datetime.date object when possible."""
+    if value is None:
+        return None
+
+    if isinstance(value, str):
+        value = value.strip()
+        if not value:
+            return None
+
+    if pd.isna(value):
+        return None
+
+    if isinstance(value, pd.Timestamp):
+        return value.to_pydatetime().date()
+
+    if isinstance(value, datetime):
+        return value.date()
+
+    if hasattr(value, 'date') and callable(getattr(value, 'date')):
+        try:
+            normalized = value.date()
+            if normalized is None or pd.isna(normalized):
+                return None
+            if isinstance(normalized, datetime):
+                return normalized.date()
+            return normalized
+        except Exception:
+            pass
+
+    try:
+        parsed = pd.to_datetime(value, errors='coerce')
+        if pd.isna(parsed):
+            return None
+        if isinstance(parsed, pd.Timestamp):
+            return parsed.to_pydatetime().date()
+        return parsed.date() if hasattr(parsed, 'date') else parsed
+    except Exception:
+        return None
+
 
 def _processar_dados():
     print("INICIANDO BUSCA MANUAL")
@@ -91,7 +147,8 @@ def _processar_dados():
         }
         
         # STEP 3: Setup Access database
-        connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+        # connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
+        connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Progressão Horizontal\Database1.accdb;"
         
         with pyodbc.connect(connection_string) as conn:
             cursor = conn.cursor()
@@ -122,16 +179,24 @@ def _processar_dados():
                 # ==============================================================================
                 # STEP 4.1: Find ProgressaoHorizontal (To get Dates)
                 # ==============================================================================
+                # def query_ph():
+                #     return ProgressaoHorizontal.query.filter_by(cpf=cpf, vinculo=vinculo).first()
+
                 def query_ph():
-                    return ProgressaoHorizontal.query.filter_by(cpf=cpf, vinculo=vinculo).first()
+                    return ProgressaoHorizontal.query.with_hint(ProgressaoHorizontal, "WITH (NOLOCK)")\
+                        .filter_by(cpf=cpf, vinculo=vinculo).first()
                 
                 progressao_obj = execute_with_retry(query_ph)
                 
                 # ==============================================================================
                 # STEP 4.2: Find Vinculo Object (To get ID for Ocorrencias)
                 # ==============================================================================
+                # def query_vinculo_obj():
+                #     return Vinculo.query.filter_by(vinculo=vinculo).first()
+
                 def query_vinculo_obj():
-                    return Vinculo.query.filter_by(vinculo=vinculo).first()
+                    return Vinculo.query.with_hint(Vinculo, "WITH (NOLOCK)")\
+                        .filter_by(vinculo=vinculo).first()
                 
                 vinculo_obj = execute_with_retry(query_vinculo_obj)
                 
@@ -175,13 +240,20 @@ def _processar_dados():
                     data_analise_date = data_analise.date() if hasattr(data_analise, 'date') else data_analise
                     data_corte = data_analise_date - relativedelta(years=2)
                 
-                print(f"Data corte: {data_corte}")
+                data_corte_date = _normalize_date(data_corte)
+                print(f"Data corte: {data_corte_date}")
                 
                 # ==============================================================================
                 # STEP 4.4: Query SPECIFIC AFASTAMENTOS (Group = 'Afastamento')
                 # ==============================================================================
+                # def query_afastamentos():
+                #     return Ocorrencia.query\
+                #         .filter(Ocorrencia.vinculo_id == real_vinculo_id)\
+                #         .filter(Ocorrencia.tipo_de_ocorrencia.in_(afastamentos_permitidos))\
+                #         .filter(Ocorrencia.grupo_de_ocorrencia == 'Afastamento')\
+                #         .all()
                 def query_afastamentos():
-                    return Ocorrencia.query\
+                    return Ocorrencia.query.with_hint(Ocorrencia, "WITH (NOLOCK)")\
                         .filter(Ocorrencia.vinculo_id == real_vinculo_id)\
                         .filter(Ocorrencia.tipo_de_ocorrencia.in_(afastamentos_permitidos))\
                         .filter(Ocorrencia.grupo_de_ocorrencia == 'Afastamento')\
@@ -191,10 +263,9 @@ def _processar_dados():
                 print(f"Afastamentos encontrados: {len(afastamentos)}")
 
                 for ocorrencia in afastamentos:
-                    if ocorrencia.data_de_inicio:
-                        ocorrencia_inicio_date = ocorrencia.data_de_inicio.date() if hasattr(ocorrencia.data_de_inicio, 'date') else ocorrencia.data_de_inicio
-                        if data_corte and ocorrencia_inicio_date <= data_corte:
-                            continue
+                    ocorrencia_inicio_date = _normalize_date(ocorrencia.data_de_inicio)
+                    if ocorrencia_inicio_date and data_corte_date and ocorrencia_inicio_date <= data_corte_date:
+                        continue
 
                     df_afastamentos_completo = pd.concat([df_afastamentos_completo, pd.DataFrame([{
                         "cpf": cpf,
@@ -208,8 +279,15 @@ def _processar_dados():
                 # ==============================================================================
                 # STEP 4.5: Query ALL EXCLUSOES (Group = 'Exclusao')
                 # ==============================================================================
+                # def query_exclusoes():
+                #     return Ocorrencia.query\
+                #         .filter(Ocorrencia.vinculo_id == real_vinculo_id)\
+                #         .filter(Ocorrencia.grupo_de_ocorrencia == 'Exclusao')\
+                #         .filter((Ocorrencia.data_de_termino.is_(None)) | (Ocorrencia.data_de_termino == datetime(1900, 1, 1).date()))\
+                #         .filter((Ocorrencia.data_de_invalidacao.is_(None)) | (Ocorrencia.data_de_invalidacao == datetime(1900, 1, 1).date()))\
+                #         .all()
                 def query_exclusoes():
-                    return Ocorrencia.query\
+                    return Ocorrencia.query.with_hint(Ocorrencia, "WITH (NOLOCK)")\
                         .filter(Ocorrencia.vinculo_id == real_vinculo_id)\
                         .filter(Ocorrencia.grupo_de_ocorrencia == 'Exclusao')\
                         .filter((Ocorrencia.data_de_termino.is_(None)) | (Ocorrencia.data_de_termino == datetime(1900, 1, 1).date()))\
@@ -220,10 +298,9 @@ def _processar_dados():
                 print(f"Exclusões encontradas: {len(exclusoes)}")
                 
                 for ocorrencia in exclusoes:
-                    if ocorrencia.data_de_inicio:
-                        ocorrencia_inicio_date = ocorrencia.data_de_inicio.date() if hasattr(ocorrencia.data_de_inicio, 'date') else ocorrencia.data_de_inicio
-                        if data_corte and ocorrencia_inicio_date <= data_corte:
-                            continue
+                    ocorrencia_inicio_date = _normalize_date(ocorrencia.data_de_inicio)
+                    if ocorrencia_inicio_date and data_corte_date and ocorrencia_inicio_date <= data_corte_date:
+                        continue
                     
                     df_afastamentos_completo = pd.concat([df_afastamentos_completo, pd.DataFrame([{
                         "cpf": cpf,

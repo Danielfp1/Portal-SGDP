@@ -197,10 +197,10 @@ def verificar_simbolos_excel():
             existe = verificar_simbolo_existe(simbolo)
             
             if existe:
-                print(f"✓ ENCONTRADO: '{simbolo}'")
+                print(f" ENCONTRADO: '{simbolo}'")
                 encontrados += 1
             else:
-                print(f"✗ NÃO ENCONTRADO: '{simbolo}'")
+                print(f" NÃO ENCONTRADO: '{simbolo}'")
                 nao_encontrados += 1
 
         print("-" * 50)

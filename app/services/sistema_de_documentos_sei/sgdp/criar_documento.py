@@ -105,6 +105,9 @@ def inserir_documento_service_sgdp(dados):
         evento_decisao = dados.get("evento_decisao")
         evento_ficha = dados.get("evento_ficha")
 
+        id_marcador = dados.get("id_marcador")
+        num_bloco_assinatura = dados.get("num_bloco_assinatura")
+
         id_unidade_sei = "15916" # ID da Unidade SGDP no SEI
         id_serie_despacho = "291" # ID da Série Despacho
 
@@ -128,10 +131,14 @@ def inserir_documento_service_sgdp(dados):
             # 2. Processa os links de eventos (89338003)
             text_with_events = processar_links_evento(corpo_html, id_procedimento)
 
+            # assunto_doc = f"""
+            #     <p class='Texto_Alinhado_Esquerda'>Assunto: Atendimento ao Ofício n° {numero_oficio} {evento_link_oficio}.</p>
+            #     <br>
+            #     <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E !  P R A Z O - 2 ( D O I S ) D I A S  Ú T E I S</b></span></p>
+            # """
+
             assunto_doc = f"""
                 <p class='Texto_Alinhado_Esquerda'>Assunto: Atendimento ao Ofício n° {numero_oficio} {evento_link_oficio}.</p>
-                <br>
-                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E !  P R A Z O - 2 ( D O I S ) D I A S  Ú T E I S</b></span></p>
             """
 
             data_documento = """
@@ -236,6 +243,36 @@ def inserir_documento_service_sgdp(dados):
                 <br>
             """
 
+        elif tipo_documento == "despacho_sgdp_5":
+            # Configurações Padrão para SGDP
+            if not numero_processo or not corpo_html:
+                return {"status": "error", "message": "Dados insuficientes para gerar o documento."}
+
+            # 1. Substitui a tag {numero_oficio} no corpo do texto
+            if numero_oficio:
+                corpo_html = corpo_html.replace("{numero_oficio}", str(numero_oficio))
+            
+            # 2. Processa os links de eventos (89338003)
+            text_with_events = processar_links_evento(corpo_html, id_procedimento)
+
+            assunto_doc = f"""
+                <p class='Texto_Alinhado_Esquerda'>Assunto: <b>Informações funcionais</b></p>
+                <br>
+                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E !  P R A Z O - 2 ( D O I S ) D I A S  Ú T E I S</b></span></p>
+            """
+
+            data_documento = """
+                <br>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Superintendência de Gestão e Desenvolvimento de Pessoas, da Secretaria de Estado a Educação, em Goiânia, <b>data da assinatura eletrônica.</b></p>
+                <br>
+            """
+
+            format_assinaturas = f"""
+                <p class='Tabela_Texto_Centralizado'>HUDSON AMARAU DE OLIVEIRA</p>
+                <p class='Tabela_Texto_Centralizado'>Superintendente de Gestão e Desenvolvimento de Pessoas</p>
+                <br>
+            """
+
         # Monta o Payload para a API do SEI
         payload = {
             "IdUnidade": id_unidade_sei,
@@ -258,13 +295,42 @@ def inserir_documento_service_sgdp(dados):
         url_api = "https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento"
         response = requests_session.post(url_api, json=payload, timeout=30)
 
-        if response.status_code == 200:
+        if response.status_code == 200:            
             data_resp = response.json()
             if data_resp.get("status") == "success" or "DocumentoFormatado" in data_resp:
                 #doc_numero = data_resp.get("DocumentoFormatado") or data_resp.get("data", {}).get("DocumentoFormatado")
 
                 evento = data_resp["data"].get("DocumentoFormatado")
                 link_acesso = data_resp["data"].get("LinkAcesso")
+
+            # Inserir Marcador
+            if id_marcador == "117867":
+
+                payload_marcador = {
+                        "IdUnidade": "15916",
+                        "Definicoes": [
+                            {
+                            "ProtocoloProcedimento": str(numero_processo),
+                            "IdMarcador": id_marcador,
+                            "Texto": "Aguardando assinatura Hudson"
+                            }
+                        ]
+                    }
+
+                url_api = "https://sgdp.educacao.go.gov.br/api/sei_api/definir_marcador"
+                response = requests_session.post(url_api, json=payload_marcador, timeout=30)
+
+            # Inserir no Bloco de Assinatura
+            if num_bloco_assinatura:
+
+                payload_bloco = {
+                    "IdUnidade": "15916",
+                    "IdBloco": str(num_bloco_assinatura),
+                    "ProtocoloDocumento": evento
+                }
+
+                url_api = "https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco"
+                response = requests_session.post(url_api, json=payload_bloco, timeout=30)
 
             servidor_id = session["servidor"]["id"]
 

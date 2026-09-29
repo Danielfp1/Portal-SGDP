@@ -20,7 +20,7 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
  
-            <div class="modal-body">
+            <div class="modal-body" style="background-color: #f7f9fb;">
                 <form class="mt-2 mb-2 px-3" id="form_edit_mensais_geral" action="{{ url_for('sistema_de_progressao_promove.editar_atuacoes_mensais_contratos_convenios') }}" method="POST" enctype="multipart/form-data">
                     
                     <input type="text" class="form-control" id="progressao_id_mensais_contratos_convenios" name="progressao_id_mensais_contratos_convenios" hidden readonly>
@@ -34,6 +34,9 @@
                                 <i class="bi bi-person-badge me-2"></i>
                                 Dados Pessoais
                             </h5>
+                            <span class="badge card-teal fs-6 px-3 py-2 rounded-pill" id="pontuacaoMensaisContratosConvenios">
+                                0 pts
+                            </span>
                         </div>
 
                         <div class="row g-2 mt-2">
@@ -78,6 +81,16 @@
                                     <td class="fw-semibold text-center align-middle text-nowrap">Faixa</td>
                                     <td class="fw-semibold text-center align-middle">Data Inicio</td>
                                     <td class="fw-semibold text-center align-middle text-nowrap">Data Fim</td>
+                                    <td class="fw-semibold text-center align-middle text-nowrap">
+                                        Periodo
+                                        <i
+                                            class="bi bi-question-circle ms-1 text-primary"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            data-bs-html="true"
+                                            title="Quantidade de dias de efetiva atuação do servidor como agente de contratação no mês.">
+                                        </i>
+                                    </td>
                                     <td class="fw-semibold text-center align-middle">
                                         Designado com FCRG ou GRG da Redecon?
                                         <i
@@ -86,7 +99,7 @@
                                             data-bs-placement="top"
                                             data-bs-html="true"
                                             title="Não é permitida a acumulação de pontos entre Exercício de Função Comissionada ou Gratificada e Exercício de Agente de Contratação, de Gestor ou de Fiscal de Contratos ou Convênios, para os casos que envolverem designações de funções comissionadas ou gratificadas da Rede de Contratações. Não é permitida a atuação simultânea no mesmo tipo de assunção de responsabilidade, e será atribuída a maior pontuação, quando for o caso, exceto, a acumulação de até 2 (duas) atuações de Agente de Contratação, de Gestor ou de Fiscal de Contratos ou Convênios e até 2 (duas) atuações de Conselho, Comitê, Câmara Técnica, Comissão ou Grupo de Trabalho, sendo, nestes casos, atribuídas as maiores pontuações para cada tipo.">
-                                        </i>   
+                                        </i>
                                     </td>
                                 </tr>
                             </thead>
@@ -110,7 +123,7 @@
                                     <td class="fw-semibold text-center align-middle">Faixa</td>
                                     <td class="fw-semibold text-center align-middle text-nowrap">Data Inicio</td>
                                     <td class="fw-semibold text-center align-middle text-nowrap">Data Fim</td>
-                                    <td class="fw-semibold text-center align-middle text-nowrap">
+                                    <td class="fw-semibold text-center align-middle">
                                         Nível de Qtd.
                                         <i
                                             class="bi bi-question-circle ms-1 text-primary"
@@ -119,6 +132,16 @@
                                             data-bs-html="true"
                                             title="A quantidade será classificada em três níveis: I - baixa: até 9 processos; II - média: de 10 a 19 processos; e III - alta: 20 ou mais processos (conforme Instrução Normativa SEAD nº 7/2025, art. 3º, § 6º)">
                                         </i>
+                                    </td>
+                                    <td class="fw-semibold text-center align-middle">
+                                        Periodo
+                                        <i
+                                            class="bi bi-question-circle ms-1 text-primary"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            data-bs-html="true"
+                                            title="Quantidade de dias de efetiva atuação do servidor como agente de contratação no mês. Serão computadas as atuações mensais por período igual ou superior a 15 (quinze) dias.">
+                                        </i>   
                                     </td>
                                     <td class="fw-semibold text-center align-middle">
                                         Designado com FCRG ou GRG da Redecon?
@@ -138,7 +161,7 @@
 
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary mt-3" data-bs-dismiss="modal">CANCELAR</button>
-                        <button type="submit" id="btnEditarMensaisContratosConvenios" class="btn btn-success mt-3">EDITAR</button>
+                        <button type="submit" id="btnEditarMensaisContratosConvenios" class="btn btn-success mt-3" hidden>EDITAR</button>
                     </div>
                 </form>
             </div>
