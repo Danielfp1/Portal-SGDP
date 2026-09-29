@@ -190,7 +190,7 @@ def excluir_ferias_service(ferias_ids, usuario_id):
 # Services — Automações
 ################################################################################################################################################################################################
 
-def listar_automacoes_service(ids=None):
+def listar_automacoes_service(ids=None, referencia=""):
     """
     Busca na API as solicitações de férias que ainda não concluíram a esteira de
     automações, com o campo `automacoes` de cada uma.
@@ -198,13 +198,14 @@ def listar_automacoes_service(ids=None):
     Args:
         ids (list | None): quando informado, traz só essas solicitações. É o que
             a execução de uma etapa usa para reler o registro antes de agir.
+        referencia (str): folha do lançamento ("10/2026") escolhida no filtro da página.
     """
 
     try:
 
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/listar_automacoes",
-            params={"ids": ",".join(str(item) for item in ids)} if ids else None,
+            params={"ids": ",".join(str(item) for item in ids or []), "referencia": referencia},
         )
 
         data = response.json() if response.content else {}

@@ -189,8 +189,8 @@ function adicionarParcelaEdicao(dados, forcar) {
         documento.value = dados.documento_sei ?? '';
     }
 
-    // A referência da folha só existe depois do lançamento no RHNet: sem ela, o bloco nem aparece.
-    // Vale para qualquer status, inclusive a parcela nova, que ainda não foi lançada.
+    // A referência da folha é gravada no cadastro; a parcela nova e a cadastrada antes disso vêm sem
+    // ela, e aí o bloco nem aparece.
     referencia.value = dados?.referencia ?? '';
     linha.querySelector('[data-parcela-referencia-bloco]').hidden = !referencia.value;
 
