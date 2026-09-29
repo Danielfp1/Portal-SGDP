@@ -261,7 +261,7 @@ def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"
         logging.info(f"PDF salvo com sucesso via CDP em: {caminho_destino}")
         
         # 6. Fecha a nova aba e volta para a original
-        driver.close()
+        # driver.close()
         driver.switch_to.window(driver.window_handles[0])
         driver.switch_to.default_content()
         
