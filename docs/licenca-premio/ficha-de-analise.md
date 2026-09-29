@@ -37,15 +37,13 @@ Com `vinculo_id` já na URL, a busca fica dentro do card **Servidor**, oculta at
 
 ## Recalcular (status 1 e ficha sem processo)
 
-No status 5, **Recalcular** e a coluna **Confirmar** ficam ocultos. Nas tabelas de afastamentos e de licenças-prêmio concedidas, a linha que não entra no cálculo fica tachada (amarela desmarcada e `registro_manual` não confirmado); o amarelo permanece. O PDF de afastamentos continua sem essas linhas. Na ficha sem processo, os dois controles aparecem junto com os cards da ficha e as linhas não ficam tachadas.
+No status 5, **Recalcular** e a coluna **Confirmar** ficam ocultos. Na ficha sem processo, os dois aparecem junto com os cards da ficha.
 
-Com vínculo escolhido, **Recalcular** dispara `POST /sistema_de_licenca_premio/calcular_vinculo` (`vinculo_id`, `processo` quando a página tem processo, e opcionalmente `afastamentos_confirmados`, `lp_confirmadas` e `usar_inicio_averbacao`). O Portal calcula quinquênios daquele vínculo (averbação, afastamentos, `incluir_quinquenios`) e marca LPs usufruídas de 90 dias (`marcar_lp_usufruidas`). Por padrão não usa ocorrências com `sujeito_confirmacao` nem `tipo_de_ocorrencia` com `registro_manual`. No status 1, a última coluna **Confirmar**: linhas amarelas têm checkbox editável (as marcadas entram naquele Recalcular, inclusive `registro_manual`); as demais já vêm marcadas e travadas. O flag `sujeito_confirmacao` **não** é gravado; a linha continua amarela.
-
-Com processo, o POST manda `processo` e, depois do cálculo, a API grava `ProcessoLP.ocorrencias_confirmadas_json` (`afastamentos` e `lp`: só ids das amarelas marcadas). Check sem Recalcular não grava. Ao reabrir, os checks saem desse JSON (`null` = as duas listas vazias). O `sessionStorage` deixa de ser a fonte desses checks. Sem processo, os checks continuam no `sessionStorage` (`lp-confirmados-{vinculoId}`). O checkbox *Usar a data de início da averbação* continua no `sessionStorage` nos dois casos.
+Com vínculo escolhido, **Recalcular** dispara `POST /sistema_de_licenca_premio/calcular_vinculo` (`vinculo_id`, e opcionalmente `afastamentos_confirmados`, `lp_confirmadas` e `usar_inicio_averbacao`). O Portal calcula quinquênios daquele vínculo (averbação, afastamentos, `incluir_quinquenios`) e marca LPs usufruídas de 90 dias (`marcar_lp_usufruidas`). Por padrão não usa ocorrências com `sujeito_confirmacao` nem `tipo_de_ocorrencia` com `registro_manual`. No status 1, a última coluna **Confirmar**: linhas amarelas têm checkbox editável (as marcadas entram naquele Recalcular, inclusive `registro_manual`); as demais já vêm marcadas e travadas. O flag `sujeito_confirmacao` **não** é gravado; a linha continua amarela. Os checks das pendentes ficam no `sessionStorage` e voltam após o `reload`.
 
 Com averbação, o wrap do Recalcular ganha o checkbox *Usar a data de início da averbação como início do cálculo* (padrão desmarcado). O estado também fica no `sessionStorage` do vínculo. Desmarcado: quinquênios começam em `Vinculo.data_inicio` e o marco 2020 soma os dias inclusivos da averbação (`AVERBAÇÃO: N dias` no último adquirido, se o fim passar do marco original). Marcado: o 1º quinquênio começa no menor `data_de_inicio` das averbações; o marco **não** é deslocado; a justificativa do 1º quinquênio registra `INÍCIO: averbação dd/mm/aaaa | intervalo à nomeação: N dias`. Sem averbação, a flag é ignorada e o checkbox some. O lote (`calculo.py`) não tem a opção.
 
-Não importa os scripts de lote (`calculo.py` / `marcar_lp_usurfruidos.py` — SQL no import). Serviço: `calculo_vinculo_lp.py`. Cada período nasce ADQUIRIDO: afastamento que ficou de fora naquele Recalcular não repassa o status ao seguinte. Os dias contam a partir do início do período; o trecho da licença anterior a essa data não soma. Sucesso: flash + `reload: true` para atualizar as tabelas. Erro: alerta inline. O botão fica entre as tabelas de LP concedidas e de quinquênios.
+Não importa os scripts de lote (`calculo.py` / `marcar_lp_usurfruidos.py` — SQL no import). Serviço: `calculo_vinculo_lp.py`. Sucesso: flash + `reload: true` para atualizar as tabelas. Erro: alerta inline. O botão fica entre as tabelas de LP concedidas e de quinquênios.
 
 ## Elaborar despacho (status 1, 7 e 8)
 
@@ -97,7 +95,7 @@ Datas dos atos administrativos. Campos: Contrata, Nomeia, Exonera, Rescinde, Enq
 
 Rota: `POST /sistema_de_licenca_premio/emitir_ficha_de_analise`
 
-**Emitir PDF** abre o preview no modal. Não escreve no SEI. Com processo, antes do PDF a rota grava os campos da ficha em `POST /api/sistema_de_licenca_premio/salvar_dados_ficha` (sem documento SEI e sem mexer em `eventos_json`). O footer do modal traz **Enviar ao SEI** (mesmo POST de envio, que grava os campos de novo). Sem processo, não grava `ProcessoLP` e o preview não recebe `onEnviarSei`. Fechar ou Baixar não inclui documento. O PDF em si não é editável.
+**Emitir PDF** abre o preview no modal. Não escreve no SEI. Com processo, o footer do modal traz **Enviar ao SEI** (mesmo POST de envio). Sem processo, o preview não recebe `onEnviarSei` e o botão fica oculto. Fechar ou Baixar não inclui documento. O PDF em si não é editável.
 
 O PDF é montado por `gerar_ficha_de_analise_pdf_bytes` que:
 
@@ -138,7 +136,7 @@ Sucesso: flash `success` com link do documento e redirect para Processos Atribu�
 |---|---|---|
 | `/sistema_de_licenca_premio/ficha_de_analise` | GET | Abre a tela |
 | `/sistema_de_licenca_premio/associar_vinculo` | POST | Grava `vinculo_id` no ProcessoLP (sem SEI) |
-| `/sistema_de_licenca_premio/calcular_vinculo` | POST | Recalcula quinquênios e marca LP usufruídas de um vínculo (status 1); aceita `usar_inicio_averbacao`. Com `processo`, a API grava `ocorrencias_confirmadas_json` |
+| `/sistema_de_licenca_premio/calcular_vinculo` | POST | Recalcula quinquênios e marca LP usufruídas de um vínculo (status 1); aceita `usar_inicio_averbacao` |
 | `/sistema_de_licenca_premio/recomendar_template_despacho` | POST | Recomenda o modelo de despacho (status, ranking, quinquênios) |
 | `/sistema_de_licenca_premio/preview_despacho` | POST | Monta o HTML do `template_id` com tokens preenchidos (consulta `LinkAcesso`; não inclui documento) |
 | `/sistema_de_licenca_premio/salvar_dados_despacho` | POST | Inclui despacho SUPLIC no SEI (status 1, 7 e 8); aceita `conteudo_secoes` editado, `template_id` e eventos faltantes |
@@ -146,7 +144,7 @@ Sucesso: flash `success` com link do documento e redirect para Processos Atribu�
 | `/sistema_de_licenca_premio/get_link_documento` | POST | `LinkAcesso` de um documento; `"inline": true` no preview do despacho (sem reload) |
 | `/sistema_de_licenca_premio/get_link_processo` | POST | `LinkAcesso` do processo; `"inline": true` na Análise (sem reload). Listagens seguem com flash/reload |
 | `/sistema_de_licenca_premio/buscar_lp_averbacoes` | POST | Lista averbações do vínculo; com registros, inclui `intervalo_ate_nomeacao` |
-| `/sistema_de_licenca_premio/emitir_ficha_de_analise` | POST | Com processo, grava os campos da ficha e devolve o PDF (preview). Sem processo, só o PDF |
+| `/sistema_de_licenca_premio/emitir_ficha_de_analise` | POST | Gera e retorna o PDF (preview) |
 | `/sistema_de_licenca_premio/enviar_ficha_de_analise` | POST | Gera o PDF e inclui no SEI |
 
 ## Fluxo

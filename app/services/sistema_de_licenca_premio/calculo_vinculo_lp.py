@@ -481,7 +481,6 @@ def calcular_vinculo_lp_service(
     afastamentos_confirmados: Optional[List[Any]] = None,
     lp_confirmadas: Optional[List[Any]] = None,
     usar_inicio_averbacao: bool = False,
-    processo: str = "",
 ) -> Dict[str, Any]:
     """Calcula quinquênios de um vínculo, grava e marca LPs usufruídas."""
     try:

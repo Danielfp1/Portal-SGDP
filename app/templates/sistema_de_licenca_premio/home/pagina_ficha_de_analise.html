@@ -934,13 +934,7 @@
         if (btnEnviarSei) btnEnviarSei.classList.toggle('d-none', !mostrarEnviarSei);
         atualizarCardBusca();
         if (wrapRecalcular) wrapRecalcular.classList.toggle('d-none', !mostrarAnalise);
-        if (blocoListas) {
-            blocoListas.classList.toggle('lp-modo-confirmar', mostrarAnalise);
-            blocoListas.classList.toggle('lp-modo-ficha', ehFichaAnalise && temContexto);
-        }
-        if (typeof window.licencaPremioRedesenharOcorrenciasCalculo === 'function') {
-            window.licencaPremioRedesenharOcorrenciasCalculo();
-        }
+        if (blocoListas) blocoListas.classList.toggle('lp-modo-confirmar', mostrarAnalise);
         if (btnElaborarDespacho) {
             btnElaborarDespacho.classList.toggle('d-none', !mostrarElaborar);
             if (status === STATUS_DESPACHO_CONCESSORIO) {
@@ -1097,9 +1091,6 @@
             }
             renderServidor(resp.data);
             preencherCamposProcesso(resp.data);
-            if (processo && typeof window.licencaPremioDefinirConfirmadosDoProcesso === 'function') {
-                window.licencaPremioDefinirConfirmadosDoProcesso(resp.data.ocorrencias_confirmadas_json);
-            }
             eventosFicha = Array.isArray(resp.data && resp.data.eventos) ? resp.data.eventos : [];
             atualizarBotaoEnviarSei(resp.data && resp.data.status_id);
         })

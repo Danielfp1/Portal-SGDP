@@ -471,7 +471,6 @@ def calcular_vinculo():
             afastamentos_confirmados=afastamentos_confirmados,
             lp_confirmadas=lp_confirmadas,
             usar_inicio_averbacao=usar_inicio_averbacao,
-            processo=(dados.get("processo") or "").strip(),
         )
         if resultado.get("status") == "success":
             flash(resultado.get("message") or "Cálculo atualizado para este servidor.", "success")
