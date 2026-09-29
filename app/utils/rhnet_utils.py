@@ -761,7 +761,7 @@ def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisit
     click(driver, (By.NAME, 'Consultar'))
 
     # Abre a programação de férias, que sai em outra janela
-    click(driver, (By.XPATH, '//*[text()="Manter Programação de Férias - NOVO"]'))
+    click(driver, (By.XPATH, '//*[contains(text(), "Férias")]'))
     switch_to_window(driver, 1)
 
     # Daqui para a frente a janela precisa ser fechada mesmo quando dá erro, senão a próxima parcela
@@ -864,6 +864,9 @@ def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisit
             campo.dispatchEvent(new Event('change', { bubbles: true }));
         """, find(driver, (By.ID, "frmSolicitacaoFerias:dataInicioGozo_input")), inicio_gozo)
         aguardar_ajax()
+
+        if dias < 30:
+            click(driver,(By.XPATH, '//*[@id="frmSolicitacaoFerias:feriasParcelada"]/tbody/tr/td[1]/div/div[2]'))
 
         # A quantidade de dias tem máscara, e por isso o valor digitado não bate com o que fica no campo.
         # A data fim o RHNet calcula sozinho, e o campo "Informação" fica em branco.
