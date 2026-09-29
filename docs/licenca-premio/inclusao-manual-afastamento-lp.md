@@ -1,4 +1,4 @@
-﻿# Inclusão manual de Licença-Prêmio
+# Inclusão manual de Licença-Prêmio
 
 **Data:** 14/09/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`  
@@ -35,6 +35,7 @@ O endpoint `POST /incluir_afastamento_lp_manual` permanece na API e no BFF, sem 
 | `cpf` | resolvido via `Vinculo` → `Servidor` |
 | `data_de_inicio` / `data_de_termino` | do body |
 | `tipo_de_ocorrencia` | `Licença-Prêmio registro_manual` |
+| `origem` | `inclusao_lp` |
 | `sujeito_confirmacao` | `True` |
 | `tipo_afastamento` | `LP` |
 
