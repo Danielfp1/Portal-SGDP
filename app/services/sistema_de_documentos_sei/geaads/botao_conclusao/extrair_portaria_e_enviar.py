@@ -23,6 +23,45 @@ from app.services.sistema_de_documentos_sei.geaads.sub_execs.exportar_doc_sei im
 
 UNIT_SIGLA = 'SEDUC/GEAADS-16003'
 
+def trocar_unidades(driver, sigla_unidade):
+    """
+    Troca a unidade do SEI de forma resiliente, ignorando o elemento duplicado oculto.
+    """
+    try:
+        driver.switch_to.default_content()
+        
+        # 1. Busca TODOS os elementos com id="lnkInfraUnidade" (mobile e desktop)
+        elementos = driver.find_elements(By.ID, "lnkInfraUnidade")
+        if not elementos:
+            logging.warning("Nenhum elemento lnkInfraUnidade encontrado.")
+            return False
+
+        # 2. Encontra o primeiro elemento que está visível na tela
+        elem_visivel = None
+        for elem in elementos:
+            if elem.is_displayed():
+                elem_visivel = elem
+                break
+        
+        # Se nenhum estiver marcado como visível pelo Selenium, pega o último (versão desktop)
+        if not elem_visivel:
+            elem_visivel = elementos[-1]
+
+        # 3. Se a unidade atual já for a desejada, não faz nada
+        if sigla_unidade.upper() in elem_visivel.text.upper():
+            logging.info(f"Já está na unidade desejada: {sigla_unidade}")
+            return True
+
+        # 4. Força o clique no elemento correto via JavaScript (imune a sobreposição/invisibilidade)
+        driver.execute_script("arguments[0].click();", elem_visivel)
+        
+        time.sleep(1)
+        return True
+
+    except Exception as e:
+        logging.error(f"Erro ao trocar unidade no SEI para {sigla_unidade}: {e}")
+        raise e
+
 def extrair_portarias_e_enviar(dados_vinculo, driver=None, download_dir=None, diretorios=None):
     vinculo_id = dados_vinculo.get("vinculo_id")
     processo_gerado = dados_vinculo.get("processo_api")
@@ -41,7 +80,7 @@ def extrair_portarias_e_enviar(dados_vinculo, driver=None, download_dir=None, di
     evento_portaria = response.json().get("data", [])
 
     try:
-        trocar_unidade(driver, UNIT_SIGLA)
+        trocar_unidades(driver, UNIT_SIGLA)
 
         if not buscar_processo(driver, processo_gerado, exception=False):
             raise Exception(f'Processo {processo_gerado} não encontrado no SEI.')
@@ -108,19 +147,35 @@ def extrair_portarias_e_enviar(dados_vinculo, driver=None, download_dir=None, di
                         # 3. Garante que as pastas base existem
                         if caminho_portaria_leya:
                             os.makedirs(caminho_portaria_leya, exist_ok=True)
-                            
+                            destino_leya = os.path.abspath(os.path.join(caminho_portaria_leya, nome_arquivo_leya))
+                            if os.name == 'nt' and not destino_leya.startswith('\\\\?\\'):
+                                destino_leya = '\\\\?\\' + destino_leya
+                            shutil.copy2(resultado_portaria, destino_leya)
+                            logging.info(f"Portaria copiada para Leya: {destino_leya}")
+
                         if caminho_portaria_gabinete:
                             os.makedirs(caminho_portaria_gabinete, exist_ok=True)
+                            destino_gabinete = os.path.abspath(os.path.join(caminho_portaria_gabinete, nome_arquivo_gabinete))
+                            if os.name == 'nt' and not destino_gabinete.startswith('\\\\?\\'):
+                                destino_gabinete = '\\\\?\\' + destino_gabinete
+                            shutil.copy2(resultado_portaria, destino_gabinete)
+                            logging.info(f"Portaria copiada para Gabinete: {destino_gabinete}")
 
-                        # --- Cópia para o diretório Leya ---
-                        destino_leya = f"\\\\?\\{os.path.join(caminho_portaria_leya, nome_arquivo_leya)}"
-                        shutil.copy2(resultado_portaria, destino_leya)
-                        logging.info(f"Portaria copiada para Leya: {destino_leya}")
+                        # if caminho_portaria_leya:
+                        #     os.makedirs(caminho_portaria_leya, exist_ok=True)
+                            
+                        # if caminho_portaria_gabinete:
+                        #     os.makedirs(caminho_portaria_gabinete, exist_ok=True)
+
+                        # # --- Cópia para o diretório Leya ---
+                        # destino_leya = f"\\\\?\\{os.path.join(caminho_portaria_leya, nome_arquivo_leya)}"
+                        # shutil.copy2(resultado_portaria, destino_leya)
+                        # logging.info(f"Portaria copiada para Leya: {destino_leya}")
                         
-                        # --- Cópia para o diretório Gabinete ---
-                        destino_gabinete = f"\\\\?\\{os.path.join(caminho_portaria_gabinete, nome_arquivo_gabinete)}"
-                        shutil.copy2(resultado_portaria, destino_gabinete)
-                        logging.info(f"Portaria copiada para Gabinete: {destino_gabinete}")
+                        # # --- Cópia para o diretório Gabinete ---
+                        # destino_gabinete = f"\\\\?\\{os.path.join(caminho_portaria_gabinete, nome_arquivo_gabinete)}"
+                        # shutil.copy2(resultado_portaria, destino_gabinete)
+                        # logging.info(f"Portaria copiada para Gabinete: {destino_gabinete}")
 
                         # --- Deleção do arquivo original (resultado_portaria) e Limpeza Geral ---
                         try:
@@ -180,20 +235,23 @@ def extrair_portarias_e_enviar(dados_vinculo, driver=None, download_dir=None, di
 
 def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"):
     """
-    Extrai a URL do 'Imprimir Web' e usa o Chrome DevTools Protocol (CDP) 
-    para gerar o PDF de forma segura.
+    Extrai o link do 'Imprimir Web' e utiliza o Chrome DevTools Protocol (CDP)
+    para capturar o PDF, garantindo o retorno à interface principal do SEI ao final.
     """
+    # Guarda a URL da interface principal do SEI antes de mudar de página
+    url_base_sei = driver.current_url
+
     try:
         os.makedirs(caminho_pdf, exist_ok=True)
         
-        # 1. Muda para o iframe de conteúdo principal
+        # 1. Muda para o iframe do conteúdo principal
         driver.switch_to.default_content()
         parent_iframe = WebDriverWait(driver, 10).until(
             EC.presence_of_element_located((By.XPATH, '//*[@id="ifrConteudoVisualizacao"]'))
         )
         driver.switch_to.frame(parent_iframe)
         
-        # 2. Localiza o botão "Imprimir Web" e extrai o link (href)
+        # 2. Localiza o botão "Imprimir Web" e extrai o link
         wait = WebDriverWait(driver, 10)
         btn_pdf = wait.until(
             EC.presence_of_element_located((By.XPATH, '//*[@title="Imprimir Web"]/parent::a | //*[@alt="Imprimir Web"]/parent::a | //a[contains(@onclick, "Imprimir")]'))
@@ -202,8 +260,8 @@ def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"
         link_imprimir = btn_pdf.get_attribute("href")
         
         if not link_imprimir:
-            onclick_text = btn_pdf.get_attribute("onclick")
-            if onclick_text and "controlador.php?" in onclick_text:
+            onclick_text = btn_pdf.get_attribute("onclick") or ""
+            if "controlador.php?" in onclick_text:
                 start_idx = onclick_text.find("controlador.php?")
                 end_idx = onclick_text.find("'", start_idx)
                 if end_idx == -1: end_idx = onclick_text.find('"', start_idx)
@@ -211,36 +269,26 @@ def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"
                 link_imprimir = base_url + onclick_text[start_idx:end_idx]
 
         if not link_imprimir:
-            raise Exception("Não foi possível extrair o link de impressão.")
+            raise Exception("Não foi possível extrair o link de impressão do SEI.")
 
-        # =======================================================================
-        # 3. A CORREÇÃO DO FREEZE: Prevenção absoluta do Dialog de Impressão Nativo
-        # =======================================================================
-        
-        # A. Abre uma aba VAZIA e muda o foco para ela
-        driver.execute_script("window.open('about:blank', '_blank');")
-        driver.switch_to.window(driver.window_handles[-1])
-        
-        # B. Injeta o bloqueio ANTES de carregar a URL (Garante 100% de vitória na Race Condition)
+        # 3. Anula o popup de impressão nativo
         driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
-            "source": "window.print = function() { console.log('Impressão nativa bloqueada pelo Selenium.'); };"
+            "source": "window.print = function() { console.log('Impressão nativa anulada.'); };"
         })
         
-        # C. Navega para a página de impressão do SEI
+        # Navega para a página de impressão
         driver.get(link_imprimir)
-        # =======================================================================
         
-        # Aguarda a página carregar completamente
+        # Aguarda carregamento completo
         WebDriverWait(driver, 15).until(
             lambda d: d.execute_script("return document.readyState") == "complete"
         )
         WebDriverWait(driver, 15).until(
             EC.presence_of_element_located((By.TAG_NAME, 'body'))
         )
-        
         time.sleep(0.5)
         
-        # 4. Usa o comando CDP para gerar o PDF da página LIMPA
+        # 4. Gera o PDF via CDP
         pdf_options = {
             'landscape': False,
             'displayHeaderFooter': False,
@@ -248,9 +296,16 @@ def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"
             'preferCSSPageSize': True,
         }
         
+        try:
+            driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {"media": "print"})
+        except Exception:
+            pass
+
         result = driver.execute_cdp_cmd("Page.printToPDF", pdf_options)
         
-        # 5. Decodifica e salva o arquivo
+        if not result or 'data' not in result:
+            raise Exception("O CDP Page.printToPDF retornou dados vazios.")
+
         pdf_bytes = base64.b64decode(result['data'])
         nome_destino = f"{tipo_documento}.pdf"
         caminho_destino = os.path.join(caminho_pdf, nome_destino)
@@ -260,22 +315,22 @@ def _exportar_pdf_documento(driver, caminho_pdf=None, tipo_documento="documento"
             
         logging.info(f"PDF salvo com sucesso via CDP em: {caminho_destino}")
         
-        # 6. Fecha a nova aba e volta para a original
-        driver.close()
-        driver.switch_to.window(driver.window_handles[0])
-        driver.switch_to.default_content()
-        
         return caminho_destino
             
     except Exception as e:
         logging.error(f"Erro ao exportar PDF via CDP ({tipo_documento}): {str(e)}")
-        
-        try:
-            if len(driver.window_handles) > 1:
-                driver.close()
-                driver.switch_to.window(driver.window_handles[0])
-            driver.switch_to.default_content()
-        except:
-            pass
-            
         return None
+
+    finally:
+        try:
+            # Força saída de qualquer iframe interno
+            driver.switch_to.default_content()
+            driver.get(url_base_sei)
+            
+            # Aguarda a página carregar completamente
+            WebDriverWait(driver, 10).until(
+                lambda d: d.execute_script("return document.readyState") == "complete"
+            )
+            time.sleep(0.5)
+        except Exception as err_retorno:
+            logging.warning(f"Aviso ao retornar para a página principal do SEI: {err_retorno}")
