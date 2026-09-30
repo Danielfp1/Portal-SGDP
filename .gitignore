@@ -250,10 +250,6 @@ cython_debug/
 
 # mypy
 
-### Microsoft Office###
-
-.xlsx
-
 # Pyre type checker
 
 # pytype static type analyzer
@@ -275,6 +271,15 @@ poetry.toml
 
 # LSP config files
 pyrightconfig.json
+
+### Claude ###
+.claude
+CLAUDE.md
+prompt_refatoracao.md
+
+### Dados sensíveis ###
+*.xlsx
+*.xls
 
 ### VisualStudioCode ###
 .vscode/*
