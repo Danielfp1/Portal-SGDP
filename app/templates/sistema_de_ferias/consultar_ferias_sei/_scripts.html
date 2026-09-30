@@ -147,12 +147,28 @@ function atualizarResumoParcelasEdicao() {
     definirAvisoParcelasEdicao(validarParcelasEdicao(parcelas, true));
 }
 
-/** Recalcula o campo DIAS de uma linha a partir das suas datas. */
-function atualizarDiasDaParcelaEdicao(linha) {
+/**
+ * Mantém início, dias e fim coerentes. Dos dias e do fim, vale o último que o
+ * usuário informou (data-informado) e o outro é calculado. O início conta como
+ * o 1º dia: 15 dias a partir de 01/10 terminam em 15/10.
+ */
+function recalcularParcelaEdicao(linha) {
     const inicio = linha.querySelector('[data-parcela-inicio]').value;
-    const fim = linha.querySelector('[data-parcela-fim]').value;
+    const dias = linha.querySelector('[data-parcela-dias]');
+    const fim = linha.querySelector('[data-parcela-fim]');
+    const data = new Date(`${inicio}T00:00:00Z`);
 
-    linha.querySelector('[data-parcela-dias]').value = calcularDias(inicio, fim) ?? '';
+    if (linha.dataset.informado === 'fim') {
+        // Dias a partir das duas datas; com o fim antes do início, ficam em branco
+        const total = inicio && fim.value ? (new Date(`${fim.value}T00:00:00Z`) - data) / 86400000 + 1 : 0;
+        dias.value = total > 0 ? total : '';
+    } else if (inicio && Number(dias.value) > 0) {
+        data.setUTCDate(data.getUTCDate() + Number(dias.value) - 1);
+        fim.value = data.toISOString().slice(0, 10);
+    } else {
+        fim.value = '';
+    }
+
     atualizarResumoParcelasEdicao();
 }
 
@@ -175,6 +191,7 @@ function adicionarParcelaEdicao(dados, forcar) {
 
     const linha = molde.content.firstElementChild.cloneNode(true);
     const inicio = linha.querySelector('[data-parcela-inicio]');
+    const dias = linha.querySelector('[data-parcela-dias]');
     const fim = linha.querySelector('[data-parcela-fim]');
     const documento = linha.querySelector('[data-parcela-documento]');
     const referencia = linha.querySelector('[data-parcela-referencia]');
@@ -182,9 +199,10 @@ function adicionarParcelaEdicao(dados, forcar) {
     if (dados) {
         // Sem id a parcela é nova e será criada; com id, atualizada no lugar.
         linha.dataset.parcelaId = dados.id ?? '';
+        // As datas e os dias vêm como estão gravados, e só são recalculados quando o usuário mexe
         inicio.value = dataDoRegistro(dados, 'inicio_gozo');
         fim.value = dataDoRegistro(dados, 'fim_gozo');
-        linha.querySelector('[data-parcela-dias]').value = calcularDias(inicio.value, fim.value) ?? '';
+        dias.value = dados.dias ?? '';
 
         documento.value = dados.documento_sei ?? '';
     }
@@ -198,24 +216,29 @@ function adicionarParcelaEdicao(dados, forcar) {
         // Continua no payload com id e datas originais: a API confere que nada mudou.
         // A do RHNet vai sem id, e a API a reconhece pelas datas e a grava como "Concluído".
         linha.dataset.bloqueada = '1';
-        // Vale a contagem de dias gravada (na lançada, veio do RHNet)
-        linha.dataset.dias = dados.dias ?? '';
-        if (dados.dias) linha.querySelector('[data-parcela-dias]').value = dados.dias;
-
         linha.classList.add('is-bloqueada');
         const badge = linha.querySelector('[data-parcela-status]');
         badge.textContent = dados.status;
         badge.className = `badge parcela-status ${dados.status.toLowerCase()}`;
         badge.hidden = false;
-        [inicio, fim, documento].forEach((campo) => {
+        // Vale a contagem de dias gravada (na lançada, a do RHNet)
+        [inicio, dias, fim, documento].forEach((campo) => {
             campo.readOnly = true;
             campo.tabIndex = -1;
         });
         // A lançada no RHNet não tem documento do pedido: sem valor, o campo nem aparece
         linha.querySelector('[data-parcela-documento-bloco]').hidden = !documento.value;
     } else {
-        [inicio, fim].forEach((campo) => {
-            campo.addEventListener('change', () => atualizarDiasDaParcelaEdicao(linha));
+        // Início + dias calcula o fim, e início + fim calcula os dias. Nos dias, só números
+        inicio.addEventListener('change', () => recalcularParcelaEdicao(linha));
+        dias.addEventListener('input', () => {
+            dias.value = dias.value.replace(/\D/g, '');
+            linha.dataset.informado = 'dias';
+            recalcularParcelaEdicao(linha);
+        });
+        fim.addEventListener('change', () => {
+            linha.dataset.informado = 'fim';
+            recalcularParcelaEdicao(linha);
         });
 
         // Máscara do documento SEI: só números.
@@ -313,17 +336,6 @@ function dataDoRegistro(registro, chave) {
     return String(registro?.[`${chave}_iso`] ?? '').slice(0, 10);
 }
 
-function calcularDias(inicioIso, fimIso) {
-    if (!inicioIso || !fimIso) return null;
-
-    const inicio = new Date(`${inicioIso}T00:00:00Z`);
-    const fim = new Date(`${fimIso}T00:00:00Z`);
-    if (isNaN(inicio.getTime()) || isNaN(fim.getTime())) return null;
-
-    const dias = Math.round((fim - inicio) / 86400000) + 1;
-    return dias > 0 ? dias : null;
-}
-
 /* ---------------------------------------------------------------------------
  *  Leitura, crítica e payload da edição
  * ------------------------------------------------------------------------- */
@@ -338,13 +350,14 @@ function lerParcelasEdicao() {
             pg_inicio: linha.querySelector('[data-parcela-inicio]').value,
             pg_fim: linha.querySelector('[data-parcela-fim]').value,
             bloqueada: linhaBloqueada(linha),
-            dias: Number(linha.dataset.dias) || null,
+            // Os dias digitados, ou os gravados na bloqueada
+            dias: Number(linha.querySelector('[data-parcela-dias]').value) || null,
             documento_sei: Number(linha.querySelector('[data-parcela-documento]').value) || null
         }))
         // Linhas em branco são descartadas: o usuário pode ter adicionado sem preencher
-        .filter((p) => p.pg_inicio || p.pg_fim)
+        .filter((p) => p.pg_inicio || p.pg_fim || p.dias)
         // A numeração só é atribuída depois do filtro, para ficar sempre 1..N
-        .map((p, i) => ({ ...p, parcela: i + 1, dias: p.dias ?? calcularDias(p.pg_inicio, p.pg_fim) }));
+        .map((p, i) => ({ ...p, parcela: i + 1 }));
 }
 
 function validarParcelasEdicao(parcelas, aoVivo) {
@@ -356,7 +369,7 @@ function validarParcelasEdicao(parcelas, aoVivo) {
         if (!p.pg_inicio || !p.pg_fim) {
             // Parcela ainda pela metade: só vira crítica na hora de salvar
             if (aoVivo) continue;
-            return `preencha as datas da ${p.parcela}ª parcela`;
+            return `preencha o início e os dias da ${p.parcela}ª parcela`;
         }
         if (p.pg_fim < p.pg_inicio) {
             return `na ${p.parcela}ª parcela o fim é anterior ao início`;
