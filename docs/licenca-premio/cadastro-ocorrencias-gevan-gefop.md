@@ -80,7 +80,7 @@ A API não recebe o binário: só persiste o caminho em `SGDP_SISTEMA_LP_AFASTAM
 |--------|-------|
 | `vinculo_id` / `cpf` | do vínculo selecionado |
 | `data_de_inicio` / `data_de_termino` | do formulário |
-| `tipo_de_ocorrencia` | `"<tipo da licença> registro_manual"` |
+| `tipo_de_ocorrencia` | nome da licença, sem o sufixo `registro_manual` |
 | `origem` | `gevan` |
 | `tipo_afastamento` | sigla derivada do tipo (ver tabela abaixo) |
 | `caminho_pdf` | caminho no Z: |
@@ -90,12 +90,12 @@ A API não recebe o binário: só persiste o caminho em `SGDP_SISTEMA_LP_AFASTAM
 
 Exemplos de `tipo_de_ocorrencia`:
 
-- `"Licença para Tratamento de Saúde registro_manual"`
-- `"Licença para Atividade Política sem Remuneração registro_manual"`
+- `"Licença para Tratamento de Saúde"`
+- `"Licença para Atividade Política sem Remuneração"`
 
-Se o tipo já vier com `registro_manual`, o sufixo não é duplicado.
+O cadastro grava o nome da licença. O script `app/scripts/licença_premio/tirar_sufixo_registro_manual_afastamentos.sql` preenche `origem` quando ela ainda está vazia e tira `registro_manual` do fim das linhas antigas. `sujeito_confirmacao` não muda.
 
-`buscar_afastamentos_lp_novo` (tabela **Ocorrências de Afastamentos** na Análise) lista o tipo oficial e o mesmo tipo com o sufixo, para a linha amarela aparecer com **Confirmar** desmarcado.
+`buscar_afastamentos_lp_novo` (tabela **Ocorrências de Afastamentos** na Análise) lista o nome da licença. A linha nova segue amarela por `sujeito_confirmacao`, com **Confirmar** desmarcado.
 
 ### `tipo_afastamento` derivado do tipo
 
@@ -139,7 +139,7 @@ A GEFOP não faz upload de PDF: só consulta o arquivo já gravado pela GEVAN.
 
 | Coluna | Uso neste fluxo |
 |--------|-----------------|
-| `tipo_de_ocorrencia` | tipo da licença + sufixo `registro_manual` |
+| `tipo_de_ocorrencia` | nome da licença, sem o sufixo `registro_manual` |
 | `origem` | `gevan` |
 | `tipo_afastamento` | sigla (`LMA`, `LIP`, `DISP`, …) |
 | `caminho_pdf` | caminho do PDF no Z: |
