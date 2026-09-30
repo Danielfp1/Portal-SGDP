@@ -23,6 +23,7 @@ from app.services.sistema_de_licenca_premio.utils import (
 )
 from app.services.sistema_de_licenca_premio.despacho_suplic import (
     MontagemDespachoSuplicError,
+    conteudo_secoes_editado_ou_none,
     montar_conteudo_secoes_despacho_suplic,
 )
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
@@ -36,12 +37,15 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     get_link_documento_lp_service,
     validar_evento_documento_lp_service,
     listar_documentos_processo_lp_service,
+    detalhar_documentos_processo_lp_service,
     verificar_encaminhar_processo_lp_service,
     salvar_dados_despacho_lp_service,
+    recomendar_template_despacho_lp_bff_service,
     associar_vinculo_processo_lp_bff_service,
     sync_processos_sei_lp_service,
     buscar_quinquenios_calculo_service,
     gerar_ficha_de_analise_pdf_bytes,
+    salvar_dados_ficha_lp_bff_service,
     enviar_ficha_de_analise_lp_bff_service,
     gerar_preview_pdf_local_bytes,
     gerar_preview_pdf_relatorio_de_modulacao_bytes,
@@ -160,7 +164,7 @@ def buscar_dados_ficha():
     """
     BFF: retorna dados consolidados para pré-preenchimento da ficha de análise LP.
 
-    Body JSON: {"vinculo_id": <int>, "processo": "<protocolo-sei>"}
+    Body JSON: {"vinculo_id": <int>, "processo": "<protocolo-sei ou vazio>"}
     """
     payload = request.get_json(silent=True) or {}
     try:
@@ -362,6 +366,7 @@ def processos_atribuidos_a_mim():
         url_salvar_despacho=url_for("sistema_de_licenca_premio.salvar_dados_despacho"),
         url_validar_evento_documento=url_for("sistema_de_licenca_premio.validar_evento_documento"),
         url_listar_documentos_processo=url_for("sistema_de_licenca_premio.listar_documentos_processo"),
+        url_detalhar_documentos_processo=url_for("sistema_de_licenca_premio.detalhar_documentos_processo"),
         url_verificar_encaminhar=url_for("sistema_de_licenca_premio.verificar_encaminhar_processo"),
         url_link_documento=url_for("sistema_de_licenca_premio.get_link_documento"),
         url_ficha_analise=url_for("sistema_de_licenca_premio.ficha_de_analise_page"),
@@ -437,10 +442,17 @@ def calcular_vinculo():
     vinculo_id = dados.get("vinculo_id")
     afastamentos_confirmados = dados.get("afastamentos_confirmados")
     lp_confirmadas = dados.get("lp_confirmadas")
+    usar_inicio_averbacao = dados.get("usar_inicio_averbacao")
     if not isinstance(afastamentos_confirmados, list):
         afastamentos_confirmados = []
     if not isinstance(lp_confirmadas, list):
         lp_confirmadas = []
+    if usar_inicio_averbacao is True or usar_inicio_averbacao == 1:
+        usar_inicio_averbacao = True
+    elif isinstance(usar_inicio_averbacao, str) and usar_inicio_averbacao.strip().lower() in ("true", "1"):
+        usar_inicio_averbacao = True
+    else:
+        usar_inicio_averbacao = False
     usuario_id = usuario_id_da_sessao()
     if vinculo_id in (None, "", 0):
         return jsonify({
@@ -458,6 +470,7 @@ def calcular_vinculo():
             usuario_id,
             afastamentos_confirmados=afastamentos_confirmados,
             lp_confirmadas=lp_confirmadas,
+            usar_inicio_averbacao=usar_inicio_averbacao,
         )
         if resultado.get("status") == "success":
             flash(resultado.get("message") or "Cálculo atualizado para este servidor.", "success")
@@ -476,11 +489,69 @@ def calcular_vinculo():
         }), 500
 
 
+@sistema_de_licenca_premio_blueprint.route("/preview_despacho", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def preview_despacho():
+    """Monta o HTML do despacho SUPLIC para o analista conferir/editar. Não chama o SEI."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
+    dados = request.get_json(silent=True) or {}
+    vinculo_id = dados.get("vinculo_id")
+    if vinculo_id in (None, "", 0):
+        return jsonify({
+            "status": "error",
+            "message": "Selecione um vínculo.",
+        }), 400
+
+    template_id = str(dados.get("template_id") or "").strip()
+    if not template_id:
+        return jsonify({
+            "status": "error",
+            "message": "Selecione o modelo do despacho.",
+        }), 400
+
+    processo = str(dados.get("processo") or "").strip()
+    if not processo:
+        return jsonify({
+            "status": "error",
+            "message": "Processo não informado.",
+        }), 400
+
+    try:
+        nome_analista = (session.get("servidor") or {}).get("nome")
+        conteudo_secoes = montar_conteudo_secoes_despacho_suplic(
+            vinculo_id,
+            nome_analista=nome_analista,
+            template_id=template_id,
+            evento_requerimento=str(dados.get("evento_requerimento") or "").strip() or None,
+            evento_ficha=str(dados.get("evento_ficha") or "").strip() or None,
+            evento_concessorio=str(
+                dados.get("evento_concessorio")
+                or dados.get("evento_despacho_concessorio")
+                or ""
+            ).strip() or None,
+            processo=processo,
+            inicio_gozo=str(dados.get("inicio_gozo") or "").strip() or None,
+        )
+        return jsonify({"status": "success", "conteudo_secoes": conteudo_secoes})
+    except MontagemDespachoSuplicError as error:
+        return jsonify({"status": "error", "message": str(error)}), 400
+    except (ValueError, RuntimeError) as error:
+        mensagem = str(error) or "Erro ao buscar dados do servidor para montar o despacho."
+        return jsonify({"status": "error", "message": mensagem}), 400
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao montar o preview do despacho.",
+        }), 500
+
+
 @sistema_de_licenca_premio_blueprint.route("/salvar_dados_despacho", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def salvar_dados_despacho():
-    """Proxy BFF: monta HTML, grava dados do modal e inclui despacho no SEI. Flash + reload só no sucesso."""
+    """Proxy BFF: monta HTML (ou usa o editado), grava dados do modal e inclui despacho no SEI. Flash + reload só no sucesso."""
     if not acesso_acoes_despacho_suplic_lp():
         return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
@@ -498,12 +569,34 @@ def salvar_dados_despacho():
             "message": "Selecione ou informe o documento de requerimento.",
         }), 400
 
+    template_id = str(dados.get("template_id") or "").strip()
+    evento_ficha = str(dados.get("evento_ficha") or "").strip() or None
+
     try:
-        nome_analista = (session.get("servidor") or {}).get("nome")
-        dados["conteudo_secoes"] = montar_conteudo_secoes_despacho_suplic(
-            vinculo_id,
-            nome_analista=nome_analista,
-        )
+        secoes_editadas = conteudo_secoes_editado_ou_none(dados.get("conteudo_secoes"))
+        if secoes_editadas is not None:
+            dados["conteudo_secoes"] = secoes_editadas
+        else:
+            if not template_id:
+                return jsonify({
+                    "status": "error",
+                    "message": "Selecione o modelo do despacho.",
+                }), 400
+            nome_analista = (session.get("servidor") or {}).get("nome")
+            dados["conteudo_secoes"] = montar_conteudo_secoes_despacho_suplic(
+                vinculo_id,
+                nome_analista=nome_analista,
+                template_id=template_id,
+                evento_requerimento=evento_requerimento,
+                evento_ficha=evento_ficha,
+                evento_concessorio=str(
+                    dados.get("evento_concessorio")
+                    or dados.get("evento_despacho_concessorio")
+                    or ""
+                ).strip() or None,
+                processo=str(dados.get("processo") or "").strip() or None,
+                inicio_gozo=str(dados.get("inicio_gozo") or "").strip() or None,
+            )
     except MontagemDespachoSuplicError as error:
         return jsonify({"status": "error", "message": str(error)}), 400
     except (ValueError, RuntimeError) as error:
@@ -530,6 +623,27 @@ def salvar_dados_despacho():
         }), 500
 
 
+@sistema_de_licenca_premio_blueprint.route("/recomendar_template_despacho", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def recomendar_template_despacho():
+    """Proxy BFF: recomenda o modelo de despacho SUPLIC. Sem SOAP."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
+    dados = request.get_json(silent=True) or {}
+    try:
+        resultado = recomendar_template_despacho_lp_bff_service(dados)
+        http_status = resultado.pop("http_status", None)
+        if http_status is None:
+            http_status = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), http_status
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao recomendar o modelo do despacho.",
+        }), 500
+
+
 @sistema_de_licenca_premio_blueprint.route("/validar_evento_documento", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
@@ -540,11 +654,15 @@ def validar_evento_documento():
     dados = request.get_json(silent=True) or {}
     processo = (dados.get("processo") or "").strip()
     evento = (dados.get("evento") or "").strip()
+    exigir_mesmo_processo = dados.get("exigir_mesmo_processo")
+    if not isinstance(exigir_mesmo_processo, bool):
+        exigir_mesmo_processo = True
 
     try:
         resultado = validar_evento_documento_lp_service(
             processo,
             evento,
+            exigir_mesmo_processo=exigir_mesmo_processo,
         )
         status_code = 200 if resultado.get("status") == "success" else 500
         return jsonify(resultado), status_code
@@ -579,6 +697,32 @@ def listar_documentos_processo():
         }), 500
 
 
+@sistema_de_licenca_premio_blueprint.route("/detalhar_documentos_processo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def detalhar_documentos_processo():
+    """Proxy BFF: enriquece um lote de documentos do processo no SEI (sem flash)."""
+    if not acesso_acoes_despacho_suplic_lp():
+        return _resposta_acoes_despacho_negada(json_response=True)
+    dados = request.get_json(silent=True) or {}
+    processo = (dados.get("processo") or "").strip()
+    documentos = dados.get("documentos")
+    if not isinstance(documentos, list):
+        documentos = []
+
+    try:
+        resultado = detalhar_documentos_processo_lp_service(processo, documentos)
+        status_code = 200 if resultado.get("status") == "success" else (
+            resultado.get("http_status") or 500
+        )
+        return jsonify(resultado), status_code
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao detalhar documentos do processo no SEI.",
+        }), 500
+
+
 @sistema_de_licenca_premio_blueprint.route("/verificar_encaminhar_processo", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
@@ -603,7 +747,15 @@ def verificar_encaminhar_processo():
 
         link = resultado.get("link") or ""
         if resultado.get("encaminhado"):
-            mensagem = "Processo encaminhado para a SGDP com sucesso."
+            siglas = resultado.get("unidades_destino") or []
+            if siglas:
+                mensagem = (
+                    "Processo encaminhado para "
+                    + " e ".join(str(sigla) for sigla in siglas)
+                    + " com sucesso."
+                )
+            else:
+                mensagem = "Processo encaminhado com sucesso."
             flash(mensagem, "success")
             return jsonify({"status": "success", "message": mensagem, "reload": True})
 
@@ -627,11 +779,17 @@ def verificar_encaminhar_processo():
 def get_link_processo():
     """Proxy BFF: obtém LinkAcesso do processo via API SGDP (LP). Em erro, grava flash."""
     dados = request.get_json(silent=True) or {}
+    inline = bool(dados.get("inline"))
     processo = (dados.get("processo") or "").strip()
-    if not processo:
-        mensagem = "Número do processo não informado."
+
+    def _erro_link_processo(mensagem: str, http_status: int):
+        if inline:
+            return jsonify({"status": "error", "message": mensagem}), http_status
         flash(mensagem, "error")
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+
+    if not processo:
+        return _erro_link_processo("Número do processo não informado.", 400)
 
     try:
         resultado = get_link_processo_lp_service(processo)
@@ -639,13 +797,10 @@ def get_link_processo():
             return jsonify({"status": "success", "link": resultado["link"]})
 
         mensagem = resultado.get("message") or "Link do processo não encontrado."
-        flash(mensagem, "error")
         http_status = resultado.get("http_status") or 404
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+        return _erro_link_processo(mensagem, http_status)
     except Exception:
-        mensagem = "Erro ao recuperar o link do processo."
-        flash(mensagem, "error")
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
+        return _erro_link_processo("Erro ao recuperar o link do processo.", 500)
 
 
 @sistema_de_licenca_premio_blueprint.route("/get_link_documento", methods=["POST"])
@@ -656,11 +811,17 @@ def get_link_documento():
     if not acesso_acoes_despacho_suplic_lp():
         return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
+    inline = bool(dados.get("inline"))
     protocolo_documento = (dados.get("protocolo_documento") or "").strip()
-    if not protocolo_documento:
-        mensagem = "Protocolo do documento não informado."
+
+    def _erro_link_documento(mensagem: str, http_status: int):
+        if inline:
+            return jsonify({"status": "error", "message": mensagem}), http_status
         flash(mensagem, "error")
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+
+    if not protocolo_documento:
+        return _erro_link_documento("Protocolo do documento não informado.", 400)
 
     try:
         resultado = get_link_documento_lp_service(protocolo_documento)
@@ -668,35 +829,66 @@ def get_link_documento():
             return jsonify({"status": "success", "link": resultado["link"]})
 
         mensagem = resultado.get("message") or "Link do documento não encontrado."
-        flash(mensagem, "error")
         http_status = resultado.get("http_status") or 404
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+        return _erro_link_documento(mensagem, http_status)
     except Exception:
-        mensagem = "Erro ao recuperar o link do documento."
-        flash(mensagem, "error")
-        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
+        return _erro_link_documento("Erro ao recuperar o link do documento.", 500)
+
+
+def _contador_sync(valor):
+    """Inteiro não negativo vindo do navegador para o flash do sync."""
+    try:
+        numero = int(valor)
+    except (TypeError, ValueError):
+        return 0
+    if numero < 0:
+        return 0
+    return numero
+
+
+def _mensagem_fim_sync(payload, resultado, lista_vazia):
+    """Texto do flash ao terminar o sync ou quando o SEI não devolve processos."""
+    if lista_vazia:
+        return resultado.get("message") or "Lista vazia. Nenhuma alteração realizada."
+
+    novos = _contador_sync(payload.get("novos"))
+    atualizados = _contador_sync(payload.get("atualizados"))
+    concluidos = _contador_sync(resultado.get("concluidos"))
+    return (
+        f"Sync concluído: {novos} novos, {atualizados} atualizados, "
+        f"{concluidos} concluídos."
+    )
 
 
 @sistema_de_licenca_premio_blueprint.route("/sync_processos_sei", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def sync_processos_sei():
-    """Proxy que dispara sync read-only de processos SEI da unidade LP."""
+    """Proxy de uma etapa do sync read-only de processos SEI da unidade LP."""
+    payload = request.get_json(silent=True) or {}
     try:
-        resultado = sync_processos_sei_lp_service()
-        status_code = 200 if resultado.get("status") == "success" else 500
-        mensagem = resultado.get("message") or "Sync concluído."
-
-        if resultado.get("status") == "success":
-            flash(mensagem, "success")
-            return jsonify({**resultado, "reload": True}), status_code
-
-        flash(mensagem, "error")
-        return jsonify({**resultado, "reload": True}), status_code
+        resultado = sync_processos_sei_lp_service(payload)
     except Exception as error:
         mensagem = str(error)
         flash(mensagem, "error")
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
+
+    if resultado.get("status") != "success":
+        mensagem = resultado.get("message") or "Erro ao sincronizar processos do SEI."
+        flash(mensagem, "error")
+        status_code = resultado.get("http_status") or 500
+        if status_code < 400:
+            status_code = 500
+        return jsonify({**resultado, "message": mensagem, "reload": True}), status_code
+
+    etapa = str(payload.get("etapa") or "listar").strip()
+    lista_vazia = etapa == "listar" and not (resultado.get("protocolos") or [])
+    if etapa != "concluir" and not lista_vazia:
+        return jsonify(resultado), 200
+
+    mensagem = _mensagem_fim_sync(payload, resultado, lista_vazia)
+    flash(mensagem, "success")
+    return jsonify({**resultado, "message": mensagem, "reload": True}), 200
 
 
 @sistema_de_licenca_premio_blueprint.route("/preview_pdf_local/arquivo", methods=["GET"])
@@ -916,6 +1108,19 @@ def incluir_afastamento_lp_manual():
         return jsonify({"status": "error", "message": str(error)}), 500
 
 
+def _persistir_campos_ficha(payload: dict):
+    """Com processo, grava os campos da ficha na API antes do PDF. Sem processo, não grava."""
+    processo = str(payload.get("processo") or payload.get("numero_processo") or "").strip()
+    if not processo:
+        return None
+    resultado = salvar_dados_ficha_lp_bff_service(payload)
+    if resultado.get("status") == "success":
+        return None
+    mensagem = resultado.get("message") or "Erro ao salvar os dados da ficha."
+    http_status = resultado.get("http_status") or 400
+    return jsonify({"status": "error", "message": mensagem}), http_status
+
+
 @sistema_de_licenca_premio_blueprint.route("/emitir_ficha_de_analise", methods=["POST"])
 @login_requerido()
 def emitir_ficha_de_analise():
@@ -928,6 +1133,10 @@ def emitir_ficha_de_analise():
 
     # Injeta nome do analista a partir da sessão
     payload["analista_nome"] = (session.get("servidor") or {}).get("nome") or ""
+
+    erro_salvar = _persistir_campos_ficha(payload)
+    if erro_salvar:
+        return erro_salvar
 
     try:
         pdf_bytes = gerar_ficha_de_analise_pdf_bytes(payload, vinculo_id)
@@ -956,6 +1165,10 @@ def enviar_ficha_de_analise():
 
     payload["analista_nome"] = (session.get("servidor") or {}).get("nome") or ""
     payload.setdefault("numero_processo", processo)
+
+    erro_salvar = _persistir_campos_ficha(payload)
+    if erro_salvar:
+        return erro_salvar
 
     try:
         pdf_bytes = gerar_ficha_de_analise_pdf_bytes(payload, vinculo_id)

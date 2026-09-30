@@ -1,8 +1,12 @@
 <div class="modal fade" id="modal-pdf-preview-licenca-premio" tabindex="-1" aria-labelledby="modal-pdf-preview-licenca-premio-label" aria-hidden="true">
     <div class="modal-dialog modal-fullscreen modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modal-pdf-preview-licenca-premio-label">Visualização do PDF</h5>
+            <div class="modal-header align-items-start">
+                <div class="me-auto">
+                    <h5 class="modal-title" id="modal-pdf-preview-licenca-premio-label">Visualização do PDF</h5>
+                    <p id="lp-pdf-modal-processo-slot" class="mb-0 mt-1 small"></p>
+                    <span id="lp-pdf-modal-processo-alerta" class="text-danger small d-none"></span>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body p-0 flex-grow-1 d-flex flex-column">
@@ -14,6 +18,12 @@
                 ></iframe>
             </div>
             <div class="modal-footer">
+                <span id="modal-pdf-enviar-erro-licenca-premio" class="text-danger small me-auto d-none"></span>
+                <button
+                    id="modal-pdf-enviar-sei-licenca-premio"
+                    type="button"
+                    class="btn btn-primary bg-custom-green-1 border-0 d-none"
+                >Enviar ao SEI</button>
                 <a id="modal-pdf-download-licenca-premio" class="btn btn-primary" href="#" download>Baixar</a>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
             </div>

@@ -82,7 +82,7 @@ def configure_flask(app) -> None:
     # Versão da aplicação
     app.config['Portal SGDP'] = '1.0.0'                                     
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
-    app.config['Sistema de Férias'] = '0.1.0'
+    app.config['Sistema de Férias'] = '0.0.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
@@ -93,7 +93,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.8.3' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.8.4' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
@@ -153,6 +153,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_atestados_blueprint, url_prefix='/sistema_de_atestados')
     app.register_blueprint(sistema_de_documentos_sei_blueprint, url_prefix='/sistema_de_documentos_sei')
     app.register_blueprint(sistema_de_financas_blueprint, url_prefix='/sistema_de_financas')
+    
 
 def configure_dotenv() -> dict:
     """
@@ -460,6 +461,12 @@ def initialize_models():
     from app.models.sistema_de_documentos_sei.ParametroSistema import ParametroSistema
     from app.models.sistema_de_cadastro_de_processos.HistoricoFuncional import HistoricoFuncional
     from app.models.sistema_de_folha_de_pagamento.UnidadeComissionados import UnidadeComissionados
+    from app.models.sistema_de_folha_de_pagamento.TipoCargoComissionados import TipoCargoComissionados
+    from app.models.sistema_de_folha_de_pagamento.PostoComissionados import PostoComissionados
+    from app.models.sistema_de_folha_de_pagamento.OcupacaoComissionados import OcupacaoComissionados
+    from app.models.sistema_de_folha_de_pagamento.RemanejamentoComissionados import RemanejamentoComissionados
+    from app.models.sistema_de_folha_de_pagamento.HistoricoComissionados import HistoricoComissionados
+
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.base.Turma import Turma
     from app.models.base.EscolaEstrutura import EscolaEstrutura

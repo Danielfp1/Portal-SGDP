@@ -54,11 +54,15 @@
     }
 
     function limparListas() {
+        cacheAfastamentos = null;
+        cacheLpUsufruidas = null;
         ["quinquenios", "averbacoes", "afastamentos", "lp-usufruidas"].forEach(function (prefixo) {
             var tbody = document.getElementById(prefixo + "-tbody");
             if (tbody) tbody.innerHTML = "";
             setEstadoSecao(prefixo, "vazio");
         });
+        renderIntervaloAverbacao(null);
+        atualizarOpcaoInicioAverbacao(false);
         ["afastamentos-legenda", "lp-usufruidas-legenda"].forEach(function (id) {
             var legenda = document.getElementById(id);
             if (legenda) {
@@ -93,12 +97,43 @@
         setEstadoSecao("quinquenios", "tabela");
     }
 
-    function renderAverbacoes(lista) {
+    function renderIntervaloAverbacao(intervalo) {
+        var el = document.getElementById("averbacoes-intervalo");
+        if (!el) return;
+        if (!intervalo || !intervalo.data_termino_averbacao || !intervalo.data_inicio_vinculo) {
+            el.textContent = "";
+            el.classList.add("d-none");
+            return;
+        }
+        var n = intervalo.dias;
+        if (n === null || n === undefined) n = 0;
+        el.textContent =
+            "Entre o término da averbação (" + formatarDataBr(intervalo.data_termino_averbacao) +
+            ") e a nomeação (" + formatarDataBr(intervalo.data_inicio_vinculo) +
+            ") há " + n + " dia(s).";
+        el.classList.remove("d-none");
+    }
+
+    function atualizarOpcaoInicioAverbacao(temAverbacao) {
+        var wrap = document.getElementById("lp-usar-inicio-averbacao-wrap");
+        var check = document.getElementById("lp-usar-inicio-averbacao");
+        if (wrap) wrap.classList.toggle("d-none", !temAverbacao);
+        if (!check) return;
+        if (!temAverbacao) {
+            check.checked = false;
+            return;
+        }
+        check.checked = !!lerConfirmados(vinculoIdAtual()).usar_inicio_averbacao;
+    }
+
+    function renderAverbacoes(lista, intervalo) {
         var tbody = document.getElementById("averbacoes-tbody");
         if (!tbody) return;
         tbody.innerHTML = "";
         if (!lista.length) {
             setEstadoSecao("averbacoes", "vazio");
+            renderIntervaloAverbacao(null);
+            atualizarOpcaoInicioAverbacao(false);
             return;
         }
         lista.forEach(function (item) {
@@ -111,6 +146,8 @@
             tbody.appendChild(tr);
         });
         setEstadoSecao("averbacoes", "tabela");
+        renderIntervaloAverbacao(intervalo);
+        atualizarOpcaoInicioAverbacao(true);
     }
 
     function estaSujeitoConfirmacao(valor) {
@@ -126,8 +163,29 @@
         return "lp-confirmados-" + vinculoId;
     }
 
+    function processoDaFicha() {
+        var ficha = document.getElementById("lp-ficha-boot");
+        if (!ficha) return "";
+        return (ficha.getAttribute("data-processo") || "").trim();
+    }
+
+    var confirmadosDoProcesso = { afastamentos: [], lp: [] };
+
+    function normalizarIdsConfirmados(lista) {
+        if (!Array.isArray(lista)) return [];
+        return lista.map(Number).filter(function (n) { return n > 0; });
+    }
+
+    function marcadosPersistidos(nomeLista) {
+        if (processoDaFicha()) {
+            var base = confirmadosDoProcesso || { afastamentos: [], lp: [] };
+            return nomeLista === "lp" ? (base.lp || []) : (base.afastamentos || []);
+        }
+        return lerConfirmados(vinculoIdAtual())[nomeLista] || [];
+    }
+
     function lerConfirmados(vinculoId) {
-        var vazio = { afastamentos: [], lp: [] };
+        var vazio = { afastamentos: [], lp: [], usar_inicio_averbacao: false };
         if (!vinculoId) return vazio;
         try {
             var raw = sessionStorage.getItem(chaveConfirmados(vinculoId));
@@ -136,6 +194,7 @@
             return {
                 afastamentos: Array.isArray(parsed.afastamentos) ? parsed.afastamentos.map(Number) : [],
                 lp: Array.isArray(parsed.lp) ? parsed.lp.map(Number) : [],
+                usar_inicio_averbacao: !!parsed.usar_inicio_averbacao,
             };
         } catch (e) {
             return vazio;
@@ -149,7 +208,12 @@
                 function (el) { return Number(el.value); }
             ).filter(function (n) { return n > 0; });
         }
-        return { afastamentos: ids("afastamentos"), lp: ids("lp") };
+        var check = document.getElementById("lp-usar-inicio-averbacao");
+        return {
+            afastamentos: ids("afastamentos"),
+            lp: ids("lp"),
+            usar_inicio_averbacao: !!(check && check.checked),
+        };
     }
 
     function gravarConfirmados(vinculoId) {
@@ -161,6 +225,30 @@
         var n = Number(id);
         if (!n) return false;
         return listaIds.indexOf(n) !== -1;
+    }
+
+    function modoFichaTachado() {
+        return !!(blocoInline && blocoInline.classList.contains("lp-modo-ficha"));
+    }
+
+    function ocorrenciaEntraNoCalculo(item, idsMarcados) {
+        if (estaSujeitoConfirmacao(item.sujeito_confirmacao)) {
+            return idEstaMarcado(idsMarcados, item.id);
+        }
+        var tipo = String(item.tipo_de_ocorrencia || "");
+        if (tipo.toLowerCase().indexOf("registro_manual") !== -1) return false;
+        return true;
+    }
+
+    function classesDaLinha(item, idsMarcados) {
+        var classes = [];
+        if (estaSujeitoConfirmacao(item.sujeito_confirmacao)) {
+            classes.push("table-warning");
+        }
+        if (modoFichaTachado() && !ocorrenciaEntraNoCalculo(item, idsMarcados)) {
+            classes.push("lp-fora-calculo");
+        }
+        return classes.join(" ");
     }
 
     function celulaConfirmar(id, lista, sujeitoConfirmacao, marcado) {
@@ -183,7 +271,11 @@
         );
     }
 
+    var cacheLpUsufruidas = null;
+    var cacheAfastamentos = null;
+
     function renderLpUsufruidas(lista) {
+        cacheLpUsufruidas = lista;
         var tbody = document.getElementById("lp-usufruidas-tbody");
         var legenda = document.getElementById("lp-usufruidas-legenda");
         if (!tbody) return;
@@ -196,13 +288,13 @@
             }
             return;
         }
-        var marcados = lerConfirmados(vinculoIdAtual()).lp;
+        var marcados = marcadosPersistidos("lp");
         var temConfirmacao = false;
         lista.forEach(function (item) {
             var tr = document.createElement("tr");
             var sujeitoConfirmacao = estaSujeitoConfirmacao(item.sujeito_confirmacao);
+            tr.className = classesDaLinha(item, marcados);
             if (sujeitoConfirmacao) {
-                tr.className = "table-warning";
                 temConfirmacao = true;
             }
             tr.innerHTML =
@@ -224,6 +316,7 @@
     }
 
     function renderAfastamentos(lista) {
+        cacheAfastamentos = lista;
         var tbody = document.getElementById("afastamentos-tbody");
         var legenda = document.getElementById("afastamentos-legenda");
         if (!tbody) return;
@@ -236,13 +329,13 @@
             }
             return;
         }
-        var marcados = lerConfirmados(vinculoIdAtual()).afastamentos;
+        var marcados = marcadosPersistidos("afastamentos");
         var temConfirmacao = false;
         lista.forEach(function (a) {
             var tr = document.createElement("tr");
             var sujeitoConfirmacao = estaSujeitoConfirmacao(a.sujeito_confirmacao);
+            tr.className = classesDaLinha(a, marcados);
             if (sujeitoConfirmacao) {
-                tr.className = "table-warning";
                 temConfirmacao = true;
             }
             tr.innerHTML =
@@ -277,11 +370,14 @@
         });
     }
 
+    var listaSeq = 0;
+
     function carregarListas(vinculoId) {
         if (!vinculoId) {
             limparListas();
             return;
         }
+        var seq = ++listaSeq;
         setEstadoSecao("quinquenios", "loading");
         setEstadoSecao("averbacoes", "loading");
         setEstadoSecao("afastamentos", "loading");
@@ -291,6 +387,7 @@
 
         postJson(urlQuinquenios, payload)
             .then(function (res) {
+                if (seq !== listaSeq) return;
                 if (!res.ok || res.data.status !== "success") {
                     setEstadoSecao("quinquenios", "erro", res.data.message || "Erro ao carregar quinquênios");
                     return;
@@ -298,23 +395,31 @@
                 renderQuinquenios(res.data.data || []);
             })
             .catch(function () {
+                if (seq !== listaSeq) return;
                 setEstadoSecao("quinquenios", "erro", "Erro ao carregar quinquênios");
             });
 
         postJson(urlAverbacoes, payload)
             .then(function (res) {
+                if (seq !== listaSeq) return;
                 if (!res.ok || res.data.status !== "success") {
                     setEstadoSecao("averbacoes", "erro", res.data.message || "Erro ao carregar averbações");
+                    renderIntervaloAverbacao(null);
+                    atualizarOpcaoInicioAverbacao(false);
                     return;
                 }
-                renderAverbacoes(res.data.data || []);
+                renderAverbacoes(res.data.data || [], res.data.intervalo_ate_nomeacao);
             })
             .catch(function () {
+                if (seq !== listaSeq) return;
                 setEstadoSecao("averbacoes", "erro", "Erro ao carregar averbações");
+                renderIntervaloAverbacao(null);
+                atualizarOpcaoInicioAverbacao(false);
             });
 
         postJson(urlAfastamentos, payload)
             .then(function (res) {
+                if (seq !== listaSeq) return;
                 if (!res.ok || res.data.status !== "success") {
                     setEstadoSecao("afastamentos", "erro", res.data.message || "Erro ao carregar afastamentos");
                     return;
@@ -322,11 +427,13 @@
                 renderAfastamentos(res.data.data || []);
             })
             .catch(function () {
+                if (seq !== listaSeq) return;
                 setEstadoSecao("afastamentos", "erro", "Erro ao carregar afastamentos");
             });
 
         postJson(urlLpUsufruidas, payload)
             .then(function (res) {
+                if (seq !== listaSeq) return;
                 if (!res.ok || res.data.status !== "success") {
                     setEstadoSecao("lp-usufruidas", "erro", res.data.message || "Erro ao carregar licenças prêmio concedidas");
                     return;
@@ -335,10 +442,31 @@
                 renderLpUsufruidas(lista);
             })
             .catch(function () {
+                if (seq !== listaSeq) return;
                 setEstadoSecao("lp-usufruidas", "erro", "Erro ao carregar licenças prêmio concedidas");
             });
     }
 
+    window.licencaPremioDefinirConfirmadosDoProcesso = function (json) {
+        var bruto = json && typeof json === "object" ? json : {};
+        confirmadosDoProcesso = {
+            afastamentos: normalizarIdsConfirmados(bruto.afastamentos),
+            lp: normalizarIdsConfirmados(bruto.lp),
+        };
+        document.querySelectorAll("input.lp-check-confirmar").forEach(function (el) {
+            var lista = el.getAttribute("data-lista");
+            var ids = lista === "lp" ? confirmadosDoProcesso.lp : confirmadosDoProcesso.afastamentos;
+            el.checked = idEstaMarcado(ids, el.value);
+        });
+        redesenharOcorrenciasCalculo();
+    };
+
+    function redesenharOcorrenciasCalculo() {
+        if (cacheAfastamentos) renderAfastamentos(cacheAfastamentos);
+        if (cacheLpUsufruidas) renderLpUsufruidas(cacheLpUsufruidas);
+    }
+
+    window.licencaPremioRedesenharOcorrenciasCalculo = redesenharOcorrenciasCalculo;
     window.licencaPremioCarregarListasCalculo = carregarListas;
     window.licencaPremioColetarConfirmados = coletarConfirmados;
     window.licencaPremioSalvarConfirmados = function () {
@@ -347,17 +475,23 @@
 
     document.addEventListener("change", function (ev) {
         var alvo = ev.target;
-        if (!alvo || !alvo.classList || !alvo.classList.contains("lp-check-confirmar")) return;
+        if (!alvo) return;
+        var ehConfirmar = alvo.classList && alvo.classList.contains("lp-check-confirmar");
+        var ehInicioAverbacao = alvo.id === "lp-usar-inicio-averbacao";
+        if (!ehConfirmar && !ehInicioAverbacao) return;
         gravarConfirmados(vinculoIdAtual());
     });
 
     if (select) {
         select.addEventListener("change", function () {
+            var opt = select.options[select.selectedIndex];
+            var idSelecionado = opt ? String(opt.getAttribute("data-vinculo-id") || "").trim() : "";
+            if (!idSelecionado) return;
             if (modoModal) {
                 limparListas();
                 return;
             }
-            carregarListas(vinculoIdAtual());
+            carregarListas(idSelecionado);
         });
     }
 

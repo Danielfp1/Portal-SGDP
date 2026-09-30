@@ -368,11 +368,11 @@
         <div class="linha">
             <div class="campo col-34">
                 <span class="rotulo">Contrata:</span>
-                <span class="valor">{{ dados.contrata | default('', true) }}</span>
+                <span class="valor">{{ formatar_data_br(dados.contrata) }}</span>
             </div>
             <div class="campo col-33">
                 <span class="rotulo">Rescinde:</span>
-                <span class="valor">{{ dados.rescinde | default('', true) }}</span>
+                <span class="valor">{{ formatar_data_br(dados.rescinde) }}</span>
             </div>
             <div class="campo col-33">
                 <span class="rotulo">Nomeia:</span>
@@ -383,15 +383,15 @@
         <div class="linha">
             <div class="campo col-34">
                 <span class="rotulo">Exonera:</span>
-                <span class="valor">{{ dados.exonera | default('', true) }}</span>
+                <span class="valor">{{ formatar_data_br(dados.exonera) }}</span>
             </div>
             <div class="campo col-33">
                 <span class="rotulo">Opção:</span>
-                <span class="valor">{{ dados.opcao | default('', true) }}</span>
+                <span class="valor">{{ formatar_data_br(dados.opcao) }}</span>
             </div>
             <div class="campo col-33">
                 <span class="rotulo">Enquadra:</span>
-                <span class="valor">{{ dados.enquadra | default('', true) }}</span>
+                <span class="valor">{{ formatar_data_br(dados.enquadra) }}</span>
             </div>
         </div>
 
@@ -402,7 +402,7 @@
             </div>
             <div class="campo col-50">
                 <span class="rotulo">Cancela Opção:</span>
-                <span class="valor">{{ dados.cancela_opcao | default('', true) }}</span>
+                <span class="valor">{{ formatar_data_br(dados.cancela_opcao) }}</span>
             </div>
         </div>
 
