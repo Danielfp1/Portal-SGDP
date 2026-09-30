@@ -31,7 +31,7 @@ Cobre o ciclo de análise do processo LP, alinhado aos status em `SGDP_SISTEMA_L
 3. **Consta PAD** / **Indeferido** — se houver PAD (ou análise da Secretária desfavorável), despacho de indeferimento e fim  
 4. **Análise GEMOS** — verifica se gera contrato (paralelo ao CORSET no diagrama)  
 5. **Ficha de análise** — preenche a ficha, emite o PDF e envia ao SEI  
-6. **Análise Secretária** — favorável segue; desfavorável vai para indeferimento  
+6. **Análise Secretária** — tela Análise do Superintendente: parecer favorável segue para Despacho Concessório (8); desfavorável vai para Indeferido (7). Sem documento no SEI. Ver [analise-superintendente.md](analise-superintendente.md)  
 7. **Despacho Concessório** — despacho com anexo da Ficha  
 8. **RH NET** — lançamento e captura de tela  
 9. **Despacho Conclusivo** — anexa ocorrência e gera despacho conclusivo  

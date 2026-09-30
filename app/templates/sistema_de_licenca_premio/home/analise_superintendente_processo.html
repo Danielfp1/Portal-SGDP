@@ -1,0 +1,193 @@
+{% extends 'sistema_de_licenca_premio/utils/_layout.html' %}
+
+{% block head %}
+<style>
+    .lp-super-pagina {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 4.5rem);
+        max-height: calc(100vh - 4.5rem);
+        min-height: 0;
+    }
+    .lp-super-topo { flex: 0 0 auto; }
+    .lp-super-pdf {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--bs-border-color, #dee2e6);
+        border-radius: 0.375rem;
+        overflow: hidden;
+        background: var(--bs-body-bg, #fff);
+    }
+    .lp-super-pdf iframe {
+        flex: 1 1 auto;
+        width: 100%;
+        min-height: 0;
+        border: 0;
+        display: block;
+    }
+    .lp-super-rodape {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        padding-top: 0.75rem;
+        margin-top: 0.75rem;
+        border-top: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.1));
+    }
+    .lp-processo-abrir-sei {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--bs-link-color, #0d6efd);
+        cursor: pointer;
+        font-size: 1rem;
+    }
+    .lp-processo-abrir-sei:disabled { opacity: 0.65; cursor: wait; }
+</style>
+{% endblock %}
+
+{% block lp_content %}
+<div class="lp-super-pagina"
+     id="lp-super-pagina"
+     data-processo="{{ processo | e }}"
+     data-url-link="{{ url_link_processo | e }}"
+     data-url-decidir="{{ url_decidir | e }}"
+     data-url-listagem="{{ url_listagem | e }}">
+
+    <div class="lp-super-topo text-center mb-2">
+        <h2 class="fs-4 my-2">Análise do Superintendente</h2>
+        <button type="button" class="lp-processo-abrir-sei" id="lp-super-abrir-sei" title="Abrir processo no SEI">
+            {{ processo }}
+            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <div class="lp-super-pdf">
+        {% if tem_vinculo %}
+        <iframe title="Ficha de análise" src="{{ url_pdf }}"></iframe>
+        {% else %}
+        <div class="alert alert-warning m-3" role="alert">
+            A ficha não pode ser montada porque o processo não tem vínculo.
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="lp-super-rodape">
+        <a class="btn btn-outline-secondary" href="{{ url_listagem }}">Voltar</a>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-danger" id="lp-super-desfavoravel" data-decisao="desfavoravel" {% if not tem_vinculo %}disabled{% endif %}>
+                Desfavorável
+            </button>
+            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="lp-super-favoravel" data-decisao="favoravel" {% if not tem_vinculo %}disabled{% endif %}>
+                Favorável
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modal-parecer" tabindex="-1" aria-labelledby="modal-parecer-titulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-parecer-titulo">Registrar parecer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body" id="modal-parecer-texto"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="modal-parecer-confirmar">Confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var pagina = document.getElementById('lp-super-pagina');
+    if (!pagina) return;
+    var processo = pagina.getAttribute('data-processo') || '';
+    var urlLink = pagina.getAttribute('data-url-link') || '';
+    var urlDecidir = pagina.getAttribute('data-url-decidir') || '';
+    var urlListagem = pagina.getAttribute('data-url-listagem') || '';
+    var btnSei = document.getElementById('lp-super-abrir-sei');
+    var modalEl = document.getElementById('modal-parecer');
+    var modalTexto = document.getElementById('modal-parecer-texto');
+    var btnConfirmar = document.getElementById('modal-parecer-confirmar');
+    var decisaoPendente = '';
+    var enviando = false;
+
+    var textos = {
+        favoravel: 'Registrar parecer favorável?',
+        desfavoravel: 'Registrar parecer desfavorável?'
+    };
+
+    if (btnSei) {
+        btnSei.addEventListener('click', function () {
+            if (!urlLink || !processo) return;
+            btnSei.disabled = true;
+            fetch(urlLink, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: processo })
+            })
+                .then(function (resp) { return resp.json(); })
+                .then(function (data) {
+                    if (data && data.status === 'success' && data.link) {
+                        window.open(data.link, '_blank');
+                        return;
+                    }
+                    window.location.reload();
+                })
+                .catch(function () { window.location.reload(); })
+                .finally(function () { btnSei.disabled = false; });
+        });
+    }
+
+    function abrirModal(decisao) {
+        decisaoPendente = decisao;
+        if (modalTexto) modalTexto.textContent = textos[decisao] || '';
+        if (!modalEl || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    document.getElementById('lp-super-favoravel').addEventListener('click', function () {
+        if (this.disabled) return;
+        abrirModal('favoravel');
+    });
+    document.getElementById('lp-super-desfavoravel').addEventListener('click', function () {
+        if (this.disabled) return;
+        abrirModal('desfavoravel');
+    });
+
+    if (btnConfirmar) {
+        btnConfirmar.addEventListener('click', function () {
+            if (enviando || !decisaoPendente || !urlDecidir) return;
+            enviando = true;
+            btnConfirmar.disabled = true;
+            fetch(urlDecidir, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: processo, decisao: decisaoPendente })
+            })
+                .then(function (resp) { return resp.json(); })
+                .then(function (data) {
+                    if (data && data.redirect) {
+                        window.location.href = data.redirect;
+                        return;
+                    }
+                    window.location.href = urlListagem || window.location.href;
+                })
+                .catch(function () {
+                    window.location.href = urlListagem || window.location.href;
+                });
+        });
+    }
+})();
+</script>
+{% endblock %}

@@ -23,13 +23,11 @@ Cards da home: esta tela é card ativo para qualquer perfil LP. Os demais cards 
 | 3 | Consta PAD | (definir na entrega CORSET/SUPLIC) | — | não |
 | 4 | Análise GEMOS | GEMOS 8 | Gerar despacho + anexo MDL → Encaminhar SUPLIC | só `gerar_relatorio_de_modulacao` (PDF) |
 | 5 | Ficha de análise | SUPLIC | Análise (ficha + Emitir PDF + Enviar ao SEI) | sim |
-| 6 | Análise Secretária | — | sequência TBD | não |
+| 6 | Análise Secretária | Secretária 9 | Fila própria: **Analisar** → PDF da ficha → Favorável (8) ou Desfavorável (7) | sim |
 | 7 | Indeferido | SUPLIC 2 e 3 | Elaborar despacho → Assinar despacho → Encaminhar SUCA | sim |
 | 8 | Despacho Concessório | SUPLIC | Validar `eventos_json` → pedir eventos faltantes → Gerar despacho concessório → Assinar → Encaminhar SGDP | sim |
 | 9–10 | RH NET / Despacho Conclusivo | SGDP 10 | Lançar RH NET, print, anexo, despacho conclusivo | não |
 | 11 | Finalizado | — | sem ação | — |
-
-Status 6 sem sequência fechada — TBD na entrega correspondente.
 
 ## Listagem
 
@@ -95,6 +93,12 @@ GEMOS (8) ou Desenvolvedor (11):
 
 Clique abre [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md) (`vinculo_id` + `processo`). Despacho de resposta à Regional e Encaminhar SUPLIC ficam para a próxima entrega GEMOS.
 
+## Status 6 (implementado)
+
+Fila **Análise do Superintendente**, fora de Processos Atribuídos a Mim. Não usa `acoes[]`. Secretária (9) ou Desenvolvedor (11). Preview: só o 11 (`LP_LIBERADO_PARA_UNIDADES = False`).
+
+**Analisar** abre a página com o PDF da ficha (campos já gravados). **Favorável** grava `status_id` 8 e histórico `parecer_favoravel`. **Desfavorável** grava `status_id` 7 e histórico `parecer_desfavoravel`. `analista_id` não muda. Nada entra no SEI. Sem `vinculo_id`, a página avisa e os dois botões ficam desabilitados. Detalhe: [analise-superintendente.md](analise-superintendente.md).
+
 ## Status 7 (implementado)
 
 SUPLIC (2, 3) ou Desenvolvedor (11):
@@ -121,4 +125,4 @@ Antes de incluir o **Despacho Concessório** no SEI, a API confere `eventos_json
 
 ## Fora de escopo
 
-Botões e rotas de CORSET, RH NET, despacho GEMOS e Encaminhar SUPLIC no status 4. Destino Gabinete no concessório de professor e CRE no indeferido. Status 6. Certidão continua no fluxo atual até a entrega CORSET.
+Botões e rotas de CORSET, RH NET, despacho GEMOS e Encaminhar SUPLIC no status 4. Destino Gabinete no concessório de professor e CRE no indeferido. Passagem do status 5 para o 6. Certidão continua no fluxo atual até a entrega CORSET.

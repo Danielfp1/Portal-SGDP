@@ -169,6 +169,66 @@ def buscar_processos_atribuidos_a_mim_service() -> Dict[str, Any]:
     return dados or {"status": "success", "total": 0, "rows": []}
 
 
+def listar_analise_superintendente_service() -> Dict[str, Any]:
+    """Fila do status 6 (Análise Secretária), sem filtro de analista."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/analise_superintendente/listar",
+        json={},
+        timeout=60,
+    )
+    dados = _corpo_api_lp(response)
+    if dados.get("status") == "success":
+        dados.setdefault("total", 0)
+        dados.setdefault("rows", [])
+    return dados
+
+
+def decidir_analise_superintendente_service(processo: str, decisao: str) -> Dict[str, Any]:
+    """Registra parecer favorável ou desfavorável. Não chama o SEI."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/analise_superintendente/decidir",
+        json={"processo": processo, "decisao": decisao},
+        timeout=60,
+    )
+    return _corpo_api_lp(response)
+
+
+def montar_form_ficha_gravada(dados_ficha: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Monta o formulário do PDF só com campos já gravados na ficha.
+
+    Não inclui nome do usuário logado: o PDF é só leitura.
+    """
+    dados = dados_ficha or {}
+    mov = dados.get("movimentacoes_json")
+    if not isinstance(mov, dict):
+        mov = {}
+    qtd = dados.get("qtd_meses_solicitado")
+    return {
+        "numero_processo": dados.get("numero_processo") or "",
+        "processo": dados.get("numero_processo") or "",
+        "numero_evento": dados.get("numero_evento") or "",
+        "vinculo": dados.get("vinculo") or "",
+        "habilitacao": dados.get("habilitacao") or "",
+        "idade": dados.get("idade") or "",
+        "tipo": dados.get("tipo_processo") or "",
+        "data_inicial_licenca": dados.get("data_inicial_gozo") or "",
+        "qtd_licencas": "" if qtd is None else qtd,
+        "motivacao": dados.get("observacao") or "",
+        "processo_aposentadoria": dados.get("processo_aposentadoria") or "",
+        "gera_contrato": bool(dados.get("gera_contrato")),
+        "mov_nomeia": mov.get("nomeia") or "",
+        "contrata": mov.get("contrata") or "",
+        "exonera": mov.get("exonera") or "",
+        "rescinde": mov.get("rescinde") or "",
+        "enquadra": mov.get("enquadra") or "",
+        "opcao": mov.get("opcao") or "",
+        "cancela_opcao": mov.get("cancela_opcao") or "",
+        "analista_nome": "",
+        "analista_cargo": "",
+    }
+
+
 def get_link_processo_lp_service(processo: str) -> Dict[str, Any]:
     """
     Encaminha a consulta do LinkAcesso do processo SEI para a API SGDP (BFF LP).
