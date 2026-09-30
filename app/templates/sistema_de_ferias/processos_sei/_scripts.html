@@ -206,7 +206,7 @@ function linhaBloqueada(linha) {
 }
 
 function linhaEmBranco(linha) {
-    return !linha.querySelector('[data-parcela-inicio]').value && !linha.querySelector('[data-parcela-fim]').value;
+    return ['inicio', 'dias', 'fim'].every((campo) => !linha.querySelector(`[data-parcela-${campo}]`).value);
 }
 
 /** Reescreve os rótulos "1ª", "2ª"… conforme a posição atual das linhas. */
@@ -263,12 +263,26 @@ function atualizarResumoParcelas() {
     definirAvisoParcelas(validarParcelas(parcelas, true));
 }
 
-/** Recalcula o campo DIAS de uma linha a partir das suas datas. */
-function atualizarDiasDaParcela(linha) {
+/**
+ * Mantém início, dias e fim coerentes. Dos dias e do fim, vale o último que o
+ * usuário informou (data-informado) e o outro é calculado. O início conta como
+ * o 1º dia: 15 dias a partir de 01/10 terminam em 15/10.
+ */
+function recalcularParcela(linha) {
     const inicio = linha.querySelector('[data-parcela-inicio]').value;
-    const fim = linha.querySelector('[data-parcela-fim]').value;
+    const dias = linha.querySelector('[data-parcela-dias]');
+    const fim = linha.querySelector('[data-parcela-fim]');
 
-    linha.querySelector('[data-parcela-dias]').value = calcularDias(inicio, fim) ?? '';
+    if (linha.dataset.informado === 'fim') {
+        // Dias a partir das duas datas; com o fim antes do início, ficam em branco
+        const total = inicio && fim.value
+            ? (new Date(`${fim.value}T00:00:00Z`) - new Date(`${inicio}T00:00:00Z`)) / 86400000 + 1
+            : 0;
+        dias.value = total > 0 ? total : '';
+    } else {
+        fim.value = Number(dias.value) > 0 ? deslocarData(inicio, Number(dias.value) - 1) : '';
+    }
+
     atualizarResumoParcelas();
 }
 
@@ -290,32 +304,38 @@ function adicionarParcela(dados, bloqueada) {
 
     const linha = molde.content.firstElementChild.cloneNode(true);
     const inicio = linha.querySelector('[data-parcela-inicio]');
+    const dias = linha.querySelector('[data-parcela-dias]');
     const fim = linha.querySelector('[data-parcela-fim]');
     const documento = linha.querySelector('[data-parcela-documento]');
 
+    // As datas e os dias vêm como estão na API; na lançada vale a contagem de dias do RHNet
     if (dados) {
         inicio.value = dataDoRegistro(dados, 'inicio_gozo');
         fim.value = dataDoRegistro(dados, 'fim_gozo');
-        linha.querySelector('[data-parcela-dias]').value = calcularDias(inicio.value, fim.value) ?? '';
+        dias.value = dados.dias ?? '';
     }
 
     if (bloqueada) {
         linha.dataset.bloqueada = '1';
-        // Na lançada vale a contagem de dias do RHNet
-        linha.dataset.dias = dados?.dias ?? '';
-        if (dados?.dias) linha.querySelector('[data-parcela-dias]').value = dados.dias;
-
         linha.classList.add('is-bloqueada');
         linha.querySelector('[data-parcela-status]').hidden = false;
-        [inicio, fim].forEach((campo) => {
+        [inicio, dias, fim].forEach((campo) => {
             campo.readOnly = true;
             campo.tabIndex = -1;
         });
         // A lançada no RHNet não tem documento do pedido
         linha.querySelector('[data-parcela-documento-bloco]').hidden = true;
     } else {
-        [inicio, fim].forEach((campo) => {
-            campo.addEventListener('change', () => atualizarDiasDaParcela(linha));
+        // Início + dias calcula o fim, e início + fim calcula os dias. Nos dias, só números
+        inicio.addEventListener('change', () => recalcularParcela(linha));
+        dias.addEventListener('input', () => {
+            dias.value = dias.value.replace(/\D/g, '');
+            linha.dataset.informado = 'dias';
+            recalcularParcela(linha);
+        });
+        fim.addEventListener('change', () => {
+            linha.dataset.informado = 'fim';
+            recalcularParcela(linha);
         });
 
         // Máscara do documento SEI: só números.
@@ -383,6 +403,36 @@ function descartarParcelasLancadas() {
     consultaLancadas++;
     aplicarParcelasLancadas([]);
     definirHint('parcelasLancadasHint', '', '');
+}
+
+/* ---------------------------------------------------------------------------
+ *  Modal de resumo do cadastro
+ *  Mostra o desfecho do cadastro: a mensagem e, só quando houver, uma linha
+ *  para as parcelas já lançadas no RHNet e outra para as extemporâneas.
+ * ------------------------------------------------------------------------- */
+
+/** A tabela muda com o cadastro, então fechar o resumo recarrega a página. */
+function fecharModalResumo() {
+    window.location.reload();
+}
+
+function abrirModalResumo(dados) {
+    const lancadas = dados.lancadas || 0;
+    const extemporaneas = dados.extemporaneas || [];
+
+    el('resumoMensagem').textContent = dados.message || 'Férias cadastradas com sucesso.';
+
+    el('resumoLancadas').hidden = !lancadas;
+    el('resumoLancadasTexto').textContent = `${lancadas} parcela${lancadas > 1 ? 's' : ''} já lançada${lancadas > 1 ? 's' : ''} no RHNet`;
+
+    // A API manda a folha de cada extemporânea: a folha repetida aparece uma vez só
+    el('resumoExtemporaneas').hidden = !extemporaneas.length;
+    el('resumoExtemporaneasTexto').textContent =
+        `${extemporaneas.length} parcela${extemporaneas.length > 1 ? 's' : ''} na folha ${[...new Set(extemporaneas)].join(', ')}`;
+
+    alternarOverlay('modalResumoOverlay', true);
+    // Com o foco no FECHAR, o Enter fecha o resumo, como fazia o alert
+    el('btnFecharResumo').focus();
 }
 
 /* ---------------------------------------------------------------------------
@@ -539,17 +589,6 @@ function deslocarData(valorIso, dias) {
     return data.toISOString().slice(0, 10);
 }
 
-function calcularDias(inicioIso, fimIso) {
-    if (!inicioIso || !fimIso) return null;
-
-    const inicio = new Date(`${inicioIso}T00:00:00Z`);
-    const fim = new Date(`${fimIso}T00:00:00Z`);
-    if (isNaN(inicio.getTime()) || isNaN(fim.getTime())) return null;
-
-    const dias = Math.round((fim - inicio) / 86400000) + 1;
-    return dias > 0 ? dias : null;
-}
-
 /**
  * Completa uma ponta do período aquisitivo a partir da outra, usando
  * DIAS_PERIODO_AQUISITIVO à frente do início ou atrás do fim.
@@ -588,15 +627,16 @@ function lerParcelas() {
             pg_inicio: linha.querySelector('[data-parcela-inicio]').value,
             pg_fim: linha.querySelector('[data-parcela-fim]').value,
             bloqueada: linhaBloqueada(linha),
-            dias: Number(linha.dataset.dias) || null,
+            // Na nova, os dias digitados; na lançada, os do RHNet
+            dias: Number(linha.querySelector('[data-parcela-dias]').value) || null,
             // Na lançada o campo fica escondido e vazio: vai null
             documento_sei: Number(linha.querySelector('[data-parcela-documento]').value) || null
         }))
         // Linhas em branco sao descartadas: o usuario pode ter adicionado sem preencher
-        .filter((p) => p.pg_inicio || p.pg_fim)
+        .filter((p) => p.pg_inicio || p.pg_fim || p.dias)
         // A numeracao so e atribuida depois do filtro, para ficar sempre 1..N
         // mesmo que o usuario tenha deixado uma linha do meio vazia.
-        .map((p, i) => ({ parcela: i + 1, ...p, dias: p.dias ?? calcularDias(p.pg_inicio, p.pg_fim) }));
+        .map((p, i) => ({ parcela: i + 1, ...p }));
 }
 
 /**
@@ -627,7 +667,7 @@ function validarParcelas(parcelas, aoVivo) {
         if (!p.pg_inicio || !p.pg_fim) {
             // Parcela ainda pela metade: só vira crítica na hora de enviar
             if (aoVivo) continue;
-            return `preencha as datas da ${p.parcela}ª parcela`;
+            return `preencha o início e os dias da ${p.parcela}ª parcela`;
         }
         if (p.pg_fim < p.pg_inicio) {
             return `na ${p.parcela}ª parcela o fim é anterior ao início`;
@@ -896,9 +936,9 @@ async function enviarCadastroFerias(form) {
         return;
     }
 
-    alert(resultado.data.message || 'Férias cadastradas com sucesso.');
+    // A página recarrega quando o resumo é fechado
     fecharModal();
-    window.location.reload();
+    abrirModalResumo(resultado.data);
 }
 
 /* ---------------------------------------------------------------------------
@@ -1069,12 +1109,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // Fechar clicando no fundo escurecido
     aoClicar('modalCriarProcessoOverlay', (e) => { if (e.target.id === 'modalCriarProcessoOverlay') fecharModalCriarProcesso(); });
     aoClicar('modalCadastroOverlay', (e) => { if (e.target.id === 'modalCadastroOverlay') fecharModal(); });
+    aoClicar('modalResumoOverlay', (e) => { if (e.target.id === 'modalResumoOverlay') fecharModalResumo(); });
 
     // ESC fecha o modal aberto, do mais interno para o mais externo
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
 
-        if (el('modalCriarProcessoOverlay')?.classList.contains('open')) fecharModalCriarProcesso();
+        if (el('modalResumoOverlay')?.classList.contains('open')) fecharModalResumo();
+        else if (el('modalCriarProcessoOverlay')?.classList.contains('open')) fecharModalCriarProcesso();
         else if (el('modalCadastroOverlay')?.classList.contains('open')) fecharModal();
     });
 });

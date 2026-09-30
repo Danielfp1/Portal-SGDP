@@ -1,0 +1,40 @@
+<div class="custom-modal-overlay" id="modalResumoOverlay">
+  <div class="custom-modal custom-modal--sm">
+
+    <!-- Cabeçalho -->
+    <div class="modal-header">
+      <h2>CADASTRO DE FÉRIAS</h2>
+      <button type="button" class="modal-close-icon" onclick="fecharModalResumo()">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Mensagem da API, com o ícone de sucesso ao lado -->
+      <p class="resumo-mensagem">
+        <span class="resumo-icone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </span>
+        <span id="resumoMensagem"></span>
+      </p>
+
+      <!-- Parcelas já lançadas no RHNet, gravadas como "Concluído" junto das novas. Só aparece quando há. -->
+      <p class="resumo-item" id="resumoLancadas" hidden>
+        <span class="badge concluído">Concluído</span>
+        <span id="resumoLancadasTexto"></span>
+      </p>
+
+      <!-- Parcelas extemporâneas e a folha em que entram. A explicação fica no tooltip do badge. -->
+      <p class="resumo-item" id="resumoExtemporaneas" hidden>
+        <span class="badge pendente" title="A folha do mês anterior ao gozo já passou: é lançada na folha do mês do gozo e vai para o topo da esteira">Extemporânea</span>
+        <span id="resumoExtemporaneasTexto"></span>
+      </p>
+    </div>
+
+    <!-- Rodapé -->
+    <div class="modal-footer">
+      <button type="button" class="btn-fechar" id="btnFecharResumo" onclick="fecharModalResumo()">FECHAR</button>
+    </div>
+
+  </div>
+</div>

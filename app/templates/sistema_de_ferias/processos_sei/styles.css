@@ -1062,6 +1062,49 @@ button.cp-item.is-selecionado{
 .cp-badge--ok{ background: var(--approved-bg); color: var(--approved-text); }
 .cp-badge--pendente{ background: var(--amber-bg); color: var(--amber-text); }
 
+/* ==========================================================================
+   Modal de resumo do cadastro
+   ========================================================================== */
+/* Mensagem de sucesso, com o ícone verde à esquerda */
+.resumo-mensagem{
+  display:flex;
+  align-items:center;
+  gap: 12px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.resumo-icone{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+.resumo-icone svg{ width:18px; height:18px; }
+
+/* Lançadas e extemporâneas: uma linha curta cada, alinhada ao texto da mensagem */
+.resumo-item{
+  display:flex;
+  align-items:center;
+  gap: 10px;
+  margin: 12px 0 0 48px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* O display:flex vence o [hidden] do navegador */
+.resumo-item[hidden]{ display: none; }
+
+/* Badges da mesma largura, para os dois textos começarem na mesma coluna */
+.resumo-item .badge{ min-width: 124px; }
+
 /* Feedback inline dentro do modal (busca de CPF, validações leves) */
 .form-hint{
   font-size: 12px;
