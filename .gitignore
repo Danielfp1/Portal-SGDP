@@ -250,6 +250,10 @@ cython_debug/
 
 # mypy
 
+### Microsoft Office###
+
+.xlsx
+
 # Pyre type checker
 
 # pytype static type analyzer
