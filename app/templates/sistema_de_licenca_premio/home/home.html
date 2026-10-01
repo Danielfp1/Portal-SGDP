@@ -40,6 +40,8 @@
         {{ option_inativo('Cálculo') }}
         {% if pode_analise_superintendente %}
             {{ option('Análise do Superintendente', url_for('sistema_de_licenca_premio.analise_superintendente')) }}
+        {% elif nivel_acesso_id == 9 %}
+            {{ option_inativo('Análise do Superintendente', 'É necessário vínculo ativo com função de superintendente na lotação SGDP.') }}
         {% else %}
             {{ option_inativo('Análise do Superintendente') }}
         {% endif %}

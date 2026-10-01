@@ -1,9 +1,9 @@
-{% macro option_inativo(text) %}
+{% macro option_inativo(text, titulo='Indisponível') %}
 <span class="d-inline-block"
       tabindex="0"
       data-bs-toggle="tooltip"
       data-bs-placement="top"
-      title="Indisponível">
+      title="{{ titulo }}">
   <span class="p-5 border border-secondary rounded-2 text-secondary d-flex flex-column justify-content-center align-content-center opacity-50 pe-none user-select-none"
         style="width: 300px; height: 300px; cursor: not-allowed;"
         aria-disabled="true">

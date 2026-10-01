@@ -12,10 +12,12 @@ Deferir e indeferir continuam com a SUPLIC, nos despachos dos status 8 e 7.
 | Item | Valor |
 |------|-------|
 | Card na home | **Análise do Superintendente**, no bloco do desenvolvedor, ao lado de Processos Atribuídos a Mim |
-| Quem vê o card ativo | Desenvolvedor (11). Com `LP_LIBERADO_PARA_UNIDADES = True`, também Secretária (9) |
-| Quem vê o card inativo | Demais perfis do sistema, enquanto o interruptor estiver desligado |
-| Gate Portal e API | `acesso_analise_superintendente_lp` / `_pode_analise_superintendente_lp` |
-| Clique | A API revalida o papel. POST direto de outro perfil responde 403 |
+| Quem vê o card ativo | Desenvolvedor (11), ou quem tem vínculo vigente de superintendente na SGDP (`funcao_id` 359, `unidade_id` 175), mesmo com outro `nivel_acesso_id` e com `LP_LIBERADO_PARA_UNIDADES = False` |
+| Quem vê o card inativo | Demais perfis. No 9 sem o vínculo, o card fica inativo com o aviso do vínculo |
+| Visualizar | `acesso_analise_superintendente_lp` / `_negar_visualizar_analise_superintendente_lp` |
+| Registrar parecer | `pode_registrar_parecer_analise_superintendente_lp` / `_negar_registrar_parecer_analise_superintendente_lp` (não vale para 11) |
+| Vínculo do superintendente | `funcao_id` **359** e `unidade_id` **175** na modulação vigente |
+| Clique | API revalida em cada rota; POST `decidir` bloqueado para Desenvolvedor |
 
 ## Rotas
 

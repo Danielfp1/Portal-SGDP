@@ -78,13 +78,19 @@
         {% endif %}
     </div>
 
+    {% if not pode_registrar_parecer %}
+    <div class="alert alert-info mx-0 mt-2 mb-0 py-2 small" role="status">
+        {{ mensagem_somente_leitura }}
+    </div>
+    {% endif %}
+
     <div class="lp-super-rodape">
         <a class="btn btn-outline-secondary" href="{{ url_listagem }}">Voltar</a>
         <div class="d-flex gap-2">
-            <button type="button" class="btn btn-outline-danger" id="lp-super-desfavoravel" data-decisao="desfavoravel" {% if not tem_vinculo %}disabled{% endif %}>
+            <button type="button" class="btn btn-outline-danger" id="lp-super-desfavoravel" data-decisao="desfavoravel" {% if not tem_vinculo or not pode_registrar_parecer %}disabled{% endif %}>
                 Desfavorável
             </button>
-            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="lp-super-favoravel" data-decisao="favoravel" {% if not tem_vinculo %}disabled{% endif %}>
+            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="lp-super-favoravel" data-decisao="favoravel" {% if not tem_vinculo or not pode_registrar_parecer %}disabled{% endif %}>
                 Favorável
             </button>
         </div>

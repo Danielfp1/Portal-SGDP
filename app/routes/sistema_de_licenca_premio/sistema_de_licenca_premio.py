@@ -19,6 +19,9 @@ from app.services.sistema_de_licenca_premio.utils import (
     acesso_analise_superintendente_lp,
     acesso_exclusivo_lp,
     e_usuario_debug_lp,
+    mensagem_negacao_analise_superintendente_lp,
+    mensagem_somente_leitura_analise_superintendente_lp,
+    pode_registrar_parecer_analise_superintendente_lp,
     possui_acesso_desenvolvedor_lp,
     resposta_acesso_negado_pdf,
 )
@@ -396,7 +399,7 @@ def processos_atribuidos_a_mim_listar():
 
 
 def _resposta_analise_superintendente_negada(json_response: bool):
-    mensagem = "O usuário não possui permissão para a análise do superintendente."
+    mensagem = mensagem_negacao_analise_superintendente_lp()
     flash(mensagem, "error")
     if json_response:
         return jsonify({
@@ -485,10 +488,13 @@ def analise_superintendente_processo():
 
     vinculo_id = linha.get("vinculo_id")
     tem_vinculo = bool(vinculo_id)
+    pode_registrar_parecer = pode_registrar_parecer_analise_superintendente_lp()
     return render_template(
         "sistema_de_licenca_premio/home/analise_superintendente_processo.html",
         processo=processo,
         tem_vinculo=tem_vinculo,
+        pode_registrar_parecer=pode_registrar_parecer,
+        mensagem_somente_leitura=mensagem_somente_leitura_analise_superintendente_lp(),
         url_pdf=url_for(
             "sistema_de_licenca_premio.analise_superintendente_pdf",
             processo=processo,
@@ -556,6 +562,15 @@ def analise_superintendente_decidir():
     """Registra o parecer e redireciona para a listagem com flash."""
     if not acesso_analise_superintendente_lp():
         return _resposta_analise_superintendente_negada(json_response=True)
+    if not pode_registrar_parecer_analise_superintendente_lp():
+        mensagem = mensagem_somente_leitura_analise_superintendente_lp()
+        flash(mensagem, "error")
+        return jsonify({
+            "status": "error",
+            "message": mensagem,
+            "reload": True,
+            "redirect": url_for("sistema_de_licenca_premio.analise_superintendente"),
+        }), 403
 
     dados = request.get_json(silent=True) or {}
     processo = (dados.get("processo") or "").strip()

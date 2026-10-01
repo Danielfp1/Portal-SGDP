@@ -95,7 +95,7 @@ Clique abre [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-rela
 
 ## Status 6 (implementado)
 
-Fila **Análise do Superintendente**, fora de Processos Atribuídos a Mim. Não usa `acoes[]`. Secretária (9) ou Desenvolvedor (11). Preview: só o 11 (`LP_LIBERADO_PARA_UNIDADES = False`).
+Fila **Análise do Superintendente**, fora de Processos Atribuídos a Mim. Não usa `acoes[]`. Quem tem vínculo de superintendente na SGDP registra o parecer, em qualquer nível de acesso do LP. O Desenvolvedor (11) sem esse vínculo só visualiza. Não depende de `LP_LIBERADO_PARA_UNIDADES`.
 
 **Analisar** abre a página com o PDF da ficha (campos já gravados). **Favorável** grava `status_id` 8 e histórico `parecer_favoravel`. **Desfavorável** grava `status_id` 7 e histórico `parecer_desfavoravel`. `analista_id` não muda. Nada entra no SEI. Sem `vinculo_id`, a página avisa e os dois botões ficam desabilitados. Detalhe: [analise-superintendente.md](analise-superintendente.md).
 
