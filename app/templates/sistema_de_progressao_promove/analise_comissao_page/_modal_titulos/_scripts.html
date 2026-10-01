@@ -125,6 +125,8 @@
                                         </div>
 
                                         <div class="col-md-4">
+                                            <a href="#" onclick="abrirDocumentoNoSEI(${titulo.documento_formatado_anexo}); return false;">Ver Comprovante</a>
+
                                             <button
                                                 type="button"
                                                 class="btn bg-azul-escuro btn-sm"
@@ -149,6 +151,7 @@
     }
 
     document.getElementById('form_edit_titulos').addEventListener('submit', function (e) {
+        const progressao_id = document.getElementById("progressao_id_titulos").value;
         e.preventDefault();
 
         // Pega as linhas do form e inicia as listas
@@ -190,7 +193,7 @@
             return; 
         }
 
-        enviarValidacoes(payload, "Titulação Acadêmica", "modalValidarTitulos");
+        enviarValidacoes(payload, progressao_id, "Titulação Acadêmica", "modalValidarTitulos");
     });
     
 </script>
