@@ -7,8 +7,9 @@ import datetime
 from flask import session
 
 from ....config.requests import requests_session
-from ..calcular_progressao.calcular_progressao_page import read_servidor_nivel_salarial
+from ..calcular_progressao.calcular_progressao_page import read_servidor_nivel_salarial, read_progressao_recente
 from ..calcular_progressao.mapping_calculo_progressao import NIVEIS, ULTIMO_NIVEL_SALARIAL
+from ..controle_progressao.controle_progressao_service import calcular_pontuacao_validados_service
 
         # form_chefia = Chefia()
         # form_servidor = Servidor()
@@ -35,15 +36,23 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
         datetime_now = datetime.datetime.now()
         vinculo = int(form_servidor["vinculo_servidor"])
         processo = int(form_efetivo_exercicio.get("processo"))
+        usuario_id = int(session.get("usuario").get("id"))
 
         response = verificar_processo_service(processo=processo)
         if not response:
             processo_payload = estruturar_payload_processo(datetime=datetime_now, efetivo_exercicio_form_data=form_efetivo_exercicio, vinculo=vinculo)
             response = inserir_processo_db_service(processo_payload=processo_payload)
-
         processo_id = int(response.get("id"))
-        usuario_id = int(session.get("usuario").get("id"))
+
         progressao_payload = estruturar_payload_progressoes(processo_id=processo_id, vinculo=vinculo, usuario_id=usuario_id, form_servidor=form_servidor, form_chefia=form_chefia)
+
+        _niveis = [nivel for nivel in NIVEIS.keys()]
+        nivel_atual = form_servidor["nivel_atual"]
+        proximo_nivel = _niveis[_niveis.index(form_servidor["nivel_atual"]) + 1]
+        response = read_progressao_recente(vinculo=vinculo, nivel_atual=nivel_atual, proximo_nivel=proximo_nivel, ultima_concluida=False)
+        if response.get("status") != "success" or response.get("data"):
+            raise ConnectionError("Não foi possível validar que não exista uma progressão para o nível requisitado ou uma progressão para o nível já existe.")
+
         tentativa = 0
         while tentativa < 5:
             try:
@@ -65,27 +74,56 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
     else:
         try:
             aceleradores_inclusao = []
+            validacoes = ("validacao_csef", "validacao_chefia")
+            # O motivo das validações usar "True" e "False", ao invés do correspondente json usando json.dumps,
+            # é porque já estava sendo usado assim anteriormente, para não refatoras, continuou assim.
+            # Alterar ou remover essas linhas fará os aceleradores falhar no recálculo, que verifica as validações.
 
             # ---- Aperfeiçoamento ---- #
             del form_inserir_manual_aperfeicoamentos["csrf_token"]
             entry_key = next(iter(form_inserir_manual_aperfeicoamentos))
-            for ui, entry in enumerate(form_inserir_manual_aperfeicoamentos["aperfeicoamentos"]):
+            copy_aperfeicoamentos = copy.deepcopy(form_inserir_manual_aperfeicoamentos)
+            for ui, entry in enumerate(copy_aperfeicoamentos["aperfeicoamentos"]):
                 for k, v in entry.items():
-                    if isinstance(v, datetime.date) or isinstance(v, datetime.datetime):
+                    if k == "csrf_token":
+                        del form_inserir_manual_aperfeicoamentos[entry_key][ui][k]
+                        continue
+                    elif k == "id":
+                        form_inserir_manual_aperfeicoamentos[entry_key][ui][k] = ui
+                    elif k in validacoes:
+                        form_inserir_manual_aperfeicoamentos[entry_key][ui][k] = "True" if True else "False"
+                    elif v is None:
+                        form_inserir_manual_aperfeicoamentos[entry_key][ui][k] = ""
+                    elif isinstance(v, datetime.date) or isinstance(v, datetime.datetime):
                         form_inserir_manual_aperfeicoamentos[entry_key][ui][k] = str(v)
             aperfeicoamentos = {"aperfeicoamentos": {"pontuacao_total": 0, "aperfeicoamentos": form_inserir_manual_aperfeicoamentos["aperfeicoamentos"]}}
             aceleradores_inclusao.append({"Aperfeiçoamento": aperfeicoamentos})
+            del form_inserir_manual_aperfeicoamentos
+            del copy_aperfeicoamentos
 
             # ---- Titulação Acadêmica ---- #
             del form_inserir_manual_titulacoes["csrf_token"]
             entry_key = next(iter(form_inserir_manual_titulacoes))
-            for ui, entry in enumerate(form_inserir_manual_titulacoes["titulacoes"]):
+            copy_titulacoes = copy.deepcopy(form_inserir_manual_titulacoes)
+            for ui, entry in enumerate(copy_titulacoes["titulacoes"]):
                 for k, v in entry.items():
-                    if isinstance(v, datetime.date) or isinstance(v, datetime.datetime):
+                    if k == "csrf_token":
+                        del form_inserir_manual_titulacoes[entry_key][ui][k]
+                        continue
+                    elif k == "id":
+                        form_inserir_manual_titulacoes[entry_key][ui][k] = ui
+                    elif k in validacoes:
+                        form_inserir_manual_titulacoes[entry_key][ui][k] = "True" if True else "False"
+                    elif v is None:
+                        form_inserir_manual_titulacoes[entry_key][ui][k] = ""
+                    elif isinstance(v, datetime.date) or isinstance(v, datetime.datetime):
                         form_inserir_manual_titulacoes[entry_key][ui][k] = str(v)
+
             titulacoes_academicas = {"titulacoes_academicas": {"pontuacao_total": 0, "titulacoes": form_inserir_manual_titulacoes["titulacoes"]}}
             titulacoes_academicas = {} if not titulacoes_academicas["titulacoes_academicas"]["titulacoes"] else titulacoes_academicas
             aceleradores_inclusao.append({"Titulação Acadêmica": titulacoes_academicas})
+            del form_inserir_manual_titulacoes
+            del copy_titulacoes
 
             # ---- Mensais - Geral ---- #
             del form_inserir_manual_mensais_geral["csrf_token"]
@@ -96,11 +134,23 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
                 else:
                     for ui, entry in enumerate(v):
                         for key, value in entry.items():
-                            if isinstance(value, datetime.date) or isinstance(value, datetime.datetime):
+                            if key == "csrf_token":
+                                del mensais_geral[k][ui][key]
+                                continue
+                            elif key == "id":
+                                mensais_geral[k][ui][key] = ui
+                            elif key in validacoes:
+                                mensais_geral[k][ui][key] = "True" if True else "False"
+                            elif value is None:
+                                mensais_geral[k][ui][key] = ""
+                            elif isinstance(value, datetime.date) or isinstance(value, datetime.datetime):
                                 mensais_geral[k][ui][key] = str(value)
+
                     keywords_mappings = {"cargo_em_comissao": "cargos_em_comissao", "fcs_grats": "fcs_grats", "funcao_designada": "funcoes_designada", "prioritarias": "atuacoes", "conselhos_comites": "atuacoes"}
                     mensais_geral[k] = {"pontuacao_total": 0, keywords_mappings[k]: mensais_geral[k]}
             aceleradores_inclusao.append({"Mensais - Geral": mensais_geral})
+            del form_inserir_manual_mensais_geral
+            del mensais_geral
 
             # ---- Atuações Únicas ---- #
             del form_inserir_manual_atuacoes_unicas["csrf_token"]
@@ -111,11 +161,23 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
                 else:
                     for ui, entry in enumerate(v):
                         for key, value in entry.items():
-                            if isinstance(value, datetime.date) or isinstance(value, datetime.datetime):
+                            if key == "csrf_token":
+                                del atuacoes_unicas[k][ui][key]
+                                continue
+                            elif key == "id":
+                                atuacoes_unicas[k][ui][key] = ui
+                            elif key in validacoes:
+                                atuacoes_unicas[k][ui][key] = "True" if True else "False"
+                            elif value is None:
+                                atuacoes_unicas[k][ui][key] = ""
+                            elif isinstance(value, datetime.date) or isinstance(value, datetime.datetime):
                                 atuacoes_unicas[k][ui][key] = str(value)
+
                     keywords_mappings = {"publicacoes_issn": "publicacoes", "publicacoes_isbn": "publicacoes", "publicacoes_eventos": "publicacoes", "publicacoes_patente_cultivar": "publicacoes", "estagio_pos_doutoral": "atuacoes"}
                     atuacoes_unicas[k] = {"pontuacao_total": 0, keywords_mappings[k]: atuacoes_unicas[k]}
             aceleradores_inclusao.append({"Atuações Únicas": atuacoes_unicas})
+            del form_inserir_manual_atuacoes_unicas
+            del atuacoes_unicas
 
             for acelerador in aceleradores_inclusao:
                 tipo_acelerador = next(iter(acelerador))
@@ -157,6 +219,10 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
                         time.sleep(1)
                     else:
                         tentativa = 5
+
+                response = calcular_pontuacao_validados_service(nro_processo=processo)
+                if response.get("status") != "success":
+                    return {"status": "success", "message": "Não foi possível recalcular a pontuação da solicitação recém-criada. Porém, a progressão foi registrada com sucesso no banco de dados!", "data": "success"}
             
             except Exception as e:
                 logging.error("Service error: salvar_progressao_realizado_manual - 03. Erro: %s", e)
