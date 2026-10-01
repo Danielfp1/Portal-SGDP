@@ -52,16 +52,14 @@ function fecharModalConfirmacao() {
     acaoPendente = '';
 }
 
-/**
- * Abre a confirmação dizendo quantas linhas entram e quantas ficam de fora.
- * Na etapa que usa o bloco, consulta antes o estado dele: com o bloco
- * disponibilizado, o SEI recusa a inclusão das concessões.
- */
+
 async function abrirModalConfirmacao(acao) {
     const etapa = ETAPAS[acao];
     const aptas = elegiveis(acao).length;
     const ignoradas = selecionadas().length - aptas;
     if (aptas === 0) return;
+
+    if (etapa.lote && !await getCredentials('Expresso')) return;
 
     let textoBloco = '';
 
@@ -237,11 +235,6 @@ function blocoSelecionado() {
     return el('selectBloco')?.value || '';
 }
 
-/**
- * Sincroniza contador, checkbox do cabeçalho e botões com a seleção atual.
- * Um botão só habilita quando há ao menos uma linha marcada elegível e, na
- * etapa que usa o bloco, o bloco daquela etapa escolhido.
- */
 function atualizarSelecao() {
     const todas = linhas();
     const marcadas = selecionadas();
