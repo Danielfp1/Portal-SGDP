@@ -63,24 +63,81 @@ color: var(--text-secondary);
 /* O .badge define display, que vence o [hidden] da folha do navegador */
 .badge[hidden]{ display: none; }
 
-/* Modal do bloco: rótulo à esquerda, valor à direita */
+/* Modal do bloco: tema violeta do .custom-modal--colorido (faixa, ícones dos
+   rótulos e hints de informação) e os ícones da ação de disponibilidade */
+.custom-modal--bloco{
+--cabecalho-inicio: var(--violet);
+--cabecalho-fim: #A21CAF;
+--secao-cor: var(--violet);
+--secao-destaque: var(--violet);
+--secao-suave: var(--violet-soft);
+--icone-disponibilizar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='22' y1='2' x2='11' y2='13'/%3E%3Cpolygon points='22 2 15 22 11 13 2 9 22 2'/%3E%3C/svg%3E");
+--icone-cancelar-disponibilizacao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='1 4 1 10 7 10'/%3E%3Cpath d='M3.51 15a9 9 0 1 0 2.13-9.36L1 10'/%3E%3C/svg%3E");
+}
+
+/* Resumo do bloco: uma linha por campo, rótulo com ícone à esquerda e valor à direita */
 .bloco-resumo{
 display: grid;
 grid-template-columns: max-content 1fr;
-gap: 8px 16px;
-margin: 0 0 12px;
+margin: 0;
 font-size: 14px;
+border: 1px solid var(--border);
+border-radius: var(--radius-md);
+overflow: hidden;
 }
 
+/* O espaço entre o resumo e o hint é do hint, que vazio não ocupa lugar */
+.bloco-resumo + .form-hint:not(:empty){ margin-top: 12px; }
+
+.bloco-resumo dt,
+.bloco-resumo dd{
+display: flex;
+align-items: center;
+margin: 0;
+padding: 9px 14px;
+border-bottom: 1px solid var(--border);
+}
+
+.bloco-resumo dt:last-of-type,
+.bloco-resumo dd:last-of-type{ border-bottom: none; }
+
 .bloco-resumo dt{
+gap: 10px;
 font-weight: 600;
 color: var(--text-secondary);
+background: #FAF8FF;
+}
+
+/* Ícone do rótulo num quadradinho violeta claro */
+.bloco-resumo dt svg{
+flex-shrink: 0;
+width: 24px;
+height: 24px;
+padding: 4px;
+border-radius: 6px;
+background: var(--violet-soft);
+color: var(--violet);
 }
 
 .bloco-resumo dd{
-margin: 0;
 color: var(--text-primary);
 overflow-wrap: anywhere;
+}
+
+/* Ação de disponibilidade: o script reescreve o texto do botão, então o ícone
+   vem do ::before, conforme o data-operacao — o envio para disponibilizar, a
+   seta de desfazer para cancelar a disponibilização */
+.btn-disponibilidade{ --icone: var(--icone-disponibilizar); }
+.btn-disponibilidade[data-operacao="cancelar_disponibilizacao"]{ --icone: var(--icone-cancelar-disponibilizacao); }
+
+.btn-disponibilidade::before{
+content: "";
+flex-shrink: 0;
+width: 16px;
+height: 16px;
+background: currentColor;
+-webkit-mask: var(--icone) center / contain no-repeat;
+mask: var(--icone) center / contain no-repeat;
 }
 
 /* Modal de resumo: os totais são o conteúdo principal, não uma nota de campo */

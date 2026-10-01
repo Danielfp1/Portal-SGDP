@@ -955,7 +955,8 @@ async function criarProcessoSei(botao) {
         return;
     }
 
-    const textoOriginal = botao.textContent;
+    // O botão tem ícone: o conteúdo original volta inteiro, não só o texto
+    const conteudoOriginal = botao.innerHTML;
     botao.disabled = true;
     botao.textContent = 'CRIANDO...';
 
@@ -973,7 +974,7 @@ async function criarProcessoSei(botao) {
     });
 
     botao.disabled = false;
-    botao.textContent = textoOriginal;
+    botao.innerHTML = conteudoOriginal;
 
     const erro = erroDe(resultado, 'Não foi possível criar o processo no SEI');
     if (erro) {

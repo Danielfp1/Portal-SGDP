@@ -197,6 +197,8 @@ function preencherModalBloco(bloco) {
     const botao = el('btnDisponibilidadeBloco');
     botao.hidden = !bloco || !bloco.operacao;
     botao.disabled = false;
+    // A operação escolhe o ícone do botão, no CSS
+    botao.dataset.operacao = bloco?.operacao || '';
     botao.textContent = bloco?.operacao === 'cancelar_disponibilizacao' ? 'CANCELAR DISPONIBILIZAÇÃO' : 'DISPONIBILIZAR';
 }
 
