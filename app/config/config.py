@@ -446,6 +446,8 @@ def initialize_models():
     from app.models.sistema_de_atestados.EncaminhamentoVinculo import EncaminhamentoVinculo
     from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
     from app.models.sistema_de_atestados.CadastroTerceirizado import CadastroTerceirizado
+    from app.models.sistema_de_atestados.LancamentoDevolucao import LancamentoDevolucao
+    from app.models.sistema_de_atestados.LancamentoDevolucaoAtestado import LancamentoDevolucaoAtestado
     from app.models.base.UsuarioSei import UsuarioSei
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
