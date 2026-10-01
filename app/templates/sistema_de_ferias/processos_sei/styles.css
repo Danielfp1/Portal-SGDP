@@ -23,11 +23,6 @@
 --violet: #7C3AED;
 --violet-soft: #F1ECFE;
 
-/* Período aquisitivo no modal de cadastro (violeta) — distinto do azul do
-   servidor e do verde do gozo */
---violet: #7C3AED;
---violet-soft: #F1ECFE;
-
 --amber-bg: #FFF3E0;
 --amber-text: #B45309;
 --approved-bg: #E7F8EE;
@@ -699,9 +694,6 @@ border-top: 1px solid var(--border);
 display:inline-flex;
 align-items:center;
 gap: 8px;
-display:inline-flex;
-align-items:center;
-gap: 8px;
 background: var(--text-primary);
 color:#fff;
 border:none;
@@ -715,7 +707,6 @@ transition: background .15s ease, transform .1s ease;
 }
 .btn-fechar:hover{ background:#000; }
 .btn-fechar:active{ transform: scale(.98); }
-.btn-fechar svg{ width:16px; height:16px; }
 .btn-fechar svg{ width:16px; height:16px; }
 
 /* Custom Modal Overlay */
@@ -768,8 +759,6 @@ transition: background .15s ease, transform .1s ease;
   margin-bottom: 14px;
 }
 
-yout base, que são do Bootstrap */
-.custom-modal .form-label {
 yout base, que são do Bootstrap */
 .custom-modal .form-label {
   display: block;
@@ -1142,21 +1131,14 @@ yout base, que são do Bootstrap */
   grid-template-columns: 1fr 1fr;
   gap: 16px;
   margin-top: 16px;
-  gap: 16px;
-  margin-top: 16px;
 }
 
 .split-col {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  gap: 16px;
 }
 
-/* Seções do modal de cadastro (Servidor / Aquisitivo / Observação / Gozo):
-   cartão branco com uma faixa de cabeçalho. A cor vem das variáveis
-   --secao-*, uma por modificador: --secao-cor nos textos, --secao-destaque
-   no ícone e no foco, --secao-suave nos fundos. */
 /* Seções do modal de cadastro (Servidor / Aquisitivo / Observação / Gozo):
    cartão branco com uma faixa de cabeçalho. A cor vem das variáveis
    --secao-*, uma por modificador: --secao-cor nos textos, --secao-destaque
@@ -1164,58 +1146,8 @@ yout base, que são do Bootstrap */
 .section-block {
   background: var(--surface);
   padding: 0 16px 16px;
-  background: var(--surface);
-  padding: 0 16px 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  box-shadow: 0 1px 3px rgba(20, 30, 60, .06);
-}
-
-.section-block--servidor {
-  --secao-cor: var(--accent-dark);
-  --secao-destaque: var(--accent);
-  --secao-suave: var(--accent-soft);
-}
-.section-block--aquisitivo {
-  --secao-cor: var(--violet);
-  --secao-destaque: var(--violet);
-  --secao-suave: var(--violet-soft);
-}
-.section-block--observacao {
-  --secao-cor: var(--amber-text);
-  --secao-destaque: var(--edit-dark);
-  --secao-suave: var(--amber-bg);
-}
-.section-block--gozo {
-  --secao-cor: var(--approved-text);
-  --secao-destaque: var(--green-dark);
-  --secao-suave: var(--green-soft);
-}
-
-/* Faixa do cabeçalho: rompe o padding lateral para ocupar o cartão inteiro */
-.section-cabecalho {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0 -16px 16px;
-  padding: 10px 16px;
-  background: var(--secao-suave);
-  border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
-}
-
-.section-icone {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  border-radius: var(--radius-sm);
-  background: var(--secao-destaque);
-  color: #fff;
-}
-.section-icone svg { width: 16px; height: 16px; }
   box-shadow: 0 1px 3px rgba(20, 30, 60, .06);
 }
 
@@ -1272,26 +1204,7 @@ yout base, que são do Bootstrap */
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: .06em;
-  margin: 0;
-  font-size: 12.5px;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: .06em;
   text-transform: uppercase;
-  color: var(--secao-cor);
-}
-
-/* Dentro da seção quem espaça é a linha, não o grupo */
-.section-block .form-group { margin-bottom: 0; }
-.section-block > .form-row:last-child { margin-bottom: 0; }
-
-/* A observação estica até o fim da coluna, acompanhando a altura do gozo */
-.section-block--observacao {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-.section-block--observacao .textarea-custom { flex: 1; }
   color: var(--secao-cor);
 }
 
@@ -1336,8 +1249,6 @@ yout base, que são do Bootstrap */
    ========================================================================== */
 /* Cada parcela é um cartão com a borda verde do gozo, como os da consulta de
    férias: rótulo em cima, datas embaixo. A já lançada fica cinza. */
-/* Cada parcela é um cartão com a borda verde do gozo, como os da consulta de
-   férias: rótulo em cima, datas embaixo. A já lançada fica cinza. */
 .parcela-row {
   margin-bottom: 10px;
   padding: 10px 12px 12px;
@@ -1345,16 +1256,6 @@ yout base, que são do Bootstrap */
   border: 1px solid var(--border);
   border-left: 3px solid var(--green);
   border-radius: var(--radius-sm);
-  margin-bottom: 10px;
-  padding: 10px 12px 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--green);
-  border-radius: var(--radius-sm);
-}
-.parcela-row.is-bloqueada {
-  background: #F7F8FB;
-  border-left-color: #C9D0E0;
 }
 .parcela-row.is-bloqueada {
   background: #F7F8FB;
@@ -1370,12 +1271,7 @@ yout base, que são do Bootstrap */
 }
 
 /* O ícone (::before) é calendário na parcela nova e cadeado na já lançada */
-/* O ícone (::before) é calendário na parcela nova e cadeado na já lançada */
 .parcela-numero {
-  --icone: var(--icone-calendario);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   --icone: var(--icone-calendario);
   display: inline-flex;
   align-items: center;
@@ -1385,17 +1281,13 @@ yout base, que são do Bootstrap */
   text-transform: uppercase;
   letter-spacing: .04em;
   color: var(--approved-text);
-  color: var(--approved-text);
 }
 
-/* Datas ocupam a largura toda do bloco. Os rótulos não encolhem, senão
-   "DOCUMENTO SEI" quebra em duas linhas. */
 /* Datas ocupam a largura toda do bloco. Os rótulos não encolhem, senão
    "DOCUMENTO SEI" quebra em duas linhas. */
 .parcela-row .periodo-inputs { min-width: 0; }
 .parcela-row .inline-field { min-width: 0; }
 .parcela-row .inline-field input { min-width: 0; }
-.parcela-row .inline-field label { white-space: nowrap; }
 .parcela-row .inline-field label { white-space: nowrap; }
 
 /* Largura suficiente para o rótulo DIAS mais um número de dois dígitos sem
@@ -1427,10 +1319,6 @@ yout base, que são do Bootstrap */
   --icone: var(--icone-cadeado);
   color: var(--text-secondary);
 }
-.parcela-row.is-bloqueada .parcela-numero {
-  --icone: var(--icone-cadeado);
-  color: var(--text-secondary);
-}
 
 /* Documento SEI do pedido, abaixo das datas. O hint vazio não reserva altura,
    senão cada parcela ganharia uma faixa em branco. */
@@ -1439,7 +1327,6 @@ yout base, que são do Bootstrap */
 .parcela-documento .form-hint { min-height: 0; margin-top: 4px; }
 .parcela-documento .form-hint:empty { margin-top: 0; }
 
-/* Crítica das parcelas, no cabeçalho da seção "PERÍODO GOZO" */
 /* Crítica das parcelas, no cabeçalho da seção "PERÍODO GOZO" */
 .section-aviso {
   margin-left: 8px;
@@ -1455,21 +1342,7 @@ yout base, que são do Bootstrap */
 
 /* "Adicionar parcela": botão tracejado no verde do gozo, na largura da seção,
    como o cartão de adicionar da consulta de férias */
-/* "Adicionar parcela": botão tracejado no verde do gozo, na largura da seção,
-   como o cartão de adicionar da consulta de férias */
 .btn-adicionar-parcela {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  margin-top: 12px;
-  padding: 10px 14px;
-  background: transparent;
-  border: 1px dashed #BFEBD2;
-  border-radius: var(--radius-sm);
-  color: var(--green-dark);
-  font-family: inherit;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1486,15 +1359,7 @@ yout base, que são do Bootstrap */
   font-weight: 600;
   cursor: pointer;
   transition: background .15s ease, border-color .15s ease;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background .15s ease, border-color .15s ease;
 }
-.btn-adicionar-parcela:hover { background: var(--green-soft); border-color: var(--green); }
-.btn-adicionar-parcela:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--green-soft); }
-.btn-adicionar-parcela svg { width: 16px; height: 16px; }
-/* O display:flex vence o [hidden] do navegador */
-.btn-adicionar-parcela[hidden] { display: none; }
 .btn-adicionar-parcela:hover { background: var(--green-soft); border-color: var(--green); }
 .btn-adicionar-parcela:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--green-soft); }
 .btn-adicionar-parcela svg { width: 16px; height: 16px; }
