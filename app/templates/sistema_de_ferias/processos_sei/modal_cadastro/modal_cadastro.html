@@ -19,6 +19,22 @@
         </span>
         <h2>CADASTRO DE FÉRIAS</h2>
       </div>
+      <div class="modal-titulo">
+        <span class="modal-titulo__icone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </span>
+        <h2>CADASTRO DE FÉRIAS</h2>
+      </div>
       <button type="button" class="modal-close-icon" onclick="fecharModal()">&times;</button>
     </div>
 
@@ -78,6 +94,62 @@
             </div>
           </div>
 
+        <!-- Cada seção tem a sua cor, usada no cabeçalho, nos ícones dos rótulos
+             e no foco dos campos: azul (servidor), violeta (aquisitivo), âmbar
+             (observação) e verde (gozo). -->
+        <section class="section-block section-block--servidor">
+          <div class="section-cabecalho">
+            <span class="section-icone">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+              </svg>
+            </span>
+            <h3 class="section-title">PROCESSO E SERVIDOR</h3>
+          </div>
+
+          <!-- Linha 1: Processo + CPF com botão de busca, na mesma grade de Nome + Vínculo.
+               O processo trava quando o modal vem da linha da tabela: os documentos
+               SEI das parcelas são conferidos contra ele. -->
+          <div class="form-row grid-2-1">
+            <div class="form-group">
+              <label for="inputProcesso" class="form-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                PROCESSO:
+              </label>
+              <input type="text" id="inputProcesso" name="processo" class="form-control-custom">
+            </div>
+            <div class="form-group">
+              <label for="inputCpf" class="form-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                  <circle cx="8" cy="10" r="2"></circle>
+                  <path d="M5 16a3 3 0 0 1 6 0"></path>
+                  <line x1="14" y1="10" x2="18" y2="10"></line>
+                  <line x1="14" y1="14" x2="18" y2="14"></line>
+                </svg>
+                CPF:
+              </label>
+              <div class="input-with-btn">
+                <input type="text" id="inputCpf" name="cpf" class="form-control-custom" placeholder="000.000.000-00" autocomplete="off" inputmode="numeric" maxlength="14">
+                <button type="button" class="btn-buscar-cpf" id="btnBuscarCpf" title="Buscar Servidor">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hint e lista de vínculos ficam FORA da linha 1 (o CPF ocupa só a
+               coluna estreita) para ocuparem a largura inteira da seção. -->
+          <p class="form-hint" id="cadastroCpfHint" aria-live="polite"></p>
           <!-- Hint e lista de vínculos ficam FORA da linha 1 (o CPF ocupa só a
                coluna estreita) para ocuparem a largura inteira da seção. -->
           <p class="form-hint" id="cadastroCpfHint" aria-live="polite"></p>
@@ -85,7 +157,33 @@
           <!-- Vínculos encontrados para o CPF: usado quando o processo ainda
                não está vinculado a um servidor no banco. -->
           <div id="cadastroVinculosResultado" class="criar-processo-resultado" hidden></div>
+          <!-- Vínculos encontrados para o CPF: usado quando o processo ainda
+               não está vinculado a um servidor no banco. -->
+          <div id="cadastroVinculosResultado" class="criar-processo-resultado" hidden></div>
 
+          <!-- Linha 2: Nome + Vínculo -->
+          <div class="form-row grid-2-1">
+            <div class="form-group">
+              <label for="inputNome" class="form-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                NOME:
+              </label>
+              <input type="text" id="inputNome" name="nome" class="form-control-custom" readonly>
+            </div>
+            <div class="form-group">
+              <label for="inputVinculo" class="form-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                </svg>
+                VÍNCULO:
+              </label>
+              <input type="text" id="inputVinculo" name="vinculo" class="form-control-custom" readonly>
+            </div>
+          </div>
           <!-- Linha 2: Nome + Vínculo -->
           <div class="form-row grid-2-1">
             <div class="form-group">
@@ -134,12 +232,49 @@
             </div>
           </div>
         </section>
+          <!-- Linha 3: Lotação + Cargo -->
+          <div class="form-row grid-2-1">
+            <div class="form-group">
+              <label for="inputLotacao" class="form-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                LOTAÇÃO:
+              </label>
+              <input type="text" id="inputLotacao" name="lotacao" class="form-control-custom" readonly>
+            </div>
+            <div class="form-group">
+              <label for="inputCargo" class="form-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                  <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                </svg>
+                CARGO:
+              </label>
+              <input type="text" id="inputCargo" name="cargo" class="form-control-custom" readonly>
+            </div>
+          </div>
+        </section>
 
         <!-- Bloco Dividido em 2 Colunas (Aquisitivo / Observação / Gozo) -->
         <div class="form-grid-split">
 
+
           <!-- Coluna Esquerda -->
           <div class="split-col">
+            <section class="section-block section-block--aquisitivo">
+              <div class="section-cabecalho">
+                <span class="section-icone">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                </span>
+                <h3 class="section-title">PERÍODO AQUISITIVO</h3>
+              </div>
             <section class="section-block section-block--aquisitivo">
               <div class="section-cabecalho">
                 <span class="section-icone">
@@ -174,7 +309,20 @@
                 </span>
                 <label for="inputObservacao" class="section-title">OBSERVAÇÃO</label>
               </div>
+            </section>
+
+            <!-- O título da seção é o próprio rótulo do campo -->
+            <section class="section-block section-block--observacao">
+              <div class="section-cabecalho">
+                <span class="section-icone">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                  </svg>
+                </span>
+                <label for="inputObservacao" class="section-title">OBSERVAÇÃO</label>
+              </div>
               <textarea id="inputObservacao" name="observacao" rows="4" class="form-control-custom textarea-custom"></textarea>
+            </section>
             </section>
           </div>
 
@@ -194,7 +342,18 @@
                 <h3 class="section-title">PERÍODO GOZO</h3>
                 <!-- Críticas das parcelas aparecem aqui, no cabeçalho da seção,
                      e não lá em cima no hint do CPF. -->
+            <section class="section-block section-block--gozo">
+              <div class="section-cabecalho">
+                <span class="section-icone">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 12a11.05 11.05 0 0 0-22 0zm-5 7a3 3 0 0 1-6 0v-7"></path>
+                  </svg>
+                </span>
+                <h3 class="section-title">PERÍODO GOZO</h3>
+                <!-- Críticas das parcelas aparecem aqui, no cabeçalho da seção,
+                     e não lá em cima no hint do CPF. -->
                 <span class="section-aviso" id="parcelasAviso" aria-live="assertive" hidden></span>
+              </div>
               </div>
 
               <!-- Parcelas do período já lançadas no RHNet (SGDP_FERIAS). Entram na
@@ -202,10 +361,12 @@
               <p class="form-hint" id="parcelasLancadasHint" aria-live="polite"></p>
 
               <div id="parcelasGozo" class="parcelas-lista"></div>
+              <div id="parcelasGozo" class="parcelas-lista"></div>
 
               <!-- Total de dias distribuído (informativo, sem crítica) -->
               <p class="form-hint" id="parcelasResumo" aria-live="polite"></p>
 
+              <button type="button" class="btn-adicionar-parcela" id="btnAdicionarParcela">
               <button type="button" class="btn-adicionar-parcela" id="btnAdicionarParcela">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -213,6 +374,7 @@
                 </svg>
                 <span>Adicionar parcela</span>
               </button>
+            </section>
             </section>
           </div>
 
@@ -222,6 +384,19 @@
 
       <!-- Rodapé com Ações -->
       <div class="modal-footer">
+        <button type="button" class="btn-fechar btn-fechar--ghost" onclick="fecharModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+          <span>CANCELAR</span>
+        </button>
+        <button type="submit" class="btn-fechar btn-salvar btn-salvar--verde">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span>CADASTRAR</span>
+        </button>
         <button type="button" class="btn-fechar btn-fechar--ghost" onclick="fecharModal()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -245,6 +420,8 @@
 <template id="templateParcela">
   <div class="parcela-row">
     <div class="parcela-cabecalho">
+      <!-- O ícone ao lado do número vem do CSS: calendário na parcela nova,
+           cadeado na já lançada -->
       <!-- O ícone ao lado do número vem do CSS: calendário na parcela nova,
            cadeado na já lançada -->
       <span class="parcela-numero" data-parcela-numero>1ª parcela</span>
@@ -287,3 +464,4 @@
     </div>
   </div>
 </template>
+
