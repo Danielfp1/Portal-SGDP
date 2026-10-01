@@ -514,13 +514,38 @@ gap: 8px;
 flex-shrink:0;
 }
 
-/* Excluir da parcela: só o ícone, redondo, sem rótulo — a identificação do que
-   será apagado é o próprio cartão em que ele está. */
+/* Editar e excluir da parcela: só o ícone, redondos, sem rótulo — a identificação
+   do que será editado ou apagado é o próprio cartão em que eles estão. */
+.parcela-card__editar,
 .parcela-card__excluir{
 padding: 7px;
 border-radius: 50%;
 }
+.parcela-card__editar svg,
 .parcela-card__excluir svg{ width:14px; height:14px; }
+
+/* "Adicionar parcela": cartão tracejado no fim da faixa, no verde de "cadastrar".
+   É um <button>, então troca o fundo e a borda do cartão e centraliza ícone e rótulo.
+   A altura acompanha a dos cartões da mesma linha da grade. */
+.parcela-card--adicionar{
+display:flex;
+align-items:center;
+justify-content:center;
+gap: 8px;
+width: 100%;
+min-height: 96px;
+background: transparent;
+border: 1px dashed #BFEBD2;
+color: var(--green-dark);
+font-family: inherit;
+font-size: 13px;
+font-weight: 600;
+cursor:pointer;
+transition: background .15s ease, border-color .15s ease;
+}
+.parcela-card--adicionar:hover{ background: var(--green-soft); border-color: var(--green); }
+.parcela-card--adicionar:focus-visible{ outline:none; box-shadow: 0 0 0 3px var(--green-soft); }
+.parcela-card--adicionar svg{ width:16px; height:16px; }
 
 .parcela-card__titulo{
 font-size: 11.5px;
@@ -993,6 +1018,41 @@ transition: background .15s ease, transform .1s ease;
   font-size: 13px;
 }
 .btn-adicionar-parcela svg { width: 15px; height: 15px; }
+
+/* ==========================================================================
+   Modal da parcela (consulta de férias) — editar ou adicionar uma parcela
+   ========================================================================== */
+/* 640px comportam INÍCIO, DIAS e FIM na mesma linha do cartão */
+.custom-modal.custom-modal--parcela {
+  max-width: 640px;
+}
+
+/* Servidor, processo e período aquisitivo de quem é a parcela, acima do cartão */
+.parcela-modal__contexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.parcela-modal__contexto strong { color: var(--text-primary); }
+
+/* Os campos podem encolher para caber no cartão, como nas parcelas do cadastro;
+   os rótulos não, senão "DOCUMENTO SEI" quebra em duas linhas. */
+.parcela-card--modal .periodo-inputs,
+.parcela-card--modal .inline-field,
+.parcela-card--modal .inline-field input { min-width: 0; }
+.parcela-card--modal .inline-field label { white-space: nowrap; }
+
+/* A crítica fica numa linha própria, abaixo do cartão, em vez de colada a um título.
+   O display:block vence o [hidden] do navegador. */
+.parcela-modal__aviso {
+  display: block;
+  width: fit-content;
+  margin: 12px 0 0;
+}
+.parcela-modal__aviso[hidden] { display: none; }
 
 /* ==========================================================================
    Modal "Criar processo" — lista de vínculos do servidor
