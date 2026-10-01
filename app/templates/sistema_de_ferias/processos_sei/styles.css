@@ -641,18 +641,6 @@ font-size: 14px;
 padding: 28px 0 6px;
 }
 
-/* Modal */
-.modal{
-background:#fff;
-width:100%;
-max-width: 460px;
-border-radius: var(--radius-lg);
-box-shadow: 0 30px 70px -15px rgba(0,0,0,0.35);
-transform: translateY(10px) scale(.98);
-transition: transform .18s ease;
-overflow:hidden;
-}
-
 .modal-header{
 display:flex;
 align-items:center;
@@ -750,10 +738,6 @@ transition: background .15s ease, transform .1s ease;
   transform: translateY(0) scale(1);
 }
 
-/* No modal de cadastro o filho flex do .custom-modal é o <form>, e não o
-   .modal-body. Sem repassar o flex/min-height para ele, o body nunca encolhe
-   e a barra de rolagem não aparece: o conteúdo só é cortado pelo overflow
-   hidden do modal. */
 .custom-modal > form {
   display: flex;
   flex-direction: column;
@@ -766,7 +750,8 @@ transition: background .15s ease, transform .1s ease;
   margin-bottom: 14px;
 }
 
-.form-label {
+yout base, que são do Bootstrap */
+.custom-modal .form-label {
   display: block;
   font-size: 13px;
   font-weight: 600;
