@@ -153,7 +153,8 @@ def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", st
 def editar_ferias_service(dados, usuario_id):
     """
     Encaminha à API a edição de um período aquisitivo já cadastrado, com todas as suas parcelas de gozo.
-    O payload traz "parcelas" (cada uma com o seu id, quando já existe no banco) e "parcelas_removidas".
+    O payload traz o "id" da parcela de referência, o período aquisitivo, a observação e "parcelas" (cada
+    uma com o seu id, quando já existe no banco): a editada no cartão ou a nova, e as demais como estão.
     """
 
     try:

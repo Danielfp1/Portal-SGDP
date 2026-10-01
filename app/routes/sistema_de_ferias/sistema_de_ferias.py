@@ -524,12 +524,14 @@ def consultar_ferias_sei_page():
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def editar_ferias():
     """
-    Endpoint acionado pelo botão "Editar" da página de consulta de férias.
+    Endpoint acionado pelo lápis e pelo "Adicionar parcela" dos cartões de gozo,
+    na página de consulta de férias.
 
     - /editar_ferias (POST)
 
-    Recebe um período aquisitivo inteiro, com todas as suas parcelas de gozo,
-    e encaminha para o service responsável pela comunicação com a API.
+    Recebe um período aquisitivo inteiro, com todas as suas parcelas de gozo (a
+    editada ou a nova entre elas), e encaminha para o service responsável pela
+    comunicação com a API.
     """
 
     try:
