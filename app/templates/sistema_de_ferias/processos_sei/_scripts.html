@@ -224,7 +224,7 @@ function renumerarParcelas() {
 }
 
 /**
- * Exibe a crítica das parcelas ao lado do título "PERÍODO GOZO:". Fica junto do
+ * Exibe a crítica das parcelas no cabeçalho da seção "PERÍODO GOZO". Fica junto do
  * campo que precisa de correção, em vez de no hint do CPF, no topo do modal.
  */
 function definirAvisoParcelas(mensagem) {
@@ -255,7 +255,7 @@ function atualizarResumoParcelas() {
 
     definirHint(
         'parcelasResumo',
-        `${total} de ${MAX_DIAS_TOTAL} dias distribuídos em ${quantidade} parcela${quantidade > 1 ? 's' : ''}.`,
+        `${total} de ${MAX_DIAS_TOTAL} dias distribuídos.`,
         'loading'
     );
 
@@ -891,7 +891,7 @@ async function carregarParcelasLancadas() {
     definirHint(
         'parcelasLancadasHint',
         lancadas.length
-            ? `Já lançado no RHNet: ${dias} dia(s) em ${lancadas.length} parcela(s), marcada(s) como Concluído e sem edição.`
+            ? `Já lançado no RHNet: ${dias} dia(s) distribuídos em ${lancadas.length} parcela(s).`
             : '',
         'loading'
     );
@@ -918,6 +918,8 @@ async function enviarCadastroFerias(form) {
     // As lançadas só entram na crítica: a API as busca por conta própria.
     dados.parcelas = parcelas.filter((p) => !p.bloqueada).map(({ bloqueada, ...p }) => p);
 
+    // O botão tem ícone: o conteúdo original volta inteiro, não só o texto
+    const conteudoOriginal = botaoSalvar.innerHTML;
     botaoSalvar.disabled = true;
     botaoSalvar.textContent = 'SALVANDO...';
 
@@ -928,7 +930,7 @@ async function enviarCadastroFerias(form) {
     });
 
     botaoSalvar.disabled = false;
-    botaoSalvar.textContent = 'CADASTRAR';
+    botaoSalvar.innerHTML = conteudoOriginal;
 
     const erro = erroDe(resultado, 'Não foi possível cadastrar as férias');
     if (erro) {

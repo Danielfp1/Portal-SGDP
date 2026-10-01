@@ -18,6 +18,11 @@
 --edit-dark: #D97706;
 --edit-soft: #FEF3E2;
 
+/* Período aquisitivo no modal de cadastro (violeta) — distinto do azul do
+   servidor e do verde do gozo */
+--violet: #7C3AED;
+--violet-soft: #F1ECFE;
+
 --amber-bg: #FFF3E0;
 --amber-text: #B45309;
 --approved-bg: #E7F8EE;
@@ -698,6 +703,9 @@ border-top: 1px solid var(--border);
 }
 
 .btn-fechar{
+display:inline-flex;
+align-items:center;
+gap: 8px;
 background: var(--text-primary);
 color:#fff;
 border:none;
@@ -711,6 +719,7 @@ transition: background .15s ease, transform .1s ease;
 }
 .btn-fechar:hover{ background:#000; }
 .btn-fechar:active{ transform: scale(.98); }
+.btn-fechar svg{ width:16px; height:16px; }
 
 /* Custom Modal Overlay */
 .custom-modal-overlay {
@@ -807,11 +816,198 @@ transition: background .15s ease, transform .1s ease;
   background: var(--accent-dark);
 }
 
+/* Variante neutra — o "Cancelar" do cadastro, que deixa o destaque para a
+   ação principal */
+.btn-fechar--ghost {
+  background: #F1F3F8;
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.btn-fechar--ghost:hover { background: #E5E8F0; }
+
+/* Variante verde — o "Cadastrar" do cadastro, no verde do botão da toolbar
+   que abre o modal */
+.btn-salvar--verde {
+  background: var(--green-dark);
+  box-shadow: var(--shadow-btn);
+}
+.btn-salvar--verde:hover { background: var(--approved-text); }
+.btn-salvar--verde:disabled { opacity: .65; cursor: progress; }
+
 /* Modal de Cadastro customizado estilo wireframe */
 .custom-modal.modal-lg {
   max-width: 1100px;
   width: 95%;
 }
+
+/* ==========================================================================
+   Modal de cadastro de férias — cores e ícones
+   As classes compartilhadas com os outros modais (cabeçalho, hints, busca de
+   CPF, lista de vínculos) só mudam aqui dentro do .custom-modal--cadastro.
+   ========================================================================== */
+.custom-modal--cadastro {
+  /* Cor padrão das seções; cada .section-block--* define a sua */
+  --secao-cor: var(--accent-dark);
+  --secao-destaque: var(--accent);
+  --secao-suave: var(--accent-soft);
+
+  /* Ícones dos textos que o script reescreve (hints, crítica e número da
+     parcela): um <svg> dentro deles seria apagado pelo textContent, então o
+     ícone vem do ::before, recortado por máscara e pintado na cor do texto.
+     Cada elemento escolhe o seu pela variável --icone. */
+  --icone-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' y1='16' x2='12' y2='12'/%3E%3Cline x1='12' y1='8' x2='12.01' y2='8'/%3E%3C/svg%3E");
+  --icone-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 11.08V12a10 10 0 1 1-5.93-9.14'/%3E%3Cpolyline points='22 4 12 14.01 9 11.01'/%3E%3C/svg%3E");
+  --icone-erro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' y1='8' x2='12' y2='12'/%3E%3Cline x1='12' y1='16' x2='12.01' y2='16'/%3E%3C/svg%3E");
+  --icone-alerta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'/%3E%3Cline x1='12' y1='9' x2='12' y2='13'/%3E%3Cline x1='12' y1='17' x2='12.01' y2='17'/%3E%3C/svg%3E");
+  --icone-calendario: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E");
+  --icone-cadeado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='11' width='18' height='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E");
+}
+
+.custom-modal--cadastro .form-hint::before,
+.custom-modal--cadastro .section-aviso::before,
+.custom-modal--cadastro .parcela-numero::before {
+  content: "";
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: var(--icone) center / contain no-repeat;
+  mask: var(--icone) center / contain no-repeat;
+}
+
+/* Cabeçalho: faixa no verde de "cadastrar", o do botão que abre o modal */
+.custom-modal--cadastro .modal-header {
+  padding: 16px 22px;
+  background: linear-gradient(120deg, var(--approved-text) 0%, #0F766E 100%);
+  border-bottom: none;
+}
+.custom-modal--cadastro .modal-header h2 { color: #fff; }
+
+.modal-titulo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.modal-titulo__icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+}
+.modal-titulo__icone svg { width: 22px; height: 22px; }
+
+.custom-modal--cadastro .modal-close-icon {
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+}
+.custom-modal--cadastro .modal-close-icon:hover { background: rgba(255, 255, 255, .3); }
+
+/* Corpo cinza, para as seções brancas se destacarem */
+.custom-modal--cadastro .modal-body { background: #F7F8FB; }
+
+/* Rótulos com ícone e foco dos campos, na cor da seção */
+.custom-modal--cadastro .form-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.custom-modal--cadastro .form-label svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--secao-destaque);
+}
+
+.custom-modal--cadastro .form-control-custom:focus {
+  border-color: var(--secao-destaque);
+  box-shadow: 0 0 0 3px var(--secao-suave);
+}
+
+/* Seta da busca por CPF em azul sólido; travada, continua cinza */
+.custom-modal--cadastro .btn-buscar-cpf:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: var(--shadow-btn);
+}
+.custom-modal--cadastro .btn-buscar-cpf:not(:disabled):hover {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+}
+
+/* Lista de vínculos: dentro da seção do servidor ela não rompe as margens,
+   como no "Criar processo"; vira uma caixa tracejada em azul claro */
+.custom-modal--cadastro .criar-processo-resultado {
+  margin: 0 0 14px;
+  padding: 10px;
+  border: 1px dashed #C9D7FB;
+  border-radius: var(--radius-sm);
+  background: #F5F8FF;
+}
+
+/* Hints viram faixas com ícone: informação na cor da seção, sucesso em verde e
+   erro em vermelho. Vazios não ocupam espaço, mas continuam na tela para o
+   aria-live anunciar a próxima mensagem. */
+.custom-modal--cadastro .form-hint {
+  --icone: var(--icone-info);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 0;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.custom-modal--cadastro .form-hint::before { margin-top: 1px; }
+
+.custom-modal--cadastro .form-hint.is-loading {
+  background: var(--secao-suave);
+  color: var(--secao-cor);
+}
+.custom-modal--cadastro .form-hint.is-ok {
+  --icone: var(--icone-ok);
+  background: var(--approved-bg);
+  color: var(--approved-text);
+}
+.custom-modal--cadastro .form-hint.is-error {
+  --icone: var(--icone-erro);
+  background: var(--rejected-bg);
+  color: var(--rejected-text);
+}
+
+.custom-modal--cadastro .form-hint:empty {
+  margin: 0;
+  padding: 0;
+}
+.custom-modal--cadastro .form-hint:empty::before { content: none; }
+
+/* O resumo de dias fecha a lista de parcelas: o espaço até o "Adicionar
+   parcela" é do botão, que some quando não cabe mais parcela */
+.custom-modal--cadastro .parcelas-lista + .form-hint { margin-bottom: 0; }
+
+/* Crítica das parcelas: no canto direito do cabeçalho do gozo, com alerta */
+.custom-modal--cadastro .section-aviso {
+  --icone: var(--icone-alerta);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid #F5C2C2;
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+.custom-modal--cadastro .section-aviso::before { width: 13px; height: 13px; }
+/* O display:inline-flex vence o [hidden] do navegador */
+.custom-modal--cadastro .section-aviso[hidden] { display: none; }
 
 /* Variante pequena — modal "Criar processo".
    560px comporta dois vínculos lado a lado na lista de resultados. */
@@ -883,32 +1079,96 @@ transition: background .15s ease, transform .1s ease;
 .form-grid-split {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  margin-top: 10px;
+  gap: 16px;
+  margin-top: 16px;
 }
 
 .split-col {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
-/* Estilo para Períodos (Aquisitivo / Gozo) */
+/* Seções do modal de cadastro (Servidor / Aquisitivo / Observação / Gozo):
+   cartão branco com uma faixa de cabeçalho. A cor vem das variáveis
+   --secao-*, uma por modificador: --secao-cor nos textos, --secao-destaque
+   no ícone e no foco, --secao-suave nos fundos. */
 .section-block {
-  background: #F7F8FB;
-  padding: 12px;
+  background: var(--surface);
+  padding: 0 16px 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(20, 30, 60, .06);
 }
+
+.section-block--servidor {
+  --secao-cor: var(--accent-dark);
+  --secao-destaque: var(--accent);
+  --secao-suave: var(--accent-soft);
+}
+.section-block--aquisitivo {
+  --secao-cor: var(--violet);
+  --secao-destaque: var(--violet);
+  --secao-suave: var(--violet-soft);
+}
+.section-block--observacao {
+  --secao-cor: var(--amber-text);
+  --secao-destaque: var(--edit-dark);
+  --secao-suave: var(--amber-bg);
+}
+.section-block--gozo {
+  --secao-cor: var(--approved-text);
+  --secao-destaque: var(--green-dark);
+  --secao-suave: var(--green-soft);
+}
+
+/* Faixa do cabeçalho: rompe o padding lateral para ocupar o cartão inteiro */
+.section-cabecalho {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 -16px 16px;
+  padding: 10px 16px;
+  background: var(--secao-suave);
+  border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
+}
+
+.section-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--secao-destaque);
+  color: #fff;
+}
+.section-icone svg { width: 16px; height: 16px; }
 
 .section-title {
   display: block;
-  font-size: 12px;
-  font-weight: 700;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: .06em;
   text-transform: uppercase;
-  color: var(--text-secondary);
-  margin-bottom: 8px;
+  color: var(--secao-cor);
 }
+
+/* Dentro da seção quem espaça é a linha, não o grupo */
+.section-block .form-group { margin-bottom: 0; }
+.section-block > .form-row:last-child { margin-bottom: 0; }
+
+/* A observação estica até o fim da coluna, acompanhando a altura do gozo */
+.section-block--observacao {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.section-block--observacao .textarea-custom { flex: 1; }
 
 .periodo-inputs {
   display: flex;
@@ -937,12 +1197,20 @@ transition: background .15s ease, transform .1s ease;
 /* ==========================================================================
    Parcelas do período de gozo (férias fracionadas)
    ========================================================================== */
-/* Cada parcela é um bloco: rótulo em cima, datas embaixo. */
+/* Cada parcela é um cartão com a borda verde do gozo, como os da consulta de
+   férias: rótulo em cima, datas embaixo. A já lançada fica cinza. */
 .parcela-row {
-  padding: 10px 0;
-  border-bottom: 1px dashed var(--border);
+  margin-bottom: 10px;
+  padding: 10px 12px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--green);
+  border-radius: var(--radius-sm);
 }
-.parcela-row:last-of-type { border-bottom: none; }
+.parcela-row.is-bloqueada {
+  background: #F7F8FB;
+  border-left-color: #C9D0E0;
+}
 
 .parcela-cabecalho {
   display: flex;
@@ -952,18 +1220,25 @@ transition: background .15s ease, transform .1s ease;
   margin-bottom: 8px;
 }
 
+/* O ícone (::before) é calendário na parcela nova e cadeado na já lançada */
 .parcela-numero {
+  --icone: var(--icone-calendario);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .04em;
-  color: var(--text-primary);
+  color: var(--approved-text);
 }
 
-/* Datas ocupam a largura toda do bloco */
+/* Datas ocupam a largura toda do bloco. Os rótulos não encolhem, senão
+   "DOCUMENTO SEI" quebra em duas linhas. */
 .parcela-row .periodo-inputs { min-width: 0; }
 .parcela-row .inline-field { min-width: 0; }
 .parcela-row .inline-field input { min-width: 0; }
+.parcela-row .inline-field label { white-space: nowrap; }
 
 /* Largura suficiente para o rótulo DIAS mais um número de dois dígitos sem
    cortar: o input herda padding lateral de 14px do .form-control-custom. */
@@ -990,7 +1265,10 @@ transition: background .15s ease, transform .1s ease;
   padding: 2px 8px;
   font-size: 11px;
 }
-.parcela-row.is-bloqueada .parcela-numero { color: var(--text-secondary); }
+.parcela-row.is-bloqueada .parcela-numero {
+  --icone: var(--icone-cadeado);
+  color: var(--text-secondary);
+}
 
 /* Documento SEI do pedido, abaixo das datas. O hint vazio não reserva altura,
    senão cada parcela ganharia uma faixa em branco. */
@@ -999,7 +1277,7 @@ transition: background .15s ease, transform .1s ease;
 .parcela-documento .form-hint { min-height: 0; margin-top: 4px; }
 .parcela-documento .form-hint:empty { margin-top: 0; }
 
-/* Crítica das parcelas, ao lado do título "PERÍODO GOZO:" */
+/* Crítica das parcelas, no cabeçalho da seção "PERÍODO GOZO" */
 .section-aviso {
   margin-left: 8px;
   padding: 2px 8px;
@@ -1012,12 +1290,31 @@ transition: background .15s ease, transform .1s ease;
   letter-spacing: 0;
 }
 
+/* "Adicionar parcela": botão tracejado no verde do gozo, na largura da seção,
+   como o cartão de adicionar da consulta de férias */
 .btn-adicionar-parcela {
-  margin-top: 4px;
-  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: transparent;
+  border: 1px dashed #BFEBD2;
+  border-radius: var(--radius-sm);
+  color: var(--green-dark);
+  font-family: inherit;
   font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
 }
-.btn-adicionar-parcela svg { width: 15px; height: 15px; }
+.btn-adicionar-parcela:hover { background: var(--green-soft); border-color: var(--green); }
+.btn-adicionar-parcela:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--green-soft); }
+.btn-adicionar-parcela svg { width: 16px; height: 16px; }
+/* O display:flex vence o [hidden] do navegador */
+.btn-adicionar-parcela[hidden] { display: none; }
 
 /* ==========================================================================
    Modal da parcela (consulta de férias) — editar ou adicionar uma parcela
