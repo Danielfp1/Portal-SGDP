@@ -801,8 +801,11 @@ yout base, que são do Bootstrap */
   background: var(--accent-dark);
 }
 
-/* Variante neutra — o "Cancelar" do cadastro, que deixa o destaque para a
-   ação principal */
+/* O display:inline-flex vence o [hidden] do navegador */
+.btn-fechar[hidden] { display: none; }
+
+/* Variante neutra — o "Cancelar"/"Fechar" dos modais coloridos, que deixa o
+   destaque para a ação principal */
 .btn-fechar--ghost {
   background: #F1F3F8;
   color: var(--text-primary);
@@ -817,7 +820,13 @@ yout base, que são do Bootstrap */
   box-shadow: var(--shadow-btn);
 }
 .btn-salvar--verde:hover { background: var(--approved-text); }
-.btn-salvar--verde:disabled { opacity: .65; cursor: progress; }
+
+/* Variante violeta — a ação do modal do bloco de assinatura (automações) */
+.btn-salvar--violeta {
+  background: var(--violet);
+  box-shadow: var(--shadow-btn);
+}
+.btn-salvar--violeta:hover { background: #6D28D9; }
 
 /* Modal de Cadastro customizado estilo wireframe */
 .custom-modal.modal-lg {
@@ -826,31 +835,42 @@ yout base, que são do Bootstrap */
 }
 
 /* ==========================================================================
-   Modal de cadastro de férias — cores e ícones
-   As classes compartilhadas com os outros modais (cabeçalho, hints, busca de
-   CPF, lista de vínculos) só mudam aqui dentro do .custom-modal--cadastro.
+   Modais coloridos — cadastro de férias, criar processo e bloco de assinatura
+   Faixa colorida no cabeçalho, rótulos com ícone e hints em faixas. As classes
+   compartilhadas com os outros modais (cabeçalho, hints, busca de CPF, lista
+   de vínculos) só mudam aqui dentro do .custom-modal--colorido; cada modal
+   escolhe a sua cor pelas variáveis --cabecalho-* e --secao-*.
    ========================================================================== */
-.custom-modal--cadastro {
-  /* Cor padrão das seções; cada .section-block--* define a sua */
+.custom-modal--colorido {
+  /* Faixa do cabeçalho e cor das seções. O padrão é o azul do "Criar
+     processo"; os outros modais, e cada .section-block--* do cadastro,
+     definem a sua. */
+  --cabecalho-inicio: var(--accent-dark);
+  --cabecalho-fim: #4338CA;
   --secao-cor: var(--accent-dark);
   --secao-destaque: var(--accent);
   --secao-suave: var(--accent-soft);
 
   /* Ícones dos textos que o script reescreve (hints, crítica e número da
-     parcela): um <svg> dentro deles seria apagado pelo textContent, então o
-     ícone vem do ::before, recortado por máscara e pintado na cor do texto.
-     Cada elemento escolhe o seu pela variável --icone. */
+     parcela, lista de vínculos): um <svg> dentro deles seria apagado pelo
+     textContent ou pelo innerHTML, então o ícone vem do ::before, recortado
+     por máscara e pintado na cor do texto. Cada elemento escolhe o seu pela
+     variável --icone. */
   --icone-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' y1='16' x2='12' y2='12'/%3E%3Cline x1='12' y1='8' x2='12.01' y2='8'/%3E%3C/svg%3E");
   --icone-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 11.08V12a10 10 0 1 1-5.93-9.14'/%3E%3Cpolyline points='22 4 12 14.01 9 11.01'/%3E%3C/svg%3E");
   --icone-erro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' y1='8' x2='12' y2='12'/%3E%3Cline x1='12' y1='16' x2='12.01' y2='16'/%3E%3C/svg%3E");
   --icone-alerta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'/%3E%3Cline x1='12' y1='9' x2='12' y2='13'/%3E%3Cline x1='12' y1='17' x2='12.01' y2='17'/%3E%3C/svg%3E");
   --icone-calendario: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E");
   --icone-cadeado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='11' width='18' height='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E");
+  --icone-vinculo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E");
+  --icone-pendente: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpolyline points='12 6 12 12 16 14'/%3E%3C/svg%3E");
 }
 
-.custom-modal--cadastro .form-hint::before,
-.custom-modal--cadastro .section-aviso::before,
-.custom-modal--cadastro .parcela-numero::before {
+.custom-modal--colorido .form-hint::before,
+.custom-modal--colorido .section-aviso::before,
+.custom-modal--colorido .parcela-numero::before,
+.custom-modal--colorido .cp-item__info strong::before,
+.custom-modal--colorido .cp-badge::before {
   content: "";
   flex-shrink: 0;
   width: 14px;
@@ -860,13 +880,13 @@ yout base, que são do Bootstrap */
   mask: var(--icone) center / contain no-repeat;
 }
 
-/* Cabeçalho: faixa no verde de "cadastrar", o do botão que abre o modal */
-.custom-modal--cadastro .modal-header {
+/* Cabeçalho: faixa em degradê na cor do modal, com o ícone ao lado do título */
+.custom-modal--colorido .modal-header {
   padding: 16px 22px;
-  background: linear-gradient(120deg, var(--approved-text) 0%, #0F766E 100%);
+  background: linear-gradient(120deg, var(--cabecalho-inicio) 0%, var(--cabecalho-fim) 100%);
   border-bottom: none;
 }
-.custom-modal--cadastro .modal-header h2 { color: #fff; }
+.custom-modal--colorido .modal-header h2 { color: #fff; }
 
 .modal-titulo {
   display: flex;
@@ -887,59 +907,65 @@ yout base, que são do Bootstrap */
 }
 .modal-titulo__icone svg { width: 22px; height: 22px; }
 
-.custom-modal--cadastro .modal-close-icon {
+.custom-modal--colorido .modal-close-icon {
   background: rgba(255, 255, 255, .18);
   color: #fff;
 }
-.custom-modal--cadastro .modal-close-icon:hover { background: rgba(255, 255, 255, .3); }
-
-/* Corpo cinza, para as seções brancas se destacarem */
-.custom-modal--cadastro .modal-body { background: #F7F8FB; }
+.custom-modal--colorido .modal-close-icon:hover { background: rgba(255, 255, 255, .3); }
 
 /* Rótulos com ícone e foco dos campos, na cor da seção */
-.custom-modal--cadastro .form-label {
+.custom-modal--colorido .form-label {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.custom-modal--cadastro .form-label svg {
+.custom-modal--colorido .form-label svg {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
   color: var(--secao-destaque);
 }
 
-.custom-modal--cadastro .form-control-custom:focus {
+.custom-modal--colorido .form-control-custom:focus {
   border-color: var(--secao-destaque);
   box-shadow: 0 0 0 3px var(--secao-suave);
 }
 
-/* Seta da busca por CPF em azul sólido; travada, continua cinza */
-.custom-modal--cadastro .btn-buscar-cpf:not(:disabled) {
+/* Botão da busca por CPF em azul sólido; travado, continua cinza */
+.custom-modal--colorido .btn-buscar-cpf:not(:disabled) {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
   box-shadow: var(--shadow-btn);
 }
-.custom-modal--cadastro .btn-buscar-cpf:not(:disabled):hover {
+.custom-modal--colorido .btn-buscar-cpf:not(:disabled):hover {
   background: var(--accent-dark);
   border-color: var(--accent-dark);
 }
 
-/* Lista de vínculos: dentro da seção do servidor ela não rompe as margens,
-   como no "Criar processo"; vira uma caixa tracejada em azul claro */
-.custom-modal--cadastro .criar-processo-resultado {
-  margin: 0 0 14px;
-  padding: 10px;
-  border: 1px dashed #C9D7FB;
-  border-radius: var(--radius-sm);
-  background: #F5F8FF;
+/* Lista de vínculos: ícone de vínculo antes do número, na cor da seção, e
+   ícone no status de processo (feito ou pendente) */
+.custom-modal--colorido .cp-item__info strong {
+  --icone: var(--icone-vinculo);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
+.custom-modal--colorido .cp-item__info strong::before { background: var(--secao-destaque); }
+
+.custom-modal--colorido .cp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.custom-modal--colorido .cp-badge::before { width: 12px; height: 12px; }
+.custom-modal--colorido .cp-badge--ok { --icone: var(--icone-ok); }
+.custom-modal--colorido .cp-badge--pendente { --icone: var(--icone-pendente); }
 
 /* Hints viram faixas com ícone: informação na cor da seção, sucesso em verde e
    erro em vermelho. Vazios não ocupam espaço, mas continuam na tela para o
    aria-live anunciar a próxima mensagem. */
-.custom-modal--cadastro .form-hint {
+.custom-modal--colorido .form-hint {
   --icone: var(--icone-info);
   display: flex;
   align-items: flex-start;
@@ -951,28 +977,56 @@ yout base, que são do Bootstrap */
   font-size: 12.5px;
   line-height: 1.4;
 }
-.custom-modal--cadastro .form-hint::before { margin-top: 1px; }
+.custom-modal--colorido .form-hint::before { margin-top: 1px; }
 
-.custom-modal--cadastro .form-hint.is-loading {
+/* Logo abaixo do campo com botão (o CPF do "Criar processo") */
+.custom-modal--colorido .input-with-btn + .form-hint { margin-top: 10px; }
+/* No fim do corpo o espaço até o rodapé já é o padding do modal */
+.custom-modal--colorido .modal-body > .form-hint:last-child { margin-bottom: 0; }
+
+.custom-modal--colorido .form-hint.is-loading {
   background: var(--secao-suave);
   color: var(--secao-cor);
 }
-.custom-modal--cadastro .form-hint.is-ok {
+.custom-modal--colorido .form-hint.is-ok {
   --icone: var(--icone-ok);
   background: var(--approved-bg);
   color: var(--approved-text);
 }
-.custom-modal--cadastro .form-hint.is-error {
+.custom-modal--colorido .form-hint.is-error {
   --icone: var(--icone-erro);
   background: var(--rejected-bg);
   color: var(--rejected-text);
 }
 
-.custom-modal--cadastro .form-hint:empty {
+.custom-modal--colorido .form-hint:empty {
   margin: 0;
   padding: 0;
 }
-.custom-modal--cadastro .form-hint:empty::before { content: none; }
+.custom-modal--colorido .form-hint:empty::before { content: none; }
+
+/* Ação principal travada (ex.: "Criar" antes de escolher o vínculo) */
+.custom-modal--colorido .btn-salvar:disabled { opacity: .55; cursor: not-allowed; }
+
+/* --------------------------------------------------------------------------
+   Cadastro de férias: faixa no verde de "cadastrar", o do botão que abre o
+   modal, e corpo cinza para as seções brancas se destacarem
+   -------------------------------------------------------------------------- */
+.custom-modal--cadastro {
+  --cabecalho-inicio: var(--approved-text);
+  --cabecalho-fim: #0F766E;
+}
+.custom-modal--cadastro .modal-body { background: #F7F8FB; }
+
+/* Lista de vínculos: dentro da seção do servidor ela não rompe as margens,
+   como no "Criar processo"; vira uma caixa tracejada em azul claro */
+.custom-modal--cadastro .criar-processo-resultado {
+  margin: 0 0 14px;
+  padding: 10px;
+  border: 1px dashed #C9D7FB;
+  border-radius: var(--radius-sm);
+  background: #F5F8FF;
+}
 
 /* O resumo de dias fecha a lista de parcelas: o espaço até o "Adicionar
    parcela" é do botão, que some quando não cabe mais parcela */
@@ -993,6 +1047,17 @@ yout base, que são do Bootstrap */
 .custom-modal--cadastro .section-aviso::before { width: 13px; height: 13px; }
 /* O display:inline-flex vence o [hidden] do navegador */
 .custom-modal--cadastro .section-aviso[hidden] { display: none; }
+
+/* --------------------------------------------------------------------------
+   Criar processo: usa a cor padrão do tema (o azul do botão que o abre); a
+   faixa da lista de vínculos ganha um fundo azul claro e desce até o rodapé,
+   cobrindo o padding de baixo do corpo
+   -------------------------------------------------------------------------- */
+.custom-modal--criar-processo .criar-processo-resultado {
+  margin-bottom: -20px;
+  background: #F5F8FF;
+  border-top-color: #DCE6FF;
+}
 
 /* Variante pequena — modal "Criar processo".
    560px comporta dois vínculos lado a lado na lista de resultados. */
