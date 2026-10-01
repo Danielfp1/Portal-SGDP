@@ -86,6 +86,10 @@ class CHMatriz(db.Model):
 
     nm_tipo_carga_horaria:              Mapped[Optional[str]] = mapped_column(String(100))
 
+    nm_tipo_gdpi:                       Mapped[Optional[str]] = mapped_column(String(100))  
+    relatorio:                          Mapped[Optional[str]] = mapped_column(String(100))
+    
+
     # =========================================================================
     # Relacionamentos com as tabelas bases (USANDO back_populates)
     # =========================================================================
