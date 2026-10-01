@@ -665,18 +665,19 @@ def validar_datas(data: str = None) -> datetime.date:
 
     if data is None:
         if data_fim_pontuacao is None:
+            dia_atual = dia_atual.replace(month=dia_atual.month + 1)
             return dia_atual.replace(day=1) - relativedelta(days=1)
         else:
             return data_fim_pontuacao
     else:
         data = converter_dt_str_date(data=data)
 
-        if data > dia_atual:
-            logging.error("Dado de \"Data Fim\" inserido inválido ou incorreto. Data inserida: \"%s\"; Data atual: \"%s\"", data, dia_atual)
-            raise KeyError("Dado de \"Data Fim\" inserido inválido ou incorreto.")
+        # if data > dia_atual:
+            # logging.error("Dado de \"Data Fim\" inserido inválido ou incorreto. Data inserida: \"%s\"; Data atual: \"%s\"", data, dia_atual)
+            # raise KeyError("Dado de \"Data Fim\" inserido inválido ou incorreto.")
 
-        if data.year == dia_atual.year and data.month == dia_atual.month and data_fim_pontuacao is None:
-            return data.replace(day=1) - relativedelta(days=1)
+        # if data.year == dia_atual.year and data.month == dia_atual.month and data_fim_pontuacao is None:
+            # return data.replace(day=1) - relativedelta(days=1)
     return data
 
 
@@ -710,10 +711,8 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                 dt_inicio_item = validar_datas(item["dt_inicio"])
                 dt_inicio_ajustado = validar_dt_inicio(dt_inicio_item=dt_inicio_item, tipo_validacao=tipo_validacao)
                 dt_fim_item = validar_datas()
-                if "dt_fim_calc" in item.keys():
-                    lista[index]["dt_fim_calc"] = datetime.strftime(dt_fim_item, "%Y-%m-%d")
-                else:
-                    lista[index]["dt_fim"] = datetime.strftime(dt_fim_item, "%Y-%m-%d")
+                lista[index]["dt_fim_calc"] = datetime.strftime(dt_fim_item, "%Y-%m-%d")
+                lista[index]["dt_fim"] = "Em curso"
 
                 # Desconta os afastamentos registrados
                 dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_ajustado, dt_fim_item=dt_fim_item, afastamentos=afastamentos, item=item)

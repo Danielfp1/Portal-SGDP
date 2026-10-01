@@ -4,8 +4,10 @@ import time
 import base64
 import logging
 import datetime
+
 from pathlib import Path
 from flask import session
+from dateutil.relativedelta import relativedelta
 
 
 from app.config.db import db
@@ -304,18 +306,13 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
                     # Se foi incluído nessa operação adiciona a lista de inclusos. Em caso de erros deleta todos os documentos incluídos na operação.
                     response = response.get("data")
                     documento_formatado = response.get("DocumentoFormatado")
-                    documentos_incluidos_sei.append(documento_formatado)
+                    documentos_incluidos_sei.append((documentacao, documento_formatado))
 
         except Exception as e:
             tentativa = 5
             while tentativa < 5:
                 try:
-                    response = cancelar_documentos_erro_service(
-                        nivel_acesso_id=nivel_acesso_id,
-                        vinculo_servidor=vinculo_servidor,
-                        id_solicitacao=id_solicitacao,
-                        documentos_incluidos_sei=documentos_incluidos_sei
-                    )
+                    response = cancelar_documentos_erro_service(nivel_acesso_id=nivel_acesso_id, vinculo_servidor=vinculo_servidor, id_solicitacao=id_solicitacao, documentos_incluidos_sei=documentos_incluidos_sei)
                     if response.get("status") != "success":
                         raise ConnectionError("Erro na exclusão de documentos do processo SEI da requisição solicitada após erro nas gerações de documentos.")
 
@@ -335,9 +332,13 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
             while tentativa < 5:
                 try:
                     response = update_progressao_status_service(id_solicitacao=id_solicitacao, status="AGUARDANDO ASSINATURAS - SERVIDOR")
-
                     if response.get("status") != "success":
                         raise ConnectionError("Não foi possível atualizar o status da solicitação requisitada.")
+
+                    for acelerador in documentos_incluidos_sei:
+                        response = update_aceleradores_evento_service(id_solicitacao=id_solicitacao, tipo_acelerador=acelerador[0], tipo_evento="SERVIDOR", nro_evento=acelerador[1])
+                        if response.get("status") != "success":
+                            raise ConnectionError("Não foi possível atualizar os números dos eventos dos aceleradores que forma inseridos no processo SEI.")
 
                 except Exception as e:
                     logging.error("Service error: incluir_documentos_service. Erro: %s", e)
@@ -913,10 +914,14 @@ def calcular_pontuacao_validados_service(nro_processo: str | int):
             return {"status": "success", "message": "O recálculo não foi realizado, porém não houve nenhum erro no tratamento da solicitação. O processo requisitado não possui nenhuma solicitação em aberto.", "data": ""}
 
         dados_solicitacao = dados_progressao[0]
-        dados_calculo = estruturar_aceleradores_recalculo(dados_solicitacao=dados_solicitacao)
+        _d = datetime.datetime.strptime(dados_solicitacao["dt_pontuacao_atingida"], "%d/%m/%Y") - relativedelta(days=1)
+        _d = datetime.datetime.strftime(_d, "%Y-%m-%d")
+        # dt_fim_recalculo = f"{_d[-4:]}-{_d[3:5]}-{_d[:2]}" # O ùltimo dia do mês anterior ao da pontuação atingida (mês da validação)
+        dados_calculo = estruturar_aceleradores_recalculo(dados_solicitacao=dados_solicitacao, dt_fim_ajustada=_d)
         response = calcular_progressao(dados_form=dados_calculo)
         pontuacao_total_recalculada = response[0]
         logs = response[2]
+        pontuacao_excedente_recalculada = float(logs["progressao"]["pontuacao_excedente"])
 
         efetivo_exercicio_desempenho = {"EFETIVO EXERCICIO": {"pontuacao": logs.get("efetivo_exercicio").get("pontuacao_total"), "dados_documento": logs.get("efetivo_exercicio")}, "DESEMPENHO": {"pontuacao": logs.get("desempenho").get("pontuacao_total"), "dados_documento": logs.get("desempenho")}}
 
@@ -959,14 +964,23 @@ def calcular_pontuacao_validados_service(nro_processo: str | int):
                             raise ConnectionError("Não foi possível editar a pontuação do desempenho da progressão requisitada.")
                         else:
                             pontuacao_desempenho = False
+
+                    # Pontuação excedente
+                    response = requests_session.put(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/pontuacao_excedente_progressao",
+                                                    json={
+                                                        "id_solicitacao": dados_progressao[0].get("id_solicitacao"),
+                                                        "pontuacao_excedente": pontuacao_excedente_recalculada
+                                                }, timeout=300)
+                    response = response.json()
+                    if response.get("status") != "success":
+                        raise ConnectionError("Não foi possível editar a pontuação excedente da progressão requisitada.")
                 
                 except Exception as e:
                     logging.error(f"Erro service: calcular_pontuacao_validados_service. Tentativa: {tentativa}. Erro: %s", e)
                     tentativa = tentativa + 1
-                    if tentativa < 5:
-                        time.sleep(1)
-                    else:
+                    if tentativa >= 5:
                         raise
+                    time.sleep(1)
                 else:
                     tentativa = 5
 
@@ -976,7 +990,7 @@ def calcular_pontuacao_validados_service(nro_processo: str | int):
             return {"status": "success", "message": "A pontuação da solicitação requisitada foi recalculada e atualizada com sucesso!", "data": pontuacao_total_recalculada}
 
 
-def estruturar_aceleradores_recalculo(dados_solicitacao: dict) -> dict:
+def estruturar_aceleradores_recalculo(dados_solicitacao: dict, dt_fim_ajustada: str) -> dict:
     try:
         dados_aceleradores = dados_solicitacao.get("dados_aceleradores")
         dados_aceleradores = {k: v for d in dados_aceleradores for k, v in d.items()}
@@ -990,7 +1004,7 @@ def estruturar_aceleradores_recalculo(dados_solicitacao: dict) -> dict:
         dados_calculo["nivel_atual"] = dados_servidor["nivel_atual"]
         dados_calculo["afastamentos"] = servidor_efetivo_exercicio.get("afastamentos_nao_considerados_efetivo_exercicio")
         dados_calculo["dt_inicio_pontos"] = servidor_efetivo_exercicio.get("dt_inicio_pontos")
-        dados_calculo["dt_fim_pontos"] = servidor_efetivo_exercicio.get("dt_fim_pontos")
+        dados_calculo["dt_fim_pontos"] = dt_fim_ajustada
 
         acelerador = dados_aceleradores.get("Aperfeiçoamento", {}).get("aperfeicoamentos", {}).get("aperfeicoamentos", [])
         acelerador = [aperfeicoamento for aperfeicoamento in acelerador if aperfeicoamento.get("validacao_chefia") == "True"]
@@ -1002,41 +1016,46 @@ def estruturar_aceleradores_recalculo(dados_solicitacao: dict) -> dict:
 
         acelerador = dados_aceleradores.get("Mensais - Geral", {}).get("cargo_em_comissao", {}).get("cargos_em_comissao", [])
         acelerador = [cargo_em_comissao for cargo_em_comissao in acelerador if cargo_em_comissao.get("validacao_chefia") == "True"]
+        acelerador = ajustar_dt_fim_com_dt_validacoes(aceleradores=acelerador, data_ajustada=dt_fim_ajustada)
         dados_calculo["cargo_comissao"] = acelerador
 
         acelerador = dados_aceleradores.get("Mensais - Geral", {}).get("conselhos_comites", {}).get("atuacoes", [])
         acelerador = [atuacao for atuacao in acelerador if atuacao.get("validacao_chefia") == "True"]
+        acelerador = ajustar_dt_fim_com_dt_validacoes(aceleradores=acelerador, data_ajustada=dt_fim_ajustada)
         dados_calculo["conselho"] = acelerador
 
         acelerador = dados_aceleradores.get("Mensais - Geral", {}).get("fcs_grats", {}).get("fcs_grats", [])
         acelerador = [fc_grat for fc_grat in acelerador if fc_grat.get("validacao_chefia") == "True"]
+        acelerador = ajustar_dt_fim_com_dt_validacoes(aceleradores=acelerador, data_ajustada=dt_fim_ajustada)
         dados_calculo["fcs_grats"] = acelerador
 
         acelerador = dados_aceleradores.get("Mensais - Geral", {}).get("funcao_designada", {}).get("funcoes_designada", [])
         acelerador = [designada for designada in acelerador if designada.get("validacao_chefia") == "True"]
+        acelerador = ajustar_dt_fim_com_dt_validacoes(aceleradores=acelerador, data_ajustada=dt_fim_ajustada)
         dados_calculo["funcao_designada"] = acelerador
 
         acelerador = dados_aceleradores.get("Mensais - Geral", {}).get("prioritarias", {}).get("atuacoes", [])
         acelerador = [atuacao for atuacao in acelerador if atuacao.get("validacao_chefia") == "True"]
+        acelerador = ajustar_dt_fim_com_dt_validacoes(aceleradores=acelerador, data_ajustada=dt_fim_ajustada)
         dados_calculo["prioritarias"] = acelerador
 
-        acelerador = dados_aceleradores.get("Atuações - Únicas", {}).get("estagio_pos_doutoral", {}).get("atuacoes", [])
+        acelerador = dados_aceleradores.get("Atuações Únicas", {}).get("estagio_pos_doutoral", {}).get("atuacoes", [])
         acelerador = [atuacao for atuacao in acelerador if atuacao.get("validacao_chefia") == "True" and atuacao.get("validacao_csef") == "True"]
         dados_calculo["doutoral"] = acelerador
 
-        acelerador = dados_aceleradores.get("Atuações - Únicas", {}).get("publicacoes_eventos", {}).get("publicacoes", [])
+        acelerador = dados_aceleradores.get("Atuações Únicas", {}).get("publicacoes_eventos", {}).get("publicacoes", [])
         acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef")]
         dados_calculo["eventos"] = acelerador
 
-        acelerador = dados_aceleradores.get("Atuações - Únicas", {}).get("publicacoes_isbn", {}).get("publicacoes", [])
+        acelerador = dados_aceleradores.get("Atuações Únicas", {}).get("publicacoes_isbn", {}).get("publicacoes", [])
         acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef")]
         dados_calculo["isbn"] = acelerador
 
-        acelerador = dados_aceleradores.get("Atuações - Únicas", {}).get("publicacoes_issn", {}).get("publicacoes", [])
+        acelerador = dados_aceleradores.get("Atuações Únicas", {}).get("publicacoes_issn", {}).get("publicacoes", [])
         acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef")]
         dados_calculo["issn"] = acelerador
 
-        acelerador = dados_aceleradores.get("Atuações - Únicas", {}).get("publicacoes_patente_cultivar", {}).get("publicacoes", [])
+        acelerador = dados_aceleradores.get("Atuações Únicas", {}).get("publicacoes_patente_cultivar", {}).get("publicacoes", [])
         acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef")]
         dados_calculo["cultivar"] = acelerador
 
@@ -1049,6 +1068,22 @@ def estruturar_aceleradores_recalculo(dados_solicitacao: dict) -> dict:
         raise
     else:
         return dados_calculo
+
+
+def ajustar_dt_fim_com_dt_validacoes(aceleradores: list, data_ajustada: str):
+    try:
+        if not aceleradores:
+            return []
+
+        for ui, acel in enumerate(aceleradores):
+            if acel.get("dt_fim").casefold() == "Em curso".casefold():
+                aceleradores[ui]["dt_fim_calculo"] = data_ajustada
+
+    except Exception as e:
+        logging.error("Service error: ajustar_dt_fim_com_dt_validacoes. Erro: %s", e)
+        raise
+    else:
+        return aceleradores
 
 
 def salvar_nova_pontuacao_aceleradores(id_solicitacao: int, logs: dict) -> dict:
@@ -1296,6 +1331,7 @@ def cancelar_documentos_erro_service(nivel_acesso_id: int, vinculo_servidor: int
         id_solicitacao = int(id_solicitacao)
         if not isinstance(documentos_incluidos_sei, list):
             raise ValueError("Parâmetro de \"documentos_incluidos_sei\" incorreto ou inválido, esperava-se \"list\".")
+        documentos_incluidos_sei = [item[1] for item in documentos_incluidos_sei]
         
         response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/cancelar_documentos_erro",
                                 json={
@@ -1308,6 +1344,29 @@ def cancelar_documentos_erro_service(nivel_acesso_id: int, vinculo_servidor: int
         response = response.json() 
         if response.get("status") != "success":
             raise ConnectionError("Não foi possível excluir os documentos criados no processo SEI da solicitação requisitada.")
+
+        data = response.get("data")
+
+    except Exception as e:
+        logging.error("Service error: cancelar_documentos_erro_service. Erro: %s", e)
+        return {"status": "error", "message": "Erro na exclusão de documentos criados no processo SEI da solicitação requisitada.", "data": ""}
+    else:
+        return {"status": "success", "message": "Documentos excluídos com sucesso do processo SEI da solicitação requisitada!", "data": data}
+
+
+def update_aceleradores_evento_service(id_solicitacao: int, tipo_acelerador: str, tipo_evento: str, nro_evento: int):
+    try:
+        response = requests_session.put(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/update_aceleradores_evento",
+                                json={
+                                    "id_solicitacao": id_solicitacao,
+                                    "tipo_acelerador": tipo_acelerador,
+                                    "tipo_evento": tipo_evento,
+                                    "nro_evento": nro_evento
+                                },
+                                timeout=300)
+        response = response.json() 
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível atualizar os eventos dos aceleradores inseridos no banco de dados.")
 
         data = response.get("data")
 
