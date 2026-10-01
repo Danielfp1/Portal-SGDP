@@ -833,9 +833,16 @@ def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisit
                 return datas;
             """)
 
+        # A linha do período só ganha o botão de expandir, na primeira célula, quando tem gozo lançado
+        botao_expandir = f"//*[@id='frmSolicitacaoFerias:tblPeriodos_data']/tr[@data-ri='{indice}']/td[1]/div"
+
+        def tem_gozo_lancado():
+            return len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, botao_expandir)) > 0
+
         # Parcela já lançada não entra de novo: é o que torna segura a nova tentativa depois de uma falha
-        if inicio_gozo in gozos_lancados():
-            return "Já lançado no RHNet"
+        if tem_gozo_lancado():
+            if inicio_gozo in gozos_lancados():
+                return "Já lançado no RHNet"
 
         # Com a folha bloqueada o RHNet desabilita os botões da linha e avisa na tela. Não é falha da
         # parcela: basta repetir quando a folha abrir.
@@ -876,8 +883,15 @@ def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisit
         click(driver, (By.ID, "frmSolicitacaoFerias:incluirGozoFerias"))
         aguardar_ajax()
 
+        # O RHNet ainda redesenha a tabela de períodos depois do AJAX. No primeiro gozo do período, mexer
+        # na linha antes de o botão de expandir aparecer pega a linha antiga, que já saiu da página
+        espera = 0
+        while not tem_gozo_lancado() and espera < 100:
+            time.sleep(0.05)
+            espera += 1
+
         # Confere na tabela que o gozo entrou mesmo, que é a única prova real da inclusão
-        if inicio_gozo not in gozos_lancados():
+        if not tem_gozo_lancado() or inicio_gozo not in gozos_lancados():
             erro = remove_implicit_wait_for(driver, driver.find_elements, By.CLASS_NAME, "ui-messages-error-summary")
             raise Exception(erro[0].text if erro else f"O gozo de {inicio_gozo} não apareceu na programação depois da inclusão.")
 
