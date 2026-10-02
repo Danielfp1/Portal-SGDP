@@ -98,3 +98,8 @@ class ErroFolhaBloqueada(Exception):
     """Usado quando a folha do RHNet está bloqueada e não aceita lançamentos"""
     def __init__(self, mensagem="Folha bloqueada. Aguarde liberação do sistema."):
         super().__init__(mensagem)
+
+class ErroPeriodoAquisitivoNaoAberto(Exception):
+    """Usado quando o período aquisitivo ainda não abriu no RHNet, porque o anterior não completou os 30 dias"""
+    def __init__(self, mensagem="O período aquisitivo ainda não abriu no RHNet."):
+        super().__init__(mensagem)
