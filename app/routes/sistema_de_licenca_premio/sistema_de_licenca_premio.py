@@ -16,8 +16,12 @@ from app.services.sistema_de_licenca_premio.utils import (
     USUARIO_LP_ATRIBUIDOR_SUPLIC,
     acesso_acoes_despacho_suplic_lp,
     acesso_acoes_gemos_lp,
+    acesso_analise_superintendente_lp,
     acesso_exclusivo_lp,
     e_usuario_debug_lp,
+    mensagem_negacao_analise_superintendente_lp,
+    mensagem_somente_leitura_analise_superintendente_lp,
+    pode_registrar_parecer_analise_superintendente_lp,
     possui_acesso_desenvolvedor_lp,
     resposta_acesso_negado_pdf,
 )
@@ -33,6 +37,9 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_lp_averbacoes_calculo_service,
     buscar_lp_usufruidas_calculo_service,
     buscar_processos_atribuidos_a_mim_service,
+    listar_analise_superintendente_service,
+    decidir_analise_superintendente_service,
+    montar_form_ficha_gravada,
     get_link_processo_lp_service,
     get_link_documento_lp_service,
     validar_evento_documento_lp_service,
@@ -124,6 +131,7 @@ def home_page():
         "sistema_de_licenca_premio/home/home.html",
         nivel_acesso_id=nivel_acesso_id,
         pode_consulta_processo=acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC),
+        pode_analise_superintendente=acesso_analise_superintendente_lp(),
     )
 
 
@@ -388,6 +396,217 @@ def processos_atribuidos_a_mim_listar():
         return jsonify(resultado), status_code
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
+
+
+def _resposta_analise_superintendente_negada(json_response: bool):
+    mensagem = mensagem_negacao_analise_superintendente_lp()
+    flash(mensagem, "error")
+    if json_response:
+        return jsonify({
+            "status": "error",
+            "message": mensagem,
+            "reload": True,
+            "redirect": url_for("sistema_de_licenca_premio.home_page"),
+        }), 403
+    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+
+
+def _http_bff_lp(resultado: dict) -> int:
+    if resultado.get("status") == "success":
+        return 200
+    return resultado.get("http_status") or 500
+
+
+def _linha_analise_superintendente(processo: str):
+    """Localiza o processo na fila do status 6. Devolve (linha, erro, http)."""
+    resultado = listar_analise_superintendente_service()
+    http = _http_bff_lp(resultado)
+    if resultado.get("status") != "success":
+        mensagem = resultado.get("message") or "Erro ao consultar a análise do superintendente."
+        return None, mensagem, http
+    for row in resultado.get("rows") or []:
+        if str((row or {}).get("processo") or "") == processo:
+            return row, None, 200
+    return None, "Processo não está na análise do superintendente.", 404
+
+
+@sistema_de_licenca_premio_blueprint.route("/analise_superintendente", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def analise_superintendente():
+    """Listagem dos processos no status Análise Secretária."""
+    if not acesso_analise_superintendente_lp():
+        return _resposta_analise_superintendente_negada(json_response=False)
+    return render_template(
+        "sistema_de_licenca_premio/home/analise_superintendente.html",
+        url_listar=url_for("sistema_de_licenca_premio.analise_superintendente_listar"),
+        url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
+        url_analisar=url_for("sistema_de_licenca_premio.analise_superintendente_processo"),
+    )
+
+
+@sistema_de_licenca_premio_blueprint.route(
+    "/analise_superintendente/listar",
+    methods=["POST"],
+)
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def analise_superintendente_listar():
+    """Proxy da fila do status 6."""
+    if not acesso_analise_superintendente_lp():
+        return _resposta_analise_superintendente_negada(json_response=True)
+    try:
+        resultado = listar_analise_superintendente_service()
+        return jsonify(resultado), _http_bff_lp(resultado)
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route(
+    "/analise_superintendente/processo",
+    methods=["GET"],
+)
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def analise_superintendente_processo():
+    """Página do parecer: PDF da ficha e botões Favorável / Desfavorável."""
+    if not acesso_analise_superintendente_lp():
+        return _resposta_analise_superintendente_negada(json_response=False)
+
+    processo = (request.args.get("processo") or "").strip()
+    if not processo:
+        flash("Processo não informado.", "error")
+        return redirect(url_for("sistema_de_licenca_premio.analise_superintendente"))
+
+    linha, mensagem, http = _linha_analise_superintendente(processo)
+    if http == 403:
+        flash(mensagem, "error")
+        return redirect(url_for("sistema_de_licenca_premio.home_page"))
+    if not linha:
+        flash(mensagem, "error")
+        return redirect(url_for("sistema_de_licenca_premio.analise_superintendente"))
+
+    vinculo_id = linha.get("vinculo_id")
+    tem_vinculo = bool(vinculo_id)
+    pode_registrar_parecer = pode_registrar_parecer_analise_superintendente_lp()
+    return render_template(
+        "sistema_de_licenca_premio/home/analise_superintendente_processo.html",
+        processo=processo,
+        tem_vinculo=tem_vinculo,
+        pode_registrar_parecer=pode_registrar_parecer,
+        mensagem_somente_leitura=mensagem_somente_leitura_analise_superintendente_lp(),
+        url_pdf=url_for(
+            "sistema_de_licenca_premio.analise_superintendente_pdf",
+            processo=processo,
+        ) if tem_vinculo else "",
+        url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
+        url_decidir=url_for("sistema_de_licenca_premio.analise_superintendente_decidir"),
+        url_listagem=url_for("sistema_de_licenca_premio.analise_superintendente"),
+    )
+
+
+@sistema_de_licenca_premio_blueprint.route(
+    "/analise_superintendente/pdf",
+    methods=["GET"],
+)
+@login_requerido()
+def analise_superintendente_pdf():
+    """PDF da ficha a partir dos campos gravados. Não persiste e não inclui no SEI."""
+    if not acesso_analise_superintendente_lp():
+        return resposta_acesso_negado_pdf()
+
+    processo = (request.args.get("processo") or "").strip()
+    if not processo:
+        return Response("Processo não informado.", status=400, mimetype="text/plain; charset=utf-8")
+
+    linha, mensagem, http = _linha_analise_superintendente(processo)
+    if not linha:
+        return Response(mensagem, status=http if http != 200 else 404, mimetype="text/plain; charset=utf-8")
+
+    vinculo_id = linha.get("vinculo_id")
+    if not vinculo_id:
+        return Response(
+            "A ficha não pode ser montada porque o processo não tem vínculo.",
+            status=400,
+            mimetype="text/plain; charset=utf-8",
+        )
+
+    try:
+        resposta = buscar_dados_ficha_bff_service(vinculo_id, processo)
+    except Exception as error:
+        return Response(str(error), status=500, mimetype="text/plain; charset=utf-8")
+
+    if resposta.get("status") != "success":
+        return Response(
+            resposta.get("message") or "Erro ao buscar a ficha.",
+            status=500,
+            mimetype="text/plain; charset=utf-8",
+        )
+
+    form = montar_form_ficha_gravada(resposta.get("data") or {})
+    try:
+        pdf_bytes = gerar_ficha_de_analise_pdf_bytes(form, vinculo_id)
+    except Exception as error:
+        return Response(str(error), status=500, mimetype="text/plain; charset=utf-8")
+
+    return _responder_pdf_inline(pdf_bytes, "ficha_de_analise.pdf")
+
+
+@sistema_de_licenca_premio_blueprint.route(
+    "/analise_superintendente/decidir",
+    methods=["POST"],
+)
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def analise_superintendente_decidir():
+    """Registra o parecer e redireciona para a listagem com flash."""
+    if not acesso_analise_superintendente_lp():
+        return _resposta_analise_superintendente_negada(json_response=True)
+    if not pode_registrar_parecer_analise_superintendente_lp():
+        mensagem = mensagem_somente_leitura_analise_superintendente_lp()
+        flash(mensagem, "error")
+        return jsonify({
+            "status": "error",
+            "message": mensagem,
+            "reload": True,
+            "redirect": url_for("sistema_de_licenca_premio.analise_superintendente"),
+        }), 403
+
+    dados = request.get_json(silent=True) or {}
+    processo = (dados.get("processo") or "").strip()
+    decisao = (dados.get("decisao") or "").strip()
+    if not processo:
+        flash("Processo não informado.", "error")
+        return jsonify({
+            "status": "error",
+            "message": "Processo não informado.",
+            "reload": True,
+            "redirect": url_for("sistema_de_licenca_premio.analise_superintendente"),
+        }), 400
+
+    try:
+        resultado = decidir_analise_superintendente_service(processo, decisao)
+    except Exception:
+        flash("Erro ao registrar o parecer.", "error")
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao registrar o parecer.",
+            "reload": True,
+            "redirect": url_for("sistema_de_licenca_premio.analise_superintendente"),
+        }), 500
+
+    http = _http_bff_lp(resultado)
+    mensagem = resultado.get("message") or "Erro ao registrar o parecer."
+    if resultado.get("status") == "success":
+        flash(mensagem, "success")
+    else:
+        flash(mensagem, "error")
+    return jsonify({
+        "status": resultado.get("status") or "error",
+        "message": mensagem,
+        "reload": True,
+        "redirect": url_for("sistema_de_licenca_premio.analise_superintendente"),
+    }), http
 
 
 @sistema_de_licenca_premio_blueprint.route("/associar_vinculo", methods=["POST"])

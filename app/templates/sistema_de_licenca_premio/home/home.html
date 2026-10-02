@@ -32,11 +32,19 @@
         {{ option('Ficha de análise', url_for('sistema_de_licenca_premio.ficha_de_analise_page')) }}
         {{ option('Relatório de modulação', url_for('sistema_de_licenca_premio.relatorio_de_modulacao_page')) }}
         {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
+        {{ option('Análise do Superintendente', url_for('sistema_de_licenca_premio.analise_superintendente')) }}
         {{ option('Cálculo', url_for('sistema_de_licenca_premio.calculo')) }}
     {% else %}
         {{ option_inativo('Ficha de análise') }}
         {{ option_inativo('Relatório de modulação') }}
         {{ option_inativo('Cálculo') }}
+        {% if pode_analise_superintendente %}
+            {{ option('Análise do Superintendente', url_for('sistema_de_licenca_premio.analise_superintendente')) }}
+        {% elif nivel_acesso_id == 9 %}
+            {{ option_inativo('Análise do Superintendente', 'É necessário vínculo ativo com função de superintendente na lotação SGDP.') }}
+        {% else %}
+            {{ option_inativo('Análise do Superintendente') }}
+        {% endif %}
     {% endif %}
 
     {# Opção comum a todos #}
