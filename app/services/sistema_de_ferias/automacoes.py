@@ -13,7 +13,7 @@ from datetime import datetime
 
 # Imports locais
 from app.services.sistema_de_ferias.sistema_de_ferias import listar_automacoes_service, salvar_automacao_service
-from app.utils.exceptions import ErroFolhaBloqueada
+from app.utils.exceptions import ErroFolhaBloqueada, ErroPeriodoAquisitivoNaoAberto
 from app.utils.expresso_utils import realizar_login_with_credentials
 from app.utils.rhnet_utils import acessar_rhnet, lancar_gozo_ferias
 from app.utils.sei_API_utils import (
@@ -400,7 +400,9 @@ def _executar_rhnet(solicitacao, automacoes, usuario_id, opcoes):
     Lança a parcela de gozo na programação de férias do RHNet, pelo Chrome que o lote abriu.
 
     A folha bloqueada não é falha da parcela: o bot levanta ErroFolhaBloqueada e a esteira registra
-    a etapa como pendente, para ser repetida quando a folha abrir.
+    a etapa como pendente, para ser repetida quando a folha abrir. O mesmo vale para o período
+    aquisitivo que o RHNet ainda não abriu (ErroPeriodoAquisitivoNaoAberto), porque o anterior não
+    completou os 30 dias.
     """
 
     mensagem = lancar_gozo_ferias(
@@ -516,6 +518,9 @@ def executar_etapas_service(acao, ids, usuario_id, opcoes=None):
 
     A etapa do RHNet abre um Chrome só para o lote inteiro, porque o login no Expresso é o que mais
     demora, e passa o driver adiante em `opcoes`. As demais falam com a API do SEI, uma a uma.
+
+    O lote roda na ordem recebida, que é a da tela e vem da API: em cada vínculo, o período aquisitivo
+    mais antigo vem antes, porque o RHNet só abre o período seguinte quando o anterior completa os 30 dias.
     """
 
     opcoes = opcoes or {}
@@ -599,9 +604,9 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
     try:
         mensagem, extras = executar(solicitacao, automacoes, usuario_id, opcoes or {})
 
-    except (AssinaturaPendente, ErroFolhaBloqueada) as e:
-        # Ainda falta algo de fora, a assinatura ou a folha do RHNet abrir: nada é gravado e a
-        # solicitação segue na mesma etapa, para ser repetida depois.
+    except (AssinaturaPendente, ErroFolhaBloqueada, ErroPeriodoAquisitivoNaoAberto) as e:
+        # Ainda falta algo de fora, a assinatura, a folha do RHNet abrir ou o período anterior completar
+        # os 30 dias: nada é gravado e a solicitação segue na mesma etapa, para ser repetida depois.
         return {**resposta, "resultado": "pendente", "mensagem": str(e)}
 
     except Exception as e:
