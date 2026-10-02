@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
     from app.models.sistema_de_atestados.Justificativa import Justificativa
     from app.models.sistema_de_atestados.Auditoria import Auditoria
-    from app.models.sistema_de_atestados.LancamentoDevolucaoAtestado import LancamentoDevolucaoAtestado
+    from app.models.sistema_de_atestados.DevolucaoAtestado import DevolucaoAtestado
     from app.models.base.Referencia import Referencia
     from app.models.sistema_de_acessos.Usuario import Usuario
 
@@ -65,4 +65,4 @@ class SolicitacaoAtestado(db.Model):
     justificativas:                         Mapped[List["Justificativa"]] = db.relationship("Justificativa", back_populates='solicitacao')
     auditorias:                             Mapped[List["Auditoria"]] = db.relationship("Auditoria", back_populates='solicitacao')
     usuario:                                Mapped["Usuario"] = db.relationship("Usuario", back_populates='atestados_cadastrados')
-    lancamentos_devolucoes_atestados:       Mapped[List["LancamentoDevolucaoAtestado"]] = db.relationship("LancamentoDevolucaoAtestado", back_populates='atestado')
+    devolucoes_atestados:                   Mapped[List["DevolucaoAtestado"]] = db.relationship("DevolucaoAtestado", back_populates='atestado')
