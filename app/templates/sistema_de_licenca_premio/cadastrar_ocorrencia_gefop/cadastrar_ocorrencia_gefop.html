@@ -102,9 +102,9 @@
                     data-vinculo="{{ row.vinculo }}"
                     data-lotacao="{{ row.lotacao }}"
                     data-cre="{{ row.cre }}"
-                    data-idade="{{ row.idade }}"
-                    data-tempo="{{ row.tempo_cargo }}"
-                    data-data_inicio="{{ row.posse }}" 
+                    data-idade="{{ row.idade_extenso }}"
+                    data-tempo="{{ row.tempo_servico_extenso }}"
+                    data-data_inicio="{{ row.posse }}"
                     data-cargo="{{ row.cargo }}"
                     data-processo="{{ row.processo }}">
                     
@@ -119,7 +119,7 @@
                         <div class="text-muted" style="font-size: 0.7rem;">{{ row.cre }}</div>
                     </td>
                     <td class="small text-center">{{ row.posse }}</td>
-                    <td class="small text-center">{{ row.tempo_cargo }}</td>
+                    <td class="small text-center">{{ row.tempo_servico_extenso }}</td>
                     <td class="small">{{ row.cargo }}</td>
                     <td class="small text-center">{{ row.meses_adquiridos }}</td>
                     <td class="small text-center">{{ row.meses_usufruidos }}</td>
@@ -136,8 +136,8 @@
                                 data-vinculo="{{ row.vinculo }}"
                                 data-lotacao="{{ row.lotacao }}"
                                 data-cre="{{ row.cre }}"
-                                data-idade="{{ row.idade }}"
-                                data-tempo="{{ row.tempo_cargo }}"
+                                data-idade="{{ row.idade_extenso }}"
+                                data-tempo="{{ row.tempo_servico_extenso }}"
                                 data-data_inicio="{{ row.posse }}"
                                 data-cargo="{{ row.cargo }}">
                             <i class="bi bi-robot"></i>

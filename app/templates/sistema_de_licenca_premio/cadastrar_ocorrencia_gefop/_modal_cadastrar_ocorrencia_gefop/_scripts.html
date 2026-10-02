@@ -293,7 +293,7 @@ document.addEventListener('click', function(e) {
     document.getElementById('cad_cre').textContent = d.cre || '-';
     document.getElementById('cad_lotacao').textContent = d.lotacao || '-';
     document.getElementById('cad_tempo').textContent = d.tempo || '-';
-    document.getElementById('cad_idade').textContent = (d.idade || '-') + ' anos';
+    document.getElementById('cad_idade').textContent = d.idade || '-';
 
     const modal = new bootstrap.Modal(document.getElementById('modalCadastrarLp'));
     modal.show();
