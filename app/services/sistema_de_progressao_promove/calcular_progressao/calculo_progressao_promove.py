@@ -3,7 +3,7 @@ import copy
 import logging
 import calendar
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from dateutil.relativedelta import relativedelta
 
 from .mapping_calculo_progressao import *
@@ -742,17 +742,35 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
 
                 # Desconta os afastamentos registrados
                 dias_descontados_afastamento = validar_efetivo_exercicio(dt_inicio_item=dt_inicio_ajustado, dt_fim_item=dt_fim_item, afastamentos=afastamentos, item=item)
-                if relativedelta((dt_fim_item + timedelta(days=1)), dt_inicio_ajustado).days == 0:
+
+                # Caso o início do acelerador não seja no início do mês joga para o início do próximo mês (e se o período for superior a 1 mês)
+                # A pontuação será incorreta ao contrário, já que jogará os períodos de dias ao último mês, que deveriam ser no primeiro mês
+                # o que alterará, possivelmente, a quantia de dias, tendo em vista a diferença de dias dos meses
+                pontuacao_inicio = None
+                periodo_item_original = relativedelta(dt_fim_item, dt_inicio_ajustado)
+                if dt_inicio_ajustado.day != 1 and ((periodo_item_original.months + (periodo_item_original.years * 12)) > 0 and periodo_item_original.days > 0):
+                    if dt_inicio_ajustado.month == 12:
+                        dt_inicio_ajustado_inicio = date(dt_inicio_ajustado.year + 1, 1, 1)
+                    else:
+                        dt_inicio_ajustado_inicio = date(dt_inicio_ajustado.year, dt_inicio_ajustado.month + 1, 1)
+                    pontuacao_inicio = relativedelta((dt_inicio_ajustado + relativedelta(day=31)), dt_inicio_ajustado).days + 1 # Inclusivo
+                else:
+                    dt_inicio_ajustado_inicio = dt_inicio_ajustado
+
+                if relativedelta((dt_fim_item + timedelta(days=1)), dt_inicio_ajustado_inicio).days == 0:
                     dt_fim_item = dt_fim_item + timedelta(days=1)
+                    inclusive = 0
+                elif dt_fim_item.day == 1:
                     inclusive = 0
                 else:
                     inclusive = 1
-                periodo_item = relativedelta(dt_fim_item, dt_inicio_ajustado)
+                periodo_item = relativedelta(dt_fim_item, dt_inicio_ajustado_inicio)
 
                 # Calcula os pontos
                 pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
                 pontuacao_mensal = round(pontuacao_mensal * mapping[item[keyword]], 4) if pontuacao_mensal > 0 else 0
-                pontuacao_diaria = round((periodo_item.days + inclusive) * round((mapping[item[keyword]] / 30), 4), 4) if periodo_item.days > 0 else 0
+                pontuacao_diaria = periodo_item.days + inclusive + pontuacao_inicio if pontuacao_inicio is not None else periodo_item.days + inclusive
+                pontuacao_diaria = round(pontuacao_diaria * round((mapping[item[keyword]] / 30), 4), 4) if pontuacao_diaria > 0 else 0
                 pontuacao_diaria = pontuacao_diaria if pontuacao_diaria < mapping[item[keyword]] else mapping[item[keyword]]
                 pontuacao_diaria = round(pontuacao_diaria - round(dias_descontados_afastamento * round(mapping[item[keyword]] / 30, 4), 4), 4)
                 pontuacao_total_item = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
@@ -760,7 +778,8 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                 item["dt_inicio_considerada"] = str(dt_inicio_ajustado)
                 pontuacao_item = round(pontuacao_item + pontuacao_total_item, 4)
 
-    except Exception:
+    except Exception as e:
+        logging.error("Service error: calcular_pontuacao_mensal. Erro: %s", e)
         raise
     else:
         return pontuacao_item
