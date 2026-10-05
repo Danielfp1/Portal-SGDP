@@ -31,7 +31,7 @@ class DevolucaoAtestado(db.Model):
 
     # Colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
-    lancamento_id:              Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ATESTADOS_DEVOLUCOES.id"))
+    devolucao_id:               Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ATESTADOS_DEVOLUCOES.id"))
     atestado_id:                Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ATESTADOS_SOLICITACOES.id"))
     horas_contabilizadas:       Mapped[int] = mapped_column()
     minutos_contabilizados:     Mapped[int] = mapped_column()
