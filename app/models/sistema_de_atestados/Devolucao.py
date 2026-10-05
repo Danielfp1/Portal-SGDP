@@ -34,8 +34,8 @@ class Devolucao(db.Model):
     # Colunas da tabela
     id:                                         Mapped[int] = mapped_column(primary_key=True)
     vinculo_id:                                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_VINCULOS.id")) # Id referente ao vínculo provido da tabela SGDP_VINCULOS
-    usuario_id:                                 Mapped[Optional[str]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id")) # Informa qual o id do usuário realizou o lançamento
-    referencia_id:                              Mapped[int] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"), nullable=True) # Folha de pagamento de referência da devolução
+    usuario_id:                                 Mapped[Optional[str]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id"), nullable=True) # Informa qual o id do usuário realizou o lançamento
+    referencia_id:                              Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"), nullable=True) # Folha de pagamento de referência da devolução
     detalhes_devolucao:                         Mapped[Optional[Dict[str, Any]]] = mapped_column(db.JSON, nullable=True) # Coluna para controle do lancamento.
     criado_em:                                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     atualizado_em:                              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
