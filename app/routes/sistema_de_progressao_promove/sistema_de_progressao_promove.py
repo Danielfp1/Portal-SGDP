@@ -41,7 +41,7 @@ from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_prog
     calcular_progressao_service,
     detalhar_servidor_service,
     gerar_requisicao_progressao_service,
-    gerar_relatorio_calculo_pdf_service
+    # gerar_relatorio_calculo_pdf_service
 )
 from ...services.sistema_de_progressao_promove.controle_progressao.relatorios_progressao_service import gerar_relatorio_progressao_service
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
@@ -947,7 +947,7 @@ def get_link_documento():
     
     try:
         # Pega o link do documento via API 
-        response_documento = requisicao_consultar_documento(15916, documento)
+        response_documento = requisicao_consultar_documento(23850, documento)
         response_documento_data = response_documento.json()
         link_documento = response_documento_data['data']['LinkAcesso']
         
@@ -1012,15 +1012,15 @@ def gerar_relatorio_progressao():
     response = gerar_relatorio_progressao_service()
 
 
-@sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_calculo_pdf", methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
-def gerar_relatorio_calculo_pdf():
-    dados_form = request.json.get("dados_form")
+# @sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_calculo_pdf", methods=["POST"])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+# def gerar_relatorio_calculo_pdf():
+    # dados_form = request.json.get("dados_form")
 
-    response = gerar_relatorio_calculo_pdf_service(dados_form=dados_form)
+    # response = gerar_relatorio_calculo_pdf_service(dados_form=dados_form)
 
-    return render_template("sistema_de_progressao_promove/pdf/relatorio_calculo.html")
+    # return render_template("sistema_de_progressao_promove/pdf/relatorio_calculo.html")
 
 
 @sistema_de_progressao_promove_blueprint.route("/inserir_manual", methods=["POST", "GET"])
@@ -1040,15 +1040,7 @@ def inserir_manual():
         coletar_quantias = True
 
     elif request.method == "POST":
-        mapping_quantias = {
-            "cargo_em_comissao": form_inserir_manual_mensais_geral,
-            "fcs_grats": form_inserir_manual_mensais_geral,
-            "funcao_designada": form_inserir_manual_mensais_geral,
-            "conselhos_comites": form_inserir_manual_mensais_geral,
-            "prioritarias": form_inserir_manual_mensais_geral,
-            "aperfeicoamentos": form_inserir_manual_aperfeicoamentos,
-            "titulacoes": form_inserir_manual_titulacoes
-        }
+        mapping_quantias = {"cargo_em_comissao": form_inserir_manual_mensais_geral, "fcs_grats": form_inserir_manual_mensais_geral, "funcao_designada": form_inserir_manual_mensais_geral, "conselhos_comites": form_inserir_manual_mensais_geral, "prioritarias": form_inserir_manual_mensais_geral, "aperfeicoamentos": form_inserir_manual_aperfeicoamentos, "titulacoes": form_inserir_manual_titulacoes, "publicacoes_issn": form_inserir_manual_atuacoes_unicas, "publicacoes_isbn": form_inserir_manual_atuacoes_unicas, "publicacoes_eventos": form_inserir_manual_atuacoes_unicas, "publicacoes_patente_cultivar": form_inserir_manual_atuacoes_unicas, "estagio_pos_doutoral": form_inserir_manual_atuacoes_unicas}
 
         for k, v in form_quantia_acelerador.data.items():
             if not v:

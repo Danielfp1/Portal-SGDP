@@ -17,10 +17,12 @@ from app.services.sistema_de_ferias.automacoes import (
     buscar_bloco,
     status_da_automacao,
     rotulo_da_etapa,
+    referencia_padrao,
     etapas_da_tela,
     executar_etapas_service,
     consultar_bloco_service,
     alterar_disponibilizacao_bloco_service,
+    retirar_assinados_do_bloco_service,
 )
 from app.services.sistema_de_ferias.sistema_de_ferias import (
     buscar_processos_sei_service,
@@ -579,13 +581,14 @@ def automacoes_page():
 
     Lista as solicitações que ainda não concluíram a esteira de automações, com
     o status e o resultado de cada etapa vindos do campo `automacoes`. O parâmetro
-    `referencia` ("10/2026") filtra pela folha do lançamento.
+    `referencia` ("10/2026") escolhe a folha do lançamento; sem ele, a página abre na
+    folha aberta ou na referência mais próxima dela.
     """
 
     try:
 
-        referencia = request.args.get("referencia", "", type=str)
-        data = listar_automacoes_service(referencia=referencia)
+        # A esteira inteira: as opções do filtro e a referência padrão saem dela, e o filtro é aplicado aqui.
+        data = listar_automacoes_service()
 
         if data["status"] != "success":
             flash(data["message"], "error")
@@ -602,14 +605,27 @@ def automacoes_page():
             for item in data.get("solicitacoes") or []
         ]
 
+        # As opções do filtro são as referências da esteira, sem "todas as referências". Escolha que não está
+        # entre elas (nenhuma, ou referência que já saiu da esteira) dá lugar à padrão.
+        referencias = data.get("referencias") or []
+        valores = [item["referencia"] for item in referencias]
+        referencia = request.args.get("referencia", "", type=str)
+
+        if referencia not in valores:
+            referencia = referencia_padrao(valores, data.get("folha_aberta")) or ""
+
+        solicitacoes = [item for item in solicitacoes if item.get("referencia") == referencia]
+
         return render_template(
             "sistema_de_ferias/automacoes/automacoes.html",
             solicitacoes=solicitacoes,
-            referencias=data.get("referencias") or [],
+            referencias=referencias,
             referencia=referencia,
             blocos=blocos_de_assinatura(),
             etapas=etapas_da_tela(),
             voltar_href=url_for("sistema_de_ferias.home_page"),
+            # O Voltar fica na barra de ações da página, junto das automações.
+            hide_btn_voltar=True,
         )
 
     except Exception as e:
@@ -716,4 +732,29 @@ def alterar_disponibilizacao_bloco(id_bloco, operacao):
 
     except Exception as e:
         logging.error("Erro ao alterar a disponibilização do bloco: " + str(e) + "\n" + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
+
+@sistema_de_ferias_blueprint.route("/automacoes/bloco/<int:id_bloco>/retirar_assinados", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
+def retirar_assinados_bloco(id_bloco):
+    """
+    Endpoint do botão "Retirar assinados" do modal do bloco.
+
+    - /automacoes/bloco/<id_bloco>/retirar_assinados (POST): retira do bloco todos os
+      documentos que já têm as assinaturas mínimas. O segmento fixo tem prioridade sobre
+      o <operacao> da rota de disponibilização.
+    """
+
+    try:
+
+        if not buscar_bloco(id_bloco):
+            return jsonify({"status": "error", "message": "Bloco não disponível nesta tela."}), 404
+
+        resultado = retirar_assinados_do_bloco_service(id_bloco)
+
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
+
+    except Exception as e:
+        logging.error("Erro ao retirar os documentos assinados do bloco: " + str(e) + "\n" + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500

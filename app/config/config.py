@@ -82,7 +82,7 @@ def configure_flask(app) -> None:
     # Versão da aplicação
     app.config['Portal SGDP'] = '1.0.0'                                     
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
-    app.config['Sistema de Férias'] = '0.1.0'
+    app.config['Sistema de Férias'] = '0.1.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
@@ -111,7 +111,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Atestados'] = '1.2.0'
     app.config['Sistema de Documentos SEI'] = '0.2.3'
     app.config['Sistema de Finanças'] = '1.0.3'
-    app.config['Sistema de Licença Prêmio'] = '0.1.4'
+    app.config['Sistema de Licença Prêmio'] = '0.1.5'
 
 def configure_blueprints(app) -> None:
     """

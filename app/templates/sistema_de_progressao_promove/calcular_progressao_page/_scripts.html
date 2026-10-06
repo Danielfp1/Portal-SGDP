@@ -1915,23 +1915,23 @@
         document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-designado").click();
     })
 
-    const btn_gerar_relatorio = document.getElementById("btn-gerar-relatorio");
-    btn_gerar_relatorio.addEventListener("click", () => {
-        try{
-            travarPagina();
+    // const btn_gerar_relatorio = document.getElementById("btn-gerar-relatorio");
+    // btn_gerar_relatorio.addEventListener("click", () => {
+        // try{
+            // travarPagina();
 
-            dados_form = buscar_dados_form();
-            chamar_rota("/sistema_de_progressao_promove/gerar_relatorio_calculo_pdf", "POST", {dados_form})
-                .then(response => {
+            // dados_form = buscar_dados_form();
+            // chamar_rota("/sistema_de_progressao_promove/gerar_relatorio_calculo_pdf", "POST", {dados_form})
+                // .then(response => {
 
-                });
-        }
-        catch (error) {
-            console.log(error);
-        }
-        finally {
-            destravarPagina();
-        }
+                // });
+        // }
+        // catch (error) {
+            // console.log(error);
+        // }
+        // finally {
+            // destravarPagina();
+        // }
 
-    })
+    // })
 </script>

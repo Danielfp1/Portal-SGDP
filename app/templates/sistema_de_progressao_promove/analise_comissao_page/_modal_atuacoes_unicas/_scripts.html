@@ -128,13 +128,7 @@
                                             </div>
 
                                             <div class="col-md-4">
-                                                <button
-                                                    type="button"
-                                                    class="btn bg-azul-escuro btn-sm"
-                                                    onclick="abrirPreviewDocumento('TITULOS', '${data['dados']['nome']}', '${atuacao.anexo}')"
-                                                >
-                                                    Ver Comprovante
-                                                </button>
+                                                <a href="#" onclick="abrirDocumentoNoSEI(${atuacao.id_documento_anexo}); return false;">Ver Comprovante</a>
                                             </div>
                                         </div>
                                     </div>
@@ -235,13 +229,7 @@
                                             </div>
 
                                             <div class="col-md-4">
-                                                <button
-                                                    type="button"
-                                                    class="btn bg-azul-escuro btn-sm"
-                                                    onclick="abrirPreviewDocumento('TITULOS', '${data['dados']['nome']}', '${atuacao.anexo}')"
-                                                >
-                                                    Ver Comprovante
-                                                </button>
+                                                <a href="#" onclick="abrirDocumentoNoSEI(${atuacao.id_documento_anexo}); return false;">Ver Comprovante</a>
                                             </div>
                                         </div>
                                     </div>
@@ -337,13 +325,7 @@
                                             </div>
 
                                             <div class="col-md-4">
-                                                <button
-                                                    type="button"
-                                                    class="btn bg-azul-escuro btn-sm"
-                                                    onclick="abrirPreviewDocumento('TITULOS', '${data['dados']['nome']}', '${atuacao.anexo}')"
-                                                >
-                                                    Ver Comprovante
-                                                </button>
+                                                <a href="#" onclick="abrirDocumentoNoSEI(${atuacao.id_documento_anexo}); return false;">Ver Comprovante</a>
                                             </div>
                                         </div>
                                     </div>
@@ -463,13 +445,7 @@
                                             </div>
 
                                             <div class="col-md-4">
-                                                <button
-                                                    type="button"
-                                                    class="btn bg-azul-escuro btn-sm"
-                                                    onclick="abrirPreviewDocumento('TITULOS', '${data['dados']['nome']}', '${atuacao.anexo}')"
-                                                >
-                                                    Ver Comprovante
-                                                </button>
+                                                <a href="#" onclick="abrirDocumentoNoSEI(${atuacao.id_documento_anexo}); return false;">Ver Comprovante</a>
                                             </div>
                                         </div>
                                     </div>
@@ -530,7 +506,7 @@
                             </td>
 
                             <td class="text-center align-middle text-nowrap">
-                                <textarea class="form-control justificativa-estagio" name="justificativa_estagio[]" placeholder="Insira sua justificativa em caso de negativa.">${atuacao.justificativa_csef}</textarea>
+                                <textarea class="form-control justificativa-estagio" name="justificativa_estagio[]" placeholder="Insira sua justificativa.">${atuacao.justificativa_csef}</textarea>
                             </td>
                         </tr>
 
@@ -570,13 +546,7 @@
                                             </div>
 
                                             <div class="col-md-4">
-                                                <button
-                                                    type="button"
-                                                    class="btn bg-azul-escuro btn-sm"
-                                                    onclick="abrirPreviewDocumento('TITULOS', '${data['dados']['nome']}', '${atuacao.anexo}')"
-                                                >
-                                                    Ver Comprovante
-                                                </button>
+                                                <a href="#" onclick="abrirDocumentoNoSEI(${atuacao.id_documento_anexo}); return false;">Ver Comprovante</a>
                                             </div>
                                         </div>
                                     </div>
@@ -592,7 +562,70 @@
             location.reload();
         }
     }
- 
+    
+    document.getElementById('form_edit_unicas').addEventListener('submit', function (e) {
+        const progressao_id = document.getElementById("progressao_id_atuacoes_unicas").value;
+        e.preventDefault();
+
+        // Configuração de cada tabela do modal
+        const secoes = [
+            { nome: "Publicações ISSN",            tipo: "publicacoes_issn",                    tabela: "#tabelaAtuacoesUnicasISSN",               attr: "data-issn-id",                textarea: ".justificativa-issn" },
+            { nome: "Publicações ISBN",            tipo: "publicacoes_isbn",                    tabela: "#tabelaAtuacoesUnicasISBN",               attr: "data-isbn-id",                textarea: ".justificativa-isbn" },
+            { nome: "Publicações em Eventos",      tipo: "publicacoes_eventos",                 tabela: "#tabelaAtuacoesUnicasEventos",            attr: "data-publicacoes_eventos-id", textarea: ".justificativa-publicacoes_eventos" },
+            { nome: "Patentes/Cultivares",         tipo: "publicacoes_patente_cultivar",        tabela: "#tabelaAtuacoesPatentes",                 attr: "data-pc-id",                  textarea: ".justificativa-pc" },
+            { nome: "Estágio Pós-Doutoral",        tipo: "estagio_pos_doutoral",                tabela: "#tabelaAtuacoesUnicasEstagioPosDoutoral", attr: "data-estagio-id",             textarea: ".justificativa-estagio" },
+        ];
+
+        const payload = [];
+        const erros = [];
+
+        secoes.forEach(secao => {
+            const linhas = document.querySelectorAll(`${secao.tabela} tbody tr[${secao.attr}]`);
+
+            linhas.forEach((linha, index) => {
+                const itemId = linha.getAttribute(secao.attr);
+                const numeroItem = index + 1;
+                const radioMarcado = linha.querySelector('input[type="radio"]:checked');
+                const textarea = linha.querySelector(secao.textarea);
+
+                const validacao = radioMarcado ? radioMarcado.value : null;
+                const justificativa = textarea ? textarea.value.trim() : '';
+
+                // Limpa erro visual anterior
+                textarea?.classList.remove('is-invalid');
+
+                if (!validacao) {
+                    erros.push(`[${secao.nome}] Selecione a manifestação do item ${numeroItem}.`);
+                    return;
+                }
+
+                if (validacao === 'invalidado' && justificativa === '') {
+                    textarea?.classList.add('is-invalid');
+                    erros.push(`[${secao.nome}] Preencha a justificativa do item ${numeroItem}.`);
+                    return;
+                }
+
+                payload.push({
+                    tipo: secao.tipo,
+                    item_id: itemId,
+                    validacao_csef: validacao,
+                    justificativa_csef: justificativa
+                });
+            });
+        });
+
+        if (erros.length > 0) {
+            alert(erros.join('\n'));
+            return;
+        }
+
+        if (payload.length === 0) {
+            alert('Não há itens para validar.');
+            return;
+        }
+
+        enviarValidacoes(payload, progressao_id, "Atuações Únicas", "modalValidarAtuacoesUnicas");
+    });
    
 </script>
  

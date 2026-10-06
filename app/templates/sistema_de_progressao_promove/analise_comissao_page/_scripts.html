@@ -1,6 +1,5 @@
 <script>
-    async function enviarValidacoes(payload, acelerador, modal_id) {
-        const progressaoId = document.getElementById('progressao_id_titulos').value;
+    async function enviarValidacoes(payload, progressao_id, acelerador, modal_id) {
 
         try {
             // Faz a requisição
@@ -8,7 +7,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    progressao_id: progressaoId,
+                    progressao_id: progressao_id,
                     avaliacoes: payload,
                     acelerador: acelerador
                 })
