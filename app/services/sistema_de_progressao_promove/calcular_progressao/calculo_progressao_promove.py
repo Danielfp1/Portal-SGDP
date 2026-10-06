@@ -728,7 +728,9 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                 pontuacao_mensal = round(pontuacao_mensal * mapping[item[keyword]], 4) if pontuacao_mensal > 0 else 0
                 pontuacao_diaria = round((periodo_item.days + inclusive) * round((mapping[item[keyword]] / 30), 4), 4) if periodo_item.days > 0 else 0
                 pontuacao_diaria = pontuacao_diaria if pontuacao_diaria < mapping[item[keyword]] else mapping[item[keyword]]
-                pontuacao_diaria = round(pontuacao_diaria - round(dias_descontados_afastamento * round(mapping[item[keyword]] / 30, 4), 4), 4)
+
+                pontuacao_diaria = round(pontuacao_diaria - round(dias_descontados_afastamento * (mapping[item[keyword]] / 30), 4), 4)
+
                 pontuacao_total_item = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
                 item["pontuacao"] = pontuacao_total_item
                 item["dt_inicio_considerada"] = str(dt_inicio_ajustado)
@@ -754,6 +756,8 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                     else:
                         dt_inicio_ajustado_inicio = date(dt_inicio_ajustado.year, dt_inicio_ajustado.month + 1, 1)
                     pontuacao_inicio = relativedelta((dt_inicio_ajustado + relativedelta(day=31)), dt_inicio_ajustado).days + 1 # Inclusivo
+                    # Calcula a pontuação diária do período de dias do primeiro mês
+                    pontuacao_inicio = pontuacao_inicio * (mapping[item[keyword]] / 30) if pontuacao_inicio != 30 else mapping[item[keyword]] - (mapping[item[keyword]] / 30)
                 else:
                     dt_inicio_ajustado_inicio = dt_inicio_ajustado
 
@@ -766,13 +770,22 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
                     inclusive = 1
                 periodo_item = relativedelta(dt_fim_item, dt_inicio_ajustado_inicio)
 
-                # Calcula os pontos
+                # Calcula a pontuação mensal
                 pontuacao_mensal = ((periodo_item.years * 12) + periodo_item.months)
                 pontuacao_mensal = round(pontuacao_mensal * mapping[item[keyword]], 4) if pontuacao_mensal > 0 else 0
-                pontuacao_diaria = periodo_item.days + inclusive + pontuacao_inicio if pontuacao_inicio is not None else periodo_item.days + inclusive
-                pontuacao_diaria = round(pontuacao_diaria * round((mapping[item[keyword]] / 30), 4), 4) if pontuacao_diaria > 0 else 0
+
+                # Calcula a pontuação diária do período de dias do último mês
+                pontuacao_diaria = periodo_item.days + inclusive
+                pontuacao_diaria = round(pontuacao_diaria * (mapping[item[keyword]] / 30), 4) if pontuacao_diaria > 0 else 0
                 pontuacao_diaria = pontuacao_diaria if pontuacao_diaria < mapping[item[keyword]] else mapping[item[keyword]]
-                pontuacao_diaria = round(pontuacao_diaria - round(dias_descontados_afastamento * round(mapping[item[keyword]] / 30, 4), 4), 4)
+
+                # Soma o início com o fim
+                if pontuacao_inicio is not None:
+                    pontuacao_diaria = pontuacao_diaria + pontuacao_inicio
+
+                # Desconta os afastamentos
+                pontuacao_diaria = round(pontuacao_diaria - dias_descontados_afastamento * (mapping[item[keyword]] / 30), 4)
+
                 pontuacao_total_item = round(max(0, pontuacao_mensal + pontuacao_diaria), 4)
                 item["pontuacao"] = pontuacao_total_item
                 item["dt_inicio_considerada"] = str(dt_inicio_ajustado)
