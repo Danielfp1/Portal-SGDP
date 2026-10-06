@@ -38,7 +38,9 @@ Iguais aos de Atribuir Processo:
 
 ## Tabela
 
-Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, Status, Interessados, CPF, Marcadores, Observação, Atribuição.
+Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, Status, **Servidor**, CPF, Marcadores, Observação, Atribuição.
+
+**Servidor** e **CPF** são o vínculo do cálculo: `ProcessoLP.vinculo_id` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, a coluna mostra o texto do SEI e o CPF fica vazio.
 
 A coluna Atribuição mostra o nome (`atribuicao_nome`); sem select e sem OK. Clique no número do processo abre o SEI (`get_link_processo` + `window.open`). Sem botão Atualizar do SEI.
 

@@ -114,6 +114,10 @@
         width: 8rem;
     }
 
+    #lp-processo-tabela col.lp-col-posicao {
+        width: 5.5rem;
+    }
+
     #lp-processo-tabela col.lp-col-interessados {
         width: 18%;
     }
@@ -133,9 +137,29 @@
         white-space: nowrap;
     }
 
+    #lp-processo-tabela .lp-ordenar-posicao {
+        appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        font: inherit;
+        font-weight: inherit;
+        color: inherit;
+        cursor: pointer;
+    }
+
+    #lp-processo-tabela .lp-ordenar-posicao:hover {
+        text-decoration: underline;
+    }
+
     #lp-processo-tabela .lp-cell-data,
-    #lp-processo-tabela .lp-cell-cpf {
+    #lp-processo-tabela .lp-cell-cpf,
+    #lp-processo-tabela .lp-cell-posicao {
         white-space: nowrap;
+    }
+
+    #lp-processo-tabela .lp-cell-posicao {
+        font-variant-numeric: tabular-nums;
     }
 
     #lp-processo-tabela .lp-cell-processo {
@@ -504,6 +528,7 @@
                             <col class="lp-col-assunto" />
                             <col class="lp-col-processo" />
                             <col class="lp-col-status" />
+                            <col class="lp-col-posicao" />
                             <col class="lp-col-interessados" />
                             <col class="lp-col-cpf" />
                             <col class="lp-col-marcadores" />
@@ -518,7 +543,10 @@
                                 <th class="text-center" scope="col">Assunto</th>
                                 <th class="text-center" scope="col">Processo</th>
                                 <th class="text-center" scope="col">Status</th>
-                                <th class="text-center" scope="col">Interessados</th>
+                                <th class="text-center" scope="col" id="lp-th-posicao" aria-sort="none">
+                                    <button type="button" class="lp-ordenar-posicao" id="lp-ordenar-posicao" title="Ordenar pela posição">Posição</button>
+                                </th>
+                                <th class="text-center" scope="col">Servidor</th>
                                 <th class="text-center" scope="col">CPF</th>
                                 <th class="text-center" scope="col">Marcadores</th>
                                 <th class="text-center" scope="col">Observação</th>
@@ -529,7 +557,7 @@
                         <tbody id="lp-processo-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(10) %}
+                                {% for j in range(11) %}
                                 <td>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder lp-skeleton col-10"></span>
@@ -580,6 +608,7 @@
         <td class="lp-cell-assunto"></td>
         <td class="text-center lp-cell-processo"></td>
         <td class="text-center lp-cell-status"></td>
+        <td class="text-center lp-cell-posicao"></td>
         <td class="lp-cell-interessados"></td>
         <td class="text-center lp-cell-cpf"></td>
         <td class="lp-cell-marcadores small"></td>
@@ -628,7 +657,7 @@
         var btnBuscarProcesso = document.getElementById('lp-processo-btn-buscar');
 
         var PER_PAGE = 10;
-        var NUM_COLS_TABELA = 10;
+        var NUM_COLS_TABELA = 11;
         var DEBOUNCE_BUSCA_MS = 400;
         var debounceBuscaTimer = null;
         var MAX_BUSCA_DIGITOS = 15;
@@ -882,10 +911,15 @@
             page: 1,
             total: 0,
             carregouAlgumaVez: false,
+            rowsBase: [],
             rowsAll: [],
+            ordemPosicao: null,
             usuariosAtribuicao: [],
             niveisElegiveisAtribuicao: []
         };
+
+        var btnOrdenarPosicao = document.getElementById('lp-ordenar-posicao');
+        var thPosicao = document.getElementById('lp-th-posicao');
 
         var AVISO_SEM_ACESSO = 'Usuário não possui acesso';
 
@@ -1347,7 +1381,18 @@
                     tds[4].appendChild(dashStatus);
                 }
 
-                // Interessados
+                // Posição no ranking do painel (sem filtro de tela)
+                var posicaoRank = r.posicao_rank;
+                if (posicaoRank != null && posicaoRank !== '') {
+                    tds[5].textContent = String(posicaoRank);
+                } else {
+                    var dashPosicao = document.createElement('span');
+                    dashPosicao.className = 'text-muted';
+                    dashPosicao.textContent = '—';
+                    tds[5].appendChild(dashPosicao);
+                }
+
+                // Servidor
                 var textoInt = r.interessados != null ? String(r.interessados).trim() : '';
                 var LIMITE_CHARS_INT = 80;
 
@@ -1379,19 +1424,19 @@
                     containerInt.textContent = textoInt;
                 }
 
-                tds[5].appendChild(containerInt);
+                tds[6].appendChild(containerInt);
 
                 // CPF
-                tds[6].textContent = r.cpf != null ? String(r.cpf) : '';
+                tds[7].textContent = r.cpf != null ? String(r.cpf) : '';
 
                 // Marcadores
-                tds[7].textContent = r.marcadores != null ? String(r.marcadores) : '';
+                tds[8].textContent = r.marcadores != null ? String(r.marcadores) : '';
 
                 // Observação
-                tds[8].textContent = r.observacao != null ? String(r.observacao) : '';
+                tds[9].textContent = r.observacao != null ? String(r.observacao) : '';
 
                 // Atribuição
-                var tdAtrib = tds[9];
+                var tdAtrib = tds[10];
                 var enc = encodeURIComponent(procRaw);
 
                 if (atribuicaoProcessoPreenchida(r.atribuicao)) {
@@ -1452,6 +1497,72 @@
             });
         }
 
+        function valorPosicao(row) {
+
+            var bruto = row ? row.posicao_rank : null;
+            if (bruto == null || bruto === '') {
+                return null;
+            }
+
+            var numero = Number(bruto);
+            return isNaN(numero) ? null : numero;
+        }
+
+        function ordenarPorPosicao(rows, direcao) {
+
+            return rows.slice().sort(function(a, b) {
+
+                var posicaoA = valorPosicao(a);
+                var posicaoB = valorPosicao(b);
+
+                if (posicaoA == null && posicaoB == null) {
+                    return 0;
+                }
+
+                if (posicaoA == null) {
+                    return 1;
+                }
+
+                if (posicaoB == null) {
+                    return -1;
+                }
+
+                return direcao === 'desc' ? posicaoB - posicaoA : posicaoA - posicaoB;
+            });
+        }
+
+        function atualizarRotuloPosicao() {
+
+            if (!btnOrdenarPosicao || !thPosicao) {
+                return;
+            }
+
+            if (state.ordemPosicao === 'asc') {
+                btnOrdenarPosicao.textContent = 'Posição ↑';
+                thPosicao.setAttribute('aria-sort', 'ascending');
+                return;
+            }
+
+            if (state.ordemPosicao === 'desc') {
+                btnOrdenarPosicao.textContent = 'Posição ↓';
+                thPosicao.setAttribute('aria-sort', 'descending');
+                return;
+            }
+
+            btnOrdenarPosicao.textContent = 'Posição';
+            thPosicao.setAttribute('aria-sort', 'none');
+        }
+
+        function aplicarOrdemPosicao() {
+
+            var base = state.rowsBase || [];
+            state.rowsAll = state.ordemPosicao ?
+                ordenarPorPosicao(base, state.ordemPosicao) :
+                base.slice();
+            state.total = state.rowsAll.length;
+            atualizarRotuloPosicao();
+        }
+
         function mostrarPagina(desiredPage) {
 
             var per = PER_PAGE;
@@ -1495,11 +1606,11 @@
 
             preencherSelectStatus(data.status_opcoes);
 
-            state.rowsAll = data.rows || [];
+            state.rowsBase = data.rows || [];
             state.usuariosAtribuicao = data.usuarios_atribuicao || [];
             state.niveisElegiveisAtribuicao = data.niveis_elegiveis_atribuicao || [];
-            state.total = state.rowsAll.length;
             state.carregouAlgumaVez = true;
+            aplicarOrdemPosicao();
 
             mostrarPagina(1);
         }
@@ -1571,6 +1682,16 @@
                 .finally(function() {
                     atualizarBotoesNavegacao();
                 });
+        }
+
+        if (btnOrdenarPosicao) {
+
+            btnOrdenarPosicao.addEventListener('click', function() {
+
+                state.ordemPosicao = state.ordemPosicao === 'asc' ? 'desc' : 'asc';
+                aplicarOrdemPosicao();
+                mostrarPagina(1);
+            });
         }
 
         if (btnPrev) {

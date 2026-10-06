@@ -22,7 +22,7 @@ A tela **Atribuir Processo** lista o snapshot SEI da unidade SUPLIC e permite at
 
 ## Fonte da listagem
 
-A lista **não** parte de `ProcessoLP`. Continua no snapshot SEI da SUPLIC (`ProcessosSEI`, unidade `SEDUC/SUPLIC-12479`, data mais recente, uma linha por processo, exclui `concluido`).
+A lista **não** parte de `ProcessoLP`. Continua no snapshot SEI da SUPLIC (`ProcessosSEI`, unidade `SEDUC/SUPLIC-12479`, data mais recente, uma linha por processo, exclui `concluido`). O `max(id)` é calculado só entre as linhas dessa data: um id maior de uma carga anterior não entra.
 
 O status vem de outerjoin com `SGDP_SISTEMA_LP_PROCESSOS` vigente (`invalidado = false`, `max(id)` por número de processo) e `SGDP_SISTEMA_LP_PROCESSOS_STATUS`. Sem linha vigente, `status_id` e `status` ficam nulos; a coluna mostra **—**. O join não duplica a linha SEI.
 
@@ -38,7 +38,11 @@ O select de status é preenchido com `status_opcoes` da API (`id` + `status`, or
 
 ## Tabela
 
-Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, **Status**, Interessados, CPF, Marcadores, Observação, Atribuição.
+Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, **Status**, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição.
+
+**Posição** é o `posicao_rank` do ranking do painel sem filtro de cargo, CRE, sexo ou ano (1-based). O vínculo é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
+
+**Servidor** e **CPF** saem desse mesmo vínculo. Sem vínculo, a coluna mostra o texto do SEI e o CPF fica vazio. O sync não reescreve essa coluna. O número do processo continua abrindo o SEI. Esta tela não tem histórico.
 
 O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem `id_sei` ficam desabilitadas. O botão **OK** chama o proxy de atribuição e recarrega a listagem. Clique no número do processo abre o SEI (`POST /get_link_processo` + `window.open(link)` / flash em erro). O toast de copiar permanece no código, comentado.
 
@@ -56,12 +60,14 @@ O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem
       "processo": "000012345678901",
       "status_id": 1,
       "status": "Análise SUPLIC",
+      "posicao_rank": 12,
       "atribuicao": "12345"
     },
     {
       "processo": "000012345678902",
       "status_id": null,
       "status": null,
+      "posicao_rank": null,
       "atribuicao": ""
     }
   ]
