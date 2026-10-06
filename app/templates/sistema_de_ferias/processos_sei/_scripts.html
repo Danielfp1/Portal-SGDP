@@ -1029,7 +1029,7 @@ async function atualizarProcessosSei(botao) {
 
     const conteudoOriginal = botao.innerHTML;
     botao.disabled = true;
-    botao.innerHTML = '<span>Atualizando… isso pode levar alguns minutos</span>';
+    botao.innerHTML = '<span>Consultando o SEI…</span>';
 
     const resultado = await pedirJson('/sistema_de_ferias/processos_sei/atualizar', {
         method: 'POST',
