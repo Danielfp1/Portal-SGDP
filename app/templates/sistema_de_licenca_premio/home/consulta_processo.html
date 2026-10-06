@@ -28,7 +28,7 @@
         flex-direction: column;
         min-height: calc(100vh - 7.5rem);
         max-height: calc(100vh - 4.5rem);
-        width: min(1800px, 100%);
+        width: min(2000px, 100%);
         margin-left: auto;
         margin-right: auto;
         min-width: 0;
@@ -135,6 +135,21 @@
 
     #lp-processo-tabela th {
         white-space: nowrap;
+    }
+
+    #lp-processo-tabela .lp-ordenar-posicao {
+        appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        font: inherit;
+        font-weight: inherit;
+        color: inherit;
+        cursor: pointer;
+    }
+
+    #lp-processo-tabela .lp-ordenar-posicao:hover {
+        text-decoration: underline;
     }
 
     #lp-processo-tabela .lp-cell-data,
@@ -522,7 +537,9 @@
                                 <th class="text-center" scope="col">Assunto</th>
                                 <th class="text-center" scope="col">Processo</th>
                                 <th class="text-center" scope="col">Status</th>
-                                <th class="text-center" scope="col">Posição</th>
+                                <th class="text-center" scope="col" id="lp-th-posicao" aria-sort="none">
+                                    <button type="button" class="lp-ordenar-posicao" id="lp-ordenar-posicao" title="Ordenar pela posição">Posição</button>
+                                </th>
                                 <th class="text-center" scope="col">Servidor</th>
                                 <th class="text-center" scope="col">CPF</th>
                                 <th class="text-center" scope="col">Marcadores</th>
@@ -623,6 +640,8 @@
 
         var btnPrev = document.getElementById('lp-processo-btn-anterior');
         var btnNext = document.getElementById('lp-processo-btn-proximo');
+        var btnOrdenarPosicao = document.getElementById('lp-ordenar-posicao');
+        var thPosicao = document.getElementById('lp-th-posicao');
 
         var alerta = document.getElementById('lp-processo-alerta-erro');
         var resumo = document.getElementById('lp-processo-resumo');
@@ -695,7 +714,9 @@
             page: 1,
             total: 0,
             carregouAlgumaVez: false,
+            rowsBase: [],
             rowsAll: [],
+            ordemPosicao: null,
             usuariosAtribuicao: [],
             niveisElegiveisAtribuicao: []
         };
@@ -1266,6 +1287,72 @@
             });
         }
 
+        function valorPosicao(row) {
+
+            var bruto = row ? row.posicao_rank : null;
+            if (bruto == null || bruto === '') {
+                return null;
+            }
+
+            var numero = Number(bruto);
+            return isNaN(numero) ? null : numero;
+        }
+
+        function ordenarPorPosicao(rows, direcao) {
+
+            return rows.slice().sort(function(a, b) {
+
+                var posicaoA = valorPosicao(a);
+                var posicaoB = valorPosicao(b);
+
+                if (posicaoA == null && posicaoB == null) {
+                    return 0;
+                }
+
+                if (posicaoA == null) {
+                    return 1;
+                }
+
+                if (posicaoB == null) {
+                    return -1;
+                }
+
+                return direcao === 'desc' ? posicaoB - posicaoA : posicaoA - posicaoB;
+            });
+        }
+
+        function atualizarRotuloPosicao() {
+
+            if (!btnOrdenarPosicao || !thPosicao) {
+                return;
+            }
+
+            if (state.ordemPosicao === 'asc') {
+                btnOrdenarPosicao.textContent = 'Posição ↑';
+                thPosicao.setAttribute('aria-sort', 'ascending');
+                return;
+            }
+
+            if (state.ordemPosicao === 'desc') {
+                btnOrdenarPosicao.textContent = 'Posição ↓';
+                thPosicao.setAttribute('aria-sort', 'descending');
+                return;
+            }
+
+            btnOrdenarPosicao.textContent = 'Posição';
+            thPosicao.setAttribute('aria-sort', 'none');
+        }
+
+        function aplicarOrdemPosicao() {
+
+            var base = state.rowsBase || [];
+            state.rowsAll = state.ordemPosicao ?
+                ordenarPorPosicao(base, state.ordemPosicao) :
+                base.slice();
+            state.total = state.rowsAll.length;
+            atualizarRotuloPosicao();
+        }
+
         function mostrarPagina(desiredPage) {
 
             var per = PER_PAGE;
@@ -1309,11 +1396,11 @@
 
             preencherSelectStatus(data.status_opcoes);
 
-            state.rowsAll = data.rows || [];
+            state.rowsBase = data.rows || [];
             state.usuariosAtribuicao = data.usuarios_atribuicao || [];
             state.niveisElegiveisAtribuicao = data.niveis_elegiveis_atribuicao || [];
-            state.total = state.rowsAll.length;
             state.carregouAlgumaVez = true;
+            aplicarOrdemPosicao();
 
             mostrarPagina(1);
         }
@@ -1385,6 +1472,16 @@
                 .finally(function() {
                     atualizarBotoesNavegacao();
                 });
+        }
+
+        if (btnOrdenarPosicao) {
+
+            btnOrdenarPosicao.addEventListener('click', function() {
+
+                state.ordemPosicao = state.ordemPosicao === 'asc' ? 'desc' : 'asc';
+                aplicarOrdemPosicao();
+                mostrarPagina(1);
+            });
         }
 
         if (btnPrev) {

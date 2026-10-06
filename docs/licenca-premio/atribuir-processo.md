@@ -40,7 +40,7 @@ O select de status é preenchido com `status_opcoes` da API (`id` + `status`, or
 
 Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, **Status**, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição.
 
-**Posição** é o `posicao_rank` do ranking do painel sem filtro de cargo, CRE, sexo ou ano (1-based). O vínculo é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
+**Posição** é o `posicao_rank`: a ordem de pontos do ranking do painel (sem filtro de cargo, CRE, sexo ou ano), numerada de novo só entre os vínculos que têm processo no snapshot atual da unidade, incluindo concluídos (`1`, `2`, `3`). O vínculo da linha é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. O mesmo vínculo em mais de um processo mostra o mesmo número. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status, atribuição ou número não altera o número de quem permanece na tabela. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 
 **Servidor** e **CPF** saem desse mesmo vínculo. Sem vínculo, a coluna mostra o texto do SEI e o CPF fica vazio. O sync não reescreve essa coluna. O número do processo continua abrindo o SEI. Esta tela não tem histórico.
 

@@ -37,7 +37,9 @@ O número do processo abre o SEI pelo BFF `POST /sistema_de_licenca_premio/get_l
 
 `status_id = 6` e `invalidado = false`. Não filtra `analista_id`: o processo aparece mesmo se o analista for outra pessoa.
 
-Colunas: Processo, Status, Data início, Interessados, CPF, Assunto, Observação, Ação. Filtros de status e número no browser. Paginação. A coluna Ação é o botão **Analisar**. Sem `acoes[]` e sem modais de despacho, assinar ou encaminhar.
+Colunas: Processo, Status, **Posição**, Data início, Interessados, CPF, Assunto, Observação, Ação. Filtros de status e número no browser. Paginação. A coluna Ação é o botão **Analisar**. Sem `acoes[]` e sem modais de despacho, assinar ou encaminhar.
+
+**Posição** é o `posicao_rank` de Atribuir Processo e Consulta de Processo. Sem vínculo, ou vínculo fora do ranking, a célula mostra **—**. Filtro de status ou número não altera o número. O clique no cabeçalho alterna a ordem da lista visível: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 
 O enriquecimento de interessados e do snapshot SEI é o mesmo da listagem atribuída (tabelas locais). A fila não consulta assinatura no SEI.
 

@@ -76,6 +76,7 @@ Função: `buscar_processos_atribuidos_a_mim_service()`
       "processo": "000012345678901",
       "status_id": 1,
       "status": "Análise SUPLIC",
+      "posicao_rank": 12,
       "data_inicio": "01/01/2026",
       "observacao": "",
       "vinculo_id": 12345,
@@ -116,7 +117,9 @@ Arquivo: `app/templates/sistema_de_licenca_premio/home/processos_atribuidos_a_mi
 
 ### Colunas da tabela
 
-Processo (abre no SEI), Status, Data início, Interessados, CPF, Assunto, Observação, **Ação**.
+Processo (abre no SEI), Status, **Posição**, Data início, Interessados, CPF, Assunto, Observação, **Ação**.
+
+**Posição** é o `posicao_rank` já usado em Atribuir Processo e Consulta de Processo: a ordem de pontos do ranking do painel, numerada só entre os vínculos com processo no snapshot atual, incluindo concluídos. O vínculo é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status ou número não altera o número. O clique no cabeçalho alterna a ordem da lista visível: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 
 ### Filtros (cliente)
 
