@@ -11,6 +11,9 @@ import traceback
 import unicodedata
 from datetime import datetime
 
+# Imports de terceiros
+from markupsafe import Markup
+
 # Imports locais
 from app.services.sistema_de_ferias.sistema_de_ferias import listar_automacoes_service, salvar_automacao_service
 from app.utils.exceptions import ErroFolhaBloqueada, ErroPeriodoAquisitivoNaoAberto
@@ -45,13 +48,35 @@ class FalhaParcial(RuntimeError):
         super().__init__(mensagem)
         self.extras = extras
 
-def _dados_do_sei(response, acao):
-    """Valida a resposta da API do SEI e devolve o bloco `data`."""
+def _motivo_do_sei(resposta):
+    """
+    Motivo que o SEI deu para recusar a operação. A API devolve em `message` só um texto genérico ("Erro ao
+    retirar documento do bloco.") e o motivo do SEI no fim do `traceback`, na linha da falha do zeep.
+    """
 
-    resposta = response.json() if response.content else {}
+    linhas = [linha.strip() for linha in str(resposta.get("traceback") or "").splitlines() if linha.strip()]
+
+    # A falha do SEI chega como zeep.exceptions.Fault e pode ocupar mais de uma linha; sem ela, a última linha
+    # é a exceção que a API pegou.
+    for indice in range(len(linhas) - 1, -1, -1):
+        if "Fault:" in linhas[indice]:
+            return " ".join(linhas[indice:]).split("Fault:", 1)[1].strip()
+
+    return linhas[-1] if linhas else ""
+
+def _dados_do_sei(response, acao):
+    """Valida a resposta da API do SEI e devolve o bloco `data`. Na falha, a mensagem traz o motivo do SEI."""
+
+    try:
+        resposta = response.json() if response.content else {}
+
+    except ValueError as erro:
+        # Página de erro em HTML (rota fora do ar, proxy) no lugar do JSON da API.
+        raise RuntimeError(f"A API do SEI não respondeu à {acao} (erro {response.status_code}).") from erro
 
     if str(resposta.get("status", "")).lower() not in ("success", "sucesso"):
-        raise RuntimeError(resposta.get("message") or f"A API do SEI não concluiu a {acao}.")
+        mensagem = resposta.get("message") or f"A API do SEI não concluiu a {acao}."
+        raise RuntimeError(f"{mensagem} {_motivo_do_sei(resposta)}".strip())
 
     return resposta.get("data") or {}
 
@@ -82,6 +107,31 @@ def rotulo_da_etapa(status):
         return "concluído"
 
     return status
+
+def referencia_padrao(referencias, folha_aberta=None):
+    """
+    Referência em que a tela de automações abre: a da folha aberta, quando ela tem parcelas na esteira; senão, a
+    mais próxima dela, e no empate a posterior. Sem a folha aberta (API que ainda não manda o campo), conta a
+    partir do mês atual.
+
+    Args:
+        referencias (list[str]): as referências da esteira, em "MM/AAAA".
+        folha_aberta (str | None): a folha aberta hoje, em "MM/AAAA", como vem da API.
+
+    Returns:
+        str | None: a referência escolhida, ou None quando a esteira não tem nenhuma.
+    """
+
+    def mes_de(referencia):
+        # "10/2026" vira um número só (ano * 12 + mês - 1), a mesma conta da API.
+        mes, ano = referencia.split("/")
+        return int(ano) * 12 + int(mes) - 1
+
+    hoje = datetime.now()
+    alvo = mes_de(folha_aberta) if folha_aberta else hoje.year * 12 + hoje.month - 1
+
+    # Menor distância até a folha aberta; no empate, False (posterior) vem antes de True (anterior).
+    return min(referencias, key=lambda referencia: (abs(mes_de(referencia) - alvo), mes_de(referencia) < alvo), default=None)
 
 def _documento_da_etapa(campo):
     """
@@ -138,13 +188,64 @@ def buscar_bloco(id_bloco):
 
     return next((bloco for bloco in blocos_de_assinatura() if bloco["id"] == id_bloco), None)
 
+def _minimo_do_bloco(id_bloco):
+    """Assinaturas mínimas dos documentos do bloco, pelo documento que ele recebe na tela; fora da lista, conta como o da concessão."""
+
+    return _assinaturas_minimas((buscar_bloco(id_bloco) or {}).get("documento", "concessao"))
+
+def _retirar_do_bloco(id_bloco, documentos):
+    """
+    Retira os documentos do bloco de assinatura. O SEI não deixa a unidade retirar documento de bloco
+    disponibilizado: nesse caso a disponibilização é cancelada antes e, terminada a retirada, o bloco volta a ser
+    disponibilizado se ainda tiver documento esperando assinatura, para as unidades superiores seguirem assinando.
+
+    Levanta erro quando nada chegou a ser retirado (bloco ou cancelamento que falham).
+
+    Returns:
+        tuple[dict, str | None]: {documento: motivo} das retiradas que falharam, e o aviso de quando o bloco não
+        pôde ser disponibilizado de novo.
+    """
+
+    disponibilizado = _dados_do_sei(requisicao_consultar_bloco("06630", id_bloco), "consulta do bloco").get("Estado") == "D"
+
+    if disponibilizado:
+        _dados_do_sei(requisicao_cancelar_disponibilizacao_bloco("06630", id_bloco), "operação de cancelar a disponibilização")
+
+    falhas = {}
+
+    for documento in documentos:
+        try:
+            _dados_do_sei(requisicao_retirar_documento_bloco("06630", id_bloco, documento), "retirada do bloco")
+
+        except Exception as e:
+            logging.warning(f"Documento {documento} não saiu do bloco {id_bloco}: {e}")
+            falhas[documento] = str(e)
+
+    if not disponibilizado:
+        return falhas, None
+
+    # Bloco aberto que devia estar disponibilizado deixa as unidades superiores sem os documentos: o aviso diz isso.
+    try:
+        restantes = _dados_do_sei(requisicao_consultar_bloco("06630", id_bloco, "S"), "consulta do bloco").get("Protocolos") or []
+        minimo = _minimo_do_bloco(id_bloco)
+
+        if any(len(protocolo.get("Assinaturas") or []) < minimo for protocolo in restantes):
+            _dados_do_sei(requisicao_disponibilizar_bloco("06630", id_bloco), "disponibilização do bloco")
+
+    except Exception as e:
+        logging.error(f"O bloco {id_bloco} não foi disponibilizado de novo depois da retirada: {e}\n{traceback.format_exc()}")
+        return falhas, f"O bloco {id_bloco} ficou aberto: disponibilize de novo pelo \"Ver bloco\". {e}"
+
+    return falhas, None
+
 # =================================================================================================================================================================
 # Montagem dos documentos do SEI (concessão e despacho)
 # =================================================================================================================================================================
 
 def preencher_modelo(arquivo, nome, valores):
     """
-    Lê o modelo e troca cada @placeholder@ pelo valor, escapado para não quebrar o HTML.
+    Lê o modelo e troca cada @placeholder@ pelo valor, escapado para não quebrar o HTML. O valor que já é
+    HTML pronto, como o link para outro documento do SEI, vem como Markup e entra sem escapar.
 
     Args:
         arquivo (str): nome do arquivo na pasta de modelos em Z:.
@@ -172,11 +273,14 @@ def preencher_modelo(arquivo, nome, valores):
         ) from erro
 
     for chave, valor in valores.items():
-        # quote=False porque todo valor entra como texto do documento, nunca dentro de atributo.
-        documento = documento.replace(f"@{chave}@", html.escape(str(valor), quote=False))
+        # Markup é subclasse de str, então é testado antes. quote=False porque o texto entra no corpo do
+        # documento, nunca dentro de atributo; o href do link já sai escapado de _link_sei.
+        texto = valor if isinstance(valor, Markup) else html.escape(str(valor), quote=False)
+        documento = documento.replace(f"@{chave}@", texto)
 
     # Se o modelo oficial em Z: tiver algum @placeholder@ que o Portal não preenche, a esteira não gera o documento.
-    restantes = sorted(set(re.findall(r"@[a-zA-Z_]+@", documento)))
+    # O \w aceita letra acentuada: um @lotação@ escrito no modelo não passa batido para o SEI.
+    restantes = sorted(set(re.findall(r"@\w+@", documento)))
 
     if restantes:
         raise RuntimeError(
@@ -184,6 +288,35 @@ def preencher_modelo(arquivo, nome, valores):
         )
 
     return documento
+
+def _exigir_dados(solicitacao, campos, nome):
+    """
+    Barra o documento quando falta algum dado da parcela, em vez de gravar "None" ou um campo vazio no SEI.
+
+    Args:
+        solicitacao (dict): a linha da esteira, como vem de listar_automacoes_service.
+        campos (tuple): pares (campo da linha, rótulo usado na mensagem de erro).
+        nome (str): o documento já com o artigo, para a mensagem ("a concessão", "o despacho").
+    """
+
+    faltando = [
+        rotulo
+        for campo, rotulo in campos
+        if solicitacao.get(campo) is None or not str(solicitacao.get(campo)).strip()
+    ]
+
+    if faltando:
+        raise RuntimeError(
+            f"Dados faltando para montar {nome}: {', '.join(faltando)}."
+        )
+
+def _link_sei(numero, link):
+    """
+    Número de um documento do SEI como link para ele, como na Gratificação de Formação Avançada: o
+    LinkAcesso que a API do SEI devolve, aberto numa aba nova. O format do Markup escapa o link e o número.
+    """
+
+    return Markup('<a target="_blank" rel="noopener noreferrer" href="{}">{}</a>').format(link, numero)
 
 def _lei_do_tipo_de_cargo(tipo_grupo_cargo):
     """Escolhe a lei citada no documento a partir do tipo do grupo de cargo do servidor."""
@@ -235,28 +368,19 @@ def montar_corpo_concessao_ferias(solicitacao):
     """
 
     # Campos que o documento exige, com o nome usado na mensagem de erro.
-    faltando = [
-        rotulo
-        for campo, rotulo in (
-            ("nome", "nome do servidor"),
-            ("cpf", "CPF"),
-            ("cargo", "cargo"),
-            ("vinculo", "vínculo"),
-            ("lotacao", "lotação"),
-            ("dias", "quantidade de dias"),
-            ("parcela", "parcela"),
-            ("inicio_aquisitivo", "início do período aquisitivo"),
-            ("fim_aquisitivo", "fim do período aquisitivo"),
-            ("inicio_gozo", "início do usufruto"),
-            ("fim_gozo", "fim do usufruto"),
-        )
-        if solicitacao.get(campo) is None or not str(solicitacao.get(campo)).strip()
-    ]
-
-    if faltando:
-        raise RuntimeError(
-            f"Dados faltando para montar a concessão: {', '.join(faltando)}."
-        )
+    _exigir_dados(solicitacao, (
+        ("nome", "nome do servidor"),
+        ("cpf", "CPF"),
+        ("cargo", "cargo"),
+        ("vinculo", "vínculo"),
+        ("lotacao", "lotação"),
+        ("dias", "quantidade de dias"),
+        ("parcela", "parcela"),
+        ("inicio_aquisitivo", "início do período aquisitivo"),
+        ("fim_aquisitivo", "fim do período aquisitivo"),
+        ("inicio_gozo", "início do usufruto"),
+        ("fim_gozo", "fim do usufruto"),
+    ), "a concessão")
 
     # As datas já chegam da API em dd/mm/aaaa e o CPF já vem mascarado.
     valores = {
@@ -276,6 +400,40 @@ def montar_corpo_concessao_ferias(solicitacao):
 
     # Modelo oficial da concessão, na pasta de modelos em Z:.
     return preencher_modelo("corpoTexto_Concessao-Ferias.html", "da concessão", valores)
+
+def montar_corpo_despacho_ferias(solicitacao, documento_concessao, link_concessao):
+    """
+    Monta o corpo do despacho conclusivo de férias de uma parcela: identifica o servidor, cita a concessão
+    assinada e encaminha à lotação dele. O nome e o cargo de quem assina já estão fixos no modelo em Z:.
+
+    Args:
+        solicitacao (dict): a linha da esteira, como vem de listar_automacoes_service.
+        documento_concessao (str): número SEI da concessão assinada, citado duas vezes no despacho.
+        link_concessao (str): LinkAcesso da concessão no SEI: o número vira link para ela.
+
+    Returns:
+        str: HTML da seção "Corpo do Texto" do despacho.
+    """
+
+    _exigir_dados(solicitacao, (
+        ("nome", "nome do servidor"),
+        ("cpf", "CPF"),
+        ("cargo", "cargo"),
+        ("lotacao", "lotação"),
+    ), "o despacho")
+
+    # Mesmos nomes de placeholder do modelo da concessão; o CPF já vem mascarado da API. O número da
+    # concessão entra como link, dentro do <b> que o modelo põe em volta.
+    valores = {
+        "nome_completo": solicitacao.get("nome"),
+        "cpf": solicitacao.get("cpf"),
+        "cargo": solicitacao.get("cargo"),
+        "lotacao": solicitacao.get("lotacao"),
+        "documento_concessao": _link_sei(documento_concessao, link_concessao),
+    }
+
+    # Modelo oficial do despacho conclusivo, na pasta de modelos em Z:.
+    return preencher_modelo("corpoTexto_Despacho_Conclusivo-Ferias.html", "do despacho", valores)
 
 # =================================================================================================================================================================
 # Execução de cada etapa
@@ -327,8 +485,8 @@ def _gerar_no_bloco(campo, solicitacao, automacoes, opcoes, incluir):
 def _verificar_assinaturas(campo, automacoes, usuario_id):
     """
     Passo comum das duas verificações: confere no SEI se o documento já tem as assinaturas mínimas,
-    colhidas no bloco. Assinado, ele sai do bloco, para que o bloco permanente não acumule
-    documentos antigos.
+    colhidas no bloco. Assinado, ele sai dos blocos da esteira em que estiver, para que o bloco permanente
+    não acumule documentos antigos.
     """
 
     nome, artigo, _ = _documento_da_etapa(campo)
@@ -340,8 +498,9 @@ def _verificar_assinaturas(campo, automacoes, usuario_id):
     if not documento:
         raise RuntimeError(f"{nome.capitalize()} sem o número do documento: confira o processo no SEI.")
 
+    # Os blocos em que o documento está vêm na mesma consulta das assinaturas, como na verificação da SUPONTO.
     dados = _dados_do_sei(
-        requisicao_consultar_documento("06630", documento, sinRetornarAssinaturas="S"),
+        requisicao_consultar_documento("06630", documento, sinRetornarAssinaturas="S", sinRetornarBlocos="S"),
         f"consulta d{artigo} {nome}",
     )
     assinaturas = dados.get("Assinaturas") or []
@@ -355,17 +514,26 @@ def _verificar_assinaturas(campo, automacoes, usuario_id):
         "verificada_por": usuario_id,
     }
 
-    # A assinatura é o que importa: se a retirada falhar, a esteira segue e a célula mostra o aviso.
-    if registro.get("bloco"):
+    # Só sai dos blocos da tela e do que a esteira gravou, e só dos que ainda o têm: documento já retirado à
+    # mão não gera aviso. O SEI devolve o IdBloco como texto, por isso a comparação é por texto.
+    da_esteira = {str(bloco["id"]) for bloco in blocos_de_assinatura()} | ({str(registro["bloco"])} if registro.get("bloco") else set())
+    blocos = sorted({str(bloco.get("IdBloco")) for bloco in dados.get("Blocos") or []} & da_esteira)
+
+    # A assinatura é o que importa: se a retirada falhar, a esteira segue e a célula mostra o aviso com o motivo do SEI.
+    avisos = []
+
+    for id_bloco in blocos:
         try:
-            _dados_do_sei(
-                requisicao_retirar_documento_bloco("06630", registro["bloco"], documento),
-                "retirada do bloco",
-            )
+            falhas, aviso = _retirar_do_bloco(id_bloco, [documento])
+            avisos += [f"Não saiu do bloco {id_bloco}: {motivo}" for motivo in falhas.values()]
+            avisos += [aviso] if aviso else []
 
         except Exception as e:
-            logging.warning(f"{nome.capitalize()} {documento} assinad{artigo}, mas não saiu do bloco {registro['bloco']}: {e}")
-            extras["aviso"] = f"Não saiu do bloco {registro['bloco']}: {e}"
+            logging.warning(f"{nome.capitalize()} {documento} assinad{artigo}, mas não saiu do bloco {id_bloco}: {e}")
+            avisos.append(f"Não saiu do bloco {id_bloco}: {e}")
+
+    if avisos:
+        extras["aviso"] = " ".join(avisos)
 
     return f"Assinad{artigo}", extras
 
@@ -424,16 +592,22 @@ def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
     """
 
     def incluir():
-        # O texto é o modelo oficial mantido em Z:, com o número da concessão no lugar do placeholder.
-        documento_concessao = (automacoes.get("concessao") or {}).get("documento")
+        # O texto é o modelo oficial mantido em Z:, com os dados do servidor e o número da concessão assinada.
+        concessao = automacoes.get("concessao") or {}
+        documento_concessao = concessao.get("documento")
 
         if not str(documento_concessao or "").strip():
             raise RuntimeError("Concessão sem o número do documento: confira o processo no SEI.")
 
-        # O nome e o cargo de quem assina já estão fixos no modelo do despacho conclusivo.
-        corpo = preencher_modelo(
-            "corpoTexto_Despacho_Conclusivo-Ferias.html", "do despacho", {"documento_concessao": documento_concessao}
-        )
+        # O link da concessão foi gravado quando ela foi gerada; a concessão de antes disso o busca no SEI.
+        link_concessao = concessao.get("link") or _dados_do_sei(
+            requisicao_consultar_documento("06630", documento_concessao), "consulta da concessão"
+        ).get("LinkAcesso")
+
+        if not link_concessao:
+            raise RuntimeError(f"O SEI não devolveu o link da concessão {documento_concessao}: confira o documento no processo.")
+
+        corpo = montar_corpo_despacho_ferias(solicitacao, documento_concessao, link_concessao)
 
         # O 4º argumento é a seção "Endereçamento-assunto" do despacho; o corpo vem do modelo em Z:.
         return requisicao_incluir_despacho(
@@ -519,14 +693,22 @@ def executar_etapas_service(acao, ids, usuario_id, opcoes=None):
     A etapa do RHNet abre um Chrome só para o lote inteiro, porque o login no Expresso é o que mais
     demora, e passa o driver adiante em `opcoes`. As demais falam com a API do SEI, uma a uma.
 
-    O lote roda na ordem recebida, que é a da tela e vem da API: em cada vínculo, o período aquisitivo
-    mais antigo vem antes, porque o RHNet só abre o período seguinte quando o anterior completa os 30 dias.
+    O lote roda na ordem da esteira, que a API devolve, e não na da tela, que o usuário ordena pela coluna
+    que quiser: em cada vínculo, o período aquisitivo mais antigo vem antes, porque o RHNet só abre o
+    período seguinte quando o anterior completa os 30 dias.
     """
 
     opcoes = opcoes or {}
 
     if not etapas_da_tela().get(acao, {}).get("lote"):
         return [executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes) for solicitacao_id in ids]
+
+    # Sem a releitura, o lote fica na ordem recebida; quem saiu da esteira vai para o fim e é ignorado adiante.
+    dados = listar_automacoes_service(ids=ids)
+
+    if dados.get("status") == "success":
+        posicao = {item["id"]: indice for indice, item in enumerate(dados.get("solicitacoes") or [])}
+        ids = sorted(ids, key=lambda solicitacao_id: posicao.get(solicitacao_id, len(posicao)))
 
     try:
 
@@ -655,7 +837,7 @@ def consultar_bloco_service(id_bloco):
         tipo = dados.get("Tipo") or ""
         estado = dados.get("Estado") or ""
         protocolos = dados.get("Protocolos") or []
-        minimo = _assinaturas_minimas((buscar_bloco(dados.get("IdBloco")) or {}).get("documento", "concessao"))
+        minimo = _minimo_do_bloco(dados.get("IdBloco"))
 
         # Aberto e retornado recebem documento novo; disponibilizado, o SEI recusa a inclusão. O botão
         # de disponibilidade do modal segue o mesmo estado: aberto ou retornado disponibiliza, disponibilizado cancela.
@@ -739,3 +921,41 @@ def alterar_disponibilizacao_bloco_service(id_bloco, operacao):
 
     # A operação já foi feita: se a releitura falhar, o modal só não se redesenha.
     return {"status": "success", "message": feito, "bloco": consultar_bloco_service(id_bloco).get("bloco")}
+
+def retirar_assinados_do_bloco_service(id_bloco):
+    """
+    Retira do bloco todos os documentos que já têm as assinaturas mínimas, como os que ficaram presos quando
+    a retirada da verificação falhou. Bloco disponibilizado é tratado em _retirar_do_bloco. Devolve o resumo
+    atualizado para o modal se redesenhar, também quando parte das retiradas falha.
+    """
+
+    try:
+        protocolos = _dados_do_sei(requisicao_consultar_bloco("06630", id_bloco, "S"), "consulta do bloco").get("Protocolos") or []
+        minimo = _minimo_do_bloco(id_bloco)
+
+        # Mesma conta do "assinados" do resumo do bloco, que é o número que o botão mostra.
+        assinados = [
+            protocolo["ProtocoloFormatado"]
+            for protocolo in protocolos
+            if protocolo.get("ProtocoloFormatado") and len(protocolo.get("Assinaturas") or []) >= minimo
+        ]
+
+        if not assinados:
+            return {"status": "success", "message": "Nenhum documento assinado no bloco.", "bloco": consultar_bloco_service(id_bloco).get("bloco")}
+
+        falhas, aviso = _retirar_do_bloco(id_bloco, assinados)
+
+    except Exception as e:
+        logging.error(f"Erro ao retirar os documentos assinados do bloco {id_bloco}: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": str(e)}
+
+    retirados = len(assinados) - len(falhas)
+    partes = [f"{retirados} documento{'s' if retirados != 1 else ''} retirado{'s' if retirados != 1 else ''} do bloco."]
+    partes += [f"{documento} não saiu: {motivo}" for documento, motivo in falhas.items()]
+    partes += [aviso] if aviso else []
+
+    return {
+        "status": "error" if falhas or aviso else "success",
+        "message": " ".join(partes),
+        "bloco": consultar_bloco_service(id_bloco).get("bloco"),
+    }

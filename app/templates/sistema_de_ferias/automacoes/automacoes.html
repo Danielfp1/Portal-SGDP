@@ -20,9 +20,16 @@
   {% endif %}
 {% endmacro %}
 
+{# Cabeçalho ordenável: o botão dá acesso pelo teclado e o tipo diz ao script como comparar a coluna #}
+{% macro th_ordenavel(coluna, texto, tipo='texto') %}
+  <th data-coluna="{{ coluna }}" data-tipo="{{ tipo }}" aria-sort="none">
+    <button type="button" class="th-ordenar">{{ texto }}</button>
+  </th>
+{% endmacro %}
+
 {% block content %}
-{# Ordem dos botões conforme o esboço; os textos longos vêm do mapa de etapas #}
-{% set botoes = [('verificar', 'Verificar assinatura'), ('concessao', 'Concessão'), ('rhnet', 'Rhnet'), ('despacho', 'Despacho')] %}
+{# As etapas na ordem da esteira e, por último, a verificação, que confere a assinatura da concessão e a do despacho #}
+{% set botoes = [('concessao', 'Concessão', ''), ('rhnet', 'Rhnet', ''), ('despacho', 'Despacho', ''), ('verificar', 'Verificar assinatura', 'btn-toolbar--verde-claro')] %}
 
 <div class="panel">
   <header class="panel-header">
@@ -56,14 +63,15 @@
       <span class="badge disponibilizado" id="blocoEstado" hidden></span>
     </div>
 
-    <!-- Referência (folha) em que cada parcela vai ser lançada, decidida no cadastro. A contagem vem da API, sobre a esteira inteira -->
+    <!-- Referência (folha) em que cada parcela vai ser lançada, decidida no cadastro. A página abre na folha aberta, e a contagem vem da API, sobre a esteira inteira -->
     <form class="toolbar-actions toolbar-referencia" method="GET" action="{{ url_for('sistema_de_ferias.automacoes_page') }}">
       <label for="filtroReferencia" class="toolbar-rotulo">Referência</label>
       <div class="select-wrap">
-        <select id="filtroReferencia" name="referencia" onchange="this.form.submit()">
-          <option value="">Todas as referências</option>
+        <select id="filtroReferencia" name="referencia" onchange="this.form.submit()" {{ 'disabled' if not referencias }}>
           {% for item in referencias %}
             <option value="{{ item.referencia }}" {% if referencia == item.referencia %}selected{% endif %}>{{ item.referencia }} ({{ item.quantidade }})</option>
+          {% else %}
+            <option value="">Nenhuma na esteira</option>
           {% endfor %}
         </select>
       </div>
@@ -78,34 +86,36 @@
             <label class="sr-only" for="selecionarTodos">Selecionar todas as solicitações</label>
             <input type="checkbox" id="selecionarTodos">
           </th>
-          <th>id</th>
-          <th>processo</th>
-          <th>servidor</th>
-          <th>cpf</th>
-          <th>vinculo</th>
-          <th>referência</th>
-          <th>status</th>
-          <th>concessão</th>
-          <th>rhnet</th>
-          <th>despacho</th>
+          {{ th_ordenavel('processo', 'processo') }}
+          {{ th_ordenavel('servidor', 'servidor') }}
+          {{ th_ordenavel('cpf', 'cpf') }}
+          {{ th_ordenavel('vinculo', 'vinculo') }}
+          {{ th_ordenavel('inicio_gozo', 'início gozo', 'data') }}
+          {{ th_ordenavel('fim_gozo', 'fim gozo', 'data') }}
+          {{ th_ordenavel('status', 'status', 'status') }}
+          {{ th_ordenavel('concessao', 'concessão') }}
+          {{ th_ordenavel('rhnet', 'rhnet') }}
+          {{ th_ordenavel('despacho', 'despacho') }}
         </tr>
       </thead>
       <tbody id="tableBody">
         {% for s in solicitacoes %}
           {% set automacoes = s.automacoes or {} %}
-          <tr data-id="{{ s.id }}" data-status="{{ s.automacao_status }}">
+          {# data-ordem é a posição na esteira, como a API devolve: desempata a ordenação da tela #}
+          <tr data-id="{{ s.id }}" data-status="{{ s.automacao_status }}" data-ordem="{{ loop.index0 }}">
             <td class="cell-selecao">
               <input type="checkbox" class="selecao-linha" aria-label="Selecionar o processo {{ s.processo }}">
             </td>
-            <td class="cell-id">{{ s.id }}</td>
-            <td>{{ s.processo }}</td>
-            <td class="cell-servidor">{{ s.nome }}</td>
-            <td class="cell-cpf">{{ s.cpf }}</td>
-            <td class="cell-vinculo">{{ s.vinculo }}</td>
-            <td class="cell-vinculo">
-              {{ s.referencia or "-" }}
+            <td data-celula="processo">{{ s.processo }}</td>
+            <td class="cell-servidor" data-celula="servidor">{{ s.nome }}</td>
+            <td class="cell-cpf" data-celula="cpf">{{ s.cpf }}</td>
+            <td class="cell-vinculo" data-celula="vinculo">{{ s.vinculo }}</td>
+            {# A data em ISO no data-valor é o que a ordenação compara #}
+            <td class="cell-data" data-celula="inicio_gozo" data-valor="{{ s.inicio_gozo_iso or '' }}">
+              {{ s.inicio_gozo or "-" }}
               {% if automacoes.extemporanea %}<span class="etapa etapa--aviso" title="A folha do mês anterior ao gozo já passou: é lançada na folha do mês do gozo">extemporânea</span>{% endif %}
             </td>
+            <td class="cell-data" data-celula="fim_gozo" data-valor="{{ s.fim_gozo_iso or '' }}">{{ s.fim_gozo or "-" }}</td>
             <td class="cell-status" data-celula="status">
               <span class="badge {{ 'aprovado' if s.automacao_status == 'concluido' else 'pendente' }}">{{ s.automacao_rotulo }}</span>
             </td>
@@ -124,17 +134,28 @@
     </table>
   </div>
 
-  <!-- Barra de ações: só habilita o botão quando há linha marcada elegível para aquela etapa -->
+  <!-- Barra de ações: o Voltar na ponta esquerda e as etapas à direita. Cada etapa só habilita com linha marcada elegível para ela -->
   <div class="barra-acoes">
     <span class="barra-acoes__contador" id="contadorSelecao">nenhuma selecionada</span>
 
     <div class="barra-acoes__botoes">
-      {% for acao, texto in botoes %}
-        <button type="button" class="btn-toolbar" data-acao="{{ acao }}"
-                title="{{ etapas[acao].verbo }} das solicitações selecionadas" disabled>
-          <span>{{ texto }}</span>
-        </button>
-      {% endfor %}
+      <a href="{{ voltar_href }}" class="btn-toolbar btn-toolbar--ghost barra-acoes__voltar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Voltar</span>
+      </a>
+
+      <!-- As etapas ficam no centro da barra, com o Voltar sozinho na ponta esquerda -->
+      <div class="barra-acoes__etapas">
+        {% for acao, texto, variante in botoes %}
+          <button type="button" class="btn-toolbar {{ variante }}" data-acao="{{ acao }}"
+                  title="{{ etapas[acao].verbo }} das solicitações selecionadas" disabled>
+            <span>{{ texto }}</span>
+          </button>
+        {% endfor %}
+      </div>
     </div>
   </div>
 
