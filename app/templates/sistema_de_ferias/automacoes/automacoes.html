@@ -28,8 +28,8 @@
 {% endmacro %}
 
 {% block content %}
-{# As etapas na ordem da esteira e, por último, a verificação, que confere a assinatura da concessão e a do despacho #}
-{% set botoes = [('concessao', 'Concessão', ''), ('rhnet', 'Rhnet', ''), ('despacho', 'Despacho', ''), ('verificar', 'Verificar assinatura', 'btn-toolbar--verde-claro')] %}
+{# As etapas na ordem da esteira e, por último, a verificação, que confere a assinatura da concessão e a do despacho e, assinado o despacho, envia o processo #}
+{% set botoes = [('concessao', 'Concessão', ''), ('despacho', 'Despacho', ''), ('rhnet', 'Rhnet', ''), ('verificar', 'Verificar assinatura', 'btn-toolbar--verde-claro')] %}
 
 <div class="panel">
   <header class="panel-header">
@@ -94,8 +94,9 @@
           {{ th_ordenavel('fim_gozo', 'fim gozo', 'data') }}
           {{ th_ordenavel('status', 'status', 'status') }}
           {{ th_ordenavel('concessao', 'concessão') }}
-          {{ th_ordenavel('rhnet', 'rhnet') }}
           {{ th_ordenavel('despacho', 'despacho') }}
+          {{ th_ordenavel('encaminhamento', 'encaminhamento') }}
+          {{ th_ordenavel('rhnet', 'rhnet') }}
         </tr>
       </thead>
       <tbody id="tableBody">
@@ -120,12 +121,13 @@
               <span class="badge {{ 'aprovado' if s.automacao_status == 'concluido' else 'pendente' }}">{{ s.automacao_rotulo }}</span>
             </td>
             <td class="cell-etapa" data-celula="concessao">{{ celula_etapa(automacoes.concessao) }}</td>
-            <td class="cell-etapa" data-celula="rhnet">{{ celula_etapa(automacoes.rhnet) }}</td>
             <td class="cell-etapa" data-celula="despacho">{{ celula_etapa(automacoes.despacho) }}</td>
+            <td class="cell-etapa" data-celula="encaminhamento">{{ celula_etapa(automacoes.encaminhamento) }}</td>
+            <td class="cell-etapa" data-celula="rhnet">{{ celula_etapa(automacoes.rhnet) }}</td>
           </tr>
         {% else %}
           <tr>
-            <td colspan="11" class="empty-row">
+            <td colspan="12" class="empty-row">
               Nenhuma solicitação na esteira{{ ' nesta referência' if referencia }}. As férias cadastradas aparecem aqui até a esteira terminar.
             </td>
           </tr>

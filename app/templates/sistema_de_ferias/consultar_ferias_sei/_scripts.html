@@ -216,9 +216,12 @@ function dataDoRegistro(registro, chave) {
  *  Leitura, crítica e payload da parcela
  * ------------------------------------------------------------------------- */
 
-/** Parcela concluída (lançada no RHNet) ou em andamento (na esteira de automações): não muda mais. */
+/**
+ * Parcela concluída (lançada no RHNet): não muda mais. A que está na esteira de automações ainda pode
+ * mudar; os documentos dela saem do SEI e a esteira recomeça.
+ */
 function parcelaBloqueada(parcela) {
-    return parcela?.status === 'Concluído' || parcela?.status === 'Em andamento';
+    return parcela?.status === 'Concluído';
 }
 
 /**
@@ -393,6 +396,35 @@ async function abrirProcessoSei(processo) {
 }
 
 /* ---------------------------------------------------------------------------
+ *  Alteração e exclusão — confirmação dos documentos do SEI
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Envia a alteração ou a exclusão de parcelas. Quando ela apaga documentos da esteira no SEI, o
+ * servidor responde "confirmar" com a lista deles; confirmada, a mesma requisição volta com
+ * `confirmado`. Devolve { response, data }, ou null quando o usuário desiste na confirmação.
+ */
+async function enviarAlteracaoDeParcela(url, corpo) {
+    const enviar = (dados) => fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(dados)
+    });
+
+    let response = await enviar(corpo);
+    let data = await response.json().catch(() => null);
+
+    if (response.ok && data?.status === 'confirmar') {
+        if (!confirm(data.message)) return null;
+
+        response = await enviar({ ...corpo, confirmado: true });
+        data = await response.json().catch(() => null);
+    }
+
+    return { response, data };
+}
+
+/* ---------------------------------------------------------------------------
  *  Modal da parcela — gravação
  * ------------------------------------------------------------------------- */
 
@@ -423,13 +455,12 @@ async function salvarParcela(event) {
     btn.textContent = 'SALVANDO…';
 
     try {
-        const response = await fetch('/sistema_de_ferias/editar_ferias', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dados)
-        });
+        const enviado = await enviarAlteracaoDeParcela('/sistema_de_ferias/editar_ferias', dados);
 
-        const data = await response.json().catch(() => null);
+        // Desistiu na confirmação dos documentos do SEI: o modal continua como estava.
+        if (!enviado) return;
+
+        const { response, data } = enviado;
 
         if (!response.ok || data?.status !== 'success') {
             alert(data?.message || `Não foi possível salvar a parcela (erro ${response.status}).`);
@@ -471,7 +502,7 @@ async function excluirParcela(botao) {
     }
 
     // O botão nem aparece na bloqueada; a guarda cobre uma página desatualizada.
-    if (parcela.status === 'Concluído' || parcela.status === 'Em andamento') {
+    if (parcelaBloqueada(parcela)) {
         alert(`Parcela ${parcela.status.toLowerCase()} não pode ser excluída.`);
         return;
     }
@@ -496,14 +527,13 @@ async function excluirParcela(botao) {
     botao.textContent = '…';
 
     try {
-        const response = await fetch('/sistema_de_ferias/excluir_ferias', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            // A rota recebe uma lista; aqui vai um único id.
-            body: JSON.stringify({ ids: [parcela.id] })
-        });
+        // A rota recebe uma lista; aqui vai um único id.
+        const enviado = await enviarAlteracaoDeParcela('/sistema_de_ferias/excluir_ferias', { ids: [parcela.id] });
 
-        const data = await response.json().catch(() => null);
+        // Desistiu na confirmação dos documentos do SEI: nada foi excluído.
+        if (!enviado) return;
+
+        const { response, data } = enviado;
 
         if (!response.ok || data?.status !== 'success') {
             alert(data?.message || `Não foi possível excluir a parcela (erro ${response.status}).`);

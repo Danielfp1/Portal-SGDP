@@ -23,6 +23,7 @@ from app.services.sistema_de_ferias.automacoes import (
     consultar_bloco_service,
     alterar_disponibilizacao_bloco_service,
     retirar_assinados_do_bloco_service,
+    alterar_parcelas_service,
 )
 from app.services.sistema_de_ferias.sistema_de_ferias import (
     buscar_processos_sei_service,
@@ -32,8 +33,6 @@ from app.services.sistema_de_ferias.sistema_de_ferias import (
     buscar_parcelas_lancadas_service,
     cadastrar_ferias_service,
     buscar_ferias_cadastradas_service,
-    editar_ferias_service,
-    excluir_ferias_service,
     listar_automacoes_service,
 )
 from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei_sufop import atualizar_processos_sei_sufop
@@ -532,15 +531,15 @@ def editar_ferias():
     - /editar_ferias (POST)
 
     Recebe um período aquisitivo inteiro, com todas as suas parcelas de gozo (a
-    editada ou a nova entre elas), e encaminha para o service responsável pela
-    comunicação com a API.
+    editada ou a nova entre elas). Quando a edição apaga documentos da esteira no
+    SEI, devolve "confirmar" com a lista, e a tela reenvia com "confirmado".
     """
 
     try:
 
-        resultado = editar_ferias_service(request.get_json(), session['usuario']['id'])
+        resultado = alterar_parcelas_service("editar", request.get_json(), session['usuario']['id'])
 
-        return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
+        return jsonify(resultado), (200 if resultado["status"] in ("success", "confirmar") else 400)
 
     except Exception as e:
         logging.error("Erro ao editar o cadastro de férias: " + str(e) + "\n" + traceback.format_exc())
@@ -553,14 +552,16 @@ def excluir_ferias():
     """
     Endpoint acionado pelo botão "Excluir" de uma parcela, na página de consulta de férias.
 
-    - /excluir_ferias (POST): recebe {"ids": [...]} com as parcelas de gozo a excluir.
+    - /excluir_ferias (POST): recebe {"ids": [...]} com as parcelas de gozo a excluir. Quando
+      a exclusão apaga documentos da esteira no SEI, devolve "confirmar" com a lista, e a tela
+      reenvia com "confirmado".
     """
 
     try:
 
-        resultado = excluir_ferias_service(request.get_json()["ids"], session['usuario']['id'])
+        resultado = alterar_parcelas_service("excluir", request.get_json(), session['usuario']['id'])
 
-        return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
+        return jsonify(resultado), (200 if resultado["status"] in ("success", "confirmar") else 400)
 
     except Exception as e:
         logging.error("Erro ao excluir o cadastro de férias: " + str(e) + "\n" + traceback.format_exc())

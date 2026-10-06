@@ -155,6 +155,7 @@ def editar_ferias_service(dados, usuario_id):
     Encaminha à API a edição de um período aquisitivo já cadastrado, com todas as suas parcelas de gozo.
     O payload traz o "id" da parcela de referência, o período aquisitivo, a observação e "parcelas" (cada
     uma com o seu id, quando já existe no banco): a editada no cartão ou a nova, e as demais como estão.
+    Com "simular" no payload, a API só confere e devolve as parcelas afetadas, sem gravar.
     """
 
     try:
@@ -169,16 +170,17 @@ def editar_ferias_service(dados, usuario_id):
         logging.error(f"Erro ao editar o cadastro de férias: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao editar o cadastro de férias."}
 
-def excluir_ferias_service(ferias_ids, usuario_id):
+def excluir_ferias_service(ferias_ids, usuario_id, simular=False):
     """
     Pede à API a exclusão das parcelas de gozo informadas, acionada pelo botão "Excluir" de cada parcela
-    na página de consulta de férias. A API marca as linhas como "Excluído" e renumera as que sobram.
+    na página de consulta de férias. A API marca as linhas como "Excluído" e renumera as que sobram. Com
+    `simular`, a API só confere e devolve as parcelas afetadas, sem gravar.
     """
 
     try:
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/excluir_ferias",
-            json={"ids": ferias_ids, "usuario_id": usuario_id},
+            json={"ids": ferias_ids, "usuario_id": usuario_id, "simular": simular},
         )
 
         return response.json()
