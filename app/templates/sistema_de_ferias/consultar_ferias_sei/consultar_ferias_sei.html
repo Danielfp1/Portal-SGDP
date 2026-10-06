@@ -136,8 +136,8 @@
                       <span class="parcela-card__titulo">{{ loop.index }}ª parcela</span>
                       <div class="parcela-card__acoes">
                         <span class="parcela-card__dias">{{ p.dias }} dias</span>
-                        {# Concluída ou na esteira de automações: não se edita nem se exclui #}
-                        {% if status_parcela not in ('Concluído', 'Em andamento') %}
+                        {# Concluída (lançada no RHNet): não se edita nem se exclui. A da esteira muda, e a esteira dela recomeça #}
+                        {% if status_parcela != 'Concluído' %}
                         <button type="button" class="row-btn row-btn--editar parcela-card__editar"
                                 title="Editar esta parcela"
                                 aria-label="Editar a {{ loop.index }}ª parcela de gozo"

@@ -14,8 +14,8 @@ let blocoAberto = null;
 
 /* Ordem das etapas da esteira: é por ela que a coluna status se ordena, e não pelo rótulo. */
 const ORDEM_DOS_STATUS = [
-    'aguardando_concessao', 'aguardando_assinatura_concessao', 'aguardando_rhnet',
-    'aguardando_informativo', 'aguardando_assinatura_despacho', 'concluido'
+    'aguardando_concessao', 'aguardando_assinatura_concessao', 'aguardando_despacho',
+    'aguardando_assinatura_despacho', 'aguardando_encaminhamento', 'aguardando_rhnet', 'concluido'
 ];
 
 // Texto comparado sem acento nem caixa, e com os números pelo valor (processo, CPF, datas em ISO).
@@ -307,7 +307,7 @@ function travarTela(travado) {
 function atualizarLinha(tr, resultado) {
     const automacoes = resultado.automacoes || {};
 
-    ['concessao', 'rhnet', 'despacho'].forEach((campo) => {
+    ['concessao', 'despacho', 'encaminhamento', 'rhnet'].forEach((campo) => {
         const celula = tr.querySelector(`[data-celula="${campo}"]`);
         if (celula) celula.innerHTML = textoDaEtapa(automacoes[campo]);
     });
