@@ -896,12 +896,14 @@ def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisit
         """, find(driver, (By.ID, "frmSolicitacaoFerias:dataInicioGozo_input")), inicio_gozo)
         aguardar_ajax()
 
+        # Parcela única (30 dias) é o padrão do modal: o campo de dias já vem com 30 e desabilitado, então não há o que digitar.
+        # Só a parcela menor que 30 exige marcar "Férias parceladas: Sim", que habilita o campo.
         if dias < 30:
             click(driver,(By.XPATH, '//*[@id="frmSolicitacaoFerias:feriasParcelada"]/tbody/tr/td[1]/div/div[2]'))
 
-        # A quantidade de dias tem máscara, e por isso o valor digitado não bate com o que fica no campo.
-        # A data fim o RHNet calcula sozinho, e o campo "Informação" fica em branco.
-        send_keys(driver, (By.ID, "frmSolicitacaoFerias:numeroDiasGozo"), str(dias), check_value=False)
+            # A quantidade de dias tem máscara, e por isso o valor digitado não bate com o que fica no campo.
+            # A data fim o RHNet calcula sozinho, e o campo "Informação" fica em branco.
+            send_keys(driver, (By.ID, "frmSolicitacaoFerias:numeroDiasGozo"), str(dias), check_value=False)
 
         # Inclui a parcela
         click(driver, (By.ID, "frmSolicitacaoFerias:incluirGozoFerias"))
