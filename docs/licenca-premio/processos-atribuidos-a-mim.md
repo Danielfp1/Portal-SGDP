@@ -62,7 +62,7 @@ Função: `buscar_processos_atribuidos_a_mim_service()`
 | Filtro | `analista_id` = `Usuario.id` do caller |
 | Invalidado | `invalidado = false` |
 | Status | Join com `SGDP_SISTEMA_LP_PROCESSOS_STATUS` |
-| Enriquecimento | Snapshot SEI da unidade LP + `RegistroInteressados` quando existirem. Linhas status 1, 7 e 8 com despacho da etapa: `consultar_documento` para `despacho_assinado`, `link_documento` e `evento_para_assinar`. Cada row inclui `acoes` (`resolver_acoes_processo_lp`) |
+| Enriquecimento | Snapshot SEI da unidade LP + `RegistroInteressados` quando existirem. Linhas status 1, 7 e 8 com despacho da etapa: `consultar_documento` para `despacho_assinado`, `link_documento` e `evento_para_assinar`. Cada row inclui `acoes` (`resolver_acoes_processo_lp`). Ação `encaminhar`: a row também traz `unidades_destino` |
 
 ## Resposta da API
 
@@ -321,7 +321,7 @@ Não há operação SOAP de assinar: a assinatura continua na tela do SEI.
 
 #### Botão Encaminhar (status 1, despacho gerado e assinado)
 
-1. Clique dispara `POST verificar_encaminhar_processo` com `{ "processo": "..." }`.
+1. Clique abre um modal no visual do flash (borda amarela, título **Alerta**, backdrop static): “Tem certeza que deseja encaminhar este processo para {siglas}?”. Duas siglas unidas por “e”. Sem sigla, a pergunta fica genérica. **Cancelar** (ou fechar) não chama a API. **Encaminhar** fecha o modal e dispara `POST verificar_encaminhar_processo` com `{ "processo": "..." }`. As siglas vêm de `unidades_destino` da row (`data-unidades-destino` no botão).
 2. API valida `status_id = 1` e `evento_despacho_suplic` no banco; consulta assinaturas no SEI de novo (unidade **12479**).
 3. **Não assinado** (listagem desatualizada): flash `warning` com link para o documento + reload (sem `enviar_processo`).
 4. **Assinado:** `enviar_processo` SUPLIC (`12479`) → **SGDP** (`15916`, teste), `SinManterAbertoUnidade = N`; `status_id` → **2** (*Análise CORSET*); flash `success` + reload.
@@ -418,7 +418,7 @@ Outros `status_id` receberão botões em entregas futuras.
 21. Após gerar despacho, coluna Ação mostra **Assinar despacho** (despacho ainda não assinado no SEI).
 22. Clicar **Assinar despacho** abre o documento no SEI em nova aba.
 23. Assinar despacho no SEI e recarregar a lista → coluna Ação mostra **Encaminhar**.
-24. Clicar **Encaminhar** → flash **success**; processo na **SGDP**; `ProcessoLP.status_id = 2`.
+24. Clicar **Encaminhar** → confirmar no modal **Alerta** → flash **success**; processo na **SGDP**; `ProcessoLP.status_id = 2`. **Cancelar** no modal não encaminha.
 25. Após encaminhamento, coluna Ação mostra `—` (sem botão Encaminhar).
 26. Alerta inline do modal da Análise aparece **acima** de meses/campos de documento.
 27. Filtro **Análise SUPLIC** (`status_id = 1`) mostra só essas linhas.

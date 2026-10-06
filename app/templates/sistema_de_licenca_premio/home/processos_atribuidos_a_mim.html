@@ -480,6 +480,22 @@
     </div>
 </div>
 
+<div class="modal fade" id="modal-confirmar-encaminhar" data-bs-backdrop="static" tabindex="-1" aria-labelledby="modal-confirmar-encaminhar-titulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="border-left: 5px solid #ffc107;">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="modal-confirmar-encaminhar-titulo">Alerta</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body" id="modal-confirmar-encaminhar-texto"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary bg-custom-green-1 border-0" id="btn-confirmar-encaminhar">Encaminhar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     (function() {
         var boot = document.getElementById('lp-meus-boot');
@@ -810,10 +826,7 @@
 
             var btnEncaminhar = ev.target.closest('.lp-btn-encaminhar');
             if (btnEncaminhar && tbody.contains(btnEncaminhar)) {
-                verificarEncaminharProcesso(
-                    btnEncaminhar.dataset.processo || '',
-                    btnEncaminhar
-                );
+                abrirConfirmacaoEncaminhar(btnEncaminhar);
                 return;
             }
 
@@ -959,7 +972,65 @@
             if (acao.id === 'gerar_relatorio_de_modulacao') {
                 btn.dataset.vinculoId = r.vinculo_id != null ? String(r.vinculo_id) : '';
             }
+            if (acao.id === 'encaminhar') {
+                var unidades = Array.isArray(r.unidades_destino) ? r.unidades_destino : [];
+                btn.dataset.unidadesDestino = JSON.stringify(unidades);
+            }
             td.appendChild(btn);
+        }
+
+        function siglasDoBotaoEncaminhar(btn) {
+            var bruto = (btn && btn.dataset.unidadesDestino) || '';
+            if (!bruto) return [];
+            try {
+                var lista = JSON.parse(bruto);
+                if (!Array.isArray(lista)) return [];
+                return lista.map(function (item) {
+                    return String(item || '').trim();
+                }).filter(Boolean);
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function textoConfirmacaoEncaminhar(siglas) {
+            if (!siglas.length) {
+                return 'Tem certeza que deseja encaminhar este processo?';
+            }
+            var destino = siglas[0];
+            if (siglas.length === 2) {
+                destino = siglas[0] + ' e ' + siglas[1];
+            } else if (siglas.length > 2) {
+                destino = siglas.slice(0, -1).join(', ') + ' e ' + siglas[siglas.length - 1];
+            }
+            return 'Tem certeza que deseja encaminhar este processo para ' + destino + '?';
+        }
+
+        var modalConfirmarEncaminhar = document.getElementById('modal-confirmar-encaminhar');
+        var textoConfirmarEncaminhar = document.getElementById('modal-confirmar-encaminhar-texto');
+        var btnConfirmarEncaminhar = document.getElementById('btn-confirmar-encaminhar');
+        var encaminharPendente = null;
+
+        function abrirConfirmacaoEncaminhar(btn) {
+            if (!modalConfirmarEncaminhar || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
+            encaminharPendente = btn;
+            if (textoConfirmarEncaminhar) {
+                textoConfirmarEncaminhar.textContent = textoConfirmacaoEncaminhar(
+                    siglasDoBotaoEncaminhar(btn)
+                );
+            }
+            bootstrap.Modal.getOrCreateInstance(modalConfirmarEncaminhar).show();
+        }
+
+        if (btnConfirmarEncaminhar) {
+            btnConfirmarEncaminhar.addEventListener('click', function () {
+                var btn = encaminharPendente;
+                encaminharPendente = null;
+                var instancia = bootstrap.Modal.getInstance(modalConfirmarEncaminhar);
+                if (instancia) instancia.hide();
+                if (!btn) return;
+                verificarEncaminharProcesso(btn.dataset.processo || '', btn);
+            });
         }
 
         function verificarEncaminharProcesso(processo, btn) {
