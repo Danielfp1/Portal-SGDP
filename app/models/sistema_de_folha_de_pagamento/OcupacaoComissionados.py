@@ -18,7 +18,7 @@ class OcupacaoComissionados(db.Model):
     __tablename__ = "SGDP_SISTEMA_FOLHA_PAGAMENTO_COMISSIONADOS_OCUPACOES"
     __table_args__ = (
         CheckConstraint(
-            "situacao IN ('AGUARDANDO_POSSE','EM_EXERCICIO','ENCERRADA')",
+            "situacao IN ('AGUARDANDO_POSSE','AGUARDANDO_EXERCICIO','EM_EXERCICIO','ENCERRADA')",
             name="CK_FOLHA_COMISSIONADOS_OCUP_SITUACAO",
         ),
         Index("IX_FOLHA_COMISSIONADOS_OCUP_CPF", "cpf"),
@@ -36,6 +36,8 @@ class OcupacaoComissionados(db.Model):
     tipo_cargo_id:          Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_FOLHA_PAGAMENTO_COMISSIONADOS_TIPOS_CARGO.id"))  # Tipo de cargo ocupado
     posto_id:               Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_FOLHA_PAGAMENTO_COMISSIONADOS_POSTOS.id"))  # Obrigatório p/ ESTRUTURA ativa; nulo p/ ASSESSORAMENTO
     unidade_id:             Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_FOLHA_PAGAMENTO_COMISSIONADOS_UNIDADES.id"))  # Unidade de vínculo (Gabinete p/ assessoramento)
+    lotacao_mdl:            Mapped[Optional[int]] = mapped_column()  # mdl (SGDP_UNIDADES) da lotação real — só p/ ASSESSORAMENTO; sem FK (tabela externa grande, mesma abordagem de unidade_base_id em UnidadeComissionados)
+    lotacao_nome:           Mapped[Optional[str]] = mapped_column(String(255))  # Nome oficial da lotação, copiado de SGDP_UNIDADES no momento do preenchimento (pode ficar desatualizado se a unidade for renomeada lá)
     vinculo:                Mapped[Optional[str]] = mapped_column(String(20))  # Número do vínculo (vazio enquanto aguarda posse)
     possui_vinculo_efetivo: Mapped[Optional[bool]] = mapped_column()  # True = 60% | False = 100% | None = a confirmar
     situacao:               Mapped[str] = mapped_column(String(20))  # AGUARDANDO_POSSE | EM_EXERCICIO | ENCERRADA
@@ -58,5 +60,14 @@ class OcupacaoComissionados(db.Model):
     posto:                  Mapped[Optional["PostoComissionados"]] = relationship(back_populates="ocupacoes")
     unidade:                Mapped[Optional["UnidadeComissionados"]] = relationship()
     remanejamentos:         Mapped[List["RemanejamentoComissionados"]] = relationship(back_populates="ocupacao")
+
+    @property
+    def remanejamento_aberto(self) -> Optional["RemanejamentoComissionados"]:
+        """
+        Remanejamento em aberto (data_fim nula) desta ocupação, se houver. No máximo um, garantido pelo índice
+        único filtrado UQ_FOLHA_COMISSIONADOS_REMAN_ABERTO (WHERE data_fim IS NULL) do banco.
+        """
+
+        return next((r for r in self.remanejamentos if r.data_fim is None), None)
 
     

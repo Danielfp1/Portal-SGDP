@@ -82,7 +82,7 @@ def configure_flask(app) -> None:
     # Versão da aplicação
     app.config['Portal SGDP'] = '1.0.0'                                     
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
-    app.config['Sistema de Férias'] = '0.1.0'
+    app.config['Sistema de Férias'] = '0.1.1'
     app.config['Sistema de Agendamentos'] = '1.0.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
@@ -446,6 +446,8 @@ def initialize_models():
     from app.models.sistema_de_atestados.EncaminhamentoVinculo import EncaminhamentoVinculo
     from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
     from app.models.sistema_de_atestados.CadastroTerceirizado import CadastroTerceirizado
+    from app.models.sistema_de_atestados.Devolucao import Devolucao
+    from app.models.sistema_de_atestados.DevolucaoAtestado import DevolucaoAtestado
     from app.models.base.UsuarioSei import UsuarioSei
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
@@ -466,6 +468,7 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.OcupacaoComissionados import OcupacaoComissionados
     from app.models.sistema_de_folha_de_pagamento.RemanejamentoComissionados import RemanejamentoComissionados
     from app.models.sistema_de_folha_de_pagamento.HistoricoComissionados import HistoricoComissionados
+    from app.models.sistema_de_folha_de_pagamento.ComparativoVerificacaoComissionados import ComparativoVerificacaoComissionados
 
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.base.Turma import Turma

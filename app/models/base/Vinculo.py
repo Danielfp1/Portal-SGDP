@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
     from app.models.sistema_de_atestados.EncaminhamentoVinculo import EncaminhamentoVinculo
     from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
+    from app.models.sistema_de_atestados.Devolucao import Devolucao
     from app.models.base.CargoComissao import CargoComissao
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
     from app.models.sistema_de_ferias.SolicitacaoFerias import SolicitacaoFerias
@@ -112,6 +113,7 @@ class Vinculo(db.Model):
     vinculo_solicitacoes:               Mapped[List["SolicitacaoVinculo"]] = db.relationship("SolicitacaoVinculo", back_populates="vinculo")
     vinculo_encaminhamentos:            Mapped[List["EncaminhamentoVinculo"]] = db.relationship("EncaminhamentoVinculo", back_populates="vinculo")
     encaminhamento_excecao:             Mapped["EncaminhamentoExcecao"] = db.relationship("EncaminhamentoExcecao", back_populates="vinculo")
+    devolucoes:                         Mapped[List["Devolucao"]] = db.relationship("Devolucao", back_populates="vinculo")
     cargos_comissoes:                   Mapped[List["CargoComissao"]] = db.relationship("CargoComissao", back_populates="vinculo")
     ferias:                             Mapped[List["Ferias"]] = db.relationship("Ferias", back_populates="vinculo")
     vinculo_geaads:                     Mapped["HistoricoGeaads"] = db.relationship("HistoricoGeaads", back_populates="vinculo")
