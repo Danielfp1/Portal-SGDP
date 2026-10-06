@@ -48,6 +48,8 @@ flowchart TD
 
 **Rota GET:** `/sistema_de_licenca_premio/cadastrar_ocorrencia_gevan`
 
+**Atualizar**, na barra de filtros, recarrega a página.
+
 ### O que a tela faz
 
 Lista servidores de `SGDP_SISTEMA_LP_RANKING` que ainda não foram verificados (`verificado` nulo). Ficam de fora:
@@ -124,6 +126,8 @@ O cadastro grava o nome da licença. O script `app/scripts/licença_premio/tirar
 
 **Rota GET:** `/sistema_de_licenca_premio/cadastrar_ocorrencia_gefop`  
 **Nível:** GEFOP (7), exclusivo. Desenvolvedor (11) também acessa.
+
+**Atualizar**, na barra de filtros, recarrega a página.
 
 ### O que a tela vai fazer
 

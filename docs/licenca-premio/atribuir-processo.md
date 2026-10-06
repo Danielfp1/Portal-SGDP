@@ -36,6 +36,8 @@ O status vem de outerjoin com `SGDP_SISTEMA_LP_PROCESSOS` vigente (`invalidado =
 
 O select de status é preenchido com `status_opcoes` da API (`id` + `status`, ordem por `id`), mais **Todos** e **Sem status LP**.
 
+**Atualizar**, na barra de filtros, recarrega a página. **Atualizar do SEI** continua o sync da unidade.
+
 ## Tabela
 
 Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, **Status**, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição.

@@ -130,6 +130,8 @@ A API devolve a lista completa do analista (`POST /processos_atribuidos_a_mim/li
 | Status | `todos` (padrão) ou `status_id` da linha. Opções: Todos + cada status distinto de `rowsAll` (ordem por id). Sem “Sem status LP”. |
 | Número do processo | Só dígitos (até 15). Se preenchido, a linha entra se o número (só dígitos) **contém** o termo. Debounce e botão lupa, mesmo visual de Atribuir Processo. |
 
+**Atualizar**, na mesma barra, recarrega a página.
+
 Os dois combinam. Select **Todos** + campo vazio restaura a lista completa. Paginação usa o recorte. O resumo: lista vazia da API → *Nenhum processo atribuído a você.*; filtro sem match → *Nenhum processo com os filtros atuais.*
 
 ### Coluna Processo

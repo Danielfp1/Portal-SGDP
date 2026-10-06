@@ -37,6 +37,8 @@ Iguais aos de Atribuir Processo:
 | Status | `filtro_status` | `todos` (padrão), id de `ProcessoLpStatus`, `sem_status` |
 | Número do processo | `numero_processo` | igualdade exata (só dígitos) |
 
+**Atualizar**, na barra de filtros, recarrega a página.
+
 ## Tabela
 
 Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, Status, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição.

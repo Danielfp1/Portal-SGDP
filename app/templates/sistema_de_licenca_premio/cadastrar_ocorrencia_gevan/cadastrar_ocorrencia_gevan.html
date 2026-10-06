@@ -116,6 +116,7 @@
                         {% endfor %}
                     </select>
 
+                    {% include 'sistema_de_licenca_premio/home/_botao_atualizar_pagina.html' %}
                     {% if query or selected_cre or selected_cargo or (status_lock and status_lock != 'todos') %}
                         <a href="{{ url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gevan') }}" 
                         class="btn btn-sm btn-outline-secondary border-0 text-nowrap">
