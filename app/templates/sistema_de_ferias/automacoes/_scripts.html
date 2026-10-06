@@ -12,6 +12,18 @@ let acaoPendente = '';
 // Resumo do bloco exibido no modal; o botão de disponibilidade age a partir dele.
 let blocoAberto = null;
 
+/* Ordem das etapas da esteira: é por ela que a coluna status se ordena, e não pelo rótulo. */
+const ORDEM_DOS_STATUS = [
+    'aguardando_concessao', 'aguardando_assinatura_concessao', 'aguardando_rhnet',
+    'aguardando_informativo', 'aguardando_assinatura_despacho', 'concluido'
+];
+
+// Texto comparado sem acento nem caixa, e com os números pelo valor (processo, CPF, datas em ISO).
+const COMPARADOR_DE_TEXTO = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
+
+// Coluna e direção da ordenação da tabela; toda carga começa pelo servidor, de A a Z.
+let ordenacao = { coluna: '', direcao: 'ascending' };
+
 /* ===========================================================================
  *  1. UI e modais — manipulação do DOM e interações da página
  * ========================================================================= */
@@ -198,6 +210,13 @@ function preencherModalBloco(bloco) {
     // A operação escolhe o ícone do botão, no CSS
     botao.dataset.operacao = bloco?.operacao || '';
     botao.textContent = bloco?.operacao === 'cancelar_disponibilizacao' ? 'CANCELAR DISPONIBILIZAÇÃO' : 'DISPONIBILIZAR';
+
+    // Só aparece com documento assinado no bloco, e diz quantos vão sair.
+    const retirar = el('btnRetirarAssinados');
+    const assinados = bloco?.assinados || 0;
+    retirar.hidden = assinados === 0;
+    retirar.disabled = false;
+    retirar.textContent = `RETIRAR ${assinados} ASSINADO${assinados > 1 ? 'S' : ''}`;
 }
 
 /* ---------------------------------------------------------------------------
@@ -275,7 +294,10 @@ function atualizarSelecao() {
     }
 }
 
-/** Trava a tela enquanto o lote roda, para não disparar a mesma etapa duas vezes. */
+/**
+ * Trava os controles enquanto a confirmação consulta o bloco no SEI, para não disparar a mesma etapa duas
+ * vezes. A execução do lote trava a página inteira, com o travarPagina do template base.
+ */
 function travarTela(travado) {
     document.querySelectorAll('.selecao-linha, #selecionarTodos, #selectBloco').forEach((campo) => { campo.disabled = travado; });
     document.querySelectorAll('.barra-acoes__botoes [data-acao], #btnInfoBloco').forEach((botao) => { botao.disabled = travado; });
@@ -299,6 +321,34 @@ function atualizarLinha(tr, resultado) {
         // O rótulo do status vem pronto do servidor, junto do resultado da etapa.
         badge.textContent = resultado.rotulo || resultado.status;
     }
+}
+
+/* ---------------------------------------------------------------------------
+ *  Ordenação da tabela
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Ordena as linhas pela coluna. Sem direção, clicar na coluna já ordenada inverte e clicar em outra
+ * começa de A a Z. O empate fica na ordem da esteira, a que a API devolveu. A ordem da tela não muda a
+ * do lote do RHNet, que o servidor refaz pela esteira.
+ */
+function ordenarTabela(coluna, direcao) {
+    const th = document.querySelector(`thead th[data-coluna="${coluna}"]`);
+    if (!th) return;
+
+    const inverter = ordenacao.coluna === coluna && ordenacao.direcao === 'ascending';
+    ordenacao = { coluna, direcao: direcao || (inverter ? 'descending' : 'ascending') };
+    const sinal = ordenacao.direcao === 'ascending' ? 1 : -1;
+
+    const corpo = el('tableBody');
+    linhas()
+        .map((tr) => ({ tr, valor: valorDeOrdenacao(tr, coluna, th.dataset.tipo) }))
+        .sort((a, b) => compararValores(a.valor, b.valor, sinal) || Number(a.tr.dataset.ordem) - Number(b.tr.dataset.ordem))
+        .forEach(({ tr }) => corpo.appendChild(tr));
+
+    document.querySelectorAll('thead th[data-coluna]').forEach((cabecalho) => {
+        cabecalho.setAttribute('aria-sort', cabecalho === th ? ordenacao.direcao : 'none');
+    });
 }
 
 /* ===========================================================================
@@ -328,6 +378,31 @@ function textoDaEtapa(dados) {
     if (dados.erro) partes.push(`<span class="etapa etapa--erro" title="${escaparHtml(dados.erro)}">${escaparHtml(dados.erro)}</span>`);
 
     return partes.join(' ');
+}
+
+/**
+ * Valor da linha na coluna, pronto para comparar: a etapa da esteira no status, a data em ISO nas datas e
+ * o texto da célula nas demais. Célula vazia ("-") vira null, que fica no fim nas duas direções.
+ */
+function valorDeOrdenacao(tr, coluna, tipo) {
+    if (tipo === 'status') return ORDEM_DOS_STATUS.indexOf(tr.dataset.status);
+
+    const celula = tr.querySelector(`[data-celula="${coluna}"]`);
+    const valor = tipo === 'data' ? celula?.dataset.valor : celula?.textContent.trim();
+    return valor && valor !== '-' ? valor : null;
+}
+
+/** Compara dois valores de ordenação na direção pedida (1 ou -1), com os vazios sempre no fim. */
+function compararValores(a, b, sinal) {
+    if (a === null || b === null) return (a === null) - (b === null);
+    if (typeof a === 'number') return sinal * (a - b);
+    return sinal * COMPARADOR_DE_TEXTO.compare(a, b);
+}
+
+/** Como o resumo identifica a linha, já que a tela não mostra o id: pelo processo e pelo servidor. */
+function identificacaoDaLinha(tr) {
+    const texto = (coluna) => tr.querySelector(`[data-celula="${coluna}"]`)?.textContent.trim() || '-';
+    return `${texto('processo')} · ${texto('servidor')}`;
 }
 
 /* ===========================================================================
@@ -406,6 +481,34 @@ async function alterarDisponibilidadeBloco() {
 }
 
 /**
+ * Retira do bloco do modal os documentos que já têm as assinaturas mínimas e redesenha o resumo. Com o bloco
+ * disponibilizado, o servidor cancela, retira e disponibiliza de novo.
+ */
+async function retirarAssinadosDoBloco() {
+    if (!blocoAberto) return;
+
+    const botoes = [el('btnRetirarAssinados'), el('btnDisponibilidadeBloco')];
+    botoes.forEach((botao) => { botao.disabled = true; });
+    definirHint('hintBloco', 'Retirando os documentos assinados no SEI…', 'loading');
+
+    const resultado = await pedirJson(
+        `/sistema_de_ferias/automacoes/bloco/${encodeURIComponent(blocoSelecionado())}/retirar_assinados`,
+        { method: 'POST' }
+    );
+    const erro = erroDe(resultado, 'Não foi possível retirar os documentos assinados do bloco');
+
+    // Mesmo quando parte das retiradas falha, o resumo novo vem junto e o modal se redesenha.
+    if (resultado.data?.bloco) {
+        preencherModalBloco(resultado.data.bloco);
+        pintarEstadoDoBloco(resultado.data.bloco);
+    } else {
+        botoes.forEach((botao) => { botao.disabled = false; });
+    }
+
+    definirHint('hintBloco', erro || resultado.data.message, erro ? 'error' : 'ok');
+}
+
+/**
  * Executa a etapa nas linhas elegíveis e atualiza cada linha com o resultado.
  *
  * As etapas do SEI vão uma requisição por solicitação, porque cada uma demora e
@@ -421,7 +524,8 @@ async function executarAcao(acao) {
     const botao = botaoDaAcao(acao);
     const conteudoOriginal = botao.innerHTML;
 
-    travarTela(true);
+    // A página inteira trava até o resumo, para não disparar outra etapa no meio do lote.
+    travarPagina();
 
     const totais = { sucesso: 0, pendente: 0, erro: 0, ignorado: 0 };
     const mensagensDeErro = [];
@@ -429,44 +533,49 @@ async function executarAcao(acao) {
     // A etapa de lote manda todas as linhas juntas; as demais, uma linha por requisição.
     const grupos = etapa.lote ? [alvos] : alvos.map((tr) => [tr]);
 
-    for (const [indice, grupo] of grupos.entries()) {
-        botao.innerHTML = etapa.lote
-            ? `<span>${escaparHtml(etapa.rotulo)}: ${alvos.length} solicita${alvos.length > 1 ? 'ções' : 'ção'}…</span>`
-            : `<span>${escaparHtml(etapa.rotulo)} ${indice + 1} de ${grupos.length}…</span>`;
+    try {
+        for (const [indice, grupo] of grupos.entries()) {
+            botao.innerHTML = etapa.lote
+                ? `<span>${escaparHtml(etapa.rotulo)}: ${alvos.length} solicita${alvos.length > 1 ? 'ções' : 'ção'}…</span>`
+                : `<span>${escaparHtml(etapa.rotulo)} ${indice + 1} de ${grupos.length}…</span>`;
 
-        const corpo = { ids: grupo.map((tr) => Number(tr.dataset.id)) };
-        if (etapa.exige_bloco) corpo.bloco = Number(bloco);
+            const corpo = { ids: grupo.map((tr) => Number(tr.dataset.id)) };
+            if (etapa.exige_bloco) corpo.bloco = Number(bloco);
 
-        const resposta = await pedirJson(`/sistema_de_ferias/automacoes/${acao}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(corpo)
-        });
+            const resposta = await pedirJson(`/sistema_de_ferias/automacoes/${acao}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(corpo)
+            });
 
-        // Erro da requisição inteira vale para todas as linhas do grupo; senão cada linha pega o seu
-        // resultado pelo id, porque o servidor devolve um resultado por solicitação.
-        const erro = erroDe(resposta, 'Não foi possível executar a automação');
+            // Erro da requisição inteira vale para todas as linhas do grupo; senão cada linha pega o seu
+            // resultado pelo id, porque o servidor devolve um resultado por solicitação.
+            const erro = erroDe(resposta, 'Não foi possível executar a automação');
 
-        for (const tr of grupo) {
-            const resultado = erro
-                ? { resultado: 'erro', mensagem: erro }
-                : resposta.data.resultados.find((item) => item.id === Number(tr.dataset.id));
+            for (const tr of grupo) {
+                const resultado = erro
+                    ? { resultado: 'erro', mensagem: erro }
+                    : resposta.data.resultados.find((item) => item.id === Number(tr.dataset.id));
 
-            totais[resultado.resultado] = (totais[resultado.resultado] || 0) + 1;
+                totais[resultado.resultado] = (totais[resultado.resultado] || 0) + 1;
 
-            if (!erro) atualizarLinha(tr, resultado);
+                if (!erro) atualizarLinha(tr, resultado);
 
-            // Quem avançou sai da seleção; quem falhou ou ainda espera continua marcado.
-            if (resultado.resultado === 'sucesso') {
-                tr.querySelector('.selecao-linha').checked = false;
-            } else {
-                mensagensDeErro.push(`ID ${tr.dataset.id}: ${resultado.mensagem}`);
+                // Quem avançou sai da seleção; quem falhou ou ainda espera continua marcado.
+                if (resultado.resultado === 'sucesso') {
+                    tr.querySelector('.selecao-linha').checked = false;
+                } else {
+                    mensagensDeErro.push(`${identificacaoDaLinha(tr)}: ${resultado.mensagem}`);
+                }
             }
         }
-    }
 
-    botao.innerHTML = conteudoOriginal;
-    travarTela(false);
+    } finally {
+        // Destrava mesmo se algo falhar no meio do lote, e recalcula a seleção com quem avançou.
+        botao.innerHTML = conteudoOriginal;
+        destravarPagina();
+        atualizarSelecao();
+    }
 
     const resumo = `${totais.sucesso} com sucesso, ${totais.erro} com erro e ${totais.ignorado} ignorada(s).`
         + (totais.pendente ? ` ${totais.pendente} ainda pendente(s).` : '');
@@ -494,6 +603,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     aoClicar('btnInfoBloco', abrirModalBloco);
     aoClicar('btnDisponibilidadeBloco', alterarDisponibilidadeBloco);
+    aoClicar('btnRetirarAssinados', retirarAssinadosDoBloco);
+
+    // Cabeçalho: cada coluna ordena a tabela, e clicar de novo inverte a direção
+    document.querySelectorAll('thead th[data-coluna] .th-ordenar').forEach((botao) => {
+        botao.addEventListener('click', () => ordenarTabela(botao.closest('th').dataset.coluna));
+    });
 
     document.querySelectorAll('.barra-acoes__botoes [data-acao]').forEach((botao) => {
         botao.addEventListener('click', () => abrirModalConfirmacao(botao.dataset.acao));
@@ -516,6 +631,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (el('modalResumoOverlay')?.classList.contains('open')) fecharModalResumo();
     });
 
+    // A página sempre abre em ordem alfabética do servidor; a ordem da esteira só desempata.
+    ordenarTabela('servidor', 'ascending');
     atualizarSelecao();
 });
 </script>
