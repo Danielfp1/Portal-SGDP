@@ -472,6 +472,9 @@ def initialize_models():
     from app.models.base.EscolaEstrutura import EscolaEstrutura
     from app.models.base.EscolaQuantitativo import EscolaQuantitativo
     from app.models.base.CHMatriz import CHMatriz
+    from app.models.sistema_de_atestados.Devolucao import Devolucao
+    from app.models.sistema_de_atestados.DevolucaoAtestado import DevolucaoAtestado
+
 
 def configure_db(app) -> None:
     """
