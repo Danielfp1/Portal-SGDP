@@ -993,41 +993,34 @@ async function criarProcessoSei(botao) {
 
 /** Abre o processo no SEI usando o LinkAcesso devolvido pela API. */
 async function abrirProcessoNoSEI(processo, botao) {
-    if (!processo) {
-        alert('Processo não identificado. Recarregue a página e tente novamente.');
-        return;
-    }
-
-    // Sem a string de features o navegador abre uma ABA; qualquer feature
-    // (width, top, toolbar…) faria dele uma janela de pop-up.
-    //
-    // A abertura precisa ser síncrona, ainda dentro do clique, senão o
-    // bloqueador de pop-ups barra a chamada feita depois do fetch. Por isso a
-    // aba nasce em branco e só recebe a URL quando a API responde.
-    const aba = window.open('', '_blank');
-
     if (botao) botao.disabled = true;
 
-    const resultado = await pedirJson('{{ url_for("sistema_de_ferias.get_link_processo") }}', {
+    fetch('/sistema_de_ferias/get_link_processo', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+            'Content-Type': 'application/json'
+        },
         body: JSON.stringify({ processo: processo })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === "success") {
+            window.open(
+            data.link,
+            '_blank',
+            'toolbar=yes,scrollbars=yes,resizable=yes,top=100,left=100,width=800,height=600'
+        );
+        } else {
+            alert(data.message);
+        }
+    })
+    .catch(() => {
+        alert("Erro inesperado. Tente novamente.");
+    })
+    // O fetch não é aguardado: o botão só é liberado quando a resposta chega
+    .finally(() => {
+        if (botao) botao.disabled = false;
     });
-
-    if (botao) botao.disabled = false;
-
-    const erro = erroDe(resultado, 'Não foi possível abrir o processo no SEI')
-        || (resultado.data.link ? null : 'Link do processo não encontrado.');
-
-    if (erro) {
-        aba?.close();
-        alert(erro);
-        return;
-    }
-
-    // Sem `aba` o pop-up foi bloqueado; tenta abrir mesmo assim.
-    if (aba) aba.location.href = resultado.data.link;
-    else window.open(resultado.data.link, '_blank', 'noopener');
 }
 
 /** Sincroniza a tabela com os processos abertos da SUFOP no SEI. */
