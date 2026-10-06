@@ -294,8 +294,8 @@ def atualizar_processos_sei():
     Extrai do SEI os processos abertos da unidade SEDUC/SUFOP-06630 e
     sincroniza a tabela SGDP_PROCESSOS_SEI apenas para essa unidade.
 
-    A extração é um webscraping local com Selenium, em atualizar_processos_sei_sufop():
-    abre o SEI, lê os processos abertos da SUFOP e escreve direto no banco.
+    A extração é pelo webservice do SEI, em atualizar_processos_sei_sufop(): lista
+    os processos da SUFOP, consulta a atribuição de cada um e escreve direto no banco.
     """
 
     try:

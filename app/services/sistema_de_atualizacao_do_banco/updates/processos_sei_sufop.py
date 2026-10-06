@@ -3,7 +3,6 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-import os
 import logging
 from datetime import datetime
 
@@ -12,8 +11,7 @@ import pandas as pd
 import numpy as np
 
 # Imports locais
-from app.utils.selenium_utils import *
-from app.utils.sei_utils import *
+from app.utils.sei_API_utils import requisicao_consultar_processo, requisicao_listar_processos_unidade
 from app.utils.db_utils import set_ultima_atualizacao
 from app.models.base.ProcessosSEI import ProcessosSEI
 from app.config.db import db
@@ -22,57 +20,115 @@ from app.config.db import db
 # Variáveis globais
 # ==================================================================================================================================================================
 
-# Unidade única que este script mantém atualizada. É a cópia adaptada de
-# `updates/processos_sei.py`, que percorre todas as unidades a partir de um
-# Excel diário; aqui a extração e a escrita no banco ficam restritas a esta sigla.
+# Unidade única que este script mantém atualizada. A gravação é a de `updates/processos_sei.py`, que percorre
+# todas as unidades a partir de um Excel diário; aqui ela fica restrita a esta sigla, e a extração é pelo
+# webservice do SEI.
 UNIDADE_SUFOP = "SEDUC/SUFOP-06630"
+
+# Código da SUFOP nas chamadas ao webservice do SEI. No IdUnidade que o SEI devolve, ele vem sem o 0 inicial.
+ID_UNIDADE_SUFOP = "06630"
+
+# Colunas que _atualizar_dados grava em SGDP_PROCESSOS_SEI. O webservice preenche o processo, a atribuição, o tipo,
+# a especificação e os interessados; as demais só existiam na tela do SEI e ficam vazias. A página de Processos SEI
+# usa só o processo e a atribuição.
+COLUNAS = [
+    "processo", "atribuicao", "anotacao", "tipo", "especificacao", "prioridade", "interessados", "observacao",
+    "controle_de_prazo", "para_devolver", "aguardando_retorno", "ultima_movimentacao", "marcadores",
+]
 
 # ==================================================================================================================================================================
 # Funções auxiliares
 # ==================================================================================================================================================================
 
-def _extrair_processos_sufop():
+def _listar_processos_sufop():
     """
-    Extrai, direto do SEI, os processos abertos apenas da unidade SEDUC/SUFOP-06630.
-
-    Diferente do script original (que lê o Excel gerado pelo webscraping diário
-    de todas as unidades), esta versão faz o scraping sob demanda de uma única
-    unidade, para que o botão "Atualizar" sempre traga dados frescos.
+    Números dos processos da SUFOP, pelo webservice do SEI (a listagem complementar de Goiás, a mesma do
+    Cadastro de Processos), sem repetição.
     """
 
-    # Inicia o SEI
-    driver = iniciar_chrome(implicit_wait=10)
+    resposta = requisicao_listar_processos_unidade(ID_UNIDADE_SUFOP)
+
+    if resposta.get("status") != "success":
+        logging.error(f"O SEI não listou os processos da SUFOP: {resposta.get('message')}\n{resposta.get('traceback') or ''}")
+        raise RuntimeError(f"O SEI não listou os processos da SUFOP: {resposta.get('message') or 'sem resposta'}")
+
+    return list(dict.fromkeys(str(numero).strip() for numero in resposta.get("data") or [] if str(numero or "").strip()))
+
+
+def _dados_do_processo(numero):
+    """
+    Consulta o processo no webservice do SEI e devolve a linha da tabela: a atribuição na SUFOP, o tipo, a
+    especificação e os interessados. Devolve None quando o processo não está aberto na SUFOP, porque a listagem
+    do webservice traz também processos que só passaram por ela.
+    """
+
+    linha = dict.fromkeys(COLUNAS)
+    linha["processo"] = numero
 
     try:
-        realizar_login_with_credentials(
-            driver,
-            os.getenv('USUARIO_SEI_SUPERINTENDENTE_SGDP'),
-            os.getenv('SENHA_SEI_SUPERINTENDENTE_SGDP'),
+        resposta = requisicao_consultar_processo(
+            ID_UNIDADE_SUFOP, numero, SinRetornarInteressados="S", SinRetornarUnidadesProcedimentoAberto="S"
         )
+        corpo = resposta.json() if resposta.content else {}
 
-        # Verifica as unidades habilitadas para o usuário
-        try:
-            unidades = get_unidades_usuario(driver)
-        except Exception:
-            verificar_por_aviso(driver)
-            unidades = get_unidades_usuario(driver)
+        if corpo.get("status") != "success":
+            raise RuntimeError(corpo.get("message") or f"erro {resposta.status_code}")
 
-        # Garante que a unidade da SUFOP está habilitada para o usuário
-        siglas = [unidade['sigla'] for unidade in unidades]
-        if UNIDADE_SUFOP not in siglas:
-            raise RuntimeError(
-                f"A unidade {UNIDADE_SUFOP} não está habilitada para o usuário do SEI utilizado."
-            )
+        dados = corpo.get("data") or {}
 
-        # Extrai os processos abertos somente da SUFOP
-        processos = buscar_processos_abertos_unidade(driver, UNIDADE_SUFOP)
-        logging.info(f"Unidade: {UNIDADE_SUFOP} - Processos abertos: {len(processos)}")
+    except Exception as e:
+        # Faltar processo na lista é pior do que mostrar um sem atribuição: ele entra mesmo assim.
+        logging.warning(f"O processo {numero} da SUFOP não foi consultado no SEI e entra sem atribuição: {e}")
+        return linha
 
-    finally:
-        driver.quit()
+    unidades = dados.get("UnidadesProcedimentoAberto") or []
+    unidades = [unidades] if isinstance(unidades, dict) else unidades
+
+    # O SEI devolve o IdUnidade como texto e sem o 0 inicial: a comparação é por número.
+    sufop = next(
+        (
+            item for item in unidades
+            if str(((item or {}).get("Unidade") or {}).get("IdUnidade") or "").strip().isdigit()
+            and int(item["Unidade"]["IdUnidade"]) == int(ID_UNIDADE_SUFOP)
+        ),
+        None,
+    )
+
+    if sufop is None:
+        return None
+
+    nomes = [
+        str(interessado["Nome"]).strip()
+        for interessado in dados.get("Interessados") or []
+        if isinstance(interessado, dict) and str(interessado.get("Nome") or "").strip()
+    ]
+
+    linha.update(
+        # Processo ainda não atribuído vem sem UsuarioAtribuicao: a página o mostra como "Sem atribuição".
+        atribuicao=(sufop.get("UsuarioAtribuicao") or {}).get("Sigla") or None,
+        tipo=(dados.get("TipoProcedimento") or {}).get("Nome"),
+        especificacao=dados.get("Especificacao"),
+        interessados="\n".join(f"\t{nome}" for nome in nomes) or None,
+    )
+
+    return linha
+
+
+def _extrair_processos_sufop():
+    """
+    Busca no SEI, pelo webservice, os processos abertos na unidade SEDUC/SUFOP-06630, com a atribuição de cada
+    um. A listagem não traz a atribuição, então cada processo é consultado em seguida, um a um: o lote da SUFOP
+    é de algumas dezenas de processos.
+    """
+
+    numeros = _listar_processos_sufop()
+    logging.info(f"Unidade: {UNIDADE_SUFOP} - Processos listados pelo webservice: {len(numeros)}")
+
+    linhas = [linha for linha in (_dados_do_processo(numero) for numero in numeros) if linha]
+    logging.info(f"Unidade: {UNIDADE_SUFOP} - Processos abertos: {len(linhas)}")
 
     # Organiza os dados em um dataframe
-    df_processos = pd.DataFrame(processos)
+    df_processos = pd.DataFrame(linhas, columns=COLUNAS)
     df_processos['unidade'] = UNIDADE_SUFOP
 
     return df_processos
@@ -100,8 +156,10 @@ def _ultima_movimentacao(valor):
 def _atualizar_dados(df):
     """Atualiza os dados no banco de dados, restrito à unidade SEDUC/SUFOP-06630."""
 
-    # Define a data de hoje
-    data = datetime.now().date()
+    # Um horário só para o lote inteiro: a API mostra o lote pelo maior criado_em, e o datetime.now() que o model
+    # usa por padrão daria um horário a cada linha, deixando parte dos processos de fora.
+    agora = datetime.now()
+    data = agora.date()
 
     # Remove os processos de hoje APENAS da unidade da SUFOP
     processos = ProcessosSEI.query.filter(
@@ -130,6 +188,7 @@ def _atualizar_dados(df):
             aguardando_retorno=df.at[i, 'aguardando_retorno'],
             ultima_movimentacao=_ultima_movimentacao(df.at[i, 'ultima_movimentacao']),
             marcadores=df.at[i, 'marcadores'],
+            criado_em=agora,
         )
         db.session.add(processo)
 
@@ -142,14 +201,14 @@ def _atualizar_dados(df):
 def atualizar_processos_sei_sufop():
     """
     Atualiza no banco de dados os processos abertos do SEI da unidade
-    SEDUC/SUFOP-06630. Feito para ser acionado pelo botão "Atualizar" da
-    página de Processos SEI do Sistema de Férias.
+    SEDUC/SUFOP-06630, pelo webservice do SEI. Feito para ser acionado pelo
+    botão "Atualizar" da página de Processos SEI do Sistema de Férias.
 
     Returns:
         dict: Mensagem de sucesso, quantidade de processos e horário da atualização.
     """
 
-    logging.info(f"Extraindo processos abertos da unidade {UNIDADE_SUFOP}.")
+    logging.info(f"Buscando no webservice do SEI os processos abertos da unidade {UNIDADE_SUFOP}.")
     df = _extrair_processos_sufop()
 
     logging.info("Formatando os dados dos processos.")
