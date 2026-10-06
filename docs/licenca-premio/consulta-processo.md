@@ -14,6 +14,7 @@ A tela **Consulta de Processo** lista o snapshot SEI da unidade SUPLIC no mesmo 
 | Card na home | **Consulta de Processo** — ativo só para Desenvolvedor (11) no preview; no lançamento (`LP_LIBERADO_PARA_UNIDADES`) também Atribuidor SUPLIC (3) |
 | Rota GET | `/sistema_de_licenca_premio/consulta_processo` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/consulta_processo/listar` |
+| Rota POST (histórico) | `/sistema_de_licenca_premio/historico_processo_lp` |
 | Rota POST (link SEI) | `/sistema_de_licenca_premio/get_link_processo` |
 | API SGDP | `POST /api/sistema_de_licenca_premio/consulta_processo` |
 | Template | `app/templates/sistema_de_licenca_premio/home/consulta_processo.html` |
@@ -38,13 +39,24 @@ Iguais aos de Atribuir Processo:
 
 ## Tabela
 
-Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, Status, **Servidor**, CPF, Marcadores, Observação, Atribuição.
+Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, Status, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição.
+
+**Posição** é o `posicao_rank` do ranking do painel sem filtro de cargo, CRE, sexo ou ano (1-based). O vínculo é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, ou vínculo fora desse ranking, a célula mostra **—**. O ícone de relógio na mesma célula abre o histórico da linha. A coluna não ordena nem filtra a tabela.
 
 **Servidor** e **CPF** são o vínculo do cálculo: `ProcessoLP.vinculo_id` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, a coluna mostra o texto do SEI e o CPF fica vazio.
 
 A coluna Atribuição mostra o nome (`atribuicao_nome`); sem select e sem OK. Clique no número do processo abre o SEI (`get_link_processo` + `window.open`). Sem botão Atualizar do SEI.
 
+## Histórico
+
+Modal Bootstrap só nesta tela. O ícone na coluna Posição chama `POST /sistema_de_licenca_premio/historico_processo_lp` com `{ "processo": "<número SEI>" }`. O BFF encaminha para `POST /api/sistema_de_licenca_premio/historico_processo_lp`.
+
+Sem `ProcessoLP` vigente (`entrou_no_fluxo: false`): *Ainda não entrou no fluxo de licença prêmio.* Com processo e `historico` vazio: *Nenhum registro.* Falha de carga fica no corpo do modal. A listagem não recarrega.
+
+Cada linha do modal, do mais novo para o mais antigo: quando, quem, ação (`acao_label`), status anterior e status novo. `acao` desconhecida aparece como o snake_case.
+
 ## Relacionado
 
 - [Atribuir Processo](atribuir-processo.md)
 - [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md)
+- [Histórico do processo (API)](../../../sgdp/docs/licenca-premio/historico-processo.md)

@@ -142,6 +142,32 @@ def consulta_processo_lp_service(
     return dados or {"status": "success"}
 
 
+def historico_processo_lp_service(processo: Optional[str] = None) -> Dict[str, Any]:
+    """
+    Encaminha a leitura do histórico do ProcessoLP vigente.
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/historico_processo_lp",
+        json={"processo": (processo or "").strip()},
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao consultar o histórico (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "success"}
+
+
 def buscar_processos_atribuidos_a_mim_service() -> Dict[str, Any]:
     """
     Encaminha a chamada para a API SGDP (BFF) e retorna os processos LP

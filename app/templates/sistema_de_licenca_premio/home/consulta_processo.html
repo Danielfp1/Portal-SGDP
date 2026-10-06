@@ -114,6 +114,10 @@
         width: 8rem;
     }
 
+    #lp-processo-tabela col.lp-col-posicao {
+        width: 6.5rem;
+    }
+
     #lp-processo-tabela col.lp-col-interessados {
         width: 18%;
     }
@@ -134,8 +138,23 @@
     }
 
     #lp-processo-tabela .lp-cell-data,
-    #lp-processo-tabela .lp-cell-cpf {
+    #lp-processo-tabela .lp-cell-cpf,
+    #lp-processo-tabela .lp-cell-posicao {
         white-space: nowrap;
+    }
+
+    #lp-processo-tabela .lp-cell-posicao {
+        font-variant-numeric: tabular-nums;
+    }
+
+    #lp-processo-tabela .lp-abrir-historico {
+        appearance: none;
+        border: none;
+        background: none;
+        padding: 0 0 0 0.35rem;
+        color: inherit;
+        line-height: 1;
+        vertical-align: middle;
     }
 
     #lp-processo-tabela .lp-cell-processo {
@@ -441,6 +460,7 @@
 <div id="lp-processo-boot"
      data-url-listar="{{ url_listar }}"
      data-url-link-processo="{{ url_link_processo }}"
+     data-url-historico="{{ url_historico }}"
      hidden></div>
 
 <div class="lp-processo-outer">
@@ -487,6 +507,7 @@
                             <col class="lp-col-assunto" />
                             <col class="lp-col-processo" />
                             <col class="lp-col-status" />
+                            <col class="lp-col-posicao" />
                             <col class="lp-col-interessados" />
                             <col class="lp-col-cpf" />
                             <col class="lp-col-marcadores" />
@@ -501,6 +522,7 @@
                                 <th class="text-center" scope="col">Assunto</th>
                                 <th class="text-center" scope="col">Processo</th>
                                 <th class="text-center" scope="col">Status</th>
+                                <th class="text-center" scope="col">Posição</th>
                                 <th class="text-center" scope="col">Servidor</th>
                                 <th class="text-center" scope="col">CPF</th>
                                 <th class="text-center" scope="col">Marcadores</th>
@@ -512,7 +534,7 @@
                         <tbody id="lp-processo-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(10) %}
+                                {% for j in range(11) %}
                                 <td>
                                     <span class="placeholder-glow d-block">
                                         <span class="placeholder lp-skeleton col-10"></span>
@@ -563,6 +585,7 @@
         <td class="lp-cell-assunto"></td>
         <td class="text-center lp-cell-processo"></td>
         <td class="text-center lp-cell-status"></td>
+        <td class="text-center lp-cell-posicao"></td>
         <td class="lp-cell-interessados"></td>
         <td class="text-center lp-cell-cpf"></td>
         <td class="lp-cell-marcadores small"></td>
@@ -570,6 +593,18 @@
         <td class="text-center lp-cell-atribuir"></td>
     </tr>
 </template>
+
+<div class="modal fade" id="lp-historico-modal" tabindex="-1" aria-labelledby="lp-historico-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="lp-historico-titulo">Histórico</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body" id="lp-historico-corpo"></div>
+        </div>
+    </div>
+</div>
 
 <script>
     (function() {
@@ -581,6 +616,9 @@
             '';
         var urlLinkProcesso = boot ?
             (boot.getAttribute('data-url-link-processo') || '') :
+            '';
+        var urlHistorico = boot ?
+            (boot.getAttribute('data-url-historico') || '') :
             '';
 
         var btnPrev = document.getElementById('lp-processo-btn-anterior');
@@ -599,7 +637,7 @@
         var btnBuscarProcesso = document.getElementById('lp-processo-btn-buscar');
 
         var PER_PAGE = 10;
-        var NUM_COLS_TABELA = 10;
+        var NUM_COLS_TABELA = 11;
         var DEBOUNCE_BUSCA_MS = 400;
         var debounceBuscaTimer = null;
         var MAX_BUSCA_DIGITOS = 15;
@@ -944,6 +982,133 @@
             return { nome: s, acesso_ao_sistema: true };
         }
 
+        var historicoSeq = 0;
+        var modalHistoricoEl = document.getElementById('lp-historico-modal');
+        var modalHistorico = (modalHistoricoEl && window.bootstrap) ?
+            new bootstrap.Modal(modalHistoricoEl) :
+            null;
+
+        function textoOuTraco(valor) {
+            if (valor == null) {
+                return '—';
+            }
+            var texto = String(valor).trim();
+            return texto || '—';
+        }
+
+        function escreverMensagemHistorico(texto, ehErro) {
+            var corpo = document.getElementById('lp-historico-corpo');
+            if (!corpo) {
+                return;
+            }
+            corpo.replaceChildren();
+            var p = document.createElement('p');
+            p.className = ehErro ? 'text-danger mb-0' : 'text-muted mb-0';
+            p.textContent = texto;
+            corpo.appendChild(p);
+        }
+
+        function montarTabelaHistorico(linhas) {
+            var corpo = document.getElementById('lp-historico-corpo');
+            if (!corpo) {
+                return;
+            }
+            corpo.replaceChildren();
+            var tabela = document.createElement('table');
+            tabela.className = 'table table-sm align-middle mb-0';
+            var thead = document.createElement('thead');
+            var trHead = document.createElement('tr');
+            ['Quando', 'Quem', 'Ação', 'Status anterior', 'Status novo'].forEach(function(rotulo) {
+                var th = document.createElement('th');
+                th.scope = 'col';
+                th.textContent = rotulo;
+                trHead.appendChild(th);
+            });
+            thead.appendChild(trHead);
+            var tbodyHist = document.createElement('tbody');
+            linhas.forEach(function(linha) {
+                var item = linha || {};
+                var tr = document.createElement('tr');
+                [item.criado_em, item.usuario, item.acao_label || item.acao, item.status_anterior, item.status_novo].forEach(function(valor) {
+                    var td = document.createElement('td');
+                    td.textContent = textoOuTraco(valor);
+                    tr.appendChild(td);
+                });
+                tbodyHist.appendChild(tr);
+            });
+            tabela.appendChild(thead);
+            tabela.appendChild(tbodyHist);
+            corpo.appendChild(tabela);
+        }
+
+        function aplicarHistoricoNoModal(data) {
+            if (!data || data.status !== 'success') {
+                escreverMensagemHistorico(
+                    (data && data.message) ? data.message : 'Não foi possível carregar o histórico.',
+                    true
+                );
+                return;
+            }
+            if (!data.entrou_no_fluxo) {
+                escreverMensagemHistorico('Ainda não entrou no fluxo de licença prêmio.', false);
+                return;
+            }
+            var linhas = data.historico || [];
+            if (!linhas.length) {
+                escreverMensagemHistorico('Nenhum registro.', false);
+                return;
+            }
+            montarTabelaHistorico(linhas);
+        }
+
+        function abrirHistorico(numero) {
+            if (!numero || !modalHistorico) {
+                return;
+            }
+            var seq = ++historicoSeq;
+            var titulo = document.getElementById('lp-historico-titulo');
+            if (titulo) {
+                titulo.textContent = 'Histórico — ' + numero;
+            }
+            escreverMensagemHistorico('Carregando…', false);
+            modalHistorico.show();
+            if (!urlHistorico) {
+                escreverMensagemHistorico('Não foi possível carregar o histórico.', true);
+                return;
+            }
+            fetch(urlHistorico, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: numero })
+            })
+            .then(function(res) {
+                return res.json().catch(function() { return {}; }).then(function(data) {
+                    return { ok: res.ok, data: data };
+                });
+            })
+            .then(function(result) {
+                if (seq !== historicoSeq) {
+                    return;
+                }
+                var data = result.data || {};
+                if (!result.ok && data.status !== 'success') {
+                    escreverMensagemHistorico(
+                        data.message || 'Não foi possível carregar o histórico.',
+                        true
+                    );
+                    return;
+                }
+                aplicarHistoricoNoModal(data);
+            })
+            .catch(function() {
+                if (seq !== historicoSeq) {
+                    return;
+                }
+                escreverMensagemHistorico('Não foi possível carregar o histórico.', true);
+            });
+        }
+
         function preencherLinhas(rows) {
 
             tbody.replaceChildren();
@@ -1011,6 +1176,34 @@
                     tds[4].appendChild(dashStatus);
                 }
 
+                // Posição no ranking do painel (sem filtro de tela)
+                var tdPosicao = tds[5];
+                var posicaoRank = r.posicao_rank;
+                if (posicaoRank != null && posicaoRank !== '') {
+                    tdPosicao.appendChild(document.createTextNode(String(posicaoRank)));
+                } else {
+                    var dashPosicao = document.createElement('span');
+                    dashPosicao.className = 'text-muted';
+                    dashPosicao.textContent = '—';
+                    tdPosicao.appendChild(dashPosicao);
+                }
+                if (procRaw) {
+                    var btnHist = document.createElement('button');
+                    btnHist.type = 'button';
+                    btnHist.className = 'lp-abrir-historico';
+                    btnHist.title = 'Ver histórico do processo';
+                    btnHist.setAttribute('aria-label', 'Ver histórico do processo ' + procRaw);
+                    btnHist.dataset.processo = procRaw;
+                    var icoHist = document.createElement('i');
+                    icoHist.className = 'bi bi-clock-history';
+                    icoHist.setAttribute('aria-hidden', 'true');
+                    btnHist.appendChild(icoHist);
+                    btnHist.addEventListener('click', function() {
+                        abrirHistorico(btnHist.dataset.processo);
+                    });
+                    tdPosicao.appendChild(btnHist);
+                }
+
                 // Servidor
                 var textoInt = r.interessados != null ? String(r.interessados).trim() : '';
                 var LIMITE_CHARS_INT = 80;
@@ -1043,19 +1236,19 @@
                     containerInt.textContent = textoInt;
                 }
 
-                tds[5].appendChild(containerInt);
+                tds[6].appendChild(containerInt);
 
                 // CPF
-                tds[6].textContent = r.cpf != null ? String(r.cpf) : '';
+                tds[7].textContent = r.cpf != null ? String(r.cpf) : '';
 
                 // Marcadores
-                tds[7].textContent = r.marcadores != null ? String(r.marcadores) : '';
+                tds[8].textContent = r.marcadores != null ? String(r.marcadores) : '';
 
                 // Observação
-                tds[8].textContent = r.observacao != null ? String(r.observacao) : '';
+                tds[9].textContent = r.observacao != null ? String(r.observacao) : '';
 
                 // Atribuição
-                var tdAtrib = tds[9];
+                var tdAtrib = tds[10];
                 var nomeAtrib = (r.atribuicao_nome != null && String(r.atribuicao_nome).trim() !== '')
                     ? String(r.atribuicao_nome).trim()
                     : '';
