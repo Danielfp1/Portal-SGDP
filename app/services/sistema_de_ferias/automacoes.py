@@ -511,8 +511,9 @@ def _executar_concessao(solicitacao, automacoes, usuario_id, opcoes):
 def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
     """
     Inclui no processo o despacho conclusivo, pelo modelo oficial em Z:, e o põe no bloco de assinatura para a Gerente de
-    Folha assinar. O despacho identifica o servidor, cita a concessão assinada e encaminha à unidade dele. A unidade fica
-    gravada com o despacho: o envio, depois da assinatura, vai para a mesma que o texto cita.
+    Folha assinar. O despacho identifica o servidor, cita a folha em que a parcela vai ser lançada e a concessão assinada
+    e encaminha à unidade dele. A unidade fica gravada com o despacho: o envio, depois da assinatura, vai para a mesma que
+    o texto cita.
     """
 
     # O despacho já gerado, que só não entrou no bloco, cita a unidade gravada com ele.
@@ -538,6 +539,7 @@ def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
             ("cpf", "CPF"),
             ("cargo", "cargo"),
             ("lotacao", "unidade do servidor"),
+            ("referencia", "referência da folha"),
         ), "o despacho")
 
         # O link da concessão foi gravado quando ela foi gerada. A concessão de antes disso o busca no SEI, já com o
@@ -553,14 +555,15 @@ def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
         if not link_concessao:
             raise RuntimeError(f"O SEI não devolveu o link da concessão {documento_concessao}: confira o documento no processo.")
 
-        # Mesmos nomes de placeholder do modelo da concessão; o CPF já vem mascarado da API. O número da concessão entra
-        # como link para ela, como na Gratificação de Formação Avançada, dentro do <b> que o modelo põe em volta. O format
-        # do Markup escapa o link e o número.
+        # Mesmos nomes de placeholder do modelo da concessão; o CPF já vem mascarado da API. A referência é a folha da
+        # parcela ("10/2026"), decidida no cadastro. O número da concessão entra como link para ela, como na Gratificação
+        # de Formação Avançada, dentro do <b> que o modelo põe em volta. O format do Markup escapa o link e o número.
         corpo = preencher_modelo("corpoTexto_Despacho_Conclusivo-Ferias.html", "do despacho", {
             "nome_completo": solicitacao.get("nome"),
             "cpf": solicitacao.get("cpf"),
             "cargo": solicitacao.get("cargo"),
             "lotacao": unidade.get("nome"),
+            "referencia": solicitacao.get("referencia"),
             "documento_concessao": Markup('<a target="_blank" rel="noopener noreferrer" href="{}">{}</a>').format(
                 link_concessao, documento_concessao
             ),
