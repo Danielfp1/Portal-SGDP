@@ -121,7 +121,7 @@ def processos_sei_page():
         )
 
     except Exception as e:
-        flash("Erro na rota principal.", "error")
+        flash("Não foi possível abrir a página de Processos SEI. Tente novamente.", "error")
         logging.error(f"Erro ao abrir a página de Processos SEI: {e}\n{traceback.format_exc()}")
 
     return redirect(url_for("sistema_de_ferias.home_page"))
@@ -266,7 +266,7 @@ def consultar_ferias_sei_page():
         )
 
     except Exception as e:
-        flash("Erro na rota principal.", "error")
+        flash("Não foi possível abrir a consulta de férias. Tente novamente.", "error")
         logging.error(f"Erro ao buscar as férias cadastradas: {e}\n{traceback.format_exc()}")
 
     return redirect(url_for("sistema_de_ferias.home_page"))
@@ -337,7 +337,7 @@ def automacoes_page():
         )
 
     except Exception as e:
-        flash("Erro na rota principal.", "error")
+        flash("Não foi possível abrir a página de automações. Tente novamente.", "error")
         logging.error(f"Erro ao buscar as automações de férias: {e}\n{traceback.format_exc()}")
 
     return redirect(url_for("sistema_de_ferias.home_page"))

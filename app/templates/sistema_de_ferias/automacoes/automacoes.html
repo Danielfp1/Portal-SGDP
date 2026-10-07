@@ -29,12 +29,12 @@
 
 {% block content %}
 {# As etapas na ordem da esteira e, por último, a verificação, que confere a assinatura da concessão e a do despacho e, assinado o despacho, envia o processo #}
-{% set botoes = [('concessao', 'Concessão', ''), ('despacho', 'Despacho', ''), ('rhnet', 'Rhnet', ''), ('verificar', 'Verificar assinatura', 'btn-toolbar--verde-claro')] %}
+{% set botoes = [('concessao', 'Concessão', ''), ('despacho', 'Despacho', ''), ('rhnet', 'RHNet', ''), ('verificar', 'Verificar assinatura', 'btn-toolbar--verde-claro')] %}
 
 <div class="panel">
   <header class="panel-header">
     <h1>Automações</h1>
-    <p>Etapas automazidas </p>
+    <p>Etapas automatizadas da esteira de férias.</p>
   </header>
 
   <!-- Bloco onde a Concessão e o Despacho põem os documentos para assinatura, e o filtro da referência ao lado -->
@@ -89,7 +89,7 @@
           {{ th_ordenavel('processo', 'processo') }}
           {{ th_ordenavel('servidor', 'servidor') }}
           {{ th_ordenavel('cpf', 'cpf') }}
-          {{ th_ordenavel('vinculo', 'vinculo') }}
+          {{ th_ordenavel('vinculo', 'vínculo') }}
           {{ th_ordenavel('inicio_gozo', 'início gozo', 'data') }}
           {{ th_ordenavel('fim_gozo', 'fim gozo', 'data') }}
           {{ th_ordenavel('status', 'status', 'status') }}

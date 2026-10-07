@@ -98,7 +98,7 @@ def rotulo_da_etapa(status):
         return "aguardando encaminhamento"
 
     elif status == "aguardando_rhnet":
-        return "aguardando rhnet"
+        return "aguardando RHNet"
 
     elif status == "concluido":
         return "concluído"
@@ -623,7 +623,7 @@ def _executar_encaminhamento(solicitacao, automacoes, usuario_id, opcoes):
         _dados_do_sei(requisicao_concluir_processo("06630", processo), "operação de concluir o processo na SUFOP")
 
     nome = unidade.get("nome") or unidade["mdl"]
-    mensagem = f"Enviado à SUCA e à {nome}" if pendentes else f"Já estava na SUCA e na {nome}"
+    mensagem = f"Enviado à SUCA e à unidade {nome}" if pendentes else f"Já estava na SUCA e na unidade {nome}"
 
     if manter_aberto:
         mensagem += " (segue aberto na SUFOP)"
@@ -1059,7 +1059,7 @@ def alterar_disponibilizacao_bloco_service(id_bloco, operacao):
             _dados_do_sei(requisicao("06630", id_bloco), acao)
 
         except Exception as e:
-            logging.error(f"Erro na {acao} {id_bloco}: {e}\n{traceback.format_exc()}")
+            logging.error(f"Erro no bloco {id_bloco} ({acao}): {e}\n{traceback.format_exc()}")
             return {"status": "error", "message": str(e)}
 
         # A operação já foi feita: se a releitura falhar, o modal só não se redesenha.
