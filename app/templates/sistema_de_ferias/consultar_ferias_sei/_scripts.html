@@ -283,51 +283,6 @@ function parcelaParaApi(parcela) {
  * ========================================================================= */
 
 /* ---------------------------------------------------------------------------
- *  SEI — abrir o processo em nova aba
- * ------------------------------------------------------------------------- */
-
-/**
- * Abre o processo no SEI pelo LinkAcesso que /get_link_processo devolve, o mesmo
- * caminho já usado na página de Processos SEI.
- */
-async function abrirProcessoSei(processo) {
-    if (!processo) { alert('Processo não identificado.'); return; }
-
-    // Sem a string de features o navegador abre uma ABA; qualquer feature
-    // (width, top, toolbar…) faria dele uma janela de pop-up.
-    //
-    // A abertura precisa ser síncrona, ainda dentro do clique, senão o
-    // bloqueador de pop-ups barra a chamada feita depois do fetch. Por isso a
-    // aba nasce em branco e só recebe a URL quando a API responde.
-    const aba = window.open('', '_blank');
-
-    try {
-        const response = await fetch('/sistema_de_ferias/get_link_processo', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ processo })
-        });
-
-        const data = await response.json().catch(() => null);
-
-        if (!response.ok || data?.status !== 'success' || !data.link) {
-            aba?.close();
-            alert(data?.message || `Não foi possível abrir o processo no SEI (erro ${response.status}).`);
-            return;
-        }
-
-        // Sem `aba` o pop-up foi bloqueado; tenta abrir mesmo assim.
-        if (aba) aba.location.href = data.link;
-        else window.open(data.link, '_blank', 'noopener');
-
-    } catch (error) {
-        aba?.close();
-        console.error('Erro ao abrir o processo no SEI:', error);
-        alert('Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.');
-    }
-}
-
-/* ---------------------------------------------------------------------------
  *  Alteração e exclusão — confirmação dos documentos do SEI
  * ------------------------------------------------------------------------- */
 

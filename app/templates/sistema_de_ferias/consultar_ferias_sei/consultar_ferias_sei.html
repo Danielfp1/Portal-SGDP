@@ -113,7 +113,7 @@
                 {% if processo %}
                 <button type="button" class="row-btn row-btn--sei"
                         title="Abrir processo no SEI" data-processo="{{ processo }}"
-                        onclick="abrirProcessoSei(this.dataset.processo)">
+                        onclick="abrirProcessoNoSei(this.dataset.processo, this)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                     <polyline points="15 3 21 3 21 9"></polyline>
