@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_atestados.CadastroTerceirizado import CadastroTerceirizado
     from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
+    from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
 
 # =================================================================================================================================================================
 # Model de Usuario
@@ -97,6 +98,7 @@ class Usuario(db.Model, UserMixin):
     ferias_cadastradas:     Mapped[List["SolicitacaoFerias"]] = db.relationship('SolicitacaoFerias', back_populates='usuario')
     cadastros_terceirizado: Mapped[List["CadastroTerceirizado"]] = db.relationship('CadastroTerceirizado', back_populates='usuario')
     atestados_cadastrados:  Mapped[List["SolicitacaoAtestado"]] = db.relationship('SolicitacaoAtestado', back_populates='usuario')
+    acessos_cre:            Mapped[List["AcessosCRE"]] = db.relationship('AcessosCRE', back_populates='usuario')
 
 # =================================================================================================================================================================
 # Métodos da classe

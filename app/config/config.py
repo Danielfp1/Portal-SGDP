@@ -474,6 +474,7 @@ def initialize_models():
     from app.models.base.CHMatriz import CHMatriz
     from app.models.sistema_de_atestados.Devolucao import Devolucao
     from app.models.sistema_de_atestados.DevolucaoAtestado import DevolucaoAtestado
+    from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
 
 
 def configure_db(app) -> None:
