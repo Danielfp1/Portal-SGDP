@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_agendamentos.AgendamentoCoordenacaoRegional import AgendamentoCoordenacaoRegional
     from app.models.sistema_de_agendamentos.Indisponibilidade import Indisponibilidade
     from app.models.base.ContatoCoordenacaoRegional import ContatoCoordenacaoRegional
+    from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
 
 # =================================================================================================================================================================
 # Model de CoordenacaoRegional
@@ -51,3 +52,4 @@ class CoordenacaoRegional(db.Model):
     municipios:                 Mapped[List["Municipio"]] = db.relationship("Municipio", back_populates='coordenacao_regional')
     indisponibilidades:         Mapped[List["Indisponibilidade"]] = db.relationship("Indisponibilidade", back_populates='coordenacao_regional')
     contatos_coordenacao_regional:              Mapped["ContatoCoordenacaoRegional"] = db.relationship("ContatoCoordenacaoRegional", back_populates='coordenacao_regional')
+    acessos_cre:                Mapped[List["AcessosCRE"]] = db.relationship("AcessosCRE", back_populates='cre')
