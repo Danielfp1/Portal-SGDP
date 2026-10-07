@@ -22,11 +22,11 @@ from app.services.sistema_de_ferias.sistema_de_ferias import (
 )
 from app.services.sistema_de_ferias.automacoes import (
     alterar_parcelas_service,
-    blocos_de_assinatura,
-    buscar_bloco,
-    etapas_da_tela,
     listar_esteira_service,
+    blocos_de_assinatura,
+    etapas_da_tela,
     executar_etapas_service,
+    buscar_bloco,
     consultar_bloco_service,
     alterar_disponibilizacao_bloco_service,
     retirar_assinados_do_bloco_service,
