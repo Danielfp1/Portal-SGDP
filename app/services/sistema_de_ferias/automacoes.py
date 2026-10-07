@@ -50,9 +50,6 @@ from app.utils.selenium_utils import iniciar_chrome
 # do SEI não aceita o 0 inicial nas unidades de destino do envio.
 SUCA = "6627"
 
-# Motivo gravado no SEI quando a concessão ou o despacho de uma parcela alterada não pode ser excluído e é cancelado.
-MOTIVO_CANCELAMENTO = "Parcela de férias alterada/excluída no Portal SGDP"
-
 # =================================================================================================================================================================
 # Auxiliares
 # =================================================================================================================================================================
@@ -1114,62 +1111,66 @@ def retirar_assinados_do_bloco_service(id_bloco):
 # Edição e exclusão de parcelas
 # =================================================================================================================================================================
 
-def _apagar_documento(documento):
+def _apagar_documento_da_parcela(afetada, documento, usuario_id):
     """
-    Apaga no SEI um documento da esteira: tira dos blocos da esteira em que ele estiver, exclui e, se o SEI recusar a
-    exclusão (documento assinado, por exemplo), cancela com o motivo padrão. O documento que o SEI já não encontra foi
-    apagado à mão, e não impede a alteração da parcela.
+    Apaga no SEI um documento da esteira de uma parcela afetada e grava a parcela sem ele na hora: se o próximo falhar, a
+    esteira não fica apontando para um documento que já não existe. Devolve {tipo, documento, operacao}, com a operação
+    "excluido", "cancelado" ou "inexistente".
+    """
 
-    Returns:
-        str: "excluido", "cancelado" ou "inexistente".
-    """
+    numero = documento["documento"]
 
     try:
         dados = _dados_do_sei(
-            requisicao_consultar_documento("06630", documento, sinRetornarBlocos="S"), f"consulta do documento {documento}"
+            requisicao_consultar_documento("06630", numero, sinRetornarBlocos="S"), f"consulta do documento {numero}"
         )
 
     except RuntimeError as e:
         # "Unidade não encontrada" seria a SUFOP, não o documento: esse erro segue adiante.
         texto = str(e).lower()
 
-        if "não encontrad" in texto and "unidade" not in texto:
-            return "inexistente"
+        if "não encontrad" not in texto or "unidade" in texto:
+            raise
 
-        raise
+        dados = None
 
-    avisos = _tirar_dos_blocos_da_esteira(documento, dados.get("Blocos"))
+    # O documento que o SEI já não encontra foi apagado à mão, e não impede a alteração da parcela.
+    operacao = "inexistente"
 
-    try:
-        _dados_do_sei(requisicao_excluir_documento("06630", documento), f"exclusão do documento {documento}")
-        return "excluido"
+    if dados is not None:
+        # Sai dos blocos da esteira em que estiver e é excluído.
+        avisos = _tirar_dos_blocos_da_esteira(numero, dados.get("Blocos"))
 
-    except RuntimeError as e:
-        logging.warning(f"O SEI não excluiu o documento {documento}, que vai ser cancelado: {e}")
+        try:
+            _dados_do_sei(requisicao_excluir_documento("06630", numero), f"exclusão do documento {numero}")
+            operacao = "excluido"
 
-    try:
-        _dados_do_sei(
-            requisicao_cancelar_documento("06630", documento, MOTIVO_CANCELAMENTO), f"operação de cancelar o documento {documento}"
-        )
-        return "cancelado"
+        except RuntimeError as e:
+            # O SEI recusa excluir o documento assinado, por exemplo: ele é cancelado.
+            logging.warning(f"O SEI não excluiu o documento {numero}, que vai ser cancelado: {e}")
 
-    except RuntimeError as e:
-        # Os avisos da retirada explicam a recusa quando o documento ficou preso num bloco.
-        raise RuntimeError(f"O SEI não excluiu nem cancelou o documento {documento}: {e} {' '.join(avisos)}".strip()) from e
+            try:
+                _dados_do_sei(
+                    requisicao_cancelar_documento("06630", numero, "Parcela de férias alterada/excluída no Portal SGDP"),
+                    f"operação de cancelar o documento {numero}",
+                )
+                operacao = "cancelado"
 
-def _registrar_documento_apagado(parcela_id, documento, operacao, usuario_id):
-    """
-    Grava a parcela sem o documento que acabou de sair do SEI, para a esteira não apontar para ele se o próximo falhar.
-    Sem a concessão, a esteira volta ao início; sem só o despacho, volta para gerar outro. O documento entra no
-    histórico `documentos_apagados`.
-    """
+            except RuntimeError as erro:
+                # Os avisos da retirada explicam a recusa quando o documento ficou preso num bloco.
+                raise RuntimeError(f"O SEI não excluiu nem cancelou o documento {numero}: {erro} {' '.join(avisos)}".strip()) from erro
 
-    dados = listar_automacoes_service(ids=[parcela_id])
+    logging.info(
+        f"Documento da esteira de férias apagado no SEI. parcela={afetada['id']}, tipo={documento['tipo']}, "
+        f"documento={numero}, operacao={operacao}, usuario_id={usuario_id}"
+    )
+
+    # Grava a parcela sem o documento. Sem a concessão, a esteira volta ao início; sem só o despacho, volta para gerar
+    # outro. O documento entra no histórico `documentos_apagados`.
+    releitura = listar_automacoes_service(ids=[afetada["id"]])
     solicitacao = next(
-        (item for item in dados.get("solicitacoes") or [] if item.get("id") == parcela_id), None
-    ) if dados.get("status") == "success" else None
-
-    numero = documento["documento"]
+        (item for item in releitura.get("solicitacoes") or [] if item.get("id") == afetada["id"]), None
+    ) if releitura.get("status") == "success" else None
 
     if not solicitacao:
         raise RuntimeError(f"O documento {numero} saiu do SEI, mas a parcela não foi relida para registrar isso.")
@@ -1205,28 +1206,10 @@ def _registrar_documento_apagado(parcela_id, documento, operacao, usuario_id):
     elif "despacho" in campos:
         novas.update(status="aguardando_despacho", encaminhamento=None)
 
-    salvo = salvar_automacao_service(parcela_id, status_atual, novas, usuario_id)
+    salvo = salvar_automacao_service(afetada["id"], status_atual, novas, usuario_id)
 
     if salvo["status"] != "success":
         raise RuntimeError(f"O documento {numero} saiu do SEI, mas a parcela não foi atualizada: {salvo.get('message') or ''}".strip())
-
-def _apagar_documento_da_parcela(afetada, documento, usuario_id):
-    """
-    Apaga no SEI um documento da esteira de uma parcela afetada e grava a parcela sem ele na hora: se o próximo
-    falhar, a esteira não fica apontando para um documento que já não existe.
-
-    Returns:
-        dict: {tipo, documento, operacao}.
-    """
-
-    operacao = _apagar_documento(documento["documento"])
-
-    logging.info(
-        f"Documento da esteira de férias apagado no SEI. parcela={afetada['id']}, tipo={documento['tipo']}, "
-        f"documento={documento['documento']}, operacao={operacao}, usuario_id={usuario_id}"
-    )
-
-    _registrar_documento_apagado(afetada["id"], documento, operacao, usuario_id)
 
     return {**documento, "operacao": operacao}
 
@@ -1249,43 +1232,17 @@ def _descrever_apagados(apagados):
 
     return ", ".join(partes)
 
-def _texto_da_confirmacao(afetadas):
-    """Texto da confirmação da tela: os documentos que vão sair do SEI, parcela a parcela, e o que acontece com a esteira."""
-
-    linhas = []
-
-    for afetada in afetadas:
-        documentos = " e ".join(
-            f"{_documento_da_etapa(documento['tipo'])[0]} {documento['documento']}" for documento in afetada["documentos"]
-        )
-        linhas.append(
-            f"• {afetada['parcela']}ª parcela, {afetada['inicio_gozo']} a {afetada['fim_gozo']} ({afetada['motivo']}): {documentos}"
-        )
-
-    return (
-        "Estes documentos da esteira vão sair do SEI: excluídos ou, se o SEI não deixar, cancelados.\n\n"
-        + "\n".join(linhas)
-        + "\n\nAs parcelas que continuam no período voltam ao início da esteira. Continuar?"
-    )
-
 def alterar_parcelas_service(operacao, dados, usuario_id):
     """
-    Edita ou exclui parcelas pela tela de consulta de férias, apagando antes, no SEI, os documentos da esteira das
-    parcelas que mudam: a excluída, a que muda de data e a renumerada (a concessão traz "Nª parcela").
+    Edita ("editar", o período inteiro) ou exclui ("excluir", {"ids": [...]}) parcelas pela consulta de férias, apagando
+    antes, no SEI, os documentos da esteira das parcelas que mudam: a excluída, a que muda de data e a renumerada, porque a
+    concessão traz "Nª parcela".
 
     1. A API confere a operação sem gravar (`simular`) e devolve as parcelas afetadas, com os documentos de cada uma.
     2. Com documento a apagar e sem `confirmado`, devolve "confirmar" e a lista, para a tela pedir a confirmação.
     3. Apaga cada documento e grava a parcela sem ele. Na primeira falha, para: a operação não é gravada, e o que já
        saiu do SEI fica registrado na parcela, que volta à etapa certa.
     4. Grava a operação na API, que reinicia a esteira das parcelas afetadas.
-
-    Args:
-        operacao (str): "editar" (o período inteiro, como a tela monta) ou "excluir" ({"ids": [...]}).
-        dados (dict): o payload da tela; `confirmado` vem quando o usuário já confirmou a lista de documentos.
-        usuario_id (int): quem fez a operação, gravado no histórico dos documentos apagados.
-
-    Returns:
-        dict: a resposta da API, "confirmar" com o texto da confirmação, ou o erro do SEI.
     """
 
     confirmado = bool(dados.get("confirmado"))
@@ -1305,8 +1262,22 @@ def alterar_parcelas_service(operacao, dados, usuario_id):
 
     com_documentos = [afetada for afetada in simulacao.get("afetadas") or [] if afetada.get("documentos")]
 
+    # Pede a confirmação com os documentos que vão sair do SEI, parcela a parcela, e o que acontece com a esteira.
     if com_documentos and not confirmado:
-        return {"status": "confirmar", "message": _texto_da_confirmacao(com_documentos)}
+        linhas = [
+            f"• {afetada['parcela']}ª parcela, {afetada['inicio_gozo']} a {afetada['fim_gozo']} ({afetada['motivo']}): "
+            + " e ".join(f"{_documento_da_etapa(documento['tipo'])[0]} {documento['documento']}" for documento in afetada["documentos"])
+            for afetada in com_documentos
+        ]
+
+        return {
+            "status": "confirmar",
+            "message": (
+                "Estes documentos da esteira vão sair do SEI: excluídos ou, se o SEI não deixar, cancelados.\n\n"
+                + "\n".join(linhas)
+                + "\n\nAs parcelas que continuam no período voltam ao início da esteira. Continuar?"
+            ),
+        }
 
     apagados = []
 

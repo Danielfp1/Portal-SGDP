@@ -109,11 +109,11 @@
 
             <td>
               <div class="actions-cell">
-                <!-- Abrir o processo no SEI -->
+                <!-- Abrir o processo no SEI. O processo vai num data-* e não dentro do JS do onclick. -->
                 {% if processo %}
                 <button type="button" class="row-btn row-btn--sei"
-                        title="Abrir processo no SEI"
-                        onclick="abrirProcessoSei('{{ processo }}')">
+                        title="Abrir processo no SEI" data-processo="{{ processo }}"
+                        onclick="abrirProcessoSei(this.dataset.processo)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                     <polyline points="15 3 21 3 21 9"></polyline>
@@ -175,7 +175,7 @@
                         <dt>Documento SEI</dt>
                         <dd>{{ p.documento_sei or '—' }}</dd>
                       </div>
-                      {# Folha de pagamento do lançamento, gravada pela esteira ao lançar no RHNet #}
+                      {# Folha em que a parcela vai ser lançada no RHNet, gravada no cadastro #}
                       {% if p.referencia %}
                       <div>
                         <dt>Referência</dt>
@@ -197,11 +197,7 @@
                   </div>
                 {% endfor %}
 
-                {# Mesmos limites de MAX_PARCELAS, MIN_DIAS_PARCELA e MAX_DIAS_TOTAL do _scripts.html: até 3 parcelas,
-                   e a nova precisa de ao menos 5 dos 30 dias. Período só do RHNet não tem parcela no Sistema de Férias
-                   para servir de referência à API: para acrescentar uma parcela a ele, usa-se o cadastro. #}
-                {% set dias_usados = parcelas | map(attribute='dias') | map('default', 0, true) | sum %}
-                {% if parcelas | selectattr('id') | list and parcelas | length < 3 and dias_usados + 5 <= 30 %}
+                {# O script tira o card do período que não comporta outra parcela, pelas regras de fracionamento do script comum #}
                 <button type="button" class="parcela-card parcela-card--adicionar" onclick="abrirModalNovaParcela(this)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -209,7 +205,6 @@
                   </svg>
                   <span>Adicionar parcela</span>
                 </button>
-                {% endif %}
               </div>
             </td>
           </tr>
@@ -249,5 +244,6 @@
 </div>
 {# Dentro do bloco: fora dele o Jinja emite os includes antes do doctype, sem CSS. #}
 {% include 'sistema_de_ferias/consultar_ferias_sei/modal_editar_parcela/modal_editar_parcela.html' %}
+{% include 'sistema_de_ferias/utils/_scripts_comuns.html' %}
 {% include 'sistema_de_ferias/consultar_ferias_sei/_scripts.html' %}
 {% endblock %}

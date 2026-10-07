@@ -239,22 +239,10 @@ def cadastrar_ferias():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def consultar_ferias_sei_page():
-    """
-        Rota para a página de consulta das férias já cadastradas nos processos SEI.
-
-        - /consultar_ferias_sei?page=1&query=...&ano=...&status=... (GET)
-
-        A busca, os filtros por ano do período aquisitivo e por status e a
-        paginação são resolvidos pela API; aqui só repassamos os parâmetros
-        da URL e devolvemos ao template o que veio de lá.
-
-        Returns:
-            render_template: Template HTML da página de consulta de férias SEI.
-    """
+    """Página de consulta de férias: repassa à API a busca, os filtros de ano e de status e a página que vêm na URL."""
 
     try:
-
-        # A navegação pode chegar em page=0 pelo link "anterior" da primeira página
+        # Página 0 ou negativa digitada na URL vira a 1
         page = max(request.args.get("page", 1, type=int), 1)
         query = request.args.get("query", "", type=str)
         ano = request.args.get("ano", "", type=str)
@@ -281,9 +269,8 @@ def consultar_ferias_sei_page():
         )
 
     except Exception as e:
-
         flash("Erro na rota principal.", "error")
-        logging.error('Erro ao buscar as férias cadastradas: ' + str(e) + '\n' + traceback.format_exc())
+        logging.error(f"Erro ao buscar as férias cadastradas: {e}\n{traceback.format_exc()}")
 
     return redirect(url_for("sistema_de_ferias.home_page"))
 
@@ -292,24 +279,17 @@ def consultar_ferias_sei_page():
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def editar_ferias():
     """
-    Endpoint acionado pelo lápis e pelo "Adicionar parcela" dos cartões de gozo,
-    na página de consulta de férias.
-
-    - /editar_ferias (POST)
-
-    Recebe um período aquisitivo inteiro, com todas as suas parcelas de gozo (a
-    editada ou a nova entre elas). Quando a edição apaga documentos da esteira no
-    SEI, devolve "confirmar" com a lista, e a tela reenvia com "confirmado".
+    Lápis e "Adicionar parcela" dos cartões da consulta: recebe o período aquisitivo inteiro, com todas as parcelas. Quando
+    a edição apaga documentos da esteira no SEI, devolve "confirmar" com a lista, e a tela reenvia com "confirmado".
     """
 
     try:
-
         resultado = alterar_parcelas_service("editar", request.get_json(), session['usuario']['id'])
 
         return jsonify(resultado), (200 if resultado["status"] in ("success", "confirmar") else 400)
 
     except Exception as e:
-        logging.error("Erro ao editar o cadastro de férias: " + str(e) + "\n" + traceback.format_exc())
+        logging.error(f"Erro ao editar o cadastro de férias: {e}\n{traceback.format_exc()}")
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
 @sistema_de_ferias_blueprint.route("/excluir_ferias", methods=["POST"])
@@ -317,21 +297,17 @@ def editar_ferias():
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def excluir_ferias():
     """
-    Endpoint acionado pelo botão "Excluir" de uma parcela, na página de consulta de férias.
-
-    - /excluir_ferias (POST): recebe {"ids": [...]} com as parcelas de gozo a excluir. Quando
-      a exclusão apaga documentos da esteira no SEI, devolve "confirmar" com a lista, e a tela
-      reenvia com "confirmado".
+    Botão "Excluir" de uma parcela da consulta: recebe {"ids": [...]}. Quando a exclusão apaga documentos da esteira no
+    SEI, devolve "confirmar" com a lista, e a tela reenvia com "confirmado".
     """
 
     try:
-
         resultado = alterar_parcelas_service("excluir", request.get_json(), session['usuario']['id'])
 
         return jsonify(resultado), (200 if resultado["status"] in ("success", "confirmar") else 400)
 
     except Exception as e:
-        logging.error("Erro ao excluir o cadastro de férias: " + str(e) + "\n" + traceback.format_exc())
+        logging.error(f"Erro ao excluir o cadastro de férias: {e}\n{traceback.format_exc()}")
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
 # =================================================================================================================================================================
