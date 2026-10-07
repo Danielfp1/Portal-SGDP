@@ -232,7 +232,7 @@ def _garantir_aberto_na_sufop(processo):
     }
 
     if 6630 not in abertas:
-        _dados_do_sei(requisicao_reabrir_processo("06630", processo), "reabertura do processo na SUFOP")
+        _dados_do_sei(requisicao_reabrir_processo("6630", processo), "reabertura do processo na SUFOP")
         abertas.add(6630)
 
     return abertas
@@ -598,8 +598,8 @@ def _executar_encaminhamento(solicitacao, automacoes, usuario_id, opcoes):
     if not unidade or not str(unidade.get("mdl") or "").strip():
         raise RuntimeError("A unidade do servidor não tem número no SEI: confira a modulação e a lotação do vínculo.")
 
-    # 6627 é a SUCA, que anexa a concessão no assentamento funcional (GED). A API do SEI não aceita o 0 inicial nas
-    # unidades de destino do envio.
+    # 6627 é a SUCA, que anexa a concessão no assentamento funcional (GED). No envio, no concluir e no reabrir, a API do
+    # SEI não aceita o 0 inicial na unidade, nem na SUFOP nem nas de destino.
     destinos = list(dict.fromkeys(["6627", str(int(unidade["mdl"]))]))
     manter_aberto = (solicitacao.get("outras_antes_do_envio") or 0) > 0
 
@@ -609,7 +609,7 @@ def _executar_encaminhamento(solicitacao, automacoes, usuario_id, opcoes):
     if pendentes:
         _dados_do_sei(
             requisicao_enviar_processo(
-                "06630",
+                "6630",
                 processo,
                 pendentes,
                 SinManterAbertoUnidade="S" if manter_aberto else "N",
@@ -620,7 +620,7 @@ def _executar_encaminhamento(solicitacao, automacoes, usuario_id, opcoes):
 
     # Já aberto na SUCA e na unidade, não há para onde enviar: a última parcela só fecha o processo na SUFOP.
     elif not manter_aberto:
-        _dados_do_sei(requisicao_concluir_processo("06630", processo), "operação de concluir o processo na SUFOP")
+        _dados_do_sei(requisicao_concluir_processo("6630", processo), "operação de concluir o processo na SUFOP")
 
     nome = unidade.get("nome") or unidade["mdl"]
     mensagem = f"Enviado à SUCA e à unidade {nome}" if pendentes else f"Já estava na SUCA e na unidade {nome}"
