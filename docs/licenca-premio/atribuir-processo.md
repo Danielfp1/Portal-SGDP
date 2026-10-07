@@ -32,9 +32,17 @@ O status vem de outerjoin com `SGDP_SISTEMA_LP_PROCESSOS` vigente (`invalidado =
 |----------|---------|---------|
 | Atribuição | `filtro_atribuicao` | `todos` (padrão), `atribuidos`, `sem_atribuicao` — coluna `ProcessosSEI.atribuicao` |
 | Status | `filtro_status` | `todos` (padrão), id numérico de `ProcessoLpStatus`, `sem_status` (sem ProcessoLP vigente) |
+| CRE | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
+| Unidade escolar | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
 | Número do processo | `numero_processo` | igualdade exata (só dígitos, sem LIKE) |
 
 O select de status é preenchido com `status_opcoes` da API (`id` + `status`, ordem por `id`), mais **Todos** e **Sem status LP**.
+
+CRE e Unidade escolar ficam na barra, depois de Status e antes do número. Os dois nascem em **Todos**. Valor ausente, vazio ou não numérico vira `todos`. A lotação da linha é a unidade da modulação do vínculo da coluna Servidor (a mesma escolha da ficha: modulação ativa com `data_inicio` mais recente; sem ativa, a de `data_retirada` mais recente; data nula perde para data preenchida; empate no maior `Modulacao.id`). CRE é `Unidade.coordenacao_regional_id`. O rótulo da unidade é `nome_folha`, inclusive unidade que não é escola. Sem vínculo, sem modulação ou sem unidade, a linha não tem lotação.
+
+`cre_opcoes` (`id`, `nome`) e `unidade_opcoes` (`id`, `nome`, `cre_id`) saem das linhas que já passaram por atribuição, status e número, ainda sem o corte de lotação, ordenadas pelo nome. Linha sem lotação não entra nas opções. O cliente guarda `unidade_opcoes` inteira: com CRE em Todos, o select de unidade lista todas; com uma CRE, só as daquele `cre_id`. Trocar a CRE e a unidade escolhida não pertencer a ela devolve a unidade para Todos e a listagem mostra todas as unidades da CRE nova. Se, ao recarregar, a CRE ou a unidade sumir das opções, o select volta para Todos. Mudar CRE ou unidade dispara a listagem no `change`.
+
+O corte de lotação acontece depois de montar as linhas e depois da posição do ranking. CRE sozinha mantém toda unidade daquela CRE. Unidade sozinha mantém aquela unidade. Os dois juntos exigem a unidade dentro da CRE. Com qualquer um dos dois diferente de Todos, linha sem lotação sai. A coluna Posição não renumera. A linha da resposta não ganha campo de CRE nem de unidade. A tabela não ganha coluna.
 
 **Atualizar**, na barra de filtros, recarrega a página. **Atualizar do SEI** continua o sync da unidade.
 
@@ -42,7 +50,7 @@ O select de status é preenchido com `status_opcoes` da API (`id` + `status`, or
 
 Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, **Status**, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição.
 
-**Posição** é o `posicao_rank`: a ordem de pontos do ranking do painel (sem filtro de cargo, CRE, sexo ou ano), numerada de novo só entre os vínculos que têm processo no snapshot atual da unidade, incluindo concluídos (`1`, `2`, `3`). O vínculo da linha é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. O mesmo vínculo em mais de um processo mostra o mesmo número. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status, atribuição ou número não altera o número de quem permanece na tabela. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
+**Posição** é o `posicao_rank`: a ordem de pontos do ranking do painel (sem filtro de cargo, CRE, sexo ou ano), numerada de novo só entre os vínculos que têm processo no snapshot atual da unidade, incluindo concluídos (`1`, `2`, `3`). O vínculo da linha é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. O mesmo vínculo em mais de um processo mostra o mesmo número. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status, atribuição, número, CRE ou unidade não altera o número de quem permanece na tabela. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 
 **Servidor** e **CPF** saem desse mesmo vínculo. Sem vínculo, a coluna mostra o texto do SEI e o CPF fica vazio. O sync não reescreve essa coluna. O número do processo continua abrindo o SEI. Esta tela não tem histórico.
 
@@ -56,6 +64,12 @@ O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem
   "total": 2,
   "status_opcoes": [
     { "id": 1, "status": "Análise SUPLIC" }
+  ],
+  "cre_opcoes": [
+    { "id": 10, "nome": "CRE Goiânia" }
+  ],
+  "unidade_opcoes": [
+    { "id": 20, "nome": "EE Exemplo", "cre_id": 10 }
   ],
   "rows": [
     {

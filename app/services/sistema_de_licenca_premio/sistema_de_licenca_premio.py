@@ -48,10 +48,19 @@ def gerar_preview_pdf_relatorio_de_modulacao_bytes() -> bytes:
     return build_relatorio_de_modulacao_pdf(mock_relatorio_de_modulacao)
 
 
+def _texto_filtro_listagem_lp(valor: Any) -> str:
+    """Texto do filtro de listagem. Número vindo do JSON também vira string."""
+    if valor is None:
+        return ""
+    return str(valor).strip()
+
+
 def listar_processos_atribuicao_service(
     filtro_atribuicao: Optional[str] = None,
     numero_processo: Optional[str] = None,
     filtro_status: Optional[str] = None,
+    filtro_cre: Any = None,
+    filtro_unidade: Any = None,
 ) -> Dict[str, Any]:
     """
     Encaminha a chamada para a API SGDP (BFF) e retorna a lista completa de
@@ -62,6 +71,8 @@ def listar_processos_atribuicao_service(
         numero_processo: quando informado, repassa à API; filtro por
             igualdade exata com o número do processo (sem LIKE).
         filtro_status: "todos", "sem_status" ou id de ProcessoLpStatus.
+        filtro_cre: "todos" ou id de coordenação regional.
+        filtro_unidade: "todos" ou id de unidade.
 
     Returns:
         Dict repassado da API SGDP: "status", "total", "status_opcoes",
@@ -69,9 +80,11 @@ def listar_processos_atribuicao_service(
         template e extras, com datas em "dd/mm/YYYY" ou textos como "Restrito".
     """
     payload: Dict[str, Any] = {
-        "filtro_atribuicao": (filtro_atribuicao or "").strip(),
-        "numero_processo": (numero_processo or "").strip(),
-        "filtro_status": (filtro_status or "").strip(),
+        "filtro_atribuicao": _texto_filtro_listagem_lp(filtro_atribuicao),
+        "numero_processo": _texto_filtro_listagem_lp(numero_processo),
+        "filtro_status": _texto_filtro_listagem_lp(filtro_status),
+        "filtro_cre": _texto_filtro_listagem_lp(filtro_cre),
+        "filtro_unidade": _texto_filtro_listagem_lp(filtro_unidade),
     }
 
     response = requests_session.post(
@@ -113,14 +126,18 @@ def consulta_processo_lp_service(
     filtro_atribuicao: Optional[str] = None,
     numero_processo: Optional[str] = None,
     filtro_status: Optional[str] = None,
+    filtro_cre: Any = None,
+    filtro_unidade: Any = None,
 ) -> Dict[str, Any]:
     """
     Encaminha a listagem da Consulta de Processo (snapshot SEI inclusive concluídos).
     """
     payload: Dict[str, Any] = {
-        "filtro_atribuicao": (filtro_atribuicao or "").strip(),
-        "numero_processo": (numero_processo or "").strip(),
-        "filtro_status": (filtro_status or "").strip(),
+        "filtro_atribuicao": _texto_filtro_listagem_lp(filtro_atribuicao),
+        "numero_processo": _texto_filtro_listagem_lp(numero_processo),
+        "filtro_status": _texto_filtro_listagem_lp(filtro_status),
+        "filtro_cre": _texto_filtro_listagem_lp(filtro_cre),
+        "filtro_unidade": _texto_filtro_listagem_lp(filtro_unidade),
     }
 
     response = requests_session.post(

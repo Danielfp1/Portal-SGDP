@@ -275,6 +275,10 @@
         min-width: 12rem;
     }
 
+    .lp-filtro-lotacao .form-select {
+        max-width: 18rem;
+    }
+
     .lp-busca-processo-wrap {
         display: flex;
         align-items: center;
@@ -502,6 +506,18 @@
                         <option value="sem_status">Sem status LP</option>
                     </select>
                 </div>
+                <div class="lp-filtro-atribuicao-wrap lp-filtro-lotacao mb-0 d-flex flex-column align-items-center justify-content-center">
+                    <label for="lp-processo-filtro-cre" class="form-label small mb-1 text-muted">CRE</label>
+                    <select class="form-select form-select-sm" id="lp-processo-filtro-cre" aria-label="Filtrar por CRE">
+                        <option value="todos" selected>Todos</option>
+                    </select>
+                </div>
+                <div class="lp-filtro-atribuicao-wrap lp-filtro-lotacao mb-0 d-flex flex-column align-items-center justify-content-center">
+                    <label for="lp-processo-filtro-unidade" class="form-label small mb-1 text-muted">Unidade escolar</label>
+                    <select class="form-select form-select-sm" id="lp-processo-filtro-unidade" aria-label="Filtrar por unidade escolar">
+                        <option value="todos" selected>Todos</option>
+                    </select>
+                </div>
                 <div class="lp-filtro-busca">
                     <label for="lp-processo-busca-processo" class="form-label small mb-0 text-muted">Número do processo</label>
                     <div class="lp-busca-processo-wrap justify-content-center">
@@ -653,6 +669,9 @@
 
         var selFiltroAtribuicao = document.getElementById('lp-processo-filtro-atribuicao');
         var selFiltroStatus = document.getElementById('lp-processo-filtro-status');
+        var selFiltroCre = document.getElementById('lp-processo-filtro-cre');
+        var selFiltroUnidade = document.getElementById('lp-processo-filtro-unidade');
+        var unidadeOpcoesLotacao = [];
         var inputBuscaProcesso = document.getElementById('lp-processo-busca-processo');
         var btnBuscarProcesso = document.getElementById('lp-processo-btn-buscar');
 
@@ -796,8 +815,116 @@
             return {
                 filtro_atribuicao: fa,
                 filtro_status: fs,
+                filtro_cre: valorFiltroLotacao(selFiltroCre),
+                filtro_unidade: valorFiltroLotacao(selFiltroUnidade),
                 numero_processo: inputBuscaProcesso ? soDigitosBusca(inputBuscaProcesso.value) : ''
             };
+        }
+
+        function valorFiltroLotacao(select) {
+
+            var valor = 'todos';
+
+            if (select && select.value) {
+                valor = String(select.value).trim();
+            }
+
+            if (!valor || valor === 'todos') {
+                return 'todos';
+            }
+
+            if (!/^\d+$/.test(valor)) {
+                return 'todos';
+            }
+
+            return valor;
+        }
+
+        function selectTemValor(select, valor) {
+
+            if (!select) {
+                return false;
+            }
+
+            for (var i = 0; i < select.options.length; i++) {
+                if (select.options[i].value === valor) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        function preencherSelectLotacao(select, opcoes) {
+
+            if (!select) {
+                return;
+            }
+
+            var atual = select.value || 'todos';
+
+            select.innerHTML = '';
+
+            var optTodos = document.createElement('option');
+            optTodos.value = 'todos';
+            optTodos.textContent = 'Todos';
+            select.appendChild(optTodos);
+
+            (opcoes || []).forEach(function(item) {
+                if (!item || item.id == null) {
+                    return;
+                }
+                var opt = document.createElement('option');
+                opt.value = String(item.id);
+                var nome = item.nome != null ? String(item.nome) : '';
+                opt.textContent = nome || String(item.id);
+                select.appendChild(opt);
+            });
+
+            select.value = selectTemValor(select, atual) ? atual : 'todos';
+        }
+
+        function unidadesDaCre(creId) {
+
+            if (!creId || creId === 'todos') {
+                return unidadeOpcoesLotacao;
+            }
+
+            return unidadeOpcoesLotacao.filter(function(item) {
+                return item && String(item.cre_id) === String(creId);
+            });
+        }
+
+        function preencherSelectsLotacao(creOpcoes, unidades) {
+
+            unidadeOpcoesLotacao = unidades || [];
+            preencherSelectLotacao(selFiltroCre, creOpcoes);
+            var creAtual = selFiltroCre ? (selFiltroCre.value || 'todos') : 'todos';
+            preencherSelectLotacao(selFiltroUnidade, unidadesDaCre(creAtual));
+        }
+
+        function unidadePertenceACre(unidadeId, creId) {
+
+            if (!unidadeId || unidadeId === 'todos') {
+                return true;
+            }
+
+            return unidadesDaCre(creId).some(function(item) {
+                return item && String(item.id) === String(unidadeId);
+            });
+        }
+
+        function aoMudarCre() {
+
+            var creAtual = selFiltroCre ? (selFiltroCre.value || 'todos') : 'todos';
+            var unidadeAtual = valorFiltroLotacao(selFiltroUnidade);
+
+            if (!unidadePertenceACre(unidadeAtual, creAtual) && selFiltroUnidade) {
+                selFiltroUnidade.value = 'todos';
+            }
+
+            preencherSelectLotacao(selFiltroUnidade, unidadesDaCre(creAtual));
+            recarregarDoServidor();
         }
 
         function preencherSelectStatus(opcoes) {
@@ -1396,6 +1523,7 @@
             limparErro();
 
             preencherSelectStatus(data.status_opcoes);
+            preencherSelectsLotacao(data.cre_opcoes, data.unidade_opcoes);
 
             state.rowsBase = data.rows || [];
             state.usuariosAtribuicao = data.usuarios_atribuicao || [];
@@ -1423,6 +1551,8 @@
                     body: JSON.stringify({
                         filtro_atribuicao: filtros.filtro_atribuicao,
                         filtro_status: filtros.filtro_status,
+                        filtro_cre: filtros.filtro_cre,
+                        filtro_unidade: filtros.filtro_unidade,
                         numero_processo: filtros.numero_processo
                     }),
                 })
@@ -1514,6 +1644,22 @@
         if (selFiltroStatus) {
 
             selFiltroStatus.addEventListener('change', function() {
+
+                recarregarDoServidor();
+            });
+        }
+
+        if (selFiltroCre) {
+
+            selFiltroCre.addEventListener('change', function() {
+
+                aoMudarCre();
+            });
+        }
+
+        if (selFiltroUnidade) {
+
+            selFiltroUnidade.addEventListener('change', function() {
 
                 recarregarDoServidor();
             });

@@ -257,6 +257,8 @@ def atribuir_processo_listar():
             filtro_atribuicao=payload.get("filtro_atribuicao"),
             numero_processo=payload.get("numero_processo"),
             filtro_status=payload.get("filtro_status"),
+            filtro_cre=payload.get("filtro_cre"),
+            filtro_unidade=payload.get("filtro_unidade"),
         )
         status_code = 200 if resultado.get("status") == "success" else 500
         return jsonify(resultado), status_code
@@ -327,6 +329,8 @@ def consulta_processo_listar():
             filtro_atribuicao=payload.get("filtro_atribuicao"),
             numero_processo=payload.get("numero_processo"),
             filtro_status=payload.get("filtro_status"),
+            filtro_cre=payload.get("filtro_cre"),
+            filtro_unidade=payload.get("filtro_unidade"),
         )
         status_code = resultado.pop("http_status", None)
         if status_code is None:
