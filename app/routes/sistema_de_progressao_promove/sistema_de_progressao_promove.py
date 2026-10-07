@@ -930,7 +930,8 @@ def validar_comissao():
 
         return response.json()
     except Exception as e:
-        return {"status": "error", "message": f"Não foi possível validar titulos - Erro na rota (portal): {str(e)}"}, 500
+        logging.error(f"Erro ao salvar a validação da comissão: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": f"Não foi possível salvar a validação da comissão - Erro na rota (portal): {str(e)}"}, 500
 
 
 @sistema_de_progressao_promove_blueprint.route("/get_link_documento", methods=["POST"])
