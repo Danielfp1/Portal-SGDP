@@ -25,7 +25,7 @@ Gate do Portal: piso `@acesso_requerido(..., "Usuário")` + `acesso_exclusivo_lp
 
 ## Fonte da listagem
 
-Mesma query de Atribuir Processo (`ProcessosSEI` da SUPLIC, data mais recente, uma linha por processo, outerjoin `ProcessoLP` vigente), **sem** o filtro que omite `situacao = concluido`.
+Mesma query de Atribuir Processo (`ProcessosSEI` da SUPLIC, data mais recente, uma linha por processo, outerjoin `ProcessoLP` vigente), **sem** o filtro que omite `situacao = concluido`. Herda o filtro de assunto `Licença Premio` (`ProcessosSEI.tipo`, grafia do SEI, match normalizado); tipo nulo ou vazio não aparece.
 
 ## Filtros (servidor)
 

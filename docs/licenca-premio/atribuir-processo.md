@@ -22,7 +22,7 @@ A tela **Atribuir Processo** lista o snapshot SEI da unidade SUPLIC e permite at
 
 ## Fonte da listagem
 
-A lista **não** parte de `ProcessoLP`. Continua no snapshot SEI da SUPLIC (`ProcessosSEI`, unidade `SEDUC/SUPLIC-12479`, data mais recente, uma linha por processo, exclui `concluido`). O `max(id)` é calculado só entre as linhas dessa data: um id maior de uma carga anterior não entra.
+A lista **não** parte de `ProcessoLP`. Continua no snapshot SEI da SUPLIC (`ProcessosSEI`, unidade `SEDUC/SUPLIC-12479`, data mais recente, uma linha por processo, exclui `concluido`). Só entram processos cujo `tipo` (assunto SEI / `TipoProcedimento.Nome`) é `Licença Premio` (grafia do SEI), com match normalizado (hífen vs espaço e maiúsculas/minúsculas); tipo nulo ou vazio fica de fora. O `max(id)` é calculado só entre as linhas dessa data: um id maior de uma carga anterior não entra.
 
 O status vem de outerjoin com `SGDP_SISTEMA_LP_PROCESSOS` vigente (`invalidado = false`, `max(id)` por número de processo) e `SGDP_SISTEMA_LP_PROCESSOS_STATUS`. Sem linha vigente, `status_id` e `status` ficam nulos; a coluna mostra **—**. O join não duplica a linha SEI.
 
