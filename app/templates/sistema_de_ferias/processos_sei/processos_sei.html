@@ -98,10 +98,10 @@
             <td class="cell-atribuicao">{{ processo.atribuicao or "-" }}</td>
             <td>
               <div class="actions-cell">
-                <!-- Abrir o processo no SEI -->
+                <!-- Abrir o processo no SEI. O processo vai num data-* e não dentro do JS do onclick. -->
                 <button type="button" class="row-btn row-btn--sei"
-                        title="Abrir processo no SEI"
-                        onclick="abrirProcessoNoSEI('{{ processo.processo }}', this)">
+                        title="Abrir processo no SEI" data-processo="{{ processo.processo }}"
+                        onclick="abrirProcessoNoSei(this.dataset.processo, this)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                     <polyline points="15 3 21 3 21 9"></polyline>
@@ -111,7 +111,8 @@
                 </button>
 
                 <!-- Cadastrar as férias deste processo -->
-                <button type="button" class="row-btn row-btn--cadastrar" onclick="abrirModalCadastro('{{ processo.processo }}')">
+                <button type="button" class="row-btn row-btn--cadastrar" data-processo="{{ processo.processo }}"
+                        onclick="abrirModalCadastro(this.dataset.processo)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="12" y1="5" x2="12" y2="19"></line>
                     <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -159,5 +160,6 @@
 {% include 'sistema_de_ferias/processos_sei/modal_cadastro/modal_cadastro.html' %}
 {% include 'sistema_de_ferias/processos_sei/modal_criar_processo/modal_criar_processo.html' %}
 {% include 'sistema_de_ferias/processos_sei/modal_resumo/modal_resumo.html' %}
+{% include 'sistema_de_ferias/utils/_scripts_comuns.html' %}
 {% include 'sistema_de_ferias/processos_sei/_scripts.html' %}
 {% endblock %}
