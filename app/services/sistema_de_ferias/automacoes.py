@@ -43,45 +43,8 @@ from app.utils.sei_API_utils import (
 from app.utils.selenium_utils import iniciar_chrome
 
 # =================================================================================================================================================================
-# Constantes
+# Auxiliares gerais
 # =================================================================================================================================================================
-
-# SUCA, que anexa a concessão no assentamento funcional (GED): recebe o processo junto com a unidade do servidor. A API
-# do SEI não aceita o 0 inicial nas unidades de destino do envio.
-SUCA = "6627"
-
-# =================================================================================================================================================================
-# Auxiliares
-# =================================================================================================================================================================
-
-class AssinaturaPendente(Exception):
-    """O documento (concessão ou despacho) ainda não tem as assinaturas mínimas. Não é falha: nada é gravado."""
-
-class FalhaParcial(RuntimeError):
-    """
-    Falha de uma etapa que já produziu dados a guardar, como a concessão que entrou no processo mas
-    não no bloco. `extras` vai para o registro de erro, e a nova tentativa parte deles.
-    """
-
-    def __init__(self, mensagem, extras):
-        super().__init__(mensagem)
-        self.extras = extras
-
-def _motivo_do_sei(resposta):
-    """
-    Motivo que o SEI deu para recusar a operação. A API devolve em `message` só um texto genérico ("Erro ao
-    retirar documento do bloco.") e o motivo do SEI no fim do `traceback`, na linha da falha do zeep.
-    """
-
-    linhas = [linha.strip() for linha in str(resposta.get("traceback") or "").splitlines() if linha.strip()]
-
-    # A falha do SEI chega como zeep.exceptions.Fault e pode ocupar mais de uma linha; sem ela, a última linha
-    # é a exceção que a API pegou.
-    for indice in range(len(linhas) - 1, -1, -1):
-        if "Fault:" in linhas[indice]:
-            return " ".join(linhas[indice:]).split("Fault:", 1)[1].strip()
-
-    return linhas[-1] if linhas else ""
 
 def _dados_do_sei(response, acao):
     """Valida a resposta da API do SEI e devolve o bloco `data`. Na falha, a mensagem traz o motivo do SEI."""
@@ -95,7 +58,19 @@ def _dados_do_sei(response, acao):
 
     if str(resposta.get("status", "")).lower() not in ("success", "sucesso"):
         mensagem = resposta.get("message") or f"A API do SEI não concluiu a {acao}."
-        raise RuntimeError(f"{mensagem} {_motivo_do_sei(resposta)}".strip())
+
+        # A API devolve em `message` só um texto genérico ("Erro ao retirar documento do bloco.") e o motivo do SEI no
+        # fim do `traceback`, na linha da falha do zeep, que pode ocupar mais de uma linha. Sem a falha do zeep, o motivo
+        # é a última linha, a da exceção que a API pegou.
+        linhas = [linha.strip() for linha in str(resposta.get("traceback") or "").splitlines() if linha.strip()]
+        falha = next((indice for indice in range(len(linhas) - 1, -1, -1) if "Fault:" in linhas[indice]), None)
+
+        if falha is not None:
+            motivo = " ".join(linhas[falha:]).split("Fault:", 1)[1].strip()
+        else:
+            motivo = linhas[-1] if linhas else ""
+
+        raise RuntimeError(f"{mensagem} {motivo}".strip())
 
     return resposta.get("data") or {}
 
@@ -130,31 +105,6 @@ def rotulo_da_etapa(status):
 
     return status
 
-def referencia_padrao(referencias, folha_aberta=None):
-    """
-    Referência em que a tela de automações abre: a da folha aberta, quando ela tem parcelas na esteira; senão, a
-    mais próxima dela, e no empate a posterior. Sem a folha aberta (API que ainda não manda o campo), conta a
-    partir do mês atual.
-
-    Args:
-        referencias (list[str]): as referências da esteira, em "MM/AAAA".
-        folha_aberta (str | None): a folha aberta hoje, em "MM/AAAA", como vem da API.
-
-    Returns:
-        str | None: a referência escolhida, ou None quando a esteira não tem nenhuma.
-    """
-
-    def mes_de(referencia):
-        # "10/2026" vira um número só (ano * 12 + mês - 1), a mesma conta da API.
-        mes, ano = referencia.split("/")
-        return int(ano) * 12 + int(mes) - 1
-
-    hoje = datetime.now()
-    alvo = mes_de(folha_aberta) if folha_aberta else hoje.year * 12 + hoje.month - 1
-
-    # Menor distância até a folha aberta; no empate, False (posterior) vem antes de True (anterior).
-    return min(referencias, key=lambda referencia: (abs(mes_de(referencia) - alvo), mes_de(referencia) < alvo), default=None)
-
 def _documento_da_etapa(campo):
     """
     Nome, artigo e anotação do documento que a esteira gera e põe no bloco de assinatura. O artigo
@@ -172,25 +122,6 @@ def _assinaturas_minimas(campo):
     superiores, o despacho só pela Gerente de Folha."""
 
     return 2 if campo == "concessao" else 1
-
-def _registro_da_etapa(campo, mesclar, automacoes, situacao, mensagem, usuario_id, extras=None):
-    """
-    Monta o valor do campo da etapa. Sempre um dicionário novo: o SQLAlchemy não
-    detecta alteração feita dentro do JSON já carregado. `mesclar` é a etapa que complementa o
-    registro de outra, como a verificação da assinatura, que entra dentro da concessão.
-    """
-
-    if mesclar:
-        anterior = automacoes.get(campo) or {}
-        return {**anterior, "erro": mensagem} if situacao == "erro" else {**anterior, **(extras or {}), "erro": None}
-
-    return {
-        "situacao": situacao,
-        "mensagem": mensagem,
-        "executado_em": datetime.now().isoformat(timespec="seconds"),
-        "usuario_id": usuario_id,
-        **(extras or {}),
-    }
 
 def blocos_de_assinatura():
     """Blocos do SEI que a tela oferece, gerados pela SUFOP. Só eles recebem documentos da esteira."""
@@ -221,11 +152,8 @@ def _retirar_do_bloco(id_bloco, documentos):
     disponibilizado: nesse caso a disponibilização é cancelada antes e, terminada a retirada, o bloco volta a ser
     disponibilizado se ainda tiver documento esperando assinatura, para as unidades superiores seguirem assinando.
 
-    Levanta erro quando nada chegou a ser retirado (bloco ou cancelamento que falham).
-
-    Returns:
-        tuple[dict, str | None]: {documento: motivo} das retiradas que falharam, e o aviso de quando o bloco não
-        pôde ser disponibilizado de novo.
+    Devolve {documento: motivo} das retiradas que falharam e o aviso de quando o bloco não pôde ser disponibilizado de
+    novo. Levanta erro quando nada chegou a ser retirado (bloco ou cancelamento que falham).
     """
 
     disponibilizado = _dados_do_sei(requisicao_consultar_bloco("06630", id_bloco), "consulta do bloco").get("Estado") == "D"
@@ -262,16 +190,9 @@ def _retirar_do_bloco(id_bloco, documentos):
 
 def _tirar_dos_blocos_da_esteira(documento, blocos_do_documento, bloco_gravado=None):
     """
-    Retira o documento dos blocos da esteira em que ele está: os da tela e o que a esteira gravou ao gerá-lo. Só sai
-    dos que ainda o têm, então documento já retirado à mão não gera aviso. Nenhuma falha levanta erro.
-
-    Args:
-        documento (str): número SEI do documento.
-        blocos_do_documento (list | None): o "Blocos" da consulta do documento no SEI.
-        bloco_gravado (int | None): o bloco em que a esteira incluiu o documento.
-
-    Returns:
-        list[str]: um aviso por retirada que falhou, com o motivo do SEI.
+    Retira o documento dos blocos da esteira em que ele está (`blocos_do_documento` é o "Blocos" da consulta do documento
+    no SEI): os da tela e o `bloco_gravado` pela esteira ao gerá-lo. Só sai dos que ainda o têm, então documento já
+    retirado à mão não gera aviso. Nenhuma falha levanta erro: devolve um aviso por retirada que falhou, com o motivo do SEI.
     """
 
     # O SEI devolve o IdBloco como texto, por isso a comparação é por texto.
@@ -295,10 +216,8 @@ def _tirar_dos_blocos_da_esteira(documento, blocos_do_documento, bloco_gravado=N
 def _garantir_aberto_na_sufop(processo):
     """
     Deixa o processo aberto na SUFOP antes de a esteira incluir, apagar ou enviar documento: o envio da última parcela
-    o fecha lá, e ele pode estar só na unidade do servidor quando uma parcela muda ou volta para a esteira.
-
-    Returns:
-        set[int]: as unidades (número do SEI) em que o processo está aberto, já com a SUFOP.
+    o fecha lá, e ele pode estar só na unidade do servidor quando uma parcela muda ou volta para a esteira. Devolve as
+    unidades (número do SEI) em que o processo está aberto, já com a SUFOP.
     """
 
     dados = _dados_do_sei(
@@ -319,21 +238,14 @@ def _garantir_aberto_na_sufop(processo):
     return abertas
 
 # =================================================================================================================================================================
-# Montagem dos documentos do SEI (concessão e despacho)
+# Documentos do SEI (concessão e despacho)
 # =================================================================================================================================================================
 
 def preencher_modelo(arquivo, nome, valores):
     """
-    Lê o modelo e troca cada @placeholder@ pelo valor, escapado para não quebrar o HTML. O valor que já é
-    HTML pronto, como o link para outro documento do SEI, vem como Markup e entra sem escapar.
-
-    Args:
-        arquivo (str): nome do arquivo na pasta de modelos em Z:.
-        nome (str): o documento já com a contração, para as mensagens ("da concessão", "do despacho").
-        valores (dict): valor de cada placeholder, pela chave sem as arrobas.
-
-    Returns:
-        str: HTML do modelo preenchido.
+    Lê o `arquivo` da pasta de modelos em Z: e troca cada @placeholder@ pelo valor da chave sem as arrobas, escapado para
+    não quebrar o HTML. O valor que já é HTML pronto, como o link para outro documento do SEI, vem como Markup e entra sem
+    escapar. `nome` é o documento já com a contração, para as mensagens ("da concessão", "do despacho").
     """
 
     # Lê o modelo em Z:, com erro acionável quando a rede não responde. Os modelos oficiais ficam em Z:
@@ -354,7 +266,7 @@ def preencher_modelo(arquivo, nome, valores):
 
     for chave, valor in valores.items():
         # Markup é subclasse de str, então é testado antes. quote=False porque o texto entra no corpo do
-        # documento, nunca dentro de atributo; o href do link já sai escapado de _link_sei.
+        # documento, nunca dentro de atributo; o href do link já sai escapado pelo Markup.
         texto = valor if isinstance(valor, Markup) else html.escape(str(valor), quote=False)
         documento = documento.replace(f"@{chave}@", texto)
 
@@ -371,12 +283,8 @@ def preencher_modelo(arquivo, nome, valores):
 
 def _exigir_dados(solicitacao, campos, nome):
     """
-    Barra o documento quando falta algum dado da parcela, em vez de gravar "None" ou um campo vazio no SEI.
-
-    Args:
-        solicitacao (dict): a linha da esteira, como vem de listar_automacoes_service.
-        campos (tuple): pares (campo da linha, rótulo usado na mensagem de erro).
-        nome (str): o documento já com o artigo, para a mensagem ("a concessão", "o despacho").
+    Barra o documento quando falta algum dado da parcela, em vez de gravar "None" ou um campo vazio no SEI. `campos` são
+    pares (campo da linha, rótulo da mensagem), e `nome` é o documento já com o artigo ("a concessão", "o despacho").
     """
 
     faltando = [
@@ -390,137 +298,45 @@ def _exigir_dados(solicitacao, campos, nome):
             f"Dados faltando para montar {nome}: {', '.join(faltando)}."
         )
 
-def _link_sei(numero, link):
-    """
-    Número de um documento do SEI como link para ele, como na Gratificação de Formação Avançada: o
-    LinkAcesso que a API do SEI devolve, aberto numa aba nova. O format do Markup escapa o link e o número.
-    """
-
-    return Markup('<a target="_blank" rel="noopener noreferrer" href="{}">{}</a>').format(link, numero)
-
-def _lei_do_tipo_de_cargo(tipo_grupo_cargo):
-    """Escolhe a lei citada no documento a partir do tipo do grupo de cargo do servidor."""
-
-    # Minúsculas e sem acento, para comparar com o texto livre que vem do RHNet.
-    decomposto = unicodedata.normalize("NFD", str(tipo_grupo_cargo or "").strip())
-    tipo = "".join(c for c in decomposto if unicodedata.category(c) != "Mn").lower()
-
-    if "contrato temporario" in tipo:
-        return 'art. 10, IV, alínea "c", da Lei n.º 20.918, de 21 de dezembro de 2020'
-
-    elif "comiss" in tipo:
-        return "art. 128, da Lei n.º 20.756, de 28 de janeiro de 2020"
-
-    elif "efetivo" in tipo:
-        return "art. 118, da Lei n.º 13.909, de 25 de setembro de 2001"
-
-    # Sem saber o tipo não dá para citar a lei, e citar a errada invalida a concessão.
-    raise RuntimeError(
-        f"Não foi possível identificar a lei aplicável: o grupo de cargo do servidor está como "
-        f"\"{tipo_grupo_cargo or '—'}\". Corrija o cargo no RHNet e gere a concessão novamente."
-    )
-
-def _ordinal_da_parcela(parcela):
-    """Texto da linha "Parcela" do documento: 1 vira "1ª parcela"."""
-
-    numero = str(parcela or "").strip()
-
-    if not numero.isdigit():
-        raise RuntimeError(
-            f"Parcela inválida no cadastro das férias: \"{parcela}\". Esperado o número da parcela."
-        )
-
-    return f"{int(numero)}ª parcela"
-
-def montar_corpo_concessao_ferias(solicitacao):
-    """
-    Monta o corpo do documento de concessão de férias de uma parcela.
-
-    Lê o modelo em Z:, escolhe a lei pelo tipo do grupo de cargo do servidor e preenche os dados da
-    parcela. Qualquer inconsistência vira erro, que a esteira registra na
-    tela sem avançar o status — assim nenhum documento incompleto entra no processo.
-
-    Args:
-        solicitacao (dict): a linha da esteira, como vem de listar_automacoes_service.
-
-    Returns:
-        str: HTML da seção "Corpo do Texto" do documento.
-    """
-
-    # Campos que o documento exige, com o nome usado na mensagem de erro.
-    _exigir_dados(solicitacao, (
-        ("nome", "nome do servidor"),
-        ("cpf", "CPF"),
-        ("cargo", "cargo"),
-        ("vinculo", "vínculo"),
-        ("lotacao", "lotação"),
-        ("dias", "quantidade de dias"),
-        ("parcela", "parcela"),
-        ("inicio_aquisitivo", "início do período aquisitivo"),
-        ("fim_aquisitivo", "fim do período aquisitivo"),
-        ("inicio_gozo", "início do usufruto"),
-        ("fim_gozo", "fim do usufruto"),
-    ), "a concessão")
-
-    # As datas já chegam da API em dd/mm/aaaa e o CPF já vem mascarado.
-    valores = {
-        "cpf": solicitacao.get("cpf"),
-        "nome_completo": solicitacao.get("nome"),
-        "cargo": solicitacao.get("cargo"),
-        "vinculo": solicitacao.get("vinculo"),
-        "lotacao": solicitacao.get("lotacao"),
-        "lei": _lei_do_tipo_de_cargo(solicitacao.get("tipo_grupo_cargo")),
-        "quantia_dias": solicitacao.get("dias"),
-        "inicio_aquisitivo": solicitacao.get("inicio_aquisitivo"),
-        "fim_aquisitivo": solicitacao.get("fim_aquisitivo"),
-        "status_parcela": _ordinal_da_parcela(solicitacao.get("parcela")),
-        "inicio_usufruto": solicitacao.get("inicio_gozo"),
-        "fim_usufruto": solicitacao.get("fim_gozo"),
-    }
-
-    # Modelo oficial da concessão, na pasta de modelos em Z:.
-    return preencher_modelo("corpoTexto_Concessao-Ferias.html", "da concessão", valores)
-
-def montar_corpo_despacho_ferias(solicitacao, documento_concessao, link_concessao, lotacao):
-    """
-    Monta o corpo do despacho conclusivo de férias de uma parcela: identifica o servidor, cita a concessão
-    assinada e encaminha à unidade dele, a mesma para onde a esteira envia o processo. O nome e o cargo de
-    quem assina já estão fixos no modelo em Z:.
-
-    Args:
-        solicitacao (dict): a linha da esteira, como vem de listar_automacoes_service.
-        documento_concessao (str): número SEI da concessão assinada, citado duas vezes no despacho.
-        link_concessao (str): LinkAcesso da concessão no SEI: o número vira link para ela.
-        lotacao (str): nome da unidade do servidor para onde o processo vai (ver `unidade_envio`), que pode
-            ser outra que a lotação do vínculo citada na concessão.
-
-    Returns:
-        str: HTML da seção "Corpo do Texto" do despacho.
-    """
-
-    _exigir_dados({**solicitacao, "lotacao": lotacao}, (
-        ("nome", "nome do servidor"),
-        ("cpf", "CPF"),
-        ("cargo", "cargo"),
-        ("lotacao", "unidade do servidor"),
-    ), "o despacho")
-
-    # Mesmos nomes de placeholder do modelo da concessão; o CPF já vem mascarado da API. O número da
-    # concessão entra como link, dentro do <b> que o modelo põe em volta.
-    valores = {
-        "nome_completo": solicitacao.get("nome"),
-        "cpf": solicitacao.get("cpf"),
-        "cargo": solicitacao.get("cargo"),
-        "lotacao": lotacao,
-        "documento_concessao": _link_sei(documento_concessao, link_concessao),
-    }
-
-    # Modelo oficial do despacho conclusivo, na pasta de modelos em Z:.
-    return preencher_modelo("corpoTexto_Despacho_Conclusivo-Ferias.html", "do despacho", valores)
-
 # =================================================================================================================================================================
-# Execução de cada etapa
+# Esteira
 # =================================================================================================================================================================
+
+# -----------------------------------------------------------------------------------------------------------------------------------------------------------------
+# Auxiliares
+# -----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+class AssinaturaPendente(Exception):
+    """O documento (concessão ou despacho) ainda não tem as assinaturas mínimas. Não é falha: nada é gravado."""
+
+class FalhaParcial(RuntimeError):
+    """
+    Falha de uma etapa que já produziu dados a guardar, como a concessão que entrou no processo mas
+    não no bloco. `extras` vai para o registro de erro, e a nova tentativa parte deles.
+    """
+
+    def __init__(self, mensagem, extras):
+        super().__init__(mensagem)
+        self.extras = extras
+
+def _registro_da_etapa(campo, mesclar, automacoes, situacao, mensagem, usuario_id, extras=None):
+    """
+    Monta o valor do campo da etapa. Sempre um dicionário novo: o SQLAlchemy não
+    detecta alteração feita dentro do JSON já carregado. `mesclar` é a etapa que complementa o
+    registro de outra, como a verificação da assinatura, que entra dentro da concessão.
+    """
+
+    if mesclar:
+        anterior = automacoes.get(campo) or {}
+        return {**anterior, "erro": mensagem} if situacao == "erro" else {**anterior, **(extras or {}), "erro": None}
+
+    return {
+        "situacao": situacao,
+        "mensagem": mensagem,
+        "executado_em": datetime.now().isoformat(timespec="seconds"),
+        "usuario_id": usuario_id,
+        **(extras or {}),
+    }
 
 def _gerar_no_bloco(campo, solicitacao, automacoes, opcoes, incluir, extras=None):
     """
@@ -571,7 +387,7 @@ def _gerar_no_bloco(campo, solicitacao, automacoes, opcoes, incluir, extras=None
 
 def _verificar_assinaturas(campo, automacoes, usuario_id):
     """
-    Passo comum das duas verificações: confere no SEI se o documento já tem as assinaturas mínimas,
+    As duas verificações, a da concessão e a do despacho: confere no SEI se o documento já tem as assinaturas mínimas,
     colhidas no bloco. Assinado, ele sai dos blocos da esteira em que estiver, para que o bloco permanente
     não acumule documentos antigos.
     """
@@ -611,18 +427,79 @@ def _verificar_assinaturas(campo, automacoes, usuario_id):
 
 def _executar_concessao(solicitacao, automacoes, usuario_id, opcoes):
     """
-    Inclui no processo o documento de concessão das férias e o põe no bloco de assinatura, onde as
-    unidades superiores colhem as assinaturas.
+    Inclui no processo a concessão das férias, pelo modelo oficial em Z:, e a põe no bloco de assinatura, onde as unidades
+    superiores colhem as assinaturas. Dado inconsistente vira erro, que a esteira registra na tela sem avançar o status:
+    nenhum documento incompleto entra no processo.
     """
 
     def incluir():
-        # O texto é o modelo oficial mantido em Z:; a lei citada sai do tipo do grupo de cargo do servidor.
+        # Campos que o documento exige, com o nome usado na mensagem de erro.
+        _exigir_dados(solicitacao, (
+            ("nome", "nome do servidor"),
+            ("cpf", "CPF"),
+            ("cargo", "cargo"),
+            ("vinculo", "vínculo"),
+            ("lotacao", "lotação"),
+            ("dias", "quantidade de dias"),
+            ("parcela", "parcela"),
+            ("inicio_aquisitivo", "início do período aquisitivo"),
+            ("fim_aquisitivo", "fim do período aquisitivo"),
+            ("inicio_gozo", "início do usufruto"),
+            ("fim_gozo", "fim do usufruto"),
+        ), "a concessão")
+
+        # A lei citada sai do tipo do grupo de cargo do servidor, em minúsculas e sem acento, para comparar com o texto
+        # livre que vem do RHNet.
+        tipo_grupo_cargo = solicitacao.get("tipo_grupo_cargo")
+        decomposto = unicodedata.normalize("NFD", str(tipo_grupo_cargo or "").strip())
+        tipo = "".join(c for c in decomposto if unicodedata.category(c) != "Mn").lower()
+
+        if "contrato temporario" in tipo:
+            lei = 'art. 10, IV, alínea "c", da Lei n.º 20.918, de 21 de dezembro de 2020'
+
+        elif "comiss" in tipo:
+            lei = "art. 128, da Lei n.º 20.756, de 28 de janeiro de 2020"
+
+        elif "efetivo" in tipo:
+            lei = "art. 118, da Lei n.º 13.909, de 25 de setembro de 2001"
+
+        # Sem saber o tipo não dá para citar a lei, e citar a errada invalida a concessão.
+        else:
+            raise RuntimeError(
+                f"Não foi possível identificar a lei aplicável: o grupo de cargo do servidor está como "
+                f"\"{tipo_grupo_cargo or '—'}\". Corrija o cargo no RHNet e gere a concessão novamente."
+            )
+
+        # A linha "Parcela" do documento: 1 vira "1ª parcela".
+        parcela = str(solicitacao.get("parcela") or "").strip()
+
+        if not parcela.isdigit():
+            raise RuntimeError(
+                f"Parcela inválida no cadastro das férias: \"{solicitacao.get('parcela')}\". Esperado o número da parcela."
+            )
+
+        # As datas já chegam da API em dd/mm/aaaa e o CPF já vem mascarado.
+        corpo = preencher_modelo("corpoTexto_Concessao-Ferias.html", "da concessão", {
+            "cpf": solicitacao.get("cpf"),
+            "nome_completo": solicitacao.get("nome"),
+            "cargo": solicitacao.get("cargo"),
+            "vinculo": solicitacao.get("vinculo"),
+            "lotacao": solicitacao.get("lotacao"),
+            "lei": lei,
+            "quantia_dias": solicitacao.get("dias"),
+            "inicio_aquisitivo": solicitacao.get("inicio_aquisitivo"),
+            "fim_aquisitivo": solicitacao.get("fim_aquisitivo"),
+            "status_parcela": f"{int(parcela)}ª parcela",
+            "inicio_usufruto": solicitacao.get("inicio_gozo"),
+            "fim_usufruto": solicitacao.get("fim_gozo"),
+        })
+
         return requisicao_incluir_documento_generico_sei(
             "06630",
             solicitacao.get("processo"),
             14174,  # Tipo "Concessão de Férias" no SEI.
             ConteudoSecoes=[
-                {"Nome": "Corpo do Texto", "Conteudo": montar_corpo_concessao_ferias(solicitacao)},
+                {"Nome": "Corpo do Texto", "Conteudo": corpo},
                 {"Nome": "Data do documento", "Conteudo": ""},
                 {"Nome": "Rodapé", "Conteudo": ""},
             ],
@@ -630,38 +507,11 @@ def _executar_concessao(solicitacao, automacoes, usuario_id, opcoes):
 
     return _gerar_no_bloco("concessao", solicitacao, automacoes, opcoes, incluir)
 
-def _executar_verificacao(solicitacao, automacoes, usuario_id, opcoes):
-    """Confere as assinaturas da concessão, colhidas pelas unidades superiores, e a retira do bloco."""
-
-    return _verificar_assinaturas("concessao", automacoes, usuario_id)
-
-def _executar_rhnet(solicitacao, automacoes, usuario_id, opcoes):
-    """
-    Lança a parcela de gozo na programação de férias do RHNet, pelo Chrome que o lote abriu.
-
-    A folha bloqueada não é falha da parcela: o bot levanta ErroFolhaBloqueada e a esteira registra
-    a etapa como pendente, para ser repetida quando a folha abrir. O mesmo vale para o período
-    aquisitivo que o RHNet ainda não abriu (ErroPeriodoAquisitivoNaoAberto), porque o anterior não
-    completou os 30 dias.
-    """
-
-    mensagem = lancar_gozo_ferias(
-        opcoes["driver"],
-        solicitacao.get("cpf"),
-        solicitacao.get("vinculo"),
-        solicitacao.get("inicio_aquisitivo"),
-        solicitacao.get("fim_aquisitivo"),
-        solicitacao.get("inicio_gozo"),
-        solicitacao.get("dias"),
-    )
-
-    return mensagem, {"inicio_gozo": solicitacao.get("inicio_gozo"), "dias": solicitacao.get("dias")}
-
 def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
     """
-    Inclui no processo o despacho conclusivo, que cita a concessão assinada e a unidade do servidor, e o põe
-    no bloco de assinatura para a Gerente de Folha assinar. A unidade fica gravada com o despacho: o envio,
-    depois da assinatura, vai para a mesma que o texto cita.
+    Inclui no processo o despacho conclusivo, pelo modelo oficial em Z:, e o põe no bloco de assinatura para a Gerente de
+    Folha assinar. O despacho identifica o servidor, cita a concessão assinada e encaminha à unidade dele. A unidade fica
+    gravada com o despacho: o envio, depois da assinatura, vai para a mesma que o texto cita.
     """
 
     # O despacho já gerado, que só não entrou no bloco, cita a unidade gravada com ele.
@@ -674,7 +524,6 @@ def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
                 "A unidade do servidor não tem número no SEI: confira a modulação e a lotação do vínculo antes de gerar o despacho."
             )
 
-        # O texto é o modelo oficial mantido em Z:, com os dados do servidor e o número da concessão assinada.
         concessao = automacoes.get("concessao") or {}
         documento_concessao = concessao.get("documento")
 
@@ -689,9 +538,29 @@ def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
         if not link_concessao:
             raise RuntimeError(f"O SEI não devolveu o link da concessão {documento_concessao}: confira o documento no processo.")
 
-        corpo = montar_corpo_despacho_ferias(solicitacao, documento_concessao, link_concessao, unidade.get("nome"))
+        # A unidade citada é a do envio, que pode ser outra que a lotação do vínculo citada na concessão. O nome e o
+        # cargo de quem assina já estão fixos no modelo.
+        _exigir_dados({**solicitacao, "lotacao": unidade.get("nome")}, (
+            ("nome", "nome do servidor"),
+            ("cpf", "CPF"),
+            ("cargo", "cargo"),
+            ("lotacao", "unidade do servidor"),
+        ), "o despacho")
 
-        # O 4º argumento é a seção "Endereçamento-assunto" do despacho; o corpo vem do modelo em Z:.
+        # Mesmos nomes de placeholder do modelo da concessão; o CPF já vem mascarado da API. O número da concessão entra
+        # como link para ela, como na Gratificação de Formação Avançada, dentro do <b> que o modelo põe em volta. O format
+        # do Markup escapa o link e o número.
+        corpo = preencher_modelo("corpoTexto_Despacho_Conclusivo-Ferias.html", "do despacho", {
+            "nome_completo": solicitacao.get("nome"),
+            "cpf": solicitacao.get("cpf"),
+            "cargo": solicitacao.get("cargo"),
+            "lotacao": unidade.get("nome"),
+            "documento_concessao": Markup('<a target="_blank" rel="noopener noreferrer" href="{}">{}</a>').format(
+                link_concessao, documento_concessao
+            ),
+        })
+
+        # O 4º argumento é a seção "Endereçamento-assunto" do despacho.
         return requisicao_incluir_despacho(
             "06630",
             solicitacao.get("processo"),
@@ -702,14 +571,6 @@ def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
         )
 
     return _gerar_no_bloco("despacho", solicitacao, automacoes, opcoes, incluir, {"unidade_envio": unidade})
-
-def _executar_verificacao_despacho(solicitacao, automacoes, usuario_id, opcoes):
-    """
-    Confere a assinatura do despacho e o retira do bloco. Assinado o despacho, a esteira envia o
-    processo à SUCA e à unidade do servidor no mesmo clique (ver executar_etapa_service).
-    """
-
-    return _verificar_assinaturas("despacho", automacoes, usuario_id)
 
 def _executar_encaminhamento(solicitacao, automacoes, usuario_id, opcoes):
     """
@@ -727,7 +588,9 @@ def _executar_encaminhamento(solicitacao, automacoes, usuario_id, opcoes):
     if not unidade or not str(unidade.get("mdl") or "").strip():
         raise RuntimeError("A unidade do servidor não tem número no SEI: confira a modulação e a lotação do vínculo.")
 
-    destinos = list(dict.fromkeys([SUCA, str(int(unidade["mdl"]))]))
+    # 6627 é a SUCA, que anexa a concessão no assentamento funcional (GED). A API do SEI não aceita o 0 inicial nas
+    # unidades de destino do envio.
+    destinos = list(dict.fromkeys(["6627", str(int(unidade["mdl"]))]))
     manter_aberto = (solicitacao.get("outras_antes_do_envio") or 0) > 0
 
     abertas = _garantir_aberto_na_sufop(processo)
@@ -757,9 +620,27 @@ def _executar_encaminhamento(solicitacao, automacoes, usuario_id, opcoes):
 
     return mensagem, {"unidade": unidade, "destinos": destinos, "manteve_aberto_na_sufop": manter_aberto}
 
-# =================================================================================================================================================================
-# Services
-# =================================================================================================================================================================
+def _executar_rhnet(solicitacao, automacoes, usuario_id, opcoes):
+    """
+    Lança a parcela de gozo na programação de férias do RHNet, pelo Chrome que o lote abriu.
+
+    A folha bloqueada não é falha da parcela: o bot levanta ErroFolhaBloqueada e a esteira registra
+    a etapa como pendente, para ser repetida quando a folha abrir. O mesmo vale para o período
+    aquisitivo que o RHNet ainda não abriu (ErroPeriodoAquisitivoNaoAberto), porque o anterior não
+    completou os 30 dias.
+    """
+
+    mensagem = lancar_gozo_ferias(
+        opcoes["driver"],
+        solicitacao.get("cpf"),
+        solicitacao.get("vinculo"),
+        solicitacao.get("inicio_aquisitivo"),
+        solicitacao.get("fim_aquisitivo"),
+        solicitacao.get("inicio_gozo"),
+        solicitacao.get("dias"),
+    )
+
+    return mensagem, {"inicio_gozo": solicitacao.get("inicio_gozo"), "dias": solicitacao.get("dias")}
 
 def etapas_da_tela():
     """
@@ -801,37 +682,95 @@ def etapas_da_tela():
         },
     }
 
-def automacao_inicial(usuario_id):
-    """Esqueleto do JSON gravado em `automacoes` na primeira etapa executada, para a parcela que ainda não tem o campo."""
+# -----------------------------------------------------------------------------------------------------------------------------------------------------------------
+# Services
+# -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-    return {
-        "status": "aguardando_concessao",
-        "inicio": {
-            "iniciada_em": datetime.now().isoformat(timespec="seconds"),
-            "usuario_id": usuario_id,
-        },
-        "concessao": None,
-        "despacho": None,
-        "encaminhamento": None,
-        "rhnet": None,
-    }
-
-def executar_etapas_service(acao, ids, usuario_id, opcoes=None):
+def listar_esteira_service(referencia=""):
     """
-    Executa a etapa em cada solicitação do lote e devolve um resultado por solicitação.
-
-    A etapa do RHNet abre um Chrome só para o lote inteiro, porque o login no Expresso é o que mais
-    demora, e passa o driver adiante em `opcoes`. As demais falam com a API do SEI, uma a uma.
-
-    O lote roda na ordem da esteira, que a API devolve, e não na da tela, que o usuário ordena pela coluna
-    que quiser: em cada vínculo, o período aquisitivo mais antigo vem antes, porque o RHNet só abre o
-    período seguinte quando o anterior completa os 30 dias.
+    Parcelas da esteira para a página de automações, na referência (folha) escolhida, com o status e o rótulo da etapa de
+    cada uma. Sem escolha, ou com uma referência que já saiu da esteira, a página abre na da folha aberta; se ela não tem
+    parcelas na esteira, na mais próxima, e no empate na posterior.
     """
 
-    opcoes = opcoes or {}
+    try:
+        # A esteira inteira: as opções do filtro e a referência padrão saem dela, e o filtro é aplicado aqui.
+        data = listar_automacoes_service()
 
-    if not etapas_da_tela().get(acao, {}).get("lote"):
-        return [executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes) for solicitacao_id in ids]
+        if data["status"] != "success":
+            return data
+
+        # O status da esteira e o rótulo dele vão prontos para o template, que usa o status no data-status da linha e o
+        # rótulo no badge.
+        solicitacoes = [
+            {
+                **item,
+                "automacao_status": status_da_automacao(item.get("automacoes")),
+                "automacao_rotulo": rotulo_da_etapa(status_da_automacao(item.get("automacoes"))),
+            }
+            for item in data.get("solicitacoes") or []
+        ]
+
+        # As opções do filtro são as referências da esteira, sem "todas as referências".
+        referencias = data.get("referencias") or []
+        valores = [item["referencia"] for item in referencias]
+
+        if referencia not in valores:
+            # "10/2026" vira um número só (ano * 12 + mês - 1), a mesma conta da API.
+            def mes_de(valor):
+                mes, ano = valor.split("/")
+                return int(ano) * 12 + int(mes) - 1
+
+            # Sem a folha aberta (API que ainda não manda o campo), conta a partir do mês atual.
+            hoje = datetime.now()
+            alvo = mes_de(data["folha_aberta"]) if data.get("folha_aberta") else hoje.year * 12 + hoje.month - 1
+
+            # Menor distância até a folha aberta; no empate, False (posterior) vem antes de True (anterior).
+            referencia = min(valores, key=lambda valor: (abs(mes_de(valor) - alvo), mes_de(valor) < alvo), default="")
+
+        return {
+            "status": "success",
+            "solicitacoes": [item for item in solicitacoes if item.get("referencia") == referencia],
+            "referencias": referencias,
+            "referencia": referencia,
+        }
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar as automações de férias: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar as automações de férias."}
+
+def executar_etapas_service(acao, ids, bloco, usuario_id):
+    """
+    Botões da página de automações: executa a etapa em cada solicitação do lote e devolve um resultado por solicitação.
+    `bloco` é o bloco de assinatura escolhido na tela, exigido pelas etapas que põem a concessão ou o despacho num bloco.
+
+    A etapa do RHNet abre um Chrome só para o lote inteiro, porque o login no Expresso é o que mais demora, e passa o
+    driver adiante em `opcoes`. As demais falam com a API do SEI, uma a uma. O lote roda na ordem da esteira, que a API
+    devolve, e não na da tela, que o usuário ordena pela coluna que quiser: em cada vínculo, o período aquisitivo mais
+    antigo vem antes, porque o RHNet só abre o período seguinte quando o anterior completa os 30 dias.
+    """
+
+    ids = [int(item) for item in ids]
+    opcoes = {}
+    etapa = etapas_da_tela().get(acao)
+
+    # Só blocos da lista da tela recebem documentos, qualquer que seja o número enviado. Sem o bloco, nenhuma
+    # solicitação é tocada, em vez de todas registrarem o mesmo erro.
+    if etapa and etapa["exige_bloco"]:
+        opcoes["bloco"] = buscar_bloco(bloco)
+
+        if not opcoes["bloco"]:
+            return {"status": "error", "message": "Selecione um bloco de assinatura válido."}
+
+        # Cada bloco recebe o documento de uma etapa só: concessão e despacho não se misturam.
+        if opcoes["bloco"]["documento"] != acao:
+            return {"status": "error", "message": f"O bloco {opcoes['bloco']['id']} não recebe o documento desta etapa."}
+
+    if not (etapa or {}).get("lote"):
+        return {
+            "status": "success",
+            "resultados": [executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes) for solicitacao_id in ids],
+        }
 
     # Sem a releitura, o lote fica na ordem recebida; quem saiu da esteira vai para o fim e é ignorado adiante.
     dados = listar_automacoes_service(ids=ids)
@@ -847,7 +786,12 @@ def executar_etapas_service(acao, ids, usuario_id, opcoes=None):
             realizar_login_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
             acessar_rhnet(driver)
 
-            return [executar_etapa_service(acao, solicitacao_id, usuario_id, {**opcoes, "driver": driver}) for solicitacao_id in ids]
+            return {
+                "status": "success",
+                "resultados": [
+                    executar_etapa_service(acao, solicitacao_id, usuario_id, {**opcoes, "driver": driver}) for solicitacao_id in ids
+                ],
+            }
 
     except Exception as e:
 
@@ -855,21 +799,20 @@ def executar_etapas_service(acao, ids, usuario_id, opcoes=None):
         # recebem o mesmo motivo, em vez de a tela mostrar só um erro genérico de servidor.
         logging.error(f"Erro ao abrir o RHNet para a esteira de férias: {e}\n{traceback.format_exc()}")
 
-        return [
-            {"id": solicitacao_id, "resultado": "erro", "mensagem": str(e), "automacoes": None, "status": None, "rotulo": ""}
-            for solicitacao_id in ids
-        ]
+        return {
+            "status": "success",
+            "resultados": [
+                {"id": solicitacao_id, "resultado": "erro", "mensagem": str(e), "automacoes": None, "status": None, "rotulo": ""}
+                for solicitacao_id in ids
+            ],
+        }
 
 def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
     """
-    Executa uma etapa em uma solicitação e devolve o resultado para a tela.
-
-    Relê o registro na API antes de agir e decide a etapa aqui, sem confiar no que o navegador
-    enviou. O resultado é "sucesso", "erro", "pendente" (a etapa ainda depende de algo de fora,
-    como as assinaturas) ou "ignorado" (quando o registro está em outra etapa).
-
-    `opcoes` leva o que a tela escolheu para a etapa, como o bloco de
-    assinatura da concessão, já validado pela rota.
+    Executa uma etapa em uma solicitação e devolve o resultado para a tela: "sucesso", "erro", "pendente" (a etapa ainda
+    depende de algo de fora, como as assinaturas) ou "ignorado" (o registro está em outra etapa). Relê o registro na API
+    antes de agir e decide a etapa aqui, sem confiar no que o navegador enviou. `opcoes` leva o que a tela escolheu para
+    a etapa, como o bloco de assinatura, já validado.
     """
 
     resposta = {"id": solicitacao_id, "resultado": "erro", "mensagem": "", "automacoes": None, "status": None, "rotulo": ""}
@@ -885,27 +828,35 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
     if not solicitacao:
         return {**resposta, "resultado": "ignorado", "mensagem": "registro não está mais na esteira"}
 
-    # Parcela ainda pendente entra na esteira agora: nasce com o esqueleto, na etapa inicial. O que o
-    # cadastro já gravou no JSON, como a marca de extemporânea, fica por cima do esqueleto.
-    automacoes = {**automacao_inicial(usuario_id), **(solicitacao.get("automacoes") or {})}
+    # Parcela ainda pendente entra na esteira agora: nasce com o esqueleto, na etapa inicial. O que o cadastro já gravou
+    # no JSON, como a marca de extemporânea, fica por cima do esqueleto.
+    automacoes = {
+        "status": "aguardando_concessao",
+        "inicio": {"iniciada_em": datetime.now().isoformat(timespec="seconds"), "usuario_id": usuario_id},
+        "concessao": None,
+        "despacho": None,
+        "encaminhamento": None,
+        "rhnet": None,
+        **(solicitacao.get("automacoes") or {}),
+    }
     status_atual = status_da_automacao(automacoes)
     resposta.update({"automacoes": automacoes, "status": status_atual, "rotulo": rotulo_da_etapa(status_atual)})
 
-    # Cada etapa tem o status que exige, o campo que grava no JSON e o status para onde leva. O botão
-    # "Verificar assinatura" age em três delas (a assinatura da concessão, a do despacho e o envio do
-    # processo que falhou): o status decide qual roda.
+    # Cada etapa tem o status que exige, o campo que grava no JSON e o status para onde leva. O botão "Verificar
+    # assinatura" age em três delas (a assinatura da concessão, a do despacho e o envio do processo que falhou): o status
+    # decide qual roda. As duas verificações não têm `executar`: rodam em _verificar_assinaturas, pelo campo.
     if acao == "concessao" and status_atual == "aguardando_concessao":
         campo, mesclar, proximo, executar = "concessao", False, "aguardando_assinatura_concessao", _executar_concessao
 
     elif acao == "verificar" and status_atual == "aguardando_assinatura_concessao":
-        campo, mesclar, proximo, executar = "concessao", True, "aguardando_despacho", _executar_verificacao
+        campo, mesclar, proximo, executar = "concessao", True, "aguardando_despacho", None
 
     elif acao == "despacho" and status_atual == "aguardando_despacho":
         campo, mesclar, proximo, executar = "despacho", False, "aguardando_assinatura_despacho", _executar_despacho
 
     elif acao == "verificar" and status_atual == "aguardando_assinatura_despacho":
         # Assinado o despacho, o envio do processo roda em seguida, no mesmo clique (ver o fim da função).
-        campo, mesclar, proximo, executar = "despacho", True, "aguardando_encaminhamento", _executar_verificacao_despacho
+        campo, mesclar, proximo, executar = "despacho", True, "aguardando_encaminhamento", None
 
     elif acao == "verificar" and status_atual == "aguardando_encaminhamento":
         # A parcela que lançou no RHNet antes do despacho, na ordem antiga da esteira, conclui com o envio.
@@ -920,7 +871,10 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
         return {**resposta, "resultado": "ignorado", "mensagem": f"está em \"{rotulo_da_etapa(status_atual)}\""}
 
     try:
-        mensagem, extras = executar(solicitacao, automacoes, usuario_id, opcoes or {})
+        if executar:
+            mensagem, extras = executar(solicitacao, automacoes, usuario_id, opcoes or {})
+        else:
+            mensagem, extras = _verificar_assinaturas(campo, automacoes, usuario_id)
 
     except (AssinaturaPendente, ErroFolhaBloqueada, ErroPeriodoAquisitivoNaoAberto) as e:
         # Ainda falta algo de fora, a assinatura, a folha do RHNet abrir ou o período anterior completar

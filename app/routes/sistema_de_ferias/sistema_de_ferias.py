@@ -19,16 +19,13 @@ from app.services.sistema_de_ferias.sistema_de_ferias import (
     buscar_parcelas_lancadas_service,
     cadastrar_ferias_service,
     buscar_ferias_cadastradas_service,
-    listar_automacoes_service,
 )
 from app.services.sistema_de_ferias.automacoes import (
     alterar_parcelas_service,
     blocos_de_assinatura,
     buscar_bloco,
-    status_da_automacao,
-    rotulo_da_etapa,
-    referencia_padrao,
     etapas_da_tela,
+    listar_esteira_service,
     executar_etapas_service,
     consultar_bloco_service,
     alterar_disponibilizacao_bloco_service,
@@ -318,53 +315,20 @@ def excluir_ferias():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def automacoes_page():
-    """
-    Rota para a página de automações.
-
-    - /automacoes (GET)
-
-    Lista as solicitações que ainda não concluíram a esteira de automações, com
-    o status e o resultado de cada etapa vindos do campo `automacoes`. O parâmetro
-    `referencia` ("10/2026") escolhe a folha do lançamento; sem ele, a página abre na
-    folha aberta ou na referência mais próxima dela.
-    """
+    """Página de automações: a esteira na referência (folha) escolhida em ?referencia=, ou na padrão."""
 
     try:
-
-        # A esteira inteira: as opções do filtro e a referência padrão saem dela, e o filtro é aplicado aqui.
-        data = listar_automacoes_service()
+        data = listar_esteira_service(request.args.get("referencia", "", type=str))
 
         if data["status"] != "success":
             flash(data["message"], "error")
             return redirect(url_for("sistema_de_ferias.home_page"))
 
-        # O status da esteira e o rótulo dele vão prontos para o template, que usa o status
-        # no data-status da linha e o rótulo no badge.
-        solicitacoes = [
-            {
-                **item,
-                "automacao_status": status_da_automacao(item.get("automacoes")),
-                "automacao_rotulo": rotulo_da_etapa(status_da_automacao(item.get("automacoes"))),
-            }
-            for item in data.get("solicitacoes") or []
-        ]
-
-        # As opções do filtro são as referências da esteira, sem "todas as referências". Escolha que não está
-        # entre elas (nenhuma, ou referência que já saiu da esteira) dá lugar à padrão.
-        referencias = data.get("referencias") or []
-        valores = [item["referencia"] for item in referencias]
-        referencia = request.args.get("referencia", "", type=str)
-
-        if referencia not in valores:
-            referencia = referencia_padrao(valores, data.get("folha_aberta")) or ""
-
-        solicitacoes = [item for item in solicitacoes if item.get("referencia") == referencia]
-
         return render_template(
             "sistema_de_ferias/automacoes/automacoes.html",
-            solicitacoes=solicitacoes,
-            referencias=referencias,
-            referencia=referencia,
+            solicitacoes=data["solicitacoes"],
+            referencias=data["referencias"],
+            referencia=data["referencia"],
             blocos=blocos_de_assinatura(),
             etapas=etapas_da_tela(),
             voltar_href=url_for("sistema_de_ferias.home_page"),
@@ -373,9 +337,8 @@ def automacoes_page():
         )
 
     except Exception as e:
-
         flash("Erro na rota principal.", "error")
-        logging.error('Erro ao buscar as automações de férias: ' + str(e) + '\n' + traceback.format_exc())
+        logging.error(f"Erro ao buscar as automações de férias: {e}\n{traceback.format_exc()}")
 
     return redirect(url_for("sistema_de_ferias.home_page"))
 
@@ -384,63 +347,27 @@ def automacoes_page():
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def executar_automacao(acao):
     """
-    Endpoint acionado pelos botões da página de automações.
-
-    - /automacoes/<acao> (POST): recebe {"ids": [...], "bloco": N} e executa a
-      etapa em cada solicitação, devolvendo o resultado de cada uma. O `bloco`
-      só é exigido pelas etapas que incluem a concessão ou o despacho no bloco
-      de assinatura.
-
-    As etapas do SEI chegam com uma solicitação por requisição; a do RHNet chega
-    com o lote inteiro, porque abre um Chrome só para todas as parcelas.
-
-    A elegibilidade é validada no servidor, registro a registro.
+    Botões da página de automações: recebe {"ids": [...], "bloco": N} e devolve o resultado da etapa em cada solicitação.
+    As etapas do SEI chegam com uma solicitação por requisição; a do RHNet chega com o lote inteiro.
     """
 
     try:
-
         dados = request.get_json()
-        ids = [int(item) for item in dados["ids"]]
+        resultado = executar_etapas_service(acao, dados["ids"], dados.get("bloco"), session['usuario']['id'])
 
-        # Só blocos da lista da tela recebem documentos, qualquer que seja o número enviado.
-        # Sem o bloco, nenhuma solicitação é tocada, em vez de todas registrarem o mesmo erro.
-        opcoes = {}
-        etapa = etapas_da_tela().get(acao)
-
-        if etapa and etapa["exige_bloco"]:
-            opcoes["bloco"] = buscar_bloco(dados.get("bloco"))
-
-            if not opcoes["bloco"]:
-                return jsonify({"status": "error", "message": "Selecione um bloco de assinatura válido."}), 400
-
-            # Cada bloco recebe o documento de uma etapa só: concessão e despacho não se misturam.
-            if opcoes["bloco"]["documento"] != acao:
-                return jsonify({"status": "error", "message": f"O bloco {opcoes['bloco']['id']} não recebe o documento desta etapa."}), 400
-
-        usuario_id = session['usuario']['id']
-
-        return jsonify({
-            "status": "success",
-            "resultados": executar_etapas_service(acao, ids, usuario_id, opcoes),
-        }), 200
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
 
     except Exception as e:
-        logging.error("Erro ao executar a automação de férias: " + str(e) + "\n" + traceback.format_exc())
+        logging.error(f"Erro ao executar a automação de férias: {e}\n{traceback.format_exc()}")
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
 @sistema_de_ferias_blueprint.route("/automacoes/bloco/<int:id_bloco>")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def consultar_bloco_automacoes(id_bloco):
-    """
-    Endpoint do botão "Ver bloco" da página de automações.
-
-    - /automacoes/bloco/<id_bloco> (GET): devolve o resumo do bloco de assinatura
-      no SEI (tipo, estado, unidades e quantos documentos já estão assinados).
-    """
+    """Botão "Ver bloco": o resumo do bloco de assinatura no SEI (tipo, estado, unidades e documentos assinados)."""
 
     try:
-
         if not buscar_bloco(id_bloco):
             return jsonify({"status": "error", "message": "Bloco não disponível nesta tela."}), 404
 
@@ -449,7 +376,7 @@ def consultar_bloco_automacoes(id_bloco):
         return jsonify(resultado), (200 if resultado["status"] == "success" else 502)
 
     except Exception as e:
-        logging.error("Erro ao consultar o bloco de assinatura: " + str(e) + "\n" + traceback.format_exc())
+        logging.error(f"Erro ao consultar o bloco de assinatura: {e}\n{traceback.format_exc()}")
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
 @sistema_de_ferias_blueprint.route("/automacoes/bloco/<int:id_bloco>/<operacao>", methods=["POST"])
@@ -457,16 +384,11 @@ def consultar_bloco_automacoes(id_bloco):
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def alterar_disponibilizacao_bloco(id_bloco, operacao):
     """
-    Endpoint do botão de disponibilidade do modal do bloco.
-
-    - /automacoes/bloco/<id_bloco>/disponibilizar (POST): disponibiliza o bloco
-      para as unidades superiores configuradas nele no SEI.
-    - /automacoes/bloco/<id_bloco>/cancelar_disponibilizacao (POST): cancela a
-      disponibilização, para o bloco voltar a receber concessões.
+    Botão de disponibilidade do modal do bloco: "disponibilizar" para as unidades configuradas no SEI, ou
+    "cancelar_disponibilizacao", para o bloco voltar a receber documentos.
     """
 
     try:
-
         if not buscar_bloco(id_bloco):
             return jsonify({"status": "error", "message": "Bloco não disponível nesta tela."}), 404
 
@@ -475,7 +397,7 @@ def alterar_disponibilizacao_bloco(id_bloco, operacao):
         return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
 
     except Exception as e:
-        logging.error("Erro ao alterar a disponibilização do bloco: " + str(e) + "\n" + traceback.format_exc())
+        logging.error(f"Erro ao alterar a disponibilização do bloco: {e}\n{traceback.format_exc()}")
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
 @sistema_de_ferias_blueprint.route("/automacoes/bloco/<int:id_bloco>/retirar_assinados", methods=["POST"])
@@ -483,15 +405,11 @@ def alterar_disponibilizacao_bloco(id_bloco, operacao):
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def retirar_assinados_bloco(id_bloco):
     """
-    Endpoint do botão "Retirar assinados" do modal do bloco.
-
-    - /automacoes/bloco/<id_bloco>/retirar_assinados (POST): retira do bloco todos os
-      documentos que já têm as assinaturas mínimas. O segmento fixo tem prioridade sobre
-      o <operacao> da rota de disponibilização.
+    Botão "Retirar assinados" do modal do bloco: tira do bloco os documentos que já têm as assinaturas mínimas. O
+    segmento fixo da URL tem prioridade sobre o <operacao> da rota de disponibilização.
     """
 
     try:
-
         if not buscar_bloco(id_bloco):
             return jsonify({"status": "error", "message": "Bloco não disponível nesta tela."}), 404
 
@@ -500,5 +418,5 @@ def retirar_assinados_bloco(id_bloco):
         return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
 
     except Exception as e:
-        logging.error("Erro ao retirar os documentos assinados do bloco: " + str(e) + "\n" + traceback.format_exc())
+        logging.error(f"Erro ao retirar os documentos assinados do bloco: {e}\n{traceback.format_exc()}")
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
