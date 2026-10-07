@@ -82,6 +82,12 @@ function periodoEsgotado(quantidade, dias) {
     return quantidade >= 3 || dias >= 30;
 }
 
+/** O período comporta mais uma parcela: menos de 3 parcelas e, livres, ao menos os 5 dias do mínimo. */
+function cabeNovaParcela(parcelas) {
+    const usados = parcelas.reduce((soma, p) => soma + (p.dias || 0), 0);
+    return parcelas.length < 3 && usados + 5 <= 30;
+}
+
 /** Crítica da quantidade de parcelas do período. */
 function criticarQuantidade(parcelas) {
     return parcelas.length > 3 ? 'máximo de 3 parcelas' : null;
