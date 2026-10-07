@@ -29,12 +29,12 @@
 
 {% block content %}
 {# As etapas na ordem da esteira e, por último, a verificação, que confere a assinatura da concessão e a do despacho e, assinado o despacho, envia o processo #}
-{% set botoes = [('concessao', 'Concessão', ''), ('despacho', 'Despacho', ''), ('rhnet', 'Rhnet', ''), ('verificar', 'Verificar assinatura', 'btn-toolbar--verde-claro')] %}
+{% set botoes = [('concessao', 'Concessão', ''), ('despacho', 'Despacho', ''), ('rhnet', 'RHNet', ''), ('verificar', 'Verificar assinatura', 'btn-toolbar--verde-claro')] %}
 
 <div class="panel">
   <header class="panel-header">
     <h1>Automações</h1>
-    <p>Etapas automazidas </p>
+    <p>Etapas automatizadas da esteira de férias.</p>
   </header>
 
   <!-- Bloco onde a Concessão e o Despacho põem os documentos para assinatura, e o filtro da referência ao lado -->
@@ -69,7 +69,7 @@
       <div class="select-wrap">
         <select id="filtroReferencia" name="referencia" onchange="this.form.submit()" {{ 'disabled' if not referencias }}>
           {% for item in referencias %}
-            <option value="{{ item.referencia }}" {% if referencia == item.referencia %}selected{% endif %}>{{ item.referencia }} ({{ item.quantidade }})</option>
+            <option value="{{ item.referencia }}" {% if referencia == item.referencia %}selected{% endif %}>{{ 'Sem referência' if item.referencia == 'sem-referencia' else item.referencia }} ({{ item.quantidade }})</option>
           {% else %}
             <option value="">Nenhuma na esteira</option>
           {% endfor %}
@@ -89,7 +89,7 @@
           {{ th_ordenavel('processo', 'processo') }}
           {{ th_ordenavel('servidor', 'servidor') }}
           {{ th_ordenavel('cpf', 'cpf') }}
-          {{ th_ordenavel('vinculo', 'vinculo') }}
+          {{ th_ordenavel('vinculo', 'vínculo') }}
           {{ th_ordenavel('inicio_gozo', 'início gozo', 'data') }}
           {{ th_ordenavel('fim_gozo', 'fim gozo', 'data') }}
           {{ th_ordenavel('status', 'status', 'status') }}
@@ -167,5 +167,6 @@
 {% include 'sistema_de_ferias/automacoes/modal_confirmacao/modal_confirmacao.html' %}
 {% include 'sistema_de_ferias/automacoes/modal_bloco/modal_bloco.html' %}
 {% include 'sistema_de_ferias/automacoes/modal_resumo/modal_resumo.html' %}
+{% include 'sistema_de_ferias/utils/_scripts_comuns.html' %}
 {% include 'sistema_de_ferias/automacoes/_scripts.html' %}
 {% endblock %}

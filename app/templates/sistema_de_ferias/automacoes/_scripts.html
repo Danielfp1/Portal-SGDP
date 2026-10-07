@@ -1,10 +1,10 @@
 <script>
 /* ===========================================================================
- *  Constantes e estado
+ *  1. Estado
  * ========================================================================= */
 
-/* Os botões da tela vêm do servidor, que é quem decide qual etapa cada um roda. */
-const ETAPAS = {{ etapas | tojson }};
+// Os botões da tela vêm do servidor, que é quem decide qual etapa cada um roda.
+const etapas = {{ etapas | tojson }};
 
 // Ação aguardando a confirmação no modal.
 let acaoPendente = '';
@@ -12,48 +12,12 @@ let acaoPendente = '';
 // Resumo do bloco exibido no modal; o botão de disponibilidade age a partir dele.
 let blocoAberto = null;
 
-/* Ordem das etapas da esteira: é por ela que a coluna status se ordena, e não pelo rótulo. */
-const ORDEM_DOS_STATUS = [
-    'aguardando_concessao', 'aguardando_assinatura_concessao', 'aguardando_despacho',
-    'aguardando_assinatura_despacho', 'aguardando_encaminhamento', 'aguardando_rhnet', 'concluido'
-];
-
-// Texto comparado sem acento nem caixa, e com os números pelo valor (processo, CPF, datas em ISO).
-const COMPARADOR_DE_TEXTO = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
-
 // Coluna e direção da ordenação da tabela; toda carga começa pelo servidor, de A a Z.
 let ordenacao = { coluna: '', direcao: 'ascending' };
 
 /* ===========================================================================
- *  1. UI e modais — manipulação do DOM e interações da página
+ *  2. UI e modais — manipulação do DOM e interações da página
  * ========================================================================= */
-
-/* ---------------------------------------------------------------------------
- *  Helpers de DOM
- * ------------------------------------------------------------------------- */
-
-const el = (id) => document.getElementById(id);
-
-/** Mensagem de um hint dos modais. Estados: error, ok, loading. */
-function definirHint(id, mensagem, estado) {
-    const hint = el(id);
-    if (!hint) return;
-    hint.textContent = mensagem || '';
-    hint.className = 'form-hint' + (estado ? ` is-${estado}` : '');
-}
-
-function alternarOverlay(id, aberto) {
-    el(id)?.classList.toggle('open', aberto);
-}
-
-function aoClicar(id, handler) {
-    el(id)?.addEventListener('click', handler);
-}
-
-/** Botão da barra de ações correspondente à etapa. */
-function botaoDaAcao(acao) {
-    return document.querySelector(`.barra-acoes__botoes [data-acao="${acao}"]`);
-}
 
 /* ---------------------------------------------------------------------------
  *  Modal de confirmação
@@ -64,9 +28,12 @@ function fecharModalConfirmacao() {
     acaoPendente = '';
 }
 
-
+/**
+ * Botão de uma etapa: pede a confirmação, com quantas linhas vão ser processadas e quantas ficam de fora.
+ * Antes, a etapa do RHNet confere a credencial do Expresso e a que põe documento no bloco confere o bloco no SEI.
+ */
 async function abrirModalConfirmacao(acao) {
-    const etapa = ETAPAS[acao];
+    const etapa = etapas[acao];
     const aptas = elegiveis(acao).length;
     const ignoradas = selecionadas().length - aptas;
     if (aptas === 0) return;
@@ -158,7 +125,7 @@ function fecharModalBloco() {
     blocoAberto = null;
 }
 
-/** Abre o modal já em carregamento e o preenche com o resumo que vem do SEI. */
+/** Botão "Ver bloco": abre o modal já em carregamento e o preenche com o resumo que vem do SEI. */
 async function abrirModalBloco() {
     const id = blocoSelecionado();
     if (!id) return;
@@ -198,7 +165,7 @@ function preencherModalBloco(bloco) {
         dd.textContent = valores[dd.dataset.campo] || '-';
     });
 
-    // Estado em badge: verde quando o bloco recebe concessões, âmbar nos demais.
+    // Estado em badge: verde quando o bloco recebe documentos, âmbar nos demais.
     if (bloco) {
         document.querySelector('#blocoResumo [data-campo="estado"]').innerHTML =
             `<span class="badge ${bloco.recebe_documentos ? 'aprovado' : 'pendente'}">${escaparHtml(bloco.estado_rotulo)}</span>`;
@@ -219,13 +186,9 @@ function preencherModalBloco(bloco) {
     retirar.textContent = `RETIRAR ${assinados} ASSINADO${assinados > 1 ? 'S' : ''}`;
 }
 
-/* ---------------------------------------------------------------------------
- *  Estado do bloco na toolbar
- * ------------------------------------------------------------------------- */
-
 /**
- * Marca na toolbar quando o bloco está disponibilizado: nesse estado o SEI
- * recusa as concessões. Nos demais o selo some, para não poluir a barra.
+ * Selo da toolbar quando o bloco está disponibilizado: nesse estado o SEI
+ * recusa os documentos novos. Nos demais o selo some, para não poluir a barra.
  */
 function pintarEstadoDoBloco(bloco) {
     const selo = el('blocoEstado');
@@ -249,11 +212,17 @@ function selecionadas() {
     return linhas().filter((tr) => tr.querySelector('.selecao-linha')?.checked);
 }
 
+/** Linhas marcadas que estão em um dos status exigidos pela ação (a verificação atende concessão e despacho). */
+function elegiveis(acao) {
+    return selecionadas().filter((tr) => etapas[acao].exige.includes(tr.dataset.status));
+}
+
 /** Número do bloco escolhido no select, ou '' sem escolha. */
 function blocoSelecionado() {
     return el('selectBloco')?.value || '';
 }
 
+/** Recalcula o contador, o "selecionar todos" e os botões de cada etapa com as linhas marcadas. */
 function atualizarSelecao() {
     const todas = linhas();
     const marcadas = selecionadas();
@@ -276,7 +245,7 @@ function atualizarSelecao() {
 
     document.querySelectorAll('.barra-acoes__botoes [data-acao]').forEach((botao) => {
         const acao = botao.dataset.acao;
-        const blocoErrado = ETAPAS[acao].exige_bloco && documentoDoBloco !== acao;
+        const blocoErrado = etapas[acao].exige_bloco && documentoDoBloco !== acao;
         const inativo = elegiveis(acao).length === 0 || blocoErrado;
         botao.disabled = inativo;
         // Estado próprio: o :disabled do design system usa cursor de carregamento.
@@ -284,7 +253,7 @@ function atualizarSelecao() {
         // O botão fica cinza sem sumir: o título diz que falta escolher o bloco da etapa.
         botao.title = blocoErrado
             ? 'Escolha no topo da tela o bloco de assinatura desta etapa.'
-            : `${ETAPAS[acao].verbo} das solicitações selecionadas`;
+            : `${etapas[acao].verbo} das solicitações selecionadas`;
     });
 
     const verBloco = el('btnInfoBloco');
@@ -304,12 +273,30 @@ function travarTela(travado) {
     if (!travado) atualizarSelecao();
 }
 
+/** Redesenha as células das etapas e o badge de status da linha com o resultado que o servidor devolveu. */
 function atualizarLinha(tr, resultado) {
     const automacoes = resultado.automacoes || {};
 
+    // A mesma célula da macro celula_etapa do template: "-", ou a mensagem em verde ou vermelho, com o
+    // "assinado", o aviso e o erro, quando houver.
     ['concessao', 'despacho', 'encaminhamento', 'rhnet'].forEach((campo) => {
         const celula = tr.querySelector(`[data-celula="${campo}"]`);
-        if (celula) celula.innerHTML = textoDaEtapa(automacoes[campo]);
+        const dados = automacoes[campo];
+        if (!celula) return;
+
+        if (!dados) {
+            celula.innerHTML = '<span class="etapa-vazia">-</span>';
+            return;
+        }
+
+        const classe = dados.situacao === 'erro' ? 'etapa--erro' : 'etapa--ok';
+        const partes = [`<span class="etapa ${classe}" title="${escaparHtml(dados.mensagem)}">${escaparHtml(dados.mensagem)}</span>`];
+
+        if (dados.assinada_em) partes.push('<span class="etapa etapa--ok">· assinado</span>');
+        if (dados.aviso) partes.push(`<span class="etapa etapa--aviso" title="${escaparHtml(dados.aviso)}">${escaparHtml(dados.aviso)}</span>`);
+        if (dados.erro) partes.push(`<span class="etapa etapa--erro" title="${escaparHtml(dados.erro)}">${escaparHtml(dados.erro)}</span>`);
+
+        celula.innerHTML = partes.join(' ');
     });
 
     if (!resultado.status) return;
@@ -340,10 +327,33 @@ function ordenarTabela(coluna, direcao) {
     ordenacao = { coluna, direcao: direcao || (inverter ? 'descending' : 'ascending') };
     const sinal = ordenacao.direcao === 'ascending' ? 1 : -1;
 
+    // Valor da linha na coluna: no status, a posição da etapa na esteira, e não o rótulo; nas datas, a data em
+    // ISO; nas demais, o texto da célula. Célula vazia ("-") vira null.
+    const valorDe = (tr) => {
+        if (th.dataset.tipo === 'status') {
+            return [
+                'aguardando_concessao', 'aguardando_assinatura_concessao', 'aguardando_despacho',
+                'aguardando_assinatura_despacho', 'aguardando_encaminhamento', 'aguardando_rhnet', 'concluido'
+            ].indexOf(tr.dataset.status);
+        }
+
+        const celula = tr.querySelector(`[data-celula="${coluna}"]`);
+        const valor = th.dataset.tipo === 'data' ? celula?.dataset.valor : celula?.textContent.trim();
+        return valor && valor !== '-' ? valor : null;
+    };
+
+    // Os vazios ficam no fim nas duas direções. O texto é comparado sem acento nem caixa, e os números
+    // pelo valor (processo, CPF, datas em ISO).
+    const comparar = (a, b) => {
+        if (a === null || b === null) return (a === null) - (b === null);
+        if (typeof a === 'number') return sinal * (a - b);
+        return sinal * a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true });
+    };
+
     const corpo = el('tableBody');
     linhas()
-        .map((tr) => ({ tr, valor: valorDeOrdenacao(tr, coluna, th.dataset.tipo) }))
-        .sort((a, b) => compararValores(a.valor, b.valor, sinal) || Number(a.tr.dataset.ordem) - Number(b.tr.dataset.ordem))
+        .map((tr) => ({ tr, valor: valorDe(tr) }))
+        .sort((a, b) => comparar(a.valor, b.valor) || Number(a.tr.dataset.ordem) - Number(b.tr.dataset.ordem))
         .forEach(({ tr }) => corpo.appendChild(tr));
 
     document.querySelectorAll('thead th[data-coluna]').forEach((cabecalho) => {
@@ -351,87 +361,22 @@ function ordenarTabela(coluna, direcao) {
     });
 }
 
-/* ===========================================================================
- *  2. Utilitários — máscaras, validações, regras locais e transformações
- * ========================================================================= */
+/* ---------------------------------------------------------------------------
+ *  Helpers de DOM
+ * ------------------------------------------------------------------------- */
 
-function escaparHtml(valor) {
-    return String(valor ?? '').replace(/[&<>"']/g, (c) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
-}
-
-/** Linhas marcadas que estão em um dos status exigidos pela ação (a verificação atende concessão e despacho). */
-function elegiveis(acao) {
-    return selecionadas().filter((tr) => ETAPAS[acao].exige.includes(tr.dataset.status));
-}
-
-/** Mesma leitura da macro do template: "-", ou a mensagem em verde/vermelho. */
-function textoDaEtapa(dados) {
-    if (!dados) return '<span class="etapa-vazia">-</span>';
-
-    const classe = dados.situacao === 'erro' ? 'etapa--erro' : 'etapa--ok';
-    const partes = [`<span class="etapa ${classe}" title="${escaparHtml(dados.mensagem)}">${escaparHtml(dados.mensagem)}</span>`];
-
-    if (dados.assinada_em) partes.push('<span class="etapa etapa--ok">· assinado</span>');
-    if (dados.aviso) partes.push(`<span class="etapa etapa--aviso" title="${escaparHtml(dados.aviso)}">${escaparHtml(dados.aviso)}</span>`);
-    if (dados.erro) partes.push(`<span class="etapa etapa--erro" title="${escaparHtml(dados.erro)}">${escaparHtml(dados.erro)}</span>`);
-
-    return partes.join(' ');
-}
-
-/**
- * Valor da linha na coluna, pronto para comparar: a etapa da esteira no status, a data em ISO nas datas e
- * o texto da célula nas demais. Célula vazia ("-") vira null, que fica no fim nas duas direções.
- */
-function valorDeOrdenacao(tr, coluna, tipo) {
-    if (tipo === 'status') return ORDEM_DOS_STATUS.indexOf(tr.dataset.status);
-
-    const celula = tr.querySelector(`[data-celula="${coluna}"]`);
-    const valor = tipo === 'data' ? celula?.dataset.valor : celula?.textContent.trim();
-    return valor && valor !== '-' ? valor : null;
-}
-
-/** Compara dois valores de ordenação na direção pedida (1 ou -1), com os vazios sempre no fim. */
-function compararValores(a, b, sinal) {
-    if (a === null || b === null) return (a === null) - (b === null);
-    if (typeof a === 'number') return sinal * (a - b);
-    return sinal * COMPARADOR_DE_TEXTO.compare(a, b);
-}
-
-/** Como o resumo identifica a linha, já que a tela não mostra o id: pelo processo e pelo servidor. */
-function identificacaoDaLinha(tr) {
-    const texto = (coluna) => tr.querySelector(`[data-celula="${coluna}"]`)?.textContent.trim() || '-';
-    return `${texto('processo')} · ${texto('servidor')}`;
+/** Botão da barra de ações correspondente à etapa. */
+function botaoDaAcao(acao) {
+    return document.querySelector(`.barra-acoes__botoes [data-acao="${acao}"]`);
 }
 
 /* ===========================================================================
- *  3. Chamadas — rotas do Portal e da API
+ *  4. Chamadas — rotas do Portal
  * ========================================================================= */
 
-/**
- * fetch + parse de JSON que nunca lança: falha de rede vira status 0 e corpo
- * não-JSON (ex.: redirecionamento da tela de login) vira data null.
- */
-async function pedirJson(url, options) {
-    try {
-        const response = await fetch(url, options);
-        const data = await response.json().catch(() => null);
-        return { ok: response.ok, status: response.status, data };
-
-    } catch (falhaDeRede) {
-        console.error('Falha de rede em', url, falhaDeRede);
-        return { ok: false, status: 0, data: null };
-    }
-}
-
-/** Devolve null quando deu tudo certo, ou a mensagem de erro pronta para exibir. */
-function erroDe(resultado, padrao) {
-    if (resultado.ok && resultado.data && resultado.data.status === 'success') return null;
-    if (resultado.data && resultado.data.message) return resultado.data.message;
-    if (resultado.status === 0) return 'Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.';
-    return `${padrao} (erro ${resultado.status}).`;
-}
+/* ---------------------------------------------------------------------------
+ *  Bloco de assinatura
+ * ------------------------------------------------------------------------- */
 
 /** Resumo do bloco de assinatura no SEI: tipo, estado, unidades e documentos. */
 function consultarBloco(id) {
@@ -508,6 +453,10 @@ async function retirarAssinadosDoBloco() {
     definirHint('hintBloco', erro || resultado.data.message, erro ? 'error' : 'ok');
 }
 
+/* ---------------------------------------------------------------------------
+ *  Execução das etapas
+ * ------------------------------------------------------------------------- */
+
 /**
  * Executa a etapa nas linhas elegíveis e atualiza cada linha com o resultado.
  *
@@ -516,7 +465,7 @@ async function retirarAssinadosDoBloco() {
  * abre um Chrome para todas as parcelas de uma vez.
  */
 async function executarAcao(acao) {
-    const etapa = ETAPAS[acao];
+    const etapa = etapas[acao];
     const alvos = elegiveis(acao);
     const bloco = blocoSelecionado();
     if (alvos.length === 0) return;
@@ -561,11 +510,13 @@ async function executarAcao(acao) {
 
                 if (!erro) atualizarLinha(tr, resultado);
 
-                // Quem avançou sai da seleção; quem falhou ou ainda espera continua marcado.
+                // Quem avançou sai da seleção; quem falhou ou ainda espera continua marcado. A tela não
+                // mostra o id: o resumo identifica a linha pelo processo e pelo servidor.
                 if (resultado.resultado === 'sucesso') {
                     tr.querySelector('.selecao-linha').checked = false;
                 } else {
-                    mensagensDeErro.push(`${identificacaoDaLinha(tr)}: ${resultado.mensagem}`);
+                    const texto = (coluna) => tr.querySelector(`[data-celula="${coluna}"]`)?.textContent.trim() || '-';
+                    mensagensDeErro.push(`${texto('processo')} · ${texto('servidor')}: ${resultado.mensagem}`);
                 }
             }
         }
@@ -583,7 +534,7 @@ async function executarAcao(acao) {
 }
 
 /* ===========================================================================
- *  Inicialização
+ *  5. Inicialização
  * ========================================================================= */
 
 document.addEventListener('DOMContentLoaded', () => {
