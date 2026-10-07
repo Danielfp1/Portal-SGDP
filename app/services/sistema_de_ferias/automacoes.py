@@ -341,9 +341,9 @@ def _registro_da_etapa(campo, mesclar, automacoes, situacao, mensagem, usuario_i
 def _gerar_no_bloco(campo, solicitacao, automacoes, opcoes, incluir, extras=None):
     """
     Passo comum da concessão e do despacho: inclui o documento no processo, pela API do SEI, e o põe
-    no bloco de assinatura escolhido na tela. `incluir` chama a API e devolve a resposta; só roda
-    quando o documento ainda não existe, porque a nova tentativa de quem já o tem no processo mas
-    não entrou no bloco reaproveita o documento em vez de gerar um segundo. `extras` vai para o
+    no bloco de assinatura escolhido na tela. `incluir` monta o documento, deixa o processo aberto na SUFOP e chama a
+    API, devolvendo a resposta; só roda quando o documento ainda não existe, porque a nova tentativa de quem já o tem no
+    processo mas não entrou no bloco reaproveita o documento em vez de gerar um segundo. `extras` vai para o
     registro do documento junto com o número, também quando a entrada no bloco falha.
     """
 
@@ -357,9 +357,6 @@ def _gerar_no_bloco(campo, solicitacao, automacoes, opcoes, incluir, extras=None
     documento, link = anterior.get("documento"), anterior.get("link")
 
     if not documento:
-        # O processo pode ter saído da SUFOP com o envio de outra parcela, ou estar só na unidade do servidor.
-        _garantir_aberto_na_sufop(solicitacao.get("processo"))
-
         dados = _dados_do_sei(incluir(), f"inclusão d{artigo} {nome}")
         documento, link = dados.get("DocumentoFormatado"), dados.get("LinkAcesso")
 
@@ -494,6 +491,10 @@ def _executar_concessao(solicitacao, automacoes, usuario_id, opcoes):
             "fim_usufruto": solicitacao.get("fim_gozo"),
         })
 
+        # Só com o documento montado o processo é reaberto na SUFOP, se for preciso: ele pode ter saído de lá com o
+        # envio de outra parcela, ou estar só na unidade do servidor.
+        _garantir_aberto_na_sufop(solicitacao.get("processo"))
+
         return requisicao_incluir_documento_generico_sei(
             "06630",
             solicitacao.get("processo"),
@@ -530,14 +531,6 @@ def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
         if not str(documento_concessao or "").strip():
             raise RuntimeError("Concessão sem o número do documento: confira o processo no SEI.")
 
-        # O link da concessão foi gravado quando ela foi gerada; a concessão de antes disso o busca no SEI.
-        link_concessao = concessao.get("link") or _dados_do_sei(
-            requisicao_consultar_documento("06630", documento_concessao), "consulta da concessão"
-        ).get("LinkAcesso")
-
-        if not link_concessao:
-            raise RuntimeError(f"O SEI não devolveu o link da concessão {documento_concessao}: confira o documento no processo.")
-
         # A unidade citada é a do envio, que pode ser outra que a lotação do vínculo citada na concessão. O nome e o
         # cargo de quem assina já estão fixos no modelo.
         _exigir_dados({**solicitacao, "lotacao": unidade.get("nome")}, (
@@ -546,6 +539,19 @@ def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
             ("cargo", "cargo"),
             ("lotacao", "unidade do servidor"),
         ), "o despacho")
+
+        # O link da concessão foi gravado quando ela foi gerada. A concessão de antes disso o busca no SEI, já com o
+        # processo aberto na SUFOP; nos demais casos o processo só é reaberto com o documento montado, logo abaixo.
+        link_concessao = concessao.get("link")
+
+        if not link_concessao:
+            _garantir_aberto_na_sufop(solicitacao.get("processo"))
+            link_concessao = _dados_do_sei(
+                requisicao_consultar_documento("06630", documento_concessao), "consulta da concessão"
+            ).get("LinkAcesso")
+
+        if not link_concessao:
+            raise RuntimeError(f"O SEI não devolveu o link da concessão {documento_concessao}: confira o documento no processo.")
 
         # Mesmos nomes de placeholder do modelo da concessão; o CPF já vem mascarado da API. O número da concessão entra
         # como link para ela, como na Gratificação de Formação Avançada, dentro do <b> que o modelo põe em volta. O format
@@ -559,6 +565,10 @@ def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
                 link_concessao, documento_concessao
             ),
         })
+
+        # Só com o documento montado o processo é reaberto na SUFOP, se for preciso: ele pode ter saído de lá com o
+        # envio de outra parcela, ou estar só na unidade do servidor.
+        _garantir_aberto_na_sufop(solicitacao.get("processo"))
 
         # O 4º argumento é a seção "Endereçamento-assunto" do despacho.
         return requisicao_incluir_despacho(
@@ -711,7 +721,8 @@ def listar_esteira_service(referencia=""):
             for item in data.get("solicitacoes") or []
         ]
 
-        # As opções do filtro são as referências da esteira, sem "todas as referências".
+        # As opções do filtro são as referências da esteira, sem "todas as referências". A última pode ser
+        # "sem-referencia", a das parcelas cadastradas antes de a referência existir.
         referencias = data.get("referencias") or []
         valores = [item["referencia"] for item in referencias]
 
@@ -725,12 +736,16 @@ def listar_esteira_service(referencia=""):
             hoje = datetime.now()
             alvo = mes_de(data["folha_aberta"]) if data.get("folha_aberta") else hoje.year * 12 + hoje.month - 1
 
-            # Menor distância até a folha aberta; no empate, False (posterior) vem antes de True (anterior).
-            referencia = min(valores, key=lambda valor: (abs(mes_de(valor) - alvo), mes_de(valor) < alvo), default="")
+            # Menor distância até a folha aberta; no empate, False (posterior) vem antes de True (anterior). Só a
+            # esteira que tem apenas parcelas sem referência abre nelas.
+            com_data = [valor for valor in valores if valor != "sem-referencia"]
+            referencia = min(com_data, key=lambda valor: (abs(mes_de(valor) - alvo), mes_de(valor) < alvo), default="") or (
+                valores[0] if valores else ""
+            )
 
         return {
             "status": "success",
-            "solicitacoes": [item for item in solicitacoes if item.get("referencia") == referencia],
+            "solicitacoes": [item for item in solicitacoes if (item.get("referencia") or "sem-referencia") == referencia],
             "referencias": referencias,
             "referencia": referencia,
         }
@@ -750,62 +765,67 @@ def executar_etapas_service(acao, ids, bloco, usuario_id):
     antigo vem antes, porque o RHNet só abre o período seguinte quando o anterior completa os 30 dias.
     """
 
-    ids = [int(item) for item in ids]
-    opcoes = {}
-    etapa = etapas_da_tela().get(acao)
-
-    # Só blocos da lista da tela recebem documentos, qualquer que seja o número enviado. Sem o bloco, nenhuma
-    # solicitação é tocada, em vez de todas registrarem o mesmo erro.
-    if etapa and etapa["exige_bloco"]:
-        opcoes["bloco"] = buscar_bloco(bloco)
-
-        if not opcoes["bloco"]:
-            return {"status": "error", "message": "Selecione um bloco de assinatura válido."}
-
-        # Cada bloco recebe o documento de uma etapa só: concessão e despacho não se misturam.
-        if opcoes["bloco"]["documento"] != acao:
-            return {"status": "error", "message": f"O bloco {opcoes['bloco']['id']} não recebe o documento desta etapa."}
-
-    if not (etapa or {}).get("lote"):
-        return {
-            "status": "success",
-            "resultados": [executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes) for solicitacao_id in ids],
-        }
-
-    # Sem a releitura, o lote fica na ordem recebida; quem saiu da esteira vai para o fim e é ignorado adiante.
-    dados = listar_automacoes_service(ids=ids)
-
-    if dados.get("status") == "success":
-        posicao = {item["id"]: indice for indice, item in enumerate(dados.get("solicitacoes") or [])}
-        ids = sorted(ids, key=lambda solicitacao_id: posicao.get(solicitacao_id, len(posicao)))
-
     try:
+        ids = [int(item) for item in ids]
+        opcoes = {}
+        etapa = etapas_da_tela().get(acao)
 
-        # A credencial do Expresso é a que o usuário cadastrou na tela de login do Portal.
-        with iniciar_chrome() as driver:
-            realizar_login_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
-            acessar_rhnet(driver)
+        # Só blocos da lista da tela recebem documentos, qualquer que seja o número enviado. Sem o bloco, nenhuma
+        # solicitação é tocada, em vez de todas registrarem o mesmo erro.
+        if etapa and etapa["exige_bloco"]:
+            opcoes["bloco"] = buscar_bloco(bloco)
+
+            if not opcoes["bloco"]:
+                return {"status": "error", "message": "Selecione um bloco de assinatura válido."}
+
+            # Cada bloco recebe o documento de uma etapa só: concessão e despacho não se misturam.
+            if opcoes["bloco"]["documento"] != acao:
+                return {"status": "error", "message": f"O bloco {opcoes['bloco']['id']} não recebe o documento desta etapa."}
+
+        if not (etapa or {}).get("lote"):
+            return {
+                "status": "success",
+                "resultados": [executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes) for solicitacao_id in ids],
+            }
+
+        # Sem a releitura, o lote fica na ordem recebida; quem saiu da esteira vai para o fim e é ignorado adiante.
+        dados = listar_automacoes_service(ids=ids)
+
+        if dados.get("status") == "success":
+            posicao = {item["id"]: indice for indice, item in enumerate(dados.get("solicitacoes") or [])}
+            ids = sorted(ids, key=lambda solicitacao_id: posicao.get(solicitacao_id, len(posicao)))
+
+        try:
+
+            # A credencial do Expresso é a que o usuário cadastrou na tela de login do Portal.
+            with iniciar_chrome() as driver:
+                realizar_login_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
+                acessar_rhnet(driver)
+
+                return {
+                    "status": "success",
+                    "resultados": [
+                        executar_etapa_service(acao, solicitacao_id, usuario_id, {**opcoes, "driver": driver}) for solicitacao_id in ids
+                    ],
+                }
+
+        except Exception as e:
+
+            # O Chrome que não abre e o login que falha derrubam o lote inteiro, não uma parcela: todas
+            # recebem o mesmo motivo, em vez de a tela mostrar só um erro genérico de servidor.
+            logging.error(f"Erro ao abrir o RHNet para a esteira de férias: {e}\n{traceback.format_exc()}")
 
             return {
                 "status": "success",
                 "resultados": [
-                    executar_etapa_service(acao, solicitacao_id, usuario_id, {**opcoes, "driver": driver}) for solicitacao_id in ids
+                    {"id": solicitacao_id, "resultado": "erro", "mensagem": str(e), "automacoes": None, "status": None, "rotulo": ""}
+                    for solicitacao_id in ids
                 ],
             }
 
     except Exception as e:
-
-        # O Chrome que não abre e o login que falha derrubam o lote inteiro, não uma parcela: todas
-        # recebem o mesmo motivo, em vez de a tela mostrar só um erro genérico de servidor.
-        logging.error(f"Erro ao abrir o RHNet para a esteira de férias: {e}\n{traceback.format_exc()}")
-
-        return {
-            "status": "success",
-            "resultados": [
-                {"id": solicitacao_id, "resultado": "erro", "mensagem": str(e), "automacoes": None, "status": None, "rotulo": ""}
-                for solicitacao_id in ids
-            ],
-        }
+        logging.error(f"Erro ao executar a automação de férias: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro no servidor ao executar a automação."}
 
 def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
     """
@@ -815,115 +835,136 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
     a etapa, como o bloco de assinatura, já validado.
     """
 
-    resposta = {"id": solicitacao_id, "resultado": "erro", "mensagem": "", "automacoes": None, "status": None, "rotulo": ""}
-
-    dados = listar_automacoes_service(ids=[solicitacao_id])
-
-    if dados["status"] != "success":
-        resposta["mensagem"] = dados.get("message") or "Não foi possível reler o registro."
-        return resposta
-
-    solicitacao = next((item for item in dados.get("solicitacoes") or [] if item.get("id") == solicitacao_id), None)
-
-    if not solicitacao:
-        return {**resposta, "resultado": "ignorado", "mensagem": "registro não está mais na esteira"}
-
-    # Parcela ainda pendente entra na esteira agora: nasce com o esqueleto, na etapa inicial. O que o cadastro já gravou
-    # no JSON, como a marca de extemporânea, fica por cima do esqueleto.
-    automacoes = {
-        "status": "aguardando_concessao",
-        "inicio": {"iniciada_em": datetime.now().isoformat(timespec="seconds"), "usuario_id": usuario_id},
-        "concessao": None,
-        "despacho": None,
-        "encaminhamento": None,
-        "rhnet": None,
-        **(solicitacao.get("automacoes") or {}),
-    }
-    status_atual = status_da_automacao(automacoes)
-    resposta.update({"automacoes": automacoes, "status": status_atual, "rotulo": rotulo_da_etapa(status_atual)})
-
-    # Cada etapa tem o status que exige, o campo que grava no JSON e o status para onde leva. O botão "Verificar
-    # assinatura" age em três delas (a assinatura da concessão, a do despacho e o envio do processo que falhou): o status
-    # decide qual roda. As duas verificações não têm `executar`: rodam em _verificar_assinaturas, pelo campo.
-    if acao == "concessao" and status_atual == "aguardando_concessao":
-        campo, mesclar, proximo, executar = "concessao", False, "aguardando_assinatura_concessao", _executar_concessao
-
-    elif acao == "verificar" and status_atual == "aguardando_assinatura_concessao":
-        campo, mesclar, proximo, executar = "concessao", True, "aguardando_despacho", None
-
-    elif acao == "despacho" and status_atual == "aguardando_despacho":
-        campo, mesclar, proximo, executar = "despacho", False, "aguardando_assinatura_despacho", _executar_despacho
-
-    elif acao == "verificar" and status_atual == "aguardando_assinatura_despacho":
-        # Assinado o despacho, o envio do processo roda em seguida, no mesmo clique (ver o fim da função).
-        campo, mesclar, proximo, executar = "despacho", True, "aguardando_encaminhamento", None
-
-    elif acao == "verificar" and status_atual == "aguardando_encaminhamento":
-        # A parcela que lançou no RHNet antes do despacho, na ordem antiga da esteira, conclui com o envio.
-        lancada = (automacoes.get("rhnet") or {}).get("situacao") == "sucesso"
-        proximo = "concluido" if lancada else "aguardando_rhnet"
-        campo, mesclar, executar = "encaminhamento", False, _executar_encaminhamento
-
-    elif acao == "rhnet" and status_atual == "aguardando_rhnet":
-        campo, mesclar, proximo, executar = "rhnet", False, "concluido", _executar_rhnet
-
-    else:
-        return {**resposta, "resultado": "ignorado", "mensagem": f"está em \"{rotulo_da_etapa(status_atual)}\""}
-
     try:
-        if executar:
-            mensagem, extras = executar(solicitacao, automacoes, usuario_id, opcoes or {})
+        resposta = {"id": solicitacao_id, "resultado": "erro", "mensagem": "", "automacoes": None, "status": None, "rotulo": ""}
+
+        dados = listar_automacoes_service(ids=[solicitacao_id])
+
+        if dados["status"] != "success":
+            resposta["mensagem"] = dados.get("message") or "Não foi possível reler o registro."
+            return resposta
+
+        solicitacao = next((item for item in dados.get("solicitacoes") or [] if item.get("id") == solicitacao_id), None)
+
+        if not solicitacao:
+            return {**resposta, "resultado": "ignorado", "mensagem": "registro não está mais na esteira"}
+
+        # Parcela ainda pendente entra na esteira agora: nasce com o esqueleto, na etapa inicial. O que o cadastro já gravou
+        # no JSON, como a marca de extemporânea, fica por cima do esqueleto.
+        automacoes = {
+            "status": "aguardando_concessao",
+            "inicio": {"iniciada_em": datetime.now().isoformat(timespec="seconds"), "usuario_id": usuario_id},
+            "concessao": None,
+            "despacho": None,
+            "encaminhamento": None,
+            "rhnet": None,
+            **(solicitacao.get("automacoes") or {}),
+        }
+        status_atual = status_da_automacao(automacoes)
+        resposta.update({"automacoes": automacoes, "status": status_atual, "rotulo": rotulo_da_etapa(status_atual)})
+
+        # Cada etapa tem o status que exige, o campo que grava no JSON e o status para onde leva. O botão "Verificar
+        # assinatura" age em três delas (a assinatura da concessão, a do despacho e o envio do processo que falhou): o status
+        # decide qual roda. As duas verificações não têm `executar`: rodam em _verificar_assinaturas, pelo campo.
+        if acao == "concessao" and status_atual == "aguardando_concessao":
+            campo, mesclar, proximo, executar = "concessao", False, "aguardando_assinatura_concessao", _executar_concessao
+
+        elif acao == "verificar" and status_atual == "aguardando_assinatura_concessao":
+            campo, mesclar, proximo, executar = "concessao", True, "aguardando_despacho", None
+
+        elif acao == "despacho" and status_atual == "aguardando_despacho":
+            campo, mesclar, proximo, executar = "despacho", False, "aguardando_assinatura_despacho", _executar_despacho
+
+        elif acao == "verificar" and status_atual == "aguardando_assinatura_despacho":
+            # Assinado o despacho, o envio do processo roda em seguida, no mesmo clique (ver o fim da função).
+            campo, mesclar, proximo, executar = "despacho", True, "aguardando_encaminhamento", None
+
+        elif acao == "verificar" and status_atual == "aguardando_encaminhamento":
+            # A parcela que lançou no RHNet antes do despacho, na ordem antiga da esteira, conclui com o envio.
+            lancada = (automacoes.get("rhnet") or {}).get("situacao") == "sucesso"
+            proximo = "concluido" if lancada else "aguardando_rhnet"
+            campo, mesclar, executar = "encaminhamento", False, _executar_encaminhamento
+
+        elif acao == "rhnet" and status_atual == "aguardando_rhnet":
+            campo, mesclar, proximo, executar = "rhnet", False, "concluido", _executar_rhnet
+
         else:
-            mensagem, extras = _verificar_assinaturas(campo, automacoes, usuario_id)
+            return {**resposta, "resultado": "ignorado", "mensagem": f"está em \"{rotulo_da_etapa(status_atual)}\""}
 
-    except (AssinaturaPendente, ErroFolhaBloqueada, ErroPeriodoAquisitivoNaoAberto) as e:
-        # Ainda falta algo de fora, a assinatura, a folha do RHNet abrir ou o período anterior completar
-        # os 30 dias: nada é gravado e a solicitação segue na mesma etapa, para ser repetida depois.
-        return {**resposta, "resultado": "pendente", "mensagem": str(e)}
+        try:
+            if executar:
+                mensagem, extras = executar(solicitacao, automacoes, usuario_id, opcoes or {})
+            else:
+                mensagem, extras = _verificar_assinaturas(campo, automacoes, usuario_id)
 
-    except Exception as e:
-        logging.error(f"Erro na automação {acao} da solicitação {solicitacao_id}: {e}\n{traceback.format_exc()}")
+        except (AssinaturaPendente, ErroFolhaBloqueada, ErroPeriodoAquisitivoNaoAberto) as e:
+            # Ainda falta algo de fora, a assinatura, a folha do RHNet abrir ou o período anterior completar
+            # os 30 dias: nada é gravado e a solicitação segue na mesma etapa, para ser repetida depois.
+            return {**resposta, "resultado": "pendente", "mensagem": str(e)}
 
-        # Uma FalhaParcial traz o que já foi feito (a concessão gerada), para a nova tentativa não refazer.
+        except Exception as e:
+            logging.error(f"Erro na automação {acao} da solicitação {solicitacao_id}: {e}\n{traceback.format_exc()}")
+
+            # Uma FalhaParcial traz o que já foi feito (a concessão gerada), para a nova tentativa não refazer.
+            novas = {
+                **automacoes,
+                "status": status_atual,
+                campo: _registro_da_etapa(campo, mesclar, automacoes, "erro", str(e), usuario_id, getattr(e, "extras", None)),
+            }
+            salvo = salvar_automacao_service(solicitacao_id, status_atual, novas, usuario_id)
+
+            return {**resposta, "mensagem": str(e), "automacoes": novas if salvo["status"] == "success" else automacoes}
+
         novas = {
             **automacoes,
-            "status": status_atual,
-            campo: _registro_da_etapa(campo, mesclar, automacoes, "erro", str(e), usuario_id, getattr(e, "extras", None)),
+            "status": proximo,
+            campo: _registro_da_etapa(campo, mesclar, automacoes, "sucesso", mensagem, usuario_id, extras),
         }
         salvo = salvar_automacao_service(solicitacao_id, status_atual, novas, usuario_id)
 
-        return {**resposta, "mensagem": str(e), "automacoes": novas if salvo["status"] == "success" else automacoes}
+        # A etapa rodou, mas o registro não pôde ser gravado: avisa em vez de dar sucesso. O log guarda o resultado inteiro e a
+        # mensagem cita o documento gerado, para a nova tentativa não gerar outro sem ninguém saber do primeiro.
+        if salvo["status"] != "success":
+            logging.error(
+                f"A etapa {acao} da solicitação {solicitacao_id} rodou, mas o resultado não foi salvo na API: "
+                f"{salvo.get('message')}. Resultado: {novas}"
+            )
+            documento = (extras or {}).get("documento")
+            citado = f" (documento {documento})" if documento else ""
 
-    novas = {
-        **automacoes,
-        "status": proximo,
-        campo: _registro_da_etapa(campo, mesclar, automacoes, "sucesso", mensagem, usuario_id, extras),
-    }
-    salvo = salvar_automacao_service(solicitacao_id, status_atual, novas, usuario_id)
+            return {**resposta, "mensagem": f"{mensagem}{citado}, mas o resultado não foi salvo: {salvo.get('message') or ''}".strip()}
 
-    # A etapa rodou, mas o registro não pôde ser gravado: avisa em vez de dar sucesso.
-    if salvo["status"] != "success":
-        return {**resposta, "mensagem": f"{mensagem}, mas o resultado não foi salvo: {salvo.get('message') or ''}".strip()}
+        # Despacho assinado: o processo vai para a SUCA e a unidade do servidor no mesmo clique. A chamada relê o
+        # registro, já em "aguardando_encaminhamento", e o resultado dela (sucesso ou erro do envio) é o da linha.
+        if proximo == "aguardando_encaminhamento":
+            envio = executar_etapa_service("verificar", solicitacao_id, usuario_id, opcoes)
 
-    # Despacho assinado: o processo vai para a SUCA e a unidade do servidor no mesmo clique. A chamada relê o
-    # registro, já em "aguardando_encaminhamento", e o resultado dela (sucesso ou erro do envio) é o da linha.
-    if proximo == "aguardando_encaminhamento":
-        envio = executar_etapa_service("verificar", solicitacao_id, usuario_id, opcoes)
+            # Sem a releitura, a linha mostra o despacho assinado, ainda à espera do envio.
+            if not envio.get("automacoes"):
+                envio = {**envio, "automacoes": novas, "status": proximo, "rotulo": rotulo_da_etapa(proximo)}
 
-        # Sem a releitura, a linha mostra o despacho assinado, ainda à espera do envio.
-        if not envio.get("automacoes"):
-            envio = {**envio, "automacoes": novas, "status": proximo, "rotulo": rotulo_da_etapa(proximo)}
+            return {**envio, "mensagem": f"{mensagem} · {envio['mensagem']}"}
 
-        return {**envio, "mensagem": f"{mensagem} · {envio['mensagem']}"}
+        return {
+            **resposta,
+            "resultado": "sucesso",
+            "mensagem": mensagem,
+            "automacoes": novas,
+            "status": proximo,
+            "rotulo": rotulo_da_etapa(proximo),
+        }
 
-    return {
-        **resposta,
-        "resultado": "sucesso",
-        "mensagem": mensagem,
-        "automacoes": novas,
-        "status": proximo,
-        "rotulo": rotulo_da_etapa(proximo),
-    }
+    except Exception as e:
+        # A falha vira o resultado da linha, como as da própria etapa, para o lote seguir com as outras solicitações.
+        logging.error(f"Erro na automação {acao} da solicitação {solicitacao_id}: {e}\n{traceback.format_exc()}")
+        return {
+            "id": solicitacao_id,
+            "resultado": "erro",
+            "mensagem": "Erro no servidor ao executar a etapa.",
+            "automacoes": None,
+            "status": None,
+            "rotulo": "",
+        }
 
 # =================================================================================================================================================================
 # Blocos de assinatura
@@ -1003,25 +1044,30 @@ def alterar_disponibilizacao_bloco_service(id_bloco, operacao):
     para que ele volte a receber concessões. Devolve o resumo atualizado para o modal se redesenhar.
     """
 
-    if operacao == "disponibilizar":
-        requisicao, acao, feito = requisicao_disponibilizar_bloco, "disponibilização do bloco", "Bloco disponibilizado."
-
-    elif operacao == "cancelar_disponibilizacao":
-        requisicao = requisicao_cancelar_disponibilizacao_bloco
-        acao, feito = "operação de cancelar a disponibilização", "Disponibilização cancelada."
-
-    else:
-        return {"status": "error", "message": "Operação inválida."}
-
     try:
-        _dados_do_sei(requisicao("06630", id_bloco), acao)
+        if operacao == "disponibilizar":
+            requisicao, acao, feito = requisicao_disponibilizar_bloco, "disponibilização do bloco", "Bloco disponibilizado."
+
+        elif operacao == "cancelar_disponibilizacao":
+            requisicao = requisicao_cancelar_disponibilizacao_bloco
+            acao, feito = "operação de cancelar a disponibilização", "Disponibilização cancelada."
+
+        else:
+            return {"status": "error", "message": "Operação inválida."}
+
+        try:
+            _dados_do_sei(requisicao("06630", id_bloco), acao)
+
+        except Exception as e:
+            logging.error(f"Erro na {acao} {id_bloco}: {e}\n{traceback.format_exc()}")
+            return {"status": "error", "message": str(e)}
+
+        # A operação já foi feita: se a releitura falhar, o modal só não se redesenha.
+        return {"status": "success", "message": feito, "bloco": consultar_bloco_service(id_bloco).get("bloco")}
 
     except Exception as e:
-        logging.error(f"Erro na {acao} {id_bloco}: {e}\n{traceback.format_exc()}")
-        return {"status": "error", "message": str(e)}
-
-    # A operação já foi feita: se a releitura falhar, o modal só não se redesenha.
-    return {"status": "success", "message": feito, "bloco": consultar_bloco_service(id_bloco).get("bloco")}
+        logging.error(f"Erro ao alterar a disponibilização do bloco: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro no servidor ao alterar a disponibilização do bloco."}
 
 def retirar_assinados_do_bloco_service(id_bloco):
     """
