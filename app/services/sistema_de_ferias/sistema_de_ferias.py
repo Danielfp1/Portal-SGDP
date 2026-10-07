@@ -338,16 +338,16 @@ def excluir_ferias_service(ferias_ids, usuario_id, simular=False):
 # Automações
 # =================================================================================================================================================================
 
-def listar_automacoes_service(ids=None, referencia=""):
+def listar_automacoes_service(ids=None):
     """
-    Parcelas que ainda não concluíram a esteira, com o JSON `automacoes` de cada uma. `ids` traz só essas (a etapa relê o
-    registro antes de agir) e `referencia` ("10/2026") filtra pela folha do lançamento.
+    Parcelas que ainda não concluíram a esteira, com o JSON `automacoes` de cada uma. `ids` traz só essas: a etapa relê o
+    registro antes de agir.
     """
 
     try:
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/listar_automacoes",
-            params={"ids": ",".join(str(item) for item in ids or []), "referencia": referencia},
+            params={"ids": ",".join(str(item) for item in ids or [])},
         )
 
         return _resposta_da_api(response, "à busca das automações")
