@@ -125,7 +125,7 @@ def processos_sei_page():
 
     except Exception as e:
         flash("Erro na rota principal.", "error")
-        logging.error(f"Erro ao buscar os dados das férias coletivas: {e}\n{traceback.format_exc()}")
+        logging.error(f"Erro ao abrir a página de Processos SEI: {e}\n{traceback.format_exc()}")
 
     return redirect(url_for("sistema_de_ferias.home_page"))
 
@@ -186,7 +186,8 @@ def buscar_dados_ferias_por_processo():
     try:
         resultado = buscar_dados_ferias_por_processo_service(request.args.get("processo"))
 
-        return jsonify(resultado), (200 if resultado["status"] == "success" else 404)
+        # Processo sem vínculo é sucesso com a lista vazia: o erro aqui é falha da API, e não "processo sem vínculo".
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 500)
 
     except Exception as e:
         logging.error(f"Erro ao buscar os dados do servidor: {e}\n{traceback.format_exc()}")

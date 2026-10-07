@@ -50,10 +50,9 @@ async function abrirModalCadastro(processo) {
         `/sistema_de_ferias/buscar_dados_ferias_por_processo?processo=${encodeURIComponent(processo)}`
     );
 
-    // 404 aqui não é falha: significa "processo ainda sem vínculo no banco".
-    const erro = resultado.status === 404
-        ? null
-        : erroDe(resultado, 'Não foi possível buscar os dados do processo');
+    // Processo sem vínculo volta como sucesso, com a lista vazia: qualquer erro é falha mesmo, e o
+    // modal não abre em branco como se o processo não tivesse vínculo.
+    const erro = erroDe(resultado, 'Não foi possível buscar os dados do processo');
 
     if (erro) {
         alert(erro);
