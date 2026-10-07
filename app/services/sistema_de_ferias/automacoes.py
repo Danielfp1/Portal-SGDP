@@ -1245,68 +1245,73 @@ def alterar_parcelas_service(operacao, dados, usuario_id):
     4. Grava a operação na API, que reinicia a esteira das parcelas afetadas.
     """
 
-    confirmado = bool(dados.get("confirmado"))
-    dados = {chave: valor for chave, valor in dados.items() if chave != "confirmado"}
-    nome_da_operacao = "A exclusão" if operacao == "excluir" else "A alteração"
-
-    def gravar(simular):
-        if operacao == "excluir":
-            return excluir_ferias_service(dados["ids"], usuario_id, simular)
-
-        return editar_ferias_service({**dados, "simular": simular}, usuario_id)
-
-    simulacao = gravar(True)
-
-    if simulacao.get("status") != "success":
-        return simulacao
-
-    com_documentos = [afetada for afetada in simulacao.get("afetadas") or [] if afetada.get("documentos")]
-
-    # Pede a confirmação com os documentos que vão sair do SEI, parcela a parcela, e o que acontece com a esteira.
-    if com_documentos and not confirmado:
-        linhas = [
-            f"• {afetada['parcela']}ª parcela, {afetada['inicio_gozo']} a {afetada['fim_gozo']} ({afetada['motivo']}): "
-            + " e ".join(f"{_documento_da_etapa(documento['tipo'])[0]} {documento['documento']}" for documento in afetada["documentos"])
-            for afetada in com_documentos
-        ]
-
-        return {
-            "status": "confirmar",
-            "message": (
-                "Estes documentos da esteira vão sair do SEI: excluídos ou, se o SEI não deixar, cancelados.\n\n"
-                + "\n".join(linhas)
-                + "\n\nAs parcelas que continuam no período voltam ao início da esteira. Continuar?"
-            ),
-        }
-
-    apagados = []
-
     try:
-        for afetada in com_documentos:
-            # Excluir ou cancelar documento exige o processo aberto na SUFOP.
-            _garantir_aberto_na_sufop(afetada["processo"])
+        confirmado = bool(dados.get("confirmado"))
+        dados = {chave: valor for chave, valor in dados.items() if chave != "confirmado"}
+        nome_da_operacao = "A exclusão" if operacao == "excluir" else "A alteração"
 
-            # Na ordem que a API mandou: o despacho antes da concessão, que ele cita.
-            for documento in afetada["documentos"]:
-                apagados.append(_apagar_documento_da_parcela(afetada, documento, usuario_id))
+        def gravar(simular):
+            if operacao == "excluir":
+                return excluir_ferias_service(dados["ids"], usuario_id, simular)
+
+            return editar_ferias_service({**dados, "simular": simular}, usuario_id)
+
+        simulacao = gravar(True)
+
+        if simulacao.get("status") != "success":
+            return simulacao
+
+        com_documentos = [afetada for afetada in simulacao.get("afetadas") or [] if afetada.get("documentos")]
+
+        # Pede a confirmação com os documentos que vão sair do SEI, parcela a parcela, e o que acontece com a esteira.
+        if com_documentos and not confirmado:
+            linhas = [
+                f"• {afetada['parcela']}ª parcela, {afetada['inicio_gozo']} a {afetada['fim_gozo']} ({afetada['motivo']}): "
+                + " e ".join(f"{_documento_da_etapa(documento['tipo'])[0]} {documento['documento']}" for documento in afetada["documentos"])
+                for afetada in com_documentos
+            ]
+
+            return {
+                "status": "confirmar",
+                "message": (
+                    "Estes documentos da esteira vão sair do SEI: excluídos ou, se o SEI não deixar, cancelados.\n\n"
+                    + "\n".join(linhas)
+                    + "\n\nAs parcelas que continuam no período voltam ao início da esteira. Continuar?"
+                ),
+            }
+
+        apagados = []
+
+        try:
+            for afetada in com_documentos:
+                # Excluir ou cancelar documento exige o processo aberto na SUFOP.
+                _garantir_aberto_na_sufop(afetada["processo"])
+
+                # Na ordem que a API mandou: o despacho antes da concessão, que ele cita.
+                for documento in afetada["documentos"]:
+                    apagados.append(_apagar_documento_da_parcela(afetada, documento, usuario_id))
+
+        except Exception as e:
+            logging.error(f"Erro ao apagar no SEI os documentos da esteira de férias: {e}\n{traceback.format_exc()}")
+            ja_sairam = (
+                f" Já saíram do SEI: {_descrever_apagados(apagados)}; a esteira dessas parcelas voltou para a etapa que gera o documento apagado."
+                if apagados else ""
+            )
+            return {"status": "error", "message": f"{e} {nome_da_operacao} não foi gravada.{ja_sairam}"}
+
+        resultado = gravar(False)
+
+        if apagados:
+            sairam = _descrever_apagados(apagados)
+
+            # Os documentos já saíram mesmo que a gravação falhe: as parcelas voltaram ao início da esteira.
+            if resultado.get("status") == "success":
+                resultado = {**resultado, "message": f"{resultado.get('message') or ''} No SEI: {sairam}.".strip()}
+            else:
+                resultado = {**resultado, "message": f"{resultado.get('message') or ''} Já saíram do SEI: {sairam}.".strip()}
+
+        return resultado
 
     except Exception as e:
-        logging.error(f"Erro ao apagar no SEI os documentos da esteira de férias: {e}\n{traceback.format_exc()}")
-        ja_sairam = (
-            f" Já saíram do SEI: {_descrever_apagados(apagados)}; a esteira dessas parcelas voltou para a etapa que gera o documento apagado."
-            if apagados else ""
-        )
-        return {"status": "error", "message": f"{e} {nome_da_operacao} não foi gravada.{ja_sairam}"}
-
-    resultado = gravar(False)
-
-    if apagados:
-        sairam = _descrever_apagados(apagados)
-
-        # Os documentos já saíram mesmo que a gravação falhe: as parcelas voltaram ao início da esteira.
-        if resultado.get("status") == "success":
-            resultado = {**resultado, "message": f"{resultado.get('message') or ''} No SEI: {sairam}.".strip()}
-        else:
-            resultado = {**resultado, "message": f"{resultado.get('message') or ''} Já saíram do SEI: {sairam}.".strip()}
-
-    return resultado
+        logging.error(f"Erro ao alterar as parcelas de férias: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro no servidor ao alterar as parcelas."}
