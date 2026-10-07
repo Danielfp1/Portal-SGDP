@@ -396,7 +396,6 @@ background: currentColor;
 }
 .badge.pendente{ background: var(--amber-bg); color: var(--amber-text); }
 .badge.aprovado{ background: var(--approved-bg); color: var(--approved-text); }
-.badge.rejeitado{ background: var(--rejected-bg); color: var(--rejected-text); }
 /* Parcela já lançada no RHNet quando foi cadastrada (a classe vem de status | lower) */
 .badge.concluído{ background: var(--approved-bg); color: var(--approved-text); }
 /* Confirmada e na esteira de automações. O | lower de "Em andamento" gera duas classes. */
@@ -639,13 +638,6 @@ color: var(--text-primary);
 white-space: nowrap;
 }
 
-.empty-state{
-text-align:center;
-color: var(--text-secondary);
-font-size: 14px;
-padding: 28px 0 6px;
-}
-
 .modal-header{
 display:flex;
 align-items:center;
@@ -656,8 +648,11 @@ border-bottom: 1px solid var(--border);
 
 .modal-header h2{
 margin:0;
-font-size: 17px;
+font-size: 18px;
 font-weight: 700;
+text-transform: uppercase;
+letter-spacing: 0.05em;
+color: var(--text-primary);
 }
 
 .modal-close-icon{
@@ -1065,14 +1060,6 @@ yout base, que são do Bootstrap */
   max-width: 560px;
 }
 
-.modal-header h2 {
-  font-size: 18px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-primary);
-}
-
 /* Form Layout */
 .form-row {
   display: grid;
@@ -1161,10 +1148,14 @@ yout base, que são do Bootstrap */
   --secao-destaque: var(--violet);
   --secao-suave: var(--violet-soft);
 }
+/* A observação estica até o fim da coluna, acompanhando a altura do gozo */
 .section-block--observacao {
   --secao-cor: var(--amber-text);
   --secao-destaque: var(--edit-dark);
   --secao-suave: var(--amber-bg);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 .section-block--gozo {
   --secao-cor: var(--approved-text);
@@ -1212,12 +1203,6 @@ yout base, que são do Bootstrap */
 .section-block .form-group { margin-bottom: 0; }
 .section-block > .form-row:last-child { margin-bottom: 0; }
 
-/* A observação estica até o fim da coluna, acompanhando a altura do gozo */
-.section-block--observacao {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
 .section-block--observacao .textarea-custom { flex: 1; }
 
 .periodo-inputs {
