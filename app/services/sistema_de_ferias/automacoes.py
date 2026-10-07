@@ -422,6 +422,16 @@ def _verificar_assinaturas(campo, automacoes, usuario_id):
 
     return f"Assinad{artigo}", extras
 
+def _tipo_do_servidor(solicitacao):
+    """
+    Tipo do grupo de cargo do servidor, em minúsculas e sem acento, para comparar por trecho com o texto livre que vem do
+    RHNet ("cargo efetivo", "cargo em comissao", "contrato temporario"). Ele decide a lei citada na concessão e se o
+    despacho e o envio passam pela SUCA.
+    """
+
+    decomposto = unicodedata.normalize("NFD", str(solicitacao.get("tipo_grupo_cargo") or "").strip())
+    return "".join(c for c in decomposto if unicodedata.category(c) != "Mn").lower()
+
 def _executar_concessao(solicitacao, automacoes, usuario_id, opcoes):
     """
     Inclui no processo a concessão das férias, pelo modelo oficial em Z:, e a põe no bloco de assinatura, onde as unidades
@@ -445,11 +455,8 @@ def _executar_concessao(solicitacao, automacoes, usuario_id, opcoes):
             ("fim_gozo", "fim do usufruto"),
         ), "a concessão")
 
-        # A lei citada sai do tipo do grupo de cargo do servidor, em minúsculas e sem acento, para comparar com o texto
-        # livre que vem do RHNet.
-        tipo_grupo_cargo = solicitacao.get("tipo_grupo_cargo")
-        decomposto = unicodedata.normalize("NFD", str(tipo_grupo_cargo or "").strip())
-        tipo = "".join(c for c in decomposto if unicodedata.category(c) != "Mn").lower()
+        # A lei citada sai do tipo do grupo de cargo do servidor.
+        tipo = _tipo_do_servidor(solicitacao)
 
         if "contrato temporario" in tipo:
             lei = 'art. 10, IV, alínea "c", da Lei n.º 20.918, de 21 de dezembro de 2020'
@@ -464,7 +471,7 @@ def _executar_concessao(solicitacao, automacoes, usuario_id, opcoes):
         else:
             raise RuntimeError(
                 f"Não foi possível identificar a lei aplicável: o grupo de cargo do servidor está como "
-                f"\"{tipo_grupo_cargo or '—'}\". Corrija o cargo no RHNet e gere a concessão novamente."
+                f"\"{solicitacao.get('tipo_grupo_cargo') or '—'}\". Corrija o cargo no RHNet e gere a concessão novamente."
             )
 
         # A linha "Parcela" do documento: 1 vira "1ª parcela".
@@ -512,8 +519,8 @@ def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
     """
     Inclui no processo o despacho conclusivo, pelo modelo oficial em Z:, e o põe no bloco de assinatura para a Gerente de
     Folha assinar. O despacho identifica o servidor, cita a folha em que a parcela vai ser lançada e a concessão assinada
-    e encaminha à unidade dele. A unidade fica gravada com o despacho: o envio, depois da assinatura, vai para a mesma que
-    o texto cita.
+    e encaminha à SUCA, que anexa a concessão no GED, e à unidade dele; o de contrato temporário encaminha só à unidade.
+    A unidade fica gravada com o despacho: o envio, depois da assinatura, vai para a mesma que o texto cita.
     """
 
     # O despacho já gerado, que só não entrou no bloco, cita a unidade gravada com ele.
@@ -555,10 +562,16 @@ def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
         if not link_concessao:
             raise RuntimeError(f"O SEI não devolveu o link da concessão {documento_concessao}: confira o documento no processo.")
 
+        # Contrato temporário não passa pela SUCA: o modelo dele não tem o parágrafo que encaminha a concessão para o GED.
+        if "contrato temporario" in _tipo_do_servidor(solicitacao):
+            modelo = "corpoTexto_Despacho_Conclusivo-Ferias-TEMPORARIO.html"
+        else:
+            modelo = "corpoTexto_Despacho_Conclusivo-Ferias.html"
+
         # Mesmos nomes de placeholder do modelo da concessão; o CPF já vem mascarado da API. A referência é a folha da
         # parcela ("10/2026"), decidida no cadastro. O número da concessão entra como link para ela, como na Gratificação
         # de Formação Avançada, dentro do <b> que o modelo põe em volta. O format do Markup escapa o link e o número.
-        corpo = preencher_modelo("corpoTexto_Despacho_Conclusivo-Ferias.html", "do despacho", {
+        corpo = preencher_modelo(modelo, "do despacho", {
             "nome_completo": solicitacao.get("nome"),
             "cpf": solicitacao.get("cpf"),
             "cargo": solicitacao.get("cargo"),
@@ -588,9 +601,9 @@ def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
 def _executar_encaminhamento(solicitacao, automacoes, usuario_id, opcoes):
     """
     Envia o processo à SUCA, que anexa a concessão no assentamento funcional, e à unidade do servidor, a
-    mesma que o despacho cita. O processo continua aberto na SUFOP enquanto outra parcela dele ainda não
-    chegou ao envio, e o envio da última o fecha lá. A unidade em que o processo já está aberto fica de
-    fora do envio.
+    mesma que o despacho cita; o de contrato temporário vai só à unidade, como o despacho dele cita. O
+    processo continua aberto na SUFOP enquanto outra parcela dele ainda não chegou ao envio, e o envio da
+    última o fecha lá. A unidade em que o processo já está aberto fica de fora do envio.
     """
 
     processo = solicitacao.get("processo")
@@ -601,9 +614,10 @@ def _executar_encaminhamento(solicitacao, automacoes, usuario_id, opcoes):
     if not unidade or not str(unidade.get("mdl") or "").strip():
         raise RuntimeError("A unidade do servidor não tem número no SEI: confira a modulação e a lotação do vínculo.")
 
-    # 6627 é a SUCA, que anexa a concessão no assentamento funcional (GED). No envio, no concluir e no reabrir, a API do
-    # SEI não aceita o 0 inicial na unidade, nem na SUFOP nem nas de destino.
-    destinos = list(dict.fromkeys(["6627", str(int(unidade["mdl"]))]))
+    # 6627 é a SUCA, que anexa a concessão no assentamento funcional (GED); contrato temporário não passa por ela. No
+    # envio, no concluir e no reabrir, a API do SEI não aceita o 0 inicial na unidade, nem na SUFOP nem nas de destino.
+    suca = "contrato temporario" not in _tipo_do_servidor(solicitacao)
+    destinos = list(dict.fromkeys((["6627"] if suca else []) + [str(int(unidade["mdl"]))]))
     manter_aberto = (solicitacao.get("outras_antes_do_envio") or 0) > 0
 
     abertas = _garantir_aberto_na_sufop(processo)
@@ -621,12 +635,16 @@ def _executar_encaminhamento(solicitacao, automacoes, usuario_id, opcoes):
             "operação de enviar o processo",
         )
 
-    # Já aberto na SUCA e na unidade, não há para onde enviar: a última parcela só fecha o processo na SUFOP.
+    # Já aberto em todos os destinos, não há para onde enviar: a última parcela só fecha o processo na SUFOP.
     elif not manter_aberto:
         _dados_do_sei(requisicao_concluir_processo("6630", processo), "operação de concluir o processo na SUFOP")
 
     nome = unidade.get("nome") or unidade["mdl"]
-    mensagem = f"Enviado à SUCA e à unidade {nome}" if pendentes else f"Já estava na SUCA e na unidade {nome}"
+
+    if suca:
+        mensagem = f"Enviado à SUCA e à unidade {nome}" if pendentes else f"Já estava na SUCA e na unidade {nome}"
+    else:
+        mensagem = f"Enviado à unidade {nome}" if pendentes else f"Já estava na unidade {nome}"
 
     if manter_aberto:
         mensagem += " (segue aberto na SUFOP)"
@@ -937,8 +955,9 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
 
             return {**resposta, "mensagem": f"{mensagem}{citado}, mas o resultado não foi salvo: {salvo.get('message') or ''}".strip()}
 
-        # Despacho assinado: o processo vai para a SUCA e a unidade do servidor no mesmo clique. A chamada relê o
-        # registro, já em "aguardando_encaminhamento", e o resultado dela (sucesso ou erro do envio) é o da linha.
+        # Despacho assinado: o processo vai para a SUCA (menos o de contrato temporário) e a unidade do servidor no mesmo
+        # clique. A chamada relê o registro, já em "aguardando_encaminhamento", e o resultado dela (sucesso ou erro do
+        # envio) é o da linha.
         if proximo == "aguardando_encaminhamento":
             envio = executar_etapa_service("verificar", solicitacao_id, usuario_id, opcoes)
 
