@@ -151,32 +151,21 @@ function erroDe(resultado, padrao) {
 async function abrirProcessoNoSei(processo, botao) {
     if (botao) botao.disabled = true;
 
-    fetch('/sistema_de_ferias/get_link_processo', {
+    const resultado = await pedirJson('/sistema_de_ferias/get_link_processo', {
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ processo: processo })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.status === "success") {
-            window.open(
-            data.link,
-            '_blank',
-            'toolbar=yes,scrollbars=yes,resizable=yes,top=100,left=100,width=800,height=600'
-        );
-        } else {
-            alert(data.message);
-        }
-    })
-    .catch(() => {
-        alert("Erro inesperado. Tente novamente.");
-    })
-    // O fetch não é aguardado: o botão só é liberado quando a resposta chega
-    .finally(() => {
-        if (botao) botao.disabled = false;
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ processo })
     });
+
+    if (botao) botao.disabled = false;
+
+    const erro = erroDe(resultado, 'Não foi possível abrir o processo no SEI');
+    if (erro) {
+        alert(erro);
+        return;
+    }
+
+    window.open(resultado.data.link, '_blank', 'toolbar=yes,scrollbars=yes,resizable=yes,top=100,left=100,width=800,height=600');
 }
 
 /* ===========================================================================

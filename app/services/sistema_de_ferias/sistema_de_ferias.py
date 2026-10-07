@@ -11,8 +11,22 @@ import traceback
 # Imports locais
 from app.config.requests import requests_session
 
-# Nenhum service usa raise_for_status: nos erros 4xx/5xx a `message` da API é o que o usuário precisa ver,
-# e a resposta dela vai inteira para a rota, que a devolve para a tela.
+# =================================================================================================================================================================
+# Auxiliares
+# =================================================================================================================================================================
+
+def _resposta_da_api(response, acao):
+    """
+    A resposta da API como veio, também nos erros 4xx/5xx, porque a `message` dela é o que o usuário precisa ver. Sem o
+    campo `status` (token recusado, resposta vazia), devolve o erro pronto, com a `msg` do JWT quando houver.
+    """
+
+    data = response.json() if response.content else {}
+
+    if data.get("status"):
+        return data
+
+    return {"status": "error", "message": data.get("msg") or f"A API não respondeu {acao} (erro {response.status_code})."}
 
 # =================================================================================================================================================================
 # Processos SEI e vínculos
@@ -27,7 +41,7 @@ def buscar_processos_sei_service(page=1, page_size=10, query="", atribuicao=""):
             params={"page": page, "page_size": page_size, "query": query, "atribuicao": atribuicao},
         )
 
-        return response.json()
+        return _resposta_da_api(response, "à busca dos processos SEI")
 
     except Exception as e:
         logging.error(f"Erro ao buscar processos SEI: {e}\n{traceback.format_exc()}")
@@ -42,7 +56,7 @@ def verificar_vinculos_por_cpf_service(cpf):
             params={"cpf": cpf},
         )
 
-        return response.json()
+        return _resposta_da_api(response, "à verificação dos vínculos")
 
     except Exception as e:
         logging.error(f"Erro ao verificar vínculos por CPF: {e}\n{traceback.format_exc()}")
@@ -205,7 +219,7 @@ def vincular_processo_service(dados, usuario_id):
             json={**dados, "usuario_id": usuario_id},
         )
 
-        return response.json()
+        return _resposta_da_api(response, "à vinculação do processo")
 
     except Exception as e:
         logging.error(f"Erro ao vincular o processo ao servidor: {e}\n{traceback.format_exc()}")
@@ -224,7 +238,7 @@ def buscar_dados_ferias_por_processo_service(processo):
             params={"processo": processo},
         )
 
-        return response.json()
+        return _resposta_da_api(response, "à busca dos dados do processo")
 
     except Exception as e:
         logging.error(f"Erro ao buscar dados das férias: {e}\n{traceback.format_exc()}")
@@ -244,7 +258,7 @@ def buscar_parcelas_lancadas_service(cpf, vinculo, inicio_aquisitivo, fim_aquisi
             },
         )
 
-        return response.json()
+        return _resposta_da_api(response, "à busca das parcelas lançadas")
 
     except Exception as e:
         logging.error(f"Erro ao buscar parcelas já lançadas: {e}\n{traceback.format_exc()}")
@@ -259,7 +273,7 @@ def cadastrar_ferias_service(dados, usuario_id):
             json={**dados, "usuario_id": usuario_id},
         )
 
-        return response.json()
+        return _resposta_da_api(response, "ao cadastro das férias")
 
     except Exception as e:
         logging.error(f"Erro ao cadastrar férias: {e}\n{traceback.format_exc()}")
@@ -278,7 +292,7 @@ def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", st
             params={"page": page, "page_size": page_size, "query": query, "ano": ano, "status": status},
         )
 
-        return response.json()
+        return _resposta_da_api(response, "à busca das férias cadastradas")
 
     except Exception as e:
         logging.error(f"Erro ao buscar férias cadastradas: {e}\n{traceback.format_exc()}")
@@ -296,7 +310,7 @@ def editar_ferias_service(dados, usuario_id):
             json={**dados, "usuario_id": usuario_id},
         )
 
-        return response.json()
+        return _resposta_da_api(response, "à edição das férias")
 
     except Exception as e:
         logging.error(f"Erro ao editar o cadastro de férias: {e}\n{traceback.format_exc()}")
@@ -314,7 +328,7 @@ def excluir_ferias_service(ferias_ids, usuario_id, simular=False):
             json={"ids": ferias_ids, "usuario_id": usuario_id, "simular": simular},
         )
 
-        return response.json()
+        return _resposta_da_api(response, "à exclusão das férias")
 
     except Exception as e:
         logging.error(f"Erro ao excluir o cadastro de férias: {e}\n{traceback.format_exc()}")
@@ -336,12 +350,7 @@ def listar_automacoes_service(ids=None, referencia=""):
             params={"ids": ",".join(str(item) for item in ids or []), "referencia": referencia},
         )
 
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à busca das automações (erro {response.status_code}).",
-        }
+        return _resposta_da_api(response, "à busca das automações")
 
     except Exception as e:
         logging.error(f"Erro ao listar as automações de férias: {e}\n{traceback.format_exc()}")
@@ -364,12 +373,7 @@ def salvar_automacao_service(solicitacao_id, status_esperado, automacoes, usuari
             },
         )
 
-        data = response.json() if response.content else {}
-
-        return data if data.get("status") else {
-            "status": "error",
-            "message": data.get("msg") or f"A API não respondeu à gravação da automação (erro {response.status_code}).",
-        }
+        return _resposta_da_api(response, "à gravação da automação")
 
     except Exception as e:
         logging.error(f"Erro ao salvar a automação de férias: {e}\n{traceback.format_exc()}")
