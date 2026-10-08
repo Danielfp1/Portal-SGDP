@@ -62,7 +62,7 @@ Função: `buscar_processos_atribuidos_a_mim_service()`
 | Filtro | `analista_id` = `Usuario.id` do caller |
 | Invalidado | `invalidado = false` |
 | Status | Join com `SGDP_SISTEMA_LP_PROCESSOS_STATUS` |
-| Enriquecimento | Snapshot SEI da unidade LP + `RegistroInteressados` quando existirem. Linhas status 1, 7 e 8 com despacho da etapa: `consultar_documento` para `despacho_assinado`, `link_documento` e `evento_para_assinar`. Cada row inclui `acoes` (`resolver_acoes_processo_lp`). Ação `encaminhar`: a row também traz `unidades_destino` |
+| Enriquecimento | Snapshot SEI da unidade LP + `RegistroInteressados` quando existirem. `interessados` e `cpf` vêm do servidor do vínculo gravado (`ProcessoLP.vinculo_id`, senão o de `RegistroInteressados`); sem vínculo, texto SEI e CPF vazio. Linhas status 1, 7 e 8 com despacho da etapa: `consultar_documento` para `despacho_assinado`, `link_documento` e `evento_para_assinar`. Cada row inclui `acoes` (`resolver_acoes_processo_lp`). Ação `encaminhar`: a row também traz `unidades_destino` |
 
 ## Resposta da API
 
@@ -84,7 +84,7 @@ Função: `buscar_processos_atribuidos_a_mim_service()`
       "vinculo_texto_registrado": "1 - Professor",
       "cpf": "000.000.000-00",
       "assunto": "...",
-      "interessados": "...",
+      "interessados": "Nome do Servidor",
       "marcadores": "",
       "data_autuacao": "01/01/2026",
       "data_envio": "15/01/2026",
@@ -118,6 +118,8 @@ Arquivo: `app/templates/sistema_de_licenca_premio/home/processos_atribuidos_a_mi
 ### Colunas da tabela
 
 Processo (abre no SEI), Status, **Posição**, Data início, Interessados, CPF, Assunto, Observação, **Ação**.
+
+**Interessados** e **CPF** saem de `_nome_cpf_servidor_listagem_lp`. Com `ProcessoLP.vinculo_id`, a coluna mostra nome e CPF do servidor desse vínculo. Se esse id for nulo, usa o vínculo de `RegistroInteressados`. Sem os dois, **Interessados** fica o texto de `ProcessosSEI.interessados` e o CPF fica vazio. O campo JSON continua `interessados`. O `vinculo_id` da linha continua o do registro quando o registro tem vínculo. A listagem não reescreve o snapshot SEI nem consulta o SEI para preencher essa coluna.
 
 **Posição** é o `posicao_rank` já usado em Atribuir Processo e Consulta de Processo: a ordem de pontos do ranking do painel, numerada só entre os vínculos com processo no snapshot atual, incluindo concluídos. O vínculo é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status ou número não altera o número. O clique no cabeçalho alterna a ordem da lista visível: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 

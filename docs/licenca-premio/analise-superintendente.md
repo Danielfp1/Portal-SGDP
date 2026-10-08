@@ -41,7 +41,7 @@ Colunas: Processo, Status, **Posição**, Data início, Interessados, CPF, Assun
 
 **Posição** é o `posicao_rank` de Atribuir Processo e Consulta de Processo. Sem vínculo, ou vínculo fora do ranking, a célula mostra **—**. Filtro de status ou número não altera o número. O clique no cabeçalho alterna a ordem da lista visível: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 
-O enriquecimento de interessados e do snapshot SEI é o mesmo da listagem atribuída (tabelas locais). A fila não consulta assinatura no SEI.
+**Interessados** e **CPF** seguem a lista atribuída: com vínculo gravado no processo, nome e CPF do servidor; sem vínculo, o texto de `ProcessosSEI.interessados` e CPF vazio. Assunto e data de autuação continuam o snapshot SEI local. A fila não consulta assinatura no SEI.
 
 ## Página do processo
 

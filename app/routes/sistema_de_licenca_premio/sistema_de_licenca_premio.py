@@ -683,6 +683,7 @@ def calcular_vinculo():
         return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
     vinculo_id = dados.get("vinculo_id")
+    processo = str(dados.get("processo") or "").strip()
     afastamentos_confirmados = dados.get("afastamentos_confirmados")
     lp_confirmadas = dados.get("lp_confirmadas")
     usar_inicio_averbacao = dados.get("usar_inicio_averbacao")
@@ -714,6 +715,7 @@ def calcular_vinculo():
             afastamentos_confirmados=afastamentos_confirmados,
             lp_confirmadas=lp_confirmadas,
             usar_inicio_averbacao=usar_inicio_averbacao,
+            processo=processo,
         )
         if resultado.get("status") == "success":
             flash(resultado.get("message") or "Cálculo atualizado para este servidor.", "success")
