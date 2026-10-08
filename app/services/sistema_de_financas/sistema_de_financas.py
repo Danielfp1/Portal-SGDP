@@ -22,22 +22,9 @@ from app.utils.expresso_utils import realizar_login_with_credentials
 from app.scripts.gerof.dare import criar_pasta_processo, gerar_dare_liquido, valor_dare_valido, preencher_contribuinte, gerar_dares_eco, unir_pdfs, volta_efetuar_guia, enviar_dare_sei
 from app.scripts.gerof.liquidar_folha import liquidar_empenhos_folha
 from app.scripts.gerof.liquidar import liquidar_empenhos 
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-# from app.scripts.gerof.enviar_documentos_sei import buscar_rascunhos_processos, baixar_rascunho, enviar_rascunho_sei
-=======
-from app.scripts.gerof.enviar_documentos_sei import buscar_rascunhos_processos, baixar_rascunho, enviar_rascunho_sei
->>>>>>> 737ad522 (feat (sistema_financas atualização liquidar))
-=======
->>>>>>> eaab0b20 ((Sistema Financeiro) fix atualização dares e mudanças do sistema financeiro)
-=======
 from app.scripts.gerof.dare_geral import preencher_contribuinte_dare, gerar_dare, PASTA_BASE_DARE
-<<<<<<< HEAD
->>>>>>> b9d1cea9 (feat (Sistema de Finanças) implementação Dare Geral)
-=======
 from app.scripts.gerof.gerar_rascunho_folha import gerar_rascunho_folha
->>>>>>> 049730e8 (feat (Sistema Financeiro) atualizações do sistema)
+
 ################################################################################################################################################################################################
 # Services
 ################################################################################################################################################################################################
