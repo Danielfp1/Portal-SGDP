@@ -18,7 +18,8 @@
         const inputPai = document.getElementById('pai');
         const inputConjuge = document.getElementById('conjuge');
         const inputFilho = document.getElementById('filho');
-        const inputsParentesco = [inputPai, inputConjuge, inputFilho];
+        const inputDependente = document.getElementById('dependente')
+        const inputsParentesco = [inputPai, inputConjuge, inputFilho, inputDependente];
 
         formPrincipal.addEventListener('submit', function (event) {
             // Verifica se pelo menos um vínculo está checado
@@ -85,6 +86,11 @@
                         inputConjuge.checked = false;
                         inputConjuge.required = false;
                         if (inputConjuge.parentElement) inputConjuge.parentElement.classList.add('disabled-radio');
+
+                        inputDependente.disabled = true;
+                        inputDependente.checked = false;
+                        inputDependente.required = false;
+                        if (inputDependente.parentElement) inputDependente.parentElement.classList.add('disabled-radio');
                     
                         inputFilho.disabled = false;
                         inputFilho.required = true;
