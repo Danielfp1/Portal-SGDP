@@ -1,0 +1,128 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+    {% include 'sistema_de_financas/gerar_rascunho_op_folha/_estilizacao.html' %}
+    <div class="pagina-rascunho">
+
+        <!-- CABEÇALHO -->
+        <div class="cabecalho-pagina mb-4">
+            
+            <div class="icone-pagina">
+                <i class="bi bi-file-earmark-text"></i>
+            </div>
+
+            <div>
+                <h1>Gerar Rascunho da Folha</h1>
+                <p>Importe a planilha e gere os rascunhos da folha</p>
+            </div>
+
+        </div>
+
+        <!-- CARD 1 IMPORTAÇÃO -->
+        <div class="card-financas mb-4">
+            
+            <div class="card-body">
+                
+                <div class="titulo-secao">
+                    <span class="numero-secao">1</span>
+                    <h2>Importação da planilha</h2>
+                </div>
+
+                <form method="POST" enctype="multipart/form-data">
+                    
+                    <div class="linha-importacao">
+                        <div class="campo-planilha">
+                            <label>Planilha</label>
+                            <input type="file" name="arquivo" id="arquivo" class="form-control" required>
+                        </div>
+
+                        <div class="acoes-importacao">
+                            <button type="submit" class="btn-importar">
+                                <i class="bi bi-upload"></i>
+                                Importar
+                            </button>
+                        </div>
+                    </div>  
+                </form>
+            </div>
+        </div>
+
+        <!--  CARD 2 RASCUNHOS -->
+        <div class="card-financas">
+            <div class="card-body">
+                
+                <div class="titulo-secao">
+                    <span class="numero-secao">2</span>
+                    <h2>Rascunhos</h2>
+                </div>
+
+                <!-- TABELA -->
+                <div class="bloco-tabela">
+                    
+                    <!-- TOPO TABELA -->
+                    <div class="topo-tabela">
+                        <span class="contador-registros">
+                            {{ rascunhos|length if rascunhos else 0 }}
+                            registros encontrados
+                        </span>
+                    </div>
+
+                    <!-- TABELA -->
+                    <div class="tabela-scroll">
+
+                        <table class="table tabela-rascunhos">
+
+                            <thead>
+                                <tr>
+                                    <th>Sequencial</th>
+                                    <th>Empenho</th>
+                                    <th>Banco</th>
+                                    <th>Agência</th>
+                                    <th>Conta</th>
+                                    <th>Valor</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% if rascunhos %}
+                                    {% for rascunho in rascunhos %}
+                                    <tr>
+                                        <td>{{rascunho['SequencialSUP']}}</td>
+                                        <td>{{rascunho['Empenho']}}</td>
+                                        <td>{{rascunho['Banco']}}</td>
+                                        <td>{{rascunho['Agência']}}</td>
+                                        <td>{{rascunho['Conta']}}</td>
+                                        <td>{{ "{:,.2f}".format(rascunho['Soma de SomaARRED']).replace(",", "X").replace(".", ",").replace("X", ".") }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="6" class="sem-dados"></td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- RODAPÉ TABELA -->
+                    <div class="rodape-tabela">
+                        <div class="quantidade-registros">
+                            <i class="bi bi-check-circle"></i>
+                            Rascunhos:
+                            <strong>
+                                {{ rascunhos|length if rascunhos else 0 }}
+                            </strong>
+                        </div>
+
+                        <form method="POST" action="{{url_for('sistema_de_financas.gerar_rascunho_folha_automacao')}}">
+                            <button type="submit" class="btn-gerar" {% if not rascunhos %}disabled{% endif %}>
+                                <i class="bi bi-gear"></i>
+                                Gerar Rascunhos
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
