@@ -356,6 +356,7 @@ def initialize_models():
     from app.models.sistema_de_acessos.Usuario import Usuario
     from app.models.sistema_de_acessos.Sistema import Sistema
     from app.models.sistema_de_acessos.NivelAcesso import NivelAcesso
+    from app.models.sistema_de_acessos.PerfilAcesso import PerfilAcesso
     from app.models.sistema_de_acessos.Aviso import Aviso
     from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
     from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
