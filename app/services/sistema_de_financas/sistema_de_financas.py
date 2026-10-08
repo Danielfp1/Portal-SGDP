@@ -24,7 +24,7 @@ from app.scripts.gerof.liquidar_folha import liquidar_empenhos_folha
 from app.scripts.gerof.liquidar import liquidar_empenhos 
 from app.scripts.gerof.dare_geral import preencher_contribuinte_dare, gerar_dare, PASTA_BASE_DARE
 from app.scripts.gerof.gerar_rascunho_folha import gerar_rascunho_folha
-
+from app.utils.sei_API_utils import requisicao_incluir_anexo
 ################################################################################################################################################################################################
 # Services
 ################################################################################################################################################################################################
@@ -116,23 +116,9 @@ def gerar_dare_financeiro (data_vencimento_dares, data_vencimento_liquido, proce
                 # Unir PDF's para os demais gerados dessa linha
                 pdf_final= unir_pdfs(pasta_destino, servidor["MÊS"])
                 competencia= pd.to_datetime(servidor["MÊS"]).strftime("%m-%Y")
-                resultado= enviar_dare_sei(servidor["PROCESSO"], pdf_final, competencia)
-
-                print("RETORNO SEI:", resultado)
-
-                if resultado["status"] == "success":
-                    print(
-                        f"Processo {servidor['PROCESSO']} "f"-> Enviado")
-
-                else:
-
-                    servidor["Status"] = "Erro"
-                    print("ERRO SEI: {resultado['message']}")
-
-                    continue
-
-                print(f"Processo {servidor['PROCESSO']} -> Enviado")
-
+                response= requisicao_incluir_anexo("05733", "R", servidor["PROCESSO"], "1100", f"DARE - {competencia}.pdf", f"DARE - {competencia}", pdf_final)
+                response= response.json()
+                
             except ErroAoGerarDareLiquido as erro:
                 servidor["Status"] = "Erro"
                 print(f"Erro no DARE líquido do processo {servidor['PROCESSO']}: {erro}")
@@ -259,16 +245,7 @@ def liquidar_empenhos_service(empenhos):
             if str(empenho.get("Situação", "")).strip().lower() != "ok"
         ]
 
-        print("\n===== SERVICE =====")
-        print(f"Quantidade recebida: {len(empenhos)}")
-        print(f"Quantidade para liquidar: {len(empenhos_liquidar)}")
-
         for indice, empenho in enumerate(empenhos_liquidar, start=1):
-            print(
-                f"\n>>> INICIANDO {indice}/{len(empenhos_liquidar)}"
-                f"| Empenho: {empenho.get('Empenho')}"
-            )
-
             try:
 
                 fila= liquidar_empenhos(driver_liquidar, empenho)
@@ -281,12 +258,6 @@ def liquidar_empenhos_service(empenhos):
                     "Documento": empenho["DocLiquidação"],
                     "Fila": fila
                 })
-
-
-                print(
-                    f">>> FINALIZADO {indice}/{len(empenhos_liquidar)} "
-                    f"| Empenho: {empenho.get('Empenho')}"
-                )
 
             except ErroLiquidarEmpenho as erro:
                 print(f">>> ERRO: {erro}")

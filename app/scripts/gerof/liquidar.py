@@ -81,7 +81,7 @@ def liquidar_empenhos(driver, empenho):
             raise ErroLiquidarEmpenho(texto)
         
     except TimeoutException:
-        print("Nenhum alerta encontrado")
+        pass
 
     data_hoje = datetime.today().strftime("%d/%m/%Y").split("/")
     # Selecionar o tipo de docmunto
@@ -167,7 +167,7 @@ def liquidar_empenhos(driver, empenho):
 
 
     except TimeoutException:
-        print("Nenhum alerta encontrado")
+        pass
 
     sleep(2)
     click(driver,(By.NAME, "botao8"))
