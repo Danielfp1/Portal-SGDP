@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_acessos.Aviso import Aviso
     from app.models.sistema_de_acessos.AcessoDetalhado import AcessoDetalhado
     from app.models.sistema_de_acessos.SistemaDetalhado import SistemaCards
+    from app.models.sistema_de_acessos.PerfilAcesso import PerfilAcesso
 
 # =================================================================================================================================================================
 # Model de NivelAcesso
@@ -55,6 +56,7 @@ class Sistema(db.Model):
     avisos:             Mapped[List["Aviso"]] = db.relationship('Aviso', back_populates='sistema')
     acesso_detalhado:   Mapped[List["AcessoDetalhado"]] = db.relationship('AcessoDetalhado', back_populates='sistema')
     sistema_cards:      Mapped[List["SistemaCards"]] = db.relationship("SistemaCards", back_populates="sistema")
+    perfis:             Mapped[List["PerfilAcesso"]] = db.relationship("PerfilAcesso", back_populates="sistema")
 
 # =================================================================================================================================================================
 # Métodos da classe

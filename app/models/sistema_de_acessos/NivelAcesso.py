@@ -19,6 +19,7 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.sistema_de_acessos.Acesso import Acesso
+    from app.models.sistema_de_acessos.PerfilAcesso import PerfilAcesso
 
 # =================================================================================================================================================================
 # Model de NivelAcesso
@@ -40,3 +41,4 @@ class NivelAcesso(db.Model):
 # =================================================================================================================================================================
 
     acessos:            Mapped[List["Acesso"]] = db.relationship('Acesso', back_populates='nivel_acesso')
+    perfis:             Mapped[List["PerfilAcesso"]] = db.relationship('PerfilAcesso', back_populates='nivel_acesso')
