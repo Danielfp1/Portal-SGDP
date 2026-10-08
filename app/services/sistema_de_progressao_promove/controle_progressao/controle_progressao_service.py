@@ -1,4 +1,5 @@
 import os
+import io
 import re
 import time
 import base64
@@ -6,15 +7,16 @@ import logging
 import datetime
 
 from pathlib import Path
-from flask import session
+from flask import session, render_template
 from dateutil.relativedelta import relativedelta
 
 
 from app.config.db import db
 from app.utils.sei_API_utils import requisicao_enviar_email, requisicao_enviar_processo
 from app.utils.log_utils import registrar_log
-from ....config.requests import requests_session
 from ..calcular_progressao.calculo_progressao_promove import calcular_progressao
+from ....config.requests import requests_session
+from ....services.sistema_de_licenca_premio.pdf_builder import _html_para_pdf
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
 from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
 from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
@@ -45,13 +47,13 @@ def buscar_lista_solicitados_service(servidor_cpf: str = "", servidor_vinculo: s
         return response
 
 
-def buscar_progressoes_solicitadas(query: str, status: str, page: int):
+def buscar_progressoes_solicitadas(query: str, status: str, page: int, id_solicitacao: int = ""):
     """
     Busca as solicitações cadastradas na regional do usuário
     """
 
     try:
-        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_progressoes_solicitadas?query={query}&status={status}&page={page}')
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_progressoes_solicitadas?query={query}&status={status}&page={page}&id_solicitacao={id_solicitacao}')
 
         data = response.json()
 
@@ -309,7 +311,7 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
                     documentos_incluidos_sei.append((documentacao, documento_formatado))
 
         except Exception as e:
-            tentativa = 5
+            tentativa = 0
             while tentativa < 5:
                 try:
                     response = cancelar_documentos_erro_service(nivel_acesso_id=nivel_acesso_id, vinculo_servidor=vinculo_servidor, id_solicitacao=id_solicitacao, documentos_incluidos_sei=documentos_incluidos_sei)
@@ -1375,3 +1377,47 @@ def update_aceleradores_evento_service(id_solicitacao: int, tipo_acelerador: str
         return {"status": "error", "message": "Erro na exclusão de documentos criados no processo SEI da solicitação requisitada.", "data": ""}
     else:
         return {"status": "success", "message": "Documentos excluídos com sucesso do processo SEI da solicitação requisitada!", "data": data}
+
+
+def gerar_relatorio_progressao_pdf_service(nro_processo: int, id_solicitacao: int, hide_sensitive_data: bool = False):
+    try:
+        response = buscar_progressoes_solicitadas(query=nro_processo, page=1, status="TODOS", id_solicitacao=id_solicitacao)
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível consultar a solicitação de progressão requisitada.") 
+        dados_progressao = response.get("solicitacoes")[0]
+        if not dados_progressao:
+            return {"status": "success", "message": "O relatório não foi gerado, porém não houve nenhum erro no tratamento da solicitação. O processo requisitado não possui nenhuma solicitação em aberto.", "data": ""}
+
+        dados_servidor = dados_progressao.get("dados_pessoais").get("servidor")
+        dados_chefia = dados_progressao.get("dados_pessoais").get("chefia")
+        dados_chefia["telefone"] = dados_chefia["telefone"].replace("+", "").replace("-", "").replace(" ", "").replace(")", "").replace("(", "")
+        dados_servidor["telefone"] = dados_servidor["telefone"].replace("+", "").replace("-", "").replace(" ", "").replace(")", "").replace("(", "")
+        dados_comissao = dados_progressao.get("dados_pessoais").get("comissao")
+        efetivo_exercicio = dados_progressao.get("efetivo_exercicio")
+        detalhes_progressao = {"proximo_nivel": dados_progressao.get("proximo_nivel") or " — ", "intersticio": efetivo_exercicio.get("intersticio") or " — ", "excedente": dados_progressao.get("pontos_excedentes") or " — ", "dt_enquadramento": efetivo_exercicio.get("dt_enquadramento") or " — ", "portaria": dados_progressao.get("portaria") or " — "}
+        afastamentos = efetivo_exercicio["dados_documento"]["afastamentos_nao_considerados_efetivo_exercicio"] + efetivo_exercicio["dados_documento"]["periodos_substituido"]
+        desempenho = dados_progressao.get("desempenho")
+
+        aceleradores = dados_progressao.get("aceleradores")
+        dados_aceleradores = {next(iter(acelerador)): acelerador for acelerador in dados_progressao.get("dados_aceleradores")}
+
+        e_mail_servidor_length = len(re.search(r"([^@]+)@", dados_servidor["e_mail"]).group(1)) - 2 if hide_sensitive_data else None
+        e_mail_servidor_dominio = re.search(r"@(.+)", dados_servidor["e_mail"]).group(0) if hide_sensitive_data else None
+        e_mail_chefia_length = len(re.search(r"([^@]+)@", dados_chefia["e_mail"]).group(1)) - 2 if hide_sensitive_data else None
+        e_mail_chefia_dominio = re.search(r"@(.+)", dados_chefia["e_mail"]).group(0) if hide_sensitive_data else None
+
+    except Exception as e:
+        logging.error("Service error: gerar_relatorio_progressao_pdf_service-01. Erro: %s", e)
+        return None
+    else:
+        try:
+            conveter_datas = lambda x: datetime.datetime.strptime(x, "%a, %d %b %Y %H:%M:%S %Z").strftime("%d/%m/%Y")
+            html = render_template("sistema_de_progressao_promove/pdf/relatorio_progressao.html", conveter_datas=conveter_datas, nro_processo=nro_processo, dados_progressao=dados_progressao, detalhes_progressao=detalhes_progressao, dados_servidor=dados_servidor, dados_chefia=dados_chefia, dados_comissao=dados_comissao, efetivo_exercicio=efetivo_exercicio, afastamentos=afastamentos, desempenho=desempenho, aceleradores=aceleradores, dados_aceleradores=dados_aceleradores, hide_sensitive_data=hide_sensitive_data, e_mail_servidor_length=e_mail_servidor_length, e_mail_servidor_dominio=e_mail_servidor_dominio, e_mail_chefia_length=e_mail_chefia_length, e_mail_chefia_dominio=e_mail_chefia_dominio)
+
+            response = _html_para_pdf(html=html, mensagem_erro="Erro em converter HTML para PDF.")
+            response = io.BytesIO(response)
+        
+        except Exception as e:
+            logging.error("Service error: gerar_relatorio_progressao_pdf_service-02. Erro: %s", e)
+            return None
+        return response
