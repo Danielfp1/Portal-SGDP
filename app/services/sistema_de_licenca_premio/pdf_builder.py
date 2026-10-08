@@ -225,7 +225,7 @@ def _html_para_pdf(html: str, mensagem_erro: str) -> bytes:
     """Converte HTML em PDF A4 via Playwright."""
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
+            browser = playwright.chromium.launch(headless=True, channel="chrome")
             context = browser.new_context()
             page = context.new_page()
 
