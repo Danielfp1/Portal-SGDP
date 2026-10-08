@@ -15,7 +15,7 @@ from pathlib import Path
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
 from app.utils.acessos_utils import get_nivel_acesso_usuario
-from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_financeiro, buscar_registros, liquidar_folha_service, liquidar_empenhos_service, gerar_dare_service
+from app.services.sistema_de_financas.sistema_de_financas import gerar_dare_financeiro, buscar_registros, liquidar_folha_service, liquidar_empenhos_service, gerar_dare_service, gerar_rascunho_folha_service
 ################################################################################################################################################################################################
 # Globais
 ################################################################################################################################################################################################
@@ -28,7 +28,7 @@ CAMINHO_PLANILHA_DARE_RESSARCIMENTO= Path(r"Z:\SPF\GOF\Dares Folha\ControleEmiss
 CAMINHO_PLALINHA_DARE= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Dares\Dares\ControleDareGeral.xlsx")
 CAMINHO_PLANILHA_LIQUIDAR_FOLHA= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar Folha\ControleLiquidarFolha.xlsx")
 CAMINHO_PLANILHA_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar\ControleLiquidar.xlsx") 
-
+CAMINHO_PLANILHA_RASCUNHAR_FOLHA= Path(r"Z:\SPF\GOF\Automações Gerof\ControleRascunhoFolha\PlanilhaControleRascunhoFolha.xlsx")
 # Caminhos Planilha Modelos
 CAMINHO_PLANILHA_MODELO_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Planilhas Modelo\ControleLiquidarGeral.xlsx")
 
@@ -85,7 +85,7 @@ def gerar_dare_ressarcimento_page():
         diretorio.save(caminho_planilha)
 
 
-        registros = buscar_registros(caminho_planilha, "", "Pendente", "", "")
+        registros = buscar_registros(caminho_planilha, "", "Pendente", "", "BASE")
         session["caminho_planilha_ressarcimento"]= diretorio.filename
         return render_template("sistema_de_financas/gerar_dare_ressarcimento/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, nome_arq=diretorio.filename, status_lista=status_lista)
 
@@ -232,10 +232,20 @@ def liquidar_automacao():
     df= pd.read_excel(CAMINHO_PLANILHA_LIQUIDAR, "BASE")
     df.columns= df.columns.str.strip()
     df= df[df["Situação"].fillna("").str.lower() != "ok"]
+    print("\n===== PLANILHA COMPLETA ======")
+    print(df)
+    print(f"Quantidade antes do filtros: {len(df)}")
 
-    # Transforma a planilha em uma lista
     empenhos= df.to_dict("records")
 
+    print("\n===== EMPENHOS ENVIADOS AO SERVICE ======")
+    for i, empenho in enumerate(empenhos, start=1):
+        print(
+            f"{i}/{len(empenhos)} | "
+            f"Sequencial: {empenho.get('Sequencial')}"
+            f"Empenho: {empenho.get('Empenho')}"
+        )
+    
     # Chama o service pra LIQUIDAR
     liquidar_empenhos_service(empenhos)
     flash("Liquidação concluída", "success")
@@ -330,3 +340,49 @@ def gerar_dare_automacao():
     flash(resultado["message"], resultado["status"])
 
     return redirect(url_for("sistema_de_financas.gerar_dare_page"))
+
+#####################################
+# Rotas Gerar Rascunho OP FOLHA
+#####################################
+@sistema_de_financas_blueprint.route("/gerar_rascunho_folha",methods=["GET","POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def gerar_rascunho_folha_page():
+
+    rascunhos= []
+    if request.method == "POST":
+        
+        arquivo= request.files.get("arquivo")
+
+        if not arquivo or arquivo.filename == "":
+            flash("Selecione um arquivo para importar!!!", "warning")
+            return render_template("sistema_de_financas/gerar_rascunho_op_folha/gerar_rascunho_folha.html", rascunhos=rascunhos)
+
+        arquivo.save(str(CAMINHO_PLANILHA_RASCUNHAR_FOLHA))
+        df= pd.read_excel(CAMINHO_PLANILHA_RASCUNHAR_FOLHA, "Rascunhos")
+        df.columns= df.columns.str.strip()
+        df= df[df["Situação"].fillna("").str.lower().str.strip() != "ok"]
+
+        rascunhos= df.to_dict(orient="records")
+
+    return render_template("sistema_de_financas/gerar_rascunho_op_folha/gerar_rascunho_folha.html", rascunhos=rascunhos)
+
+
+@sistema_de_financas_blueprint.route("/gerar_rascunho_folha/automacao",methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Finanças", descricao_nivel_minimo="Usuário")
+def gerar_rascunho_folha_automacao():
+
+    df= pd.read_excel(CAMINHO_PLANILHA_RASCUNHAR_FOLHA, "Rascunhos")
+    df.columns= df.columns.str.strip()
+    df= df[df["Situação"].fillna("").str.lower().str.strip() != "ok"]
+
+    rascunhos= df.to_dict(orient="records")
+
+    if not rascunhos:
+        flash("Nenhum rascunho pendente para gerar.", "warning")
+        return redirect(url_for("sistema_de_financas.gerar_rascunho_folha_page"))
+
+    gerar_rascunho_folha_service(rascunhos)
+    flash("Geração dos rascunhos concluída.", "success")
+    return redirect(url_for("sistema_de_financas.gerar_rascunho_folha_page"))

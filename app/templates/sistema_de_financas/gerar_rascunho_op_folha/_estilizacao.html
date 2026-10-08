@@ -1,0 +1,445 @@
+    
+<style> 
+    
+    .body{
+        background-color: #f4f7f6;
+    }
+
+   
+    .pagina-rascunho{
+        width: 100%;
+        max-width: 1500px;
+        margin: 0 auto;
+        padding: 0 20px;
+        padding-top: 20px;
+    }
+
+    /* ==============================
+       CABEÇALHO
+    ============================== */
+
+    .cabecalho-pagina{
+        display: flex;
+        align-items: center;
+        gap: 18px;
+    }
+
+    .cabecalho-pagina h1{
+        margin: 0;
+        color: #18242f;
+        font-size: 30px;
+        font-weight: 700;
+    }
+
+    .cabecalho-pagina p{
+        margin: 5px 0 0;
+        color: #6f7f86;
+        font-size: 15px;
+    }
+
+    /* ==============================
+       ÍCONE
+    ============================== */
+
+    .icone-pagina{
+        width: 64px;
+        height: 64px;
+        flex-shrink: 0;
+        
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        
+        background-color: #e4f2ee;    
+        color: #087466;
+        font-size: 30px;
+    }
+
+    /* ==============================
+       CARDS
+    ============================== */
+
+    .card-financas{
+        overflow: hidden;
+
+        border: 1px solid #dde6e2;
+        border-radius: 14px;
+
+        background-color: #ffffff;
+        box-shadow: 0 5px 18px rgba(28, 63, 54, 0.07);
+    }
+
+
+    .card-financas .card-body{
+        padding: 24px;
+    }
+
+    /* ==============================
+       TÍTULOS DAS SEÇÕES
+    ============================== */
+
+    .titulo-secao{
+        display: flex;
+        align-items: center;
+
+        gap: 12px;
+        margin-bottom: 22px;
+    }
+
+
+    .titulo-secao h2{
+        margin: 0;
+        color: #087466;
+        font-size: 19px;
+        font-weight: 700;
+    }
+
+    .numero-secao{
+        width: 34px;
+        height: 34px;
+
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+
+        background-color: #087466;
+        color: #ffffff;
+
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    /* ==============================
+       INPUTS
+    ============================== */
+
+    .form-label{
+        margin-bottom: 7px;
+
+        color: #34434b;
+
+        font-size: 14px;
+
+        font-weight: 600;
+    }
+
+    .form-control{
+        min-height: 46px;
+        border: 1px solid #d6dfdb;
+
+        border-radius: 8px;
+
+        background-color: #ffffff;
+        color: #26343c;
+
+        font-size: 14px;
+    }
+
+
+    .form-control:focus{
+        border-color: #087466;
+        box-shadow:0 0 0 3px rgba(8, 116, 102, 0.12);
+    }
+
+
+    /* BOTÃO DO INPUT FILE */
+    input[type="file"].form-control::file-selector-button{
+        
+        height: 44px;
+        margin-right: 14px;
+        padding: 0 16px;
+        border: 0;
+        
+        border-right: 1px solid #d6dfdb;
+        background-color: #f5f7f6;
+        color: #26343c;
+        cursor: pointer;
+    }
+
+    input[type="file"].form-control::file-selector-button:hover{
+        background-color: #eaf2ef;
+    }
+
+    /* ==============================
+       IMPORTAÇÃO
+    ============================== */
+
+    .linha-importacao{
+        width: 100%;
+        max-width: 1050px;
+
+        display: flex;
+        align-items: flex-end;
+        gap: 14px;
+    }
+
+    .campo-planilha{
+        flex: 1;
+        min-width: 0;
+    }
+
+    .acoes-importacao{
+        display: flex;
+        align-items: center;
+
+        gap: 10px;
+        flex-shrink: 0;
+    }
+
+    /* ==============================
+       BOTÃO IMPORTAR
+    ============================== */
+
+    .btn-importar{
+        width: 180px;
+        min-width: 180px;
+        height: 46px;
+
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        gap: 8px;
+        margin: 0;
+        padding: 0 18px;
+        border: 1px solid #087466;
+        border-radius: 8px;
+        
+        background-color: #087466;
+        color: #ffffff;
+        
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+
+    .btn-importar:hover{
+        border-color: #066156;
+        background-color: #066156;
+        color: #ffffff;
+    }
+
+
+    .btn-importar i{
+        margin: 0;
+        font-size: 16px;
+    }
+
+
+
+    /* ==============================
+       BLOCO DA TABELA
+    ============================== */
+
+    .bloco-tabela{
+        overflow: hidden;
+        border: 1px solid #dde5e1;
+
+        border-radius: 12px;
+        background-color: #ffffff;
+    }
+
+    /* ==============================
+       TOPO DA TABELA
+    ============================== */
+
+    .topo-tabela{
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        min-height: 48px;
+        padding: 10px 15px;
+        background-color: #ffffff;
+    }
+
+    .contador-registros{
+        display: inline-flex;
+        align-items: center;
+
+        padding: 5px 12px;
+        border-radius: 20px;
+
+        background-color: #edf6f2;
+        color: #456257;
+
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    /* ==============================
+       SCROLL DA TABELA
+    ============================== */
+
+    .tabela-scroll{
+        max-height: 430px;
+        overflow: auto;
+    }
+
+    /* ==============================
+       TABELA
+    ============================== */
+
+    .tabela-rascunhos{
+        width: 100%;
+        min-width: 900px;
+        margin: 0;
+    }
+
+    .tabela-rascunhos thead th{
+        position: sticky;
+        top: 0;
+        z-index: 3;
+
+        padding: 14px 15px;
+        border-bottom: 1px solid #d2dfd8;
+        background-color: #eaf4ee;
+
+        color: #26372f;
+        font-size: 13px;
+
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+
+    .tabela-rascunhos tbody td{
+        padding: 14px 15px;
+
+        border-color: #e7ece9;
+        color: #34434b;
+
+        font-size: 13px;
+
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+
+
+    .tabela-rascunhos tbody tr:hover{
+        background-color: #f2f8f5;
+    }
+
+
+    .sem-dados{
+        text-align: center;
+        color: #6f7f86;
+    }
+
+
+
+    /* ==============================
+       RODAPÉ
+    ============================== */
+
+    .rodape-tabela{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        gap: 20px;
+        padding: 18px 20px;
+        border-top: 1px solid #e0e7e3;
+
+        background-color: #ffffff;
+        color: #087466;
+
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+
+    .quantidade-registros{
+        display: flex;
+        align-items: center;
+
+        gap: 7px;
+        color: #087466;
+
+        font-weight: 600;
+    }
+
+    /* ==============================
+       BOTÃO GERAR
+    ============================== */
+
+    .btn-gerar{
+        min-width: 210px;
+        min-height: 46px;
+
+        border: 1px solid #f4b400;
+        border-radius: 8px;
+
+        background-color: #ffc107;
+        color: #1f2528;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .btn-gerar:hover{
+        border-color: #dfa900;
+        background-color: #eeb300;
+        color: #1f2528;
+    }
+
+    .btn-gerar:disabled{
+        border-color: #d8dde0;
+        background-color: #d8dde0;
+        color: #80898d;
+        cursor: not-allowed;
+        opacity: 1;
+    }
+
+
+    .btn-gerar i{
+        margin-right: 8px;
+    }
+
+    /* ==============================
+       RESPONSIVIDADE
+    ============================== */
+
+    @media(max-width: 1100px){
+        .linha-importacao{
+            flex-wrap: wrap;
+        }
+
+        .campo-planilha{
+            flex-basis: 100%;
+        }
+
+        .acoes-importacao{
+            width: 100%;
+        }
+    }
+
+
+    @media(max-width: 600px){
+        .acoes-importacao{
+            flex-direction: column;
+
+            align-items: stretch;
+        }
+
+        .btn-importar{
+            width: 100%;
+
+            min-width: 0;
+        }
+
+        .rodape-tabela{
+            flex-direction: column;
+
+            align-items: stretch;
+        }
+
+
+        .btn-gerar{
+            width: 100%;
+        }
+    }
+</style>

@@ -15,7 +15,8 @@ from selenium.webdriver.common.by import By
 # Imports locais
  
 from app.config.requests import requests_session
-from app.utils.selenium_utils import iniciar_chrome, iniciar_firefox ,click, send_keys, switch_to_frame, select_option, find, switch_to_window
+from app.utils.selenium_utils import iniciar_chrome, iniciar_firefox ,click, send_keys, switch_to_frame, select_option, find, switch_to_window, WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 from app.utils.exceptions import ErroAoGerarDareLiquido, ErroGerarDaresEconomia, ErroLiquidarEmpenho
 from app.utils.expresso_utils import realizar_login_with_credentials
 from app.scripts.gerof.dare import criar_pasta_processo, gerar_dare_liquido, valor_dare_valido, preencher_contribuinte, gerar_dares_eco, unir_pdfs, volta_efetuar_guia, enviar_dare_sei
@@ -32,14 +33,18 @@ from app.scripts.gerof.enviar_documentos_sei import buscar_rascunhos_processos, 
 >>>>>>> eaab0b20 ((Sistema Financeiro) fix atualização dares e mudanças do sistema financeiro)
 =======
 from app.scripts.gerof.dare_geral import preencher_contribuinte_dare, gerar_dare, PASTA_BASE_DARE
+<<<<<<< HEAD
 >>>>>>> b9d1cea9 (feat (Sistema de Finanças) implementação Dare Geral)
+=======
+from app.scripts.gerof.gerar_rascunho_folha import gerar_rascunho_folha
+>>>>>>> 049730e8 (feat (Sistema Financeiro) atualizações do sistema)
 ################################################################################################################################################################################################
 # Services
 ################################################################################################################################################################################################
 
 PASTA_CONTROLE_LIQUIDAR_FOLHA= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar Folha")
 PASTA_CONTROLE_LIQUIDAR= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar")
-
+PASTA_CONTROLE_LIQUIDAR_FILAS= Path(r"Z:\SPF\GOF\Automações Gerof\Controle Liquidar\Filas Liquidar")
 #============================================
 # SERVICE GERAR DARE (FOLHA)
 #============================================
@@ -237,11 +242,12 @@ def liquidar_folha_service (empenhos):
         if driver_liquidar_folha:
             driver_liquidar_folha.quit()
 
-#===========================================
+#===========================================    
 # SERVICE LIQUIDAR (GERAL)
 #===========================================
 def liquidar_empenhos_service(empenhos):
-    
+
+    filas_liquidar=[]
     erros_liquidar= []
     driver_liquidar= None
 
@@ -266,12 +272,38 @@ def liquidar_empenhos_service(empenhos):
             if str(empenho.get("Situação", "")).strip().lower() != "ok"
         ]
 
-        for empenho in empenhos_liquidar:
+        print("\n===== SERVICE =====")
+        print(f"Quantidade recebida: {len(empenhos)}")
+        print(f"Quantidade para liquidar: {len(empenhos_liquidar)}")
+
+        for indice, empenho in enumerate(empenhos_liquidar, start=1):
+            print(
+                f"\n>>> INICIANDO {indice}/{len(empenhos_liquidar)}"
+                f"| Empenho: {empenho.get('Empenho')}"
+            )
+
             try:
-                # Chama a automação 
-                liquidar_empenhos(driver_liquidar, empenho)
-            
+
+                fila= liquidar_empenhos(driver_liquidar, empenho)
+                
+                filas_liquidar.append({
+                    "Exercicio": empenho["Exercício"],
+                    "Sequencial": empenho["Sequencial"],
+                    "Empenho": empenho["Empenho"],
+                    "Valor": empenho["Valor"],
+                    "Documento": empenho["DocLiquidação"],
+                    "Fila": fila
+                })
+
+
+                print(
+                    f">>> FINALIZADO {indice}/{len(empenhos_liquidar)} "
+                    f"| Empenho: {empenho.get('Empenho')}"
+                )
+
             except ErroLiquidarEmpenho as erro:
+                print(f">>> ERRO: {erro}")
+
                 erros_liquidar.append({
                     "Exercicio": empenho["Exercício"],
                     "Sequencial": empenho["Sequencial"],
@@ -282,15 +314,43 @@ def liquidar_empenhos_service(empenhos):
                 })
                 continue
 
+            except Exception as erro:
+                print(
+                    f"\nERRO INESPERADO NO EMPENHO "
+                    f"{empenho.get('Empenho')}"
+                    f"{type(erro).__name__}: {erro}" 
+                )
+
+                erros_liquidar.append({
+                    "Exercicio": empenho["Exercício"],
+                    "Sequencial": empenho["Sequencial"],
+                    "Empenho": empenho["Empenho"],
+                    "Valor": empenho["Valor"],
+                    "Tipo Documento": empenho["TipoDOC"],
+                    "Erro": f"{type(erro).__name__}: {erro}"
+                })
+                
+                continue
+
         if erros_liquidar:
-
             PASTA_CONTROLE_LIQUIDAR.mkdir(parents=True, exist_ok=True)
-
             df= pd.DataFrame(erros_liquidar)
             nome= f"Empenhos com erros {datetime.now():%Y-%m-%d %H-%M-%S}.xlsx"
-            df.to_excel(PASTA_CONTROLE_LIQUIDAR / nome, index=False)
-    
-    finally:
+
+            df.to_excel(
+                PASTA_CONTROLE_LIQUIDAR / nome,
+                index=False
+            )
+
+        # Cria a planilha para as filas 
+        if filas_liquidar:
+            PASTA_CONTROLE_LIQUIDAR_FILAS.mkdir(parents=True, exist_ok=True)
+            df_filas= pd.DataFrame(filas_liquidar)
+            analista = str(empenhos_liquidar[0].get("Analista", "")).strip()
+            nome_filas=(f"Filas Liquidacoes {analista} {datetime.now():%Y-%m-%d %H-%M-%S}.xlsx")
+            df_filas.to_excel(PASTA_CONTROLE_LIQUIDAR_FILAS / nome_filas, index=False)
+
+    finally:   
         if driver_liquidar:
             driver_liquidar.quit()
 
@@ -349,3 +409,39 @@ def gerar_dare_service(data_vencimento, processos):
     finally:
         if driver_dare:
             driver_dare.quit()
+
+
+#=================================================
+# SERVICE GERAR ORDEM DE PAGAMENTO FOLHA
+#=================================================
+def gerar_rascunho_folha_service(rascunhos):
+
+    driver_rascunho= None
+
+    try:
+        driver_rascunho= iniciar_chrome()
+        driver_rascunho.maximize_window()
+        realizar_login_with_credentials(driver_rascunho, "matheuslemes", "matheus25")
+
+        driver_rascunho.switch_to.default_content()
+        click(driver_rascunho, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
+        sleep(20)
+
+        click(driver_rascunho, (By.XPATH, '//*[text()="Ex.Financeira"]'), delay=2)
+        click(driver_rascunho, (By.XPATH, '//*[text()="Efetuar Ordem de Pagamento"]'))
+
+        rascunhos_pendentes=[
+            rascunho for rascunho in rascunhos
+            if str(rascunho.get("Situação", "")).strip().lower() != "ok"
+        ]
+
+        for rascunho in rascunhos_pendentes:
+            try:
+                gerar_rascunho_folha(driver_rascunho, rascunho)
+
+            except Exception as erro:
+                print(f"Erro ao gerar Rascunho: {erro}")
+
+    finally:
+        if driver_rascunho:
+            driver_rascunho.quit()

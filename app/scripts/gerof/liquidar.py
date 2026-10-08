@@ -171,6 +171,10 @@ def liquidar_empenhos(driver, empenho):
 
     sleep(2)
     click(driver,(By.NAME, "botao8"))
+<<<<<<< HEAD
     return fila
 
 
+=======
+    return fila
+>>>>>>> 049730e8 (feat (Sistema Financeiro) atualizações do sistema)
