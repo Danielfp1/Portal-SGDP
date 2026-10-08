@@ -1,100 +1,37 @@
 <script>
-    // ============================================================
-    // LÓGICA PARA TORNAR O MODAL ARRASTÁVEL (DRAGGABLE)
-    // ============================================================
-    function tornarModalArrastavel() {
-        const modal = document.getElementById('modalArquivo');
-        const modalDialog = document.getElementById('modalArquivoDialog');
-        const header = modal ? modal.querySelector('.modal-header') : null;
-    
-        if (!modal || !modalDialog || !header) return;
-    
-        let isDragging = false;
-        let startX, startY, initialLeft, initialTop;
-    
-        header.addEventListener('mousedown', function (e) {
-            // Ignora cliques no botão de fechar
-            if (e.target.closest('.btn-close')) return;
-        
-            isDragging = true;
-            modal.classList.add('is-dragging');
-        
-            // Posição inicial do cursor no momento do clique
-            startX = e.clientX;
-            startY = e.clientY;
-        
-            // Pega as dimensões e posição reais do modal antes de mudar o posicionamento
-            const rect = modalDialog.getBoundingClientRect();
-            initialLeft = rect.left;
-            initialTop = rect.top;
-        
-            // ** CORREÇÃO DA LARGURA/ALTURA **
-            // Trava a largura e altura exatas atuais para que não encolha ao mudar para 'fixed'
-            modalDialog.style.width = `${rect.width}px`;
-            modalDialog.style.maxWidth = 'none'; // Desativa a restrição do Bootstrap enquanto arrasta
-        
-            // Modifica a posição para 'fixed'
-            modalDialog.style.position = 'fixed';
-            modalDialog.style.margin = '0';
-            modalDialog.style.left = `${initialLeft}px`;
-            modalDialog.style.top = `${initialTop}px`;
-        
-            // Previne seleção de texto durante o movimento
-            e.preventDefault();
-        });
-    
-        document.addEventListener('mousemove', function (e) {
-            if (!isDragging) return;
-        
-            const deltaX = e.clientX - startX;
-            const deltaY = e.clientY - startY;
-        
-            modalDialog.style.left = `${initialLeft + deltaX}px`;
-            modalDialog.style.top = `${initialTop + deltaY}px`;
-        });
-    
-        document.addEventListener('mouseup', function () {
-            if (isDragging) {
-                isDragging = false;
-                modal.classList.remove('is-dragging');
-            }
-        });
-    
-        // Reseta todas as propriedades inline quando o modal for fechado
-        modal.addEventListener('hidden.bs.modal', function () {
-            modalDialog.style.position = '';
-            modalDialog.style.margin = '';
-            modalDialog.style.left = '';
-            modalDialog.style.top = '';
-            modalDialog.style.width = '';
-            modalDialog.style.maxWidth = '';
-        });
-    }
-    
     document.addEventListener('DOMContentLoaded', function () {
         const form = document.getElementById('form-principal');
         const inputDecisao = document.getElementById('decisao_analise');
         const justificativa = document.getElementById('justificativa');
         const divJustificativa = document.getElementById('div_justificativa');
 
-        // Mapeamento dos botões criados
         const btnAguardando = document.getElementById('btn_aguardando');
         const btnAprovar = document.getElementById('btn_aprovar');
         const btnIndeferir = document.getElementById('btn_indeferir');
         const btnDevolver = document.getElementById('btn_devolver');
 
         // ============================================================
-        // VISUALIZADOR DE PDF (MOBILE X DESKTOP)
+        // VISUALIZADOR DE PDF EM JANELA INDEPENDENTE (POP-UP)
         // ============================================================
-
-        const modalPdfElement = document.getElementById("modalArquivo");
-        const modalArquivoTitle = document.getElementById("modal-arquivo-title");
-        const iframe = document.getElementById("iframeArquivo");
-
-        const modalPdf = modalPdfElement ? bootstrap.Modal.getOrCreateInstance(modalPdfElement) : null;
 
         function dispositivoMovel() {
             return window.matchMedia("(max-width: 767.98px)").matches;
+        }
+
+        function abrirDocumentoEmJanelaSeparada(url, titulo) {
+            const largura = 900;
+            const altura = 800;
+
+            const esquerda = (window.screen.width - largura) / 2;
+            const topo = (window.screen.height - altura) / 2;
+
+            const opcoesJanela = `width=${largura},height=${altura},top=${topo},left=${esquerda},resizable=yes,scrollbars=yes,status=no,toolbar=no,menubar=no`;
+
+            const janelaPopUp = window.open(url, titulo, opcoesJanela);
+
+            if (janelaPopUp) {
+                janelaPopUp.focus();
+            }
         }
 
         function configurarVisualizador(linkId) {
@@ -107,38 +44,24 @@
                 const url = this.href;
                 const titulo = this.dataset.title || "Documento";
 
-                // Se for dispositivo móvel, abre diretamente em nova guia
                 if (dispositivoMovel()) {
                     const novaAba = window.open(url, "_blank");
                     if (!novaAba) window.location.href = url;
                     return;
                 }
 
-                // Se for desktop, carrega no modal com iframe
-                if (!modalPdf) return;
-
-                if (modalArquivoTitle) modalArquivoTitle.textContent = titulo;
-                if (iframe) iframe.src = url;
-
-                modalPdf.show();
+                abrirDocumentoEmJanelaSeparada(url, titulo);
             });
         }
 
         configurarVisualizador("btn-ver-atestado");
         configurarVisualizador("btn-ver-comprovante");
 
-        if (modalPdfElement) {
-            modalPdfElement.addEventListener("hidden.bs.modal", () => {
-                if (iframe) iframe.src = "";
-            });
-        }
-
         // ============================================================
         // LÓGICA DE GERENCIAMENTO DAS AÇÕES DE ANÁLISE
         // ============================================================
 
         function gerenciarPainelDeAcoes() {
-            // Coleta dinamicamente todos os nomes dos grupos de switches (radios) injetados na tela
             const grupos = new Set();
             document.querySelectorAll('input[type="radio"]').forEach(radio => grupos.add(radio.name));
 
@@ -156,7 +79,6 @@
                 }
             });
 
-            // Caso 1: Ainda faltam switches para responder
             if (respondidos < totalGrupos) {
                 btnAguardando.classList.remove('d-none');
                 btnAprovar.classList.add('d-none');
@@ -168,14 +90,12 @@
                 const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
                 if (divJustificativaObrigatoria) divJustificativa.removeChild(divJustificativaObrigatoria);
             }
-            // Caso 2: Todos respondidos e existe ao menos um "Não"
             else if (contemRejeicao) {
                 btnAguardando.classList.add('d-none');
                 btnAprovar.classList.add('d-none');
                 btnIndeferir.classList.remove('d-none');
                 btnDevolver.classList.remove('d-none');
 
-                // Justificativa torna-se obrigatória em cenários de recusa/devolução
                 justificativa.required = true;
 
                 const divJustificativaObrigatoriaExistente = document.getElementById('justificativa_obrigatoria');
@@ -189,7 +109,6 @@
                     divJustificativa.appendChild(divJustificativaObrigatoria);
                 }
             }
-            // Caso 3: Todos respondidos com "Sim"
             else {
                 btnAguardando.classList.add('d-none');
                 btnAprovar.classList.remove('d-none');
@@ -203,7 +122,6 @@
             }
         }
 
-        // Monitora as alterações efetuadas em tempo de execução nos switches
         document.querySelectorAll('input[type="radio"]').forEach(radio => {
             radio.addEventListener('change', gerenciarPainelDeAcoes);
         });
@@ -219,241 +137,8 @@
             campoTextarea.dispatchEvent(new Event('input'));
         }
 
-        // Apenas o nome da função (sem parênteses)
         document.getElementById('select-justificativa-padrao').addEventListener('change', adicionarJustificativaPadrao);
 
-        // Executa a primeira verificação caso a rota traga dados pré-selecionados
         gerenciarPainelDeAcoes();
-
-        tornarModalArrastavel();
-    });
-</script><script>
-    // ============================================================
-    // LÓGICA PARA TORNAR O MODAL ARRASTÁVEL (DRAGGABLE)
-    // ============================================================
-    function tornarModalArrastavel() {
-        const modal = document.getElementById('modalArquivo');
-        const modalDialog = document.getElementById('modalArquivoDialog');
-        const header = modal ? modal.querySelector('.modal-header') : null;
-    
-        if (!modal || !modalDialog || !header) return;
-    
-        let isDragging = false;
-        let startX, startY, initialLeft, initialTop;
-    
-        header.addEventListener('mousedown', function (e) {
-            // Ignora cliques no botão de fechar
-            if (e.target.closest('.btn-close')) return;
-        
-            isDragging = true;
-            modal.classList.add('is-dragging');
-        
-            // Posição inicial do cursor no momento do clique
-            startX = e.clientX;
-            startY = e.clientY;
-        
-            // Pega as dimensões e posição reais do modal antes de mudar o posicionamento
-            const rect = modalDialog.getBoundingClientRect();
-            initialLeft = rect.left;
-            initialTop = rect.top;
-        
-            // ** CORREÇÃO DA LARGURA/ALTURA **
-            // Trava a largura e altura exatas atuais para que não encolha ao mudar para 'fixed'
-            modalDialog.style.width = `${rect.width}px`;
-            modalDialog.style.maxWidth = 'none'; // Desativa a restrição do Bootstrap enquanto arrasta
-        
-            // Modifica a posição para 'fixed'
-            modalDialog.style.position = 'fixed';
-            modalDialog.style.margin = '0';
-            modalDialog.style.left = `${initialLeft}px`;
-            modalDialog.style.top = `${initialTop}px`;
-        
-            // Previne seleção de texto durante o movimento
-            e.preventDefault();
-        });
-    
-        document.addEventListener('mousemove', function (e) {
-            if (!isDragging) return;
-        
-            const deltaX = e.clientX - startX;
-            const deltaY = e.clientY - startY;
-        
-            modalDialog.style.left = `${initialLeft + deltaX}px`;
-            modalDialog.style.top = `${initialTop + deltaY}px`;
-        });
-    
-        document.addEventListener('mouseup', function () {
-            if (isDragging) {
-                isDragging = false;
-                modal.classList.remove('is-dragging');
-            }
-        });
-    
-        // Reseta todas as propriedades inline quando o modal for fechado
-        modal.addEventListener('hidden.bs.modal', function () {
-            modalDialog.style.position = '';
-            modalDialog.style.margin = '';
-            modalDialog.style.left = '';
-            modalDialog.style.top = '';
-            modalDialog.style.width = '';
-            modalDialog.style.maxWidth = '';
-        });
-    }
-    
-    document.addEventListener('DOMContentLoaded', function () {
-        const form = document.getElementById('form-principal');
-        const inputDecisao = document.getElementById('decisao_analise');
-        const justificativa = document.getElementById('justificativa');
-        const divJustificativa = document.getElementById('div_justificativa');
-
-        // Mapeamento dos botões criados
-        const btnAguardando = document.getElementById('btn_aguardando');
-        const btnAprovar = document.getElementById('btn_aprovar');
-        const btnIndeferir = document.getElementById('btn_indeferir');
-        const btnDevolver = document.getElementById('btn_devolver');
-
-        // ============================================================
-        // VISUALIZADOR DE PDF (MOBILE X DESKTOP)
-        // ============================================================
-
-        const modalPdfElement = document.getElementById("modalArquivo");
-        const modalArquivoTitle = document.getElementById("modal-arquivo-title");
-        const iframe = document.getElementById("iframeArquivo");
-
-        const modalPdf = modalPdfElement ? bootstrap.Modal.getOrCreateInstance(modalPdfElement) : null;
-
-        function dispositivoMovel() {
-            return window.matchMedia("(max-width: 767.98px)").matches;
-        }
-
-        function configurarVisualizador(linkId) {
-            const link = document.getElementById(linkId);
-            if (!link) return;
-
-            link.addEventListener("click", function (e) {
-                e.preventDefault();
-
-                const url = this.href;
-                const titulo = this.dataset.title || "Documento";
-
-                // Se for dispositivo móvel, abre diretamente em nova guia
-                if (dispositivoMovel()) {
-                    const novaAba = window.open(url, "_blank");
-                    if (!novaAba) window.location.href = url;
-                    return;
-                }
-
-                // Se for desktop, carrega no modal com iframe
-                if (!modalPdf) return;
-
-                if (modalArquivoTitle) modalArquivoTitle.textContent = titulo;
-                if (iframe) iframe.src = url;
-
-                modalPdf.show();
-            });
-        }
-
-        configurarVisualizador("btn-ver-atestado");
-        configurarVisualizador("btn-ver-comprovante");
-
-        if (modalPdfElement) {
-            modalPdfElement.addEventListener("hidden.bs.modal", () => {
-                if (iframe) iframe.src = "";
-            });
-        }
-
-        // ============================================================
-        // LÓGICA DE GERENCIAMENTO DAS AÇÕES DE ANÁLISE
-        // ============================================================
-
-        function gerenciarPainelDeAcoes() {
-            // Coleta dinamicamente todos os nomes dos grupos de switches (radios) injetados na tela
-            const grupos = new Set();
-            document.querySelectorAll('input[type="radio"]').forEach(radio => grupos.add(radio.name));
-
-            let totalGrupos = grupos.size;
-            let respondidos = 0;
-            let contemRejeicao = false;
-
-            grupos.forEach(nomeGrupo => {
-                const selecionado = document.querySelector(`input[type="radio"][name="${nomeGrupo}"]:checked`);
-                if (selecionado) {
-                    respondidos++;
-                    if (selecionado.value === 'rejeitado') {
-                        contemRejeicao = true;
-                    }
-                }
-            });
-
-            // Caso 1: Ainda faltam switches para responder
-            if (respondidos < totalGrupos) {
-                btnAguardando.classList.remove('d-none');
-                btnAprovar.classList.add('d-none');
-                btnIndeferir.classList.add('d-none');
-                btnDevolver.classList.add('d-none');
-
-                justificativa.required = false;
-
-                const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
-                if (divJustificativaObrigatoria) divJustificativa.removeChild(divJustificativaObrigatoria);
-            }
-            // Caso 2: Todos respondidos e existe ao menos um "Não"
-            else if (contemRejeicao) {
-                btnAguardando.classList.add('d-none');
-                btnAprovar.classList.add('d-none');
-                btnIndeferir.classList.remove('d-none');
-                btnDevolver.classList.remove('d-none');
-
-                // Justificativa torna-se obrigatória em cenários de recusa/devolução
-                justificativa.required = true;
-
-                const divJustificativaObrigatoriaExistente = document.getElementById('justificativa_obrigatoria');
-
-                if (!divJustificativaObrigatoriaExistente) {
-                    const divJustificativaObrigatoria = document.createElement('div');
-                    divJustificativaObrigatoria.className = 'mb-2 pb-2 border-bottom border-light';
-                    divJustificativaObrigatoria.id = "justificativa_obrigatoria";
-                    divJustificativaObrigatoria.style = "color: orange;";
-                    divJustificativaObrigatoria.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> Por favor, informe detalhes sobre o problema com a solicitação analisada.`;
-                    divJustificativa.appendChild(divJustificativaObrigatoria);
-                }
-            }
-            // Caso 3: Todos respondidos com "Sim"
-            else {
-                btnAguardando.classList.add('d-none');
-                btnAprovar.classList.remove('d-none');
-                btnIndeferir.classList.add('d-none');
-                btnDevolver.classList.add('d-none');
-
-                justificativa.required = false;
-
-                const divJustificativaObrigatoria = document.getElementById('justificativa_obrigatoria');
-                if (divJustificativaObrigatoria) divJustificativa.removeChild(divJustificativaObrigatoria);
-            }
-        }
-
-        // Monitora as alterações efetuadas em tempo de execução nos switches
-        document.querySelectorAll('input[type="radio"]').forEach(radio => {
-            radio.addEventListener('change', gerenciarPainelDeAcoes);
-        });
-
-        function adicionarJustificativaPadrao(event) {
-            const selectElement = event.target;
-            const textoSelecionado = selectElement.value;
-            const campoTextarea = document.getElementById('justificativa');
-
-            if (!textoSelecionado) return;
-
-            campoTextarea.value = textoSelecionado;
-            campoTextarea.dispatchEvent(new Event('input'));
-        }
-
-        // Apenas o nome da função (sem parênteses)
-        document.getElementById('select-justificativa-padrao').addEventListener('change', adicionarJustificativaPadrao);
-
-        // Executa a primeira verificação caso a rota traga dados pré-selecionados
-        gerenciarPainelDeAcoes();
-
-        tornarModalArrastavel();
     });
 </script>
