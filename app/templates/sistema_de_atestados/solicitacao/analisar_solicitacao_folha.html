@@ -45,6 +45,17 @@
     .btn-devolver:hover {
         background-color: #ffc107 !important;
     }
+
+    /* Permite arrastar o modal pelo cabeçalho */
+    #modalArquivo .modal-header {
+        cursor: move;
+        user-select: none;
+    }
+
+    /* Remove a transição/animação enquanto estiver arrastando para não dar "lag" visual */
+    #modalArquivo.is-dragging .modal-dialog {
+        transition: none !important;
+    }
 </style>
 
 <div class="container my-5" style="max-width: 900px;">
@@ -99,6 +110,8 @@
                         <span>Cônjuge</span>
                         {% elif dados_analisar.parentesco[0] == 'filho' %}
                         <span>Filho(a) menor de idade</span>
+                        {% elif dados_analisar.parentesco[0] == 'dependente' %}
+                        <span>Dependente legal</span>
                         {% endif %}
                     </div>
                 </div>
@@ -443,16 +456,18 @@
 </div>
 
 <!-- Modal Único para Visualização de Arquivos PDF em Desktop -->
-<div class="modal fade" id="modalArquivo" tabindex="-1">
-    <div class="modal-dialog modal-xl">
-        <div class="modal-content">
+<div class="modal fade" id="modalArquivo" tabindex="-1" data-bs-backdrop="false">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" id="modalArquivoDialog">
+        <div class="modal-content shadow-lg">
 
-            <div class="modal-header">
-                <h5 class="modal-title" id="modal-arquivo-title">Documento</h5>
+            <div class="modal-header bg-light">
+                <h5 class="modal-title" id="modal-arquivo-title">
+                    <i class="bi bi-arrows-move me-2 text-muted"></i>Documento
+                </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body">
+            <div class="modal-body p-0">
                 <iframe id="iframeArquivo" width="100%" height="700" style="border:none"></iframe>
             </div>
 
