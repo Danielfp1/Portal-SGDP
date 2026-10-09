@@ -715,7 +715,7 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
     return aquisitivos
 
 
-def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisitivo: str, fim_aquisitivo: str, inicio_gozo: str, dias) -> str:
+def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisitivo: str, fim_aquisitivo: str, inicio_gozo: str, dias, somente_conferir: bool = False) -> str:
     """
     Lança uma parcela de gozo na programação de férias do servidor.
 
@@ -727,6 +727,7 @@ def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisit
         fim_aquisitivo: Fim do período aquisitivo, em dd/mm/aaaa.
         inicio_gozo: Data de início do gozo, em dd/mm/aaaa.
         dias: Quantidade de dias da parcela.
+        somente_conferir: True só confere se o gozo já está lançado, sem lançar; o gozo que não está no RHNet é erro.
 
     Returns:
         str: o que foi feito, para a esteira registrar.
@@ -867,6 +868,10 @@ def lancar_gozo_ferias(driver: webdriver, cpf: str, vinculo: str, inicio_aquisit
 
             if inicio_gozo in gozos:
                 return "Já lançado no RHNet"
+
+        # Quem lança a extemporânea é a SEAD: aqui só se confere, e o gozo que não está no RHNet é erro
+        if somente_conferir:
+            raise Exception(f"O gozo de {inicio_gozo} ainda não foi lançado no RHNet.")
 
         # Com a folha bloqueada o RHNet desabilita os botões da linha e avisa na tela. Não é falha da
         # parcela: basta repetir quando a folha abrir.

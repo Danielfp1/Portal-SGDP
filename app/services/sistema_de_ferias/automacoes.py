@@ -655,7 +655,10 @@ def _executar_encaminhamento(solicitacao, automacoes):
     return "sucesso", mensagem, {"unidade": unidade, "destinos": destinos, "manteve_aberto_na_sufop": manter_aberto}
 
 def _executar_rhnet(solicitacao, driver):
-    """Lança a parcela de gozo na programação de férias do RHNet, pelo Chrome que o lote abriu. Devolve (resultado, mensagem, extras)."""
+    """
+    Lança a parcela de gozo na programação de férias do RHNet, pelo Chrome que o lote abriu, ou, na extemporânea em aguardando
+    SEAD, só confere se a SEAD já lançou. Devolve (resultado, mensagem, extras).
+    """
 
     try:
         mensagem = lancar_gozo_ferias(
@@ -666,6 +669,7 @@ def _executar_rhnet(solicitacao, driver):
             solicitacao.get("fim_aquisitivo"),
             solicitacao.get("inicio_gozo"),
             solicitacao.get("dias"),
+            somente_conferir=solicitacao["automacoes"]["status"] == "aguardando_sead",
         )
 
     # A folha bloqueada e o período aquisitivo que o RHNet ainda não abriu (o anterior não completou os 30 dias) não são
