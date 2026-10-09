@@ -32,6 +32,18 @@ function aoClicar(id, handler) {
     el(id)?.addEventListener('click', handler);
 }
 
+function definirValor(id, valor) {
+    const campo = el(id);
+    if (campo) campo.value = valor ?? '';
+}
+
+function limparLista(id) {
+    const container = el(id);
+    if (!container) return;
+    container.hidden = true;
+    container.innerHTML = '';
+}
+
 /* ===========================================================================
  *  3. Utilitários — formatação e contas simples
  * ========================================================================= */
@@ -44,6 +56,16 @@ function escaparHtml(valor) {
     return String(valor ?? '').replace(/[&<>"']/g, (c) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
+}
+
+/** Aplica a máscara de CPF (000.000.000-00), mantendo só os 11 primeiros dígitos. */
+function formatarCpf(valor) {
+    return String(valor || '')
+        .replace(/\D/g, '')
+        .slice(0, 11)
+        .replace(/^(\d{3})(\d)/, '$1.$2')
+        .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+        .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
 }
 
 /** Data de um registro da API no formato do <input type="date">, pela chave irmã "_iso". */
