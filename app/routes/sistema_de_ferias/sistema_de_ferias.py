@@ -7,7 +7,7 @@ import logging
 import traceback
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session
+from flask import Blueprint, flash, get_template_attribute, jsonify, redirect, request, url_for, render_template, session
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
@@ -23,13 +23,9 @@ from app.services.sistema_de_ferias.sistema_de_ferias import (
 from app.services.sistema_de_ferias.automacoes import (
     alterar_parcelas_service,
     listar_esteira_service,
-    blocos_de_assinatura,
     etapas_da_tela,
     executar_etapas_service,
-    buscar_bloco,
-    consultar_bloco_service,
-    alterar_disponibilizacao_bloco_service,
-    retirar_assinados_do_bloco_service,
+    bloco_service,
 )
 from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei_sufop import atualizar_processos_sei_sufop
 from app.utils.sei_API_utils import requisicao_consultar_processo
@@ -329,7 +325,6 @@ def automacoes_page():
             solicitacoes=data["solicitacoes"],
             referencias=data["referencias"],
             referencia=data["referencia"],
-            blocos=blocos_de_assinatura(),
             etapas=etapas_da_tela(),
             voltar_href=url_for("sistema_de_ferias.home_page"),
             # O Voltar fica na barra de ações da página, junto das automações.
@@ -355,68 +350,39 @@ def executar_automacao(acao):
         dados = request.get_json()
         resultado = executar_etapas_service(acao, dados["ids"], dados.get("bloco"), session['usuario']['id'])
 
+        # As células da linha voltam renderizadas pelas mesmas macros da página, e a tela só troca o HTML delas.
+        celula_etapa = get_template_attribute("sistema_de_ferias/automacoes/_macros.html", "celula_etapa")
+        badge_status = get_template_attribute("sistema_de_ferias/automacoes/_macros.html", "badge_status")
+
+        for item in resultado.get("resultados") or []:
+            automacoes = item.get("automacoes") or {}
+            item["celulas"] = {
+                campo: str(celula_etapa(automacoes.get(campo))) for campo in ("concessao", "despacho", "encaminhamento", "rhnet")
+            }
+
+            if item.get("status"):
+                item["celulas"]["status"] = str(badge_status(item["status"], item["rotulo"]))
+
         return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
 
     except Exception as e:
         logging.error(f"Erro ao executar a automação de férias: {e}\n{traceback.format_exc()}")
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
-@sistema_de_ferias_blueprint.route("/automacoes/bloco/<int:id_bloco>")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def consultar_bloco_automacoes(id_bloco):
-    """Botão "Ver bloco": o resumo do bloco de assinatura no SEI (tipo, estado, unidades e documentos assinados)."""
-
-    try:
-        if not buscar_bloco(id_bloco):
-            return jsonify({"status": "error", "message": "Bloco não disponível nesta tela."}), 404
-
-        resultado = consultar_bloco_service(id_bloco)
-
-        return jsonify(resultado), (200 if resultado["status"] == "success" else 502)
-
-    except Exception as e:
-        logging.error(f"Erro ao consultar o bloco de assinatura: {e}\n{traceback.format_exc()}")
-        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
-
 @sistema_de_ferias_blueprint.route("/automacoes/bloco/<int:id_bloco>/<operacao>", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def alterar_disponibilizacao_bloco(id_bloco, operacao):
+def bloco_automacoes(id_bloco, operacao):
     """
-    Botão de disponibilidade do modal do bloco: "disponibilizar" para as unidades configuradas no SEI, ou
-    "cancelar_disponibilizacao", para o bloco voltar a receber documentos.
+    Modal "Ver bloco": consulta o bloco de assinatura no SEI ("consultar") ou faz nele a operação do botão
+    ("disponibilizar", "cancelar_disponibilizacao" ou "retirar_assinados").
     """
 
     try:
-        if not buscar_bloco(id_bloco):
-            return jsonify({"status": "error", "message": "Bloco não disponível nesta tela."}), 404
-
-        resultado = alterar_disponibilizacao_bloco_service(id_bloco, operacao)
+        resultado = bloco_service(id_bloco, operacao)
 
         return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
 
     except Exception as e:
-        logging.error(f"Erro ao alterar a disponibilização do bloco: {e}\n{traceback.format_exc()}")
-        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
-
-@sistema_de_ferias_blueprint.route("/automacoes/bloco/<int:id_bloco>/retirar_assinados", methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def retirar_assinados_bloco(id_bloco):
-    """
-    Botão "Retirar assinados" do modal do bloco: tira do bloco os documentos que já têm as assinaturas mínimas. O
-    segmento fixo da URL tem prioridade sobre o <operacao> da rota de disponibilização.
-    """
-
-    try:
-        if not buscar_bloco(id_bloco):
-            return jsonify({"status": "error", "message": "Bloco não disponível nesta tela."}), 404
-
-        resultado = retirar_assinados_do_bloco_service(id_bloco)
-
-        return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
-
-    except Exception as e:
-        logging.error(f"Erro ao retirar os documentos assinados do bloco: {e}\n{traceback.format_exc()}")
+        logging.error(f"Erro no bloco de assinatura: {e}\n{traceback.format_exc()}")
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500

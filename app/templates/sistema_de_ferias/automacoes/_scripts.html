@@ -56,7 +56,7 @@ async function abrirModalConfirmacao(acao) {
 
         const erro = erroDe(resultado, 'Não foi possível consultar o bloco');
         if (erro) {
-            abrirModalResumo(etapa.rotulo, erro, 'error', []);
+            abrirResumoEtapa(etapa.rotulo, erro, 'error', []);
             return;
         }
 
@@ -66,7 +66,7 @@ async function abrirModalConfirmacao(acao) {
 
         if (!bloco.recebe_documentos) {
             const dica = bloco.estado === 'D' ? ` Cancele a disponibilização em "Ver bloco" antes de ${etapa.verbo.toLowerCase()}.` : '';
-            abrirModalResumo(etapa.rotulo, `O bloco ${bloco.id} está ${bloco.estado_rotulo.toLowerCase()} e não recebe documentos.${dica}`, 'error', []);
+            abrirResumoEtapa(etapa.rotulo, `O bloco ${bloco.id} está ${bloco.estado_rotulo.toLowerCase()} e não recebe documentos.${dica}`, 'error', []);
             return;
         }
 
@@ -91,7 +91,7 @@ async function abrirModalConfirmacao(acao) {
  *  Modal de resumo
  * ------------------------------------------------------------------------- */
 
-function fecharModalResumo() {
+function fecharResumoEtapa() {
     alternarOverlay('modalResumoOverlay', false);
 }
 
@@ -100,7 +100,7 @@ function fecharModalResumo() {
  * solicitação que não avançou. Serve também para o impedimento que barra o
  * lote antes de começar, quando a lista vem vazia.
  */
-function abrirModalResumo(titulo, texto, estado, ocorrencias) {
+function abrirResumoEtapa(titulo, texto, estado, ocorrencias) {
     el('resumoTitulo').textContent = titulo.toUpperCase();
     definirHint('resumoTotais', texto, estado);
 
@@ -135,17 +135,8 @@ async function abrirModalBloco() {
     definirHint('hintBloco', 'Consultando o bloco no SEI…', 'loading');
     alternarOverlay('modalBlocoOverlay', true);
 
-    const resultado = await consultarBloco(id);
-    const erro = erroDe(resultado, 'Não foi possível consultar o bloco');
-
-    if (erro) {
-        definirHint('hintBloco', erro, 'error');
-        return;
-    }
-
-    definirHint('hintBloco', '', '');
-    preencherModalBloco(resultado.data.bloco);
-    pintarEstadoDoBloco(resultado.data.bloco);
+    const erro = await recarregarModalBloco();
+    definirHint('hintBloco', erro || '', erro ? 'error' : '');
 }
 
 /** Escreve o resumo nos campos do modal; null limpa os campos para o carregamento. */
@@ -273,41 +264,14 @@ function travarTela(travado) {
     if (!travado) atualizarSelecao();
 }
 
-/** Redesenha as células das etapas e o badge de status da linha com o resultado que o servidor devolveu. */
+/** Troca as células da linha pelas que o servidor devolveu, renderizadas com as mesmas macros da página. */
 function atualizarLinha(tr, resultado) {
-    const automacoes = resultado.automacoes || {};
-
-    // A mesma célula da macro celula_etapa do template: "-", ou a mensagem em verde ou vermelho, com o
-    // "assinado", o aviso e o erro, quando houver.
-    ['concessao', 'despacho', 'encaminhamento', 'rhnet'].forEach((campo) => {
-        const celula = tr.querySelector(`[data-celula="${campo}"]`);
-        const dados = automacoes[campo];
-        if (!celula) return;
-
-        if (!dados) {
-            celula.innerHTML = '<span class="etapa-vazia">-</span>';
-            return;
-        }
-
-        const classe = dados.situacao === 'erro' ? 'etapa--erro' : 'etapa--ok';
-        const partes = [`<span class="etapa ${classe}" title="${escaparHtml(dados.mensagem)}">${escaparHtml(dados.mensagem)}</span>`];
-
-        if (dados.assinada_em) partes.push('<span class="etapa etapa--ok">· assinado</span>');
-        if (dados.aviso) partes.push(`<span class="etapa etapa--aviso" title="${escaparHtml(dados.aviso)}">${escaparHtml(dados.aviso)}</span>`);
-        if (dados.erro) partes.push(`<span class="etapa etapa--erro" title="${escaparHtml(dados.erro)}">${escaparHtml(dados.erro)}</span>`);
-
-        celula.innerHTML = partes.join(' ');
+    Object.entries(resultado.celulas || {}).forEach(([coluna, html]) => {
+        const celula = tr.querySelector(`[data-celula="${coluna}"]`);
+        if (celula) celula.innerHTML = html;
     });
 
-    if (!resultado.status) return;
-
-    tr.dataset.status = resultado.status;
-    const badge = tr.querySelector('[data-celula="status"] .badge');
-    if (badge) {
-        badge.className = `badge ${resultado.status === 'concluido' ? 'aprovado' : 'pendente'}`;
-        // O rótulo do status vem pronto do servidor, junto do resultado da etapa.
-        badge.textContent = resultado.rotulo || resultado.status;
-    }
+    if (resultado.status) tr.dataset.status = resultado.status;
 }
 
 /* ---------------------------------------------------------------------------
@@ -380,7 +344,18 @@ function botaoDaAcao(acao) {
 
 /** Resumo do bloco de assinatura no SEI: tipo, estado, unidades e documentos. */
 function consultarBloco(id) {
-    return pedirJson(`/sistema_de_ferias/automacoes/bloco/${encodeURIComponent(id)}`);
+    return pedirJson(`/sistema_de_ferias/automacoes/bloco/${encodeURIComponent(id)}/consultar`, { method: 'POST' });
+}
+
+/** Consulta o bloco do modal no SEI e o redesenha. Devolve a mensagem de erro, ou null quando deu certo. */
+async function recarregarModalBloco() {
+    const resultado = await consultarBloco(blocoSelecionado());
+    const erro = erroDe(resultado, 'Não foi possível consultar o bloco');
+    if (erro) return erro;
+
+    preencherModalBloco(resultado.data.bloco);
+    pintarEstadoDoBloco(resultado.data.bloco);
+    return null;
 }
 
 /** Lê o estado do bloco escolhido e o reflete na toolbar; falha do SEI só deixa o selo apagado. */
@@ -415,12 +390,7 @@ async function alterarDisponibilidadeBloco() {
     }
 
     // Sem a releitura, o estado exibido ficou velho: esconde o botão para não repetir a operação.
-    if (resultado.data.bloco) {
-        preencherModalBloco(resultado.data.bloco);
-        pintarEstadoDoBloco(resultado.data.bloco);
-    } else {
-        botao.hidden = true;
-    }
+    if (await recarregarModalBloco()) botao.hidden = true;
 
     definirHint('hintBloco', resultado.data.message, 'ok');
 }
@@ -442,13 +412,8 @@ async function retirarAssinadosDoBloco() {
     );
     const erro = erroDe(resultado, 'Não foi possível retirar os documentos assinados do bloco');
 
-    // Mesmo quando parte das retiradas falha, o resumo novo vem junto e o modal se redesenha.
-    if (resultado.data?.bloco) {
-        preencherModalBloco(resultado.data.bloco);
-        pintarEstadoDoBloco(resultado.data.bloco);
-    } else {
-        botoes.forEach((botao) => { botao.disabled = false; });
-    }
+    // Mesmo quando parte das retiradas falha, o modal se redesenha com o bloco relido no SEI.
+    if (await recarregarModalBloco()) botoes.forEach((botao) => { botao.disabled = false; });
 
     definirHint('hintBloco', erro || resultado.data.message, erro ? 'error' : 'ok');
 }
@@ -530,7 +495,7 @@ async function executarAcao(acao) {
 
     const resumo = `${totais.sucesso} com sucesso, ${totais.erro} com erro e ${totais.ignorado} ignorada(s).`
         + (totais.pendente ? ` ${totais.pendente} ainda pendente(s).` : '');
-    abrirModalResumo(etapa.rotulo, resumo, totais.erro > 0 ? 'error' : 'ok', mensagensDeErro);
+    abrirResumoEtapa(etapa.rotulo, resumo, totais.erro > 0 ? 'error' : 'ok', mensagensDeErro);
 }
 
 /* ===========================================================================
@@ -574,12 +539,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Fechar clicando no fundo escurecido / ESC
     aoClicar('modalConfirmacaoOverlay', (e) => { if (e.target.id === 'modalConfirmacaoOverlay') fecharModalConfirmacao(); });
     aoClicar('modalBlocoOverlay', (e) => { if (e.target.id === 'modalBlocoOverlay') fecharModalBloco(); });
-    aoClicar('modalResumoOverlay', (e) => { if (e.target.id === 'modalResumoOverlay') fecharModalResumo(); });
+    aoClicar('modalResumoOverlay', (e) => { if (e.target.id === 'modalResumoOverlay') fecharResumoEtapa(); });
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
         if (el('modalConfirmacaoOverlay')?.classList.contains('open')) fecharModalConfirmacao();
         if (el('modalBlocoOverlay')?.classList.contains('open')) fecharModalBloco();
-        if (el('modalResumoOverlay')?.classList.contains('open')) fecharModalResumo();
+        if (el('modalResumoOverlay')?.classList.contains('open')) fecharResumoEtapa();
     });
 
     // A página sempre abre em ordem alfabética do servidor; a ordem da esteira só desempata.

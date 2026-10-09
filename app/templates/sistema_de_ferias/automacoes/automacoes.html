@@ -8,17 +8,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ferias/automacoes/styles.css') }}">
 {% endblock %}
 
-{# Resultado de uma etapa: "-" quando não rodou, a mensagem em verde ou vermelho quando rodou #}
-{% macro celula_etapa(dados) %}
-  {% if not dados %}
-    <span class="etapa-vazia">-</span>
-  {% else %}
-    <span class="etapa {{ 'etapa--erro' if dados.situacao == 'erro' else 'etapa--ok' }}" title="{{ dados.mensagem }}">{{ dados.mensagem }}</span>
-    {% if dados.assinada_em %}<span class="etapa etapa--ok">· assinado</span>{% endif %}
-    {% if dados.aviso %}<span class="etapa etapa--aviso" title="{{ dados.aviso }}">{{ dados.aviso }}</span>{% endif %}
-    {% if dados.erro %}<span class="etapa etapa--erro" title="{{ dados.erro }}">{{ dados.erro }}</span>{% endif %}
-  {% endif %}
-{% endmacro %}
+{# As células das etapas e o badge do status: a rota de execução renderiza as mesmas ao atualizar a linha #}
+{% from 'sistema_de_ferias/automacoes/_macros.html' import celula_etapa, badge_status %}
 
 {# Cabeçalho ordenável: o botão dá acesso pelo teclado e o tipo diz ao script como comparar a coluna #}
 {% macro th_ordenavel(coluna, texto, tipo='texto') %}
@@ -44,9 +35,9 @@
       <div class="select-wrap">
         <select id="selectBloco">
           <option value="">Selecione o bloco</option>
-          {% for bloco in blocos %}
-            <option value="{{ bloco.id }}" data-documento="{{ bloco.documento }}">ID {{ bloco.id }} · {{ bloco.descricao }}</option>
-          {% endfor %}
+          {# Os dois blocos da SUFOP, um por documento da esteira #}
+          <option value="1927078" data-documento="concessao">ID 1927078 · Concessão de férias</option>
+          <option value="1544038" data-documento="despacho">ID 1544038 · Tânia assinar SUFOP - FÉRIAS</option>
         </select>
       </div>
 
@@ -118,7 +109,7 @@
             </td>
             <td class="cell-data" data-celula="fim_gozo" data-valor="{{ s.fim_gozo_iso or '' }}">{{ s.fim_gozo or "-" }}</td>
             <td class="cell-status" data-celula="status">
-              <span class="badge {{ 'aprovado' if s.automacao_status == 'concluido' else 'pendente' }}">{{ s.automacao_rotulo }}</span>
+              {{ badge_status(s.automacao_status, s.automacao_rotulo) }}
             </td>
             <td class="cell-etapa" data-celula="concessao">{{ celula_etapa(automacoes.concessao) }}</td>
             <td class="cell-etapa" data-celula="despacho">{{ celula_etapa(automacoes.despacho) }}</td>

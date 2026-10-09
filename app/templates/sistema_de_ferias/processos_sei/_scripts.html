@@ -145,11 +145,11 @@ function aplicarVinculoNoCadastro(indice) {
  * ------------------------------------------------------------------------- */
 
 /** A tabela muda com o cadastro, então fechar o resumo recarrega a página. */
-function fecharModalResumo() {
+function fecharResumoCadastro() {
     window.location.reload();
 }
 
-function abrirModalResumo(dados) {
+function abrirResumoCadastro(dados) {
     const lancadas = dados.lancadas || 0;
     const extemporaneas = dados.extemporaneas || [];
 
@@ -762,7 +762,7 @@ async function enviarCadastroFerias(form) {
 
     // A página recarrega quando o resumo é fechado
     fecharModalCadastro();
-    abrirModalResumo(resultado.data);
+    abrirResumoCadastro(resultado.data);
 }
 
 /* ---------------------------------------------------------------------------
@@ -900,13 +900,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Fechar clicando no fundo escurecido
     aoClicar('modalCriarProcessoOverlay', (e) => { if (e.target.id === 'modalCriarProcessoOverlay') fecharModalCriarProcesso(); });
     aoClicar('modalCadastroOverlay', (e) => { if (e.target.id === 'modalCadastroOverlay') fecharModalCadastro(); });
-    aoClicar('modalResumoOverlay', (e) => { if (e.target.id === 'modalResumoOverlay') fecharModalResumo(); });
+    aoClicar('modalResumoOverlay', (e) => { if (e.target.id === 'modalResumoOverlay') fecharResumoCadastro(); });
 
     // ESC fecha o modal aberto, do mais interno para o mais externo
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
 
-        if (el('modalResumoOverlay')?.classList.contains('open')) fecharModalResumo();
+        if (el('modalResumoOverlay')?.classList.contains('open')) fecharResumoCadastro();
         else if (el('modalCriarProcessoOverlay')?.classList.contains('open')) fecharModalCriarProcesso();
         else if (el('modalCadastroOverlay')?.classList.contains('open')) fecharModalCadastro();
     });
