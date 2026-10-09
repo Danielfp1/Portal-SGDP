@@ -3,20 +3,21 @@ import re
 import time
 import base64
 import logging
+import datetime
+import traceback
+
 from pathlib import Path
 from flask import session
 
 
 from app.config.db import db
-from app.utils.sei_API_utils import requisicao_enviar_email, requisicao_enviar_processo
+from app.utils.sei_API_utils import requisicao_enviar_email, requisicao_enviar_processo, requisicao_incluir_documento_bloco, requisicao_retirar_documento_bloco
 from app.utils.log_utils import registrar_log
 from ....config.requests import requests_session
 from ..calcular_progressao.calculo_progressao_promove import calcular_progressao
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
 from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
 from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
-
-
 
 def buscar_lista_solicitados_service(servidor_cpf: str = "", servidor_vinculo: str = ""):
     try:
@@ -732,6 +733,200 @@ def validar_comissao_service(progressao_id: int, avaliacoes: dict, acelerador: s
     return response
 
 
+def buscar_membros_comissao_service(id_progressao: int) -> dict:
+    """
+    Busca a composição vigente da comissão e se a comissão já validou todos os itens da solicitação
+    """
+    try:
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_membros_comissao', params={"id_progressao": id_progressao}, timeout=300)
+
+        return response.json()
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar os membros da comissão: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": f"Não foi possível buscar os membros da comissão. Problema no service (PORTAL) - {str(e)}"}
+
+
+def salvar_membros_comissao_service(id_progressao: int, membros: list) -> dict:
+    """
+    Salva a composição vigente da comissão a partir dos CPFs informados
+    """
+    try:
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/salvar_membros_comissao', json={"id_progressao": id_progressao, "membros": membros}, timeout=300)
+
+        return response.json()
+
+    except Exception as e:
+        logging.error(f"Erro ao salvar os membros da comissão: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": f"Não foi possível salvar os membros da comissão. Problema no service (PORTAL) - {str(e)}"}
+
+
+def executar_com_tentativas(funcao, *args, **kwargs) -> dict:
+    """
+    Executa a função até 5 vezes, aguardando 1 segundo entre as tentativas, até que ela retorne status de sucesso
+    """
+    for tentativa in range(1, 6):
+        try:
+            response = funcao(*args, **kwargs)
+            if response.get("status") != "success":
+                raise ConnectionError(response.get("message", "Retorno sem sucesso."))
+            return response
+
+        except Exception as e:
+            logging.error(f"Service error: {funcao.__name__}. Erro: {e}. Tentativa: {tentativa}")
+            if tentativa == 5:
+                raise
+            time.sleep(1)
+
+
+def incluir_documento_bloco_comissao_service(documento: str) -> dict:
+    """
+    Inclui o documento no bloco de assinatura da comissão
+    """
+    response = requisicao_incluir_documento_bloco(23850, None, documento, "Documento da comissão do PROMOVE inserido no bloco via API")
+    data = response.json()
+
+    if not response.ok or data.get("status") == "error":
+        return {"status": "error", "message": data.get("message", f"Não foi possível incluir o documento {documento} no bloco de assinatura.")}
+
+    return {"status": "success", "message": "Documento incluído no bloco de assinatura."}
+
+
+def retirar_documento_bloco_comissao_service(documento: str) -> dict:
+    """
+    Retira o documento do bloco de assinatura da comissão
+    """
+    response = requisicao_retirar_documento_bloco(23850, None, documento)
+    data = response.json()
+
+    if not response.ok or data.get("status") == "error":
+        return {"status": "error", "message": data.get("message", f"Não foi possível retirar o documento {documento} do bloco de assinatura.")}
+
+    return {"status": "success", "message": "Documento retirado do bloco de assinatura."}
+
+
+def incluir_documentos_comissao_service(dados_requisicao: dict) -> tuple:
+    """
+    Gera no processo SEI um documento da comissão por acelerador validado (Titulação Acadêmica e Atuações Únicas),
+    inclui os documentos no bloco de assinatura da comissão e encaminha a solicitação para as assinaturas da comissão.
+    """
+    try:
+        BLOCO_ASSINATURA_COMISSAO = None
+        TIPOS_DOCUMENTO_COMISSAO = ["Titulação Acadêmica", "Atuações Únicas"]
+        # ========================================================================================================================================
+        # Validação dos dados enviados
+        # ========================================================================================================================================
+        id_solicitacao = int(dados_requisicao.get("id_solicitacao"))
+        nro_processo = int(dados_requisicao.get("nro_processo"))
+        vinculo_servidor = int(dados_requisicao.get("vinculo_servidor"))
+        membros = [membro for membro in dados_requisicao.get("comissao", []) if membro.get("cpf")]
+        aceleradores = [acelerador for acelerador in dados_requisicao.get("documentos", []) if acelerador in TIPOS_DOCUMENTO_COMISSAO]
+
+        if not membros:
+            raise ValueError("Informe ao menos um membro da comissão.")
+
+        if not aceleradores:
+            raise ValueError("A solicitação não possui aceleradores validados pela comissão.")
+
+        if BLOCO_ASSINATURA_COMISSAO is None:
+            raise ValueError("O bloco de assinatura da comissão não está configurado.")
+
+        nivel_acesso_id = None
+        for acesso in session["acessos"]:
+            if acesso["sistema_id"] == 49:
+                nivel_acesso_id = acesso["nivel_acesso_id"]
+                break
+
+        response = buscar_dados_pessoais_progressao_service(solicitacao_id=id_solicitacao)
+        if response["status"] != "success":
+            raise ValueError(response["message"])
+
+        identificacao_servidor = response["data"].get("identificacao_servidor")
+        identificacao_chefia = response["data"].get("identificacao_chefia")
+
+    except Exception as e:
+        logging.error(f"Erro incluir_documentos_comissao_service. Erro: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": f"Dados da requisição não enviados ou inválidos - {str(e)}", "data": "error"}, 500
+
+    # ========================================================================================================================================
+    # Geração dos documentos e inclusão no bloco de assinatura
+    # ========================================================================================================================================
+    documentos_incluidos_sei = []
+    documentos_no_bloco = []
+
+    try:
+        for acelerador in aceleradores:
+            response = executar_com_tentativas(incluir_documento_documentacao_sei_service, id_solicitacao=id_solicitacao, nro_processo=nro_processo, tipo_documento=TIPOS_DOCUMENTO_COMISSAO[acelerador], identificacao_servidor=identificacao_servidor, identificacao_chefia=identificacao_chefia, nivel_acesso_id=nivel_acesso_id, vinculo_servidor=vinculo_servidor, identificacao_comissao=membros)
+            documento_formatado = response["data"].get("DocumentoFormatado")
+            documentos_incluidos_sei.append((acelerador, documento_formatado))
+
+            executar_com_tentativas(incluir_documento_bloco_comissao_service, documento_formatado)
+            documentos_no_bloco.append(documento_formatado)
+
+    except Exception as e:
+        logging.error(f"Erro incluir_documentos_comissao_service. Erro: {e}\n{traceback.format_exc()}")
+
+        # Desfaz o que foi incluído: retira os documentos do bloco e exclui os documentos gerados no processo
+        try:
+            for documento in documentos_no_bloco:
+                executar_com_tentativas(retirar_documento_bloco_comissao_service, documento)
+
+            if documentos_incluidos_sei:
+                executar_com_tentativas(cancelar_documentos_erro_service, nivel_acesso_id=nivel_acesso_id, vinculo_servidor=vinculo_servidor, id_solicitacao=id_solicitacao, documentos_incluidos_sei=documentos_incluidos_sei)
+
+        except Exception as e:
+            logging.error(f"Erro ao desfazer a geração dos documentos da comissão. Erro: {e}\n{traceback.format_exc()}")
+            return {"status": "error", "message": f"Falha na geração dos documentos da comissão e não foi possível desfazer a inclusão. Verifique os documentos {', '.join(doc[1] for doc in documentos_incluidos_sei)} no processo SEI.", "data": "error"}, 500
+
+        return {"status": "error", "message": "Falha na inclusão dos documentos da comissão no processo SEI.", "data": "error"}, 500
+
+    # ========================================================================================================================================
+    # Atualização dos eventos dos aceleradores e do status da solicitação
+    # ========================================================================================================================================
+    try:
+        for acelerador, documento_formatado in documentos_incluidos_sei:
+            executar_com_tentativas(update_aceleradores_evento_service, id_solicitacao=id_solicitacao, tipo_acelerador=acelerador, tipo_evento="COMISSAO", nro_evento=documento_formatado)
+
+        executar_com_tentativas(update_progressao_status_service, id_solicitacao=id_solicitacao, status="AGUARDANDO ASSINATURAS - COMISSÃO")
+
+    except Exception as e:
+        logging.error(f"Erro ao atualizar a solicitação após gerar os documentos da comissão. Erro: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": f"Os documentos {', '.join(doc[1] for doc in documentos_incluidos_sei)} foram gerados, mas não foi possível atualizar a solicitação. Entre em contato com o suporte.", "data": "error"}, 500
+
+    return {"status": "success", "message": "Documentos da comissão incluídos no processo SEI e no bloco de assinatura.", "data": [doc[1] for doc in documentos_incluidos_sei]}
+
+
+def confirmar_assinaturas_comissao_service(id_progressao: int) -> dict:
+    """
+    Confirma na API se os documentos da comissão foram assinados (a API grava a data de assinatura e muda o status para AGUARDANDO PORTARIA)
+    e retira os documentos assinados do bloco de assinatura da comissão.
+    """
+    try:
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/confirmar_assinaturas_comissao', json={"id_progressao": id_progressao}, timeout=300)
+        data = response.json()
+
+        # Mantém a mensagem da API, que informa as assinaturas pendentes
+        if data.get("status") != "success":
+            return data
+
+        # Retira os documentos assinados do bloco para que nele fiquem apenas os pendentes
+        nao_retirados = []
+        for documento in data.get("data", {}).get("documentos", []):
+            try:
+                executar_com_tentativas(retirar_documento_bloco_comissao_service, documento)
+            except Exception:
+                nao_retirados.append(str(documento))
+
+        if nao_retirados:
+            data["message"] = f"{data.get('message', 'Assinaturas confirmadas.')} Atenção: não foi possível retirar do bloco de assinatura os documentos {', '.join(nao_retirados)}."
+
+        return data
+
+    except Exception as e:
+        logging.error(f"Erro ao confirmar as assinaturas da comissão: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": f"Não foi possível confirmar as assinaturas da comissão. Problema no service (PORTAL) - {str(e)}"}
+
+
 def buscar_dados_chefia_service(cpf: str):
     """
     Service que busca os dados da chefia através do CPF informado
@@ -977,20 +1172,20 @@ def estruturar_aceleradores_recalculo(dados_solicitacao: dict) -> dict:
         acelerador = [atuacao for atuacao in acelerador if atuacao.get("validacao_chefia") == "True" and atuacao.get("validacao_csef") == "True"]
         dados_calculo["doutoral"] = acelerador
 
-        acelerador = dados_aceleradores.get("Atuações - Únicas", {}).get("publicacoes_eventos", {}).get("publicacoes", [])
-        acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef")]
+        acelerador = dados_aceleradores.get("Atuações Únicas", {}).get("publicacoes_eventos", {}).get("publicacoes", [])
+        acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef") == "True"]
         dados_calculo["eventos"] = acelerador
 
-        acelerador = dados_aceleradores.get("Atuações - Únicas", {}).get("publicacoes_isbn", {}).get("publicacoes", [])
-        acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef")]
+        acelerador = dados_aceleradores.get("Atuações Únicas", {}).get("publicacoes_isbn", {}).get("publicacoes", [])
+        acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef") == "True"]
         dados_calculo["isbn"] = acelerador
 
-        acelerador = dados_aceleradores.get("Atuações - Únicas", {}).get("publicacoes_issn", {}).get("publicacoes", [])
-        acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef")]
+        acelerador = dados_aceleradores.get("Atuações Únicas", {}).get("publicacoes_issn", {}).get("publicacoes", [])
+        acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef") == "True"]
         dados_calculo["issn"] = acelerador
 
-        acelerador = dados_aceleradores.get("Atuações - Únicas", {}).get("publicacoes_patente_cultivar", {}).get("publicacoes", [])
-        acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef")]
+        acelerador = dados_aceleradores.get("Atuações Únicas", {}).get("publicacoes_patente_cultivar", {}).get("publicacoes", [])
+        acelerador = [publicacao for publicacao in acelerador if publicacao.get("validacao_chefia") == "True" and publicacao.get("validacao_csef") == "True"]
         dados_calculo["cultivar"] = acelerador
 
         # Especificamente para contratos e convênios a faixa é ajustada nas validações da chefia imediata
@@ -1195,18 +1390,24 @@ def incluir_anexo_documentacao_sei_service(id_procedimento: int, id_progressao: 
         return {"status": "success", "message": "Anexo incluso ao processo com sucesso!", "data": data}
 
 
-def incluir_documento_documentacao_sei_service(id_solicitacao: int, nro_processo: int, tipo_documento: str, identificacao_servidor: dict, identificacao_chefia: dict, nivel_acesso_id: int, vinculo_servidor: int):
+def incluir_documento_documentacao_sei_service(id_solicitacao: int, nro_processo: int, tipo_documento: str, identificacao_servidor: dict, identificacao_chefia: dict, nivel_acesso_id: int, vinculo_servidor: int, identificacao_comissao: list = None):
     try:
+        payload = {
+            "id_progressao": id_solicitacao,
+            "id_procedimento": nro_processo,
+            "identificacao_servidor": identificacao_servidor,
+            "identificacao_chefia": identificacao_chefia,
+            "nivel_acesso_id": nivel_acesso_id,
+            "vinculo_servidor": vinculo_servidor,
+            "tipo_documento": tipo_documento
+        }
+
+        # Os membros da comissão só são enviados na geração dos documentos da comissão
+        if identificacao_comissao is not None:
+            payload["identificacao_comissao"] = identificacao_comissao
+
         response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/incluir_documento_documentacao_sei",
-                                json={
-                                    "id_progressao": id_solicitacao,
-                                    "id_procedimento": nro_processo,
-                                    "identificacao_servidor": identificacao_servidor,
-                                    "identificacao_chefia": identificacao_chefia,
-                                    "nivel_acesso_id": nivel_acesso_id,
-                                    "vinculo_servidor": vinculo_servidor,
-                                    "tipo_documento": tipo_documento
-                                },
+                                json=payload,
                                 timeout=300)
         response = response.json() 
         if response.get("status") != "success":

@@ -58,9 +58,14 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     salvar_dados_pessoais_service,
     editar_atuacoes_unicas_service,
     validar_comissao_service,
+    buscar_membros_comissao_service,
+    salvar_membros_comissao_service,
+    confirmar_assinaturas_comissao_service,
     buscar_dados_chefia_service,
     excluir_progressao_service,
-    calcular_pontuacao_validados_service
+    calcular_pontuacao_validados_service,
+    gerar_relatorio_progressao_pdf_service,
+    incluir_documentos_comissao_service
 )
 from ...services.sistema_de_progressao_promove.inserir_progressao_manual.inserir_progressao_manual_service import salvar_progressao_realizada_manual
 
@@ -339,6 +344,23 @@ def visualizar_documento():
         logging.error(f"Não foi possível abrir o comprovante do servidor: {str(e)}")
         return render_template('base/error/arquivo_nao_encontrado.html'), 500
 
+
+@sistema_de_progressao_promove_blueprint.route("/incluir_documentos_comissao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def incluir_documentos_comissao():
+    """
+    Rota para incluir a documentação dos "Aceleradores", incluindo os comprovantes, no processo do SEI.
+    """
+    json = request.get_json()
+    dados_requisicao = json.get("dados_requisicao", None)
+
+    if not dados_requisicao:
+        return {"status": "error", "message": "Dados da requisição não enviados.", "data": "error"}, 400
+    
+    response = incluir_documentos_comissao_service(dados_requisicao)
+    
+    return response
 
 @sistema_de_progressao_promove_blueprint.route("/incluir_documentos", methods=["POST"])
 @login_requerido()
@@ -884,7 +906,7 @@ def analise_comissao_page():
         status = request.args.get("status", default="AGUARDANDO ANÁLISE - CSEF")
         page = request.args.get("page", default=1)
 
-        status_list = ["TODOS", "AGUARDANDO ANÁLISE - CSEF", "CONCLUIDO"]
+        status_list = ["TODOS", "AGUARDANDO ANÁLISE - COMISSÃO", "AGUARDANDO ASSINATURAS - COMISSÃO", "AGUARDANDO PORTARIA", "CONCLUIDO"]
 
         # Chama o serviço que busca as solicitações
         data = buscar_progressoes_solicitadas(query, status, page)
@@ -930,7 +952,88 @@ def validar_comissao():
 
         return response.json()
     except Exception as e:
-        return {"status": "error", "message": f"Não foi possível validar titulos - Erro na rota (portal): {str(e)}"}, 500
+        logging.error(f"Erro ao salvar a validação da comissão: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": f"Não foi possível salvar a validação da comissão - Erro na rota (portal): {str(e)}"}, 500
+
+
+@sistema_de_progressao_promove_blueprint.route("/buscar_membros_comissao", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def buscar_membros_comissao():
+    """
+    Endpoint que retorna a composição vigente da comissão e se a comissão já validou todos os itens da solicitação
+    """
+    id_progressao = request.args.get("id_progressao")
+
+    return buscar_membros_comissao_service(id_progressao)
+
+
+@sistema_de_progressao_promove_blueprint.route("/salvar_membros_comissao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def salvar_membros_comissao():
+    """
+    Endpoint que salva a composição vigente da comissão
+    """
+    id_progressao = request.get_json().get("id_progressao")
+    membros = request.get_json().get("membros", [])
+
+    return salvar_membros_comissao_service(id_progressao, membros)
+
+
+@sistema_de_progressao_promove_blueprint.route("/confirmar_assinaturas_comissao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def confirmar_assinaturas_comissao():
+    """
+    Endpoint que confirma as assinaturas dos documentos da comissão e encaminha a solicitação para AGUARDANDO PORTARIA
+    """
+    id_progressao = request.form.get("idSolicitacaoConfirmar")
+
+    response = confirmar_assinaturas_comissao_service(id_progressao)
+
+    flash(response["message"], response["status"])
+    return redirect(url_for("sistema_de_progressao_promove.analise_comissao_page", **request.args))
+
+
+@sistema_de_progressao_promove_blueprint.route("/buscar_membros_comissao", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def buscar_membros_comissao():
+    """
+    Endpoint que retorna a composição vigente da comissão e se a comissão já validou todos os itens da solicitação
+    """
+    id_progressao = request.args.get("id_progressao")
+
+    return buscar_membros_comissao_service(id_progressao)
+
+
+@sistema_de_progressao_promove_blueprint.route("/salvar_membros_comissao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def salvar_membros_comissao():
+    """
+    Endpoint que salva a composição vigente da comissão
+    """
+    id_progressao = request.get_json().get("id_progressao")
+    membros = request.get_json().get("membros", [])
+
+    return salvar_membros_comissao_service(id_progressao, membros)
+
+
+@sistema_de_progressao_promove_blueprint.route("/confirmar_assinaturas_comissao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def confirmar_assinaturas_comissao():
+    """
+    Endpoint que confirma as assinaturas dos documentos da comissão e encaminha a solicitação para AGUARDANDO PORTARIA
+    """
+    id_progressao = request.form.get("idSolicitacaoConfirmar")
+
+    response = confirmar_assinaturas_comissao_service(id_progressao)
+
+    flash(response["message"], response["status"])
+    return redirect(url_for("sistema_de_progressao_promove.analise_comissao_page", **request.args))
 
 
 @sistema_de_progressao_promove_blueprint.route("/get_link_documento", methods=["POST"])
