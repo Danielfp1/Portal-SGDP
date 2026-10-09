@@ -12,6 +12,7 @@ from flask import Blueprint, flash, get_template_attribute, jsonify, redirect, r
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
 from app.services.sistema_de_ferias.sistema_de_ferias import (
+    buscar_link_processo_service,
     buscar_processos_sei_service,
     verificar_vinculos_por_cpf_service,
     criar_processo_sei_service,
@@ -27,7 +28,6 @@ from app.services.sistema_de_ferias.automacoes import (
     bloco_service,
 )
 from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei_sufop import atualizar_processos_sei_sufop
-from app.utils.sei_API_utils import requisicao_consultar_processo
 
 # =================================================================================================================================================================
 # Blueprint
@@ -60,22 +60,9 @@ def get_link_processo():
     """Devolve o LinkAcesso do processo no SEI, que a tela abre numa janela pop-up. Recebe {"processo": "..."}."""
 
     try:
-        protocolo = request.get_json()["processo"]
+        resultado = buscar_link_processo_service(request.get_json()["processo"])
 
-        # Consulta o processo na API do SEI para pegar o link de acesso
-        response = requisicao_consultar_processo("06630", protocolo)
-        dados = response.json() if response.content else {}
-
-        if dados.get("status") != "success":
-            logging.error(f"A API do SEI não retornou sucesso ao consultar o protocolo {protocolo}: {dados.get('message')}")
-            return jsonify({"status": "error", "message": "Não foi possível consultar o protocolo no SEI."}), 502
-
-        link_processo = (dados.get("data") or {}).get("LinkAcesso")
-
-        if link_processo:
-            return jsonify({"status": "success", "link": link_processo}), 200
-
-        return jsonify({"status": "error", "message": "Link do processo não encontrado."}), 404
+        return jsonify(resultado), (200 if resultado["status"] == "success" else 502)
 
     except Exception as e:
         logging.error(f"Erro ao recuperar o link do processo: {e}\n{traceback.format_exc()}")

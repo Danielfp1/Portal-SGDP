@@ -10,6 +10,7 @@ import traceback
 
 # Imports locais
 from app.config.requests import requests_session
+from app.utils.sei_API_utils import requisicao_consultar_processo
 
 # =================================================================================================================================================================
 # Auxiliares
@@ -27,6 +28,33 @@ def _resposta_da_api(response, acao):
         return data
 
     return {"status": "error", "message": data.get("msg") or f"A API não respondeu {acao} (erro {response.status_code})."}
+
+# =================================================================================================================================================================
+# Abrir o processo no SEI (Processos SEI e consulta de férias)
+# =================================================================================================================================================================
+
+def buscar_link_processo_service(processo):
+    """LinkAcesso do processo no SEI, que a tela abre numa janela pop-up."""
+
+    try:
+        # Consulta o processo na API do SEI para pegar o link de acesso
+        response = requisicao_consultar_processo("06630", processo)
+        dados = response.json() if response.content else {}
+
+        if dados.get("status") != "success":
+            logging.error(f"A API do SEI não retornou sucesso ao consultar o protocolo {processo}: {dados.get('message')}")
+            return {"status": "error", "message": "Não foi possível consultar o protocolo no SEI."}
+
+        link = (dados.get("data") or {}).get("LinkAcesso")
+
+        if not link:
+            return {"status": "error", "message": "Link do processo não encontrado."}
+
+        return {"status": "success", "link": link}
+
+    except Exception as e:
+        logging.error(f"Erro ao recuperar o link do processo: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao recuperar o link do processo."}
 
 # =================================================================================================================================================================
 # Processos SEI e vínculos
@@ -182,8 +210,18 @@ def criar_processo_sei_service(dados, usuario_id):
             documento = None
             logging.error(f"Erro ao incluir o ofício de férias no processo {processo}: {e}\n{traceback.format_exc()}")
 
-        # Liga o processo ao vínculo do servidor na API
-        vinculado = vincular_processo_service({"processo": processo, "cpf": cpf, "vinculo": vinculo}, usuario_id)
+        # Liga o processo ao vínculo do servidor na API; reenviar o mesmo processo devolve sucesso. A falha também vira
+        # pendência, porque o processo já existe no SEI.
+        try:
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/vincular_processo",
+                json={"processo": processo, "cpf": cpf, "vinculo": vinculo, "usuario_id": usuario_id},
+            )
+            vinculado = _resposta_da_api(response, "à vinculação do processo")
+
+        except Exception as e:
+            vinculado = {"status": "error", "message": "Erro ao vincular o processo ao servidor."}
+            logging.error(f"Erro ao vincular o processo ao servidor: {e}\n{traceback.format_exc()}")
 
         pendencias = []
 
@@ -209,21 +247,6 @@ def criar_processo_sei_service(dados, usuario_id):
     except Exception as e:
         logging.error(f"Erro ao criar o processo no SEI: {e}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro no servidor ao criar o processo."}
-
-def vincular_processo_service(dados, usuario_id):
-    """Liga na API o processo recém-aberto no SEI ao vínculo do servidor. Reenviar o mesmo processo devolve sucesso."""
-
-    try:
-        response = requests_session.post(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/vincular_processo",
-            json={**dados, "usuario_id": usuario_id},
-        )
-
-        return _resposta_da_api(response, "à vinculação do processo")
-
-    except Exception as e:
-        logging.error(f"Erro ao vincular o processo ao servidor: {e}\n{traceback.format_exc()}")
-        return {"status": "error", "message": "Erro ao vincular o processo ao servidor."}
 
 # =================================================================================================================================================================
 # Cadastro de férias

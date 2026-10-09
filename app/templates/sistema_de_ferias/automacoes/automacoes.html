@@ -10,13 +10,8 @@
 
 {# As células das etapas e o badge do status: a rota de execução renderiza as mesmas ao atualizar a linha #}
 {% from 'sistema_de_ferias/automacoes/_macros.html' import celula_etapa, badge_status %}
-
-{# Cabeçalho ordenável: o botão dá acesso pelo teclado e o tipo diz ao script como comparar a coluna #}
-{% macro th_ordenavel(coluna, texto, tipo='texto') %}
-  <th data-coluna="{{ coluna }}" data-tipo="{{ tipo }}" aria-sort="none">
-    <button type="button" class="th-ordenar">{{ texto }}</button>
-  </th>
-{% endmacro %}
+{# O cabeçalho ordenável é comum às tabelas do sistema #}
+{% from 'sistema_de_ferias/utils/_macros.html' import th_ordenavel %}
 
 {% block content %}
 {# Os botões na ordem da esteira e, por último, a verificação, que confere a assinatura da concessão e a do despacho. Cada um

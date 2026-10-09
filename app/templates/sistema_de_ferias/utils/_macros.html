@@ -1,0 +1,6 @@
+{# Cabeçalho ordenável: o botão dá acesso pelo teclado e o tipo diz ao script como comparar a coluna #}
+{% macro th_ordenavel(coluna, texto, tipo='texto') %}
+  <th data-coluna="{{ coluna }}" data-tipo="{{ tipo }}" aria-sort="none">
+    <button type="button" class="th-ordenar">{{ texto }}</button>
+  </th>
+{% endmacro %}
