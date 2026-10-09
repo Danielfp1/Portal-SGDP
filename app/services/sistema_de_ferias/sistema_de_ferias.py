@@ -105,7 +105,7 @@ def criar_processo_sei_service(dados, usuario_id):
 
         # Abre o processo na SUFOP
         response = requests_session.post(
-            "https://sgdp.educacao.go.gov.br/api/sei_api/gerar_procedimento",
+            f"{os.getenv('API_BASE_URL')}/api/sei_api/gerar_procedimento",
             json={
                 "IdUnidade": "06630",
                 "Procedimento": {
@@ -177,7 +177,7 @@ def criar_processo_sei_service(dados, usuario_id):
             # A mesma base do gerar_procedimento: com bases diferentes, o documento seria criado num SEI que não tem o
             # processo recém-gerado.
             response = requests_session.post(
-                "https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
+                f"{os.getenv('API_BASE_URL')}/api/sei_api/incluir_documento",
                 json={
                     "IdUnidade": "06630",
                     "Documento": {
