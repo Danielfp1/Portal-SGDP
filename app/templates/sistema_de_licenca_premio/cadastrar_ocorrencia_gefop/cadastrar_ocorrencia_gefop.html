@@ -40,7 +40,8 @@
                 </div>
 
                 <!-- Lado Direito: Limpar -->
-                <div class="ms-auto">
+                <div class="ms-auto d-flex align-items-center gap-2">
+                    {% include 'sistema_de_licenca_premio/home/_botao_atualizar_pagina.html' %}
                     {% if query or selected_cre %}
                         <a href="{{ url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gefop') }}" 
                            class="btn btn-sm btn-outline-secondary border-0">
@@ -102,9 +103,9 @@
                     data-vinculo="{{ row.vinculo }}"
                     data-lotacao="{{ row.lotacao }}"
                     data-cre="{{ row.cre }}"
-                    data-idade="{{ row.idade }}"
-                    data-tempo="{{ row.tempo_cargo }}"
-                    data-data_inicio="{{ row.posse }}" 
+                    data-idade="{{ row.idade_extenso }}"
+                    data-tempo="{{ row.tempo_servico_extenso }}"
+                    data-data_inicio="{{ row.posse }}"
                     data-cargo="{{ row.cargo }}"
                     data-processo="{{ row.processo }}">
                     
@@ -119,7 +120,7 @@
                         <div class="text-muted" style="font-size: 0.7rem;">{{ row.cre }}</div>
                     </td>
                     <td class="small text-center">{{ row.posse }}</td>
-                    <td class="small text-center">{{ row.tempo_cargo }}</td>
+                    <td class="small text-center">{{ row.tempo_servico_extenso }}</td>
                     <td class="small">{{ row.cargo }}</td>
                     <td class="small text-center">{{ row.meses_adquiridos }}</td>
                     <td class="small text-center">{{ row.meses_usufruidos }}</td>
@@ -136,8 +137,8 @@
                                 data-vinculo="{{ row.vinculo }}"
                                 data-lotacao="{{ row.lotacao }}"
                                 data-cre="{{ row.cre }}"
-                                data-idade="{{ row.idade }}"
-                                data-tempo="{{ row.tempo_cargo }}"
+                                data-idade="{{ row.idade_extenso }}"
+                                data-tempo="{{ row.tempo_servico_extenso }}"
                                 data-data_inicio="{{ row.posse }}"
                                 data-cargo="{{ row.cargo }}">
                             <i class="bi bi-robot"></i>

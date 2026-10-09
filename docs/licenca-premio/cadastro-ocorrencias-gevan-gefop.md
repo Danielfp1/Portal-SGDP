@@ -1,6 +1,6 @@
 # Licença Prêmio — Cadastro de ocorrências GEVAN e GEFOP
 
-**Data:** 20/08/2026  
+**Data:** 02/10/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`  
 **Status:** GEVAN em uso; GEFOP em desenvolvimento  
 **Telas:** Cadastrar Ocorrência GEVAN, Cadastrar Ocorrência GEFOP
@@ -48,13 +48,16 @@ flowchart TD
 
 **Rota GET:** `/sistema_de_licenca_premio/cadastrar_ocorrencia_gevan`
 
+**Atualizar**, na barra de filtros, recarrega a página.
+
 ### O que a tela faz
 
 Lista servidores de `SGDP_SISTEMA_LP_RANKING` que ainda não foram verificados (`verificado` nulo). Ficam de fora:
 
 - quem já tem processo de aposentadoria em `SGDP_PROCESSOS_GOIASPREV`;
 - quem está marcado como aposentado no ranking (`aposentado = 0` exigido);
-- vínculo encerrado (`data_fim` preenchida e já passada).
+- vínculo encerrado (`data_fim` preenchida e já passada);
+- sem busca, quem não tem saldo (`meses_adquiridos - meses_usufruidos <= 0`). Com busca, o servidor aparece mesmo sem saldo.
 
 Na listagem o usuário pode:
 
@@ -124,14 +127,22 @@ O cadastro grava o nome da licença. O script `app/scripts/licença_premio/tirar
 **Rota GET:** `/sistema_de_licenca_premio/cadastrar_ocorrencia_gefop`  
 **Nível:** GEFOP (7), exclusivo. Desenvolvedor (11) também acessa.
 
+**Atualizar**, na barra de filtros, recarrega a página.
+
 ### O que a tela vai fazer
 
-1. Listar os servidores já verificados pela GEVAN (`RankingLP.verificado = 1`), com o mesmo recorte do ranking (sem processo em `SGDP_PROCESSOS_GOIASPREV`).
+1. Listar os servidores já verificados pela GEVAN (`RankingLP.verificado = 1`). Valem os cortes de processo em `SGDP_PROCESSOS_GOIASPREV`, aposentado e vínculo encerrado, mas não o de saldo: todo verificado aparece, mesmo com saldo 0.
 2. Abrir a análise do vínculo, comparando ocorrências do RHNet, do Access e o registro manual da GEVAN (incluindo o PDF anexado).
 3. Validar o registro manual (`detalhes.validado = "sim"`).
 4. Depois de validado, inserir a ocorrência no RHNet via bot Selenium.
 
 A GEFOP não faz upload de PDF: só consulta o arquivo já gravado pela GEVAN.
+
+## Rank e ordenação (GEVAN e GEFOP)
+
+O Rank é a posição no ranking geral: todos os servidores de `SGDP_SISTEMA_LP_RANKING` não aposentados, com vínculo ativo e sem processo em `SGDP_PROCESSOS_GOIASPREV`, com ou sem saldo. A ordem segue a pontuação (mesma fórmula do painel), com desempate pela idade. O número não muda com verificado, CRE, cargo, lock ou busca: buscar um CPF mostra a mesma posição da lista completa. Não é o número do painel, que conta só quem tem saldo e não exclui vínculo encerrado nem processo GoiasPrev.
+
+Cada coluna ordena pelo valor exibido. Processo inclui o processo vindo do SEI (`RegistroInteressados`). Empate segue o Rank.
 
 ## Tabelas
 
@@ -154,7 +165,7 @@ A GEFOP não faz upload de PDF: só consulta o arquivo já gravado pela GEVAN.
 | `vinculo_id` | servidor da lista |
 | `aposentado` | excluído se verdadeiro |
 | `verificado` | fila GEVAN × fila GEFOP |
-| `meses_adquiridos` / `meses_usufruidos` | recorte de quem ainda tem saldo |
+| `meses_adquiridos` / `meses_usufruidos` | recorte de quem ainda tem saldo (só GEVAN, sem busca) |
 
 ### `SGDP_PROCESSOS_GOIASPREV`
 

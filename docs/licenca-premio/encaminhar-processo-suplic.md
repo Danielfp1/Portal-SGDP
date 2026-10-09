@@ -9,7 +9,7 @@ Completar a UX do fluxo **SUPLIC** após a geração do despacho da etapa:
 
 1. Exibir link do documento ao criar o despacho no SEI.
 2. Trocar o botão **Elaborar/Gerar** por **Assinar despacho** quando o evento da etapa existir e o documento ainda não estiver assinado; **Encaminhar** só quando a consulta ao SEI confirmar a assinatura.
-3. Ao clicar **Encaminhar**, verificar assinatura do despacho de novo e, se assinado, encaminhar o processo no SEI (destino conforme o status).
+3. Ao clicar **Encaminhar**, um modal na própria tela (visual do flash: borda amarela, título **Alerta**, backdrop static) pergunta se o analista tem certeza, citando as siglas de destino. **Cancelar** fecha sem chamar a API. **Encaminhar** fecha e segue o POST, que verifica a assinatura de novo e, se assinado, encaminha o processo no SEI (destino conforme o status).
 
 Não há operação SOAP de assinar. **Assinar despacho** abre o documento no SEI.
 
@@ -41,6 +41,8 @@ A API resolve em `acoes[]` (`analisar` / `assinar_despacho` / `encaminhar`). O J
 | evento preenchido e documento **não** assinado (ou falha na consulta SEI) | `assinar_despacho` | **Assinar despacho** |
 | evento preenchido e documento **assinado** | `encaminhar` | **Encaminhar** |
 
+Quando a ação é `encaminhar`, a row também traz `unidades_destino` (siglas de `encaminhamento_apos_despacho_suplic`, `encaminhamento_status_indeferido` ou `encaminhamento_status_concessorio`, conforme o status). O botão grava isso em `data-unidades-destino`. O JavaScript não repete a tabela de destinos.
+
 A listagem consulta `consultar_documento` (unidade **12479**) nas linhas 1, 7 e 8 com despacho da etapa e expõe `evento_para_assinar`, `evento_despacho_suplic`, `despacho_assinado`, `link_documento` e `acoes` em cada row. Não grava flag de assinatura no banco.
 
 ## Fluxo
@@ -69,6 +71,7 @@ sequenceDiagram
     Lista->>Lista: window.open link
 
     Note over Lista: Encaminhar
+    Lista->>Lista: modal Alerta com siglas; Cancelar não chama a API
     Lista->>Portal: POST verificar_encaminhar_processo
     Portal->>API: verificacao + envio
     API->>API: valida status_id 1, 7 ou 8 e a chave da etapa
