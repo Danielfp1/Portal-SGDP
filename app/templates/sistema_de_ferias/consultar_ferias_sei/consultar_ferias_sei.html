@@ -126,8 +126,9 @@
                 </button>
                 {% endif %}
 
-                <!-- Editar o período e as parcelas no modal do cadastro. O período que só existe no RHNet ganha parcela pelo cadastro. -->
-                {% if parcelas | selectattr('id') | list %}
+                <!-- Editar o período e as parcelas no modal do cadastro. O período que só existe no RHNet ganha parcela pelo cadastro.
+                     Período concluído (todas as parcelas concluídas) não tem o botão. -->
+                {% if parcelas | selectattr('id') | list and registro.status != 'Concluído' %}
                 <button type="button" class="row-btn row-btn--editar" title="Editar o período aquisitivo e as parcelas de gozo"
                         onclick="abrirModalEdicao(this)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
