@@ -1,9 +1,7 @@
 <script>
 /* ===========================================================================
- *  Modal de cadastro de férias e as parcelas dele, comuns às telas que usam o
- *  modal: o cadastro, nos Processos SEI, e a edição, na consulta. Cada tela
- *  inclui este arquivo depois do _scripts_comuns.html e antes do seu
- *  _scripts.html.
+ *  Modal de cadastro de férias e as parcelas dele: o cadastro, nos Processos SEI,
+ *  e a edição, na consulta. Vem depois do _scripts_comuns.html e antes do _scripts.html.
  * ========================================================================= */
 
 /* ===========================================================================
@@ -57,11 +55,8 @@ function travarDadosServidor(travado) {
 }
 
 /* ---------------------------------------------------------------------------
- *  Parcelas do período de gozo
- *  O servidor pode fracionar as férias, então a seção aceita várias parcelas.
- *  As travadas entram só leitura: no cadastro, as já lançadas no RHNet
- *  (SGDP_FERIAS), para não serem cadastradas de novo; na edição, também as
- *  concluídas ou lançadas no RHNet pela esteira.
+ *  Parcelas do período de gozo — as travadas entram só leitura: as já lançadas
+ *  no RHNet e, na edição, também as concluídas ou lançadas pela esteira.
  * ------------------------------------------------------------------------- */
 
 function linhasDeParcela() {
@@ -97,11 +92,8 @@ function lerParcelas() {
 }
 
 /**
- * Crítica das parcelas: a mensagem do primeiro problema, ou null quando estão todas válidas.
- * Com `aoVivo`, ignora o que só não foi preenchido ainda, para o aviso que acompanha a
- * digitação não cobrar campo em branco a cada tecla. As mensagens são curtas porque
- * aparecem num badge ao lado do título da seção. As regras de fracionamento (até 3 parcelas,
- * mínimo de 5 dias por parcela não travada e 30 dias no total) a API não recusa.
+ * Crítica das parcelas: a mensagem curta (vai num badge) do primeiro problema, ou null. Com `aoVivo`, não cobra campo
+ * ainda em branco. A API não recusa o fracionamento: até 3 parcelas, mínimo de 5 dias na não travada, 30 no total.
  */
 function validarParcelas(parcelas, aoVivo) {
     const novas = parcelas.filter((p) => !p.bloqueada);
@@ -218,8 +210,10 @@ function recalcularParcela(linha) {
     const fim = linha.querySelector('[data-parcela-fim]');
 
     if (linha.dataset.informado === 'fim') {
-        // Com o fim antes do início, os dias ficam em branco
-        const total = contarDias(inicio, fim.value);
+        // Os dias contam o início e o fim (01/10 a 15/10 são 15); sem uma das datas, ou com o fim antes, ficam em branco
+        const total = inicio && fim.value
+            ? (new Date(`${fim.value}T00:00:00Z`) - new Date(`${inicio}T00:00:00Z`)) / 86400000 + 1
+            : 0;
         dias.value = total > 0 ? total : '';
     } else {
         fim.value = Number(dias.value) > 0 ? deslocarData(inicio, Number(dias.value) - 1) : '';
@@ -229,10 +223,8 @@ function recalcularParcela(linha) {
 }
 
 /**
- * Cria uma linha de parcela, opcionalmente já preenchida com `dados` (a lançada no RHNet ou, na
- * edição, a parcela gravada). `bloqueada` é a travada: entra somente leitura, no topo da lista e
- * fora do limite de parcelas, porque o que já está lançado aparece inteiro. A já gravada e a
- * travada mostram o selo do status.
+ * Cria uma linha de parcela, vazia ou com `dados` (a lançada no RHNet ou a gravada, na edição). A `bloqueada` entra só
+ * leitura, no topo e fora do limite de parcelas; a gravada e a travada mostram o selo do status.
  */
 function adicionarParcela(dados, bloqueada) {
     const container = el('parcelasGozo');
@@ -301,18 +293,6 @@ function adicionarParcela(dados, bloqueada) {
     renumerarParcelas();
 
     return linha;
-}
-
-/** Remove uma linha, garantindo que sempre reste ao menos uma. */
-function removerParcela(linha) {
-    linha.remove();
-
-    if (!document.querySelector('#parcelasGozo .parcela-row')) {
-        adicionarParcela();
-        return;
-    }
-
-    renumerarParcelas();
 }
 
 /** Deixa a seção com uma única linha em branco. */
@@ -434,11 +414,15 @@ document.addEventListener('DOMContentLoaded', () => {
         carregarParcelasLancadas();
     });
 
-    // Parcelas do período de gozo
+    // Parcelas do período de gozo. Remover a última linha deixa uma em branco no lugar dela.
     aoClicar('btnAdicionarParcela', () => adicionarParcela());
     aoClicar('parcelasGozo', (e) => {
         const botao = e.target.closest('[data-parcela-remover]');
-        if (botao) removerParcela(botao.closest('.parcela-row'));
+        if (!botao) return;
+
+        botao.closest('.parcela-row').remove();
+        if (linhasDeParcela().length) renumerarParcelas();
+        else adicionarParcela();
     });
     reiniciarParcelas();
 });

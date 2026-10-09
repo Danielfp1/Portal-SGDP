@@ -104,12 +104,6 @@ function deslocarData(valorIso, dias) {
     return data.toISOString().slice(0, 10);
 }
 
-/** Dias de uma parcela, contando o início e o fim; 0 sem as duas datas. 01/10 a 15/10 são 15 dias. */
-function contarDias(inicio, fim) {
-    if (!inicio || !fim) return 0;
-    return (new Date(`${fim}T00:00:00Z`) - new Date(`${inicio}T00:00:00Z`)) / 86400000 + 1;
-}
-
 /* ===========================================================================
  *  4. Chamadas — rotas do Portal
  * ========================================================================= */
@@ -119,9 +113,8 @@ function contarDias(inicio, fim) {
  * ------------------------------------------------------------------------- */
 
 /**
- * fetch + parse de JSON que nunca lança: falha de rede vira status 0 e corpo
- * não-JSON (ex.: redirecionamento da tela de login) vira data null. Por isso
- * nenhum chamador precisa de try/catch.
+ * fetch + JSON que nunca lança, e por isso ninguém precisa de try/catch: falha de rede vira status 0, e corpo
+ * que não é JSON (ex.: o redirecionamento para o login) vira data null.
  */
 async function pedirJson(url, options) {
     try {

@@ -26,9 +26,8 @@
     <form id="formCadastroProcesso" method="POST" action="">
       <div class="modal-body">
 
-        <!-- Cada seção tem a sua cor, usada no cabeçalho, nos ícones dos rótulos
-             e no foco dos campos: azul (servidor), violeta (aquisitivo), âmbar
-             (observação) e verde (gozo). -->
+        <!-- Cada seção tem a sua cor no cabeçalho, nos ícones e no foco: azul (servidor),
+             violeta (aquisitivo), âmbar (observação) e verde (gozo). -->
         <section class="section-block section-block--servidor">
           <div class="section-cabecalho">
             <span class="section-icone">
@@ -40,9 +39,8 @@
             <h3 class="section-title">PROCESSO E SERVIDOR</h3>
           </div>
 
-          <!-- Linha 1: Processo + CPF com botão de busca, na mesma grade de Nome + Vínculo.
-               O processo trava quando o modal vem da linha da tabela: os documentos
-               SEI das parcelas são conferidos contra ele. -->
+          <!-- Linha 1: Processo + CPF com busca. O processo trava quando o modal vem da linha
+               da tabela: os documentos SEI das parcelas são conferidos contra ele. -->
           <div class="form-row grid-2-1">
             <div class="form-group">
               <label for="inputProcesso" class="form-label">
@@ -181,10 +179,8 @@
 
           <!-- Coluna Direita -->
           <div class="split-col">
-            <!-- Período de gozo: o servidor pode fracionar as férias (ex.: 15 dias
-                 em janeiro e 15 em maio), então esta seção aceita N parcelas.
-                 Os campos NÃO têm atributo `name`: o payload é montado em JS,
-                 porque o FormData colapsaria campos repetidos num valor só. -->
+            <!-- Período de gozo, em até 3 parcelas. Os campos não têm `name`: o payload é montado
+                 em JS, porque o FormData juntaria os campos repetidos num valor só. -->
             <section class="section-block section-block--gozo">
               <div class="section-cabecalho">
                 <span class="section-icone">

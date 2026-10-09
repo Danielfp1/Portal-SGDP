@@ -136,9 +136,8 @@ def criar_processo_sei_service(dados, usuario_id):
         if not processo:
             return {"status": "error", "message": "O SEI não devolveu o número do processo criado."}
 
-        # Ofício de férias regulamentares, nas seções do modelo de ofício da SUFOP: o SEI casa o conteúdo pelo nome da
-        # seção. O conteúdo vai como HTML, então os dados do servidor são escapados para um apóstrofo ou "&" não quebrar
-        # a marcação do documento.
+        # Ofício de férias regulamentares nas seções do modelo da SUFOP, que o SEI casa pelo nome. O conteúdo vai como HTML:
+        # os dados do servidor são escapados, para um apóstrofo ou "&" não quebrar a marcação.
         servidor = html.escape(nome or "")
         documento_cpf = html.escape(cpf or "")
         cargo_servidor = html.escape(cargo or "")

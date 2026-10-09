@@ -124,9 +124,8 @@ color: var(--text-primary);
 overflow-wrap: anywhere;
 }
 
-/* Ação de disponibilidade: o script reescreve o texto do botão, então o ícone
-   vem do ::before, conforme o data-operacao — o envio para disponibilizar, a
-   seta de desfazer para cancelar a disponibilização */
+/* Ação de disponibilidade: o script reescreve o texto do botão, então o ícone vem
+   do ::before, pelo data-operacao (envio para disponibilizar, seta para cancelar) */
 .btn-disponibilidade{ --icone: var(--icone-disponibilizar); }
 .btn-disponibilidade[data-operacao="cancelar_disponibilizacao"]{ --icone: var(--icone-cancelar-disponibilizacao); }
 

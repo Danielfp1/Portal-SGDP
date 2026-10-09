@@ -93,9 +93,8 @@ function fecharResumoEtapa() {
 }
 
 /**
- * Mostra o desfecho da etapa: os totais e, quando houver, uma linha por
- * solicitação que não avançou. Serve também para o impedimento que barra o
- * lote antes de começar, quando a lista vem vazia.
+ * Mostra o desfecho da etapa: os totais e uma linha por solicitação que não avançou. Serve também para o
+ * impedimento que barra o lote antes de começar, com a lista vazia.
  */
 function abrirResumoEtapa(titulo, texto, estado, ocorrencias) {
     el('resumoTitulo').textContent = titulo.toUpperCase();
@@ -189,7 +188,7 @@ function pintarEstadoDoBloco(bloco) {
 }
 
 /* ---------------------------------------------------------------------------
- *  Seleção e atualização das linhas
+ *  Seleção das linhas
  * ------------------------------------------------------------------------- */
 
 function linhas() {
@@ -266,27 +265,13 @@ function travarTela(travado) {
     if (!travado) atualizarSelecao();
 }
 
-/** Troca as células da linha pelas que o servidor devolveu, renderizadas com as mesmas macros da página. */
-function atualizarLinha(tr, resultado) {
-    Object.entries(resultado.celulas || {}).forEach(([coluna, html]) => {
-        const celula = tr.querySelector(`[data-celula="${coluna}"]`);
-        if (celula) celula.innerHTML = html;
-    });
-
-    if (resultado.status) tr.dataset.status = resultado.status;
-
-    // Os botões que agem na linha mudam com o status, como a API decide.
-    if (resultado.acoes) tr.dataset.acoes = resultado.acoes.join(' ');
-}
-
 /* ---------------------------------------------------------------------------
  *  Ordenação da tabela
  * ------------------------------------------------------------------------- */
 
 /**
- * Ordena as linhas pela coluna. Sem direção, clicar na coluna já ordenada inverte e clicar em outra
- * começa de A a Z. As extemporâneas ficam sempre no topo, e o empate fica na ordem da esteira, a que a API
- * devolveu. A ordem da tela não muda a do lote do RHNet, que o servidor refaz pela esteira.
+ * Ordena as linhas pela coluna: sem direção, a coluna já ordenada inverte e outra começa de A a Z. A extemporânea fica
+ * no topo e o empate segue a ordem da esteira; o lote do RHNet não muda, porque o servidor o refaz pela esteira.
  */
 function ordenarTabela(coluna, direcao) {
     const th = document.querySelector(`thead th[data-coluna="${coluna}"]`);
@@ -433,11 +418,8 @@ async function retirarAssinadosDoBloco() {
  * ------------------------------------------------------------------------- */
 
 /**
- * Executa a etapa nas linhas elegíveis e atualiza cada linha com o resultado.
- *
- * As etapas do SEI vão uma requisição por solicitação, porque cada uma demora e
- * a tela mostra o progresso. O RHNet vai num lote, numa requisição só, porque
- * abre um Chrome para todas as parcelas de uma vez.
+ * Executa a etapa nas linhas elegíveis e atualiza cada uma. As etapas do SEI vão uma requisição por solicitação, para
+ * a tela mostrar o progresso; o RHNet vai num lote só, porque abre um Chrome para todas as parcelas.
  */
 async function executarAcao(acao) {
     const alvos = elegiveis(acao);
@@ -484,7 +466,16 @@ async function executarAcao(acao) {
 
                 totais[resultado.resultado] = (totais[resultado.resultado] || 0) + 1;
 
-                if (!erro) atualizarLinha(tr, resultado);
+                // A linha troca as células pelas que o servidor renderizou com as macros da página, e o status e os
+                // botões dela pelos que a API decidiu.
+                if (!erro) {
+                    Object.entries(resultado.celulas || {}).forEach(([coluna, html]) => {
+                        const celula = tr.querySelector(`[data-celula="${coluna}"]`);
+                        if (celula) celula.innerHTML = html;
+                    });
+                    if (resultado.status) tr.dataset.status = resultado.status;
+                    if (resultado.acoes) tr.dataset.acoes = resultado.acoes.join(' ');
+                }
 
                 // Quem avançou sai da seleção; quem falhou ou ainda espera continua marcado. A tela não
                 // mostra o id: o resumo identifica a linha pelo processo e pelo servidor.
