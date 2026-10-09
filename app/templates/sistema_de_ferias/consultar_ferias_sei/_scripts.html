@@ -13,8 +13,21 @@
  * servidor e vínculo ficam travados, e a parcela concluída ou lançada no RHNet entra só leitura.
  */
 function abrirModalEdicao(botao) {
-    const registro = lerRegistroDaLinha(botao);
-    if (!registro) return;
+    // O período aquisitivo da linha, com as parcelas de gozo aninhadas, vem no data-ferias.
+    let registro;
+    try {
+        registro = JSON.parse(botao.closest('tr[data-ferias]')?.getAttribute('data-ferias') || '{}');
+    } catch (e) {
+        console.error('data-ferias inválido:', e);
+        alert('Não foi possível ler os dados deste registro.');
+        return;
+    }
+
+    // Sem parcelas não há o que editar.
+    if (!registro.parcelas?.length) {
+        alert('Registro sem parcelas de gozo. Recarregue a página e tente novamente.');
+        return;
+    }
 
     limparFormularioCadastro();
     periodoEmEdicao = registro;
@@ -50,34 +63,8 @@ function abrirModalEdicao(botao) {
 }
 
 /* ---------------------------------------------------------------------------
- *  Tabela e faixa de parcelas
+ *  Faixa de parcelas
  * ------------------------------------------------------------------------- */
-
-/**
- * O JSON do período aquisitivo, que fica em data-ferias na linha do botão clicado.
- * Devolve null, já avisando o usuário, quando o atributo está ausente ou inválido.
- */
-function lerRegistroDaLinha(botao) {
-    const tr = botao.closest('tr[data-ferias]');
-
-    try {
-        const dados = JSON.parse(tr?.getAttribute('data-ferias') || '{}');
-
-        // Cada linha é um período aquisitivo, com as parcelas de gozo
-        // aninhadas. Sem elas não há o que editar.
-        if (!dados.parcelas?.length) {
-            alert('Registro sem parcelas de gozo. Recarregue a página e tente novamente.');
-            return null;
-        }
-
-        return dados;
-
-    } catch (e) {
-        console.error('data-ferias inválido:', e);
-        alert('Não foi possível ler os dados deste registro.');
-        return null;
-    }
-}
 
 /** Abre ou fecha a faixa de parcelas que segue a linha do servidor. */
 function alternarParcelas(botao) {
@@ -97,10 +84,8 @@ function alternarParcelas(botao) {
  * ------------------------------------------------------------------------- */
 
 /**
- * Grava o período do modal pela rota de edição: a parcela que saiu da lista é excluída. As críticas
- * das parcelas rodam antes; as que dependem do banco e do SEI ficam com a API. Quando a edição apaga
- * documentos da esteira no SEI, o servidor responde "confirmar" com a lista, e a mesma requisição
- * volta com `confirmado`.
+ * Grava o período do modal pela rota de edição, e a parcela que saiu da lista é excluída. Quando a edição apaga documentos
+ * da esteira no SEI, o servidor responde "confirmar" com a lista, e a mesma requisição volta com `confirmado`.
  */
 async function salvarEdicaoFerias(form) {
     const registro = periodoEmEdicao;

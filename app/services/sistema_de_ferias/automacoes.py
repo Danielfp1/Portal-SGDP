@@ -191,9 +191,8 @@ def _tirar_dos_blocos_da_esteira(documento, blocos_do_documento, bloco_gravado=N
 
 def _garantir_aberto_na_sufop(processo):
     """
-    Deixa o processo aberto na SUFOP antes de a esteira incluir, apagar ou enviar documento: o envio da última parcela
-    o fecha lá, e ele pode estar só na unidade do servidor quando uma parcela muda ou volta para a esteira. Devolve as
-    unidades (número do SEI) em que o processo está aberto, já com a SUFOP.
+    Deixa o processo aberto na SUFOP antes de incluir, apagar ou enviar documento: o envio da última parcela o fecha lá.
+    Devolve as unidades (número do SEI) em que ele está aberto, já com a SUFOP.
     """
 
     dados = _dados_do_sei(
@@ -219,9 +218,8 @@ def _garantir_aberto_na_sufop(processo):
 
 def preencher_modelo(arquivo, nome, valores):
     """
-    Lê o `arquivo` da pasta de modelos em Z: e troca cada @placeholder@ pelo valor da chave sem as arrobas, escapado para
-    não quebrar o HTML. O valor que já é HTML pronto, como o link para outro documento do SEI, vem como Markup e entra sem
-    escapar. `nome` é o documento já com a contração, para as mensagens ("da concessão", "do despacho").
+    Lê o `arquivo` dos modelos em Z: e troca cada @placeholder@ pelo valor escapado; o Markup (HTML pronto) entra como está.
+    `nome` é o documento com a contração, para as mensagens ("da concessão", "do despacho").
     """
 
     # Lê o modelo em Z:, com erro acionável quando a rede não responde. Os modelos oficiais ficam em Z:
@@ -512,9 +510,8 @@ def _executar_concessao(solicitacao, automacoes):
 
 def _executar_despacho(solicitacao, automacoes):
     """
-    Inclui no processo o despacho conclusivo, pelo modelo oficial em Z:, e o põe no bloco de assinatura da Gerente de Folha.
-    Ele cita a folha da parcela e a concessão assinada e encaminha à SUCA e à unidade do servidor (o de contrato temporário,
-    só à unidade). A unidade fica gravada com ele: o envio vai para a mesma que o texto cita.
+    Inclui o despacho conclusivo do modelo em Z:, que encaminha à SUCA e à unidade do servidor (o temporário, só à unidade),
+    e o põe no bloco da Gerente de Folha. A unidade fica gravada com ele: o envio vai para a que o texto cita.
     """
 
     # O despacho já gerado, que só não entrou no bloco, cita a unidade gravada com ele.
@@ -562,9 +559,8 @@ def _executar_despacho(solicitacao, automacoes):
         else:
             modelo = "corpoTexto_Despacho_Conclusivo-Ferias.html"
 
-        # Mesmos nomes de placeholder do modelo da concessão; o CPF já vem mascarado da API. A referência é a folha da
-        # parcela ("10/2026"), decidida no cadastro. O número da concessão entra como link para ela, como na Gratificação
-        # de Formação Avançada, dentro do <b> que o modelo põe em volta. O format do Markup escapa o link e o número.
+        # Os placeholders são os da concessão, e a referência é a folha da parcela. A concessão entra como link dentro do <b>
+        # do modelo, como na Gratificação de Formação Avançada; o format do Markup escapa o link e o número.
         corpo = preencher_modelo(modelo, "do despacho", {
             "nome_completo": solicitacao.get("nome"),
             "cpf": solicitacao.get("cpf"),
@@ -730,9 +726,8 @@ def executar_etapas_service(acao, ids, bloco, usuario_id):
                 "resultados": [executar_etapa_service(acao, solicitacao_id, usuario_id) for solicitacao_id in ids],
             }
 
-        # O lote do RHNet roda na ordem da esteira, que a API devolve, e não na da tela: em cada vínculo, o período aquisitivo
-        # mais antigo vem antes, porque o RHNet só abre o seguinte quando o anterior completa os 30 dias. Sem a releitura, o
-        # lote fica na ordem recebida; quem saiu da esteira vai para o fim e é ignorado adiante.
+        # O lote do RHNet segue a ordem da esteira, que a API devolve, e não a da tela: o RHNet só abre o período seguinte
+        # quando o anterior completa os 30 dias. Sem a releitura, fica a ordem recebida.
         dados = listar_automacoes_service(ids=ids)
 
         if dados.get("status") == "success":
@@ -843,8 +838,7 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, driver=None):
                 return {**resposta, "resultado": "pendente", "mensagem": " · ".join(mensagens)}
 
             # A verificação grava a assinatura, ou o erro dela, no registro do documento. As outras etapas gravam o próprio
-            # registro; no erro, ele guarda o que a etapa já fez, como a concessão que entrou no processo e não no bloco, e a
-            # nova tentativa parte dele.
+            # registro, que no erro guarda o que já foi feito (a concessão fora do bloco), e a nova tentativa parte dele.
             if etapa in ("assinatura_concessao", "assinatura_despacho"):
                 registro = {**(extras or {}), "erro": None if resultado == "sucesso" else mensagem}
             else:
@@ -1136,9 +1130,8 @@ def alterar_parcelas_service(dados, usuario_id):
                         f"documento={numero}, operacao={operacao_no_sei}, usuario_id={usuario_id}"
                     )
 
-                    # A parcela é gravada sem o documento na hora: se o próximo falhar, a esteira não fica apontando para um
-                    # documento que já não existe. A API tira o registro dele e os que dependem dele, e a esteira volta à
-                    # etapa que gera o documento apagado.
+                    # Grava na hora, para a esteira não apontar para um documento que não existe se o próximo falhar. A API
+                    # tira o registro dele e os que dependem dele, e a parcela volta à etapa que gera o documento apagado.
                     apagado = {
                         "tipo": documento["tipo"],
                         "documento": numero,
