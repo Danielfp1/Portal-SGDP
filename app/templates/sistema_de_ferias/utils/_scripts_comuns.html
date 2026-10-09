@@ -9,6 +9,22 @@
  * ========================================================================= */
 
 /* ---------------------------------------------------------------------------
+ *  Tabela ordenada pela API (Processos SEI e consulta)
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Recarrega a página na ordem da coluna do cabeçalho, com a busca e os filtros da URL, na página 1.
+ * Clicar na coluna já ordenada inverte a direção; outra coluna começa de A a Z.
+ */
+function ordenarPelaUrl(th) {
+    const parametros = new URLSearchParams(window.location.search);
+    parametros.set('ordenar', th.dataset.coluna);
+    parametros.set('direcao', th.getAttribute('aria-sort') === 'ascending' ? 'desc' : 'asc');
+    parametros.delete('page');
+    window.location.search = parametros.toString();
+}
+
+/* ---------------------------------------------------------------------------
  *  Helpers de DOM
  * ------------------------------------------------------------------------- */
 

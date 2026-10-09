@@ -60,13 +60,20 @@ def buscar_link_processo_service(processo):
 # Processos SEI e vínculos
 # =================================================================================================================================================================
 
-def buscar_processos_sei_service(page=1, page_size=10, query="", atribuicao=""):
-    """Processos SEI da SUFOP, com a busca, o filtro de atribuição e a paginação resolvidos pela API."""
+def buscar_processos_sei_service(page=1, page_size=10, query="", atribuicao="", ordenar="", direcao=""):
+    """Processos SEI da SUFOP, com a busca, o filtro de atribuição, a ordem e a paginação resolvidos pela API."""
 
     try:
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_processos_sei",
-            params={"page": page, "page_size": page_size, "query": query, "atribuicao": atribuicao},
+            params={
+                "page": page,
+                "page_size": page_size,
+                "query": query,
+                "atribuicao": atribuicao,
+                "ordenar": ordenar,
+                "direcao": direcao,
+            },
         )
 
         return _resposta_da_api(response, "à busca dos processos SEI")
@@ -306,13 +313,21 @@ def cadastrar_ferias_service(dados, usuario_id):
 # Consulta e edição de férias
 # =================================================================================================================================================================
 
-def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", status=""):
-    """Férias cadastradas, com a busca, os filtros de ano e de status e a paginação resolvidos pela API."""
+def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", status="", ordenar="", direcao=""):
+    """Férias cadastradas, com a busca, os filtros de ano e de status, a ordem e a paginação resolvidos pela API."""
 
     try:
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_ferias_cadastradas",
-            params={"page": page, "page_size": page_size, "query": query, "ano": ano, "status": status},
+            params={
+                "page": page,
+                "page_size": page_size,
+                "query": query,
+                "ano": ano,
+                "status": status,
+                "ordenar": ordenar,
+                "direcao": direcao,
+            },
         )
 
         return _resposta_da_api(response, "à busca das férias cadastradas")

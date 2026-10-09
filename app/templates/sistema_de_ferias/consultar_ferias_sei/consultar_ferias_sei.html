@@ -6,6 +6,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ferias/processos_sei/styles.css') }}">
 {% endblock %}
+
+{# Cabeçalho ordenável: a ordem é feita pela API e vale para todas as páginas #}
+{% from 'sistema_de_ferias/utils/_macros.html' import th_ordenavel %}
+
 {% block content %}
 <div class="panel">
   <header class="panel-header">
@@ -15,6 +19,10 @@
 
  
   <form class="toolbar" method="GET" action="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page') }}">
+    <!-- A busca e os filtros mantêm a ordem escolhida no cabeçalho e voltam à página 1 -->
+    <input type="hidden" name="ordenar" value="{{ ordenar }}">
+    <input type="hidden" name="direcao" value="{{ direcao }}">
+
     <div class="search-wrap">
 
       <input type="text" name="username" tabindex="-1" aria-hidden="true"
@@ -65,13 +73,13 @@
       <thead>
         <tr>
           <th></th>
-          <th>processo</th>
-          <th>servidor</th>
-          <th>cpf</th>
-          <th>vínculo</th>
-          <th>Início Aquisitivo</th>
-          <th>Fim Aquisitivo</th>
-          <th>status</th>
+          {{ th_ordenavel('processo', 'processo', ordenar=ordenar, direcao=direcao) }}
+          {{ th_ordenavel('nome', 'servidor', ordenar=ordenar, direcao=direcao) }}
+          {{ th_ordenavel('cpf', 'cpf', ordenar=ordenar, direcao=direcao) }}
+          {{ th_ordenavel('vinculo', 'vínculo', ordenar=ordenar, direcao=direcao) }}
+          {{ th_ordenavel('inicio_aquisitivo', 'Início Aquisitivo', ordenar=ordenar, direcao=direcao) }}
+          {{ th_ordenavel('fim_aquisitivo', 'Fim Aquisitivo', ordenar=ordenar, direcao=direcao) }}
+          {{ th_ordenavel('status', 'status', ordenar=ordenar, direcao=direcao) }}
           <th>ações</th>
         </tr>
       </thead>
@@ -80,12 +88,6 @@
           {# Período só do RHNet de um vínculo sem processo de férias vem com o processo nulo #}
           {% set processo = registro.processo or '' %}
           {% set parcelas = registro.parcelas or [] %}
-
-          {% set statuses = parcelas | map(attribute='status') | map('default', 'Pendente', true) | list %}
-          {# Precedência igual à do filtro de status da API: Pendente > Em andamento > demais #}
-          {% set status_periodo = 'Pendente' if (not statuses or 'Pendente' in statuses)
-                                  else 'Em andamento' if 'Em andamento' in statuses
-                                  else statuses | unique | join(' / ') %}
           <tr data-ferias='{{ registro | tojson }}'>
           <!-- Abre a faixa de parcelas na linha logo abaixo -->
           <td class="cell-toggle">
@@ -103,8 +105,9 @@
           <td class="cell-vinculo">{{ registro.vinculo }}</td>
           <td class="cell-data">{{ registro.inicio_aquisitivo }}</td>
           <td class="cell-data">{{ registro.fim_aquisitivo }}</td>
+          {# O status do período vem da API: o da parcela mais atrasada, o mesmo do filtro e da ordenação #}
           <td class="cell-status">
-            <span class="badge {{ status_periodo | lower }}">{{ status_periodo }}</span>
+            <span class="badge {{ registro.status | lower }}">{{ registro.status }}</span>
           </td>
 
             <td>
@@ -195,13 +198,13 @@
     </table>
   </div>
 
-  <!-- Paginação: os links carregam query, ano e status adiante, senão o filtro
+  <!-- Paginação: os links carregam query, ano, status e a ordem adiante, senão o filtro
        se perderia ao virar de página. -->
   {% set total_paginas = pages if pages and pages > 0 else 1 %}
   <nav class="paginacao" aria-label="Navegação entre páginas">
     {% if page > 1 %}
       <a class="paginacao-link"
-         href="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page', query=query, ano=ano, status=status, page=page - 1) }}">&laquo; Anterior</a>
+         href="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page', query=query, ano=ano, status=status, ordenar=ordenar, direcao=direcao, page=page - 1) }}">&laquo; Anterior</a>
     {% else %}
       <span class="paginacao-link is-desativado">&laquo; Anterior</span>
     {% endif %}
@@ -213,7 +216,7 @@
 
     {% if page < total_paginas %}
       <a class="paginacao-link"
-         href="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page', query=query, ano=ano, status=status, page=page + 1) }}">Próxima &raquo;</a>
+         href="{{ url_for('sistema_de_ferias.consultar_ferias_sei_page', query=query, ano=ano, status=status, ordenar=ordenar, direcao=direcao, page=page + 1) }}">Próxima &raquo;</a>
     {% else %}
       <span class="paginacao-link is-desativado">Próxima &raquo;</span>
     {% endif %}
