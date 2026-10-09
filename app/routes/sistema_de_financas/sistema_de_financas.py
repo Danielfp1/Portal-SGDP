@@ -97,7 +97,7 @@ def gerar_dare_ressarcimento_page():
 
     registros = buscar_registros(CAMINHO_PLANILHA_DARE_RESSARCIMENTO, query, status, competencia, "BASE")
 
-    return render_template("sistema_de_financas/gerar_dare_ressarcimento/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista)
+    return render_template("sistema_de_financas/gerar_dare_ressarcimento/gerar_dare_ressarcimento.html", registros=registros, data_liq=data_liq, data_dares=data_dares, query=query, status=status, competencia=competencia, status_lista=status_lista, voltar_href=url_for("sistema_de_financas.menu"))
      
 
 @sistema_de_financas_blueprint.route("/gerar_dare_ress_automacao",methods=["POST"])
@@ -175,7 +175,7 @@ def liquidar_folha_page():
         df= df[df["Situação"].fillna("").str.lower() != "ok"]
         empenhos = df.to_dict(orient="records")
 
-    return render_template("sistema_de_financas/liquidar_folha/liquidar_folha.html", empenhos=empenhos)
+    return render_template("sistema_de_financas/liquidar_folha/liquidar_folha.html", empenhos=empenhos, voltar_href=url_for("sistema_de_financas.menu"))
 
 
 @sistema_de_financas_blueprint.route("/liquidar_folha_automacao", methods=["POST"])
@@ -220,7 +220,7 @@ def liquidar_page():
         df= df[df["Situação"].fillna("").str.lower() != "ok"]
         empenhos= df.to_dict(orient="records")
 
-    return render_template("sistema_de_financas/liquidar/liquidar.html", empenhos=empenhos)
+    return render_template("sistema_de_financas/liquidar/liquidar.html", empenhos=empenhos, voltar_href=url_for("sistema_de_financas.menu"))
 
 
 @sistema_de_financas_blueprint.route("/liquidar_automacao", methods=["POST"])
@@ -301,7 +301,7 @@ def gerar_dare_page():
     status= request.args.get("filtro-status", "Pendente")
 
     registros= buscar_registros(CAMINHO_PLALINHA_DARE, query, status, "","DareGeral")
-    return render_template("sistema_de_financas/gerar_dare/gerar_dare.html", registros=registros, data_dares=data_dares, query=query, status=status, status_lista=status_lista, nome_arq= session.get("caminho_planilha_dare"))
+    return render_template("sistema_de_financas/gerar_dare/gerar_dare.html", registros=registros, data_dares=data_dares, query=query, status=status, status_lista=status_lista, nome_arq= session.get("caminho_planilha_dare"), voltar_href=url_for("sistema_de_financas.menu"))
 
 @sistema_de_financas_blueprint.route("/gerar_dare_automacao",methods=["POST"])
 @login_requerido()
@@ -365,7 +365,7 @@ def gerar_rascunho_folha_page():
 
         rascunhos= df.to_dict(orient="records")
 
-    return render_template("sistema_de_financas/gerar_rascunho_op_folha/gerar_rascunho_folha.html", rascunhos=rascunhos)
+    return render_template("sistema_de_financas/gerar_rascunho_op_folha/gerar_rascunho_folha.html", rascunhos=rascunhos, voltar_href=url_for("sistema_de_financas.menu"))
 
 
 @sistema_de_financas_blueprint.route("/gerar_rascunho_folha/automacao",methods=["POST"])
