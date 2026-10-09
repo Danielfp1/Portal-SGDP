@@ -35,7 +35,7 @@ function abrirModalEdicaoParcela(botao) {
 
     // O lápis nem aparece na bloqueada; a guarda cobre uma página desatualizada.
     if (parcelaBloqueada(parcela)) {
-        alert(`Parcela ${parcela.status.toLowerCase()} não pode ser editada.`);
+        alert('Parcela concluída ou lançada no RHNet não pode ser editada.');
         return;
     }
 
@@ -255,11 +255,11 @@ function alternarParcelas(botao) {
  * ========================================================================= */
 
 /**
- * Parcela concluída (lançada no RHNet): não muda mais. A que está na esteira de automações ainda pode
+ * Parcela concluída ou lançada no RHNet, como a API diz: não muda mais. A que está na esteira de automações ainda pode
  * mudar; os documentos dela saem do SEI e a esteira recomeça.
  */
 function parcelaBloqueada(parcela) {
-    return parcela?.status === 'Concluído';
+    return Boolean(parcela?.bloqueada);
 }
 
 /**
@@ -394,7 +394,7 @@ async function excluirParcela(botao) {
 
     // O botão nem aparece na bloqueada; a guarda cobre uma página desatualizada.
     if (parcelaBloqueada(parcela)) {
-        alert(`Parcela ${parcela.status.toLowerCase()} não pode ser excluída.`);
+        alert('Parcela concluída ou lançada no RHNet não pode ser excluída.');
         return;
     }
 

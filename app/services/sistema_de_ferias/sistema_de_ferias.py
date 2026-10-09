@@ -338,16 +338,16 @@ def excluir_ferias_service(ferias_ids, usuario_id, simular=False):
 # Automações
 # =================================================================================================================================================================
 
-def listar_automacoes_service(ids=None):
+def listar_automacoes_service(ids=None, referencia=""):
     """
-    Parcelas que ainda não concluíram a esteira, com o JSON `automacoes` de cada uma. `ids` traz só essas: a etapa relê o
-    registro antes de agir.
+    Parcelas na esteira, com o JSON `automacoes` e os botões de cada uma, na `referencia` pedida ("todas", "10/2026"...) ou
+    na padrão. `ids` traz só essas, em qualquer referência: a etapa relê o registro antes de agir.
     """
 
     try:
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/listar_automacoes",
-            params={"ids": ",".join(str(item) for item in ids or [])},
+            params={"ids": ",".join(str(item) for item in ids or []), "referencia": referencia},
         )
 
         return _resposta_da_api(response, "à busca das automações")
@@ -356,10 +356,10 @@ def listar_automacoes_service(ids=None):
         logging.error(f"Erro ao listar as automações de férias: {e}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar as automações de férias."}
 
-def salvar_automacao_service(solicitacao_id, status_esperado, automacoes, usuario_id):
+def salvar_automacao_service(solicitacao_id, etapa, registro, usuario_id):
     """
-    Grava na API o JSON `automacoes` de uma parcela. A API recusa a gravação se a etapa já não for a `status_esperado`, para
-    dois usuários não executarem a mesma etapa.
+    Grava na API o registro de uma etapa da esteira; a API calcula o status e recusa a etapa que não age no status atual,
+    para dois usuários não executarem a mesma etapa.
     """
 
     try:
@@ -367,8 +367,8 @@ def salvar_automacao_service(solicitacao_id, status_esperado, automacoes, usuari
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/salvar_automacao",
             json={
                 "id": solicitacao_id,
-                "status_esperado": status_esperado,
-                "automacoes": automacoes,
+                "etapa": etapa,
+                "registro": registro,
                 "usuario_id": usuario_id,
             },
         )
