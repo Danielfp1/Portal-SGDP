@@ -94,44 +94,6 @@ function contarDias(inicio, fim) {
     return (new Date(`${fim}T00:00:00Z`) - new Date(`${inicio}T00:00:00Z`)) / 86400000 + 1;
 }
 
-/* ---------------------------------------------------------------------------
- *  Regras de fracionamento das férias: até 3 parcelas, mínimo de 5 dias por
- *  parcela nova e 30 dias no total. A API não recusa um período fora delas.
- * ------------------------------------------------------------------------- */
-
-/** Período sem lugar para parcela nova: as 3 parcelas ou os 30 dias já usados. */
-function periodoEsgotado(quantidade, dias) {
-    return quantidade >= 3 || dias >= 30;
-}
-
-/** O período comporta mais uma parcela: menos de 3 parcelas e, livres, ao menos os 5 dias do mínimo. */
-function cabeNovaParcela(parcelas) {
-    const usados = parcelas.reduce((soma, p) => soma + (p.dias || 0), 0);
-    return parcelas.length < 3 && usados + 5 <= 30;
-}
-
-/** Crítica da quantidade de parcelas do período. */
-function criticarQuantidade(parcelas) {
-    return parcelas.length > 3 ? 'máximo de 3 parcelas' : null;
-}
-
-/** Crítica do mínimo de dias de uma parcela; `rotulo` é como a mensagem a chama ("2ª parcela", "a parcela"). */
-function criticarMinimoDeDias(rotulo, dias) {
-    return dias < 5 ? `${rotulo} tem ${dias} dia(s): mínimo de 5` : null;
-}
-
-/** Crítica da soma dos dias do período: até 30 e, com 3 parcelas, os 30 usados. */
-function criticarSomaDosDias(parcelas) {
-    const total = parcelas.reduce((soma, p) => soma + (p.dias || 0), 0);
-
-    if (total > 30) return `soma de ${total} dias excede o limite de 30`;
-
-    // Na última parcela possível não sobra para onde distribuir o resto.
-    if (parcelas.length === 3 && total < 30) return `com 3 parcelas os 30 dias devem ser usados: faltam ${30 - total}`;
-
-    return null;
-}
-
 /* ===========================================================================
  *  4. Chamadas — rotas do Portal
  * ========================================================================= */
