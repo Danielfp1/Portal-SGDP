@@ -754,7 +754,7 @@ transition: background .15s ease, transform .1s ease;
   margin-bottom: 14px;
 }
 
-yout base, que são do Bootstrap */
+/* Rótulos dos campos dos modais: o .custom-modal no seletor vence as regras do .form-label do layout base, que são do Bootstrap */
 .custom-modal .form-label {
   display: block;
   font-size: 13px;
