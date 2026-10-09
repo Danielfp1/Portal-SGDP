@@ -8,7 +8,7 @@ import logging
 from datetime import datetime
 
 # Imports de terceiros
-from sqlalchemy import func, or_, text
+from sqlalchemy import or_
 
 # Imports locais
 from ...config.requests import requests_session
@@ -25,6 +25,11 @@ from app.models.sistema_de_agendamentos.Agendamento import Agendamento
 from app.models.sistema_de_agendamentos.AgendamentoCoordenacaoRegional import AgendamentoCoordenacaoRegional
 from app.models.base.CoordenacaoRegional import CoordenacaoRegional
 from app.models.sistema_de_acessos.AcessoDetalhado import AcessoDetalhado
+from app.services.sistema_de_acessos.perfis_acesso import (
+    aplicar_join_perfil,
+    nivel_pode_ser_gravado,
+    nome_do_nivel_na_listagem,
+)
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -68,18 +73,19 @@ def get_acessos_paginated(query: str = None, page: int = 1, per_page: int = 10) 
     """
 
     # Busca a lista de acessos
-    query_result = Acesso.query\
+    query_result = aplicar_join_perfil(
+        Acesso.query\
         .join(Usuario, Usuario.id == Acesso.usuario_id)\
         .join(Servidor, Servidor.id == Usuario.servidor_id)\
         .join(Sistema, Sistema.id == Acesso.sistema_id)\
-        .join(NivelAcesso, NivelAcesso.id == Acesso.nivel_acesso_id)\
-        .with_entities(
+        .join(NivelAcesso, NivelAcesso.id == Acesso.nivel_acesso_id)
+    ).with_entities(
             Acesso.id.label('acesso_id'),
             Servidor.nome.label('nome_servidor'),
             Servidor.cpf.label('cpf_servidor'),
             Sistema.nome.label('nome_sistema'),
             Sistema.id.label('sistema_id'),
-            NivelAcesso.descricao.label('descricao_nivel_acesso'),
+            nome_do_nivel_na_listagem().label('descricao_nivel_acesso'),
             NivelAcesso.id.label('nivel_acesso_id'))
     
     # Filtra os resultados
@@ -88,7 +94,7 @@ def get_acessos_paginated(query: str = None, page: int = 1, per_page: int = 10) 
             Servidor.nome.ilike(f'%{query}%'),
             Servidor.cpf.ilike(f'%{query}%'),
             Sistema.nome.ilike(f'%{query}%'),
-            NivelAcesso.descricao.ilike(f'%{query}%')))
+            nome_do_nivel_na_listagem().ilike(f'%{query}%')))
     
     # Ordena os resultados
     query_result = query_result.order_by(Servidor.id.asc())
@@ -120,6 +126,9 @@ def conceder_acesso_to_usuario(cpf: str, sistema_id: str, nivel_acesso_id: str):
     if not usuario:
         return {"status": "error", "message": "O servidor não possui um usuário cadastrado."}
     
+    if not nivel_pode_ser_gravado(sistema_id, nivel_acesso_id):
+        return {"status": "error", "message": "Esse nível não é um perfil do sistema selecionado."}
+
     # Verifica se o usuário já possui acesso ao sistema
     acesso = Acesso.query.filter(Acesso.usuario_id == usuario.id, Acesso.sistema_id == sistema_id).first()
     if acesso:

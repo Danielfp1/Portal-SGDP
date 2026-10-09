@@ -5,7 +5,7 @@
 
 A página **Análise** muda conforme o `status_id` do processo (IDs não mudam):
 
-- **1 Análise SUPLIC:** vínculo, servidor, tabelas de cálculo, **Recalcular**, coluna **Confirmar** e **Elaborar despacho**. Com `vinculo_id` já gravado, a busca fica oculta até **Não é esse vínculo ou servidor?**. Sem cards Dados do Processo / Movimentações, sem **Emitir PDF** e sem **Enviar ao SEI**.
+- **1 Análise SUPLIC:** vínculo, servidor, tabelas de cálculo, **Recalcular**, coluna **Confirmar** e **Elaborar despacho**. A busca e a troca de vínculo ficam no modal **Buscar servidor**. Com `vinculo_id` já gravado, o modal abre em **Não é esse vínculo ou servidor?**. Sem cards Dados do Processo / Movimentações, sem **Emitir PDF** e sem **Enviar ao SEI**.
 - **5 Ficha de análise:** os cards da ficha, **Emitir PDF** e **Enviar ao SEI**. Sem **Recalcular**, sem coluna **Confirmar** e sem **Elaborar despacho**.
 - **7 Indeferido:** vínculo e servidor; **Elaborar despacho**. Sem Recalcular e sem cards da ficha.
 - **8 Despacho Concessório:** vínculo e servidor; **Gerar despacho concessório**. Sem Recalcular e sem cards da ficha. `evento_requerimento` e `evento_ficha_analise` já no JSON: o modal só mostra o link (sem select). Se faltar a ficha, pede o número deste processo. Na prorrogação, o concessório anterior é sempre número digitado (outro processo; sem select deste processo).
@@ -31,9 +31,9 @@ Com `?processo=` na URL, o número aparece no topo (abaixo do título **Análise
 
 ## Vínculo no status 1
 
-Sem `vinculo_id` na URL, a página não redireciona. O analista busca o servidor (CPF da linha pré-preenche) e escolhe o vínculo. `POST /sistema_de_licenca_premio/associar_vinculo` grava `ProcessoLP.vinculo_id` e `RegistroInteressados`, sem incluir documento no SEI. A listagem continua **Analisar** até existir despacho.
+Sem `vinculo_id` na URL, a página não redireciona. O modal **Buscar servidor** abre sozinho. O analista busca o servidor (CPF da linha pré-preenche) e escolhe o vínculo. O card **Servidor** só mostra os dados, sem o formulário. `POST /sistema_de_licenca_premio/associar_vinculo` grava `ProcessoLP.vinculo_id` e `RegistroInteressados`, sem incluir documento no SEI. A listagem continua **Analisar** até existir despacho.
 
-Com `vinculo_id` já na URL, a busca fica dentro do card **Servidor**, oculta até **Não é esse vínculo ou servidor?**. A escolha atualiza esse card e o de cálculo. A busca não associa sozinha: o select começa em **Selecione o vínculo** e a troca ocorre no `change`, no mesmo `POST /associar_vinculo`. Depois do sucesso, o card fecha de novo e `history.replaceState` atualiza `vinculo_id`. Despacho da etapa já gravado: a API recusa (409) e o alerta da página mostra a mensagem. O mesmo link vale na ficha sem processo, depois que o vínculo foi escolhido.
+Com `vinculo_id` já na URL, **Não é esse vínculo ou servidor?** abre o mesmo modal. A escolha atualiza o card e o de cálculo. A busca não associa sozinha: o select começa em **Selecione o vínculo** e a troca ocorre no `change`, no mesmo `POST /associar_vinculo`. Depois do sucesso, o modal fecha e `history.replaceState` atualiza `vinculo_id`. Despacho da etapa já gravado: a API recusa (409) e o alerta do modal mostra a mensagem. O mesmo link vale na ficha sem processo, depois que o vínculo foi escolhido. Sem vínculo, o card também tem o botão **Buscar servidor**, que reabre o modal.
 
 ## Recalcular (status 1 e ficha sem processo)
 
@@ -63,13 +63,15 @@ Após o vínculo, quatro tabelas na própria página (sem modal), nesta ordem: a
 |---|---|
 | Nome | `Servidor.nome` |
 | CPF | `Servidor.cpf` |
+| Nº do vínculo | `Vinculo.vinculo` (número RH; não é `vinculo_id`) |
 | Cargo | `Vinculo.cargo.descricao` |
+| Função | `Modulacao.funcao.descricao` da modulação vigente (`funcao` em `buscar_dados_ficha`) |
 | Lotação | `Modulacao.unidade.nome_folha` |
 | CRE | `Modulacao.unidade.coordenacao_regional.nome` |
 | Nomeação | `Vinculo.data_inicio` (data de início do vínculo = posse/nomeação) |
 | Idade | Calculada de `Servidor.data_nascimento` |
 
-Esses dados são carregados via `POST /sistema_de_licenca_premio/buscar_dados_ficha` ao abrir a página.
+Vazio aparece como traço. A busca e a troca ficam no modal **Buscar servidor**: o número é o `value` da opção (`vinculo_num`) e a função é `#detalhe-funcao`. Esses dados são carregados via `POST /sistema_de_licenca_premio/buscar_dados_ficha` ao abrir a página. A Habilitação do card Dados do Processo continua o texto do analista (`ProcessoLP.habilitacao`); o merge da ficha não sobrescreve `funcao`.
 
 ### Card 2 — Dados do Processo (status 5 e ficha sem processo)
 

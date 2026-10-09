@@ -19,8 +19,9 @@ from app.services.sistema_de_acessos.sistema_de_acessos import (
     remove_acesso_from_usuario, 
     get_usuarios_by_cpf_or_nome,
     conceder_acesso_detalhado_to_usuario,
-    sistema_de_acessos_detalhado_service
+    sistema_de_acessos_detalhado_service,
 )
+from app.services.sistema_de_acessos.perfis_acesso import listar_perfis_agrupados
 from app.config.requests import requests_session
 
 ################################################################################################################################################################################################
@@ -64,7 +65,8 @@ def home_page():
         pages=acessos_paginated["pages"],
         total=acessos_paginated["total"],
         sistemas=sistemas,
-        niveis_acesso=niveis_acesso)
+        niveis_acesso=niveis_acesso,
+        perfis_por_sistema=listar_perfis_agrupados())
 
 
 @sistema_de_acessos_blueprint.route("/criar_acesso", methods=["POST"])
