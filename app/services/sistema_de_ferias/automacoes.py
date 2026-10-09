@@ -8,11 +8,12 @@ import logging
 import os
 import re
 import traceback
-import unicodedata
 from datetime import datetime
 
 # Imports de terceiros
 from markupsafe import Markup
+from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Alignment, Border, Font, Side
 
 # Imports locais
 from app.services.sistema_de_ferias.sistema_de_ferias import (
@@ -25,6 +26,7 @@ from app.utils.exceptions import ErroFolhaBloqueada, ErroPeriodoAquisitivoNaoAbe
 from app.utils.expresso_utils import realizar_login_with_credentials
 from app.utils.rhnet_utils import acessar_rhnet, lancar_gozo_ferias
 from app.utils.sei_API_utils import (
+    requisicao_atribuir_processo,
     requisicao_cancelar_disponibilizacao_bloco,
     requisicao_cancelar_documento,
     requisicao_concluir_processo,
@@ -47,21 +49,25 @@ from app.utils.selenium_utils import iniciar_chrome
 # =================================================================================================================================================================
 
 def _dados_do_sei(response, acao):
-    """Valida a resposta da API do SEI e devolve o bloco `data`. Na falha, a mensagem traz o motivo do SEI."""
+    """
+    Valida a resposta da API do SEI, ou o JSON já lido (o do atribuir vem assim), e devolve o `data`. Na falha, a mensagem
+    diz a ação e o motivo do SEI.
+    """
 
-    try:
-        resposta = response.json() if response.content else {}
+    if isinstance(response, dict):
+        resposta = response
 
-    except ValueError as erro:
-        # Página de erro em HTML (rota fora do ar, proxy) no lugar do JSON da API.
-        raise RuntimeError(f"A API do SEI não respondeu à {acao} (erro {response.status_code}).") from erro
+    else:
+        try:
+            resposta = response.json() if response.content else {}
+
+        except ValueError as erro:
+            # Página de erro em HTML (rota fora do ar, proxy) no lugar do JSON da API.
+            raise RuntimeError(f"A API do SEI não respondeu à {acao} (erro {response.status_code}).") from erro
 
     if str(resposta.get("status", "")).lower() not in ("success", "sucesso"):
-        mensagem = resposta.get("message") or f"A API do SEI não concluiu a {acao}."
-
-        # A API devolve em `message` só um texto genérico ("Erro ao retirar documento do bloco.") e o motivo do SEI no
-        # fim do `traceback`, na linha da falha do zeep, que pode ocupar mais de uma linha. Sem a falha do zeep, o motivo
-        # é a última linha, a da exceção que a API pegou.
+        # O motivo do SEI fica no fim do `traceback`, na linha da falha do zeep, que pode ocupar mais de uma linha; sem ela,
+        # na última linha. A `message` da sei_api é genérica e às vezes de outra operação: só vale quando não há motivo.
         linhas = [linha.strip() for linha in str(resposta.get("traceback") or "").splitlines() if linha.strip()]
         falha = next((indice for indice in range(len(linhas) - 1, -1, -1) if "Fault:" in linhas[indice]), None)
 
@@ -70,14 +76,9 @@ def _dados_do_sei(response, acao):
         else:
             motivo = linhas[-1] if linhas else ""
 
-        raise RuntimeError(f"{mensagem} {motivo}".strip())
+        raise RuntimeError(f"Falha na {acao}: {motivo or resposta.get('message') or resposta.get('msg') or 'sem resposta do SEI'}")
 
     return resposta.get("data") or {}
-
-def status_da_automacao(automacoes):
-    """Status da esteira; quem ainda não tem o campo entra no primeiro passo."""
-
-    return (automacoes or {}).get("status") or "aguardando_concessao"
 
 def rotulo_da_etapa(status):
     """Texto do status da esteira como a tela mostra, no badge de cada linha."""
@@ -93,6 +94,15 @@ def rotulo_da_etapa(status):
 
     elif status == "aguardando_assinatura_despacho":
         return "aguardando assinatura despacho"
+
+    elif status == "aguardando_atribuicao":
+        return "aguardando atribuição"
+
+    elif status == "aguardando_sead":
+        return "aguardando SEAD"
+
+    elif status == "aguardando_encaminhamento_e_rhnet":
+        return "aguardando encaminhamento e RHNet"
 
     elif status == "aguardando_encaminhamento":
         return "aguardando encaminhamento"
@@ -273,25 +283,6 @@ def _exigir_dados(solicitacao, campos, nome):
 # Auxiliares
 # -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-def _registro_da_etapa(campo, mesclar, automacoes, situacao, mensagem, usuario_id, extras=None):
-    """
-    Monta o valor do campo da etapa. Sempre um dicionário novo: o SQLAlchemy não
-    detecta alteração feita dentro do JSON já carregado. `mesclar` é a etapa que complementa o
-    registro de outra, como a verificação da assinatura, que entra dentro da concessão.
-    """
-
-    if mesclar:
-        anterior = automacoes.get(campo) or {}
-        return {**anterior, "erro": mensagem} if situacao == "erro" else {**anterior, **(extras or {}), "erro": None}
-
-    return {
-        "situacao": situacao,
-        "mensagem": mensagem,
-        "executado_em": datetime.now().isoformat(timespec="seconds"),
-        "usuario_id": usuario_id,
-        **(extras or {}),
-    }
-
 def _gerar_no_bloco(campo, solicitacao, automacoes, incluir, extras=None):
     """
     Concessão e despacho: inclui o documento no processo e o põe no bloco de assinatura dele. Devolve (resultado, mensagem,
@@ -331,7 +322,7 @@ def _gerar_no_bloco(campo, solicitacao, automacoes, incluir, extras=None):
         "incluida_no_bloco_em": datetime.now().isoformat(timespec="seconds"),
     }
 
-def _verificar_assinaturas(campo, automacoes, usuario_id):
+def _verificar_assinaturas(campo, solicitacao, automacoes, usuario_id):
     """
     Verificar da concessão e do despacho: confere no SEI as assinaturas mínimas e, assinado, tira o documento dos blocos da
     esteira, para eles não acumularem documentos antigos. Devolve (resultado, mensagem, extras).
@@ -369,23 +360,81 @@ def _verificar_assinaturas(campo, automacoes, usuario_id):
     if avisos:
         extras["aviso"] = " ".join(avisos)
 
-    return "sucesso", f"Assinad{artigo}", extras
+    if campo != "despacho" or not automacoes.get("extemporanea"):
+        return "sucesso", f"Assinad{artigo}", extras
 
-def _tipo_do_servidor(solicitacao):
-    """
-    Tipo do grupo de cargo do servidor, em minúsculas e sem acento, para comparar por trecho com o texto livre que vem do
-    RHNet ("cargo efetivo", "cargo em comissao", "contrato temporario"). Ele decide a lei citada na concessão e se o
-    despacho e o envio passam pela SUCA.
-    """
+    # A extemporânea para com o despacho assinado e entra na planilha das extemporâneas, na primeira aba, na área de trabalho
+    # de quem verifica. Se a planilha falhar, o despacho não é dado como verificado, e o Verificar se repete.
+    caminho = os.path.join(os.path.expanduser("~"), "Desktop", "Ferias_extemporaneas.xlsx")
+    cpf = solicitacao.get("cpf")
+    gozo = f"{solicitacao.get('inicio_gozo')} a {solicitacao.get('fim_gozo')}"
+    borda = Border(left=Side(style="thin"), right=Side(style="thin"), top=Side(style="thin"), bottom=Side(style="thin"))
+    centro = Alignment(horizontal="center", vertical="center")
 
-    decomposto = unicodedata.normalize("NFD", str(solicitacao.get("tipo_grupo_cargo") or "").strip())
-    return "".join(c for c in decomposto if unicodedata.category(c) != "Mn").lower()
+    try:
+        if os.path.exists(caminho):
+            livro = load_workbook(caminho)
+
+        # Sem a planilha, ela é criada no modelo da equipe: o título com a folha da parcela, mesclado, e o cabeçalho na linha 2.
+        else:
+            livro = Workbook()
+            aba = livro.active
+            mes, _, ano = str(solicitacao.get("referencia") or "").partition("/")
+            meses = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"]
+
+            aba["A1"] = f"FÉRIAS {meses[int(mes) - 1]} - {ano}" if mes.isdigit() else "FÉRIAS"
+            aba["A1"].font = Font(bold=True, size=16)
+            aba["A1"].alignment = centro
+            aba.merge_cells("A1:I1")
+
+            for coluna, (titulo, largura) in enumerate(
+                [("Nº", 3.3), ("CPF", 27.4), ("SERVIDOR(A)", 24.4), ("VÍNCULO", 22), ("CARGO", 16.9), ("INI", 19.7),
+                 ("FIM", 17), ("PERÍODO AQUISITIVO", 23.3), ("GOZO", 16.6)],
+                start=1,
+            ):
+                celula = aba.cell(row=2, column=coluna, value=titulo)
+                celula.border, celula.alignment = borda, centro
+                aba.column_dimensions[celula.column_letter].width = largura
+
+        aba = livro.worksheets[0]
+
+        # A parcela que já está na planilha (mesmo CPF e gozo), de uma verificação que não chegou a ser gravada, não entra de
+        # novo. As outras entram na primeira linha sem CPF depois do cabeçalho; INI e FIM ficam com "-".
+        if not any(
+            aba.cell(row=linha, column=2).value == cpf and aba.cell(row=linha, column=9).value == gozo
+            for linha in range(3, aba.max_row + 1)
+        ):
+            linha = next(linha for linha in range(3, aba.max_row + 2) if not aba.cell(row=linha, column=2).value)
+            valores = [
+                linha - 2,
+                cpf,
+                solicitacao.get("nome"),
+                solicitacao.get("vinculo"),
+                solicitacao.get("cargo"),
+                "-",
+                "-",
+                f"{solicitacao.get('inicio_aquisitivo')} a {solicitacao.get('fim_aquisitivo')}",
+                gozo,
+            ]
+
+            for coluna, valor in enumerate(valores, start=1):
+                celula = aba.cell(row=linha, column=coluna, value=valor)
+                celula.border, celula.alignment = borda, centro
+
+            livro.save(caminho)
+
+    except Exception as e:
+        raise RuntimeError(
+            f"O despacho está assinado, mas a parcela não entrou na planilha de extemporâneas ({caminho}): {e}. "
+            f"Confira a planilha, que não pode estar aberta no Excel, e verifique de novo."
+        ) from e
+
+    return "sucesso", "Assinado e incluído na planilha de extemporâneas", {**extras, "planilha": caminho}
 
 def _executar_concessao(solicitacao, automacoes):
     """
-    Inclui no processo a concessão das férias, pelo modelo oficial em Z:, e a põe no bloco de assinatura, onde as unidades
-    superiores colhem as assinaturas. Dado inconsistente vira erro, que a esteira registra na tela sem avançar o status:
-    nenhum documento incompleto entra no processo.
+    Inclui no processo a concessão das férias, pelo modelo oficial em Z:, e a põe no bloco de assinatura das unidades
+    superiores. Dado inconsistente vira erro, sem avançar a esteira: nenhum documento incompleto entra no processo.
     """
 
     def incluir():
@@ -404,16 +453,14 @@ def _executar_concessao(solicitacao, automacoes):
             ("fim_gozo", "fim do usufruto"),
         ), "a concessão")
 
-        # A lei citada sai do tipo do grupo de cargo do servidor.
-        tipo = _tipo_do_servidor(solicitacao)
-
-        if "contrato temporario" in tipo:
+        # A lei citada sai do tipo do servidor, que a API classifica pelo grupo de cargo.
+        if solicitacao.get("tipo_servidor") == "temporario":
             lei = 'art. 10, IV, alínea "c", da Lei n.º 20.918, de 21 de dezembro de 2020'
 
-        elif "comiss" in tipo:
+        elif solicitacao.get("tipo_servidor") == "comissionado":
             lei = "art. 128, da Lei n.º 20.756, de 28 de janeiro de 2020"
 
-        elif "efetivo" in tipo:
+        elif solicitacao.get("tipo_servidor") == "efetivo":
             lei = "art. 118, da Lei n.º 13.909, de 25 de setembro de 2001"
 
         # Sem saber o tipo não dá para citar a lei, e citar a errada invalida a concessão.
@@ -466,10 +513,9 @@ def _executar_concessao(solicitacao, automacoes):
 
 def _executar_despacho(solicitacao, automacoes):
     """
-    Inclui no processo o despacho conclusivo, pelo modelo oficial em Z:, e o põe no bloco de assinatura para a Gerente de
-    Folha assinar. O despacho identifica o servidor, cita a folha em que a parcela vai ser lançada e a concessão assinada
-    e encaminha à SUCA, que anexa a concessão no GED, e à unidade dele; o de contrato temporário encaminha só à unidade.
-    A unidade fica gravada com o despacho: o envio, depois da assinatura, vai para a mesma que o texto cita.
+    Inclui no processo o despacho conclusivo, pelo modelo oficial em Z:, e o põe no bloco de assinatura da Gerente de Folha.
+    Ele cita a folha da parcela e a concessão assinada e encaminha à SUCA e à unidade do servidor (o de contrato temporário,
+    só à unidade). A unidade fica gravada com ele: o envio vai para a mesma que o texto cita.
     """
 
     # O despacho já gerado, que só não entrou no bloco, cita a unidade gravada com ele.
@@ -512,7 +558,7 @@ def _executar_despacho(solicitacao, automacoes):
             raise RuntimeError(f"O SEI não devolveu o link da concessão {documento_concessao}: confira o documento no processo.")
 
         # Contrato temporário não passa pela SUCA: o modelo dele não tem o parágrafo que encaminha a concessão para o GED.
-        if "contrato temporario" in _tipo_do_servidor(solicitacao):
+        if solicitacao.get("tipo_servidor") == "temporario":
             modelo = "corpoTexto_Despacho_Conclusivo-Ferias-TEMPORARIO.html"
         else:
             modelo = "corpoTexto_Despacho_Conclusivo-Ferias.html"
@@ -547,12 +593,25 @@ def _executar_despacho(solicitacao, automacoes):
 
     return _gerar_no_bloco("despacho", solicitacao, automacoes, incluir, {"unidade_envio": unidade})
 
+def _executar_atribuicao(solicitacao):
+    """
+    GEAPGP-16090, desativada no SEI: o processo fica aberto na SUFOP e é atribuído à Claudeane, sem envio e sem RHNet pela
+    esteira. Devolve (resultado, mensagem, extras).
+    """
+
+    processo = solicitacao.get("processo")
+    _garantir_aberto_na_sufop(processo)
+
+    # 100021202 é o IdUsuario da Claudeane no SEI. A sigla vai para o registro: a lista de Processos SEI esconde o processo
+    # enquanto a atribuição dele na SUFOP for essa. No atribuir, como no enviar, a SUFOP vai sem o 0 inicial.
+    _dados_do_sei(requisicao_atribuir_processo("6630", processo, "100021202"), "atribuição do processo")
+
+    return "sucesso", "Atribuído à Claudeane e aberto na SUFOP (GEAPGP)", {"id_usuario": "100021202", "sigla": "claudeane"}
+
 def _executar_encaminhamento(solicitacao, automacoes):
     """
-    Envia o processo à SUCA, que anexa a concessão no assentamento funcional, e à unidade do servidor, a
-    mesma que o despacho cita; o de contrato temporário vai só à unidade, como o despacho dele cita. O
-    processo continua aberto na SUFOP enquanto outra parcela dele ainda não chegou ao envio, e o envio da
-    última o fecha lá. A unidade em que o processo já está aberto fica de fora do envio.
+    Envia o processo à SUCA, que anexa a concessão no assentamento funcional, e à unidade que o despacho cita; o de contrato
+    temporário vai só à unidade. O processo segue aberto na SUFOP enquanto outra parcela dele ainda vai ser enviada.
     """
 
     processo = solicitacao.get("processo")
@@ -565,7 +624,7 @@ def _executar_encaminhamento(solicitacao, automacoes):
 
     # 6627 é a SUCA, que anexa a concessão no assentamento funcional (GED); contrato temporário não passa por ela. No
     # envio, no concluir e no reabrir, a API do SEI não aceita o 0 inicial na unidade, nem na SUFOP nem nas de destino.
-    suca = "contrato temporario" not in _tipo_do_servidor(solicitacao)
+    suca = solicitacao.get("tipo_servidor") != "temporario"
     destinos = list(dict.fromkeys((["6627"] if suca else []) + [str(int(unidade["mdl"]))]))
     manter_aberto = (solicitacao.get("outras_antes_do_envio") or 0) > 0
 
@@ -621,102 +680,27 @@ def _executar_rhnet(solicitacao, driver):
 
     return "sucesso", mensagem, {"inicio_gozo": solicitacao.get("inicio_gozo"), "dias": solicitacao.get("dias")}
 
-def etapas_da_tela():
-    """
-    Um item por botão da tela, com o que o template e o JavaScript usam: os status em que o botão
-    age, o texto do próprio botão, se ele pede um bloco de assinatura e se as solicitações vão numa
-    requisição só. `lote` é do RHNet, que abre um Chrome para todas as parcelas de uma vez.
-    """
-
-    return {
-        "concessao": {
-            "exige": ["aguardando_concessao"],
-            "rotulo": "Gerar concessão",
-            "verbo": "Gerar a concessão",
-            "exige_bloco": True,
-            "lote": False,
-        },
-        "verificar": {
-            # O mesmo botão confere a assinatura da concessão e a do despacho, e repete o envio do processo que
-            # falhou depois da assinatura do despacho: o status da linha decide o que roda.
-            "exige": ["aguardando_assinatura_concessao", "aguardando_assinatura_despacho", "aguardando_encaminhamento"],
-            "rotulo": "Verificar assinatura",
-            "verbo": "Verificar a assinatura",
-            "exige_bloco": False,
-            "lote": False,
-        },
-        "rhnet": {
-            "exige": ["aguardando_rhnet"],
-            "rotulo": "Incluir no RHNet",
-            "verbo": "Incluir no RHNet",
-            "exige_bloco": False,
-            "lote": True,
-        },
-        "despacho": {
-            "exige": ["aguardando_despacho"],
-            "rotulo": "Gerar despacho",
-            "verbo": "Gerar o despacho",
-            "exige_bloco": True,
-            "lote": False,
-        },
-    }
-
 # -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Services
 # -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 def listar_esteira_service(referencia=""):
     """
-    Parcelas da esteira para a página de automações, na referência (folha) escolhida, com o status e o rótulo da etapa de
-    cada uma. Sem escolha, ou com uma referência que já saiu da esteira, a página abre na da folha aberta; se ela não tem
-    parcelas na esteira, na mais próxima, e no empate na posterior.
+    Parcelas da esteira para a página de automações, na referência escolhida ("todas", "10/2026"...) ou, sem ela, na da
+    folha aberta, que a API escolhe. Cada uma vai com o rótulo do status para o badge da linha.
     """
 
     try:
-        # A esteira inteira: as opções do filtro e a referência padrão saem dela, e o filtro é aplicado aqui.
-        data = listar_automacoes_service()
+        data = listar_automacoes_service(referencia=referencia)
 
         if data["status"] != "success":
             return data
 
-        # O status da esteira e o rótulo dele vão prontos para o template, que usa o status no data-status da linha e o
-        # rótulo no badge.
-        solicitacoes = [
-            {
-                **item,
-                "automacao_status": status_da_automacao(item.get("automacoes")),
-                "automacao_rotulo": rotulo_da_etapa(status_da_automacao(item.get("automacoes"))),
-            }
-            for item in data.get("solicitacoes") or []
-        ]
-
-        # As opções do filtro são as referências da esteira, sem "todas as referências". A última pode ser
-        # "sem-referencia", a das parcelas cadastradas antes de a referência existir.
-        referencias = data.get("referencias") or []
-        valores = [item["referencia"] for item in referencias]
-
-        if referencia not in valores:
-            # "10/2026" vira um número só (ano * 12 + mês - 1), a mesma conta da API.
-            def mes_de(valor):
-                mes, ano = valor.split("/")
-                return int(ano) * 12 + int(mes) - 1
-
-            # Sem a folha aberta (API que ainda não manda o campo), conta a partir do mês atual.
-            hoje = datetime.now()
-            alvo = mes_de(data["folha_aberta"]) if data.get("folha_aberta") else hoje.year * 12 + hoje.month - 1
-
-            # Menor distância até a folha aberta; no empate, False (posterior) vem antes de True (anterior). Só a
-            # esteira que tem apenas parcelas sem referência abre nelas.
-            com_data = [valor for valor in valores if valor != "sem-referencia"]
-            referencia = min(com_data, key=lambda valor: (abs(mes_de(valor) - alvo), mes_de(valor) < alvo), default="") or (
-                valores[0] if valores else ""
-            )
-
         return {
             "status": "success",
-            "solicitacoes": [item for item in solicitacoes if (item.get("referencia") or "sem-referencia") == referencia],
-            "referencias": referencias,
-            "referencia": referencia,
+            "solicitacoes": [{**item, "rotulo": rotulo_da_etapa(item["automacoes"]["status"])} for item in data["solicitacoes"]],
+            "referencias": data["referencias"],
+            "referencia": data["referencia"],
         }
 
     except Exception as e:
@@ -731,18 +715,17 @@ def executar_etapas_service(acao, ids, bloco, usuario_id):
 
     try:
         ids = [int(item) for item in ids]
-        etapa = etapas_da_tela().get(acao)
 
         # Só os blocos da esteira recebem documentos, cada um o da sua etapa, qualquer que seja o número enviado. Sem o bloco
         # certo, nenhuma solicitação é tocada, em vez de todas registrarem o mesmo erro.
-        if etapa and etapa["exige_bloco"]:
+        if acao in ("concessao", "despacho"):
             if str(bloco or "") not in ("1927078", "1544038"):
                 return {"status": "error", "message": "Selecione um bloco de assinatura válido."}
 
             if str(bloco) != str(documento_da_etapa(acao)["bloco"]):
                 return {"status": "error", "message": f"O bloco {bloco} não recebe o documento desta etapa."}
 
-        if not (etapa or {}).get("lote"):
+        if acao != "rhnet":
             return {
                 "status": "success",
                 "resultados": [executar_etapa_service(acao, solicitacao_id, usuario_id) for solicitacao_id in ids],
@@ -793,7 +776,7 @@ def executar_etapas_service(acao, ids, bloco, usuario_id):
 def executar_etapa_service(acao, solicitacao_id, usuario_id, driver=None):
     """
     Executa a etapa do botão numa solicitação e devolve o resultado da linha: "sucesso", "erro", "pendente" (falta algo de
-    fora, como as assinaturas) ou "ignorado" (está em outra etapa). Relê o registro na API e decide a etapa aqui.
+    fora, como as assinaturas) ou "ignorado". Relê o registro na API, que diz o que cada botão pode fazer nele.
     """
 
     try:
@@ -810,109 +793,102 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, driver=None):
         if not solicitacao:
             return {**resposta, "resultado": "ignorado", "mensagem": "registro não está mais na esteira"}
 
-        # Parcela ainda pendente entra na esteira agora: nasce com o esqueleto, na etapa inicial. O que o cadastro já gravou
-        # no JSON, como a marca de extemporânea, fica por cima do esqueleto.
-        automacoes = {
-            "status": "aguardando_concessao",
-            "inicio": {"iniciada_em": datetime.now().isoformat(timespec="seconds"), "usuario_id": usuario_id},
-            "concessao": None,
-            "despacho": None,
-            "encaminhamento": None,
-            "rhnet": None,
-            **(solicitacao.get("automacoes") or {}),
-        }
-        status_atual = status_da_automacao(automacoes)
-        resposta.update({"automacoes": automacoes, "status": status_atual, "rotulo": rotulo_da_etapa(status_atual)})
+        automacoes = solicitacao["automacoes"]
+        status = automacoes["status"]
+        resposta.update(
+            {"automacoes": automacoes, "status": status, "rotulo": rotulo_da_etapa(status), "acoes": solicitacao["acoes"]}
+        )
 
-        # Cada etapa tem o status que exige, o campo que grava no JSON, se ela entra no registro de outra (a verificação da
-        # assinatura entra no da concessão ou do despacho) e o status para onde leva. O "Verificar assinatura" age em três
-        # delas: a assinatura da concessão, a do despacho e o envio do processo que falhou.
-        if acao == "concessao" and status_atual == "aguardando_concessao":
-            campo, mesclar, proximo = "concessao", False, "aguardando_assinatura_concessao"
-            executar = lambda: _executar_concessao(solicitacao, automacoes)
+        if acao not in solicitacao["acoes"]:
+            return {**resposta, "resultado": "ignorado", "mensagem": f"está em \"{rotulo_da_etapa(status)}\""}
 
-        elif acao == "verificar" and status_atual == "aguardando_assinatura_concessao":
-            campo, mesclar, proximo = "concessao", True, "aguardando_despacho"
-            executar = lambda: _verificar_assinaturas("concessao", automacoes, usuario_id)
-
-        elif acao == "despacho" and status_atual == "aguardando_despacho":
-            campo, mesclar, proximo = "despacho", False, "aguardando_assinatura_despacho"
-            executar = lambda: _executar_despacho(solicitacao, automacoes)
-
-        elif acao == "verificar" and status_atual == "aguardando_assinatura_despacho":
-            # Assinado o despacho, o envio do processo roda em seguida, no mesmo clique (ver o fim da função).
-            campo, mesclar, proximo = "despacho", True, "aguardando_encaminhamento"
-            executar = lambda: _verificar_assinaturas("despacho", automacoes, usuario_id)
-
-        elif acao == "verificar" and status_atual == "aguardando_encaminhamento":
-            # A parcela que lançou no RHNet antes do despacho, na ordem antiga da esteira, conclui com o envio.
-            lancada = (automacoes.get("rhnet") or {}).get("situacao") == "sucesso"
-            campo, mesclar, proximo = "encaminhamento", False, "concluido" if lancada else "aguardando_rhnet"
-            executar = lambda: _executar_encaminhamento(solicitacao, automacoes)
-
-        elif acao == "rhnet" and status_atual == "aguardando_rhnet":
-            campo, mesclar, proximo = "rhnet", False, "concluido"
-            executar = lambda: _executar_rhnet(solicitacao, driver)
-
+        # A etapa do botão. O Verificar confere a assinatura que a parcela espera ou, na GEAPGP, refaz a atribuição.
+        if acao == "verificar" and status == "aguardando_atribuicao":
+            etapa = "atribuicao"
+        elif acao == "verificar":
+            etapa = "assinatura_concessao" if status == "aguardando_assinatura_concessao" else "assinatura_despacho"
+        elif acao == "encaminhar":
+            etapa = "encaminhamento"
         else:
-            return {**resposta, "resultado": "ignorado", "mensagem": f"está em \"{rotulo_da_etapa(status_atual)}\""}
+            etapa = acao
 
-        try:
-            resultado, mensagem, extras = executar()
+        mensagens = []
 
-        except Exception as e:
-            logging.error(f"Erro na automação {acao} da solicitação {solicitacao_id}: {e}\n{traceback.format_exc()}")
-            resultado, mensagem, extras = "erro", str(e), None
+        # O despacho assinado da GEAPGP segue para a atribuição no mesmo clique: o laço roda as duas etapas.
+        while etapa:
+            try:
+                if etapa == "concessao":
+                    resultado, mensagem, extras = _executar_concessao(solicitacao, automacoes)
+                elif etapa == "despacho":
+                    resultado, mensagem, extras = _executar_despacho(solicitacao, automacoes)
+                elif etapa == "assinatura_concessao":
+                    resultado, mensagem, extras = _verificar_assinaturas("concessao", solicitacao, automacoes, usuario_id)
+                elif etapa == "assinatura_despacho":
+                    resultado, mensagem, extras = _verificar_assinaturas("despacho", solicitacao, automacoes, usuario_id)
+                elif etapa == "atribuicao":
+                    resultado, mensagem, extras = _executar_atribuicao(solicitacao)
+                elif etapa == "encaminhamento":
+                    resultado, mensagem, extras = _executar_encaminhamento(solicitacao, automacoes)
+                else:
+                    resultado, mensagem, extras = _executar_rhnet(solicitacao, driver)
 
-        # Ainda falta algo de fora, a assinatura, a folha do RHNet abrir ou o período anterior completar
-        # os 30 dias: nada é gravado e a solicitação segue na mesma etapa, para ser repetida depois.
-        if resultado == "pendente":
-            return {**resposta, "resultado": "pendente", "mensagem": mensagem}
+            except Exception as e:
+                logging.error(f"Erro na etapa {etapa} da solicitação {solicitacao_id}: {e}\n{traceback.format_exc()}")
+                resultado, mensagem, extras = "erro", str(e), None
 
-        # O erro guarda o que a etapa já fez, como a concessão que entrou no processo e não no bloco, para a nova tentativa
-        # partir dele, e mantém a solicitação na mesma etapa.
-        novas = {
-            **automacoes,
-            "status": proximo if resultado == "sucesso" else status_atual,
-            campo: _registro_da_etapa(campo, mesclar, automacoes, resultado, mensagem, usuario_id, extras),
-        }
-        salvo = salvar_automacao_service(solicitacao_id, status_atual, novas, usuario_id)
+            mensagens.append(mensagem)
 
-        if resultado == "erro":
-            return {**resposta, "mensagem": mensagem, "automacoes": novas if salvo["status"] == "success" else automacoes}
+            # Ainda falta algo de fora, a assinatura, a folha do RHNet abrir ou o período anterior completar
+            # os 30 dias: nada é gravado e a solicitação segue na mesma etapa, para ser repetida depois.
+            if resultado == "pendente":
+                return {**resposta, "resultado": "pendente", "mensagem": " · ".join(mensagens)}
 
-        # A etapa rodou, mas o registro não pôde ser gravado: avisa em vez de dar sucesso. O log guarda o resultado inteiro e a
-        # mensagem cita o documento gerado, para a nova tentativa não gerar outro sem ninguém saber do primeiro.
-        if salvo["status"] != "success":
-            logging.error(
-                f"A etapa {acao} da solicitação {solicitacao_id} rodou, mas o resultado não foi salvo na API: "
-                f"{salvo.get('message')}. Resultado: {novas}"
-            )
-            documento = (extras or {}).get("documento")
-            citado = f" (documento {documento})" if documento else ""
+            # A verificação grava a assinatura, ou o erro dela, no registro do documento. As outras etapas gravam o próprio
+            # registro; no erro, ele guarda o que a etapa já fez, como a concessão que entrou no processo e não no bloco, e a
+            # nova tentativa parte dele.
+            if etapa in ("assinatura_concessao", "assinatura_despacho"):
+                registro = {**(extras or {}), "erro": None if resultado == "sucesso" else mensagem}
+            else:
+                registro = {
+                    "situacao": resultado,
+                    "mensagem": mensagem,
+                    "executado_em": datetime.now().isoformat(timespec="seconds"),
+                    "usuario_id": usuario_id,
+                    **(extras or {}),
+                }
 
-            return {**resposta, "mensagem": f"{mensagem}{citado}, mas o resultado não foi salvo: {salvo.get('message') or ''}".strip()}
+            salvo = salvar_automacao_service(solicitacao_id, etapa, registro, usuario_id)
 
-        # Despacho assinado: o processo vai para a SUCA (menos o de contrato temporário) e a unidade do servidor no mesmo
-        # clique. A chamada relê o registro, já em "aguardando_encaminhamento", e o resultado dela (sucesso ou erro do
-        # envio) é o da linha.
-        if proximo == "aguardando_encaminhamento":
-            envio = executar_etapa_service("verificar", solicitacao_id, usuario_id, driver)
+            # A etapa rodou, mas o registro não pôde ser gravado: avisa em vez de dar sucesso. O log guarda o registro inteiro
+            # e a mensagem cita o documento gerado, para a nova tentativa não gerar outro sem ninguém saber do primeiro.
+            if salvo["status"] != "success":
+                logging.error(
+                    f"A etapa {etapa} da solicitação {solicitacao_id} rodou, mas o resultado não foi salvo na API: "
+                    f"{salvo.get('message')}. Registro: {registro}"
+                )
+                documento = (extras or {}).get("documento")
+                citado = f" (documento {documento})" if documento else ""
 
-            # Sem a releitura, a linha mostra o despacho assinado, ainda à espera do envio.
-            if not envio.get("automacoes"):
-                envio = {**envio, "automacoes": novas, "status": proximo, "rotulo": rotulo_da_etapa(proximo)}
+                return {
+                    **resposta,
+                    "resultado": "erro",
+                    "mensagem": f"{' · '.join(mensagens)}{citado}, mas o resultado não foi salvo: {salvo.get('message') or ''}".strip(),
+                }
 
-            return {**envio, "mensagem": f"{mensagem} · {envio['mensagem']}"}
+            automacoes = salvo["automacoes"]
+            resposta.update({
+                "resultado": resultado,
+                "mensagem": " · ".join(mensagens),
+                "automacoes": automacoes,
+                "status": automacoes["status"],
+                "rotulo": rotulo_da_etapa(automacoes["status"]),
+                "acoes": salvo["acoes"],
+            })
 
-        return {
-            **resposta,
-            "resultado": "sucesso",
-            "mensagem": mensagem,
-            "automacoes": novas,
-            "status": proximo,
-            "rotulo": rotulo_da_etapa(proximo),
-        }
+            assinado_na_geapgp = etapa == "assinatura_despacho" and automacoes["status"] == "aguardando_atribuicao"
+            etapa = "atribuicao" if resultado == "sucesso" and assinado_na_geapgp else None
+
+        return resposta
 
     except Exception as e:
         # A falha vira o resultado da linha, como as da própria etapa, para o lote seguir com as outras solicitações.
@@ -1049,108 +1025,6 @@ def bloco_service(id_bloco, operacao):
 # Edição e exclusão de parcelas
 # =================================================================================================================================================================
 
-def _apagar_documento_da_parcela(afetada, documento, usuario_id):
-    """
-    Apaga no SEI um documento da esteira de uma parcela afetada e grava a parcela sem ele na hora: se o próximo falhar, a
-    esteira não fica apontando para um documento que já não existe. Devolve {tipo, documento, operacao}, com a operação
-    "excluido", "cancelado" ou "inexistente".
-    """
-
-    numero = documento["documento"]
-
-    try:
-        dados = _dados_do_sei(
-            requisicao_consultar_documento("06630", numero, sinRetornarBlocos="S"), f"consulta do documento {numero}"
-        )
-
-    except RuntimeError as e:
-        # "Unidade não encontrada" seria a SUFOP, não o documento: esse erro segue adiante.
-        texto = str(e).lower()
-
-        if "não encontrad" not in texto or "unidade" in texto:
-            raise
-
-        dados = None
-
-    # O documento que o SEI já não encontra foi apagado à mão, e não impede a alteração da parcela.
-    operacao = "inexistente"
-
-    if dados is not None:
-        # Sai dos blocos da esteira em que estiver e é excluído.
-        avisos = _tirar_dos_blocos_da_esteira(numero, dados.get("Blocos"))
-
-        try:
-            _dados_do_sei(requisicao_excluir_documento("06630", numero), f"exclusão do documento {numero}")
-            operacao = "excluido"
-
-        except RuntimeError as e:
-            # O SEI recusa excluir o documento assinado, por exemplo: ele é cancelado.
-            logging.warning(f"O SEI não excluiu o documento {numero}, que vai ser cancelado: {e}")
-
-            try:
-                _dados_do_sei(
-                    requisicao_cancelar_documento("06630", numero, "Parcela de férias alterada/excluída no Portal SGDP"),
-                    f"operação de cancelar o documento {numero}",
-                )
-                operacao = "cancelado"
-
-            except RuntimeError as erro:
-                # Os avisos da retirada explicam a recusa quando o documento ficou preso num bloco.
-                raise RuntimeError(f"O SEI não excluiu nem cancelou o documento {numero}: {erro} {' '.join(avisos)}".strip()) from erro
-
-    logging.info(
-        f"Documento da esteira de férias apagado no SEI. parcela={afetada['id']}, tipo={documento['tipo']}, "
-        f"documento={numero}, operacao={operacao}, usuario_id={usuario_id}"
-    )
-
-    # Grava a parcela sem o documento. Sem a concessão, a esteira volta ao início; sem só o despacho, volta para gerar
-    # outro. O documento entra no histórico `documentos_apagados`.
-    releitura = listar_automacoes_service(ids=[afetada["id"]])
-    solicitacao = next(
-        (item for item in releitura.get("solicitacoes") or [] if item.get("id") == afetada["id"]), None
-    ) if releitura.get("status") == "success" else None
-
-    if not solicitacao:
-        raise RuntimeError(f"O documento {numero} saiu do SEI, mas a parcela não foi relida para registrar isso.")
-
-    automacoes = solicitacao.get("automacoes") or {}
-    status_atual = status_da_automacao(automacoes)
-
-    # Sai todo campo que cita o documento: na importada do Access, a concessão e o despacho são o mesmo.
-    campos = [
-        campo for campo in ("concessao", "despacho")
-        if str((automacoes.get(campo) or {}).get("documento") or "").strip() == numero
-    ]
-
-    novas = {
-        **automacoes,
-        "status": status_atual,
-        **{campo: None for campo in campos},
-        "documentos_apagados": [
-            *(automacoes.get("documentos_apagados") or []),
-            {
-                "tipo": documento["tipo"],
-                "documento": numero,
-                "operacao": operacao,
-                "em": datetime.now().isoformat(timespec="seconds"),
-                "usuario_id": usuario_id,
-            },
-        ],
-    }
-
-    if "concessao" in campos:
-        novas.update(status="aguardando_concessao", despacho=None, encaminhamento=None)
-
-    elif "despacho" in campos:
-        novas.update(status="aguardando_despacho", encaminhamento=None)
-
-    salvo = salvar_automacao_service(afetada["id"], status_atual, novas, usuario_id)
-
-    if salvo["status"] != "success":
-        raise RuntimeError(f"O documento {numero} saiu do SEI, mas a parcela não foi atualizada: {salvo.get('message') or ''}".strip())
-
-    return {**documento, "operacao": operacao}
-
 def _descrever_apagados(apagados):
     """Os documentos que saíram do SEI, como as mensagens da tela mostram: "despacho 456 excluído, concessão 123 cancelada"."""
 
@@ -1173,15 +1047,8 @@ def _descrever_apagados(apagados):
 
 def alterar_parcelas_service(operacao, dados, usuario_id):
     """
-    Edita ("editar", o período inteiro) ou exclui ("excluir", {"ids": [...]}) parcelas pela consulta de férias, apagando
-    antes, no SEI, os documentos da esteira das parcelas que mudam: a excluída, a que muda de data e a renumerada, porque a
-    concessão traz "Nª parcela".
-
-    1. A API confere a operação sem gravar (`simular`) e devolve as parcelas afetadas, com os documentos de cada uma.
-    2. Com documento a apagar e sem `confirmado`, devolve "confirmar" e a lista, para a tela pedir a confirmação.
-    3. Apaga cada documento e grava a parcela sem ele. Na primeira falha, para: a operação não é gravada, e o que já
-       saiu do SEI fica registrado na parcela, que volta à etapa certa.
-    4. Grava a operação na API, que reinicia a esteira das parcelas afetadas.
+    Edita ("editar", o período inteiro) ou exclui ("excluir", {"ids": [...]}) parcelas pela consulta, apagando antes, no SEI,
+    os documentos da esteira das que mudam. A API confere sem gravar (`simular`), e a tela confirma a lista dos documentos.
     """
 
     try:
@@ -1195,6 +1062,7 @@ def alterar_parcelas_service(operacao, dados, usuario_id):
 
             return editar_ferias_service({**dados, "simular": simular}, usuario_id)
 
+        # A excluída, a que muda de data e a renumerada perdem os documentos da esteira: a concessão traz "Nª parcela".
         simulacao = gravar(True)
 
         if simulacao.get("status") != "success":
@@ -1221,6 +1089,7 @@ def alterar_parcelas_service(operacao, dados, usuario_id):
 
         apagados = []
 
+        # Na primeira falha, para: a operação não é gravada, e o que já saiu do SEI fica registrado na parcela.
         try:
             for afetada in com_documentos:
                 # Excluir ou cancelar documento exige o processo aberto na SUFOP.
@@ -1228,7 +1097,71 @@ def alterar_parcelas_service(operacao, dados, usuario_id):
 
                 # Na ordem que a API mandou: o despacho antes da concessão, que ele cita.
                 for documento in afetada["documentos"]:
-                    apagados.append(_apagar_documento_da_parcela(afetada, documento, usuario_id))
+                    numero = documento["documento"]
+
+                    # O documento que o SEI já não encontra foi apagado à mão e não impede a alteração. "Unidade não
+                    # encontrada" seria a SUFOP, não o documento: esse erro segue adiante.
+                    try:
+                        dados_do_documento = _dados_do_sei(
+                            requisicao_consultar_documento("06630", numero, sinRetornarBlocos="S"), f"consulta do documento {numero}"
+                        )
+
+                    except RuntimeError as e:
+                        if "não encontrad" not in str(e).lower() or "unidade" in str(e).lower():
+                            raise
+
+                        dados_do_documento = None
+
+                    operacao_no_sei = "inexistente"
+
+                    # O documento sai dos blocos da esteira e é excluído; o que o SEI não deixa excluir, como o assinado, é
+                    # cancelado.
+                    if dados_do_documento is not None:
+                        avisos = _tirar_dos_blocos_da_esteira(numero, dados_do_documento.get("Blocos"))
+
+                        try:
+                            _dados_do_sei(requisicao_excluir_documento("06630", numero), f"exclusão do documento {numero}")
+                            operacao_no_sei = "excluido"
+
+                        except RuntimeError as e:
+                            logging.warning(f"O SEI não excluiu o documento {numero}, que vai ser cancelado: {e}")
+
+                            try:
+                                _dados_do_sei(
+                                    requisicao_cancelar_documento("06630", numero, "Parcela de férias alterada/excluída no Portal SGDP"),
+                                    f"operação de cancelar o documento {numero}",
+                                )
+                                operacao_no_sei = "cancelado"
+
+                            except RuntimeError as erro:
+                                # Os avisos da retirada explicam a recusa quando o documento ficou preso num bloco.
+                                raise RuntimeError(
+                                    f"O SEI não excluiu nem cancelou o documento {numero}: {erro} {' '.join(avisos)}".strip()
+                                ) from erro
+
+                    logging.info(
+                        f"Documento da esteira de férias apagado no SEI. parcela={afetada['id']}, tipo={documento['tipo']}, "
+                        f"documento={numero}, operacao={operacao_no_sei}, usuario_id={usuario_id}"
+                    )
+
+                    # A parcela é gravada sem o documento na hora: se o próximo falhar, a esteira não fica apontando para um
+                    # documento que já não existe. A API tira o registro dele e os que dependem dele, e a esteira volta à
+                    # etapa que gera o documento apagado.
+                    apagado = {
+                        "tipo": documento["tipo"],
+                        "documento": numero,
+                        "operacao": operacao_no_sei,
+                        "em": datetime.now().isoformat(timespec="seconds"),
+                        "usuario_id": usuario_id,
+                    }
+                    salvo = salvar_automacao_service(afetada["id"], "documento_apagado", apagado, usuario_id)
+
+                    if salvo["status"] != "success":
+                        raise RuntimeError(
+                            f"O documento {numero} saiu do SEI, mas a parcela não foi atualizada: {salvo.get('message') or ''}".strip()
+                        )
+
+                    apagados.append(apagado)
 
         except Exception as e:
             logging.error(f"Erro ao apagar no SEI os documentos da esteira de férias: {e}\n{traceback.format_exc()}")
@@ -1238,6 +1171,7 @@ def alterar_parcelas_service(operacao, dados, usuario_id):
             )
             return {"status": "error", "message": f"{e} {nome_da_operacao} não foi gravada.{ja_sairam}"}
 
+        # A API grava a operação e reinicia a esteira das parcelas afetadas.
         resultado = gravar(False)
 
         if apagados:

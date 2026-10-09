@@ -23,7 +23,6 @@ from app.services.sistema_de_ferias.sistema_de_ferias import (
 from app.services.sistema_de_ferias.automacoes import (
     alterar_parcelas_service,
     listar_esteira_service,
-    etapas_da_tela,
     executar_etapas_service,
     bloco_service,
 )
@@ -311,7 +310,7 @@ def excluir_ferias():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def automacoes_page():
-    """Página de automações: a esteira na referência (folha) escolhida em ?referencia=, ou na padrão."""
+    """Página de automações: a esteira na referência escolhida em ?referencia= ("todas", "10/2026"...), ou na padrão."""
 
     try:
         data = listar_esteira_service(request.args.get("referencia", "", type=str))
@@ -325,7 +324,6 @@ def automacoes_page():
             solicitacoes=data["solicitacoes"],
             referencias=data["referencias"],
             referencia=data["referencia"],
-            etapas=etapas_da_tela(),
             voltar_href=url_for("sistema_de_ferias.home_page"),
             # O Voltar fica na barra de ações da página, junto das automações.
             hide_btn_voltar=True,
@@ -354,14 +352,18 @@ def executar_automacao(acao):
         celula_etapa = get_template_attribute("sistema_de_ferias/automacoes/_macros.html", "celula_etapa")
         badge_status = get_template_attribute("sistema_de_ferias/automacoes/_macros.html", "badge_status")
 
+        # A linha cujo registro não foi relido fica como estava. A coluna do encaminhamento mostra a atribuição da GEAPGP.
         for item in resultado.get("resultados") or []:
-            automacoes = item.get("automacoes") or {}
-            item["celulas"] = {
-                campo: str(celula_etapa(automacoes.get(campo))) for campo in ("concessao", "despacho", "encaminhamento", "rhnet")
-            }
+            automacoes = item.get("automacoes")
 
-            if item.get("status"):
-                item["celulas"]["status"] = str(badge_status(item["status"], item["rotulo"]))
+            if automacoes:
+                item["celulas"] = {
+                    "status": str(badge_status(item["status"], item["rotulo"])),
+                    "concessao": str(celula_etapa(automacoes.get("concessao"))),
+                    "despacho": str(celula_etapa(automacoes.get("despacho"))),
+                    "encaminhamento": str(celula_etapa(automacoes.get("encaminhamento") or automacoes.get("atribuicao"))),
+                    "rhnet": str(celula_etapa(automacoes.get("rhnet"))),
+                }
 
         return jsonify(resultado), (200 if resultado["status"] == "success" else 400)
 
