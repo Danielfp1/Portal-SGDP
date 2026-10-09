@@ -76,7 +76,7 @@ def get_link_processo():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def processos_sei_page():
-    """Página de Processos SEI: repassa à API a busca, o filtro de atribuição e a página que vêm na URL."""
+    """Página de Processos SEI: repassa à API a busca, o filtro de atribuição, a ordem e a página que vêm na URL."""
 
     try:
         # Página 0 ou negativa digitada na URL vira a 1
@@ -84,7 +84,14 @@ def processos_sei_page():
         query = request.args.get("query", "", type=str)
         atribuicao = request.args.get("atribuicao", "", type=str)
 
-        data = buscar_processos_sei_service(page=page, page_size=10, query=query, atribuicao=atribuicao)
+        data = buscar_processos_sei_service(
+            page=page,
+            page_size=10,
+            query=query,
+            atribuicao=atribuicao,
+            ordenar=request.args.get("ordenar", "", type=str),
+            direcao=request.args.get("direcao", "", type=str),
+        )
 
         if data["status"] != "success":
             flash(data["message"], "error")
@@ -99,6 +106,9 @@ def processos_sei_page():
             total=data["total"],
             query=query,
             atribuicao=atribuicao,
+            # A ordem que a API aplicou, com a padrão quando a URL não traz nenhuma
+            ordenar=data["ordenar"],
+            direcao=data["direcao"],
             voltar_href=url_for("sistema_de_ferias.home_page"),
         )
 
@@ -218,7 +228,7 @@ def cadastrar_ferias():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def consultar_ferias_sei_page():
-    """Página de consulta de férias: repassa à API a busca, os filtros de ano e de status e a página que vêm na URL."""
+    """Página de consulta de férias: repassa à API a busca, os filtros de ano e de status, a ordem e a página que vêm na URL."""
 
     try:
         # Página 0 ou negativa digitada na URL vira a 1
@@ -227,7 +237,15 @@ def consultar_ferias_sei_page():
         ano = request.args.get("ano", "", type=str)
         status = request.args.get("status", "", type=str)
 
-        data = buscar_ferias_cadastradas_service(page=page, page_size=10, query=query, ano=ano, status=status)
+        data = buscar_ferias_cadastradas_service(
+            page=page,
+            page_size=10,
+            query=query,
+            ano=ano,
+            status=status,
+            ordenar=request.args.get("ordenar", "", type=str),
+            direcao=request.args.get("direcao", "", type=str),
+        )
 
         if data["status"] != "success":
             flash(data["message"], "error")
@@ -244,6 +262,9 @@ def consultar_ferias_sei_page():
             query=query,
             ano=ano,
             status=status,
+            # A ordem que a API aplicou, com a padrão quando a URL não traz nenhuma
+            ordenar=data["ordenar"],
+            direcao=data["direcao"],
             voltar_href=url_for("sistema_de_ferias.home_page"),
         )
 

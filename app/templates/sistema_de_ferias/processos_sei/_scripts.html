@@ -465,6 +465,11 @@ async function atualizarProcessosSei(botao) {
  * ========================================================================= */
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Cabeçalho da tabela: a ordem é feita pela API, e o clique recarrega a página
+    document.querySelectorAll('thead .th-ordenar').forEach((botao) => {
+        botao.addEventListener('click', () => ordenarPelaUrl(botao.closest('th')));
+    });
+
     aoClicar('btnAtualizarProcessos', (e) => atualizarProcessosSei(e.currentTarget));
 
     // Modal de cadastro
