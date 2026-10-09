@@ -18,10 +18,10 @@
         const inputPai = document.getElementById('pai');
         const inputConjuge = document.getElementById('conjuge');
         const inputFilho = document.getElementById('filho');
-        const inputsParentesco = [inputPai, inputConjuge, inputFilho];
+        const inputDependente = document.getElementById('dependente')
+        const inputsParentesco = [inputPai, inputConjuge, inputFilho, inputDependente];
 
         formPrincipal.addEventListener('submit', function (event) {
-            // Verifica se pelo menos um vínculo está checado
             const algumVinculoMarcado = Array.from(checkboxesVinculo).some(checkbox => checkbox.checked);
 
             if (!algumVinculoMarcado) {
@@ -37,8 +37,25 @@
                     checkboxesVinculo[0].focus();
                 }
 
-                // alert('Atenção: Você precisa selecionar pelo menos um vínculo antes de enviar!');
                 return false;
+            }
+
+            if (!formPrincipal.checkVisibility()) {
+                return;
+            }
+
+            const btnEnviar = document.getElementById('btn_enviar');
+
+            if (btnEnviar) {
+                btnEnviar.innerHTML = `
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    Enviando...
+                `;
+                btnEnviar.classList.add('btn-loading');
+
+                setTimeout(() => {
+                    btnEnviar.disabled = true;
+                }, 10);
             }
         });
 
@@ -85,6 +102,11 @@
                         inputConjuge.checked = false;
                         inputConjuge.required = false;
                         if (inputConjuge.parentElement) inputConjuge.parentElement.classList.add('disabled-radio');
+
+                        inputDependente.disabled = true;
+                        inputDependente.checked = false;
+                        inputDependente.required = false;
+                        if (inputDependente.parentElement) inputDependente.parentElement.classList.add('disabled-radio');
                     
                         inputFilho.disabled = false;
                         inputFilho.required = true;

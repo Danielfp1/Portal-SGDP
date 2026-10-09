@@ -41,7 +41,7 @@ from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_prog
     calcular_progressao_service,
     detalhar_servidor_service,
     gerar_requisicao_progressao_service,
-    # gerar_relatorio_calculo_pdf_service
+    # gerar_relatorio_calculo_pdf_service,
 )
 from ...services.sistema_de_progressao_promove.controle_progressao.relatorios_progressao_service import gerar_relatorio_progressao_service
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
@@ -60,7 +60,8 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     validar_comissao_service,
     buscar_dados_chefia_service,
     excluir_progressao_service,
-    calcular_pontuacao_validados_service
+    calcular_pontuacao_validados_service,
+    gerar_relatorio_progressao_pdf_service
 )
 from ...services.sistema_de_progressao_promove.inserir_progressao_manual.inserir_progressao_manual_service import salvar_progressao_realizada_manual
 
@@ -930,7 +931,8 @@ def validar_comissao():
 
         return response.json()
     except Exception as e:
-        return {"status": "error", "message": f"Não foi possível validar titulos - Erro na rota (portal): {str(e)}"}, 500
+        logging.error(f"Erro ao salvar a validação da comissão: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": f"Não foi possível salvar a validação da comissão - Erro na rota (portal): {str(e)}"}, 500
 
 
 @sistema_de_progressao_promove_blueprint.route("/get_link_documento", methods=["POST"])
@@ -1005,13 +1007,6 @@ def calcular_pontuacao_validados():
         return response, 500
 
 
-@sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_progressao", methods=["POST", "GET"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
-def gerar_relatorio_progressao():
-    response = gerar_relatorio_progressao_service()
-
-
 # @sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_calculo_pdf", methods=["POST"])
 # @login_requerido()
 # @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
@@ -1021,6 +1016,21 @@ def gerar_relatorio_progressao():
     # response = gerar_relatorio_calculo_pdf_service(dados_form=dados_form)
 
     # return render_template("sistema_de_progressao_promove/pdf/relatorio_calculo.html")
+
+
+@sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_progressao", methods=["POST", "GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def gerar_relatorio_calculo_pdf():
+
+    response = gerar_relatorio_progressao_pdf_service()
+
+    return send_file(
+        response,          # Transforma os bytes da variável em um arquivo virtual
+        mimetype='application/pdf',
+        as_attachment=True,             # Força o navegador/webview a abrir o pop-up de download
+        download_name='relatorio_promove.pdf' # Nome padrão que aparecerá na janela de salvar
+    )
 
 
 @sistema_de_progressao_promove_blueprint.route("/inserir_manual", methods=["POST", "GET"])
