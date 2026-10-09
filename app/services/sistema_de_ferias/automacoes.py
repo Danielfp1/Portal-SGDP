@@ -105,56 +105,24 @@ def rotulo_da_etapa(status):
 
     return status
 
-def _documento_da_etapa(campo):
-    """
-    Nome, artigo e anotação do documento que a esteira gera e põe no bloco de assinatura. O artigo
-    concorda as mensagens ("gerada a concessão", "gerado o despacho") e a anotação identifica o
-    documento dentro do bloco.
-    """
+def documento_da_etapa(campo):
+    """Nome, artigo, bloco de assinatura e assinaturas mínimas do documento da etapa ("concessao" ou "despacho")."""
 
+    # Cada documento tem o seu bloco, gerado pela SUFOP. A concessão passa pelas unidades superiores, e o despacho só pela
+    # Gerente de Folha. O artigo concorda as mensagens ("gerada a concessão", "gerado o despacho").
     if campo == "concessao":
-        return "concessão", "a", "Concessão de férias"
+        return {"nome": "concessão", "artigo": "a", "bloco": 1927078, "minimo": 2}
 
-    return "despacho", "o", "Despacho de férias"
-
-def _assinaturas_minimas(campo):
-    """Assinaturas que o documento precisa ter para a esteira seguir: a concessão passa pelas unidades
-    superiores, o despacho só pela Gerente de Folha."""
-
-    return 2 if campo == "concessao" else 1
-
-def blocos_de_assinatura():
-    """Blocos do SEI que a tela oferece, gerados pela SUFOP. Só eles recebem documentos da esteira."""
-
-    return [
-        {"id": 1927078, "descricao": "Concessão de férias", "documento": "concessao"},
-        {"id": 1544038, "descricao": "Tânia assinar SUFOP - FÉRIAS", "documento": "despacho"},
-    ]
-
-def buscar_bloco(id_bloco):
-    """Bloco da lista da tela, ou None: só esses podem ser consultados e receber documentos."""
-
-    try:
-        id_bloco = int(id_bloco)
-    except (TypeError, ValueError):
-        return None
-
-    return next((bloco for bloco in blocos_de_assinatura() if bloco["id"] == id_bloco), None)
-
-def _minimo_do_bloco(id_bloco):
-    """Assinaturas mínimas dos documentos do bloco, pelo documento que ele recebe na tela; fora da lista, conta como o da concessão."""
-
-    return _assinaturas_minimas((buscar_bloco(id_bloco) or {}).get("documento", "concessao"))
+    return {"nome": "despacho", "artigo": "o", "bloco": 1544038, "minimo": 1}
 
 def _retirar_do_bloco(id_bloco, documentos):
     """
-    Retira os documentos do bloco de assinatura. O SEI não deixa a unidade retirar documento de bloco
-    disponibilizado: nesse caso a disponibilização é cancelada antes e, terminada a retirada, o bloco volta a ser
-    disponibilizado se ainda tiver documento esperando assinatura, para as unidades superiores seguirem assinando.
-
-    Devolve {documento: motivo} das retiradas que falharam e o aviso de quando o bloco não pôde ser disponibilizado de
-    novo. Levanta erro quando nada chegou a ser retirado (bloco ou cancelamento que falham).
+    Retira os documentos do bloco e devolve ({documento: motivo} das retiradas que falharam, aviso do bloco que não voltou a
+    ser disponibilizado). Levanta erro quando nada chegou a ser retirado.
     """
+
+    # O SEI não deixa retirar documento de bloco disponibilizado: a disponibilização é cancelada antes e, terminada a
+    # retirada, o bloco volta a ser disponibilizado se ainda tiver documento esperando assinatura.
 
     disponibilizado = _dados_do_sei(requisicao_consultar_bloco("06630", id_bloco), "consulta do bloco").get("Estado") == "D"
 
@@ -177,7 +145,7 @@ def _retirar_do_bloco(id_bloco, documentos):
     # Bloco aberto que devia estar disponibilizado deixa as unidades superiores sem os documentos: o aviso diz isso.
     try:
         restantes = _dados_do_sei(requisicao_consultar_bloco("06630", id_bloco, "S"), "consulta do bloco").get("Protocolos") or []
-        minimo = _minimo_do_bloco(id_bloco)
+        minimo = documento_da_etapa("concessao" if int(id_bloco) == 1927078 else "despacho")["minimo"]
 
         if any(len(protocolo.get("Assinaturas") or []) < minimo for protocolo in restantes):
             _dados_do_sei(requisicao_disponibilizar_bloco("06630", id_bloco), "disponibilização do bloco")
@@ -190,13 +158,12 @@ def _retirar_do_bloco(id_bloco, documentos):
 
 def _tirar_dos_blocos_da_esteira(documento, blocos_do_documento, bloco_gravado=None):
     """
-    Retira o documento dos blocos da esteira em que ele está (`blocos_do_documento` é o "Blocos" da consulta do documento
-    no SEI): os da tela e o `bloco_gravado` pela esteira ao gerá-lo. Só sai dos que ainda o têm, então documento já
-    retirado à mão não gera aviso. Nenhuma falha levanta erro: devolve um aviso por retirada que falhou, com o motivo do SEI.
+    Retira o documento dos blocos da esteira em que ele ainda está (`blocos_do_documento` é o "Blocos" da consulta dele no
+    SEI). Não levanta erro: devolve um aviso, com o motivo do SEI, por retirada que falhou.
     """
 
-    # O SEI devolve o IdBloco como texto, por isso a comparação é por texto.
-    da_esteira = {str(bloco["id"]) for bloco in blocos_de_assinatura()} | ({str(bloco_gravado)} if bloco_gravado else set())
+    # Os dois blocos da esteira e o gravado ao gerar o documento. O SEI devolve o IdBloco como texto.
+    da_esteira = {"1927078", "1544038"} | ({str(bloco_gravado)} if bloco_gravado else set())
     blocos = sorted({str(bloco.get("IdBloco")) for bloco in blocos_do_documento or []} & da_esteira)
 
     avisos = []
@@ -306,19 +273,6 @@ def _exigir_dados(solicitacao, campos, nome):
 # Auxiliares
 # -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-class AssinaturaPendente(Exception):
-    """O documento (concessão ou despacho) ainda não tem as assinaturas mínimas. Não é falha: nada é gravado."""
-
-class FalhaParcial(RuntimeError):
-    """
-    Falha de uma etapa que já produziu dados a guardar, como a concessão que entrou no processo mas
-    não no bloco. `extras` vai para o registro de erro, e a nova tentativa parte deles.
-    """
-
-    def __init__(self, mensagem, extras):
-        super().__init__(mensagem)
-        self.extras = extras
-
 def _registro_da_etapa(campo, mesclar, automacoes, situacao, mensagem, usuario_id, extras=None):
     """
     Monta o valor do campo da etapa. Sempre um dicionário novo: o SQLAlchemy não
@@ -338,21 +292,16 @@ def _registro_da_etapa(campo, mesclar, automacoes, situacao, mensagem, usuario_i
         **(extras or {}),
     }
 
-def _gerar_no_bloco(campo, solicitacao, automacoes, opcoes, incluir, extras=None):
+def _gerar_no_bloco(campo, solicitacao, automacoes, incluir, extras=None):
     """
-    Passo comum da concessão e do despacho: inclui o documento no processo, pela API do SEI, e o põe
-    no bloco de assinatura escolhido na tela. `incluir` monta o documento, deixa o processo aberto na SUFOP e chama a
-    API, devolvendo a resposta; só roda quando o documento ainda não existe, porque a nova tentativa de quem já o tem no
-    processo mas não entrou no bloco reaproveita o documento em vez de gerar um segundo. `extras` vai para o
-    registro do documento junto com o número, também quando a entrada no bloco falha.
+    Concessão e despacho: inclui o documento no processo e o põe no bloco de assinatura dele. Devolve (resultado, mensagem,
+    extras). `incluir` monta o documento e chama a API do SEI; `extras` vai para o registro junto com o número.
     """
 
-    nome, artigo, anotacao = _documento_da_etapa(campo)
+    documento_da_tela = documento_da_etapa(campo)
+    nome, artigo, id_bloco = documento_da_tela["nome"], documento_da_tela["artigo"], documento_da_tela["bloco"]
 
-    bloco = opcoes.get("bloco")
-    if not bloco:
-        raise RuntimeError(f"Selecione o bloco de assinatura antes de gerar {artigo} {nome}.")
-
+    # A nova tentativa de quem já tem o documento no processo, mas não entrou no bloco, o reaproveita em vez de gerar outro.
     anterior = automacoes.get(campo) or {}
     documento, link = anterior.get("documento"), anterior.get("link")
 
@@ -366,31 +315,30 @@ def _gerar_no_bloco(campo, solicitacao, automacoes, opcoes, incluir, extras=None
         # 06630 é o código da SUFOP na API do SEI, e a unidade que gerou os blocos de assinatura.
         _dados_do_sei(
             requisicao_incluir_documento_bloco(
-                "06630", bloco["id"], documento, f"{anotacao}: {solicitacao.get('nome') or ''}"
+                "06630", id_bloco, documento, f"{nome.capitalize()} de férias: {solicitacao.get('nome') or ''}"
             ),
             "inclusão no bloco",
         )
 
     except Exception as e:
-        raise FalhaParcial(
-            f"{nome.capitalize()} {documento} gerad{artigo}, mas não entrou no bloco {bloco['id']}: {e}", gerado
-        ) from e
+        # O erro guarda o documento já gerado, de onde parte a nova tentativa.
+        logging.error(f"{nome.capitalize()} {documento} não entrou no bloco {id_bloco}: {e}\n{traceback.format_exc()}")
+        return "erro", f"{nome.capitalize()} {documento} gerad{artigo}, mas não entrou no bloco {id_bloco}: {e}", gerado
 
-    return f"Gerad{artigo} e incluíd{artigo} no bloco {bloco['id']}", {
+    return "sucesso", f"Gerad{artigo} e incluíd{artigo} no bloco {id_bloco}", {
         **gerado,
-        "bloco": bloco["id"],
+        "bloco": id_bloco,
         "incluida_no_bloco_em": datetime.now().isoformat(timespec="seconds"),
     }
 
 def _verificar_assinaturas(campo, automacoes, usuario_id):
     """
-    As duas verificações, a da concessão e a do despacho: confere no SEI se o documento já tem as assinaturas mínimas,
-    colhidas no bloco. Assinado, ele sai dos blocos da esteira em que estiver, para que o bloco permanente
-    não acumule documentos antigos.
+    Verificar da concessão e do despacho: confere no SEI as assinaturas mínimas e, assinado, tira o documento dos blocos da
+    esteira, para eles não acumularem documentos antigos. Devolve (resultado, mensagem, extras).
     """
 
-    nome, artigo, _ = _documento_da_etapa(campo)
-    minimo = _assinaturas_minimas(campo)
+    documento_da_tela = documento_da_etapa(campo)
+    nome, artigo, minimo = documento_da_tela["nome"], documento_da_tela["artigo"], documento_da_tela["minimo"]
 
     registro = automacoes.get(campo) or {}
     documento = registro.get("documento")
@@ -405,8 +353,9 @@ def _verificar_assinaturas(campo, automacoes, usuario_id):
     )
     assinaturas = dados.get("Assinaturas") or []
 
+    # Sem as assinaturas mínimas não é falha: nada é gravado, e a verificação se repete depois.
     if len(assinaturas) < minimo:
-        raise AssinaturaPendente(f"{len(assinaturas)} de {minimo} assinatura{'s' if minimo > 1 else ''}")
+        return "pendente", f"{len(assinaturas)} de {minimo} assinatura{'s' if minimo > 1 else ''}", None
 
     extras = {
         "assinada_em": datetime.now().isoformat(timespec="seconds"),
@@ -420,7 +369,7 @@ def _verificar_assinaturas(campo, automacoes, usuario_id):
     if avisos:
         extras["aviso"] = " ".join(avisos)
 
-    return f"Assinad{artigo}", extras
+    return "sucesso", f"Assinad{artigo}", extras
 
 def _tipo_do_servidor(solicitacao):
     """
@@ -432,7 +381,7 @@ def _tipo_do_servidor(solicitacao):
     decomposto = unicodedata.normalize("NFD", str(solicitacao.get("tipo_grupo_cargo") or "").strip())
     return "".join(c for c in decomposto if unicodedata.category(c) != "Mn").lower()
 
-def _executar_concessao(solicitacao, automacoes, usuario_id, opcoes):
+def _executar_concessao(solicitacao, automacoes):
     """
     Inclui no processo a concessão das férias, pelo modelo oficial em Z:, e a põe no bloco de assinatura, onde as unidades
     superiores colhem as assinaturas. Dado inconsistente vira erro, que a esteira registra na tela sem avançar o status:
@@ -513,9 +462,9 @@ def _executar_concessao(solicitacao, automacoes, usuario_id, opcoes):
             ],
         )
 
-    return _gerar_no_bloco("concessao", solicitacao, automacoes, opcoes, incluir)
+    return _gerar_no_bloco("concessao", solicitacao, automacoes, incluir)
 
-def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
+def _executar_despacho(solicitacao, automacoes):
     """
     Inclui no processo o despacho conclusivo, pelo modelo oficial em Z:, e o põe no bloco de assinatura para a Gerente de
     Folha assinar. O despacho identifica o servidor, cita a folha em que a parcela vai ser lançada e a concessão assinada
@@ -596,9 +545,9 @@ def _executar_despacho(solicitacao, automacoes, usuario_id, opcoes):
             "",
         )
 
-    return _gerar_no_bloco("despacho", solicitacao, automacoes, opcoes, incluir, {"unidade_envio": unidade})
+    return _gerar_no_bloco("despacho", solicitacao, automacoes, incluir, {"unidade_envio": unidade})
 
-def _executar_encaminhamento(solicitacao, automacoes, usuario_id, opcoes):
+def _executar_encaminhamento(solicitacao, automacoes):
     """
     Envia o processo à SUCA, que anexa a concessão no assentamento funcional, e à unidade do servidor, a
     mesma que o despacho cita; o de contrato temporário vai só à unidade, como o despacho dele cita. O
@@ -649,29 +598,28 @@ def _executar_encaminhamento(solicitacao, automacoes, usuario_id, opcoes):
     if manter_aberto:
         mensagem += " (segue aberto na SUFOP)"
 
-    return mensagem, {"unidade": unidade, "destinos": destinos, "manteve_aberto_na_sufop": manter_aberto}
+    return "sucesso", mensagem, {"unidade": unidade, "destinos": destinos, "manteve_aberto_na_sufop": manter_aberto}
 
-def _executar_rhnet(solicitacao, automacoes, usuario_id, opcoes):
-    """
-    Lança a parcela de gozo na programação de férias do RHNet, pelo Chrome que o lote abriu.
+def _executar_rhnet(solicitacao, driver):
+    """Lança a parcela de gozo na programação de férias do RHNet, pelo Chrome que o lote abriu. Devolve (resultado, mensagem, extras)."""
 
-    A folha bloqueada não é falha da parcela: o bot levanta ErroFolhaBloqueada e a esteira registra
-    a etapa como pendente, para ser repetida quando a folha abrir. O mesmo vale para o período
-    aquisitivo que o RHNet ainda não abriu (ErroPeriodoAquisitivoNaoAberto), porque o anterior não
-    completou os 30 dias.
-    """
+    try:
+        mensagem = lancar_gozo_ferias(
+            driver,
+            solicitacao.get("cpf"),
+            solicitacao.get("vinculo"),
+            solicitacao.get("inicio_aquisitivo"),
+            solicitacao.get("fim_aquisitivo"),
+            solicitacao.get("inicio_gozo"),
+            solicitacao.get("dias"),
+        )
 
-    mensagem = lancar_gozo_ferias(
-        opcoes["driver"],
-        solicitacao.get("cpf"),
-        solicitacao.get("vinculo"),
-        solicitacao.get("inicio_aquisitivo"),
-        solicitacao.get("fim_aquisitivo"),
-        solicitacao.get("inicio_gozo"),
-        solicitacao.get("dias"),
-    )
+    # A folha bloqueada e o período aquisitivo que o RHNet ainda não abriu (o anterior não completou os 30 dias) não são
+    # falha da parcela: nada é gravado, e o lançamento se repete depois.
+    except (ErroFolhaBloqueada, ErroPeriodoAquisitivoNaoAberto) as e:
+        return "pendente", str(e), None
 
-    return mensagem, {"inicio_gozo": solicitacao.get("inicio_gozo"), "dias": solicitacao.get("dias")}
+    return "sucesso", mensagem, {"inicio_gozo": solicitacao.get("inicio_gozo"), "dias": solicitacao.get("dias")}
 
 def etapas_da_tela():
     """
@@ -777,39 +725,32 @@ def listar_esteira_service(referencia=""):
 
 def executar_etapas_service(acao, ids, bloco, usuario_id):
     """
-    Botões da página de automações: executa a etapa em cada solicitação do lote e devolve um resultado por solicitação.
-    `bloco` é o bloco de assinatura escolhido na tela, exigido pelas etapas que põem a concessão ou o despacho num bloco.
-
-    A etapa do RHNet abre um Chrome só para o lote inteiro, porque o login no Expresso é o que mais demora, e passa o
-    driver adiante em `opcoes`. As demais falam com a API do SEI, uma a uma. O lote roda na ordem da esteira, que a API
-    devolve, e não na da tela, que o usuário ordena pela coluna que quiser: em cada vínculo, o período aquisitivo mais
-    antigo vem antes, porque o RHNet só abre o período seguinte quando o anterior completa os 30 dias.
+    Botões da página de automações: executa a etapa em cada solicitação e devolve um resultado por solicitação. `bloco` é o
+    bloco de assinatura escolhido na tela, exigido pela concessão e pelo despacho.
     """
 
     try:
         ids = [int(item) for item in ids]
-        opcoes = {}
         etapa = etapas_da_tela().get(acao)
 
-        # Só blocos da lista da tela recebem documentos, qualquer que seja o número enviado. Sem o bloco, nenhuma
-        # solicitação é tocada, em vez de todas registrarem o mesmo erro.
+        # Só os blocos da esteira recebem documentos, cada um o da sua etapa, qualquer que seja o número enviado. Sem o bloco
+        # certo, nenhuma solicitação é tocada, em vez de todas registrarem o mesmo erro.
         if etapa and etapa["exige_bloco"]:
-            opcoes["bloco"] = buscar_bloco(bloco)
-
-            if not opcoes["bloco"]:
+            if str(bloco or "") not in ("1927078", "1544038"):
                 return {"status": "error", "message": "Selecione um bloco de assinatura válido."}
 
-            # Cada bloco recebe o documento de uma etapa só: concessão e despacho não se misturam.
-            if opcoes["bloco"]["documento"] != acao:
-                return {"status": "error", "message": f"O bloco {opcoes['bloco']['id']} não recebe o documento desta etapa."}
+            if str(bloco) != str(documento_da_etapa(acao)["bloco"]):
+                return {"status": "error", "message": f"O bloco {bloco} não recebe o documento desta etapa."}
 
         if not (etapa or {}).get("lote"):
             return {
                 "status": "success",
-                "resultados": [executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes) for solicitacao_id in ids],
+                "resultados": [executar_etapa_service(acao, solicitacao_id, usuario_id) for solicitacao_id in ids],
             }
 
-        # Sem a releitura, o lote fica na ordem recebida; quem saiu da esteira vai para o fim e é ignorado adiante.
+        # O lote do RHNet roda na ordem da esteira, que a API devolve, e não na da tela: em cada vínculo, o período aquisitivo
+        # mais antigo vem antes, porque o RHNet só abre o seguinte quando o anterior completa os 30 dias. Sem a releitura, o
+        # lote fica na ordem recebida; quem saiu da esteira vai para o fim e é ignorado adiante.
         dados = listar_automacoes_service(ids=ids)
 
         if dados.get("status") == "success":
@@ -818,7 +759,8 @@ def executar_etapas_service(acao, ids, bloco, usuario_id):
 
         try:
 
-            # A credencial do Expresso é a que o usuário cadastrou na tela de login do Portal.
+            # Um Chrome só para o lote inteiro, porque o login no Expresso é o que mais demora. A credencial do Expresso é a
+            # que o usuário cadastrou na tela de login do Portal.
             with iniciar_chrome() as driver:
                 realizar_login_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
                 acessar_rhnet(driver)
@@ -826,7 +768,7 @@ def executar_etapas_service(acao, ids, bloco, usuario_id):
                 return {
                     "status": "success",
                     "resultados": [
-                        executar_etapa_service(acao, solicitacao_id, usuario_id, {**opcoes, "driver": driver}) for solicitacao_id in ids
+                        executar_etapa_service(acao, solicitacao_id, usuario_id, driver) for solicitacao_id in ids
                     ],
                 }
 
@@ -848,12 +790,10 @@ def executar_etapas_service(acao, ids, bloco, usuario_id):
         logging.error(f"Erro ao executar a automação de férias: {e}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro no servidor ao executar a automação."}
 
-def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
+def executar_etapa_service(acao, solicitacao_id, usuario_id, driver=None):
     """
-    Executa uma etapa em uma solicitação e devolve o resultado para a tela: "sucesso", "erro", "pendente" (a etapa ainda
-    depende de algo de fora, como as assinaturas) ou "ignorado" (o registro está em outra etapa). Relê o registro na API
-    antes de agir e decide a etapa aqui, sem confiar no que o navegador enviou. `opcoes` leva o que a tela escolheu para
-    a etapa, como o bloco de assinatura, já validado.
+    Executa a etapa do botão numa solicitação e devolve o resultado da linha: "sucesso", "erro", "pendente" (falta algo de
+    fora, como as assinaturas) ou "ignorado" (está em outra etapa). Relê o registro na API e decide a etapa aqui.
     """
 
     try:
@@ -884,64 +824,62 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
         status_atual = status_da_automacao(automacoes)
         resposta.update({"automacoes": automacoes, "status": status_atual, "rotulo": rotulo_da_etapa(status_atual)})
 
-        # Cada etapa tem o status que exige, o campo que grava no JSON e o status para onde leva. O botão "Verificar
-        # assinatura" age em três delas (a assinatura da concessão, a do despacho e o envio do processo que falhou): o status
-        # decide qual roda. As duas verificações não têm `executar`: rodam em _verificar_assinaturas, pelo campo.
+        # Cada etapa tem o status que exige, o campo que grava no JSON, se ela entra no registro de outra (a verificação da
+        # assinatura entra no da concessão ou do despacho) e o status para onde leva. O "Verificar assinatura" age em três
+        # delas: a assinatura da concessão, a do despacho e o envio do processo que falhou.
         if acao == "concessao" and status_atual == "aguardando_concessao":
-            campo, mesclar, proximo, executar = "concessao", False, "aguardando_assinatura_concessao", _executar_concessao
+            campo, mesclar, proximo = "concessao", False, "aguardando_assinatura_concessao"
+            executar = lambda: _executar_concessao(solicitacao, automacoes)
 
         elif acao == "verificar" and status_atual == "aguardando_assinatura_concessao":
-            campo, mesclar, proximo, executar = "concessao", True, "aguardando_despacho", None
+            campo, mesclar, proximo = "concessao", True, "aguardando_despacho"
+            executar = lambda: _verificar_assinaturas("concessao", automacoes, usuario_id)
 
         elif acao == "despacho" and status_atual == "aguardando_despacho":
-            campo, mesclar, proximo, executar = "despacho", False, "aguardando_assinatura_despacho", _executar_despacho
+            campo, mesclar, proximo = "despacho", False, "aguardando_assinatura_despacho"
+            executar = lambda: _executar_despacho(solicitacao, automacoes)
 
         elif acao == "verificar" and status_atual == "aguardando_assinatura_despacho":
             # Assinado o despacho, o envio do processo roda em seguida, no mesmo clique (ver o fim da função).
-            campo, mesclar, proximo, executar = "despacho", True, "aguardando_encaminhamento", None
+            campo, mesclar, proximo = "despacho", True, "aguardando_encaminhamento"
+            executar = lambda: _verificar_assinaturas("despacho", automacoes, usuario_id)
 
         elif acao == "verificar" and status_atual == "aguardando_encaminhamento":
             # A parcela que lançou no RHNet antes do despacho, na ordem antiga da esteira, conclui com o envio.
             lancada = (automacoes.get("rhnet") or {}).get("situacao") == "sucesso"
-            proximo = "concluido" if lancada else "aguardando_rhnet"
-            campo, mesclar, executar = "encaminhamento", False, _executar_encaminhamento
+            campo, mesclar, proximo = "encaminhamento", False, "concluido" if lancada else "aguardando_rhnet"
+            executar = lambda: _executar_encaminhamento(solicitacao, automacoes)
 
         elif acao == "rhnet" and status_atual == "aguardando_rhnet":
-            campo, mesclar, proximo, executar = "rhnet", False, "concluido", _executar_rhnet
+            campo, mesclar, proximo = "rhnet", False, "concluido"
+            executar = lambda: _executar_rhnet(solicitacao, driver)
 
         else:
             return {**resposta, "resultado": "ignorado", "mensagem": f"está em \"{rotulo_da_etapa(status_atual)}\""}
 
         try:
-            if executar:
-                mensagem, extras = executar(solicitacao, automacoes, usuario_id, opcoes or {})
-            else:
-                mensagem, extras = _verificar_assinaturas(campo, automacoes, usuario_id)
-
-        except (AssinaturaPendente, ErroFolhaBloqueada, ErroPeriodoAquisitivoNaoAberto) as e:
-            # Ainda falta algo de fora, a assinatura, a folha do RHNet abrir ou o período anterior completar
-            # os 30 dias: nada é gravado e a solicitação segue na mesma etapa, para ser repetida depois.
-            return {**resposta, "resultado": "pendente", "mensagem": str(e)}
+            resultado, mensagem, extras = executar()
 
         except Exception as e:
             logging.error(f"Erro na automação {acao} da solicitação {solicitacao_id}: {e}\n{traceback.format_exc()}")
+            resultado, mensagem, extras = "erro", str(e), None
 
-            # Uma FalhaParcial traz o que já foi feito (a concessão gerada), para a nova tentativa não refazer.
-            novas = {
-                **automacoes,
-                "status": status_atual,
-                campo: _registro_da_etapa(campo, mesclar, automacoes, "erro", str(e), usuario_id, getattr(e, "extras", None)),
-            }
-            salvo = salvar_automacao_service(solicitacao_id, status_atual, novas, usuario_id)
+        # Ainda falta algo de fora, a assinatura, a folha do RHNet abrir ou o período anterior completar
+        # os 30 dias: nada é gravado e a solicitação segue na mesma etapa, para ser repetida depois.
+        if resultado == "pendente":
+            return {**resposta, "resultado": "pendente", "mensagem": mensagem}
 
-            return {**resposta, "mensagem": str(e), "automacoes": novas if salvo["status"] == "success" else automacoes}
-
+        # O erro guarda o que a etapa já fez, como a concessão que entrou no processo e não no bloco, para a nova tentativa
+        # partir dele, e mantém a solicitação na mesma etapa.
         novas = {
             **automacoes,
-            "status": proximo,
-            campo: _registro_da_etapa(campo, mesclar, automacoes, "sucesso", mensagem, usuario_id, extras),
+            "status": proximo if resultado == "sucesso" else status_atual,
+            campo: _registro_da_etapa(campo, mesclar, automacoes, resultado, mensagem, usuario_id, extras),
         }
         salvo = salvar_automacao_service(solicitacao_id, status_atual, novas, usuario_id)
+
+        if resultado == "erro":
+            return {**resposta, "mensagem": mensagem, "automacoes": novas if salvo["status"] == "success" else automacoes}
 
         # A etapa rodou, mas o registro não pôde ser gravado: avisa em vez de dar sucesso. O log guarda o resultado inteiro e a
         # mensagem cita o documento gerado, para a nova tentativa não gerar outro sem ninguém saber do primeiro.
@@ -959,7 +897,7 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
         # clique. A chamada relê o registro, já em "aguardando_encaminhamento", e o resultado dela (sucesso ou erro do
         # envio) é o da linha.
         if proximo == "aguardando_encaminhamento":
-            envio = executar_etapa_service("verificar", solicitacao_id, usuario_id, opcoes)
+            envio = executar_etapa_service("verificar", solicitacao_id, usuario_id, driver)
 
             # Sem a releitura, a linha mostra o despacho assinado, ainda à espera do envio.
             if not envio.get("automacoes"):
@@ -992,142 +930,120 @@ def executar_etapa_service(acao, solicitacao_id, usuario_id, opcoes=None):
 # Blocos de assinatura
 # =================================================================================================================================================================
 
-def consultar_bloco_service(id_bloco):
-    """Consulta o bloco de assinatura no SEI e devolve o resumo exibido no modal, com os códigos do SEI já traduzidos."""
-
-    try:
-        dados = _dados_do_sei(requisicao_consultar_bloco("06630", id_bloco, "S"), "consulta do bloco")
-
-        tipo = dados.get("Tipo") or ""
-        estado = dados.get("Estado") or ""
-        protocolos = dados.get("Protocolos") or []
-        minimo = _minimo_do_bloco(dados.get("IdBloco"))
-
-        # Aberto e retornado recebem documento novo; disponibilizado, o SEI recusa a inclusão. O botão
-        # de disponibilidade do modal segue o mesmo estado: aberto ou retornado disponibiliza, disponibilizado cancela.
-        recebe_documentos = estado in ("A", "R")
-
-        if recebe_documentos:
-            operacao = "disponibilizar"
-        elif estado == "D":
-            operacao = "cancelar_disponibilizacao"
-        else:
-            operacao = None
-
-        if tipo == "A":
-            tipo_rotulo = "Assinatura"
-        elif tipo == "R":
-            tipo_rotulo = "Reunião"
-        elif tipo == "I":
-            tipo_rotulo = "Interno"
-        else:
-            tipo_rotulo = tipo
-
-        if estado == "A":
-            estado_rotulo = "Aberto"
-        elif estado == "D":
-            estado_rotulo = "Disponibilizado"
-        elif estado == "B":
-            estado_rotulo = "Recebido"
-        elif estado == "R":
-            estado_rotulo = "Retornado"
-        elif estado == "C":
-            estado_rotulo = "Concluído"
-        else:
-            estado_rotulo = estado
-
-        return {
-            "status": "success",
-            "bloco": {
-                "id": dados.get("IdBloco"),
-                "descricao": dados.get("Descricao") or "",
-                "tipo": tipo_rotulo,
-                "estado": estado,
-                "estado_rotulo": estado_rotulo,
-                "recebe_documentos": recebe_documentos,
-                "operacao": operacao,
-                "unidade": (dados.get("Unidade") or {}).get("Sigla") or "",
-                "unidades_disponibilizacao": [
-                    unidade.get("Sigla") for unidade in dados.get("UnidadesDisponibilizacao") or [] if unidade
-                ],
-                "usuario_atribuicao": (dados.get("UsuarioAtribuicao") or {}).get("Nome") or "",
-                "total_documentos": len(protocolos),
-                "assinados": sum(1 for protocolo in protocolos if len(protocolo.get("Assinaturas") or []) >= minimo),
-            },
-        }
-
-    except Exception as e:
-        logging.error(f"Erro ao consultar o bloco {id_bloco}: {e}\n{traceback.format_exc()}")
-        return {"status": "error", "message": f"Não foi possível consultar o bloco {id_bloco} no SEI: {e}"}
-
-def alterar_disponibilizacao_bloco_service(id_bloco, operacao):
+def bloco_service(id_bloco, operacao):
     """
-    Disponibiliza o bloco para as unidades configuradas nele no SEI, ou cancela a disponibilização
-    para que ele volte a receber concessões. Devolve o resumo atualizado para o modal se redesenhar.
+    Modal "Ver bloco": consulta o bloco de assinatura no SEI ("consultar") ou faz nele uma operação ("disponibilizar",
+    "cancelar_disponibilizacao" ou "retirar_assinados"). Depois da operação, o modal consulta o bloco de novo.
     """
 
     try:
-        if operacao == "disponibilizar":
-            requisicao, acao, feito = requisicao_disponibilizar_bloco, "disponibilização do bloco", "Bloco disponibilizado."
+        # Só os dois blocos da esteira, gerados pela SUFOP, são consultados e alterados por aqui.
+        if id_bloco not in (1927078, 1544038):
+            return {"status": "error", "message": "Bloco não disponível nesta tela."}
+
+        minimo = documento_da_etapa("concessao" if id_bloco == 1927078 else "despacho")["minimo"]
+
+        if operacao == "consultar":
+            dados = _dados_do_sei(requisicao_consultar_bloco("06630", id_bloco, "S"), "consulta do bloco")
+
+            tipo = dados.get("Tipo") or ""
+            estado = dados.get("Estado") or ""
+            protocolos = dados.get("Protocolos") or []
+
+            # Aberto e retornado recebem documento novo; disponibilizado, o SEI recusa a inclusão. O botão
+            # de disponibilidade do modal segue o mesmo estado: aberto ou retornado disponibiliza, disponibilizado cancela.
+            recebe_documentos = estado in ("A", "R")
+
+            if recebe_documentos:
+                operacao_do_botao = "disponibilizar"
+            elif estado == "D":
+                operacao_do_botao = "cancelar_disponibilizacao"
+            else:
+                operacao_do_botao = None
+
+            if tipo == "A":
+                tipo_rotulo = "Assinatura"
+            elif tipo == "R":
+                tipo_rotulo = "Reunião"
+            elif tipo == "I":
+                tipo_rotulo = "Interno"
+            else:
+                tipo_rotulo = tipo
+
+            if estado == "A":
+                estado_rotulo = "Aberto"
+            elif estado == "D":
+                estado_rotulo = "Disponibilizado"
+            elif estado == "B":
+                estado_rotulo = "Recebido"
+            elif estado == "R":
+                estado_rotulo = "Retornado"
+            elif estado == "C":
+                estado_rotulo = "Concluído"
+            else:
+                estado_rotulo = estado
+
+            return {
+                "status": "success",
+                "bloco": {
+                    "id": dados.get("IdBloco"),
+                    "descricao": dados.get("Descricao") or "",
+                    "tipo": tipo_rotulo,
+                    "estado": estado,
+                    "estado_rotulo": estado_rotulo,
+                    "recebe_documentos": recebe_documentos,
+                    "operacao": operacao_do_botao,
+                    "unidade": (dados.get("Unidade") or {}).get("Sigla") or "",
+                    "unidades_disponibilizacao": [
+                        unidade.get("Sigla") for unidade in dados.get("UnidadesDisponibilizacao") or [] if unidade
+                    ],
+                    "usuario_atribuicao": (dados.get("UsuarioAtribuicao") or {}).get("Nome") or "",
+                    "total_documentos": len(protocolos),
+                    "assinados": sum(1 for protocolo in protocolos if len(protocolo.get("Assinaturas") or []) >= minimo),
+                },
+            }
+
+        elif operacao == "disponibilizar":
+            # Disponibiliza o bloco para as unidades configuradas nele no SEI.
+            _dados_do_sei(requisicao_disponibilizar_bloco("06630", id_bloco), "disponibilização do bloco")
+            return {"status": "success", "message": "Bloco disponibilizado."}
 
         elif operacao == "cancelar_disponibilizacao":
-            requisicao = requisicao_cancelar_disponibilizacao_bloco
-            acao, feito = "operação de cancelar a disponibilização", "Disponibilização cancelada."
+            # Cancela a disponibilização, para o bloco voltar a receber documentos.
+            _dados_do_sei(requisicao_cancelar_disponibilizacao_bloco("06630", id_bloco), "operação de cancelar a disponibilização")
+            return {"status": "success", "message": "Disponibilização cancelada."}
 
-        else:
-            return {"status": "error", "message": "Operação inválida."}
+        elif operacao == "retirar_assinados":
+            # Retira de uma vez os documentos que já têm as assinaturas mínimas, como os que ficaram presos quando a retirada
+            # da verificação falhou. É a mesma conta do "assinados" da consulta, que é o número que o botão mostra.
+            protocolos = _dados_do_sei(requisicao_consultar_bloco("06630", id_bloco, "S"), "consulta do bloco").get("Protocolos") or []
+            assinados = [
+                protocolo["ProtocoloFormatado"]
+                for protocolo in protocolos
+                if protocolo.get("ProtocoloFormatado") and len(protocolo.get("Assinaturas") or []) >= minimo
+            ]
 
-        try:
-            _dados_do_sei(requisicao("06630", id_bloco), acao)
+            if not assinados:
+                return {"status": "success", "message": "Nenhum documento assinado no bloco."}
 
-        except Exception as e:
-            logging.error(f"Erro no bloco {id_bloco} ({acao}): {e}\n{traceback.format_exc()}")
-            return {"status": "error", "message": str(e)}
+            falhas, aviso = _retirar_do_bloco(id_bloco, assinados)
 
-        # A operação já foi feita: se a releitura falhar, o modal só não se redesenha.
-        return {"status": "success", "message": feito, "bloco": consultar_bloco_service(id_bloco).get("bloco")}
+            retirados = len(assinados) - len(falhas)
+            partes = [f"{retirados} documento{'s' if retirados != 1 else ''} retirado{'s' if retirados != 1 else ''} do bloco."]
+            partes += [f"{documento} não saiu: {motivo}" for documento, motivo in falhas.items()]
+            partes += [aviso] if aviso else []
 
-    except Exception as e:
-        logging.error(f"Erro ao alterar a disponibilização do bloco: {e}\n{traceback.format_exc()}")
-        return {"status": "error", "message": "Erro no servidor ao alterar a disponibilização do bloco."}
+            return {"status": "error" if falhas or aviso else "success", "message": " ".join(partes)}
 
-def retirar_assinados_do_bloco_service(id_bloco):
-    """
-    Retira do bloco todos os documentos que já têm as assinaturas mínimas, como os que ficaram presos quando
-    a retirada da verificação falhou. Bloco disponibilizado é tratado em _retirar_do_bloco. Devolve o resumo
-    atualizado para o modal se redesenhar, também quando parte das retiradas falha.
-    """
-
-    try:
-        protocolos = _dados_do_sei(requisicao_consultar_bloco("06630", id_bloco, "S"), "consulta do bloco").get("Protocolos") or []
-        minimo = _minimo_do_bloco(id_bloco)
-
-        # Mesma conta do "assinados" do resumo do bloco, que é o número que o botão mostra.
-        assinados = [
-            protocolo["ProtocoloFormatado"]
-            for protocolo in protocolos
-            if protocolo.get("ProtocoloFormatado") and len(protocolo.get("Assinaturas") or []) >= minimo
-        ]
-
-        if not assinados:
-            return {"status": "success", "message": "Nenhum documento assinado no bloco.", "bloco": consultar_bloco_service(id_bloco).get("bloco")}
-
-        falhas, aviso = _retirar_do_bloco(id_bloco, assinados)
+        return {"status": "error", "message": "Operação inválida."}
 
     except Exception as e:
-        logging.error(f"Erro ao retirar os documentos assinados do bloco {id_bloco}: {e}\n{traceback.format_exc()}")
+        logging.error(f"Erro no bloco {id_bloco} ({operacao}): {e}\n{traceback.format_exc()}")
+
+        if operacao == "consultar":
+            return {"status": "error", "message": f"Não foi possível consultar o bloco {id_bloco} no SEI: {e}"}
+
         return {"status": "error", "message": str(e)}
-
-    retirados = len(assinados) - len(falhas)
-    partes = [f"{retirados} documento{'s' if retirados != 1 else ''} retirado{'s' if retirados != 1 else ''} do bloco."]
-    partes += [f"{documento} não saiu: {motivo}" for documento, motivo in falhas.items()]
-    partes += [aviso] if aviso else []
-
-    return {
-        "status": "error" if falhas or aviso else "success",
-        "message": " ".join(partes),
-        "bloco": consultar_bloco_service(id_bloco).get("bloco"),
-    }
 
 # =================================================================================================================================================================
 # Edição e exclusão de parcelas
@@ -1241,7 +1157,8 @@ def _descrever_apagados(apagados):
     partes = []
 
     for apagado in apagados:
-        nome, artigo, _ = _documento_da_etapa(apagado["tipo"])
+        documento = documento_da_etapa(apagado["tipo"])
+        nome, artigo = documento["nome"], documento["artigo"]
 
         if apagado["operacao"] == "excluido":
             situacao = f"excluíd{artigo}"
@@ -1289,7 +1206,7 @@ def alterar_parcelas_service(operacao, dados, usuario_id):
         if com_documentos and not confirmado:
             linhas = [
                 f"• {afetada['parcela']}ª parcela, {afetada['inicio_gozo']} a {afetada['fim_gozo']} ({afetada['motivo']}): "
-                + " e ".join(f"{_documento_da_etapa(documento['tipo'])[0]} {documento['documento']}" for documento in afetada["documentos"])
+                + " e ".join(f"{documento_da_etapa(documento['tipo'])['nome']} {documento['documento']}" for documento in afetada["documentos"])
                 for afetada in com_documentos
             ]
 

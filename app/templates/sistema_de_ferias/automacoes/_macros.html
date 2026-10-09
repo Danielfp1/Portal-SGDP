@@ -1,0 +1,18 @@
+{# Células da tabela de automações. A rota de execução usa estas mesmas macros para devolver as células já renderizadas. #}
+
+{# Resultado de uma etapa: "-" quando não rodou, a mensagem em verde ou vermelho quando rodou #}
+{% macro celula_etapa(dados) %}
+  {% if not dados %}
+    <span class="etapa-vazia">-</span>
+  {% else %}
+    <span class="etapa {{ 'etapa--erro' if dados.situacao == 'erro' else 'etapa--ok' }}" title="{{ dados.mensagem }}">{{ dados.mensagem }}</span>
+    {% if dados.assinada_em %}<span class="etapa etapa--ok">· assinado</span>{% endif %}
+    {% if dados.aviso %}<span class="etapa etapa--aviso" title="{{ dados.aviso }}">{{ dados.aviso }}</span>{% endif %}
+    {% if dados.erro %}<span class="etapa etapa--erro" title="{{ dados.erro }}">{{ dados.erro }}</span>{% endif %}
+  {% endif %}
+{% endmacro %}
+
+{# Status da esteira no badge da linha: verde quando concluído, âmbar nos demais #}
+{% macro badge_status(status, rotulo) %}
+  <span class="badge {{ 'aprovado' if status == 'concluido' else 'pendente' }}">{{ rotulo }}</span>
+{% endmacro %}
