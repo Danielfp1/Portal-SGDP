@@ -17,7 +17,8 @@
             <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
           </svg>
         </span>
-        <h2>CADASTRO DE FÉRIAS</h2>
+        <!-- Na edição pela consulta, o script troca o título e o botão -->
+        <h2 id="cadastroTitulo">CADASTRO DE FÉRIAS</h2>
       </div>
       <button type="button" class="modal-close-icon" onclick="fecharModalCadastro()">&times;</button>
     </div>
@@ -233,7 +234,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
-          <span>CADASTRAR</span>
+          <span id="cadastroSalvarTexto">CADASTRAR</span>
         </button>
       </div>
     </form>
@@ -249,7 +250,7 @@
            cadeado na já lançada -->
       <span class="parcela-numero" data-parcela-numero>1ª parcela</span>
 
-      <!-- Só aparece na parcela já lançada no RHNet, que não se edita nem remove -->
+      <!-- Só aparece na parcela que já existe: a lançada no RHNet, que não se edita nem remove, e, na edição, a gravada, com o status dela -->
       <span class="badge concluído parcela-status" data-parcela-status hidden>Concluído</span>
 
       <button type="button" class="row-btn row-btn--excluir parcela-remover"

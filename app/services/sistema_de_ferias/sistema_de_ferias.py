@@ -300,7 +300,7 @@ def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", st
 
 def editar_ferias_service(dados, usuario_id):
     """
-    Reescreve na API um período aquisitivo com todas as parcelas: as que têm id são atualizadas e as sem id, criadas.
+    Reescreve na API um período aquisitivo: a parcela com id é atualizada, a sem id é criada e a que não veio é excluída.
     Com "simular", a API só confere e devolve as parcelas afetadas, sem gravar.
     """
 
@@ -315,24 +315,6 @@ def editar_ferias_service(dados, usuario_id):
     except Exception as e:
         logging.error(f"Erro ao editar o cadastro de férias: {e}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao editar o cadastro de férias."}
-
-def excluir_ferias_service(ferias_ids, usuario_id, simular=False):
-    """
-    Exclui na API as parcelas de gozo informadas e renumera as que sobram. Com `simular`, a API só confere e devolve as
-    parcelas afetadas, sem gravar.
-    """
-
-    try:
-        response = requests_session.post(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/excluir_ferias",
-            json={"ids": ferias_ids, "usuario_id": usuario_id, "simular": simular},
-        )
-
-        return _resposta_da_api(response, "à exclusão das férias")
-
-    except Exception as e:
-        logging.error(f"Erro ao excluir o cadastro de férias: {e}\n{traceback.format_exc()}")
-        return {"status": "error", "message": "Erro ao excluir o cadastro de férias."}
 
 # =================================================================================================================================================================
 # Automações

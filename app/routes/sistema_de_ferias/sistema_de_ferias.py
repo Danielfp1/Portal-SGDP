@@ -271,35 +271,17 @@ def consultar_ferias_sei_page():
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def editar_ferias():
     """
-    Lápis e "Adicionar parcela" dos cartões da consulta: recebe o período aquisitivo inteiro, com todas as parcelas. Quando
-    a edição apaga documentos da esteira no SEI, devolve "confirmar" com a lista, e a tela reenvia com "confirmado".
+    Lápis da linha da consulta: recebe o período aquisitivo inteiro, e a parcela que não veio é excluída. Quando a edição
+    apaga documentos da esteira no SEI, devolve "confirmar" com a lista, e a tela reenvia com "confirmado".
     """
 
     try:
-        resultado = alterar_parcelas_service("editar", request.get_json(), session['usuario']['id'])
+        resultado = alterar_parcelas_service(request.get_json(), session['usuario']['id'])
 
         return jsonify(resultado), (200 if resultado["status"] in ("success", "confirmar") else 400)
 
     except Exception as e:
         logging.error(f"Erro ao editar o cadastro de férias: {e}\n{traceback.format_exc()}")
-        return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
-
-@sistema_de_ferias_blueprint.route("/excluir_ferias", methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
-def excluir_ferias():
-    """
-    Botão "Excluir" de uma parcela da consulta: recebe {"ids": [...]}. Quando a exclusão apaga documentos da esteira no
-    SEI, devolve "confirmar" com a lista, e a tela reenvia com "confirmado".
-    """
-
-    try:
-        resultado = alterar_parcelas_service("excluir", request.get_json(), session['usuario']['id'])
-
-        return jsonify(resultado), (200 if resultado["status"] in ("success", "confirmar") else 400)
-
-    except Exception as e:
-        logging.error(f"Erro ao excluir o cadastro de férias: {e}\n{traceback.format_exc()}")
         return jsonify({"status": "error", "message": "Erro no servidor ao processar a requisição."}), 500
 
 # =================================================================================================================================================================

@@ -19,11 +19,6 @@ let indiceVinculoCriarProcesso = -1;
  *  Modal de cadastro de férias
  * ------------------------------------------------------------------------- */
 
-function fecharModalCadastro() {
-    alternarOverlay('modalCadastroOverlay', false);
-    limparFormularioCadastro();
-}
-
 /** "Cadastrar férias" do topo: o modal abre em branco, para digitar o processo e o CPF. */
 function abrirModalCadastroVazio() {
     limparFormularioCadastro();
@@ -90,28 +85,6 @@ async function abrirModalCadastro(processo) {
 
     definirHint('cadastroCpfHint', 'Processo ainda não vinculado a um servidor. Informe o CPF e clique na seta para buscar.', 'loading');
     el('inputCpf')?.focus();
-}
-
-function limparFormularioCadastro() {
-    el('formCadastroProcesso')?.reset();
-
-    vinculosCadastro = [];
-    travarDadosServidor(false);
-    el('inputProcesso')?.toggleAttribute('readonly', false);
-    definirHint('cadastroCpfHint', '', '');
-    limparLista('cadastroVinculosResultado');
-
-    // O reset() não remove as linhas clonadas: é preciso recriar a seção.
-    descartarParcelasLancadas();
-    reiniciarParcelas();
-}
-
-/** Trava (ou libera) a busca por CPF. Nome, vínculo, lotação e cargo são sempre readonly, pelo HTML do modal. */
-function travarDadosServidor(travado) {
-    el('inputCpf')?.toggleAttribute('readonly', travado);
-
-    const botaoBuscar = el('btnBuscarCpf');
-    if (botaoBuscar) botaoBuscar.disabled = travado;
 }
 
 /** Copia para o formulário os dados do vínculo escolhido na lista. */
@@ -385,8 +358,8 @@ async function enviarCadastroFerias(form) {
 
     definirAvisoParcelas('');
 
-    // As lançadas só entram na crítica: a API as busca por conta própria.
-    dados.parcelas = parcelas.filter((p) => !p.bloqueada).map(({ bloqueada, ...p }) => p);
+    // As lançadas só entram na crítica: a API as busca por conta própria. As novas não têm id.
+    dados.parcelas = parcelas.filter((p) => !p.bloqueada).map(({ bloqueada, id, ...p }) => p);
 
     // O botão tem ícone: o conteúdo original volta inteiro, não só o texto
     const conteudoOriginal = botaoSalvar.innerHTML;

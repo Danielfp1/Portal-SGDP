@@ -18,7 +18,6 @@ from openpyxl.styles import Alignment, Border, Font, Side
 # Imports locais
 from app.services.sistema_de_ferias.sistema_de_ferias import (
     editar_ferias_service,
-    excluir_ferias_service,
     listar_automacoes_service,
     salvar_automacao_service,
 )
@@ -1045,25 +1044,18 @@ def _descrever_apagados(apagados):
 
     return ", ".join(partes)
 
-def alterar_parcelas_service(operacao, dados, usuario_id):
+def alterar_parcelas_service(dados, usuario_id):
     """
-    Edita ("editar", o período inteiro) ou exclui ("excluir", {"ids": [...]}) parcelas pela consulta, apagando antes, no SEI,
-    os documentos da esteira das que mudam. A API confere sem gravar (`simular`), e a tela confirma a lista dos documentos.
+    Edita um período pela consulta: a parcela que não volta é excluída. Antes, apaga no SEI os documentos da esteira das que
+    mudam. A API confere sem gravar (`simular`), e a tela confirma a lista dos documentos.
     """
 
     try:
         confirmado = bool(dados.get("confirmado"))
         dados = {chave: valor for chave, valor in dados.items() if chave != "confirmado"}
-        nome_da_operacao = "A exclusão" if operacao == "excluir" else "A alteração"
-
-        def gravar(simular):
-            if operacao == "excluir":
-                return excluir_ferias_service(dados["ids"], usuario_id, simular)
-
-            return editar_ferias_service({**dados, "simular": simular}, usuario_id)
 
         # A excluída, a que muda de data e a renumerada perdem os documentos da esteira: a concessão traz "Nª parcela".
-        simulacao = gravar(True)
+        simulacao = editar_ferias_service({**dados, "simular": True}, usuario_id)
 
         if simulacao.get("status") != "success":
             return simulacao
@@ -1169,10 +1161,10 @@ def alterar_parcelas_service(operacao, dados, usuario_id):
                 f" Já saíram do SEI: {_descrever_apagados(apagados)}; a esteira dessas parcelas voltou para a etapa que gera o documento apagado."
                 if apagados else ""
             )
-            return {"status": "error", "message": f"{e} {nome_da_operacao} não foi gravada.{ja_sairam}"}
+            return {"status": "error", "message": f"{e} A alteração não foi gravada.{ja_sairam}"}
 
-        # A API grava a operação e reinicia a esteira das parcelas afetadas.
-        resultado = gravar(False)
+        # A API grava a edição e reinicia a esteira das parcelas afetadas.
+        resultado = editar_ferias_service({**dados, "simular": False}, usuario_id)
 
         if apagados:
             sairam = _descrever_apagados(apagados)
