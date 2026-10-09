@@ -245,7 +245,7 @@
             <div class="row g-3 align-items-end">
 
                 <div class="col-6 col-lg-2">
-                    <a class="btn btn-primary w-100 px-3" href="{{ url_for('sistema_de_atestados.criar_solicitacao_page') }}">
+                    <a class="btn btn-primary w-100 px-3" href="{{ url_for('sistema_de_atestados.criar_solicitacao_terceirizado_page', mdl=unidade_atual) }}">
                         <i class="bi bi-plus-lg me-1"></i> Nova Solicitação
                     </a>
                 </div>
@@ -430,7 +430,9 @@
                                         registro_profissional=linha.registro_profissional,
                                         especialidade=linha.especialidade,
                                         data_consulta=linha.data_consulta,
-                                        vinculos_id=linha.vinculos_id
+                                        vinculos_id=linha.vinculos_id,
+                                        servidor_id=linha.servidor_id,
+                                        cadastro_terceirizado=true
                                         )
                                     }}">
                                     <img src="{{ url_for('static', filename='sistema_de_atestados/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
