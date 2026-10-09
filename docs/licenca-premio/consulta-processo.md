@@ -14,6 +14,7 @@ A tela **Consulta de Processo** lista o snapshot SEI da unidade SUPLIC no mesmo 
 | Card na home | **Consulta de Processo** — ativo só para Desenvolvedor (11) no preview; no lançamento (`LP_LIBERADO_PARA_UNIDADES`) também Atribuidor SUPLIC (3) |
 | Rota GET | `/sistema_de_licenca_premio/consulta_processo` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/consulta_processo/listar` |
+| Rota POST (histórico) | `/sistema_de_licenca_premio/historico_processo_lp` |
 | Rota POST (link SEI) | `/sistema_de_licenca_premio/get_link_processo` |
 | API SGDP | `POST /api/sistema_de_licenca_premio/consulta_processo` |
 | Template | `app/templates/sistema_de_licenca_premio/home/consulta_processo.html` |
@@ -24,7 +25,7 @@ Gate do Portal: piso `@acesso_requerido(..., "Usuário")` + `acesso_exclusivo_lp
 
 ## Fonte da listagem
 
-Mesma query de Atribuir Processo (`ProcessosSEI` da SUPLIC, data mais recente, uma linha por processo, outerjoin `ProcessoLP` vigente), **sem** o filtro que omite `situacao = concluido`.
+Mesma query de Atribuir Processo (`ProcessosSEI` da SUPLIC, data mais recente, uma linha por processo, outerjoin `ProcessoLP` vigente), **sem** o filtro que omite `situacao = concluido`. Herda o filtro de assunto `Licença Premio` (`ProcessosSEI.tipo`, grafia do SEI, match normalizado); tipo nulo ou vazio não aparece.
 
 ## Filtros (servidor)
 
@@ -34,15 +35,34 @@ Iguais aos de Atribuir Processo:
 |----------|---------|---------|
 | Atribuição | `filtro_atribuicao` | `todos` (padrão), `atribuidos`, `sem_atribuicao` |
 | Status | `filtro_status` | `todos` (padrão), id de `ProcessoLpStatus`, `sem_status` |
+| CRE | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
+| Unidade escolar | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
 | Número do processo | `numero_processo` | igualdade exata (só dígitos) |
+
+CRE, unidade escolar, cascata e preservação da escolha são as de [Atribuir Processo](atribuir-processo.md). Processo concluído entra na lista e nas opções de CRE e unidade. Atribuir Processo continua omitindo `situacao = concluido`. A tabela não ganha coluna.
+
+**Atualizar**, na barra de filtros, recarrega a página.
 
 ## Tabela
 
-Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, Status, Interessados, CPF, Marcadores, Observação, Atribuição.
+Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, Status, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição.
+
+**Posição** é o `posicao_rank`: a ordem de pontos do ranking do painel (sem filtro de cargo, CRE, sexo ou ano), numerada de novo só entre os vínculos que têm processo no snapshot atual da unidade, incluindo concluídos (`1`, `2`, `3`). O vínculo da linha é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. O mesmo vínculo em mais de um processo mostra o mesmo número, o mesmo de Atribuir Processo. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status, atribuição, número, CRE ou unidade não altera o número de quem permanece na tabela. O ícone de relógio na mesma célula abre o histórico da linha. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
+
+**Servidor** e **CPF** são o vínculo do cálculo: `ProcessoLP.vinculo_id` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, a coluna mostra o texto do SEI e o CPF fica vazio.
 
 A coluna Atribuição mostra o nome (`atribuicao_nome`); sem select e sem OK. Clique no número do processo abre o SEI (`get_link_processo` + `window.open`). Sem botão Atualizar do SEI.
+
+## Histórico
+
+Modal Bootstrap só nesta tela. O ícone na coluna Posição chama `POST /sistema_de_licenca_premio/historico_processo_lp` com `{ "processo": "<número SEI>" }`. O BFF encaminha para `POST /api/sistema_de_licenca_premio/historico_processo_lp`.
+
+Sem `ProcessoLP` vigente (`entrou_no_fluxo: false`): *Ainda não entrou no fluxo de licença prêmio.* Com processo e `historico` vazio: *Nenhum registro.* Falha de carga fica no corpo do modal. A listagem não recarrega.
+
+Cada linha do modal, do mais novo para o mais antigo: quando, quem, ação (`acao_label`), status anterior e status novo. `acao` desconhecida aparece como o snake_case.
 
 ## Relacionado
 
 - [Atribuir Processo](atribuir-processo.md)
 - [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md)
+- [Histórico do processo (API)](../../../sgdp/docs/licenca-premio/historico-processo.md)

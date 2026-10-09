@@ -73,4 +73,51 @@
             resultadoDiv.style.display = 'none';
         }
     });
+
+    var perfisPorSistema = {{ perfis_por_sistema | tojson }};
+    var niveisGenericos = {{ niveis_acesso | tojson }};
+
+    function opcoesDeNivel(sistemaId) {
+        if (!sistemaId) {
+            return niveisGenericos.map(function (nivel) {
+                return { id: nivel.id, rotulo: nivel.descricao };
+            });
+        }
+        var perfis = perfisPorSistema[String(sistemaId)];
+        if (perfis && perfis.length) {
+            return perfis;
+        }
+        return niveisGenericos.map(function (nivel) {
+            return { id: nivel.id, rotulo: nivel.descricao };
+        });
+    }
+
+    function atualizarSelectNivel(nivelDesejado) {
+        var select = document.getElementById('nivel_acesso');
+        var sistemaId = document.getElementById('sistema').value;
+        var desejado = nivelDesejado === undefined || nivelDesejado === null
+            ? select.value
+            : String(nivelDesejado);
+        var lista = opcoesDeNivel(sistemaId);
+
+        select.innerHTML = '';
+        var placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Selecione o nível de acesso.';
+        select.appendChild(placeholder);
+
+        lista.forEach(function (item) {
+            var option = document.createElement('option');
+            option.value = String(item.id);
+            option.textContent = item.rotulo;
+            select.appendChild(option);
+        });
+
+        var ids = lista.map(function (item) { return String(item.id); });
+        select.value = ids.indexOf(String(desejado)) >= 0 ? String(desejado) : '';
+    }
+
+    document.getElementById('sistema').addEventListener('change', function () {
+        atualizarSelectNivel(document.getElementById('nivel_acesso').value);
+    });
 </script>

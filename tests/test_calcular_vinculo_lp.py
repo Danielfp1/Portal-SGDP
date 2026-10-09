@@ -1,0 +1,57 @@
+"""Regressão: Recalcular na ficha não pode quebrar ao usar o número do processo."""
+
+import unittest
+from datetime import date
+from unittest.mock import MagicMock, patch
+
+from app.services.sistema_de_licenca_premio import calculo_vinculo_lp as mod
+
+_URL_CONFIRMACAO = "/api/sistema_de_licenca_premio/salvar_ocorrencias_confirmadas"
+
+
+def _vinculo() -> MagicMock:
+    vinculo = MagicMock()
+    vinculo.data_inicio = date(2000, 1, 1)
+    vinculo.servidor.cpf = "000.000.000-00"
+    vinculo.servidor.data_nascimento = date(1980, 1, 1)
+    vinculo.cargo.descricao = "Admin"
+    return vinculo
+
+
+class CalcularVinculoProcessoTest(unittest.TestCase):
+    def _chamar(self, processo=None):
+        post = MagicMock(return_value={"status": "success", "data": []})
+        kwargs = {
+            "afastamentos_confirmados": [],
+            "lp_confirmadas": [],
+            "usar_inicio_averbacao": False,
+        }
+        if processo is not None:
+            kwargs["processo"] = processo
+        with patch.object(mod, "_carregar_vinculo", return_value=_vinculo()), \
+             patch.object(mod, "montar_payload_calculo_vinculo", return_value={"quinquenios": [{}]}), \
+             patch.object(mod, "_post_json", post):
+            resultado = mod.calcular_vinculo_lp_service(24999, 1, **kwargs)
+        return resultado, post
+
+    def test_sem_processo_conclui_sem_excecao(self):
+        resultado, post = self._chamar()
+        self.assertEqual(resultado["status"], "success")
+        urls = [call.args[0] for call in post.call_args_list]
+        self.assertNotIn(_URL_CONFIRMACAO, urls)
+
+    def test_com_processo_grava_ocorrencias_confirmadas(self):
+        resultado, post = self._chamar("202500006057372")
+        self.assertEqual(resultado["status"], "success")
+        gravacoes = [
+            call for call in post.call_args_list
+            if call.args[0] == _URL_CONFIRMACAO
+        ]
+        self.assertEqual(len(gravacoes), 1)
+        corpo = gravacoes[0].args[1]
+        self.assertEqual(corpo["processo"], "202500006057372")
+        self.assertEqual(corpo["vinculo_id"], 24999)
+
+
+if __name__ == "__main__":
+    unittest.main()
