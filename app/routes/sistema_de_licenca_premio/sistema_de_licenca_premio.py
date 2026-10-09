@@ -61,6 +61,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     incluir_afastamento_lp_manual_calculo_service,
     listar_processos_atribuicao_service,
     consulta_processo_lp_service,
+    historico_processo_lp_service,
     atribuir_processo_lp_portal_service,
 )
 from app.services.sistema_de_licenca_premio.debug_sandbox_lp import (
@@ -256,6 +257,8 @@ def atribuir_processo_listar():
             filtro_atribuicao=payload.get("filtro_atribuicao"),
             numero_processo=payload.get("numero_processo"),
             filtro_status=payload.get("filtro_status"),
+            filtro_cre=payload.get("filtro_cre"),
+            filtro_unidade=payload.get("filtro_unidade"),
         )
         status_code = 200 if resultado.get("status") == "success" else 500
         return jsonify(resultado), status_code
@@ -308,6 +311,7 @@ def consulta_processo():
         "sistema_de_licenca_premio/home/consulta_processo.html",
         url_listar=url_for("sistema_de_licenca_premio.consulta_processo_listar"),
         url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
+        url_historico=url_for("sistema_de_licenca_premio.historico_processo_lp"),
         voltar_href=url_for("sistema_de_licenca_premio.home_page"),
     )
 
@@ -325,7 +329,27 @@ def consulta_processo_listar():
             filtro_atribuicao=payload.get("filtro_atribuicao"),
             numero_processo=payload.get("numero_processo"),
             filtro_status=payload.get("filtro_status"),
+            filtro_cre=payload.get("filtro_cre"),
+            filtro_unidade=payload.get("filtro_unidade"),
         )
+        status_code = resultado.pop("http_status", None)
+        if status_code is None:
+            status_code = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), status_code
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/historico_processo_lp", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def historico_processo_lp():
+    """Proxy BFF do histórico do ProcessoLP vigente."""
+    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+        return _resposta_consulta_processo_negada(json_response=True)
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = historico_processo_lp_service(processo=payload.get("processo"))
         status_code = resultado.pop("http_status", None)
         if status_code is None:
             status_code = 200 if resultado.get("status") == "success" else 500
@@ -659,6 +683,7 @@ def calcular_vinculo():
         return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
     vinculo_id = dados.get("vinculo_id")
+    processo = str(dados.get("processo") or "").strip()
     afastamentos_confirmados = dados.get("afastamentos_confirmados")
     lp_confirmadas = dados.get("lp_confirmadas")
     usar_inicio_averbacao = dados.get("usar_inicio_averbacao")
@@ -690,6 +715,7 @@ def calcular_vinculo():
             afastamentos_confirmados=afastamentos_confirmados,
             lp_confirmadas=lp_confirmadas,
             usar_inicio_averbacao=usar_inicio_averbacao,
+            processo=processo,
         )
         if resultado.get("status") == "success":
             flash(resultado.get("message") or "Cálculo atualizado para este servidor.", "success")

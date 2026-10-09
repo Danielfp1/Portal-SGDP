@@ -108,9 +108,9 @@ def configure_flask(app) -> None:
     app.config['Sistema de Consultas de PAD'] = '1'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Progressão Promove'] = '1.0.10'
-    app.config['Sistema de Atestados'] = '1.2.0'
+    app.config['Sistema de Atestados'] = '1.3.0'
     app.config['Sistema de Documentos SEI'] = '0.2.3'
-    app.config['Sistema de Finanças'] = '1.0.3'
+    app.config['Sistema de Finanças'] = '1.0.6'
     app.config['Sistema de Licença Prêmio'] = '0.1.5'
 
 def configure_blueprints(app) -> None:
@@ -356,6 +356,7 @@ def initialize_models():
     from app.models.sistema_de_acessos.Usuario import Usuario
     from app.models.sistema_de_acessos.Sistema import Sistema
     from app.models.sistema_de_acessos.NivelAcesso import NivelAcesso
+    from app.models.sistema_de_acessos.PerfilAcesso import PerfilAcesso
     from app.models.sistema_de_acessos.Aviso import Aviso
     from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
     from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
@@ -453,6 +454,7 @@ def initialize_models():
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
     from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
     from app.models.sistema_de_progressao_promove.ProcessoPromove import ProcessoPromove
+    from app.models.sistema_de_progressao_promove.MembroComissao import MembroComissao
     from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
     from app.models.sistema_de_acessos.SistemaDetalhado import SistemaCards
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
@@ -475,8 +477,6 @@ def initialize_models():
     from app.models.base.EscolaEstrutura import EscolaEstrutura
     from app.models.base.EscolaQuantitativo import EscolaQuantitativo
     from app.models.base.CHMatriz import CHMatriz
-    from app.models.sistema_de_atestados.Devolucao import Devolucao
-    from app.models.sistema_de_atestados.DevolucaoAtestado import DevolucaoAtestado
     from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
 
 

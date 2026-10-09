@@ -36,7 +36,7 @@
         // Preenche os campos com os valores atuais
         document.getElementById('cpf').value = cpf;
         document.getElementById('sistema').value = sistema_id;
-        document.getElementById('nivel_acesso').value = nivel_acesso_id;
+        atualizarSelectNivel(nivel_acesso_id);
 
         // Deixa os campos que não podem ser alterados como somente leitura
         document.getElementById('cpf').readOnly = true;
@@ -56,7 +56,7 @@
         // Limpa os campos
         document.getElementById('cpf').value = '';
         document.getElementById('sistema').value = '';
-        document.getElementById('nivel_acesso').value = '';
+        atualizarSelectNivel('');
     }
 
     function liberar_permissao_cards() {

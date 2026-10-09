@@ -6,7 +6,7 @@ import json
 import os
 from datetime import datetime
 
-from flask import jsonify, render_template, request, send_file, session
+from flask import flash, jsonify, render_template, request, send_file, session
 from werkzeug.utils import secure_filename
 
 from app.routes.sistema_de_licenca_premio.sistema_de_licenca_premio import sistema_de_licenca_premio_blueprint
@@ -283,19 +283,24 @@ def cadastrar_ocorrencia_gefop():
     page_size = 10
 
     usuario_id_logado = session.get("usuario", {}).get("id")
-    
-    # 2. Busca dados via API (Passando os novos parâmetros)
+
+    payload = {
+        "termo": query,
+        "apenas_verificados": True,  # Diferencial da página GEFOP
+        "sort_column": sort,
+        "sort_order": order,
+        "cre_id": cre_id,
+        "usuario_id_logado": usuario_id_logado,
+    }
+
+    # 2. Busca dados via API
     try:
-        resultado = buscar_dados_ranking_service(
-            termo_busca=query, 
-            apenas_verificados=True, # Diferencial da página GEFOP
-            sort_column=sort, 
-            sort_order=order, 
-            cre_id=cre_id,
-            usuario_id_logado=usuario_id_logado
-        )
-    except Exception as error:
-        resultado = {"status": "error", "message": str(error)}
+        resultado = buscar_dados_ranking_service(payload)
+    except Exception:
+        resultado = {"status": "error"}
+
+    if resultado.get("status") != "success":
+        flash(resultado.get("message") or "Erro ao buscar os servidores verificados.", "error")
 
     dados_completos = resultado.get("data", []) if resultado.get("status") == "success" else []
     lista_cres = resultado.get("cres", [])
