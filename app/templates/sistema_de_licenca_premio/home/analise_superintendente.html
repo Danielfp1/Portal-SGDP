@@ -76,6 +76,11 @@
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
     }
+    #lp-super-tabela .lp-posicao-dica {
+        text-decoration: underline dotted;
+        text-underline-offset: 0.2em;
+        cursor: help;
+    }
     #lp-super-tabela tbody tr { height: 58px; }
 
     .lp-processo-abrir-sei {
@@ -357,6 +362,7 @@
         }, DEBOUNCE_BUSCA_MS);
     }
     function renderSkeleton() {
+        destruirDicasPosicao();
         tbody.replaceChildren();
         for (var i = 0; i < 5; i++) {
             var tr = document.createElement('tr');
@@ -410,7 +416,10 @@
             .catch(function () { window.location.reload(); })
             .finally(function () { if (btn) btn.disabled = false; });
     }
+    {% include 'sistema_de_licenca_premio/home/_dica_posicao.html' %}
+
     function preencherLinhas(rows) {
+        destruirDicasPosicao();
         tbody.replaceChildren();
         if (!rows || !rows.length) {
             var trEmpty = document.createElement('tr');
@@ -456,14 +465,7 @@
             tr.appendChild(tdTexto(r.status));
             var tdPosicao = document.createElement('td');
             tdPosicao.className = 'text-center lp-cell-posicao';
-            if (r.posicao_rank != null && r.posicao_rank !== '') {
-                tdPosicao.textContent = String(r.posicao_rank);
-            } else {
-                var dashPosicao = document.createElement('span');
-                dashPosicao.className = 'text-muted';
-                dashPosicao.textContent = '—';
-                tdPosicao.appendChild(dashPosicao);
-            }
+            pintarNumeroPosicao(tdPosicao, r.posicao_rank, r.criterios_posicao);
             tr.appendChild(tdPosicao);
             tr.appendChild(tdTexto(r.data_inicio));
             var tdInt = document.createElement('td');
@@ -488,6 +490,7 @@
             tr.appendChild(tdAcao);
             tbody.appendChild(tr);
         });
+        iniciarDicasPosicao();
     }
     function atualizarUiPaginacao() {
         var inicio = state.total === 0 ? 0 : (state.page - 1) * PER_PAGE + 1;
@@ -551,6 +554,7 @@
             })
             .catch(function (err) {
                 setErro(err && err.message ? err.message : 'Falha ao carregar processos.');
+                destruirDicasPosicao();
                 tbody.replaceChildren();
                 state.carregouAlgumaVez = true;
                 state.total = 0;

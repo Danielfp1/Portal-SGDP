@@ -162,6 +162,12 @@
         font-variant-numeric: tabular-nums;
     }
 
+    #lp-processo-tabela .lp-posicao-dica {
+        text-decoration: underline dotted;
+        text-underline-offset: 0.2em;
+        cursor: help;
+    }
+
     #lp-processo-tabela .lp-cell-processo {
         font-variant-numeric: tabular-nums;
         word-break: break-all;
@@ -1181,6 +1187,7 @@
 
         function renderSkeleton() {
 
+            destruirDicasPosicao();
             tbody.replaceChildren();
 
             for (var r = 0; r < 10; r++) {
@@ -1442,8 +1449,11 @@
             return { nome: s, acesso_ao_sistema: true };
         }
 
+        {% include 'sistema_de_licenca_premio/home/_dica_posicao.html' %}
+
         function preencherLinhas(rows) {
 
+            destruirDicasPosicao();
             tbody.replaceChildren();
 
             if (!rows || !rows.length) {
@@ -1510,15 +1520,7 @@
                 }
 
                 // Posição no ranking do painel (sem filtro de tela)
-                var posicaoRank = r.posicao_rank;
-                if (posicaoRank != null && posicaoRank !== '') {
-                    tds[5].textContent = String(posicaoRank);
-                } else {
-                    var dashPosicao = document.createElement('span');
-                    dashPosicao.className = 'text-muted';
-                    dashPosicao.textContent = '—';
-                    tds[5].appendChild(dashPosicao);
-                }
+                pintarNumeroPosicao(tds[5], r.posicao_rank, r.criterios_posicao);
 
                 // Servidor
                 var textoInt = r.interessados != null ? String(r.interessados).trim() : '';
@@ -1623,6 +1625,7 @@
 
                 tbody.appendChild(tr);
             });
+            iniciarDicasPosicao();
         }
 
         function valorPosicao(row) {
@@ -1807,6 +1810,7 @@
                     tdErr.className = 'text-center text-danger py-4';
                     tdErr.textContent = 'Erro ao carregar dados.';
                     trErr.appendChild(tdErr);
+                    destruirDicasPosicao();
                     tbody.replaceChildren(trErr);
                 })
 
