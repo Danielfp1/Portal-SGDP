@@ -590,8 +590,8 @@ def _executar_despacho(solicitacao, automacoes):
 
 def _executar_atribuicao(solicitacao):
     """
-    GEAPGP-16090, desativada no SEI: o processo fica aberto na SUFOP e é atribuído à Claudeane, sem envio e sem RHNet pela
-    esteira. Devolve (resultado, mensagem, extras).
+    GEAPGP-16090, desativada no SEI: o processo fica aberto na SUFOP e é atribuído à Claudeane, sem envio; depois dela, a
+    parcela segue para o RHNet (a extemporânea, para a SEAD). Devolve (resultado, mensagem, extras).
     """
 
     processo = solicitacao.get("processo")
