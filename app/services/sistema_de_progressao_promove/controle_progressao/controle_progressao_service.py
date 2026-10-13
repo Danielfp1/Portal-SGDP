@@ -774,6 +774,20 @@ def buscar_membros_comissao_service(id_progressao: int) -> dict:
         return {"status": "error", "message": f"Não foi possível buscar os membros da comissão. Problema no service (PORTAL) - {str(e)}"}
 
 
+def buscar_blocos_assinatura_comissao_service() -> dict:
+    """
+    Busca os blocos de assinatura da comissão (CSEF) disponíveis para a inclusão dos documentos
+    """
+    try:
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_blocos_assinatura_csef', timeout=300)
+
+        return response.json()
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar os blocos de assinatura da comissão: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": f"Não foi possível buscar os blocos de assinatura da comissão. Problema no service (PORTAL) - {str(e)}"}
+
+
 def salvar_membros_comissao_service(id_progressao: int, membros: list) -> dict:
     """
     Salva a composição vigente da comissão a partir dos CPFs informados
@@ -806,11 +820,11 @@ def executar_com_tentativas(funcao, *args, **kwargs) -> dict:
             time.sleep(1)
 
 
-def incluir_documento_bloco_comissao_service(documento: str) -> dict:
+def incluir_documento_bloco_comissao_service(documento: str, id_bloco: int) -> dict:
     """
     Inclui o documento no bloco de assinatura da comissão
     """
-    response = requisicao_incluir_documento_bloco(23850, None, documento, "Documento da comissão do PROMOVE inserido no bloco via API")
+    response = requisicao_incluir_documento_bloco(23850, id_bloco, documento, "Documento da comissão do PROMOVE inserido no bloco via API")
     data = response.json()
 
     if not response.ok or data.get("status") == "error":
@@ -819,11 +833,11 @@ def incluir_documento_bloco_comissao_service(documento: str) -> dict:
     return {"status": "success", "message": "Documento incluído no bloco de assinatura."}
 
 
-def retirar_documento_bloco_comissao_service(documento: str) -> dict:
+def retirar_documento_bloco_comissao_service(documento: str, id_bloco: int = None) -> dict:
     """
     Retira o documento do bloco de assinatura da comissão
     """
-    response = requisicao_retirar_documento_bloco(23850, None, documento)
+    response = requisicao_retirar_documento_bloco(23850, id_bloco, documento)
     data = response.json()
 
     if not response.ok or data.get("status") == "error":
@@ -838,8 +852,7 @@ def incluir_documentos_comissao_service(dados_requisicao: dict) -> tuple:
     inclui os documentos no bloco de assinatura da comissão e encaminha a solicitação para as assinaturas da comissão.
     """
     try:
-        BLOCO_ASSINATURA_COMISSAO = None
-        TIPOS_DOCUMENTO_COMISSAO = ["Titulação Acadêmica", "Atuações Únicas"]
+        TIPOS_DOCUMENTO_COMISSAO = {"Titulação Acadêmica": "TITULOS", "Atuações Únicas": "ATUACOES_UNICAS"}
         # ========================================================================================================================================
         # Validação dos dados enviados
         # ========================================================================================================================================
@@ -847,7 +860,8 @@ def incluir_documentos_comissao_service(dados_requisicao: dict) -> tuple:
         nro_processo = int(dados_requisicao.get("nro_processo"))
         vinculo_servidor = int(dados_requisicao.get("vinculo_servidor"))
         membros = [membro for membro in dados_requisicao.get("comissao", []) if membro.get("cpf")]
-        aceleradores = [acelerador for acelerador in dados_requisicao.get("documentos", []) if acelerador in TIPOS_DOCUMENTO_COMISSAO]
+        aceleradores = [acelerador for acelerador in dados_requisicao.get("documentos", []) if acelerador in TIPOS_DOCUMENTO_COMISSAO.keys()]
+        nro_bloco = int(dados_requisicao.get("nro_bloco")) if dados_requisicao.get("nro_bloco") else None
 
         if not membros:
             raise ValueError("Informe ao menos um membro da comissão.")
@@ -855,8 +869,8 @@ def incluir_documentos_comissao_service(dados_requisicao: dict) -> tuple:
         if not aceleradores:
             raise ValueError("A solicitação não possui aceleradores validados pela comissão.")
 
-        if BLOCO_ASSINATURA_COMISSAO is None:
-            raise ValueError("O bloco de assinatura da comissão não está configurado.")
+        if nro_bloco is None:
+            raise ValueError("Selecione o bloco de assinatura da comissão.")
 
         nivel_acesso_id = None
         for acesso in session["acessos"]:
@@ -887,7 +901,7 @@ def incluir_documentos_comissao_service(dados_requisicao: dict) -> tuple:
             documento_formatado = response["data"].get("DocumentoFormatado")
             documentos_incluidos_sei.append((acelerador, documento_formatado))
 
-            executar_com_tentativas(incluir_documento_bloco_comissao_service, documento_formatado)
+            executar_com_tentativas(incluir_documento_bloco_comissao_service, documento_formatado, nro_bloco)
             documentos_no_bloco.append(documento_formatado)
 
     except Exception as e:
@@ -896,7 +910,7 @@ def incluir_documentos_comissao_service(dados_requisicao: dict) -> tuple:
         # Desfaz o que foi incluído: retira os documentos do bloco e exclui os documentos gerados no processo
         try:
             for documento in documentos_no_bloco:
-                executar_com_tentativas(retirar_documento_bloco_comissao_service, documento)
+                executar_com_tentativas(retirar_documento_bloco_comissao_service, documento, nro_bloco)
 
             if documentos_incluidos_sei:
                 executar_com_tentativas(cancelar_documentos_erro_service, nivel_acesso_id=nivel_acesso_id, vinculo_servidor=vinculo_servidor, id_solicitacao=id_solicitacao, documentos_incluidos_sei=documentos_incluidos_sei)
@@ -1486,7 +1500,7 @@ def incluir_documento_documentacao_sei_service(id_solicitacao: int, nro_processo
 
         # Os membros da comissão só são enviados na geração dos documentos da comissão
         if identificacao_comissao is not None:
-            payload["identificacao_comissao"] = identificacao_comissao
+            payload["identificacao_csef"] = identificacao_comissao
 
         response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/incluir_documento_documentacao_sei",
                                 json=payload,
