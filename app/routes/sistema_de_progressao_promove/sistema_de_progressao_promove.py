@@ -41,7 +41,7 @@ from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_prog
     calcular_progressao_service,
     detalhar_servidor_service,
     gerar_requisicao_progressao_service,
-    gerar_relatorio_calculo_pdf_service
+    # gerar_relatorio_calculo_pdf_service,
 )
 from ...services.sistema_de_progressao_promove.controle_progressao.relatorios_progressao_service import gerar_relatorio_progressao_service
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
@@ -903,7 +903,7 @@ def analise_comissao_page():
     try:
         # Busca os dados vindo da requisição
         query = request.args.get("query", default="")
-        status = request.args.get("status", default="AGUARDANDO ANÁLISE - CSEF")
+        status = request.args.get("status", default="AGUARDANDO ANÁLISE - COMISSÃO")
         page = request.args.get("page", default=1)
 
         status_list = ["TODOS", "AGUARDANDO ANÁLISE - COMISSÃO", "AGUARDANDO ASSINATURAS - COMISSÃO", "AGUARDANDO PORTARIA", "CONCLUIDO"]
@@ -954,46 +954,6 @@ def validar_comissao():
     except Exception as e:
         logging.error(f"Erro ao salvar a validação da comissão: {e}\n{traceback.format_exc()}")
         return {"status": "error", "message": f"Não foi possível salvar a validação da comissão - Erro na rota (portal): {str(e)}"}, 500
-
-
-@sistema_de_progressao_promove_blueprint.route("/buscar_membros_comissao", methods=["GET"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
-def buscar_membros_comissao():
-    """
-    Endpoint que retorna a composição vigente da comissão e se a comissão já validou todos os itens da solicitação
-    """
-    id_progressao = request.args.get("id_progressao")
-
-    return buscar_membros_comissao_service(id_progressao)
-
-
-@sistema_de_progressao_promove_blueprint.route("/salvar_membros_comissao", methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
-def salvar_membros_comissao():
-    """
-    Endpoint que salva a composição vigente da comissão
-    """
-    id_progressao = request.get_json().get("id_progressao")
-    membros = request.get_json().get("membros", [])
-
-    return salvar_membros_comissao_service(id_progressao, membros)
-
-
-@sistema_de_progressao_promove_blueprint.route("/confirmar_assinaturas_comissao", methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
-def confirmar_assinaturas_comissao():
-    """
-    Endpoint que confirma as assinaturas dos documentos da comissão e encaminha a solicitação para AGUARDANDO PORTARIA
-    """
-    id_progressao = request.form.get("idSolicitacaoConfirmar")
-
-    response = confirmar_assinaturas_comissao_service(id_progressao)
-
-    flash(response["message"], response["status"])
-    return redirect(url_for("sistema_de_progressao_promove.analise_comissao_page", **request.args))
 
 
 @sistema_de_progressao_promove_blueprint.route("/buscar_membros_comissao", methods=["GET"])
@@ -1108,22 +1068,30 @@ def calcular_pontuacao_validados():
         return response, 500
 
 
+# @sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_calculo_pdf", methods=["POST"])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+# def gerar_relatorio_calculo_pdf():
+    # dados_form = request.json.get("dados_form")
+
+    # response = gerar_relatorio_calculo_pdf_service(dados_form=dados_form)
+
+    # return render_template("sistema_de_progressao_promove/pdf/relatorio_calculo.html")
+
+
 @sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_progressao", methods=["POST", "GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
-def gerar_relatorio_progressao():
-    response = gerar_relatorio_progressao_service()
-
-
-@sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_calculo_pdf", methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def gerar_relatorio_calculo_pdf():
-    dados_form = request.json.get("dados_form")
 
-    response = gerar_relatorio_calculo_pdf_service(dados_form=dados_form)
+    response = gerar_relatorio_progressao_pdf_service()
 
-    return render_template("sistema_de_progressao_promove/pdf/relatorio_calculo.html")
+    return send_file(
+        response,          # Transforma os bytes da variável em um arquivo virtual
+        mimetype='application/pdf',
+        as_attachment=True,             # Força o navegador/webview a abrir o pop-up de download
+        download_name='relatorio_promove.pdf' # Nome padrão que aparecerá na janela de salvar
+    )
 
 
 @sistema_de_progressao_promove_blueprint.route("/inserir_manual", methods=["POST", "GET"])
@@ -1143,15 +1111,7 @@ def inserir_manual():
         coletar_quantias = True
 
     elif request.method == "POST":
-        mapping_quantias = {
-            "cargo_em_comissao": form_inserir_manual_mensais_geral,
-            "fcs_grats": form_inserir_manual_mensais_geral,
-            "funcao_designada": form_inserir_manual_mensais_geral,
-            "conselhos_comites": form_inserir_manual_mensais_geral,
-            "prioritarias": form_inserir_manual_mensais_geral,
-            "aperfeicoamentos": form_inserir_manual_aperfeicoamentos,
-            "titulacoes": form_inserir_manual_titulacoes
-        }
+        mapping_quantias = {"cargo_em_comissao": form_inserir_manual_mensais_geral, "fcs_grats": form_inserir_manual_mensais_geral, "funcao_designada": form_inserir_manual_mensais_geral, "conselhos_comites": form_inserir_manual_mensais_geral, "prioritarias": form_inserir_manual_mensais_geral, "aperfeicoamentos": form_inserir_manual_aperfeicoamentos, "titulacoes": form_inserir_manual_titulacoes, "publicacoes_issn": form_inserir_manual_atuacoes_unicas, "publicacoes_isbn": form_inserir_manual_atuacoes_unicas, "publicacoes_eventos": form_inserir_manual_atuacoes_unicas, "publicacoes_patente_cultivar": form_inserir_manual_atuacoes_unicas, "estagio_pos_doutoral": form_inserir_manual_atuacoes_unicas}
 
         for k, v in form_quantia_acelerador.data.items():
             if not v:
