@@ -55,6 +55,7 @@
         document.getElementById("progressao_id_comissao").value = "";
         document.getElementById("processo_comissao").value = "";
         document.getElementById("vinculo_comissao").value = "";
+        document.getElementById("selectBlocoComissao").value = "";
         document.getElementById("avisoValidacoesComissao").classList.add("d-none");
         feedbackComissao.innerHTML = "";
         listaAceleradoresComissao = [];
@@ -64,9 +65,10 @@
     }
 
     function atualizarBotaoGerarComissao(){
-        // Só permite gerar com todas as validações feitas e os membros salvos (sem alterações pendentes)
+        // Só permite gerar com todas as validações feitas, os membros salvos (sem alterações pendentes) e o bloco selecionado
         const salvarPendente = !document.getElementById('btnSalvarMembrosComissao').disabled;
-        document.getElementById('btnGerarDocumentosComissao').disabled = !( dadosCompletosComissao && !salvarPendente);
+        const blocoSelecionado = document.getElementById('selectBlocoComissao').value !== "";
+        document.getElementById('btnGerarDocumentosComissao').disabled = !( dadosCompletosComissao && !salvarPendente && blocoSelecionado);
     }
 
     function habilitarSalvarComissao(){
@@ -144,6 +146,7 @@
                         "nro_processo": document.getElementById('processo_comissao').value,
                         "vinculo_servidor": document.getElementById('vinculo_comissao').value,
                         "documentos": listaAceleradoresComissao,
+                        "nro_bloco": document.getElementById('selectBlocoComissao').value,
                         "comissao": membrosPreenchidosComissao()
                     }
                 })

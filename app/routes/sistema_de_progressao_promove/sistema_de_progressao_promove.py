@@ -59,6 +59,7 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     editar_atuacoes_unicas_service,
     validar_comissao_service,
     buscar_membros_comissao_service,
+    buscar_blocos_assinatura_comissao_service,
     salvar_membros_comissao_service,
     confirmar_assinaturas_comissao_service,
     buscar_dados_chefia_service,
@@ -915,6 +916,12 @@ def analise_comissao_page():
             flash(data['message'], data['status'])
             return redirect(url_for("sistema_de_progressao_promove.home_page"))
 
+        # Busca os blocos de assinatura da comissão para o modal de gerar a documentação
+        blocos = buscar_blocos_assinatura_comissao_service()
+
+        if blocos['status'] == "error":
+            flash(blocos['message'], blocos['status'])
+
         return render_template("sistema_de_progressao_promove/analise_comissao_page/analise_comissao.html",
             hide_btn_voltar=True,
             progressoes_solicitadas=data["solicitacoes"],
@@ -923,7 +930,8 @@ def analise_comissao_page():
             page=int(page),
             status_list=status_list,
             status=status,
-            query=query
+            query=query,
+            blocos_assinatura=blocos.get("blocos_assinatura", []) if blocos['status'] == "success" else []
         )
     
     except Exception as e:
