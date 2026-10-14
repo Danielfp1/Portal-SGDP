@@ -926,7 +926,7 @@ def incluir_documentos_comissao_service(dados_requisicao: dict) -> tuple:
     # ========================================================================================================================================
     try:
         for acelerador, documento_formatado in documentos_incluidos_sei:
-            executar_com_tentativas(update_aceleradores_evento_service, id_solicitacao=id_solicitacao, tipo_acelerador=acelerador, tipo_evento="COMISSAO", nro_evento=documento_formatado)
+            executar_com_tentativas(update_aceleradores_evento_service, id_solicitacao=id_solicitacao, tipo_acelerador=TIPOS_DOCUMENTO_COMISSAO[acelerador], tipo_evento="COMISSÃO", nro_evento=documento_formatado)
 
         executar_com_tentativas(update_progressao_status_service, id_solicitacao=id_solicitacao, status="AGUARDANDO ASSINATURAS - COMISSÃO")
 
@@ -1495,7 +1495,8 @@ def incluir_documento_documentacao_sei_service(id_solicitacao: int, nro_processo
             "identificacao_chefia": identificacao_chefia,
             "nivel_acesso_id": nivel_acesso_id,
             "vinculo_servidor": vinculo_servidor,
-            "tipo_documento": tipo_documento
+            "tipo_documento": tipo_documento,
+            "comissao": True
         }
 
         # Os membros da comissão só são enviados na geração dos documentos da comissão
