@@ -76,16 +76,27 @@
 
                         <div class="row g-3">
                             <div class="col-lg-6">
-                                <label for="selectBlocoComissao" class="form-label fw-semibold small text-uppercase text-muted">Número do Bloco</label>
+                                <label for="selectBlocoComissao" class="form-label fw-semibold small text-uppercase text-muted">Bloco de Assinatura</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light"><i class="bi bi-hash"></i></span>
                                     <select class="form-select" id="selectBlocoComissao" name="selectBlocoComissao" onchange="atualizarBotaoGerarComissao()">
                                         <option value="" selected>Selecione o bloco</option>
                                         {% for bloco in blocos_assinatura %}
-                                            <option value="{{ bloco }}">{{ bloco }}</option>
+                                            {% if bloco.dados_sei %}
+                                                {# Blocos já disponibilizados no SEI não podem receber novos documentos #}
+                                                <option value="{{ bloco.id_bloco }}" {% if bloco.dados_sei.disponibilizado %}disabled{% endif %}
+                                                        title="{{ bloco.dados_sei.qtd_documentos }} documento(s) no bloco">
+                                                    {{ bloco.id_bloco }} - {{ bloco.dados_sei.nome }}{% if bloco.dados_sei.disponibilizado %} (Disponibilizado){% endif %}
+                                                </option>
+                                            {% else %}
+                                                <option value="{{ bloco.id_bloco }}" title="{{ bloco.erro }}">
+                                                    {{ bloco.id_bloco }} - (Não foi possível consultar o bloco no SEI)
+                                                </option>
+                                            {% endif %}
                                         {% endfor %}
                                     </select>
                                 </div>
+                                <div class="form-text">Blocos já disponibilizados no SEI aparecem desabilitados.</div>
                             </div>
                         </div>
                     </div>
