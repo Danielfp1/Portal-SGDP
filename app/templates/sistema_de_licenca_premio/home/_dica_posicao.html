@@ -1,0 +1,92 @@
+// Incluído no script da tela. Usa o tbody já declarado nessa página.
+function escaparHtmlDica(texto) {
+    return String(texto == null ? '' : texto)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function htmlDicaPosicao(criterios) {
+    if (!criterios || typeof criterios !== 'object') {
+        return '';
+    }
+    var itens = Array.isArray(criterios.itens) ? criterios.itens : [];
+    var linhas = itens.slice();
+    if (criterios.ordenacao) {
+        linhas.push(criterios.ordenacao);
+    }
+    if (!linhas.length) {
+        return '';
+    }
+    var partes = [];
+    if (criterios.titulo) {
+        partes.push('<strong>' + escaparHtmlDica(criterios.titulo) + '</strong>');
+    }
+    var lis = linhas.map(function(item) {
+        return '<li>' + escaparHtmlDica(item) + '</li>';
+    }).join('');
+    partes.push('<ul>' + lis + '</ul>');
+    return partes.join('');
+}
+
+function pintarNumeroPosicao(td, posicaoRank, criterios) {
+    if (posicaoRank == null || posicaoRank === '') {
+        var dash = document.createElement('span');
+        dash.className = 'text-muted';
+        dash.textContent = '—';
+        td.appendChild(dash);
+        return;
+    }
+    var html = htmlDicaPosicao(criterios);
+    if (!html) {
+        td.appendChild(document.createTextNode(String(posicaoRank)));
+        return;
+    }
+    var span = document.createElement('span');
+    span.className = 'lp-posicao-dica';
+    span.tabIndex = 0;
+    span.setAttribute('data-bs-toggle', 'tooltip');
+    span.setAttribute('data-bs-html', 'true');
+    span.setAttribute('data-bs-title', html);
+    span.textContent = String(posicaoRank);
+    td.appendChild(span);
+}
+
+function destruirDicasPosicao() {
+    if (!tbody || typeof bootstrap === 'undefined' || !bootstrap.Tooltip) {
+        return;
+    }
+    tbody.querySelectorAll('.lp-posicao-dica').forEach(function(el) {
+        var inst = bootstrap.Tooltip.getInstance(el);
+        if (inst) {
+            inst.dispose();
+        }
+    });
+}
+
+function garantirEstiloDicaPosicao() {
+    if (document.getElementById('lp-dica-posicao-estilo')) {
+        return;
+    }
+    var estilo = document.createElement('style');
+    estilo.id = 'lp-dica-posicao-estilo';
+    estilo.textContent = '.tooltip.lp-dica-posicao .tooltip-inner{text-align:left;max-width:28rem}'
+        + '.tooltip.lp-dica-posicao .tooltip-inner ul{margin:0;padding-left:1.15rem;text-align:left}';
+    document.head.appendChild(estilo);
+}
+
+function iniciarDicasPosicao() {
+    if (!tbody || typeof bootstrap === 'undefined' || !bootstrap.Tooltip) {
+        return;
+    }
+    garantirEstiloDicaPosicao();
+    tbody.querySelectorAll('.lp-posicao-dica').forEach(function(el) {
+        bootstrap.Tooltip.getOrCreateInstance(el, {
+            html: true,
+            container: 'body',
+            customClass: 'lp-dica-posicao',
+            trigger: 'hover focus'
+        });
+    });
+}

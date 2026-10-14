@@ -52,6 +52,8 @@ Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, **Status**
 
 **Posição** é o `posicao_rank`: a ordem de pontos do ranking do painel (sem filtro de cargo, CRE, sexo ou ano), numerada de novo só entre os vínculos que têm processo no snapshot atual da unidade, incluindo concluídos (`1`, `2`, `3`). O vínculo da linha é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. O mesmo vínculo em mais de um processo mostra o mesmo número. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status, atribuição, número, CRE ou unidade não altera o número de quem permanece na tabela. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 
+Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O hover abre o balão alinhado à esquerda. O título `Critérios desta posição` fica acima da lista. Cada critério e a frase `Tempo de serviço e idade` são itens de lista. Sem critério, o balão mostra o título e essa frase. Sem o objeto, o número aparece sem sublinhado e sem balão. O traço não ganha os dois. O script do balão é `app/templates/sistema_de_licenca_premio/home/_dica_posicao.html`.
+
 **Servidor** e **CPF** saem desse mesmo vínculo. Sem vínculo, a coluna mostra o texto do SEI e o CPF fica vazio. O sync não reescreve essa coluna. O número do processo continua abrindo o SEI. Esta tela não tem histórico.
 
 O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem `id_sei` ficam desabilitadas. O botão **OK** chama o proxy de atribuição e recarrega a listagem. Clique no número do processo abre o SEI (`POST /get_link_processo` + `window.open(link)` / flash em erro). O toast de copiar permanece no código, comentado.
@@ -77,6 +79,12 @@ O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem
       "status_id": 1,
       "status": "Análise SUPLIC",
       "posicao_rank": 12,
+      "criterios_posicao": {
+        "titulo": "Critérios desta posição",
+        "itens": ["Nunca usufruiu LP"],
+        "vazio": null,
+        "ordenacao": "Tempo de serviço e idade"
+      },
       "atribuicao": "12345"
     },
     {
@@ -84,6 +92,7 @@ O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem
       "status_id": null,
       "status": null,
       "posicao_rank": null,
+      "criterios_posicao": null,
       "atribuicao": ""
     }
   ]

@@ -81,6 +81,7 @@
     data-url-lp-usufruidas="{{ url_for('sistema_de_licenca_premio.buscar_lp_usufruidas') | e }}"
     data-url-afastamentos="{{ url_for('sistema_de_licenca_premio.buscar_afastamentos_lp_novo') | e }}"
     data-url-averbacoes="{{ url_for('sistema_de_licenca_premio.buscar_lp_averbacoes') | e }}"
+    data-url-calcular-vinculo="{{ url_for('sistema_de_licenca_premio.calcular_vinculo') | e }}"
     hidden
 ></div>
 
@@ -88,5 +89,86 @@
 {% include 'utils/_scripts_datas.html' %}
 {% include 'utils/_scripts_busca_vinculos.html' %}
 {% include 'sistema_de_licenca_premio/home/_scripts_listas_calculo_lp.html' %}
+
+<script>
+(function () {
+    var boot = document.getElementById('lp-calculo-boot');
+    var wrap = document.getElementById('lp-recalcular-wrap');
+    var btn = document.getElementById('btn-calcular-vinculo');
+    var select = document.getElementById('select-vinculo');
+    if (wrap) wrap.classList.remove('d-none');
+    if (!boot || !btn) return;
+
+    var url = boot.getAttribute('data-url-calcular-vinculo') || '';
+
+    function vinculoIdAtual() {
+        if (!select || select.selectedIndex < 0) return '';
+        var opt = select.options[select.selectedIndex];
+        return opt ? String(opt.getAttribute('data-vinculo-id') || '').trim() : '';
+    }
+
+    btn.addEventListener('click', function () {
+        var vinculoId = vinculoIdAtual();
+        if (!vinculoId || !url) return;
+        var confirmados = typeof window.licencaPremioColetarConfirmados === 'function'
+            ? window.licencaPremioColetarConfirmados()
+            : { averbacoes: [] };
+        var sujeitos = typeof window.licencaPremioColetarSujeitosConfirmacao === 'function'
+            ? window.licencaPremioColetarSujeitosConfirmacao()
+            : { afastamentos: [], lp: [] };
+        if (typeof window.licencaPremioSalvarConfirmados === 'function') {
+            window.licencaPremioSalvarConfirmados();
+        }
+        var aviso = document.getElementById('lp-calcular-erro');
+        if (!aviso && wrap) {
+            aviso = document.createElement('p');
+            aviso.id = 'lp-calcular-erro';
+            aviso.className = 'small text-danger mt-2 mb-0 d-none';
+            wrap.appendChild(aviso);
+        }
+        if (aviso) {
+            aviso.textContent = '';
+            aviso.classList.add('d-none');
+        }
+        btn.disabled = true;
+        btn.textContent = 'Recalculando…';
+        fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                vinculo_id: Number(vinculoId),
+                averbacoes_ids: confirmados.averbacoes || [],
+                afastamentos_confirmados: sujeitos.afastamentos || [],
+                lp_confirmadas: sujeitos.lp || [],
+            }),
+        })
+        .then(function (resp) {
+            return resp.json().then(function (data) {
+                return { ok: resp.ok, data: data || {} };
+            });
+        })
+        .then(function (result) {
+            if (result.data && result.data.reload) {
+                window.location.reload();
+                return;
+            }
+            if (aviso) {
+                aviso.textContent = (result.data && result.data.message) || 'Erro ao calcular o vínculo.';
+                aviso.classList.remove('d-none');
+            }
+            btn.disabled = false;
+            btn.textContent = 'Recalcular';
+        })
+        .catch(function () {
+            if (aviso) {
+                aviso.textContent = 'Erro ao calcular o vínculo. Tente novamente.';
+                aviso.classList.remove('d-none');
+            }
+            btn.disabled = false;
+            btn.textContent = 'Recalcular';
+        });
+    });
+})();
+</script>
 
 {% endblock %}

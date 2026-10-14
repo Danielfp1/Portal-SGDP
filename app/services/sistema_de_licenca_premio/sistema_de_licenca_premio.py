@@ -23,7 +23,10 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 from app.config.requests import requests_session
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_relatorio_de_modulacao import mock as mock_relatorio_de_modulacao
-from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import filtrar_ocorrencias_do_calculo
+from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
+    filtrar_ocorrencias_do_calculo,
+    selecionar_averbacoes,
+)
 from app.services.sistema_de_licenca_premio.pdf_builder import (
     build_ficha_de_analise_pdf,
     build_relatorio_de_modulacao_pdf,
@@ -775,6 +778,26 @@ def salvar_dados_ficha_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]
     return _corpo_api_lp(response)
 
 
+def _ids_averbacoes_do_pdf(form_data: Dict[str, Any], vinculo_id: int) -> list | None:
+    """Ids das averbações do PDF. None = ainda não houve escolha."""
+    processo = str(form_data.get("processo") or form_data.get("numero_processo") or "").strip()
+    if processo:
+        resposta = buscar_dados_ficha_bff_service(vinculo_id, processo)
+        if resposta.get("status") != "success":
+            mensagem = resposta.get("message") or "Falha ao buscar as averbações confirmadas."
+            raise RuntimeError(mensagem)
+        bruto = (resposta.get("data") or {}).get("ocorrencias_confirmadas_json")
+        if not isinstance(bruto, dict) or "averbacoes" not in bruto or bruto.get("averbacoes") is None:
+            return None
+        valor = bruto.get("averbacoes")
+        return valor if isinstance(valor, list) else []
+
+    if "averbacoes_ids" not in form_data or form_data.get("averbacoes_ids") is None:
+        return None
+    valor = form_data.get("averbacoes_ids")
+    return valor if isinstance(valor, list) else []
+
+
 def _filtrar_afastamentos_do_processo(
     afastamentos: list,
     vinculo_id: int | str,
@@ -955,7 +978,10 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
     if resposta_averb.get("status") != "success":
         raise RuntimeError(resposta_averb.get("message") or "Falha ao buscar averbações.")
 
-    averbacoes = resposta_averb.get("data") or []
+    averbacoes = selecionar_averbacoes(
+        resposta_averb.get("data") or [],
+        _ids_averbacoes_do_pdf(form_data, vinculo_id_int),
+    )
 
     # Quinquênios — a API devolve status_q; o PDF usa status
     try:

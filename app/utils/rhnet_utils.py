@@ -524,12 +524,16 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
     send_keys(driver, (By.NAME, "txtCPF"), cpf)
     click(driver, (By.XPATH, "/html/body/form/table/tbody/tr[1]/td[2]/input[2]"))
 
-    # Aguarda até o alerta ou a linha do vínculo ativo aparecer
-    linha_do_vinculo = f'//tr[td[4][normalize-space(text())="{vinculo}"] and td[7][normalize-space(text())="Ativo"]]/td[1]/input'
-    for _ in range(20):
-        if alert_is_present(driver) or len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, linha_do_vinculo)) > 0:
-            break
+    # Aguarda até o alerta ou a linha do vínculo aparecer, em qualquer situação
+    linhas_do_vinculo = f'//tr[td[4][normalize-space(text())="{vinculo}"]]'
+    espera = 0
+    while not alert_is_present(driver) and len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, linhas_do_vinculo)) == 0:
         time.sleep(0.1)
+
+        # Desiste depois de 30 segundos para quem chamou tentar o servidor de novo. Com o RHNet lento, a busca demora
+        espera += 1
+        if espera > 300:
+            raise Exception(f"O vínculo {vinculo} do CPF {cpf} não apareceu na busca do RHNet.")
 
     # Verifica por alerta
     if alert_is_present(driver):
@@ -544,16 +548,20 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
             "observacao": text
         }]
 
-    # Seleciona o vínculo que está ATIVO
-    if not remove_implicit_wait_for(driver, click, driver, (By.XPATH, linha_do_vinculo), 1, 0, False, False):
+    # Vínculo que aparece na busca sem nenhuma linha "Ativo"
+    linha_ativa = f'//tr[td[4][normalize-space(text())="{vinculo}"] and td[7][normalize-space(text())="Ativo"]]/td[1]/input'
+    if len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, linha_ativa)) == 0:
         return [{
             "periodo_aquisitivo": None,
             "data_de_inicio": None,
             "data_de_termino": None,
             "numero_de_parcelas": None,
             "gozos": [],
-            "observacao": f"Vínculo '{vinculo}' não está ativo ou não foi localizado."
+            "observacao": "Vínculo inativo no RHNet."
         }]
+
+    # Seleciona o vínculo que está ATIVO
+    click(driver, (By.XPATH, linha_ativa))
     click(driver, (By.NAME, 'Consultar'))
 
     #  Verifica os períodos
@@ -580,8 +588,14 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
     # Coloca todos os períodos aquisitivos em uma página só e aguarda a tabela carregar
     select_option(driver, (By.XPATH, '//*[@id="frmSolicitacaoFerias:tblPeriodos_paginator_bottom"]/select'), option_value="50")
     time.sleep(0.3)
+    espera = 0
     while find(driver, (By.ID, "ajaxStatusPanelGeral_start")).is_displayed():
         time.sleep(0.1)
+
+        # Desiste depois de 30 segundos para quem chamou tentar o servidor de novo
+        espera += 1
+        if espera > 300:
+            raise Exception(f"A tabela de períodos aquisitivos do CPF {cpf} não carregou.")
 
     # Lê a tabela de períodos aquisitivos de uma vez, marcando quais linhas têm parcelas de gozo para abrir
     linhas = driver.execute_script("""
