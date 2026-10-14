@@ -1,0 +1,252 @@
+
+<!-- =========================================================
+     SIDEBAR
+     ========================================================= -->
+
+<aside class="sidebar">
+
+    <!-- =====================================================
+         CABEÇALHO DA SIDEBAR
+         ===================================================== -->
+
+    <header class="sidebar-header">
+
+        <h1 class="sidebar-logo">
+            SGDP
+        </h1>
+
+        <p class="sidebar-subtitle">
+            Sistema de Gestão de Pessoas
+        </p>
+
+    </header>
+
+    <!-- =====================================================
+         MENU LATERAL
+         ===================================================== -->
+
+    <nav class="sidebar-menu">
+
+        <!-- =================================================
+             PRINCIPAL
+             ================================================= -->
+
+        <section class="sidebar-section">
+
+            <h2>
+                Principal
+            </h2>
+
+            <!-- =================================================
+                DASHBOARD
+                Permitido somente para níveis 1 e 2.
+            ================================================== -->
+            {% if nivel_acesso in [1, 2] %}
+                <a
+                    href="/sistema_de_ressarcimentos/disposicao"
+                    class="sidebar-link"
+                >
+                    <i class="bi bi-graph-up-arrow"></i>
+                    Dashboard
+                </a>
+            {% endif %}
+
+            <!-- =================================================
+                 CADASTRO
+                 Permitido para níveis de 2 a 10.
+                 ================================================= -->
+
+            {% if nivel_acesso >= 2 %}
+
+                <a
+                    href="/sistema_de_ressarcimentos/cadastrar_cessao"
+                    class="sidebar-link"
+                >
+                    <i class="bi bi-grid"></i>
+                    Cadastro
+                </a>
+
+            {% endif %}
+
+            <!-- CONSULTAR -->
+
+            <a
+                href="/sistema_de_ressarcimentos/consultar_cessoes"
+                class="sidebar-link"
+            >
+                <i class="bi bi-people"></i>
+                Consultar
+            </a>
+
+            <!-- =================================================
+                 CALCULAR
+                 Permitido para nível 1 e níveis de 3 a 10.
+                 ================================================= -->
+
+            {% if nivel_acesso == 1 or nivel_acesso >= 3 %}
+
+                <a
+                    href="/sistema_de_ressarcimentos/calcular_ressarcimentos"
+                    class="sidebar-link"
+                >
+                    <i class="bi bi-calculator"></i>
+                    Calcular
+                </a>
+
+            {% endif %}
+
+        </section>
+
+        <!-- =====================================================
+             PROCESSOS
+             ===================================================== -->
+
+        <section class="sidebar-section">
+
+            <h2>
+                Processos
+            </h2>
+
+            <a
+                href="/sistema_de_ressarcimentos/servidores_ressarcidos"
+                class="sidebar-link"
+            >
+                <i class="bi bi-cash-stack"></i>
+                Ressarcimentos
+            </a>
+
+        </section>
+
+        <!-- =====================================================
+             ADMINISTRAÇÃO
+             ===================================================== -->
+
+        <section class="sidebar-section">
+
+            <h2>
+                Administração
+            </h2>
+
+            <a
+                href="/sistema_de_ressarcimentos/menu_relatorio"
+                class="sidebar-link"
+            >
+                <i class="bi bi-file-earmark-bar-graph"></i>
+                Relatórios
+            </a>
+
+        </section>
+
+    </nav>
+
+</aside>
+
+<!-- =========================================================
+     MODAL DE ACESSO NEGADO
+     Só será exibido quando a variável mostrar_modal_acesso_negado
+     for verdadeira.
+     ========================================================= -->
+
+{% if mostrar_modal_acesso_negado %}
+
+    <div
+        class="modal fade"
+        id="modalAcessoNegado"
+        tabindex="-1"
+        aria-labelledby="modalAcessoNegadoTitulo"
+        aria-hidden="true"
+        data-bs-backdrop="static"
+        data-bs-keyboard="false"
+    >
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h5
+                        class="modal-title"
+                        id="modalAcessoNegadoTitulo"
+                    >
+                        <i class="bi bi-shield-lock me-2"></i>
+                        Acesso não permitido
+                    </h5>
+
+                </div>
+
+                <div class="modal-body text-center py-4">
+
+                    <i
+                        class="bi bi-exclamation-triangle text-warning"
+                        style="font-size: 3rem;"
+                    ></i>
+
+                    <p class="mt-3 mb-0">
+                        Você não tem permissão para acessar
+                        esta parte do Sistema de Ressarcimentos.
+                    </p>
+
+                </div>
+
+                <div class="modal-footer justify-content-center">
+
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        id="btnFecharModalAcessoNegado"
+                    >
+                        Entendi
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const elementoModal = document.getElementById(
+                "modalAcessoNegado"
+            );
+
+            if (
+                !elementoModal ||
+                typeof bootstrap === "undefined"
+            ) {
+                return;
+            }
+
+            const modal = new bootstrap.Modal(elementoModal, {
+                backdrop: "static",
+                keyboard: false
+            });
+
+            modal.show();
+
+            const botaoEntendi = document.getElementById(
+                "btnFecharModalAcessoNegado"
+            );
+
+            botaoEntendi.addEventListener("click", function () {
+
+                window.location.replace(
+                    "{{ url_for('sistema_de_ressarcimentos.menu') }}"
+                );
+
+            });
+
+        });
+    </script>
+
+{% endif %}
+
+<!-- =========================================================
+     ESTILOS DA SIDEBAR
+     ========================================================= -->
+
+{% include 'sistema_de_ressarcimentos/navbar/style.html' %}

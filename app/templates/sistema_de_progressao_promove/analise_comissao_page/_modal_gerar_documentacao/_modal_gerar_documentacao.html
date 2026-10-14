@@ -68,6 +68,28 @@
                     </div>
                     {% endfor %}
 
+                    <div class="bg-white rounded-3 shadow-sm p-4 mt-4 mb-2 border-start border-4" style="border-color: #003B5C !important;">
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <i class="bi bi-collection fs-5" style="color: #003B5C;"></i>
+                            <h4 class="fw-bold mb-0" style="color: #003B5C;">Bloco de Assinatura</h4>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-lg-6">
+                                <label for="selectBlocoComissao" class="form-label fw-semibold small text-uppercase text-muted">Número do Bloco</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-hash"></i></span>
+                                    <select class="form-select" id="selectBlocoComissao" name="selectBlocoComissao" onchange="atualizarBotaoGerarComissao()">
+                                        <option value="" selected>Selecione o bloco</option>
+                                        {% for bloco in blocos_assinatura %}
+                                            <option value="{{ bloco }}">{{ bloco }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="modal-footer border-0 px-0 pt-4 pb-0">
                         <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
                             <i class="bi bi-x-lg me-1"></i> Cancelar

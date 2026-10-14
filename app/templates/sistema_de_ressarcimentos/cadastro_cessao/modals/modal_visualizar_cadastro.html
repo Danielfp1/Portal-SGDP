@@ -1,0 +1,120 @@
+<div class="modal" id="modalDocumento" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+
+      <div class="modal-header text-white" style="background: linear-gradient(90deg, #0f7a16, #28a745);">
+        <h5 class="modal-title">Pré-visualização da Cessão</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">                        
+                        
+    <div id="previewDocumento"
+        style="font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #f8f9fa, #eef2f7); padding: 35px; border-radius: 16px;">
+
+        <!-- HEADER MODERNO -->
+        <div style="background: linear-gradient(90deg, #0d6efd, #3b82f6); color: white; padding: 20px; border-radius: 12px; margin-bottom: 30px; box-shadow: 0 10px 25px rgba(0,0,0,0.08);">
+            <div style="font-size:14px; opacity:.85;">Gestão de Pessoas</div>
+            <div style="font-size:22px; font-weight:600;">Resumo da Cessão</div>
+            <div style="font-size:13px; margin-top:5px;" id="previewTipoCessao"></div>
+        </div>
+
+        <!-- GRID PRINCIPAL -->
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+
+            <!-- CARD SERVIDOR -->
+            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
+                <div style="font-size:12px; color:#6c757d;">Servidor</div>
+                <div style="font-size:18px; font-weight:600;" 
+                     id="previewNome"></div>
+                <div style="margin-top:10px; font-size:14px;">
+                    <strong>CPF:</strong> <span id="previewCpf"></span><br>
+                    <strong>Vínculo: </strong><span id="previewVinculo"></span><br>
+                    <strong>Número do Processo:</strong> <span id="previewNumeroProcesso"></span>
+                </div>
+            </div>
+
+            <!-- CARD CARGOS -->
+            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
+                <div style="font-size:12px; color:#6c757d;">Cargos e Lotação de Origem</div>
+                <div style="margin-top:8px; font-size:14px;">
+                    <strong>Cargo de Origem:</strong><br>
+                    <span id="previewCargoOrigem"></span>
+                    <br>
+
+                    <strong>Lotação de Origem:</strong><br>
+                    <span id="previewLotacaoOrigem"></span>
+    
+                </div>
+            </div>
+
+            <!-- CARD CESSÃO -->
+            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
+                <div style="font-size:12px; color:#6c757d;">Informações da Cessão</div>
+                <div style="margin-top:8px; font-size:14px;">
+                    <strong>Modalidade de Pagamento:</strong> <span id="previewModalidade"></span><br>
+                    <strong>Cargo da Cessão:</strong> <span id="previewCargoCessao"></span><br>
+                    <strong>Lotação da Cessão:</strong> <span id="previewLotacaoCessao"></span>
+                </div>
+            </div>
+
+            <!-- CARD PERÍODO -->
+            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
+                <div style="font-size:12px; color:#6c757d;">Período</div>
+                <div style="margin-top:8px; font-size:14px;">
+                    <strong>Início:</strong> <span id="previewDataInicio"></span><br>
+                    <strong>Fim:</strong> <span id="previewDataFim"></span><br>
+                    <strong>Retorno:</strong> <span id="previewDataRetorno"></span>
+                </div>
+            </div>
+
+            <!-- CARD RETORNO -->
+            <!-- <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
+                <div style="font-size:12px; color:#6c757d;">Retorno</div>
+                <div style="margin-top:8px; font-size:14px;">
+                    <strong>Tipo do Ato Retorno:</strong> <span id="previewTipoAtoRetorno"></span><br>
+                    <strong>N° do Ato Retorno:</strong> <span id="previewNumeroAtoRetorno"></span><br>
+                    <strong>Data do Retorno:</strong> <span id="previewDataAtoRetorno"></span><br>
+                    <strong>N° do Processo Retorno:</strong> <span id="previewProcessoRetorno"></span>
+                </div>
+            </div> -->
+
+            <!-- CARD DIPLOMA LEGAL -->
+            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
+                <div style="font-size:12px; color:#6c757d;">Ato</div>
+                <div style="margin-top:8px; font-size:14px;">
+                    <strong>Tipo do Diploma:</strong> <span id="previewTipoAto"></span><br>
+                    <strong>N° do Diploma:</strong> <span id="previewNumeroAto"></span><br>
+                    <strong>Data do Documento:</strong> <span id="previewDataAto"></span>
+                </div>
+            </div>
+
+            <!-- DIÁRIO OFICIAL -->
+            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
+                <div style="font-size:12px; color:#6c757d;">Diário Oficial</div>
+                <div style="margin-top:8px; font-size:14px;">
+                    <strong>N° Diário Oficial:</strong> <span id="previewDiario"></span><br>
+                    <strong>Data da Publicação:</strong> <span id="previewDataDiario"></span><br>
+                    <strong>Tipo de Publicação:</strong> <span id="previewTipodePublicacao"></span>
+                </div>
+            </div>
+
+            <!-- CASA CIVIL -->
+            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
+                <div style="font-size:12px; color:#6c757d;">Casa Civil</div>
+                <div style="margin-top:8px; font-size:14px;">
+                    <strong>N° Ofício:</strong> <span id="previewNumOficio"></span><br>
+                    <strong>Data Ofício:</strong> <span id="previewDataCasaCivil"></span>
+                </div>
+            </div>
+
+            <!-- OBSERVAÇÃO -->
+            <div style="margin-top:0px; background:white; padding:20px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.05);">
+                <div style="font-size:12px; color:#6c757d;">Observação</div>
+                <div style="margin-top:10px; font-size:14px;" 
+                    id="previewObservacao">
+                </div>
+            </div>
+
+    </div>
+</div>
