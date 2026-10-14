@@ -55,6 +55,14 @@
         margin-top: 2px;
     }
 
+    .btn-loading {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        pointer-events: none;
+    }
+
 </style>
 
 <div class="container my-3 my-md-5 px-2 px-md-3" style="max-width: 900px;">
@@ -211,7 +219,7 @@
             <!-- Profissional de Saúde -->
             <div class="row g-3 mb-3 mb-md-4">
                 <div class="col-12 col-md-6">
-                    <label for="nome_profissional" class="form-label fw-bold text-secondary">Nome do Profissional</label>
+                    <label for="nome_profissional" class="form-label fw-bold text-secondary">Nome do Profissional da Saúde</label>
                     <input type="text" id="nome_profissional" name="nome_profissional" class="form-control form-control-lg fs-6" value="{{ dados_editar.nome_profissional }}" required>
                 
                     <div id="wrapper_chk_nome_profissional" class="form-check mt-1 d-none">

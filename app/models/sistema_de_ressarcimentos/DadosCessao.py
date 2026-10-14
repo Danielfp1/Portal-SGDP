@@ -52,7 +52,6 @@ class DadosCessao(db.Model):
     # DIÁRIO OFICIAL
     numero_diario_oficial:          Mapped[str] = mapped_column(String(50)) # Número do diário oficial
     data_diario_oficial:            Mapped[date] = mapped_column() # Data do diário oficial
-    tipo_diario_oficial:            Mapped[str] = mapped_column(String(50), nullable=True)
     observacao_diario_oficial:      Mapped[str] = mapped_column(Text, nullable=True) # Observação geral do diário oficial
     
     # RETORNO
@@ -72,6 +71,9 @@ class DadosCessao(db.Model):
     # CONTROLE SISTEMA
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    
+
+
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================

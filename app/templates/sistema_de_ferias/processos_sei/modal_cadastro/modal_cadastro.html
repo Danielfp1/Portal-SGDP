@@ -17,7 +17,8 @@
             <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
           </svg>
         </span>
-        <h2>CADASTRO DE FÉRIAS</h2>
+        <!-- Na edição pela consulta, o script troca o título e o botão -->
+        <h2 id="cadastroTitulo">CADASTRO DE FÉRIAS</h2>
       </div>
       <button type="button" class="modal-close-icon" onclick="fecharModalCadastro()">&times;</button>
     </div>
@@ -25,9 +26,8 @@
     <form id="formCadastroProcesso" method="POST" action="">
       <div class="modal-body">
 
-        <!-- Cada seção tem a sua cor, usada no cabeçalho, nos ícones dos rótulos
-             e no foco dos campos: azul (servidor), violeta (aquisitivo), âmbar
-             (observação) e verde (gozo). -->
+        <!-- Cada seção tem a sua cor no cabeçalho, nos ícones e no foco: azul (servidor),
+             violeta (aquisitivo), âmbar (observação) e verde (gozo). -->
         <section class="section-block section-block--servidor">
           <div class="section-cabecalho">
             <span class="section-icone">
@@ -39,9 +39,8 @@
             <h3 class="section-title">PROCESSO E SERVIDOR</h3>
           </div>
 
-          <!-- Linha 1: Processo + CPF com botão de busca, na mesma grade de Nome + Vínculo.
-               O processo trava quando o modal vem da linha da tabela: os documentos
-               SEI das parcelas são conferidos contra ele. -->
+          <!-- Linha 1: Processo + CPF com busca. O processo trava quando o modal vem da linha
+               da tabela: os documentos SEI das parcelas são conferidos contra ele. -->
           <div class="form-row grid-2-1">
             <div class="form-group">
               <label for="inputProcesso" class="form-label">
@@ -180,10 +179,8 @@
 
           <!-- Coluna Direita -->
           <div class="split-col">
-            <!-- Período de gozo: o servidor pode fracionar as férias (ex.: 15 dias
-                 em janeiro e 15 em maio), então esta seção aceita N parcelas.
-                 Os campos NÃO têm atributo `name`: o payload é montado em JS,
-                 porque o FormData colapsaria campos repetidos num valor só. -->
+            <!-- Período de gozo, em até 3 parcelas. Os campos não têm `name`: o payload é montado
+                 em JS, porque o FormData juntaria os campos repetidos num valor só. -->
             <section class="section-block section-block--gozo">
               <div class="section-cabecalho">
                 <span class="section-icone">
@@ -233,7 +230,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
-          <span>CADASTRAR</span>
+          <span id="cadastroSalvarTexto">CADASTRAR</span>
         </button>
       </div>
     </form>
@@ -249,7 +246,7 @@
            cadeado na já lançada -->
       <span class="parcela-numero" data-parcela-numero>1ª parcela</span>
 
-      <!-- Só aparece na parcela já lançada no RHNet, que não se edita nem remove -->
+      <!-- Só aparece na parcela que já existe: a lançada no RHNet, que não se edita nem remove, e, na edição, a gravada, com o status dela -->
       <span class="badge concluído parcela-status" data-parcela-status hidden>Concluído</span>
 
       <button type="button" class="row-btn row-btn--excluir parcela-remover"
