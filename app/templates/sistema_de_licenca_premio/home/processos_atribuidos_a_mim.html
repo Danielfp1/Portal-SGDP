@@ -103,6 +103,12 @@
         font-variant-numeric: tabular-nums;
     }
 
+    #lp-meus-tabela .lp-posicao-dica {
+        text-decoration: underline dotted;
+        text-underline-offset: 0.2em;
+        cursor: help;
+    }
+
     #lp-meus-tabela tbody tr {
         height: 58px;
     }
@@ -870,6 +876,7 @@
         });
 
         function renderSkeleton() {
+            destruirDicasPosicao();
             tbody.replaceChildren();
             for (var r = 0; r < 10; r++) {
                 var tr = document.createElement('tr');
@@ -1825,7 +1832,10 @@
                 });
         }
 
+        {% include 'sistema_de_licenca_premio/home/_dica_posicao.html' %}
+
         function preencherLinhas(rows) {
+            destruirDicasPosicao();
             tbody.replaceChildren();
             var tpl = document.getElementById('tpl-lp-meus-linha');
             if (!tpl) return;
@@ -1867,15 +1877,7 @@
 
                 tds[1].textContent = r.status != null ? String(r.status) : '';
 
-                var posicaoRank = r.posicao_rank;
-                if (posicaoRank != null && posicaoRank !== '') {
-                    tds[2].textContent = String(posicaoRank);
-                } else {
-                    var dashPosicao = document.createElement('span');
-                    dashPosicao.className = 'text-muted';
-                    dashPosicao.textContent = '—';
-                    tds[2].appendChild(dashPosicao);
-                }
+                pintarNumeroPosicao(tds[2], r.posicao_rank, r.criterios_posicao);
 
                 tds[3].textContent = formatarData(r.data_inicio);
                 preencherInteressados(tds[4], r.interessados != null ? String(r.interessados).trim() : '');
@@ -1887,6 +1889,7 @@
 
                 tbody.appendChild(tr);
             });
+            iniciarDicasPosicao();
         }
 
         function atualizarUiPaginacao() {
@@ -1969,6 +1972,7 @@
                 .then(aplicarResposta)
                 .catch(function(err) {
                     setErro(err && err.message ? err.message : 'Falha ao carregar processos.');
+                    destruirDicasPosicao();
                     tbody.replaceChildren();
                     state.carregouAlgumaVez = true;
                     state.total = 0;

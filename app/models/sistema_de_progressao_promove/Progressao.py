@@ -42,6 +42,7 @@ class Progressao(db.Model):
     intersticio:                    Mapped[int] = mapped_column(nullable=True) # Coluna que guarda o intersticio "utilizado" na evolução em meses (18, 15 ou 12)
     dados_pessoais:                 Mapped[Optional[dict]] = mapped_column(db.JSON) # Guarda os dados pessoais do servidor e do chefe que no documento gerado no SEI
     portaria:                       Mapped[Optional[int]] = mapped_column(nullable=True) # Guarda a portaria concessória da progressão
+    portaria_sei:                   Mapped[Optional[int]] = mapped_column(nullable=True) # Guarda o evento SEI da portaria concessória
     dt_portaria:                    Mapped[datetime] = mapped_column(nullable=True, default=None) # Data e hora da portaria
     usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id")) # Id referente ao usuário que fez o cadastro da solicitação de progressão
     unidade_geradora_id:            Mapped[int] = mapped_column(nullable=True)
