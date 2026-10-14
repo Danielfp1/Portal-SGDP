@@ -2,14 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
-
 from flask import jsonify, session
-from sqlalchemy import or_
-
-from app.config.db import db
-from app.models.base.Modulacao import Modulacao
-from app.models.base.Vinculo import Vinculo
 
 SISTEMA_LP = "Sistema de Licença Prêmio"
 NIVEL_DESENVOLVEDOR_LP = 11
@@ -20,16 +13,6 @@ USUARIO_LP_SECRETARIA = 9
 LP_LIBERADO_PARA_UNIDADES = False
 USUARIOS_DEBUG_LP_IDS = frozenset({124, 15, 185})
 PROCESSO_DEBUG_LP = "202500006057372"
-
-# SGDP_FUNCOES.id=359; SGDP_UNIDADES.id=175 (lotacao SGDP) — espelha constantes_lp no sgdp.
-FUNCAO_ID_VINCULO_ANALISE_SUPERINTENDENTE_LP = 359
-UNIDADE_ID_LOTACAO_SGDP_LP = 175
-MENSAGEM_VINCULO_SUPERINTENDENTE_NEGADO = (
-    "É necessário vínculo ativo com função de superintendente na lotação SGDP."
-)
-MENSAGEM_PARECER_DESENVOLVEDOR_NEGADO = (
-    "O perfil Desenvolvedor pode apenas visualizar a análise do superintendente."
-)
 
 
 def formatar_data_br(valor: object) -> str:
@@ -120,29 +103,6 @@ def acesso_acoes_gemos_lp() -> bool:
     return acesso_exclusivo_lp(USUARIO_LP_GEMOS)
 
 
-def servidor_logado_tem_vinculo_superintendente_sgdp() -> bool:
-    """Modulação vigente com funcao_id e unidade_id da superintendência SGDP."""
-    try:
-        servidor_id = int(session.get("servidor", {}).get("id"))
-    except (TypeError, ValueError):
-        return False
-
-    hoje = date.today()
-    existe = (
-        db.session.query(Modulacao.id)
-        .join(Vinculo, Vinculo.id == Modulacao.vinculo_id)
-        .filter(
-            Vinculo.servidor_id == servidor_id,
-            or_(Vinculo.data_fim.is_(None), Vinculo.data_fim >= hoje),
-            or_(Modulacao.data_fim.is_(None), Modulacao.data_fim > hoje),
-            Modulacao.funcao_id == FUNCAO_ID_VINCULO_ANALISE_SUPERINTENDENTE_LP,
-            Modulacao.unidade_id == UNIDADE_ID_LOTACAO_SGDP_LP,
-        )
-        .first()
-    )
-    return existe is not None
-
-
 def _nivel_lp_sessao() -> int | None:
     try:
         return int(session.get("nivel_acesso_atual", {}).get("id"))
@@ -151,21 +111,19 @@ def _nivel_lp_sessao() -> int | None:
 
 
 def acesso_analise_superintendente_lp() -> bool:
-    """Visualizar fila/PDF: Desenvolvedor (11) ou vínculo de superintendente na SGDP."""
+    """Visualizar fila/PDF: Desenvolvedor (11), debug ou Superintendente (9)."""
     if possui_acesso_desenvolvedor_lp() or e_usuario_debug_lp():
         return True
-    return servidor_logado_tem_vinculo_superintendente_sgdp()
+    return _nivel_lp_sessao() == USUARIO_LP_SECRETARIA
 
 
 def pode_registrar_parecer_analise_superintendente_lp() -> bool:
-    """Favorável / Desfavorável: quem tem o vínculo de superintendente na SGDP."""
-    return servidor_logado_tem_vinculo_superintendente_sgdp()
+    """Favorável / Desfavorável: perfil Superintendente (9)."""
+    return _nivel_lp_sessao() == USUARIO_LP_SECRETARIA
 
 
 def mensagem_somente_leitura_analise_superintendente_lp() -> str:
     """Texto do aviso quando Favorável e Desfavorável ficam desabilitados."""
-    if _nivel_lp_sessao() == USUARIO_LP_SECRETARIA:
-        return MENSAGEM_VINCULO_SUPERINTENDENTE_NEGADO
     return (
         "Você pode apenas visualizar esta análise. "
         "O parecer é registrado pelo superintendente."
@@ -173,8 +131,6 @@ def mensagem_somente_leitura_analise_superintendente_lp() -> str:
 
 
 def mensagem_negacao_analise_superintendente_lp() -> str:
-    if _nivel_lp_sessao() == USUARIO_LP_SECRETARIA:
-        return MENSAGEM_VINCULO_SUPERINTENDENTE_NEGADO
     return "O usuário não possui permissão para a análise do superintendente."
 
 
