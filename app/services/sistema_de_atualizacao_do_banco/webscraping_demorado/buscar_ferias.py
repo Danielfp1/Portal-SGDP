@@ -65,7 +65,7 @@ def buscar_registros_db():
             SELECT 1
             FROM SGDP_FERIAS
             WHERE SGDP_FERIAS.VINCULO_ID = SGDP_VINCULOS.ID
-            AND SGDP_FERIAS.ATUALIZADO_EM >= DATEADD(DAY, -2, CAST(GETDATE() AS DATE))
+            AND SGDP_FERIAS.ATUALIZADO_EM >= DATEADD(DAY, -1, CAST(GETDATE() AS DATE))
         )
     ORDER BY SGDP_VINCULOS.ID ASC;
     """)
