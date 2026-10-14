@@ -1,588 +1,991 @@
+
 {% set hide_btn_voltar = True %}
+
 {% extends 'base/template/template.html' %}
+
 {% block content %}
 
 
-<body>
-    <div class="wrapper">
+{% include 'sistema_de_ressarcimentos/navbar/style.html' %}
 
-        <!-- SIDEBAR -->
-        <aside class="sidebar">
+<div class="wrapper">
 
-            <header class="sidebar-header">
-                <div class="sidebar-logo">SGDP</div>
-                <div class="sidebar-subtitle">Sistema de Gestão de Pessoas</div>
-            </header>
+    {% include 'sistema_de_ressarcimentos/navbar/navbar.html' %}
 
-            <div class="sidebar-menu">
+    <!-- =====================================================
+         CONTENT
+    ====================================================== -->
 
-                <section class="sidebar-section"><h2>Principal</h2>
+    <main class="content">
 
-                    <a href="/sistema_de_ressarcimentos/disposicao" class="sidebar-link"><i class="bi bi-graph-up-arrow"></i>Dashboard</a>
-                    <a href="/sistema_de_ressarcimentos/cadastrar_cessao" class="sidebar-link"><i class="bi bi-grid"></i>Cadastro</a>
-                    <a href="/sistema_de_ressarcimentos/consultar_cessoes" class="sidebar-link active"><i class="bi bi-people"></i>Consultar</a>
-                    <!-- <a href="/sistema_de_ressarcimentos/consultar_cessoes" class="sidebar-link active"><i class="bi bi-people"></i>Servidores</a> -->
-                    <!-- <a href="#" class="sidebar-link">
-                        <i class="bi bi-building"></i>
-                        Órgãos
-                    </a> -->
-                    <!-- <a href="#" class="sidebar-link">
-                        <i class="bi bi-arrow-left-right"></i>
-                        Movimentações
-                    </a> -->
-                    <a href="/sistema_de_ressarcimentos/calcular_ressarcimentos" class="sidebar-link"><i class="bi bi-calculator"></i>Calcular</a>
+        <main class="main">
 
-                </section>    
 
-                <section class="sidebar-section"><h2>Processos</h2>
+            <!-- =================================================
+                 HERO
+            ================================================== -->
 
-                    <!-- <a href="#" class="sidebar-link">
-                        <i class="bi bi-person-check"></i>
-                        Disposição
-                    </a> -->
-                    <!-- <a href="#" class="sidebar-link">
-                        <i class="bi bi-person-workspace"></i>
-                        Requisições
-                    </a> -->
-                    <a href="/sistema_de_ressarcimentos/servidores_ressarcidos" class="sidebar-link"><i class="bi bi-cash-stack"></i>Ressarcimentos</a>
-                    <!-- <a href="#" class="sidebar-link">
-                        <i class="bi bi-arrow-return-left"></i>
-                        Devoluções
-                    </a> -->
-                
-                </section>
+            <section class="row mb-4">
 
-                <section class="sidebar-section"><h2>Administração</h2>
-                    <a href="/sistema_de_ressarcimentos/menu_relatorio" class="sidebar-link"><i class="bi bi-file-earmark-bar-graph"></i>Relatórios</a>
-                    <!-- <a href="#" class="sidebar-link">
-                        <i class="bi bi-gear"></i>
-                        Configurações
-                    </a> -->
-                </section>
+                <div class="col-12">
 
-            </nav>
+                    <article class="card-sgdp">
 
-        </aside>
+                        <div class="card-body-sgdp">
 
-        <main class="content"> <!-- CONTENT -->
-            <header class="topbar"> <!-- TOPBAR -->
-                <section>
-                    <h1 class="page-title">Consultar de Cessão do Servidor</h1>
-                    <div class="page-subtitle">Consulte as cessões cadastradas no sistema</div>
-                </section>
+                            <div class="hero-content">
 
-                <div class="topbar-right">
-                    <button class="btn btn-light" id="toggleTheme"><i class="bi bi-moon"></i></button>
-                    <!-- <div class="notification-btn">
-                        <i class="bi bi-bell"></i>
-                    </div> -->
-                    <!-- <div class="user-box">
-                        <div class="user-avatar">LF</div>
+                                <div>
 
-                        <div>
-                            <div style="font-weight:600">Lucas França</div>
+                                    <h1 class="hero-title">
+                                        Consulta de Cessão
+                                    </h1>
 
-                            <small class="text-secondary">Administrador</small>
-                        </div>
+                                    <p class="hero-description">
+                                        Consulte as cessões cadastradas no sistema.
+                                    </p>
 
-                    </div> -->
-                </div>
-            </header>
-
-            <main class="main"> <!-- MAIN -->
-                <div class="row mb-4"> <!-- HERO -->
-                    <div class="col-12">
-                        <article class="card-sgdp" 
-                                 style="background:linear-gradient(135deg,#0d9b09,#34b314); color:white; min-height:150px;">
-                            <div class="card-body-sgdp">
-                                <div class="row align-items-center">
-                                    <div class="col-lg-8 ps-4">
-                                        <header>
-                                            <h2 style=" font-size:34px; font-weight:700;">Consulta de Cessão</h2>
-                                            <p style="font-size:16px; opacity:.9; margin-bottom:0;">Consulte as cessões cadastradas no sistema.</p>
-                                        </header>
-                                    </div>
-                                    <div class="col-lg-4 text-end">
-                                        <i class="bi bi-people" 
-                                        style=" font-size:90px; opacity:.2; margin-right:30px;"></i>
-                                    </div>
                                 </div>
-                            </div>
-                        </article>
-                    </div>
-                </div>
 
-                <!-- FILTRAGEM DE MESES ANOS DIGITAR O NOME OU CPF -->
-                <div class="filtros-bg">
-                    <div class="res-container filtros-container">
-                        <div class="card res-card">
-                            <div class="card-body py-3">
 
-                                <form
-                                    class="row g-3 align-items-end"
-                                    action="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}"
-                                    method="GET"
-                                >
+                                <div aria-hidden="true">
 
-                                    <div class="col-md-2">
-                                        <label for="opcao_meses" class="form-label">
-                                            Mês
-                                        </label>
+                                    <i class="bi bi-people hero-icon"></i>
 
-                                        <select
-                                            name="opcao_meses"
-                                            id="opcao_meses"
-                                            class="form-select res-input"
-                                        >
-                                            <option value="0">Todos os meses</option>
-
-                                            {% for mes in meses %}
-                                                <option
-                                                    value="{{ mes.numero }}"
-                                                    {% if request.args.get('opcao_meses')|int == mes.numero %}selected{% endif %}
-                                                >
-                                                    {{ mes.nome }}
-                                                </option>
-                                            {% endfor %}
-                                        </select>
-                                    </div>
-
-                                    <div class="col-md-2">
-                                        <label for="opcao_anos" class="form-label">
-                                            Ano
-                                        </label>
-
-                                        <select
-                                            name="opcao_anos"
-                                            id="opcao_anos"
-                                            class="form-select res-input"
-                                        >
-                                            <option value="0">Todos os anos</option>
-
-                                            {% for ano in anos %}
-                                                <option
-                                                    value="{{ ano }}"
-                                                    {% if request.args.get('opcao_anos')|int == ano %}selected{% endif %}
-                                                >
-                                                    {{ ano }}
-                                                </option>
-                                            {% endfor %}
-                                        </select>
-                                    </div>
-
-                                    <div class="col-md-5">
-                                        <label for="query" class="form-label">
-                                            Buscar
-                                        </label>
-
-                                        <input
-                                            type="text"
-                                            name="query"
-                                            id="query"
-                                            class="form-control res-input"
-                                            value="{{ request.args.get('query', '') }}"
-                                            placeholder="Nome, CPF ou número do processo..."
-                                        >
-                                    </div>
-
-                                    <div class="col-md-3">
-                                        <div class="d-flex gap-2">
-
-                                            <button
-                                                type="submit"
-                                                class="btn btn-buscar btn-sm w-100 btn-custom"
-                                            >
-                                                Buscar
-                                            </button>
-
-                                            <a
-                                                href="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}"
-                                                class="btn btn-limpar btn-sm w-100 btn-custom"
-                                            >
-                                                Limpar
-                                            </a>
-
-                                        </div>
-                                    </div>
-
-                                </form>
+                                </div>
 
                             </div>
+
                         </div>
-                    </div>
+
+                    </article>
+
                 </div>
 
-                <!-- MONTAGEM DA TABELA -->
-                <div class="res-container mt-3">
+            </section>
+
+
+            <!-- =================================================
+                 FILTROS
+            ================================================== -->
+
+            <section class="filtros-bg">
+
+                <div class="res-container filtros-container">
+
                     <div class="card res-card">
-                        <div class="table-responsive">
-                            <table class="table res-table align-middle mb-0">
-                                <thead>
-                                    <tr>
-                                        <th class="text-center"><b>PROCESSO</b></th>
-                                        <th class="text-center"><b>NOME</b></th>
-                                        <th class="text-center"><b>CPF</b></th>
-                                        <!-- <th class="text-center"><b>ÔNUS</b></th> -->
-                                        <!-- <th class="text-center"><b>TIPO</b></th> -->
-                                        <th class="text-center"><b>ORIGEM/ CESSIONÁRIO</b></th>
-                                        <!-- <th class="text-center"><b>INÍCIO</b></th>-->
-                                        <th class="text-center"><b>VINCULO</b></th> 
-                                        <th class="text-center"><b>STATUS</b></th>
-                                        <th class="text-center"><b>TIPO</b></th>
-                                        <th class="text-center"><b>AÇÕES</b></th>
-                                    </tr>
-                                </thead>
 
-                                <tbody>
+                        <div class="card-body py-3">
 
-                                    {% if processos == None %}
-                                        <tr>
-                                            <td colspan="10" 
-                                                class="text-center py-4 text-muted">Nenhum processo encontrado
-                                            </td>
-                                        </tr>
-
-                                    {% else %}
-                                        {% for processo in processos %}
-
-                                            <tr class="linha-servidor" 
-                                                data-id="{{ processo.id }}">
-
-                                                <td class="text-truncate fw-semibold coluna-processo">{{ processo.processo_cessao }}</td>
-                                                <td class="text-truncate coluna-nome">{{ processo.nome }}</td>
-                                                <td class="text-truncate coluna-cpf">{{ processo.cpf }}</td>
-                                                <!-- <td class="text-start">{{ processo.onus }}</td> -->
-                                                <td class="text-truncate">{{ processo.origem if processo.tipo_processo == 'entrada' else processo.cessionario }}</td>
-                                                <!-- <td class="text-center">{{ processo.data_inicio_cessao }}</td> -->
-                                                <!-- <td class="text-center">{{ processo.data_fim_cessao }}</td> -->
-                                                <td class="text-center coluna-vinculo">
-                                                    {% if processo.vinculo %}
-                                                    {{ processo.vinculo }}
-                                                    {% else %}
-                                                    <input type="text"
-                                                           class="form-control form-control-sm input-vinculo"
-                                                           id="vinculo_{{ processo.id }}"
-                                                           name="vinculo_{{ processo.id }}"
-                                                           placeholder="Digite o vínculo">
-                                                    {% endif %}
-                                                    
-                                                </td>
-                                                <td class="text-center coluna-status">
-                                                    
-                                                    <span class="res-badge {% if processo.finalizado %}danger{% else %}success{% endif %}">
-                                                        {% if processo.finalizado %}
-                                                        INATIVO
-                                                        {% else %}
-                                                        ATIVO
-                                                        {% endif %}
-                                                    </span>
-                                                    
-                                                </td>
-                                                
-                                                <td class="text-start text-capitalize">{{ processo.tipo_cessao }}</td>
-                                                <td class="text-center coluna-acoes">
-                                                    <div class="res-actions">
-                                                        
-                                                        <!-- <a href="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_visualizar_page', id_cessao=processo.id) }}"
-                                                            class="res-btn-icon success"
-                                                            title="Visualizar">
-                                                            <i class="bi bi-eye"></i>
-                                                        </a> -->
+                            <form
+                                class="row g-3 align-items-end"
+                                action="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}"
+                                method="GET"
+                            >
 
 
-                                                        <a href="/sistema_de_ressarcimentos/editar/{{ processo.id }}"
-                                                           class="res-btn-icon primary">
+                                <!-- MÊS -->
 
-                                                            <i class="bi bi-arrow-repeat"
-                                                               title="Renovar">
-                                                            </i>
+                                <div class="col-md-2">
 
-                                                        </a>
+                                    <label
+                                        for="opcao_meses"
+                                        class="form-label"
+                                    >
+                                        Mês
+                                    </label>
 
-                                                        <a href="sistema_de_ressarcimento/confirmar_finalizacao_consulta" 
-                                                            class="res-btn-icon danger" 
-                                                            title="Finalizar" 
-                                                            data-bs-toggle="modal"
-                                                            data-bs-target="#modalFinalizar{{ processo.id }}">
-                                                                <i class="bi bi-check-circle"></i>
-                                                        </a>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                            
+                                    <select
+                                        name="opcao_meses"
+                                        id="opcao_meses"
+                                        class="form-select res-input"
+                                    >
 
+                                        <option value="0">
+                                            Todos os meses
+                                        </option>
 
+                                        {% for mes in meses %}
 
-
-                                            <!-- MODAL -->
-                                            <div class="modal" 
-                                                id="modalFinalizar{{ processo.id }}"
-                                                tabindex="-1">
-
-                                                <div class="modal-dialog modal-lg modal-dialog-centered">
-
-                                                    <article class="modal-content border-0 shadow" 
-                                                            style="border-left: 6px solid #0faa29 !important; border-radius: 12px; overflow: hidden;">
-
-                                                        <div class="modal-header" 
-                                                            style="background-color: #0faa29; color: white;">
-                                                            <h5 class="modal-title">Finalizar Cessão</h5>
-                                                            <button type="button" 
-                                                                    class="btn-close btn-close-white" 
-                                                                    data-bs-dismiss="modal">
-                                                            </button>
-                                                        </div>
-
-                                                        <form action="/sistema_de_ressarcimentos/finalizar/{{ processo.id }}" 
-                                                              method="POST">
-
-                                                            <div class="modal-body">
-                                                                <div class="row g-3">
-                                                                    <div class="col-md-4">
-                                                                        <label class="form-label fw-semibold">Processo</label>
-                                                                        
-                                                                        <input type="text" 
-                                                                               class="form-control" 
-                                                                               value="{{ processo.processo_cessao }}" readonly>
-                                                                    </div>
-
-                                                                    <div class="col-md-8">
-                                                                        <label class="form-label fw-semibold">Nome</label>
-
-                                                                        <input type="text" 
-                                                                               class="form-control" 
-                                                                               value="{{ processo.nome }}" readonly>
-                                                                    </div>
-
-                                                                    <div class="col-md-4">
-                                                                        <label class="form-label fw-semibold">CPF</label>
-
-                                                                        <input type="text" 
-                                                                               class="form-control" 
-                                                                               value="{{ processo.cpf }}" readonly>
-                                                                    </div>
-
-                                                                    <div class="col-md-4">
-                                                                        <label class="form-label fw-semibold">Ônus</label>
-
-                                                                        <input type="text" 
-                                                                               class="form-control" 
-                                                                               value="{{ processo.onus }}" readonly>
-                                                                    </div>
-
-                                                                    <div class="col-md-4">
-                                                                        <label class="form-label fw-semibold">Tipo</label>
-
-                                                                        <input type="text" 
-                                                                               class="form-control" 
-                                                                               value="{{ processo.tipo_cessao }}"readonly>
-                                                                    </div>
-
-                                                                    <div class="col-md-6">
-                                                                        <label class="form-label fw-semibold">Origem/Cessionário</label>
-
-                                                                        <input type="text" 
-                                                                               class="form-control"
-                                                                               value="{{ processo.origem if processo.tipo_processo == 'entrada' else processo.cessionario }}" readonly>
-                                                                    </div>
-
-                                                                    <div class="col-md-3">
-                                                                        <label class="form-label fw-semibold">Data Início</label>
-
-                                                                        <input type="text" 
-                                                                               class="form-control" 
-                                                                               value="{{ processo.data_inicio_cessao }}" readonly>
-                                                                    </div>
-
-                                                                    <div class="col-md-3">
-                                                                        <label class="form-label fw-semibold">Data Fim</label>
-
-                                                                        <input type="text" 
-                                                                               class="form-control" 
-                                                                               value="{{ processo.data_fim_cessao }}" readonly>
-                                                                    </div>
-
-                                                                    <!-- CAMPO EDITÁVEL -->
-                                                                    <div class="col-md-3">
-                                                                        <label class="form-label fw-semibold">Data Retorno</label>
-                                                                        <input type="date" 
-                                                                               name="data_retorno" 
-                                                                               class="form-control" 
-                                                                               value="{{ processo.data_retorno or '' }}">
-                                                                    </div>
-
-                                                                    <div class="col-md-3">
-                                                                        <label class="form-label fw-semibold">Processo Retorno</label>
-
-                                                                        <input type="text" 
-                                                                               name="processo_ato_retorno" 
-                                                                               class="form-control" 
-                                                                               value="{{ processo.processo_retorno or '' }}"
-                                                                               maxlength="15">
-                                                                    </div>
-                                                                    
-                                                                    <div class="col-md-3">
-                                                                        <label class="form-label fw-semibold">Numero do Ato</label>
-
-                                                                        <input type="text" 
-                                                                               name="numero_ato_retorno" 
-                                                                               class="form-control" 
-                                                                               value="{{ processo.numero_ato_retorno or '' }}">
-                                                                    </div>
-
-                                                                    <div class="col-md-3">
-                                                                        <label class="form-label fw-semibold">Ato do Retorno</label>
-                                                                        <input type="text" 
-                                                                               name="ato_retorno" 
-                                                                               class="form-control" 
-                                                                               value="{{ processo.ato_retorno or '' }}">
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-
-                                                            <div class="modal-footer">
-                                                                <button type="button" 
-                                                                        class="btn btn-secondary" 
-                                                                        data-bs-dismiss="modal">Cancelar
-                                                                </button>
-
-                                                                <button type="submit" 
-                                                                        class="btn btn-danger">Confirmar Finalização</button>
-                                                            </div>
-                                                        </form>
-                                                    </article>
-                                                </div>
-                                            </div>
+                                            <option
+                                                value="{{ mes.numero }}"
+                                                {% if request.args.get('opcao_meses')|int == mes.numero %}
+                                                    selected
+                                                {% endif %}
+                                            >
+                                                {{ mes.nome }}
+                                            </option>
 
                                         {% endfor %}
-                                    {% endif %}
 
-                                </tbody>
+                                    </select>
 
-                            </table>
+                                </div>
 
-                            <!-- PAGINAÇÃO -->
-                            {% if total_pages > 1 %}
-                            <div class="d-flex justify-content-between align-items-center w-100 res-paginacao">
 
-                                <div class="d-flex justify-content-center gap-1 flex-grow-1 res-botoes-paginacao">
+                                <!-- ANO -->
 
-                                    {% set start = page - 2 if page > 2 else 1 %}
-                                    {% set end = page + 2 if page + 2 <= total_pages else total_pages %}
+                                <div class="col-md-2">
 
-                                    {# PRIMEIRA E ANTERIOR #}
-                                    {% if page > 1 %}
+                                    <label
+                                        for="opcao_anos"
+                                        class="form-label"
+                                    >
+                                        Ano
+                                    </label>
 
-                                        <a href="{{ url_for(
+                                    <select
+                                        name="opcao_anos"
+                                        id="opcao_anos"
+                                        class="form-select res-input"
+                                    >
+
+                                        <option value="0">
+                                            Todos os anos
+                                        </option>
+
+                                        {% for ano in anos %}
+
+                                            <option
+                                                value="{{ ano }}"
+                                                {% if request.args.get('opcao_anos')|int == ano %}
+                                                    selected
+                                                {% endif %}
+                                            >
+                                                {{ ano }}
+                                            </option>
+
+                                        {% endfor %}
+
+                                    </select>
+
+                                </div>
+
+
+                                <!-- BUSCA -->
+
+                                <div class="col-md-5">
+
+                                    <label
+                                        for="query"
+                                        class="form-label"
+                                    >
+                                        Buscar
+                                    </label>
+
+                                    <input
+                                        type="text"
+                                        name="query"
+                                        id="query"
+                                        class="form-control res-input"
+                                        value="{{ request.args.get('query', '') }}"
+                                        placeholder="Nome, CPF ou número do processo..."
+                                        autocomplete="off"
+                                    >
+
+                                </div>
+
+
+                                <!-- BOTÕES -->
+
+                                <div class="col-md-3">
+
+                                    <div class="d-flex gap-2">
+
+                                        <button
+                                            type="submit"
+                                            class="btn btn-buscar btn-sm w-100 btn-custom"
+                                        >
+                                            <i class="bi bi-search me-1"></i>
+                                            Buscar
+                                        </button>
+
+
+                                        <a
+                                            href="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}"
+                                            class="btn btn-limpar btn-sm w-100 btn-custom"
+                                        >
+                                            <i class="bi bi-x-circle me-1"></i>
+                                            Limpar
+                                        </a>
+
+                                    </div>
+
+                                </div>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+                 TABELA
+            ================================================== -->
+
+            <section class="res-container mt-3">
+
+                <div class="card res-card">
+
+                    <div class="table-responsive">
+
+                        <table class="table res-table align-middle mb-0">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th class="text-center">
+                                        Processo
+                                    </th>
+
+                                    <th class="text-center">
+                                        Nome
+                                    </th>
+
+                                    <th class="text-center">
+                                        CPF
+                                    </th>
+
+                                    <th class="text-center">
+                                        Origem / Cessionário
+                                    </th>
+
+                                    <th class="text-center">
+                                        Vínculo
+                                    </th>
+
+                                    <th class="text-center">
+                                        Status
+                                    </th>
+
+                                    <th class="text-center">
+                                        Tipo
+                                    </th>
+
+                                    <th class="text-center">
+                                        Ações
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+
+                            <tbody>
+
+
+                                {% if processos == None %}
+
+                                    <tr>
+
+                                        <td
+                                            colspan="10"
+                                            class="text-center py-4 text-muted"
+                                        >
+                                            <i class="bi bi-inbox me-2"></i>
+                                            Nenhum processo encontrado
+                                        </td>
+
+                                    </tr>
+
+
+                                {% else %}
+
+
+                                    {% for processo in processos %}
+
+                                        <tr
+                                            class="linha-servidor"
+                                            data-id="{{ processo.id }}"
+                                        >
+
+
+                                            <!-- PROCESSO -->
+
+                                            <td
+                                                class="text-truncate fw-semibold coluna-processo"
+                                            >
+                                                {{ processo.processo_cessao }}
+                                            </td>
+
+
+                                            <!-- NOME -->
+
+                                            <td
+                                                class="text-truncate coluna-nome"
+                                            >
+                                                {{ processo.nome }}
+                                            </td>
+
+
+                                            <!-- CPF -->
+
+                                            <td
+                                                class="text-truncate coluna-cpf"
+                                            >
+                                                {{ processo.cpf }}
+                                            </td>
+
+
+                                            <!-- ORIGEM / CESSIONÁRIO -->
+
+                                            <td class="text-truncate">
+
+                                                {{
+                                                    processo.origem
+                                                    if processo.tipo_processo == 'entrada'
+                                                    else processo.cessionario
+                                                }}
+
+                                            </td>
+
+
+                                            <!-- VÍNCULO -->
+
+                                            <td
+                                                class="text-center coluna-vinculo"
+                                            >
+
+                                                {% if processo.vinculo %}
+
+                                                    {{ processo.vinculo }}
+
+                                                {% else %}
+
+                                                    <input
+                                                        type="text"
+                                                        class="form-control form-control-sm input-vinculo"
+                                                        id="vinculo_{{ processo.id }}"
+                                                        name="vinculo_{{ processo.id }}"
+                                                        placeholder="Digite o vínculo"
+                                                    >
+
+                                                {% endif %}
+
+                                            </td>
+
+
+                                            <!-- STATUS -->
+
+                                            <td
+                                                class="text-center coluna-status"
+                                            >
+
+                                                <span
+                                                    class="res-badge {% if processo.finalizado %}danger{% else %}success{% endif %}"
+                                                >
+
+                                                    {% if processo.finalizado %}
+
+                                                        INATIVO
+
+                                                    {% else %}
+
+                                                        ATIVO
+
+                                                    {% endif %}
+
+                                                </span>
+
+                                            </td>
+
+
+                                            <!-- TIPO -->
+
+                                            <td class="text-start text-capitalize">
+
+                                                {{ processo.tipo_cessao }}
+
+                                            </td>
+
+
+                                            <!-- AÇÕES -->
+
+                                            <td
+                                                class="text-center coluna-acoes"
+                                            >
+
+                                                <div class="res-actions">
+
+
+                                                    <!-- RENOVAR -->
+
+                                                    <a
+                                                        href="/sistema_de_ressarcimentos/editar/{{ processo.id }}"
+                                                        class="res-btn-icon primary"
+                                                        title="Renovar cessão"
+                                                    >
+
+                                                        <i class="bi bi-arrow-repeat"></i>
+
+                                                    </a>
+
+
+                                                    <!-- FINALIZAR -->
+
+                                                    <a
+                                                        href="sistema_de_ressarcimento/confirmar_finalizacao_consulta"
+                                                        class="res-btn-icon danger"
+                                                        title="Finalizar cessão"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#modalFinalizar{{ processo.id }}"
+                                                    >
+
+                                                        <i class="bi bi-check-circle"></i>
+
+                                                    </a>
+
+                                                </div>
+
+                                            </td>
+
+                                        </tr>
+
+
+                                        <!-- =================================================
+                                             MODAL FINALIZAÇÃO
+                                        ================================================== -->
+
+                                        <div
+                                            class="modal"
+                                            id="modalFinalizar{{ processo.id }}"
+                                            tabindex="-1"
+                                            aria-labelledby="modalFinalizarLabel{{ processo.id }}"
+                                            aria-hidden="true"
+                                        >
+
+                                            <div class="modal-dialog modal-lg modal-dialog-centered">
+
+                                                <article
+                                                    class="modal-content border-0 shadow"
+                                                    style="
+                                                        border-left: 6px solid #0faa29 !important;
+                                                        border-radius: 12px;
+                                                        overflow: hidden;
+                                                    "
+                                                >
+
+
+                                                    <!-- HEADER -->
+
+                                                    <div
+                                                        class="modal-header"
+                                                        style="
+                                                            background-color: #0faa29;
+                                                            color: white;
+                                                        "
+                                                    >
+
+                                                        <h5
+                                                            class="modal-title"
+                                                            id="modalFinalizarLabel{{ processo.id }}"
+                                                        >
+                                                            Finalizar Cessão
+                                                        </h5>
+
+
+                                                        <button
+                                                            type="button"
+                                                            class="btn-close btn-close-white"
+                                                            data-bs-dismiss="modal"
+                                                            aria-label="Fechar"
+                                                        ></button>
+
+                                                    </div>
+
+
+                                                    <!-- FORM -->
+
+                                                    <form
+                                                        action="/sistema_de_ressarcimentos/finalizar/{{ processo.id }}"
+                                                        method="POST"
+                                                    >
+
+                                                        <div class="modal-body">
+
+                                                            <div class="row g-3">
+
+
+                                                                <!-- PROCESSO -->
+
+                                                                <div class="col-md-4">
+
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                    >
+                                                                        Processo
+                                                                    </label>
+
+                                                                    <input
+                                                                        type="text"
+                                                                        class="form-control"
+                                                                        value="{{ processo.processo_cessao }}"
+                                                                        readonly
+                                                                    >
+
+                                                                </div>
+
+
+                                                                <!-- NOME -->
+
+                                                                <div class="col-md-8">
+
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                    >
+                                                                        Nome
+                                                                    </label>
+
+                                                                    <input
+                                                                        type="text"
+                                                                        class="form-control"
+                                                                        value="{{ processo.nome }}"
+                                                                        readonly
+                                                                    >
+
+                                                                </div>
+
+
+                                                                <!-- CPF -->
+
+                                                                <div class="col-md-4">
+
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                    >
+                                                                        CPF
+                                                                    </label>
+
+                                                                    <input
+                                                                        type="text"
+                                                                        class="form-control"
+                                                                        value="{{ processo.cpf }}"
+                                                                        readonly
+                                                                    >
+
+                                                                </div>
+
+
+                                                                <!-- ÔNUS -->
+
+                                                                <div class="col-md-4">
+
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                    >
+                                                                        Ônus
+                                                                    </label>
+
+                                                                    <input
+                                                                        type="text"
+                                                                        class="form-control"
+                                                                        value="{{ processo.onus }}"
+                                                                        readonly
+                                                                    >
+
+                                                                </div>
+
+
+                                                                <!-- TIPO -->
+
+                                                                <div class="col-md-4">
+
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                    >
+                                                                        Tipo
+                                                                    </label>
+
+                                                                    <input
+                                                                        type="text"
+                                                                        class="form-control"
+                                                                        value="{{ processo.tipo_cessao }}"
+                                                                        readonly
+                                                                    >
+
+                                                                </div>
+
+
+                                                                <!-- ORIGEM / CESSIONÁRIO -->
+
+                                                                <div class="col-md-6">
+
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                    >
+                                                                        Origem/Cessionário
+                                                                    </label>
+
+                                                                    <input
+                                                                        type="text"
+                                                                        class="form-control"
+                                                                        value="{{ processo.origem if processo.tipo_processo == 'entrada' else processo.cessionario }}"
+                                                                        readonly
+                                                                    >
+
+                                                                </div>
+
+
+                                                                <!-- DATA INÍCIO -->
+
+                                                                <div class="col-md-3">
+
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                    >
+                                                                        Data Início
+                                                                    </label>
+
+                                                                    <input
+                                                                        type="text"
+                                                                        class="form-control"
+                                                                        value="{{ processo.data_inicio_cessao }}"
+                                                                        readonly
+                                                                    >
+
+                                                                </div>
+
+
+                                                                <!-- DATA FIM -->
+
+                                                                <div class="col-md-3">
+
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                    >
+                                                                        Data Fim
+                                                                    </label>
+
+                                                                    <input
+                                                                        type="text"
+                                                                        class="form-control"
+                                                                        value="{{ processo.data_fim_cessao }}"
+                                                                        readonly
+                                                                    >
+
+                                                                </div>
+
+
+                                                                <!-- DATA RETORNO -->
+
+                                                                <div class="col-md-3">
+
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                    >
+                                                                        Data Retorno
+                                                                    </label>
+
+                                                                    <input
+                                                                        type="date"
+                                                                        name="data_retorno"
+                                                                        class="form-control"
+                                                                        value="{{ processo.data_retorno or '' }}"
+                                                                    >
+
+                                                                </div>
+
+
+                                                                <!-- PROCESSO RETORNO -->
+
+                                                                <div class="col-md-3">
+
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                    >
+                                                                        Processo Retorno
+                                                                    </label>
+
+                                                                    <input
+                                                                        type="text"
+                                                                        name="processo_ato_retorno"
+                                                                        class="form-control"
+                                                                        value="{{ processo.processo_retorno or '' }}"
+                                                                        maxlength="15"
+                                                                    >
+
+                                                                </div>
+
+
+                                                                <!-- NÚMERO DO ATO -->
+
+                                                                <div class="col-md-3">
+
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                    >
+                                                                        Número do Ato
+                                                                    </label>
+
+                                                                    <input
+                                                                        type="text"
+                                                                        name="numero_ato_retorno"
+                                                                        class="form-control"
+                                                                        value="{{ processo.numero_ato_retorno or '' }}"
+                                                                    >
+
+                                                                </div>
+
+
+                                                                <!-- ATO RETORNO -->
+
+                                                                <div class="col-md-3">
+
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                    >
+                                                                        Ato do Retorno
+                                                                    </label>
+
+                                                                    <input
+                                                                        type="text"
+                                                                        name="ato_retorno"
+                                                                        class="form-control"
+                                                                        value="{{ processo.ato_retorno or '' }}"
+                                                                    >
+
+                                                                </div>
+
+                                                            </div>
+
+                                                        </div>
+
+
+                                                        <!-- FOOTER MODAL -->
+
+                                                        <div class="modal-footer">
+
+                                                            <button
+                                                                type="button"
+                                                                class="btn btn-secondary"
+                                                                data-bs-dismiss="modal"
+                                                            >
+                                                                Cancelar
+                                                            </button>
+
+                                                            <button
+                                                                type="submit"
+                                                                class="btn btn-danger"
+                                                            >
+                                                                <i class="bi bi-check-circle me-1"></i>
+                                                                Confirmar Finalização
+                                                            </button>
+
+                                                        </div>
+
+                                                    </form>
+
+                                                </article>
+
+                                            </div>
+
+                                        </div>
+
+
+                                    {% endfor %}
+
+                                {% endif %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         PAGINAÇÃO
+                    ================================================== -->
+
+                    {% if total_pages > 1 %}
+
+                        <div
+                            class="d-flex justify-content-between align-items-center w-100 res-paginacao"
+                        >
+
+
+                            <!-- BOTÕES PAGINAÇÃO -->
+
+                            <div
+                                class="d-flex justify-content-center gap-1 flex-grow-1 res-botoes-paginacao"
+                            >
+
+                                {% set start = page - 2 if page > 2 else 1 %}
+
+                                {% set end = page + 2 if page + 2 <= total_pages else total_pages %}
+
+
+                                <!-- PRIMEIRA / ANTERIOR -->
+
+                                {% if page > 1 %}
+
+                                    <a
+                                        href="{{ url_for(
                                             'sistema_de_ressarcimentos.consultar_cessoes_page',
                                             page=1,
                                             opcao_meses=request.args.get('opcao_meses', 0),
                                             opcao_anos=request.args.get('opcao_anos', 0),
                                             query=request.args.get('query', '')
                                         ) }}"
-                                        class="btn btn-sm res-btn-outline">
-                                            «
-                                        </a>
+                                        class="btn btn-sm res-btn-outline"
+                                        aria-label="Primeira página"
+                                    >
+                                        «
+                                    </a>
 
-                                        <a href="{{ url_for(
+
+                                    <a
+                                        href="{{ url_for(
                                             'sistema_de_ressarcimentos.consultar_cessoes_page',
                                             page=page - 1,
                                             opcao_meses=request.args.get('opcao_meses', 0),
                                             opcao_anos=request.args.get('opcao_anos', 0),
                                             query=request.args.get('query', '')
                                         ) }}"
-                                        class="btn btn-sm res-btn-outline">
-                                            ‹
-                                        </a>
+                                        class="btn btn-sm res-btn-outline"
+                                        aria-label="Página anterior"
+                                    >
+                                        ‹
+                                    </a>
 
-                                    {% endif %}
+                                {% endif %}
 
 
-                                    {# NÚMEROS DAS PÁGINAS #}
-                                    {% for p in range(start, end + 1) %}
+                                <!-- NÚMEROS -->
 
-                                        <a href="{{ url_for(
+                                {% for p in range(start, end + 1) %}
+
+                                    <a
+                                        href="{{ url_for(
                                             'sistema_de_ressarcimentos.consultar_cessoes_page',
                                             page=p,
                                             opcao_meses=request.args.get('opcao_meses', 0),
                                             opcao_anos=request.args.get('opcao_anos', 0),
                                             query=request.args.get('query', '')
                                         ) }}"
-                                        class="btn btn-sm {% if p == page %}res-btn-primary{% else %}res-btn-outline{% endif %}">
-                                            {{ p }}
-                                        </a>
+                                        class="btn btn-sm {% if p == page %}res-btn-primary{% else %}res-btn-outline{% endif %}"
+                                        aria-label="Página {{ p }}"
+                                        {% if p == page %}
+                                            aria-current="page"
+                                        {% endif %}
+                                    >
+                                        {{ p }}
+                                    </a>
 
-                                    {% endfor %}
+                                {% endfor %}
 
 
-                                    {# PRÓXIMA E ÚLTIMA #}
-                                    {% if page < total_pages %}
+                                <!-- PRÓXIMA / ÚLTIMA -->
 
-                                        <a href="{{ url_for(
+                                {% if page < total_pages %}
+
+                                    <a
+                                        href="{{ url_for(
                                             'sistema_de_ressarcimentos.consultar_cessoes_page',
                                             page=page + 1,
                                             opcao_meses=request.args.get('opcao_meses', 0),
                                             opcao_anos=request.args.get('opcao_anos', 0),
                                             query=request.args.get('query', '')
                                         ) }}"
-                                        class="btn btn-sm res-btn-outline">
-                                            ›
-                                        </a>
+                                        class="btn btn-sm res-btn-outline"
+                                        aria-label="Próxima página"
+                                    >
+                                        ›
+                                    </a>
 
-                                        <a href="{{ url_for(
+
+                                    <a
+                                        href="{{ url_for(
                                             'sistema_de_ressarcimentos.consultar_cessoes_page',
                                             page=total_pages,
                                             opcao_meses=request.args.get('opcao_meses', 0),
                                             opcao_anos=request.args.get('opcao_anos', 0),
                                             query=request.args.get('query', '')
                                         ) }}"
-                                        class="btn btn-sm res-btn-outline">
-                                            »
-                                        </a>
+                                        class="btn btn-sm res-btn-outline"
+                                        aria-label="Última página"
+                                    >
+                                        »
+                                    </a>
 
-                                    {% endif %}
+                                {% endif %}
 
-                                </div>
-
-                                <div class="d-flex justify-content-end mt-0">
-                                    <button type="button" 
-                                            class="btn btn-primary btn-salvar-vinculos">
-
-                                        <i class="bi bi-floppy"></i> Salvar Vinculo(s)
-                                    </button>
-                                </div>
-                        
-                                
-
-                                <!-- BOTÃO (DIREITA) -->
-                                <!-- <div class="d-flex justify-content-end me-5 mb-4">
-                                    <button type="button" id="btnAtualizarDados" class="btn btn-atualizar btn-sm btn-custom">Atualizar Dados</button>
-                                </div> -->
                             </div>
-                            {% endif %}
+
+
+                            <!-- SALVAR VÍNCULOS -->
+
+                            <div class="d-flex justify-content-end">
+
+                                <button
+                                    type="button"
+                                    class="btn btn-primary btn-salvar-vinculos"
+                                >
+                                    <i class="bi bi-floppy me-1"></i>
+                                    Salvar Vínculo(s)
+                                </button>
+
+                            </div>
+
                         </div>
-                    
-                    </div>
-                    
+
+                    {% endif %}
+
                 </div>
-                    <footer class="page-footer">
-                        <!-- BOTÃO VOLTAR -->
-                        <a href="/sistema_de_ressarcimentos/" class="text-decoration-none text-custom-green-3 d-flex gap-2 align-items-center" style="max-width: 120px;" id="btn-voltar">
-                            
-                            <img src="/static/base/template/_voltar/arrow-left.svg" 
-                                alt="Voltar" 
-                                height="20">
-                                    
-                            <span>Voltar</span>
-                        </a>
-                    </footer>  
 
-            </div>
+            </section>
 
-        </div>
+
+            <!-- =================================================
+                 VOLTAR
+            ================================================== -->
+
+            <footer class="page-footer">
+
+                <a
+                    href="/sistema_de_ressarcimentos/"
+                    class="text-decoration-none text-custom-green-3 d-flex gap-2 align-items-center"
+                    style="max-width: 120px;"
+                    id="btn-voltar"
+                >
+
+                    <img
+                        src="/static/base/template/_voltar/arrow-left.svg"
+                        alt="Voltar"
+                        height="20"
+                    >
+
+                    <span>
+                        Voltar
+                    </span>
+
+                </a>
+
+            </footer>
+
+
+        </main>
+
+    </main>
+
+</div>
+
+
+<!-- =========================================================
+     INCLUDES DO SISTEMA
+========================================================= -->
 
 {% include 'sistema_de_ressarcimentos/consultar_cessao/modals/modal_visualizar_consulta.html' %}
+
 {% include 'sistema_de_ressarcimentos/consultar_cessao/_styles.html' %}
+
 {% include 'sistema_de_ressarcimentos/consultar_cessao/_scripts.html' %}
+
 
 {% endblock %}

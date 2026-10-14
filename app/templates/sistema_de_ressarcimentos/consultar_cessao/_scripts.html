@@ -58,28 +58,6 @@ function formatarCargo(valor) {
         .join(" ");
 }
 
-// ESCURECER A PAGINA
-document.addEventListener("DOMContentLoaded", function () {
-
-    const toggleTheme = document.getElementById("toggleTheme");
-    toggleTheme.addEventListener("click", function () {
-
-        document.body.classList.toggle("dark-mode");
-
-        const icon = toggleTheme.querySelector("i");
-        if(document.body.classList.contains("dark-mode")){
-            icon.classList.remove("bi-moon");
-            icon.classList.add("bi-sun");
-        }else{
-            icon.classList.remove("bi-sun");
-            icon.classList.add("bi-moon");
-        }
-
-    });
-
-});
-
-
 
 // ABRIR O MODAL JA COM OS DADOS DO SERVIDOR QUE FOI CLICADO PREENCHIDO, PEGO PELO PROCESSO
 document.addEventListener("DOMContentLoaded", function () {
@@ -134,6 +112,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                     // DADOS DA CESSÃO
                     document.getElementById("modalNumProcesso").textContent =cessao.processo_cessao || "-";
+                    document.getElementById("modalProcessoRessarcimento").textContent =cessao.processo_ressarcimento || "-"
                     document.getElementById("modalModalidade").textContent =cessao.onus || "-";
                     document.getElementById("modalVinculoCessao").textContent =cessao.vinculo || "-";
                     document.getElementById("modalCessionario").textContent =cessao.cessionario || "-";
