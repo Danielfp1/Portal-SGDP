@@ -111,7 +111,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Atestados'] = '1.3.0'
     app.config['Sistema de Documentos SEI'] = '0.2.3'
     app.config['Sistema de Finanças'] = '1.0.6'
-    app.config['Sistema de Licença Prêmio'] = '0.1.5'
+    app.config['Sistema de Licença Prêmio'] = '0.1.6'
 
 def configure_blueprints(app) -> None:
     """
