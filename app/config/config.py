@@ -82,7 +82,7 @@ def configure_flask(app) -> None:
     # Versão da aplicação
     app.config['Portal SGDP'] = '1.0.0'                                     
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
-    app.config['Sistema de Férias'] = '0.1.0'
+    app.config['Sistema de Férias'] = '1.1.0'
     app.config['Sistema de Agendamentos'] = '1.0.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
@@ -93,7 +93,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.9.2'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.8.4' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.8.7' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
@@ -108,10 +108,10 @@ def configure_flask(app) -> None:
     app.config['Sistema de Consultas de PAD'] = '1'
     app.config['Sistema de Relatórios de Ocorrências'] = '1.5.2'
     app.config['Sistema de Progressão Promove'] = '1.0.10'
-    app.config['Sistema de Atestados'] = '1.2.0'
+    app.config['Sistema de Atestados'] = '1.3.0'
     app.config['Sistema de Documentos SEI'] = '0.2.3'
-    app.config['Sistema de Finanças'] = '1.0.3'
-    app.config['Sistema de Licença Prêmio'] = '0.1.5'
+    app.config['Sistema de Finanças'] = '1.0.6'
+    app.config['Sistema de Licença Prêmio'] = '0.1.6'
 
 def configure_blueprints(app) -> None:
     """
@@ -356,6 +356,7 @@ def initialize_models():
     from app.models.sistema_de_acessos.Usuario import Usuario
     from app.models.sistema_de_acessos.Sistema import Sistema
     from app.models.sistema_de_acessos.NivelAcesso import NivelAcesso
+    from app.models.sistema_de_acessos.PerfilAcesso import PerfilAcesso
     from app.models.sistema_de_acessos.Aviso import Aviso
     from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
     from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
@@ -446,13 +447,14 @@ def initialize_models():
     from app.models.sistema_de_atestados.EncaminhamentoVinculo import EncaminhamentoVinculo
     from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
     from app.models.sistema_de_atestados.CadastroTerceirizado import CadastroTerceirizado
-    from app.models.sistema_de_atestados.LancamentoDevolucao import LancamentoDevolucao
-    from app.models.sistema_de_atestados.LancamentoDevolucaoAtestado import LancamentoDevolucaoAtestado
+    from app.models.sistema_de_atestados.Devolucao import Devolucao
+    from app.models.sistema_de_atestados.DevolucaoAtestado import DevolucaoAtestado
     from app.models.base.UsuarioSei import UsuarioSei
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
     from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
     from app.models.sistema_de_progressao_promove.ProcessoPromove import ProcessoPromove
+    from app.models.sistema_de_progressao_promove.MembroComissao import MembroComissao
     from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
     from app.models.sistema_de_acessos.SistemaDetalhado import SistemaCards
     from app.models.sistema_de_licenca_premio.LocksLP import LocksLP
@@ -475,6 +477,8 @@ def initialize_models():
     from app.models.base.EscolaEstrutura import EscolaEstrutura
     from app.models.base.EscolaQuantitativo import EscolaQuantitativo
     from app.models.base.CHMatriz import CHMatriz
+    from app.models.sistema_de_comparacao_modulacao_x_folha.AcessosCRE import AcessosCRE
+
 
 def configure_db(app) -> None:
     """

@@ -228,47 +228,19 @@
             <p class="ficha-card-subtitle">Dados carregados automaticamente. Não é necessário preencher.</p>
         </div>
         <div class="ficha-card-body">
-            <div id="lp-analise-busca" class="mb-3{% if vinculo_id %} d-none{% endif %}">
-                <form id="form-busca-cpf" class="input-group mb-2">
-                    <input id="input-termo" type="text" class="form-control form-control-sm" placeholder="CPF ou nome do servidor" aria-label="Pesquisar">
-                    <button class="btn btn-sm btn-primary bg-custom-green-1 border-0" type="submit">
-                        Procurar
-                    </button>
-                </form>
-                <h6 id="nome-servidor" class="my-2 text-center"></h6>
-                <div id="bloco-vinculo" class="mb-0" style="display: none;">
-                    <label for="select-vinculo" class="form-label mb-1">Vínculo</label>
-                    <select id="select-vinculo" class="form-select form-select-sm">
-                        <option value="">Digite o CPF ou nome e clique em Procurar</option>
-                    </select>
-                    <div id="bloco-detalhes-servidor" class="d-none" hidden>
-                        <span id="detalhe-servidor-cpf"></span>
-                        <span id="detalhe-servidor-idade"></span>
-                        <span id="detalhe-servidor-sexo"></span>
-                        <span id="detalhe-vinculo-cargo"></span>
-                        <span id="detalhe-funcao"></span>
-                        <span id="detalhe-vinculo-lotacao"></span>
-                        <span id="detalhe-vinculo-cre"></span>
-                        <span id="detalhe-vinculo-data-inicio"></span>
-                        <span id="detalhe-vinculo-tempo-servico"></span>
-                        <span id="detalhe-funcao-data-inicio"></span>
-                        <span id="detalhe-funcao-tempo"></span>
-                    </div>
-                </div>
-                <div id="lp-analise-vinculo-alerta" class="alert alert-danger py-2 px-3 small d-none mt-3 mb-0" role="alert"></div>
-                <input id="data_inicio" type="hidden" aria-hidden="true">
-                <input id="data_fim" type="hidden" aria-hidden="true">
-                <button id="btn-limpar" type="button" class="d-none" aria-hidden="true"></button>
-                <button id="btn-relatorio" type="button" class="d-none" aria-hidden="true"></button>
-            </div>
             <div id="servidor-grid" class="servidor-grid">
-                {% for _ in range(7) %}
+                {% for _ in range(9) %}
                 <div class="servidor-field">
                     <label><span class="skeleton" style="width:60px;"></span></label>
                     <div class="valor"><span class="skeleton" style="width:120px;"></span></div>
                 </div>
                 {% endfor %}
             </div>
+            <p id="lp-analise-abrir-busca" class="mb-0 mt-3{% if vinculo_id %} d-none{% endif %}">
+                <button type="button" id="lp-analise-abrir-busca-btn" class="btn btn-sm btn-primary bg-custom-green-1 border-0">
+                    Buscar servidor
+                </button>
+            </p>
             <p id="lp-analise-trocar-vinculo" class="mb-0 mt-3{% if not vinculo_id or processo %} d-none{% endif %}">
                 <button type="button" id="lp-analise-trocar-vinculo-btn" class="btn btn-link btn-sm p-0">
                     Não é esse vínculo ou servidor?
@@ -568,6 +540,55 @@
     </div>
 </div>
 
+<div class="modal fade" id="modal-busca-vinculo" tabindex="-1" aria-labelledby="modal-busca-vinculo-titulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="modal-busca-vinculo-titulo">Buscar servidor</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="lp-analise-busca">
+                    <form id="form-busca-cpf" class="input-group mb-2">
+                        <input id="input-termo" type="text" class="form-control form-control-sm" placeholder="CPF ou nome do servidor" aria-label="Pesquisar">
+                        <button class="btn btn-sm btn-primary bg-custom-green-1 border-0" type="submit">
+                            Procurar
+                        </button>
+                    </form>
+                    <h6 id="nome-servidor" class="my-2 text-center"></h6>
+                    <div id="bloco-vinculo" class="mb-0" style="display: none;">
+                        <label for="select-vinculo" class="form-label mb-1">Vínculo</label>
+                        <select id="select-vinculo" class="form-select form-select-sm">
+                            <option value="">Digite o CPF ou nome e clique em Procurar</option>
+                        </select>
+                        <div id="bloco-detalhes-servidor" class="d-none" hidden>
+                            <span id="detalhe-servidor-cpf"></span>
+                            <span id="detalhe-servidor-idade"></span>
+                            <span id="detalhe-servidor-sexo"></span>
+                            <span id="detalhe-vinculo-cargo"></span>
+                            <span id="detalhe-funcao"></span>
+                            <span id="detalhe-vinculo-lotacao"></span>
+                            <span id="detalhe-vinculo-cre"></span>
+                            <span id="detalhe-vinculo-data-inicio"></span>
+                            <span id="detalhe-vinculo-tempo-servico"></span>
+                            <span id="detalhe-funcao-data-inicio"></span>
+                            <span id="detalhe-funcao-tempo"></span>
+                        </div>
+                    </div>
+                    <div id="lp-analise-vinculo-alerta" class="alert alert-danger py-2 px-3 small d-none mt-3 mb-0" role="alert"></div>
+                    <input id="data_inicio" type="hidden" aria-hidden="true">
+                    <input id="data_fim" type="hidden" aria-hidden="true">
+                    <button id="btn-limpar" type="button" class="d-none" aria-hidden="true"></button>
+                    <button id="btn-relatorio" type="button" class="d-none" aria-hidden="true"></button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% include 'sistema_de_licenca_premio/utils/_modal_pdf_preview.html' %}
 {% include 'sistema_de_licenca_premio/utils/_scripts_pdf_modal_utils.html' %}
 {% include 'relatorio_de_ocorrencias/home/_modal_selecao_servidor.html' %}
@@ -602,6 +623,7 @@
     data-url-lp-usufruidas="{{ url_for('sistema_de_licenca_premio.buscar_lp_usufruidas') | e }}"
     data-url-afastamentos="{{ url_for('sistema_de_licenca_premio.buscar_afastamentos_lp_novo') | e }}"
     data-url-averbacoes="{{ url_for('sistema_de_licenca_premio.buscar_lp_averbacoes') | e }}"
+    data-ocultar-ordem-interrompido="1"
     hidden
 ></div>
 {% include 'sistema_de_licenca_premio/home/_scripts_listas_calculo_lp.html' %}
@@ -751,7 +773,9 @@
         var campos = [
             { rotulo: 'Nome',     valor: fmt(data.nome) },
             { rotulo: 'CPF',      valor: fmt(data.cpf) },
+            { rotulo: 'Nº do vínculo', valor: fmt(data.vinculo) },
             { rotulo: 'Cargo',    valor: fmt(data.cargo_atual) },
+            { rotulo: 'Função',   valor: fmt(data.funcao) },
             { rotulo: 'Lotação', valor: fmt(data.lotacao) },
             { rotulo: 'CRE',      valor: fmt(data.cre) },
             { rotulo: 'Nomeação', valor: fmtData(data.data_inicio_vinculo) },
@@ -777,6 +801,14 @@
         return texto;
     }
 
+    function numeroVinculoDaBusca() {
+        var select = document.getElementById('select-vinculo');
+        if (!select) return '';
+        var opt = select.options[select.selectedIndex];
+        if (!opt) return '';
+        return String(opt.value || '').trim();
+    }
+
     function espelharBuscaNoServidor() {
         var blocoDetalhes = document.getElementById('bloco-detalhes-servidor');
         if (blocoDetalhes) blocoDetalhes.hidden = true;
@@ -786,7 +818,9 @@
         renderServidor({
             nome: nome,
             cpf: textoDetalhe('detalhe-servidor-cpf'),
+            vinculo: numeroVinculoDaBusca(),
             cargo_atual: textoDetalhe('detalhe-vinculo-cargo'),
+            funcao: textoDetalhe('detalhe-funcao'),
             lotacao: textoDetalhe('detalhe-vinculo-lotacao'),
             cre: textoDetalhe('detalhe-vinculo-cre'),
             data_inicio_vinculo: textoDetalhe('detalhe-vinculo-data-inicio'),
@@ -899,15 +933,26 @@
     }
 
     function atualizarCardBusca() {
-        var cardBusca = document.getElementById('lp-analise-busca');
+        var abrirBusca = document.getElementById('lp-analise-abrir-busca');
         var perguntaTrocar = document.getElementById('lp-analise-trocar-vinculo');
-        if (!cardBusca) return;
         var status = Number(fichaStatusId);
         var podeTrocar = !processo || !vinculoId || status === STATUS_ATRIBUIDO;
-        var mostrarBusca = podeTrocar && (!vinculoId || buscaAberta);
-        var mostrarPergunta = podeTrocar && !!vinculoId && !buscaAberta;
-        cardBusca.classList.toggle('d-none', !mostrarBusca);
-        if (perguntaTrocar) perguntaTrocar.classList.toggle('d-none', !mostrarPergunta);
+        if (abrirBusca) abrirBusca.classList.toggle('d-none', !(podeTrocar && !vinculoId));
+        if (perguntaTrocar) perguntaTrocar.classList.toggle('d-none', !(podeTrocar && !!vinculoId));
+    }
+
+    function abrirModalBuscaVinculo() {
+        var modalEl = document.getElementById('modal-busca-vinculo');
+        if (!modalEl || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
+        if (vinculoId) buscaAberta = true;
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    function fecharModalBuscaVinculo() {
+        var modalEl = document.getElementById('modal-busca-vinculo');
+        if (!modalEl || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
+        var instancia = bootstrap.Modal.getInstance(modalEl);
+        if (instancia) instancia.hide();
     }
 
     function atualizarBotaoEnviarSei(statusId) {
@@ -935,6 +980,9 @@
         atualizarCardBusca();
         if (wrapRecalcular) wrapRecalcular.classList.toggle('d-none', !mostrarAnalise);
         if (blocoListas) blocoListas.classList.toggle('lp-modo-confirmar', mostrarAnalise);
+        if (typeof window.licencaPremioRedesenharAverbacoes === 'function') {
+            window.licencaPremioRedesenharAverbacoes();
+        }
         if (btnElaborarDespacho) {
             btnElaborarDespacho.classList.toggle('d-none', !mostrarElaborar);
             if (status === STATUS_DESPACHO_CONCESSORIO) {
@@ -1046,6 +1094,7 @@
                 return;
             }
             buscaAberta = false;
+            fecharModalBuscaVinculo();
             carregarDados();
             if (typeof window.licencaPremioCarregarListasCalculo === 'function') {
                 window.licencaPremioCarregarListasCalculo(id);
@@ -1065,7 +1114,7 @@
             if (gridServidor && !vinculoId) {
                 gridServidor.innerHTML =
                     '<div class="text-muted" style="font-size:0.85rem;">' +
-                    'Selecione o vínculo acima para carregar os dados do servidor.' +
+                    'Busque o servidor para carregar os dados.' +
                     '</div>';
             }
             atualizarBotaoEnviarSei(null);
@@ -1093,6 +1142,11 @@
             preencherCamposProcesso(resp.data);
             eventosFicha = Array.isArray(resp.data && resp.data.eventos) ? resp.data.eventos : [];
             atualizarBotaoEnviarSei(resp.data && resp.data.status_id);
+            if (processo && typeof window.licencaPremioDefinirConfirmadosDoProcesso === 'function') {
+                window.licencaPremioDefinirConfirmadosDoProcesso(
+                    resp.data ? resp.data.ocorrencias_confirmadas_json : null
+                );
+            }
         })
         .catch(function () {
             if (gridServidor) {
@@ -1119,7 +1173,7 @@
             }
             var confirmados = typeof window.licencaPremioColetarConfirmados === 'function'
                 ? window.licencaPremioColetarConfirmados()
-                : { afastamentos: [], lp: [], usar_inicio_averbacao: false };
+                : { afastamentos: [], lp: [], averbacoes: [] };
             fetch(urlCalcularVinculo, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1128,7 +1182,7 @@
                     processo: processo || '',
                     afastamentos_confirmados: confirmados.afastamentos || [],
                     lp_confirmadas: confirmados.lp || [],
-                    usar_inicio_averbacao: !!confirmados.usar_inicio_averbacao,
+                    averbacoes_ids: confirmados.averbacoes || [],
                 }),
             })
             .then(function (resp) {
@@ -1170,6 +1224,10 @@
         // Movimentações: campo mov_nomeia → chave "nomeia_mov" para não conflitar com o nomeia de posse
         var movNomeia = document.getElementById('mov_nomeia');
         payload.mov_nomeia = movNomeia ? movNomeia.value : '';
+        if (!processo && typeof window.licencaPremioColetarConfirmados === 'function') {
+            var confirmados = window.licencaPremioColetarConfirmados();
+            payload.averbacoes_ids = confirmados.averbacoes || [];
+        }
         return payload;
     }
 
@@ -2703,16 +2761,25 @@
 
     preencherSlotProcessoPdf();
 
-    var btnTrocarVinculo = document.getElementById('lp-analise-trocar-vinculo-btn');
-    if (btnTrocarVinculo) {
-        btnTrocarVinculo.addEventListener('click', function () {
-            buscaAberta = true;
-            atualizarCardBusca();
-            var cardBusca = document.getElementById('lp-analise-busca');
+    var modalBuscaVinculo = document.getElementById('modal-busca-vinculo');
+    if (modalBuscaVinculo) {
+        modalBuscaVinculo.addEventListener('shown.bs.modal', function () {
             var inputTermo = document.getElementById('input-termo');
-            if (cardBusca) cardBusca.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             if (inputTermo) inputTermo.focus();
         });
+        modalBuscaVinculo.addEventListener('hidden.bs.modal', function () {
+            buscaAberta = false;
+        });
+    }
+
+    var btnAbrirBusca = document.getElementById('lp-analise-abrir-busca-btn');
+    if (btnAbrirBusca) {
+        btnAbrirBusca.addEventListener('click', abrirModalBuscaVinculo);
+    }
+
+    var btnTrocarVinculo = document.getElementById('lp-analise-trocar-vinculo-btn');
+    if (btnTrocarVinculo) {
+        btnTrocarVinculo.addEventListener('click', abrirModalBuscaVinculo);
     }
 
     if (selectVinculo) {
@@ -2754,6 +2821,11 @@
         }
 
         selectVinculo.addEventListener('change', aplicarOpcaoSelecionada);
+        if (modalBuscaVinculo) {
+            modalBuscaVinculo.addEventListener('shown.bs.modal', function () {
+                if (vinculoId && buscaAberta) garantirEscolhaExplicita();
+            });
+        }
         var observerVinculo = new MutationObserver(function () {
             if (!vinculoId) {
                 if (!idDaOpcaoSelecionada()) return;
@@ -2777,8 +2849,9 @@
     document.addEventListener('DOMContentLoaded', function () {
         preencherSlotProcessoPdf();
         carregarDados();
-        if (!vinculoId && processo) {
-            preencherBuscaCpf();
+        if (!vinculoId) {
+            abrirModalBuscaVinculo();
+            if (processo) preencherBuscaCpf();
         }
     });
 

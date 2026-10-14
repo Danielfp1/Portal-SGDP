@@ -25,12 +25,13 @@
                 </div>
 
                 <form method="POST" enctype="multipart/form-data" action="{{ url_for('sistema_de_financas.liquidar_page') }}">
+
                     <div class="linha-importacao">
 
                         <div class="campo-planilha">
                             <input type="file"class="form-control" id="caminho_planilha_liquidar" name="caminho_planilha_liquidar" accept=".xlsx,.xls">
+                    
                         </div>
-
                         <div class="acoes-importacao">
                             <button type="submit" class="btn btn-verde btn-importar">
                                 <i class="bi bi-upload"></i>

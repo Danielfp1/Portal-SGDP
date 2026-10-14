@@ -19,19 +19,19 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
-    from app.models.sistema_de_atestados.LancamentoDevolucao import LancamentoDevolucao
+    from app.models.sistema_de_atestados.Devolucao import Devolucao
 
 # =================================================================================================================================================================
-# Model de SGDP_SISTEMA_ATESTADOS_LANCAMENTOS_DEVOLUCOES_ATESTADOS
+# Model de SGDP_SISTEMA_ATESTADOS_DEVOLUCOES_ATESTADOS
 # =================================================================================================================================================================
 
-class LancamentoDevolucaoAtestado(db.Model):
+class DevolucaoAtestado(db.Model):
     # Nome da tabela no banco dados
-    __tablename__ = "SGDP_SISTEMA_ATESTADOS_LANCAMENTOS_DEVOLUCOES_ATESTADOS"
+    __tablename__ = "SGDP_SISTEMA_ATESTADOS_DEVOLUCOES_ATESTADOS"
 
     # Colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
-    lancamento_id:              Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ATESTADOS_LANCAMENTOS_DEVOLUCOES.id"))
+    devolucao_id:               Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ATESTADOS_DEVOLUCOES.id"))
     atestado_id:                Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ATESTADOS_SOLICITACOES.id"))
     horas_contabilizadas:       Mapped[int] = mapped_column()
     minutos_contabilizados:     Mapped[int] = mapped_column()
@@ -43,5 +43,5 @@ class LancamentoDevolucaoAtestado(db.Model):
 # Relacionamentos com outras tabelas
 # =================================================================================================================================================================
 
-    atestado:                   Mapped["SolicitacaoAtestado"] = db.relationship("SolicitacaoAtestado", back_populates='lancamentos_devolucoes_atestados')
-    lancamento_devolucao:       Mapped["LancamentoDevolucao"] = db.relationship("LancamentoDevolucao", back_populates='lancamentos_devolucoes_atestados')
+    atestado:                   Mapped["SolicitacaoAtestado"] = db.relationship("SolicitacaoAtestado", back_populates='devolucoes_atestados')
+    devolucao:                  Mapped["Devolucao"] = db.relationship("Devolucao", back_populates='devolucoes_atestados')

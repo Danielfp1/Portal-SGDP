@@ -102,9 +102,11 @@
         </svg>
         <span>FECHAR</span>
       </button>
-      <!-- Disponibilizar ou cancelar a disponibilização, conforme o estado do bloco.
-           O script reescreve o texto, então o ícone vem do CSS, escolhido pelo
-           data-operacao. -->
+      <!-- Retira de uma vez os documentos que já têm as assinaturas mínimas, como os que ficaram presos
+           no bloco quando a retirada da verificação falhou. O script escreve a quantidade no texto. -->
+      <button type="button" class="btn-fechar btn-retirar-assinados" id="btnRetirarAssinados" hidden>RETIRAR ASSINADOS</button>
+      <!-- Disponibilizar ou cancelar a disponibilização, conforme o estado do bloco. O script
+           reescreve o texto, então o ícone vem do CSS, pelo data-operacao. -->
       <button type="button" class="btn-fechar btn-salvar btn-salvar--violeta btn-disponibilidade" id="btnDisponibilidadeBloco" hidden>DISPONIBILIZAR</button>
     </div>
 

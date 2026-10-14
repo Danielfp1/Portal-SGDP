@@ -1,5 +1,8 @@
 <script>
-    async function abrirModalAtuacoesUnicas(id_solicitacao){
+    async function abrirModalAtuacoesUnicas(id_solicitacao, status){
+        // Após gerar a documentação da comissão a validação fica travada
+        document.getElementById("btnEditarMensaisGerais").classList.toggle("d-none", status !== "AGUARDANDO ANÁLISE - COMISSÃO");
+
         // Faz a requisição para a API
         const response = await fetch(`/sistema_de_progressao_promove/editar_atuacoes_unicas?id_solicitacao=${id_solicitacao}&acelerador=Atuações+Únicas`,{
             method: "GET",
@@ -78,10 +81,10 @@
                             <td class="align-middle">
                                 <div class="d-flex justify-content-center align-items-center h-100">
                                     <div class="btn-group btn-group-sm toggle-manifestacao" role="group">
-                                        <input type="radio" class="btn-check" name="validacao_issn_csef_${atuacao.id}" id="val_issn_${atuacao.id + 1}" value="validado" autocomplete="off" ${atuacao.validacao_csef === "validado" ? "checked" : ""}>
+                                        <input type="radio" class="btn-check" name="validacao_issn_csef_${atuacao.id}" id="val_issn_${atuacao.id + 1}" value="True" autocomplete="off" ${atuacao.validacao_csef === "True" ? "checked" : ""}>
                                         <label class="btn btn-outline-success" for="val_issn_${atuacao.id + 1}">Validado</label>
 
-                                        <input type="radio" class="btn-check" name="validacao_issn_csef_${atuacao.id}" id="inval_issn_${atuacao.id + 1}" value="invalidado" autocomplete="off" ${atuacao.validacao_csef === "invalidado" ? "checked" : ""}>
+                                        <input type="radio" class="btn-check" name="validacao_issn_csef_${atuacao.id}" id="inval_issn_${atuacao.id + 1}" value="False" autocomplete="off" ${atuacao.validacao_csef === "False" ? "checked" : ""}>
                                         <label class="btn btn-outline-danger" for="inval_issn_${atuacao.id + 1}">Invalidado</label>
                                     </div>
                                 </div>
@@ -179,10 +182,10 @@
                             <td class="align-middle">
                                 <div class="d-flex justify-content-center align-items-center h-100">
                                     <div class="btn-group btn-group-sm toggle-manifestacao" role="group">
-                                        <input type="radio" class="btn-check" name="validacao_isbn_csef_${atuacao.id}" id="val_isbn_${atuacao.id + 1}" value="validado" autocomplete="off" ${atuacao.validacao_csef === "validado" ? "checked" : ""}>
+                                        <input type="radio" class="btn-check" name="validacao_isbn_csef_${atuacao.id}" id="val_isbn_${atuacao.id + 1}" value="True" autocomplete="off" ${atuacao.validacao_csef === "True" ? "checked" : ""}>
                                         <label class="btn btn-outline-success" for="val_isbn_${atuacao.id + 1}">Validado</label>
 
-                                        <input type="radio" class="btn-check" name="validacao_isbn_csef_${atuacao.id}" id="inval_isbn_${atuacao.id + 1}" value="invalidado" autocomplete="off" ${atuacao.validacao_csef === "invalidado" ? "checked" : ""}>
+                                        <input type="radio" class="btn-check" name="validacao_isbn_csef_${atuacao.id}" id="inval_isbn_${atuacao.id + 1}" value="False" autocomplete="off" ${atuacao.validacao_csef === "False" ? "checked" : ""}>
                                         <label class="btn btn-outline-danger" for="inval_isbn_${atuacao.id + 1}">Invalidado</label>
                                     </div>
                                 </div>
@@ -280,10 +283,10 @@
                             <td class="align-middle">
                                 <div class="d-flex justify-content-center align-items-center h-100">
                                     <div class="btn-group btn-group-sm toggle-manifestacao" role="group">
-                                        <input type="radio" class="btn-check" name="validacao_publicacoes_eventos_csef_${atuacao.id}" id="val_publicacoes_eventos_${atuacao.id + 1}" value="validado" autocomplete="off" ${atuacao.validacao_csef === "validado" ? "checked" : ""}>
+                                        <input type="radio" class="btn-check" name="validacao_publicacoes_eventos_csef_${atuacao.id}" id="val_publicacoes_eventos_${atuacao.id + 1}" value="True" autocomplete="off" ${atuacao.validacao_csef === "True" ? "checked" : ""}>
                                         <label class="btn btn-outline-success" for="val_publicacoes_eventos_${atuacao.id + 1}">Validado</label>
 
-                                        <input type="radio" class="btn-check" name="validacao_publicacoes_eventos_csef_${atuacao.id}" id="inval_publicacoes_eventos_${atuacao.id + 1}" value="invalidado" autocomplete="off" ${atuacao.validacao_csef === "invalidado" ? "checked" : ""}>
+                                        <input type="radio" class="btn-check" name="validacao_publicacoes_eventos_csef_${atuacao.id}" id="inval_publicacoes_eventos_${atuacao.id + 1}" value="False" autocomplete="off" ${atuacao.validacao_csef === "False" ? "checked" : ""}>
                                         <label class="btn btn-outline-danger" for="inval_publicacoes_eventos_${atuacao.id + 1}">Invalidado</label>
                                     </div>
                                 </div>
@@ -395,10 +398,10 @@
                             <td class="align-middle">
                                 <div class="d-flex justify-content-center align-items-center h-100">
                                     <div class="btn-group btn-group-sm toggle-manifestacao" role="group">
-                                        <input type="radio" class="btn-check" name="validacao_pc_csef_${atuacao.id}" id="val_pc_${atuacao.id + 1}" value="validado" autocomplete="off" ${atuacao.validacao_csef === "validado" ? "checked" : ""}>
+                                        <input type="radio" class="btn-check" name="validacao_pc_csef_${atuacao.id}" id="val_pc_${atuacao.id + 1}" value="True" autocomplete="off" ${atuacao.validacao_csef === "True" ? "checked" : ""}>
                                         <label class="btn btn-outline-success" for="val_pc_${atuacao.id + 1}">Validado</label>
 
-                                        <input type="radio" class="btn-check" name="validacao_pc_csef_${atuacao.id}" id="inval_pc_${atuacao.id + 1}" value="invalidado" autocomplete="off" ${atuacao.validacao_csef === "invalidado" ? "checked" : ""}>
+                                        <input type="radio" class="btn-check" name="validacao_pc_csef_${atuacao.id}" id="inval_pc_${atuacao.id + 1}" value="False" autocomplete="off" ${atuacao.validacao_csef === "False" ? "checked" : ""}>
                                         <label class="btn btn-outline-danger" for="inval_pc_${atuacao.id + 1}">Invalidado</label>
                                     </div>
                                 </div>
@@ -496,10 +499,10 @@
                             <td class="align-middle">
                                 <div class="d-flex justify-content-center align-items-center h-100">
                                     <div class="btn-group btn-group-sm toggle-manifestacao" role="group">
-                                        <input type="radio" class="btn-check" name="validacao_estagio_csef_${atuacao.id}" id="val_estagio_${atuacao.id + 1}" value="validado" autocomplete="off" ${atuacao.validacao_csef === "validado" ? "checked" : ""}>
+                                        <input type="radio" class="btn-check" name="validacao_estagio_csef_${atuacao.id}" id="val_estagio_${atuacao.id + 1}" value="True" autocomplete="off" ${atuacao.validacao_csef === "True" ? "checked" : ""}>
                                         <label class="btn btn-outline-success" for="val_estagio_${atuacao.id + 1}">Validado</label>
 
-                                        <input type="radio" class="btn-check" name="validacao_estagio_csef_${atuacao.id}" id="inval_estagio_${atuacao.id + 1}" value="invalidado" autocomplete="off" ${atuacao.validacao_csef === "invalidado" ? "checked" : ""}>
+                                        <input type="radio" class="btn-check" name="validacao_estagio_csef_${atuacao.id}" id="inval_estagio_${atuacao.id + 1}" value="False" autocomplete="off" ${atuacao.validacao_csef === "False" ? "checked" : ""}>
                                         <label class="btn btn-outline-danger" for="inval_estagio_${atuacao.id + 1}">Invalidado</label>
                                     </div>
                                 </div>
@@ -599,7 +602,7 @@
                     return;
                 }
 
-                if (validacao === 'invalidado' && justificativa === '') {
+                if (validacao === 'False' && justificativa === '') {
                     textarea?.classList.add('is-invalid');
                     erros.push(`[${secao.nome}] Preencha a justificativa do item ${numeroItem}.`);
                     return;

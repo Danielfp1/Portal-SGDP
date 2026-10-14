@@ -40,7 +40,8 @@
                 </div>
 
                 <!-- Lado Direito: Limpar -->
-                <div class="ms-auto">
+                <div class="ms-auto d-flex align-items-center gap-2">
+                    {% include 'sistema_de_licenca_premio/home/_botao_atualizar_pagina.html' %}
                     {% if query or selected_cre %}
                         <a href="{{ url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gefop') }}" 
                            class="btn btn-sm btn-outline-secondary border-0">

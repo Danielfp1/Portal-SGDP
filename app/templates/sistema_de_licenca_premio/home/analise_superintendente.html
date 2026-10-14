@@ -20,7 +20,7 @@
         flex-direction: column;
         min-height: calc(100vh - 7.5rem);
         max-height: calc(100vh - 4.5rem);
-        width: min(1800px, 100%);
+        width: min(2000px, 100%);
         margin-left: auto;
         margin-right: auto;
         min-width: 0;
@@ -60,6 +60,26 @@
         vertical-align: middle;
         padding-top: 0.5rem;
         padding-bottom: 0.5rem;
+    }
+    #lp-super-tabela .lp-ordenar-posicao {
+        appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        font: inherit;
+        font-weight: inherit;
+        color: inherit;
+        cursor: pointer;
+    }
+    #lp-super-tabela .lp-ordenar-posicao:hover { text-decoration: underline; }
+    #lp-super-tabela .lp-cell-posicao {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    #lp-super-tabela .lp-posicao-dica {
+        text-decoration: underline dotted;
+        text-underline-offset: 0.2em;
+        cursor: help;
     }
     #lp-super-tabela tbody tr { height: 58px; }
 
@@ -159,6 +179,7 @@
                         </button>
                     </div>
                 </div>
+                {% include 'sistema_de_licenca_premio/home/_botao_atualizar_pagina.html' %}
             </div>
 
             <div class="lp-meus-table-scroll">
@@ -168,6 +189,9 @@
                             <tr>
                                 <th class="text-center" scope="col">Processo</th>
                                 <th class="text-center" scope="col">Status</th>
+                                <th class="text-center" scope="col" id="lp-super-th-posicao" aria-sort="none">
+                                    <button type="button" class="lp-ordenar-posicao" id="lp-super-ordenar-posicao" title="Ordenar pela posição">Posição</button>
+                                </th>
                                 <th class="text-center" scope="col">Data início</th>
                                 <th class="text-center" scope="col">Interessados</th>
                                 <th class="text-center" scope="col">CPF</th>
@@ -179,7 +203,7 @@
                         <tbody id="lp-super-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
-                                {% for j in range(8) %}
+                                {% for j in range(9) %}
                                 <td><span class="placeholder-glow d-block"><span class="placeholder col-10"></span></span></td>
                                 {% endfor %}
                             </tr>
@@ -221,13 +245,15 @@
     var btnBuscarProcesso = document.getElementById('lp-super-btn-buscar');
 
     var PER_PAGE = 10;
-    var NUM_COLS = 8;
+    var NUM_COLS = 9;
+    var btnOrdenarPosicao = document.getElementById('lp-super-ordenar-posicao');
+    var thPosicao = document.getElementById('lp-super-th-posicao');
     var DEBOUNCE_BUSCA_MS = 400;
     var debounceBuscaTimer = null;
     var MAX_BUSCA_DIGITOS = 15;
     if (!urlListar || !tbody) return;
 
-    var state = { page: 1, total: 0, carregouAlgumaVez: false, rowsAll: [], rowsVisiveis: [] };
+    var state = { page: 1, total: 0, carregouAlgumaVez: false, rowsAll: [], rowsVisiveis: [], ordemPosicao: null };
 
     function setErro(msg) {
         if (!alerta) return;
@@ -252,15 +278,48 @@
     function filtrosAtivos() {
         return valorFiltroStatus() !== 'todos' || termoBuscaAtual() !== '';
     }
+    function valorPosicao(row) {
+        var bruto = row ? row.posicao_rank : null;
+        if (bruto == null || bruto === '') return null;
+        var numero = Number(bruto);
+        return isNaN(numero) ? null : numero;
+    }
+    function ordenarPorPosicao(rows, direcao) {
+        return rows.slice().sort(function (a, b) {
+            var posicaoA = valorPosicao(a);
+            var posicaoB = valorPosicao(b);
+            if (posicaoA == null && posicaoB == null) return 0;
+            if (posicaoA == null) return 1;
+            if (posicaoB == null) return -1;
+            return direcao === 'desc' ? posicaoB - posicaoA : posicaoA - posicaoB;
+        });
+    }
+    function atualizarRotuloPosicao() {
+        if (!btnOrdenarPosicao || !thPosicao) return;
+        if (state.ordemPosicao === 'asc') {
+            btnOrdenarPosicao.textContent = 'Posição ↑';
+            thPosicao.setAttribute('aria-sort', 'ascending');
+            return;
+        }
+        if (state.ordemPosicao === 'desc') {
+            btnOrdenarPosicao.textContent = 'Posição ↓';
+            thPosicao.setAttribute('aria-sort', 'descending');
+            return;
+        }
+        btnOrdenarPosicao.textContent = 'Posição';
+        thPosicao.setAttribute('aria-sort', 'none');
+    }
     function rowsVisiveisFromAll() {
         var fs = valorFiltroStatus();
         var termo = termoBuscaAtual();
-        return (state.rowsAll || []).filter(function (row) {
+        var filtradas = (state.rowsAll || []).filter(function (row) {
             var r = row || {};
             if (fs !== 'todos' && String(r.status_id) !== fs) return false;
             if (termo && soDigitosBusca(r.processo).indexOf(termo) < 0) return false;
             return true;
         });
+        if (!state.ordemPosicao) return filtradas;
+        return ordenarPorPosicao(filtradas, state.ordemPosicao);
     }
     function preencherSelectStatus(rows) {
         if (!selFiltroStatus) return;
@@ -292,6 +351,7 @@
     function aplicarFiltrosCliente() {
         state.rowsVisiveis = rowsVisiveisFromAll();
         state.total = state.rowsVisiveis.length;
+        atualizarRotuloPosicao();
         mostrarPagina(1);
     }
     function agendarAplicarFiltros() {
@@ -302,6 +362,7 @@
         }, DEBOUNCE_BUSCA_MS);
     }
     function renderSkeleton() {
+        destruirDicasPosicao();
         tbody.replaceChildren();
         for (var i = 0; i < 5; i++) {
             var tr = document.createElement('tr');
@@ -355,7 +416,10 @@
             .catch(function () { window.location.reload(); })
             .finally(function () { if (btn) btn.disabled = false; });
     }
+    {% include 'sistema_de_licenca_premio/home/_dica_posicao.html' %}
+
     function preencherLinhas(rows) {
+        destruirDicasPosicao();
         tbody.replaceChildren();
         if (!rows || !rows.length) {
             var trEmpty = document.createElement('tr');
@@ -399,6 +463,10 @@
                 return td;
             }
             tr.appendChild(tdTexto(r.status));
+            var tdPosicao = document.createElement('td');
+            tdPosicao.className = 'text-center lp-cell-posicao';
+            pintarNumeroPosicao(tdPosicao, r.posicao_rank, r.criterios_posicao);
+            tr.appendChild(tdPosicao);
             tr.appendChild(tdTexto(r.data_inicio));
             var tdInt = document.createElement('td');
             tdInt.className = 'small';
@@ -422,6 +490,7 @@
             tr.appendChild(tdAcao);
             tbody.appendChild(tr);
         });
+        iniciarDicasPosicao();
     }
     function atualizarUiPaginacao() {
         var inicio = state.total === 0 ? 0 : (state.page - 1) * PER_PAGE + 1;
@@ -485,12 +554,19 @@
             })
             .catch(function (err) {
                 setErro(err && err.message ? err.message : 'Falha ao carregar processos.');
+                destruirDicasPosicao();
                 tbody.replaceChildren();
                 state.carregouAlgumaVez = true;
                 state.total = 0;
                 state.rowsVisiveis = [];
                 atualizarUiPaginacao();
             });
+    }
+    if (btnOrdenarPosicao) {
+        btnOrdenarPosicao.addEventListener('click', function () {
+            state.ordemPosicao = state.ordemPosicao === 'asc' ? 'desc' : 'asc';
+            aplicarFiltrosCliente();
+        });
     }
     if (btnPrev) btnPrev.addEventListener('click', function () { mostrarPagina(state.page - 1); });
     if (btnNext) btnNext.addEventListener('click', function () { mostrarPagina(state.page + 1); });

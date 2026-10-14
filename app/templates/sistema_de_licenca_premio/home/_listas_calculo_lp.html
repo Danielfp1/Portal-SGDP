@@ -17,6 +17,7 @@
                         <th class="fw-medium">Data término</th>
                         <th class="fw-medium">Dias</th>
                         <th class="fw-medium">Tipo ocorrência</th>
+                        <th class="fw-medium">Considerar</th>
                     </tr>
                 </thead>
                 <tbody id="averbacoes-tbody"></tbody>
@@ -78,19 +79,11 @@
     </div>
 </div>
 
-<div id="lp-recalcular-wrap" class="d-none my-3">
-    <div class="d-flex flex-column align-items-center gap-2">
-        <div id="lp-usar-inicio-averbacao-wrap" class="form-check d-none">
-            <input class="form-check-input" type="checkbox" id="lp-usar-inicio-averbacao">
-            <label class="form-check-label" for="lp-usar-inicio-averbacao">
-                Usar a data de início da averbação como início do cálculo
-            </label>
-        </div>
-        <button id="btn-calcular-vinculo" type="button"
-                class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0">
-            Recalcular
-        </button>
-    </div>
+<div id="lp-recalcular-wrap" class="d-none my-3 text-center">
+    <button id="btn-calcular-vinculo" type="button"
+            class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0">
+        Recalcular
+    </button>
 </div>
 
 <div class="mb-1">

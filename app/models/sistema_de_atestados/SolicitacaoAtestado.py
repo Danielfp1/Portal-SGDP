@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
     from app.models.sistema_de_atestados.Justificativa import Justificativa
     from app.models.sistema_de_atestados.Auditoria import Auditoria
-    from app.models.sistema_de_atestados.LancamentoDevolucaoAtestado import LancamentoDevolucaoAtestado
+    from app.models.sistema_de_atestados.DevolucaoAtestado import DevolucaoAtestado
     from app.models.base.Referencia import Referencia
     from app.models.sistema_de_acessos.Usuario import Usuario
 
@@ -51,7 +51,7 @@ class SolicitacaoAtestado(db.Model):
     unidade_analise_mdl:                    Mapped[Optional[str]] = mapped_column(String(50), nullable=True) # MDL da unidade onde a solicitação se encontra para análise.
     entrega_fora_do_prazo:                  Mapped[bool] = mapped_column(server_default=db.false()) # Flag para definir se o atestado foi cadastrado fora do prazo
     cadastro_terceirizado:                  Mapped[bool] = mapped_column(server_default=db.false()) # Flag para definir se o atestado foi cadastrado por um terceiro
-    usuario_id:                             Mapped[Optional[str]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id"), nullable=True) # Informa qual o id do usuário realizou o cadstro
+    usuario_id:                             Mapped[Optional[str]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id"), nullable=True) # Informa qual o id do usuário realizou o cadastro
     resposta_lancamento:                    Mapped[Optional[Dict[str, Any]]] = mapped_column(db.JSON, nullable=True) # Coluna para controle da automação
     criado_em:                              Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     atualizado_em:                          Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
@@ -65,4 +65,4 @@ class SolicitacaoAtestado(db.Model):
     justificativas:                         Mapped[List["Justificativa"]] = db.relationship("Justificativa", back_populates='solicitacao')
     auditorias:                             Mapped[List["Auditoria"]] = db.relationship("Auditoria", back_populates='solicitacao')
     usuario:                                Mapped["Usuario"] = db.relationship("Usuario", back_populates='atestados_cadastrados')
-    lancamentos_devolucoes_atestados:       Mapped[List["LancamentoDevolucaoAtestado"]] = db.relationship("LancamentoDevolucaoAtestado", back_populates='atestado')
+    devolucoes_atestados:                   Mapped[List["DevolucaoAtestado"]] = db.relationship("DevolucaoAtestado", back_populates='atestado')

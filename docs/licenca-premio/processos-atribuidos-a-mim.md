@@ -62,7 +62,7 @@ Função: `buscar_processos_atribuidos_a_mim_service()`
 | Filtro | `analista_id` = `Usuario.id` do caller |
 | Invalidado | `invalidado = false` |
 | Status | Join com `SGDP_SISTEMA_LP_PROCESSOS_STATUS` |
-| Enriquecimento | Snapshot SEI da unidade LP + `RegistroInteressados` quando existirem. Linhas status 1, 7 e 8 com despacho da etapa: `consultar_documento` para `despacho_assinado`, `link_documento` e `evento_para_assinar`. Cada row inclui `acoes` (`resolver_acoes_processo_lp`) |
+| Enriquecimento | Snapshot SEI da unidade LP + `RegistroInteressados` quando existirem. `interessados` e `cpf` vêm do servidor do vínculo gravado (`ProcessoLP.vinculo_id`, senão o de `RegistroInteressados`); sem vínculo, texto SEI e CPF vazio. Linhas status 1, 7 e 8 com despacho da etapa: `consultar_documento` para `despacho_assinado`, `link_documento` e `evento_para_assinar`. Cada row inclui `acoes` (`resolver_acoes_processo_lp`). Ação `encaminhar`: a row também traz `unidades_destino` |
 
 ## Resposta da API
 
@@ -76,6 +76,13 @@ Função: `buscar_processos_atribuidos_a_mim_service()`
       "processo": "000012345678901",
       "status_id": 1,
       "status": "Análise SUPLIC",
+      "posicao_rank": 12,
+      "criterios_posicao": {
+        "titulo": "Critérios desta posição",
+        "itens": ["Nunca usufruiu LP"],
+        "vazio": null,
+        "ordenacao": "Tempo de serviço e idade"
+      },
       "data_inicio": "01/01/2026",
       "observacao": "",
       "vinculo_id": 12345,
@@ -83,7 +90,7 @@ Função: `buscar_processos_atribuidos_a_mim_service()`
       "vinculo_texto_registrado": "1 - Professor",
       "cpf": "000.000.000-00",
       "assunto": "...",
-      "interessados": "...",
+      "interessados": "Nome do Servidor",
       "marcadores": "",
       "data_autuacao": "01/01/2026",
       "data_envio": "15/01/2026",
@@ -116,7 +123,13 @@ Arquivo: `app/templates/sistema_de_licenca_premio/home/processos_atribuidos_a_mi
 
 ### Colunas da tabela
 
-Processo (abre no SEI), Status, Data início, Interessados, CPF, Assunto, Observação, **Ação**.
+Processo (abre no SEI), Status, **Posição**, Data início, Interessados, CPF, Assunto, Observação, **Ação**.
+
+**Interessados** e **CPF** saem de `_nome_cpf_servidor_listagem_lp`. Com `ProcessoLP.vinculo_id`, a coluna mostra nome e CPF do servidor desse vínculo. Se esse id for nulo, usa o vínculo de `RegistroInteressados`. Sem os dois, **Interessados** fica o texto de `ProcessosSEI.interessados` e o CPF fica vazio. O campo JSON continua `interessados`. O `vinculo_id` da linha continua o do registro quando o registro tem vínculo. A listagem não reescreve o snapshot SEI nem consulta o SEI para preencher essa coluna.
+
+**Posição** é o `posicao_rank` já usado em Atribuir Processo e Consulta de Processo: a ordem de pontos do ranking do painel, numerada só entre os vínculos com processo no snapshot atual, incluindo concluídos. O vínculo é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status ou número não altera o número. O clique no cabeçalho alterna a ordem da lista visível: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
+
+Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O hover abre o balão alinhado à esquerda. O título `Critérios desta posição` fica acima da lista. Cada critério e a frase `Tempo de serviço e idade` são itens de lista. Sem critério, o balão mostra o título e essa frase. Sem o objeto, o número aparece sem sublinhado e sem balão. O traço não ganha os dois. O script do balão é `app/templates/sistema_de_licenca_premio/home/_dica_posicao.html`.
 
 ### Filtros (cliente)
 
@@ -126,6 +139,8 @@ A API devolve a lista completa do analista (`POST /processos_atribuidos_a_mim/li
 |----------|----------|
 | Status | `todos` (padrão) ou `status_id` da linha. Opções: Todos + cada status distinto de `rowsAll` (ordem por id). Sem “Sem status LP”. |
 | Número do processo | Só dígitos (até 15). Se preenchido, a linha entra se o número (só dígitos) **contém** o termo. Debounce e botão lupa, mesmo visual de Atribuir Processo. |
+
+**Atualizar**, na mesma barra, recarrega a página.
 
 Os dois combinam. Select **Todos** + campo vazio restaura a lista completa. Paginação usa o recorte. O resumo: lista vazia da API → *Nenhum processo atribuído a você.*; filtro sem match → *Nenhum processo com os filtros atuais.*
 
@@ -318,7 +333,7 @@ Não há operação SOAP de assinar: a assinatura continua na tela do SEI.
 
 #### Botão Encaminhar (status 1, despacho gerado e assinado)
 
-1. Clique dispara `POST verificar_encaminhar_processo` com `{ "processo": "..." }`.
+1. Clique abre um modal no visual do flash (borda amarela, título **Alerta**, backdrop static): “Tem certeza que deseja encaminhar este processo para {siglas}?”. Duas siglas unidas por “e”. Sem sigla, a pergunta fica genérica. **Cancelar** (ou fechar) não chama a API. **Encaminhar** fecha o modal e dispara `POST verificar_encaminhar_processo` com `{ "processo": "..." }`. As siglas vêm de `unidades_destino` da row (`data-unidades-destino` no botão).
 2. API valida `status_id = 1` e `evento_despacho_suplic` no banco; consulta assinaturas no SEI de novo (unidade **12479**).
 3. **Não assinado** (listagem desatualizada): flash `warning` com link para o documento + reload (sem `enviar_processo`).
 4. **Assinado:** `enviar_processo` SUPLIC (`12479`) → **SGDP** (`15916`, teste), `SinManterAbertoUnidade = N`; `status_id` → **2** (*Análise CORSET*); flash `success` + reload.
@@ -415,7 +430,7 @@ Outros `status_id` receberão botões em entregas futuras.
 21. Após gerar despacho, coluna Ação mostra **Assinar despacho** (despacho ainda não assinado no SEI).
 22. Clicar **Assinar despacho** abre o documento no SEI em nova aba.
 23. Assinar despacho no SEI e recarregar a lista → coluna Ação mostra **Encaminhar**.
-24. Clicar **Encaminhar** → flash **success**; processo na **SGDP**; `ProcessoLP.status_id = 2`.
+24. Clicar **Encaminhar** → confirmar no modal **Alerta** → flash **success**; processo na **SGDP**; `ProcessoLP.status_id = 2`. **Cancelar** no modal não encaminha.
 25. Após encaminhamento, coluna Ação mostra `—` (sem botão Encaminhar).
 26. Alerta inline do modal da Análise aparece **acima** de meses/campos de documento.
 27. Filtro **Análise SUPLIC** (`status_id = 1`) mostra só essas linhas.

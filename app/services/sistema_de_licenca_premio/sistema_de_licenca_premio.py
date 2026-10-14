@@ -23,7 +23,10 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 from app.config.requests import requests_session
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_relatorio_de_modulacao import mock as mock_relatorio_de_modulacao
-from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import filtrar_ocorrencias_do_calculo
+from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
+    filtrar_ocorrencias_do_calculo,
+    selecionar_averbacoes,
+)
 from app.services.sistema_de_licenca_premio.pdf_builder import (
     build_ficha_de_analise_pdf,
     build_relatorio_de_modulacao_pdf,
@@ -48,10 +51,19 @@ def gerar_preview_pdf_relatorio_de_modulacao_bytes() -> bytes:
     return build_relatorio_de_modulacao_pdf(mock_relatorio_de_modulacao)
 
 
+def _texto_filtro_listagem_lp(valor: Any) -> str:
+    """Texto do filtro de listagem. Número vindo do JSON também vira string."""
+    if valor is None:
+        return ""
+    return str(valor).strip()
+
+
 def listar_processos_atribuicao_service(
     filtro_atribuicao: Optional[str] = None,
     numero_processo: Optional[str] = None,
     filtro_status: Optional[str] = None,
+    filtro_cre: Any = None,
+    filtro_unidade: Any = None,
 ) -> Dict[str, Any]:
     """
     Encaminha a chamada para a API SGDP (BFF) e retorna a lista completa de
@@ -62,6 +74,8 @@ def listar_processos_atribuicao_service(
         numero_processo: quando informado, repassa à API; filtro por
             igualdade exata com o número do processo (sem LIKE).
         filtro_status: "todos", "sem_status" ou id de ProcessoLpStatus.
+        filtro_cre: "todos" ou id de coordenação regional.
+        filtro_unidade: "todos" ou id de unidade.
 
     Returns:
         Dict repassado da API SGDP: "status", "total", "status_opcoes",
@@ -69,9 +83,11 @@ def listar_processos_atribuicao_service(
         template e extras, com datas em "dd/mm/YYYY" ou textos como "Restrito".
     """
     payload: Dict[str, Any] = {
-        "filtro_atribuicao": (filtro_atribuicao or "").strip(),
-        "numero_processo": (numero_processo or "").strip(),
-        "filtro_status": (filtro_status or "").strip(),
+        "filtro_atribuicao": _texto_filtro_listagem_lp(filtro_atribuicao),
+        "numero_processo": _texto_filtro_listagem_lp(numero_processo),
+        "filtro_status": _texto_filtro_listagem_lp(filtro_status),
+        "filtro_cre": _texto_filtro_listagem_lp(filtro_cre),
+        "filtro_unidade": _texto_filtro_listagem_lp(filtro_unidade),
     }
 
     response = requests_session.post(
@@ -113,14 +129,18 @@ def consulta_processo_lp_service(
     filtro_atribuicao: Optional[str] = None,
     numero_processo: Optional[str] = None,
     filtro_status: Optional[str] = None,
+    filtro_cre: Any = None,
+    filtro_unidade: Any = None,
 ) -> Dict[str, Any]:
     """
     Encaminha a listagem da Consulta de Processo (snapshot SEI inclusive concluídos).
     """
     payload: Dict[str, Any] = {
-        "filtro_atribuicao": (filtro_atribuicao or "").strip(),
-        "numero_processo": (numero_processo or "").strip(),
-        "filtro_status": (filtro_status or "").strip(),
+        "filtro_atribuicao": _texto_filtro_listagem_lp(filtro_atribuicao),
+        "numero_processo": _texto_filtro_listagem_lp(numero_processo),
+        "filtro_status": _texto_filtro_listagem_lp(filtro_status),
+        "filtro_cre": _texto_filtro_listagem_lp(filtro_cre),
+        "filtro_unidade": _texto_filtro_listagem_lp(filtro_unidade),
     }
 
     response = requests_session.post(
@@ -137,6 +157,32 @@ def consulta_processo_lp_service(
     if response.status_code >= 400:
         dados.setdefault("status", "error")
         dados.setdefault("message", f"Falha ao consultar processos (HTTP {response.status_code}).")
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "success"}
+
+
+def historico_processo_lp_service(processo: Optional[str] = None) -> Dict[str, Any]:
+    """
+    Encaminha a leitura do histórico do ProcessoLP vigente.
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/historico_processo_lp",
+        json={"processo": (processo or "").strip()},
+        timeout=60,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao consultar o histórico (HTTP {response.status_code}).",
+        )
         dados["http_status"] = response.status_code
         return dados
     return dados or {"status": "success"}
@@ -732,6 +778,26 @@ def salvar_dados_ficha_lp_bff_service(payload: Dict[str, Any]) -> Dict[str, Any]
     return _corpo_api_lp(response)
 
 
+def _ids_averbacoes_do_pdf(form_data: Dict[str, Any], vinculo_id: int) -> list | None:
+    """Ids das averbações do PDF. None = ainda não houve escolha."""
+    processo = str(form_data.get("processo") or form_data.get("numero_processo") or "").strip()
+    if processo:
+        resposta = buscar_dados_ficha_bff_service(vinculo_id, processo)
+        if resposta.get("status") != "success":
+            mensagem = resposta.get("message") or "Falha ao buscar as averbações confirmadas."
+            raise RuntimeError(mensagem)
+        bruto = (resposta.get("data") or {}).get("ocorrencias_confirmadas_json")
+        if not isinstance(bruto, dict) or "averbacoes" not in bruto or bruto.get("averbacoes") is None:
+            return None
+        valor = bruto.get("averbacoes")
+        return valor if isinstance(valor, list) else []
+
+    if "averbacoes_ids" not in form_data or form_data.get("averbacoes_ids") is None:
+        return None
+    valor = form_data.get("averbacoes_ids")
+    return valor if isinstance(valor, list) else []
+
+
 def _filtrar_afastamentos_do_processo(
     afastamentos: list,
     vinculo_id: int | str,
@@ -912,7 +978,10 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
     if resposta_averb.get("status") != "success":
         raise RuntimeError(resposta_averb.get("message") or "Falha ao buscar averbações.")
 
-    averbacoes = resposta_averb.get("data") or []
+    averbacoes = selecionar_averbacoes(
+        resposta_averb.get("data") or [],
+        _ids_averbacoes_do_pdf(form_data, vinculo_id_int),
+    )
 
     # Quinquênios — a API devolve status_q; o PDF usa status
     try:

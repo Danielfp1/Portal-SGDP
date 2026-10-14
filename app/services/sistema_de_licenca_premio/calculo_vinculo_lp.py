@@ -7,7 +7,7 @@ sem SQL no import. Scripts de lote reutilizam as funções daqui.
 from __future__ import annotations
 
 import os
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from itertools import groupby
 from typing import Any, Callable, Dict, List, Optional, Set
 
@@ -53,6 +53,51 @@ def _id_do_item(item: Dict[str, Any]) -> Optional[int]:
         return int(item.get("id"))
     except (TypeError, ValueError):
         return None
+
+
+def _averbacao_mais_antiga(averbacoes: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """A de menor data_de_inicio. Empate fica com a primeira da lista."""
+    escolhida = None
+    inicio_min = None
+    for item in averbacoes:
+        inicio = _parse_data(item.get("data_de_inicio"))
+        if inicio is None:
+            continue
+        if inicio_min is None or inicio < inicio_min:
+            inicio_min = inicio
+            escolhida = item
+    if escolhida is not None:
+        return escolhida
+    return averbacoes[0] if averbacoes else None
+
+
+def selecionar_averbacoes(
+    averbacoes: Optional[List[Dict[str, Any]]],
+    ids: Optional[List[Any]],
+) -> List[Dict[str, Any]]:
+    """Escolhe as averbações do Recalcular e do PDF.
+
+    ``ids is None`` devolve só a de menor ``data_de_inicio``.
+    Lista vazia devolve nenhuma. Lista com ids devolve a interseção;
+    interseção vazia volta à mais antiga.
+    """
+    lista = [item for item in (averbacoes or []) if isinstance(item, dict)]
+    if not lista:
+        return []
+    if ids is None:
+        mais_antiga = _averbacao_mais_antiga(lista)
+        return [mais_antiga] if mais_antiga else []
+    if isinstance(ids, list) and len(ids) == 0:
+        return []
+    escolhidos = _ids_confirmados_set(ids if isinstance(ids, list) else [])
+    intersecao = [
+        item for item in lista
+        if _id_do_item(item) is not None and _id_do_item(item) in escolhidos
+    ]
+    if intersecao:
+        return intersecao
+    mais_antiga = _averbacao_mais_antiga(lista)
+    return [mais_antiga] if mais_antiga else []
 
 
 def ocorrencia_entra_no_calculo(
@@ -298,13 +343,13 @@ def montar_payload_calculo_vinculo(
     on_erro: Optional[Callable[..., None]] = None,
     afastamentos_confirmados: Optional[List[Any]] = None,
     lp_confirmadas: Optional[List[Any]] = None,
-    usar_inicio_averbacao: bool = False,
+    averbacoes_ids: Optional[List[Any]] = None,
 ) -> Optional[Dict[str, Any]]:
     """Monta o payload de incluir_quinquenios para um vínculo (lógica de calculo.py).
 
-    Com usar_inicio_averbacao e averbações: o 1º quinquênio começa no menor
-    data_de_inicio das averbações e o marco 2020 não soma os dias da averbação.
-    Sem averbação, a flag é ignorada.
+    Com averbações escolhidas, o 1º quinquênio começa no menor data_de_inicio
+    delas e o marco 2020 não soma dias. Sem nenhuma escolhida, o início é a
+    nomeação. ``averbacoes_ids is None`` fica só com a mais antiga.
     """
     ids_afastamentos = _ids_confirmados_set(afastamentos_confirmados)
     if "Professor" in (cargo or ""):
@@ -331,27 +376,20 @@ def montar_payload_calculo_vinculo(
     averbacoes_data = []
     if isinstance(resposta_averb, dict):
         averbacoes_data = resposta_averb.get("data") or []
+    averbacoes_data = selecionar_averbacoes(averbacoes_data, averbacoes_ids)
 
-    dias_de_averbacao = 0
     inicio_averbacao_min = None
     fim_averbacao_max = None
     for averbacao in averbacoes_data:
         inicio_averb = _parse_data(averbacao.get("data_de_inicio"))
         fim_averb = _parse_data(averbacao.get("data_de_termino"))
-        if inicio_averb and fim_averb:
-            dias_de_averbacao += (fim_averb - inicio_averb).days + 1
         if inicio_averb and (inicio_averbacao_min is None or inicio_averb < inicio_averbacao_min):
             inicio_averbacao_min = inicio_averb
         if fim_averb and (fim_averbacao_max is None or fim_averb > fim_averbacao_max):
             fim_averbacao_max = fim_averb
 
-    usar_averbacao_como_inicio = bool(usar_inicio_averbacao) and inicio_averbacao_min is not None
-    if usar_averbacao_como_inicio:
+    if inicio_averbacao_min is not None:
         inicio = inicio_averbacao_min
-
-    data_marco_original = data_marco
-    if dias_de_averbacao > 0 and not usar_averbacao_como_inicio:
-        data_marco = data_marco + timedelta(days=dias_de_averbacao)
 
     lista_quinquenios: List[Dict[str, Any]] = []
     ordem = 0
@@ -404,19 +442,7 @@ def montar_payload_calculo_vinculo(
         inicio = fim + relativedelta(days=1)
         fim += relativedelta(years=5)
 
-    if dias_de_averbacao > 0 and not usar_averbacao_como_inicio:
-        adquiridos = [q for q in lista_quinquenios if "ADQUIRIDO" in (q.get("status_q") or "")]
-        if adquiridos:
-            ultimo = adquiridos[-1]
-            fim_ultimo = _parse_data(ultimo["fim"])
-            if fim_ultimo and fim_ultimo > data_marco_original:
-                texto_averb = f"AVERBAÇÃO: {dias_de_averbacao} dias"
-                if ultimo.get("justificativa"):
-                    ultimo["justificativa"] += " | " + texto_averb
-                else:
-                    ultimo["justificativa"] = texto_averb
-
-    if usar_averbacao_como_inicio and lista_quinquenios and inicio_averbacao_min:
+    if inicio_averbacao_min and lista_quinquenios:
         dias_intervalo = 0
         if fim_averbacao_max:
             dias_intervalo = max(0, (data_inicio - fim_averbacao_max).days - 1)
@@ -477,7 +503,8 @@ def calcular_vinculo_lp_service(
     usuario_id: Any,
     afastamentos_confirmados: Optional[List[Any]] = None,
     lp_confirmadas: Optional[List[Any]] = None,
-    usar_inicio_averbacao: bool = False,
+    averbacoes_ids: Optional[List[Any]] = None,
+    processo: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Calcula quinquênios de um vínculo, grava e marca LPs usufruídas."""
     try:
@@ -507,7 +534,7 @@ def calcular_vinculo_lp_service(
         usuario_id=usuario_id_int,
         afastamentos_confirmados=afastamentos_confirmados,
         lp_confirmadas=lp_confirmadas,
-        usar_inicio_averbacao=bool(usar_inicio_averbacao),
+        averbacoes_ids=averbacoes_ids,
     )
     if not payload:
         return {
@@ -561,14 +588,17 @@ def calcular_vinculo_lp_service(
 
     numero_processo = str(processo or "").strip()
     if numero_processo:
+        corpo_confirmacao = {
+            "processo": numero_processo,
+            "vinculo_id": vinculo_id_int,
+            "afastamentos": list(afastamentos_confirmados or []),
+            "lp": list(lp_confirmadas or []),
+        }
+        if averbacoes_ids is not None:
+            corpo_confirmacao["averbacoes"] = list(averbacoes_ids)
         confirmacao = _post_json(
             "/api/sistema_de_licenca_premio/salvar_ocorrencias_confirmadas",
-            {
-                "processo": numero_processo,
-                "vinculo_id": vinculo_id_int,
-                "afastamentos": list(afastamentos_confirmados or []),
-                "lp": list(lp_confirmadas or []),
-            },
+            corpo_confirmacao,
             timeout=API_TIMEOUT_GRAVAR,
         )
         if isinstance(confirmacao, dict) and confirmacao.get("status") == "error":

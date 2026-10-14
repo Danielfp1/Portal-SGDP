@@ -1,0 +1,184 @@
+<script>
+/* ===========================================================================
+ *  Scripts comuns às telas do Sistema de Férias. Cada tela inclui este arquivo
+ *  antes do seu _scripts.html. Não há estado aqui: as camadas começam na 2.
+ * ========================================================================= */
+
+/* ===========================================================================
+ *  2. UI e modais — manipulação do DOM e interações da página
+ * ========================================================================= */
+
+/* ---------------------------------------------------------------------------
+ *  Tabela ordenada pela API (Processos SEI e consulta)
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Recarrega a página na ordem da coluna do cabeçalho, com a busca e os filtros da URL, na página 1.
+ * Clicar na coluna já ordenada inverte a direção; outra coluna começa de A a Z.
+ */
+function ordenarPelaUrl(th) {
+    const parametros = new URLSearchParams(window.location.search);
+    parametros.set('ordenar', th.dataset.coluna);
+    parametros.set('direcao', th.getAttribute('aria-sort') === 'ascending' ? 'desc' : 'asc');
+    parametros.delete('page');
+    window.location.search = parametros.toString();
+}
+
+/* ---------------------------------------------------------------------------
+ *  Helpers de DOM
+ * ------------------------------------------------------------------------- */
+
+function el(id) {
+    return document.getElementById(id);
+}
+
+/** Mensagem inline abaixo de um campo. Estados: error, ok, loading. */
+function definirHint(id, mensagem, estado) {
+    const hint = el(id);
+    if (!hint) return;
+    hint.textContent = mensagem || '';
+    hint.className = 'form-hint' + (estado ? ` is-${estado}` : '');
+}
+
+function alternarOverlay(id, aberto) {
+    el(id)?.classList.toggle('open', aberto);
+}
+
+function aoClicar(id, handler) {
+    el(id)?.addEventListener('click', handler);
+}
+
+function definirValor(id, valor) {
+    const campo = el(id);
+    if (campo) campo.value = valor ?? '';
+}
+
+function limparLista(id) {
+    const container = el(id);
+    if (!container) return;
+    container.hidden = true;
+    container.innerHTML = '';
+}
+
+/* ===========================================================================
+ *  3. Utilitários — formatação e contas simples
+ * ========================================================================= */
+
+/* ---------------------------------------------------------------------------
+ *  Formatação
+ * ------------------------------------------------------------------------- */
+
+function escaparHtml(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
+
+/** Aplica a máscara de CPF (000.000.000-00), mantendo só os 11 primeiros dígitos. */
+function formatarCpf(valor) {
+    return String(valor || '')
+        .replace(/\D/g, '')
+        .slice(0, 11)
+        .replace(/^(\d{3})(\d)/, '$1.$2')
+        .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+        .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
+}
+
+/** Data de um registro da API no formato do <input type="date">, pela chave irmã "_iso". */
+function dataDoRegistro(registro, chave) {
+    return String(registro?.[`${chave}_iso`] ?? '').slice(0, 10);
+}
+
+/* ---------------------------------------------------------------------------
+ *  Datas
+ * ------------------------------------------------------------------------- */
+
+/** Data ISO `dias` à frente (ou atrás, com dias negativos); vazio sem data. */
+function deslocarData(valorIso, dias) {
+    if (!valorIso) return '';
+
+    const data = new Date(`${valorIso}T00:00:00Z`);
+    if (isNaN(data.getTime())) return '';
+
+    data.setUTCDate(data.getUTCDate() + dias);
+    return data.toISOString().slice(0, 10);
+}
+
+/* ===========================================================================
+ *  4. Chamadas — rotas do Portal
+ * ========================================================================= */
+
+/* ---------------------------------------------------------------------------
+ *  Requisição e tratamento da resposta
+ * ------------------------------------------------------------------------- */
+
+/**
+ * fetch + JSON que nunca lança, e por isso ninguém precisa de try/catch: falha de rede vira status 0, e corpo
+ * que não é JSON (ex.: o redirecionamento para o login) vira data null.
+ */
+async function pedirJson(url, options) {
+    try {
+        const response = await fetch(url, options);
+        const data = await response.json().catch(() => null);
+        return { ok: response.ok, status: response.status, data };
+
+    } catch (falhaDeRede) {
+        console.error('Falha de rede em', url, falhaDeRede);
+        return { ok: false, status: 0, data: null };
+    }
+}
+
+/**
+ * Devolve null quando deu tudo certo (HTTP ok + envelope {"status":"success"})
+ * ou a mensagem de erro já pronta para exibir, preferindo a que veio da API.
+ */
+function erroDe(resultado, padrao) {
+    if (resultado.ok && resultado.data && resultado.data.status === 'success') return null;
+    if (resultado.data && resultado.data.message) return resultado.data.message;
+    if (resultado.status === 0) return 'Erro ao conectar com o servidor. Verifique sua conexão e tente novamente.';
+    return `${padrao} (erro ${resultado.status}).`;
+}
+
+/* ---------------------------------------------------------------------------
+ *  Abrir o processo no SEI
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Abre o processo numa janela pop-up, com o LinkAcesso que a rota devolve. O Portal roda no
+ * pywebview, que não tem abas: sem as features, o window.open abriria a Microsoft Store.
+ */
+async function abrirProcessoNoSei(processo, botao) {
+    if (botao) botao.disabled = true;
+
+    const resultado = await pedirJson('/sistema_de_ferias/get_link_processo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ processo })
+    });
+
+    if (botao) botao.disabled = false;
+
+    const erro = erroDe(resultado, 'Não foi possível abrir o processo no SEI');
+    if (erro) {
+        alert(erro);
+        return;
+    }
+
+    window.open(resultado.data.link, '_blank', 'toolbar=yes,scrollbars=yes,resizable=yes,top=100,left=100,width=800,height=600');
+}
+
+/* ===========================================================================
+ *  5. Inicialização
+ * ========================================================================= */
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Alguns navegadores ignoram autocomplete="off" e preenchem o campo de busca com
+    // credenciais salvas. O input nasce readonly e só vira editável no primeiro foco.
+    const busca = el('searchInput');
+    if (busca) {
+        const tornarEditavel = () => busca.removeAttribute('readonly');
+        busca.addEventListener('focus', tornarEditavel);
+        busca.addEventListener('pointerdown', tornarEditavel);
+    }
+});
+</script>
