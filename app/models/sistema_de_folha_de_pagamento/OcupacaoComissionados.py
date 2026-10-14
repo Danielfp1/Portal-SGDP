@@ -54,6 +54,10 @@ class OcupacaoComissionados(db.Model):
     atualizado_em:          Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)  # Data e hora da última atualização
     criado_por_id:          Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_SERVIDORES.id"))  # Servidor que criou (nulo na importação)
     atualizado_por_id:      Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_SERVIDORES.id"))  # Servidor que atualizou por último
+    tipo_ato:               Mapped[Optional[str]] = mapped_column(String(20))  # Tipo do ato de nomeação (DECRETO | PORTARIA)
+    numero_ato:             Mapped[Optional[str]] = mapped_column(String(30))  # Número do ato de nomeação
+    numero_diario_oficial:  Mapped[Optional[str]] = mapped_column(String(20))  # Número do Diário Oficial que publicou o ato
+    data_diario_oficial:    Mapped[Optional[date]] = mapped_column(Date)  # Data de publicação no Diário Oficial
 
     # Relacionamentos
     tipo_cargo:             Mapped["TipoCargoComissionados"] = relationship(back_populates="ocupacoes")
