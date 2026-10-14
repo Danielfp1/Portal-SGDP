@@ -1,0 +1,251 @@
+<script>
+    let listaAceleradoresComissao = [];
+    let dadosCompletosComissao = false;
+    const feedbackComissao = document.getElementById("containerFeedbackComissao");
+
+    async function abrirModalGerarDocumentacaoComissao(id_solicitacao, num_processo, vinculo, lista_aceleradores){
+
+        limpaCamposComissao()
+
+        document.getElementById("progressao_id_comissao").value = id_solicitacao;
+        document.getElementById("processo_comissao").value = num_processo;
+        document.getElementById("vinculo_comissao").value = vinculo;
+        listaAceleradoresComissao = lista_aceleradores;
+
+        try {
+            // Busca a composição vigente da comissão e se todos os itens já foram validados
+            const response = await fetch(`/sistema_de_progressao_promove/buscar_membros_comissao?id_progressao=${id_solicitacao}`);
+            const data = await response.json();
+
+            if(data['status'] !== "success"){
+                mostrarFeedbackComissao(data['message'], false);
+                return;
+            }
+
+            // Preenche os membros salvos
+            (data['membros_comissao'] || []).slice(0, 3).forEach((membro, index) => {
+                preencherMembroComissao(index + 1, membro);
+            });
+
+            dadosCompletosComissao = data['dados_completos'];
+
+            atualizarBotaoGerarComissao();
+
+        } catch (e) {
+            mostrarFeedbackComissao("Não foi possível buscar os membros da comissão.", false);
+            console.error(e);
+        }
+    }
+
+    function preencherMembroComissao(i, membro){
+        document.getElementById(`editCpfMembro${i}`).value = membro['cpf'] || "";
+        document.getElementById(`editNomeMembro${i}`).value = membro['nome'] || "";
+        document.getElementById(`editTelefoneMembro${i}`).value = membro['telefone'] || "";
+        document.getElementById(`editEmailMembro${i}`).value = membro['e_mail'] || "";
+    }
+
+    function limpaMembroComissao(i){
+        preencherMembroComissao(i, {});
+    }
+
+    function limpaCamposComissao(){
+        for (let i = 1; i <= 3; i++) {
+            limpaMembroComissao(i);
+        }
+        document.getElementById("progressao_id_comissao").value = "";
+        document.getElementById("processo_comissao").value = "";
+        document.getElementById("vinculo_comissao").value = "";
+        document.getElementById("selectBlocoComissao").value = "";
+        document.getElementById("avisoValidacoesComissao").classList.add("d-none");
+        feedbackComissao.innerHTML = "";
+        listaAceleradoresComissao = [];
+        dadosCompletosComissao = false;
+        document.getElementById('btnGerarDocumentosComissao').disabled = true;
+        document.getElementById('btnSalvarMembrosComissao').disabled = true;
+    }
+
+    function atualizarBotaoGerarComissao(){
+        // Só permite gerar com todas as validações feitas, os membros salvos (sem alterações pendentes) e o bloco selecionado
+        const salvarPendente = !document.getElementById('btnSalvarMembrosComissao').disabled;
+        const blocoSelecionado = document.getElementById('selectBlocoComissao').value !== "";
+        document.getElementById('btnGerarDocumentosComissao').disabled = !( dadosCompletosComissao && !salvarPendente && blocoSelecionado);
+    }
+
+    function habilitarSalvarComissao(){
+        document.getElementById('btnSalvarMembrosComissao').disabled = false;
+        atualizarBotaoGerarComissao();
+    }
+
+    function membrosPreenchidosComissao(){
+        // Retorna somente os membros com CPF preenchido
+        const membros = [];
+        for (let i = 1; i <= 3; i++) {
+            const cpf = document.getElementById(`editCpfMembro${i}`).value.trim();
+            if (cpf) {
+                membros.push({
+                    "nome": document.getElementById(`editNomeMembro${i}`).value,
+                    "cpf": cpf,
+                    "telefone": document.getElementById(`editTelefoneMembro${i}`).value,
+                    "e_mail": document.getElementById(`editEmailMembro${i}`).value
+                });
+            }
+        }
+        return membros;
+    }
+
+    async function salvarMembrosComissao(){
+        try{
+            const id_progressao = document.getElementById("progressao_id_comissao").value;
+            travarPagina()
+            await sleepComissao(1000); // Evita que o "travarPagina" pareça uma piscada na tela
+
+            const response = await fetch('{{ url_for("sistema_de_progressao_promove.salvar_membros_comissao") }}', {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    "id_progressao": id_progressao,
+                    "membros": membrosPreenchidosComissao()
+                })
+            });
+
+            const json = await response.json();
+
+            if (json.status === "success") {
+                mostrarFeedbackComissao("Os membros da comissão foram salvos!");
+                document.getElementById('btnSalvarMembrosComissao').disabled = true;
+                dadosCompletosComissao = json.dados_completos;
+                atualizarBotaoGerarComissao();
+            } else {
+                mostrarFeedbackComissao(json.message || "Não foi possível salvar os membros da comissão.", false);
+            }
+        }
+        catch(e) {
+            mostrarFeedbackComissao("Ocorreu um erro ao salvar.", false);
+        }
+        finally {
+            destravarPagina();
+        }
+    }
+
+    async function incluirDocumentosComissao() {
+        try {
+            travarPagina();
+
+            // Usa a mesma rota de geração de documentos do servidor, mudando apenas a etapa
+            const response = await fetch('{{ url_for("sistema_de_progressao_promove.incluir_documentos_comissao") }}', {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    "dados_requisicao":{
+                        "etapa": "COMISSAO",
+                        "id_solicitacao": document.getElementById('progressao_id_comissao').value,
+                        "nro_processo": document.getElementById('processo_comissao').value,
+                        "vinculo_servidor": document.getElementById('vinculo_comissao').value,
+                        "documentos": listaAceleradoresComissao,
+                        "nro_bloco": document.getElementById('selectBlocoComissao').value,
+                        "comissao": membrosPreenchidosComissao()
+                    }
+                })
+            });
+
+            const json = await response.json();
+
+            if (json.status === "success") {
+                mostrarFeedbackComissao(json.message);
+                await sleepComissao(2000);
+                location.reload()
+            } else {
+                mostrarFeedbackComissao(json.message, false);
+            }
+        }
+        catch(e) {
+            mostrarFeedbackComissao("Ocorreu um erro ao gerar os documentos.", false);
+        }
+        finally {
+            destravarPagina();
+        }
+    }
+
+    function mostrarFeedbackComissao(mensagem, sucesso = true) {
+        feedbackComissao.innerHTML = `
+            <div class="alert ${sucesso ? "alert-success" : "alert-danger"} fade show px-3 py-3 small"
+                role="alert">
+                <i class="bi ${sucesso ? "bi-check-circle-fill" : "bi-exclamation-triangle-fill"} me-2"></i>
+                <strong>${sucesso ? "Sucesso!" : "Erro!"}</strong> ${mensagem}
+            </div>
+        `;
+
+        // Garante que o elemento desapareça dentro de 5 segundos
+        setTimeout(() => {
+            const alerta = feedbackComissao.querySelector(".alert");
+            if (alerta) {
+                alerta.classList.add("opacity-0");
+
+                setTimeout(() => {
+                    feedbackComissao.innerHTML = "";
+                }, 300);
+            }
+        }, 5000);
+    }
+
+    // Função para aguardar de acordo com os milissegundos passados
+    function sleepComissao(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    document.querySelectorAll(".campo-membro-cpf").forEach(campo => {
+        const i = campo.dataset.membro;
+
+        campo.addEventListener("input", function() {
+            // Remove os caracteres não numéricos, limita o tamanho e formata no padrão 000.000.000-00
+            let cpf = campo.value.replace(/\D/g, '').slice(0, 11);
+
+            if (cpf.length > 9) {
+                cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
+            } else if (cpf.length > 6) {
+                cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+            } else if (cpf.length > 3) {
+                cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
+            }
+
+            campo.value = cpf;
+            habilitarSalvarComissao();
+        });
+
+        campo.addEventListener("blur", async function() {
+            const cpf = campo.value;
+
+            // CPF vazio remove o membro
+            if (cpf.length === 0) {
+                limpaMembroComissao(i);
+                return;
+            }
+
+            if (cpf.length !== 14) {
+                alert("CPF inválido");
+                limpaMembroComissao(i);
+                return;
+            }
+
+            // Busca os dados do servidor pelo CPF (mesma busca usada para a chefia)
+            const response = await fetch(`/sistema_de_progressao_promove/buscar_dados_chefia?cpf=${cpf}`);
+            const data = await response.json();
+
+            if (data['status'] === 'success') {
+                preencherMembroComissao(i, {
+                    "cpf": cpf,
+                    "nome": data['dados']['nome'],
+                    "telefone": data['dados']['telefone'],
+                    "e_mail": data['dados']['email']
+                });
+            } else {
+                alert(data['message']);
+                limpaMembroComissao(i);
+            }
+        });
+    });
+</script>

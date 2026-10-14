@@ -9,6 +9,22 @@
  * ========================================================================= */
 
 /* ---------------------------------------------------------------------------
+ *  Tabela ordenada pela API (Processos SEI e consulta)
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Recarrega a página na ordem da coluna do cabeçalho, com a busca e os filtros da URL, na página 1.
+ * Clicar na coluna já ordenada inverte a direção; outra coluna começa de A a Z.
+ */
+function ordenarPelaUrl(th) {
+    const parametros = new URLSearchParams(window.location.search);
+    parametros.set('ordenar', th.dataset.coluna);
+    parametros.set('direcao', th.getAttribute('aria-sort') === 'ascending' ? 'desc' : 'asc');
+    parametros.delete('page');
+    window.location.search = parametros.toString();
+}
+
+/* ---------------------------------------------------------------------------
  *  Helpers de DOM
  * ------------------------------------------------------------------------- */
 
@@ -32,6 +48,18 @@ function aoClicar(id, handler) {
     el(id)?.addEventListener('click', handler);
 }
 
+function definirValor(id, valor) {
+    const campo = el(id);
+    if (campo) campo.value = valor ?? '';
+}
+
+function limparLista(id) {
+    const container = el(id);
+    if (!container) return;
+    container.hidden = true;
+    container.innerHTML = '';
+}
+
 /* ===========================================================================
  *  3. Utilitários — formatação e contas simples
  * ========================================================================= */
@@ -44,6 +72,16 @@ function escaparHtml(valor) {
     return String(valor ?? '').replace(/[&<>"']/g, (c) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
+}
+
+/** Aplica a máscara de CPF (000.000.000-00), mantendo só os 11 primeiros dígitos. */
+function formatarCpf(valor) {
+    return String(valor || '')
+        .replace(/\D/g, '')
+        .slice(0, 11)
+        .replace(/^(\d{3})(\d)/, '$1.$2')
+        .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+        .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
 }
 
 /** Data de um registro da API no formato do <input type="date">, pela chave irmã "_iso". */
@@ -66,50 +104,6 @@ function deslocarData(valorIso, dias) {
     return data.toISOString().slice(0, 10);
 }
 
-/** Dias de uma parcela, contando o início e o fim; 0 sem as duas datas. 01/10 a 15/10 são 15 dias. */
-function contarDias(inicio, fim) {
-    if (!inicio || !fim) return 0;
-    return (new Date(`${fim}T00:00:00Z`) - new Date(`${inicio}T00:00:00Z`)) / 86400000 + 1;
-}
-
-/* ---------------------------------------------------------------------------
- *  Regras de fracionamento das férias: até 3 parcelas, mínimo de 5 dias por
- *  parcela nova e 30 dias no total. A API não recusa um período fora delas.
- * ------------------------------------------------------------------------- */
-
-/** Período sem lugar para parcela nova: as 3 parcelas ou os 30 dias já usados. */
-function periodoEsgotado(quantidade, dias) {
-    return quantidade >= 3 || dias >= 30;
-}
-
-/** O período comporta mais uma parcela: menos de 3 parcelas e, livres, ao menos os 5 dias do mínimo. */
-function cabeNovaParcela(parcelas) {
-    const usados = parcelas.reduce((soma, p) => soma + (p.dias || 0), 0);
-    return parcelas.length < 3 && usados + 5 <= 30;
-}
-
-/** Crítica da quantidade de parcelas do período. */
-function criticarQuantidade(parcelas) {
-    return parcelas.length > 3 ? 'máximo de 3 parcelas' : null;
-}
-
-/** Crítica do mínimo de dias de uma parcela; `rotulo` é como a mensagem a chama ("2ª parcela", "a parcela"). */
-function criticarMinimoDeDias(rotulo, dias) {
-    return dias < 5 ? `${rotulo} tem ${dias} dia(s): mínimo de 5` : null;
-}
-
-/** Crítica da soma dos dias do período: até 30 e, com 3 parcelas, os 30 usados. */
-function criticarSomaDosDias(parcelas) {
-    const total = parcelas.reduce((soma, p) => soma + (p.dias || 0), 0);
-
-    if (total > 30) return `soma de ${total} dias excede o limite de 30`;
-
-    // Na última parcela possível não sobra para onde distribuir o resto.
-    if (parcelas.length === 3 && total < 30) return `com 3 parcelas os 30 dias devem ser usados: faltam ${30 - total}`;
-
-    return null;
-}
-
 /* ===========================================================================
  *  4. Chamadas — rotas do Portal
  * ========================================================================= */
@@ -119,9 +113,8 @@ function criticarSomaDosDias(parcelas) {
  * ------------------------------------------------------------------------- */
 
 /**
- * fetch + parse de JSON que nunca lança: falha de rede vira status 0 e corpo
- * não-JSON (ex.: redirecionamento da tela de login) vira data null. Por isso
- * nenhum chamador precisa de try/catch.
+ * fetch + JSON que nunca lança, e por isso ninguém precisa de try/catch: falha de rede vira status 0, e corpo
+ * que não é JSON (ex.: o redirecionamento para o login) vira data null.
  */
 async function pedirJson(url, options) {
     try {

@@ -26,39 +26,6 @@ outline-offset: 2px;
 tbody tr.is-selecionada,
 tbody tr.is-selecionada:hover{ background: var(--accent-soft); }
 
-/* Cabeçalho ordenável: o botão herda a tipografia do th, e a seta mostra a coluna e a direção da ordenação */
-.th-ordenar{
-display: inline-flex;
-align-items: center;
-gap: 4px;
-padding: 0;
-border: none;
-background: none;
-font: inherit;
-letter-spacing: inherit;
-text-transform: inherit;
-color: inherit;
-cursor: pointer;
-}
-
-.th-ordenar::after{
-content: "↕";
-opacity: .35;
-}
-
-th[aria-sort="ascending"] .th-ordenar::after{ content: "▲"; opacity: 1; }
-th[aria-sort="descending"] .th-ordenar::after{ content: "▼"; opacity: 1; }
-
-.th-ordenar:hover,
-th[aria-sort="ascending"] .th-ordenar,
-th[aria-sort="descending"] .th-ordenar{ color: var(--text-primary); }
-
-.th-ordenar:focus-visible{
-outline: 2px solid var(--accent);
-outline-offset: 2px;
-border-radius: 4px;
-}
-
 /* Status e etapas quebram linha, como no esboço, para caber em telas de 1366px */
 .cell-status .badge{ white-space: normal; line-height: 1.3; }
 
@@ -157,9 +124,8 @@ color: var(--text-primary);
 overflow-wrap: anywhere;
 }
 
-/* Ação de disponibilidade: o script reescreve o texto do botão, então o ícone
-   vem do ::before, conforme o data-operacao — o envio para disponibilizar, a
-   seta de desfazer para cancelar a disponibilização */
+/* Ação de disponibilidade: o script reescreve o texto do botão, então o ícone vem
+   do ::before, pelo data-operacao (envio para disponibilizar, seta para cancelar) */
 .btn-disponibilidade{ --icone: var(--icone-disponibilizar); }
 .btn-disponibilidade[data-operacao="cancelar_disponibilizacao"]{ --icone: var(--icone-cancelar-disponibilizacao); }
 

@@ -1,0 +1,429 @@
+<script>
+/* ===========================================================================
+ *  Modal de cadastro de férias e as parcelas dele: o cadastro, nos Processos SEI,
+ *  e a edição, na consulta. Vem depois do _scripts_comuns.html e antes do _scripts.html.
+ * ========================================================================= */
+
+/* ===========================================================================
+ *  1. Estado
+ * ========================================================================= */
+
+// Cada consulta das parcelas lançadas ganha um número: a resposta de uma consulta
+// já superada (o usuário trocou as datas no meio do caminho) é descartada.
+let consultaLancadas = 0;
+
+// Período da consulta aberto no modal para edição (o JSON da linha); null no cadastro.
+let periodoEmEdicao = null;
+
+/* ===========================================================================
+ *  2. UI e modais — manipulação do DOM e interações da página
+ * ========================================================================= */
+
+/* ---------------------------------------------------------------------------
+ *  Modal de cadastro de férias
+ * ------------------------------------------------------------------------- */
+
+function fecharModalCadastro() {
+    alternarOverlay('modalCadastroOverlay', false);
+    limparFormularioCadastro();
+}
+
+/** Deixa o modal em branco e no modo de cadastro. */
+function limparFormularioCadastro() {
+    el('formCadastroProcesso')?.reset();
+
+    periodoEmEdicao = null;
+    el('cadastroTitulo').textContent = 'CADASTRO DE FÉRIAS';
+    el('cadastroSalvarTexto').textContent = 'CADASTRAR';
+
+    travarDadosServidor(false);
+    ['inputProcesso', 'paInicio', 'paFim'].forEach((id) => el(id)?.toggleAttribute('readonly', false));
+    definirHint('cadastroCpfHint', '', '');
+    limparLista('cadastroVinculosResultado');
+
+    // O reset() não remove as linhas clonadas: é preciso recriar a seção.
+    descartarParcelasLancadas();
+    reiniciarParcelas();
+}
+
+/** Trava (ou libera) a busca por CPF. Nome, vínculo, lotação e cargo são sempre readonly, pelo HTML do modal. */
+function travarDadosServidor(travado) {
+    el('inputCpf')?.toggleAttribute('readonly', travado);
+
+    const botaoBuscar = el('btnBuscarCpf');
+    if (botaoBuscar) botaoBuscar.disabled = travado;
+}
+
+/* ---------------------------------------------------------------------------
+ *  Parcelas do período de gozo — as travadas entram só leitura: as já lançadas
+ *  no RHNet e, na edição, também as concluídas ou lançadas pela esteira.
+ * ------------------------------------------------------------------------- */
+
+function linhasDeParcela() {
+    return Array.from(document.querySelectorAll('#parcelasGozo .parcela-row'));
+}
+
+/** Parcela travada, exibida somente leitura. */
+function linhaBloqueada(linha) {
+    return linha.dataset.bloqueada === '1';
+}
+
+/**
+ * As parcelas preenchidas, no formato que a API espera. As travadas vêm marcadas
+ * com `bloqueada`: contam na crítica, e só a edição as envia. A já gravada leva o id.
+ */
+function lerParcelas() {
+    return linhasDeParcela()
+        .map((linha) => ({
+            id: Number(linha.dataset.id) || null,
+            pg_inicio: linha.querySelector('[data-parcela-inicio]').value,
+            pg_fim: linha.querySelector('[data-parcela-fim]').value,
+            bloqueada: linhaBloqueada(linha),
+            // Na nova, os dias digitados; na lançada, os do RHNet
+            dias: Number(linha.querySelector('[data-parcela-dias]').value) || null,
+            // Na lançada o campo fica escondido e vazio: vai null
+            documento_sei: Number(linha.querySelector('[data-parcela-documento]').value) || null
+        }))
+        // Linhas em branco são descartadas: o usuário pode ter adicionado sem preencher
+        .filter((p) => p.pg_inicio || p.pg_fim || p.dias)
+        // A numeração só é atribuída depois do filtro, para ficar sempre 1..N
+        // mesmo que o usuário tenha deixado uma linha do meio vazia.
+        .map((p, i) => ({ parcela: i + 1, ...p }));
+}
+
+/**
+ * Crítica das parcelas: a mensagem curta (vai num badge) do primeiro problema, ou null. Com `aoVivo`, não cobra campo
+ * ainda em branco. A API não recusa o fracionamento: até 3 parcelas, mínimo de 5 dias na não travada, 30 no total.
+ */
+function validarParcelas(parcelas, aoVivo) {
+    const novas = parcelas.filter((p) => !p.bloqueada);
+
+    if (novas.length === 0) {
+        // Na edição, ficar sem parcela que não seja travada é excluir as outras.
+        if (periodoEmEdicao) return null;
+
+        const lancados = parcelas.reduce((soma, p) => soma + (p.dias || 0), 0);
+
+        // Sem espaço para parcela nova, o aviso vale mesmo antes de enviar
+        if (periodoEsgotado(parcelas.length, lancados)) {
+            return 'todas as parcelas deste período já foram lançadas';
+        }
+        if (aoVivo) return null;
+        return parcelas.length ? 'informe ao menos um novo período de gozo' : 'informe ao menos um período de gozo';
+    }
+
+    if (parcelas.length > 3) return 'máximo de 3 parcelas';
+
+    for (const p of parcelas) {
+        if (!p.pg_inicio || !p.pg_fim) {
+            // Parcela ainda pela metade: só vira crítica na hora de enviar
+            if (aoVivo) continue;
+            return `preencha o início e os dias da ${p.parcela}ª parcela`;
+        }
+        if (p.pg_fim < p.pg_inicio) {
+            return `na ${p.parcela}ª parcela o fim é anterior ao início`;
+        }
+        // A travada já está no RHNet como está: o mínimo só vale para as outras
+        if (!p.bloqueada && p.dias < 5) {
+            return `${p.parcela}ª parcela tem ${p.dias} dia(s): mínimo de 5`;
+        }
+        // Campo em branco só vira crítica na hora de enviar; a lançada não tem documento
+        if (!aoVivo && !p.bloqueada && !p.documento_sei) {
+            return `informe o documento SEI da ${p.parcela}ª parcela`;
+        }
+    }
+
+    // Em ordem de início: as lançadas ficam no topo da lista, mas uma parcela
+    // nova pode vir antes delas no calendário.
+    const completas = parcelas
+        .filter((p) => p.pg_inicio && p.pg_fim)
+        .sort((a, b) => a.pg_inicio.localeCompare(b.pg_inicio));
+
+    for (let i = 1; i < completas.length; i++) {
+        const [anterior, atual] = [completas[i - 1], completas[i]];
+        if (atual.pg_inicio > anterior.pg_fim) continue;
+
+        const [nova, outra] = atual.bloqueada ? [anterior, atual] : [atual, anterior];
+        return `a ${nova.parcela}ª parcela se sobrepõe à ${outra.parcela}ª${outra.bloqueada ? ', já lançada' : ''}`;
+    }
+
+    const total = parcelas.reduce((soma, p) => soma + (p.dias || 0), 0);
+    if (total > 30) return `soma de ${total} dias excede o limite de 30`;
+
+    // Na última parcela possível não sobra para onde distribuir o resto.
+    if (parcelas.length === 3 && total < 30) return `com 3 parcelas os 30 dias devem ser usados: faltam ${30 - total}`;
+
+    return null;
+}
+
+/** Crítica das parcelas no cabeçalho da seção "PERÍODO DE GOZO", junto do campo a corrigir. */
+function definirAvisoParcelas(mensagem) {
+    const aviso = el('parcelasAviso');
+    if (!aviso) return;
+
+    aviso.textContent = mensagem || '';
+    aviso.hidden = !mensagem;
+}
+
+/**
+ * Mostra o total de dias distribuído, esconde o botão de adicionar quando o período
+ * se esgota e atualiza a crítica: o usuário vê a regra quebrada na hora, e não só ao salvar.
+ */
+function atualizarResumoParcelas() {
+    const quantidade = linhasDeParcela().length;
+
+    // Linhas em branco ficam fora da lista, mas somariam 0 dias de qualquer forma.
+    const parcelas = lerParcelas();
+    const total = parcelas.reduce((soma, p) => soma + (p.dias || 0), 0);
+    const lancados = parcelas.filter((p) => p.bloqueada).reduce((soma, p) => soma + (p.dias || 0), 0);
+
+    // Período esgotado: o botão some em vez de ficar visível e inerte.
+    const botaoAdicionar = el('btnAdicionarParcela');
+    if (botaoAdicionar) botaoAdicionar.hidden = periodoEsgotado(quantidade, lancados);
+
+    definirHint('parcelasResumo', `${total} de 30 dias distribuídos.`, 'loading');
+
+    definirAvisoParcelas(validarParcelas(parcelas, true));
+}
+
+/** Reescreve os rótulos "1ª", "2ª"… conforme a posição atual das linhas. */
+function renumerarParcelas() {
+    const linhas = linhasDeParcela();
+    const editaveis = linhas.filter((linha) => !linhaBloqueada(linha));
+
+    linhas.forEach((linha, i) => {
+        linha.querySelector('[data-parcela-numero]').textContent = `${i + 1}ª parcela`;
+        // A travada nunca sai. No cadastro, a editável só sai quando há mais de uma; na edição, remover a linha exclui a parcela.
+        linha.querySelector('[data-parcela-remover]').hidden = linhaBloqueada(linha) || (!periodoEmEdicao && editaveis.length === 1);
+    });
+
+    atualizarResumoParcelas();
+}
+
+/**
+ * Mantém início, dias e fim coerentes. Dos dias e do fim, vale o último que o
+ * usuário informou (data-informado) e o outro é calculado.
+ */
+function recalcularParcela(linha) {
+    const inicio = linha.querySelector('[data-parcela-inicio]').value;
+    const dias = linha.querySelector('[data-parcela-dias]');
+    const fim = linha.querySelector('[data-parcela-fim]');
+
+    if (linha.dataset.informado === 'fim') {
+        // Os dias contam o início e o fim (01/10 a 15/10 são 15); sem uma das datas, ou com o fim antes, ficam em branco
+        const total = inicio && fim.value
+            ? (new Date(`${fim.value}T00:00:00Z`) - new Date(`${inicio}T00:00:00Z`)) / 86400000 + 1
+            : 0;
+        dias.value = total > 0 ? total : '';
+    } else {
+        fim.value = Number(dias.value) > 0 ? deslocarData(inicio, Number(dias.value) - 1) : '';
+    }
+
+    atualizarResumoParcelas();
+}
+
+/**
+ * Cria uma linha de parcela, vazia ou com `dados` (a lançada no RHNet ou a gravada, na edição). A `bloqueada` entra só
+ * leitura, no topo e fora do limite de parcelas; a gravada e a travada mostram o selo do status.
+ */
+function adicionarParcela(dados, bloqueada) {
+    const container = el('parcelasGozo');
+    const molde = el('templateParcela');
+    if (!container || !molde) return null;
+
+    // No limite o botão some; a parcela que já existe, lançada ou gravada, entra sempre.
+    if (!dados && periodoEsgotado(linhasDeParcela().length, 0)) return null;
+
+    const linha = molde.content.firstElementChild.cloneNode(true);
+    const inicio = linha.querySelector('[data-parcela-inicio]');
+    const dias = linha.querySelector('[data-parcela-dias]');
+    const fim = linha.querySelector('[data-parcela-fim]');
+    const documento = linha.querySelector('[data-parcela-documento]');
+
+    // As datas e os dias vêm como estão na API; na lançada vale a contagem de dias do RHNet
+    if (dados) {
+        inicio.value = dataDoRegistro(dados, 'inicio_gozo');
+        fim.value = dataDoRegistro(dados, 'fim_gozo');
+        dias.value = dados.dias ?? '';
+        documento.value = dados.documento_sei ?? '';
+        if (dados.id) linha.dataset.id = dados.id;
+    }
+
+    // O selo do status: na lançada do cadastro, "Concluído"; na parcela gravada, o status dela.
+    if (bloqueada || dados?.id) {
+        const status = dados?.status || (bloqueada ? 'Concluído' : 'Pendente');
+        const selo = linha.querySelector('[data-parcela-status]');
+        selo.textContent = status;
+        selo.className = `badge ${status.toLowerCase()} parcela-status`;
+        selo.hidden = false;
+    }
+
+    if (bloqueada) {
+        linha.dataset.bloqueada = '1';
+        linha.classList.add('is-bloqueada');
+        [inicio, dias, fim].forEach((campo) => {
+            campo.readOnly = true;
+            campo.tabIndex = -1;
+        });
+        // A travada não muda de documento, e a lançada no RHNet não tem um
+        linha.querySelector('[data-parcela-documento-bloco]').hidden = true;
+    } else {
+        // Início + dias calcula o fim, e início + fim calcula os dias. Nos dias, só números
+        inicio.addEventListener('change', () => recalcularParcela(linha));
+        dias.addEventListener('input', () => {
+            dias.value = dias.value.replace(/\D/g, '');
+            linha.dataset.informado = 'dias';
+            recalcularParcela(linha);
+        });
+        fim.addEventListener('change', () => {
+            linha.dataset.informado = 'fim';
+            recalcularParcela(linha);
+        });
+
+        // Máscara do documento SEI: só números.
+        documento.addEventListener('input', () => {
+            documento.value = String(documento.value ?? '').replace(/\D/g, '');
+        });
+    }
+
+    // Travadas vão antes da 1ª editável, na ordem em que chegam; editáveis, para o fim.
+    const primeiraEditavel = bloqueada ? linhasDeParcela().find((l) => !linhaBloqueada(l)) : null;
+    container.insertBefore(linha, primeiraEditavel || null);
+    // A renumeração já recalcula o resumo e a crítica das parcelas.
+    renumerarParcelas();
+
+    return linha;
+}
+
+/** Deixa a seção com uma única linha em branco. */
+function reiniciarParcelas() {
+    const container = el('parcelasGozo');
+    if (!container) return;
+
+    container.innerHTML = '';
+    adicionarParcela();
+}
+
+/** Troca as linhas bloqueadas pelas da lista, sem mexer no que o usuário digitou. */
+function aplicarParcelasLancadas(lista) {
+    linhasDeParcela().filter(linhaBloqueada).forEach((linha) => linha.remove());
+    lista.forEach((item) => adicionarParcela(item, true));
+
+    const editaveis = linhasDeParcela().filter((linha) => !linhaBloqueada(linha));
+    const lancados = lista.reduce((soma, p) => soma + (p.dias || 0), 0);
+
+    if (periodoEsgotado(lista.length, lancados)) {
+        // Período esgotado: uma linha em branco só convidaria a digitar o que não cabe
+        editaveis
+            .filter((linha) => ['inicio', 'dias', 'fim'].every((campo) => !linha.querySelector(`[data-parcela-${campo}]`).value))
+            .forEach((linha) => linha.remove());
+    } else if (!editaveis.length) {
+        adicionarParcela();
+    }
+
+    renumerarParcelas();
+}
+
+/** Tira da tela as parcelas lançadas e invalida a consulta em andamento. */
+function descartarParcelasLancadas() {
+    consultaLancadas++;
+    aplicarParcelasLancadas([]);
+    definirHint('parcelasLancadasHint', '', '');
+}
+
+/* ===========================================================================
+ *  3. Utilitários — formatação e contas simples
+ * ========================================================================= */
+
+/** Período sem lugar para parcela nova: as 3 parcelas ou os 30 dias já usados. */
+function periodoEsgotado(quantidade, dias) {
+    return quantidade >= 3 || dias >= 30;
+}
+
+/* ===========================================================================
+ *  4. Chamadas — rotas do Portal
+ * ========================================================================= */
+
+/* ---------------------------------------------------------------------------
+ *  Parcelas já lançadas no RHNet
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Busca as parcelas do período aquisitivo já lançadas no RHNet para o CPF e o
+ * vínculo do formulário. Sem esses quatro dados completos, só limpa a tela.
+ */
+async function carregarParcelasLancadas() {
+    const params = {
+        cpf: formatarCpf(el('inputCpf')?.value),
+        vinculo: (el('inputVinculo')?.value || '').trim(),
+        inicio_aquisitivo: el('paInicio')?.value || '',
+        fim_aquisitivo: el('paFim')?.value || ''
+    };
+
+    if (Object.values(params).some((valor) => !valor)) {
+        descartarParcelasLancadas();
+        return;
+    }
+
+    const consulta = ++consultaLancadas;
+    definirHint('parcelasLancadasHint', 'Verificando parcelas já lançadas no RHNet…', 'loading');
+
+    const resultado = await pedirJson(`/sistema_de_ferias/processos_sei/parcelas_lancadas?${new URLSearchParams(params)}`);
+
+    if (consulta !== consultaLancadas) return;
+
+    const erro = erroDe(resultado, 'Não foi possível verificar as parcelas já lançadas');
+    if (erro) {
+        // As lançadas que estavam na tela podem ser de outro período. A API
+        // ainda recusa parcela repetida na hora do cadastro.
+        aplicarParcelasLancadas([]);
+        definirHint('parcelasLancadasHint', erro, 'error');
+        return;
+    }
+
+    const lancadas = resultado.data.parcelas || [];
+    aplicarParcelasLancadas(lancadas);
+
+    const dias = lancadas.reduce((soma, p) => soma + (p.dias || 0), 0);
+    definirHint(
+        'parcelasLancadasHint',
+        lancadas.length
+            ? `Já lançado no RHNet: ${dias} dia(s) distribuídos em ${lancadas.length} parcela(s).`
+            : '',
+        'loading'
+    );
+}
+
+/* ===========================================================================
+ *  5. Inicialização
+ * ========================================================================= */
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Período aquisitivo: uma ponta completa a outra, 364 dias depois do início ou antes do fim, e o
+    // período novo pode ter outras parcelas lançadas. Atribuir .value por script não dispara o 'change'.
+    const paInicio = el('paInicio');
+    const paFim = el('paFim');
+
+    paInicio?.addEventListener('change', () => {
+        if (paInicio.value) paFim.value = deslocarData(paInicio.value, 364);
+        carregarParcelasLancadas();
+    });
+
+    paFim?.addEventListener('change', () => {
+        if (paFim.value) paInicio.value = deslocarData(paFim.value, -364);
+        carregarParcelasLancadas();
+    });
+
+    // Parcelas do período de gozo. Remover a última linha deixa uma em branco no lugar dela.
+    aoClicar('btnAdicionarParcela', () => adicionarParcela());
+    aoClicar('parcelasGozo', (e) => {
+        const botao = e.target.closest('[data-parcela-remover]');
+        if (!botao) return;
+
+        botao.closest('.parcela-row').remove();
+        if (linhasDeParcela().length) renumerarParcelas();
+        else adicionarParcela();
+    });
+    reiniciarParcelas();
+});
+</script>

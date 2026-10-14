@@ -10,6 +10,7 @@ import traceback
 
 # Imports locais
 from app.config.requests import requests_session
+from app.utils.sei_API_utils import requisicao_consultar_processo
 
 # =================================================================================================================================================================
 # Auxiliares
@@ -29,16 +30,50 @@ def _resposta_da_api(response, acao):
     return {"status": "error", "message": data.get("msg") or f"A API não respondeu {acao} (erro {response.status_code})."}
 
 # =================================================================================================================================================================
+# Abrir o processo no SEI (Processos SEI e consulta de férias)
+# =================================================================================================================================================================
+
+def buscar_link_processo_service(processo):
+    """LinkAcesso do processo no SEI, que a tela abre numa janela pop-up."""
+
+    try:
+        # Consulta o processo na API do SEI para pegar o link de acesso
+        response = requisicao_consultar_processo("06630", processo)
+        dados = response.json() if response.content else {}
+
+        if dados.get("status") != "success":
+            logging.error(f"A API do SEI não retornou sucesso ao consultar o protocolo {processo}: {dados.get('message')}")
+            return {"status": "error", "message": "Não foi possível consultar o protocolo no SEI."}
+
+        link = (dados.get("data") or {}).get("LinkAcesso")
+
+        if not link:
+            return {"status": "error", "message": "Link do processo não encontrado."}
+
+        return {"status": "success", "link": link}
+
+    except Exception as e:
+        logging.error(f"Erro ao recuperar o link do processo: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao recuperar o link do processo."}
+
+# =================================================================================================================================================================
 # Processos SEI e vínculos
 # =================================================================================================================================================================
 
-def buscar_processos_sei_service(page=1, page_size=10, query="", atribuicao=""):
-    """Processos SEI da SUFOP, com a busca, o filtro de atribuição e a paginação resolvidos pela API."""
+def buscar_processos_sei_service(page=1, page_size=10, query="", atribuicao="", ordenar="", direcao=""):
+    """Processos SEI da SUFOP, com a busca, o filtro de atribuição, a ordem e a paginação resolvidos pela API."""
 
     try:
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_processos_sei",
-            params={"page": page, "page_size": page_size, "query": query, "atribuicao": atribuicao},
+            params={
+                "page": page,
+                "page_size": page_size,
+                "query": query,
+                "atribuicao": atribuicao,
+                "ordenar": ordenar,
+                "direcao": direcao,
+            },
         )
 
         return _resposta_da_api(response, "à busca dos processos SEI")
@@ -77,7 +112,7 @@ def criar_processo_sei_service(dados, usuario_id):
 
         # Abre o processo na SUFOP
         response = requests_session.post(
-            "https://sgdp.educacao.go.gov.br/api/sei_api/gerar_procedimento",
+            f"{os.getenv('API_BASE_URL')}/api/sei_api/gerar_procedimento",
             json={
                 "IdUnidade": "06630",
                 "Procedimento": {
@@ -101,9 +136,8 @@ def criar_processo_sei_service(dados, usuario_id):
         if not processo:
             return {"status": "error", "message": "O SEI não devolveu o número do processo criado."}
 
-        # Ofício de férias regulamentares, nas seções do modelo de ofício da SUFOP: o SEI casa o conteúdo pelo nome da
-        # seção. O conteúdo vai como HTML, então os dados do servidor são escapados para um apóstrofo ou "&" não quebrar
-        # a marcação do documento.
+        # Ofício de férias regulamentares nas seções do modelo da SUFOP, que o SEI casa pelo nome. O conteúdo vai como HTML:
+        # os dados do servidor são escapados, para um apóstrofo ou "&" não quebrar a marcação.
         servidor = html.escape(nome or "")
         documento_cpf = html.escape(cpf or "")
         cargo_servidor = html.escape(cargo or "")
@@ -149,7 +183,7 @@ def criar_processo_sei_service(dados, usuario_id):
             # A mesma base do gerar_procedimento: com bases diferentes, o documento seria criado num SEI que não tem o
             # processo recém-gerado.
             response = requests_session.post(
-                "https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento",
+                f"{os.getenv('API_BASE_URL')}/api/sei_api/incluir_documento",
                 json={
                     "IdUnidade": "06630",
                     "Documento": {
@@ -182,8 +216,18 @@ def criar_processo_sei_service(dados, usuario_id):
             documento = None
             logging.error(f"Erro ao incluir o ofício de férias no processo {processo}: {e}\n{traceback.format_exc()}")
 
-        # Liga o processo ao vínculo do servidor na API
-        vinculado = vincular_processo_service({"processo": processo, "cpf": cpf, "vinculo": vinculo}, usuario_id)
+        # Liga o processo ao vínculo do servidor na API; reenviar o mesmo processo devolve sucesso. A falha também vira
+        # pendência, porque o processo já existe no SEI.
+        try:
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/vincular_processo",
+                json={"processo": processo, "cpf": cpf, "vinculo": vinculo, "usuario_id": usuario_id},
+            )
+            vinculado = _resposta_da_api(response, "à vinculação do processo")
+
+        except Exception as e:
+            vinculado = {"status": "error", "message": "Erro ao vincular o processo ao servidor."}
+            logging.error(f"Erro ao vincular o processo ao servidor: {e}\n{traceback.format_exc()}")
 
         pendencias = []
 
@@ -209,21 +253,6 @@ def criar_processo_sei_service(dados, usuario_id):
     except Exception as e:
         logging.error(f"Erro ao criar o processo no SEI: {e}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro no servidor ao criar o processo."}
-
-def vincular_processo_service(dados, usuario_id):
-    """Liga na API o processo recém-aberto no SEI ao vínculo do servidor. Reenviar o mesmo processo devolve sucesso."""
-
-    try:
-        response = requests_session.post(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/vincular_processo",
-            json={**dados, "usuario_id": usuario_id},
-        )
-
-        return _resposta_da_api(response, "à vinculação do processo")
-
-    except Exception as e:
-        logging.error(f"Erro ao vincular o processo ao servidor: {e}\n{traceback.format_exc()}")
-        return {"status": "error", "message": "Erro ao vincular o processo ao servidor."}
 
 # =================================================================================================================================================================
 # Cadastro de férias
@@ -283,13 +312,21 @@ def cadastrar_ferias_service(dados, usuario_id):
 # Consulta e edição de férias
 # =================================================================================================================================================================
 
-def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", status=""):
-    """Férias cadastradas, com a busca, os filtros de ano e de status e a paginação resolvidos pela API."""
+def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", status="", ordenar="", direcao=""):
+    """Férias cadastradas, com a busca, os filtros de ano e de status, a ordem e a paginação resolvidos pela API."""
 
     try:
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/buscar_ferias_cadastradas",
-            params={"page": page, "page_size": page_size, "query": query, "ano": ano, "status": status},
+            params={
+                "page": page,
+                "page_size": page_size,
+                "query": query,
+                "ano": ano,
+                "status": status,
+                "ordenar": ordenar,
+                "direcao": direcao,
+            },
         )
 
         return _resposta_da_api(response, "à busca das férias cadastradas")
@@ -300,7 +337,7 @@ def buscar_ferias_cadastradas_service(page=1, page_size=10, query="", ano="", st
 
 def editar_ferias_service(dados, usuario_id):
     """
-    Reescreve na API um período aquisitivo com todas as parcelas: as que têm id são atualizadas e as sem id, criadas.
+    Reescreve na API um período aquisitivo: a parcela com id é atualizada, a sem id é criada e a que não veio é excluída.
     Com "simular", a API só confere e devolve as parcelas afetadas, sem gravar.
     """
 
@@ -316,38 +353,20 @@ def editar_ferias_service(dados, usuario_id):
         logging.error(f"Erro ao editar o cadastro de férias: {e}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao editar o cadastro de férias."}
 
-def excluir_ferias_service(ferias_ids, usuario_id, simular=False):
-    """
-    Exclui na API as parcelas de gozo informadas e renumera as que sobram. Com `simular`, a API só confere e devolve as
-    parcelas afetadas, sem gravar.
-    """
-
-    try:
-        response = requests_session.post(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/excluir_ferias",
-            json={"ids": ferias_ids, "usuario_id": usuario_id, "simular": simular},
-        )
-
-        return _resposta_da_api(response, "à exclusão das férias")
-
-    except Exception as e:
-        logging.error(f"Erro ao excluir o cadastro de férias: {e}\n{traceback.format_exc()}")
-        return {"status": "error", "message": "Erro ao excluir o cadastro de férias."}
-
 # =================================================================================================================================================================
 # Automações
 # =================================================================================================================================================================
 
-def listar_automacoes_service(ids=None):
+def listar_automacoes_service(ids=None, referencia=""):
     """
-    Parcelas que ainda não concluíram a esteira, com o JSON `automacoes` de cada uma. `ids` traz só essas: a etapa relê o
-    registro antes de agir.
+    Parcelas na esteira, com o JSON `automacoes` e os botões de cada uma, na `referencia` pedida ("todas", "10/2026"...) ou
+    na padrão. `ids` traz só essas, em qualquer referência: a etapa relê o registro antes de agir.
     """
 
     try:
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/listar_automacoes",
-            params={"ids": ",".join(str(item) for item in ids or [])},
+            params={"ids": ",".join(str(item) for item in ids or []), "referencia": referencia},
         )
 
         return _resposta_da_api(response, "à busca das automações")
@@ -356,10 +375,10 @@ def listar_automacoes_service(ids=None):
         logging.error(f"Erro ao listar as automações de férias: {e}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar as automações de férias."}
 
-def salvar_automacao_service(solicitacao_id, status_esperado, automacoes, usuario_id):
+def salvar_automacao_service(solicitacao_id, etapa, registro, usuario_id):
     """
-    Grava na API o JSON `automacoes` de uma parcela. A API recusa a gravação se a etapa já não for a `status_esperado`, para
-    dois usuários não executarem a mesma etapa.
+    Grava na API o registro de uma etapa da esteira; a API calcula o status e recusa a etapa que não age no status atual,
+    para dois usuários não executarem a mesma etapa.
     """
 
     try:
@@ -367,8 +386,8 @@ def salvar_automacao_service(solicitacao_id, status_esperado, automacoes, usuari
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias/salvar_automacao",
             json={
                 "id": solicitacao_id,
-                "status_esperado": status_esperado,
-                "automacoes": automacoes,
+                "etapa": etapa,
+                "registro": registro,
                 "usuario_id": usuario_id,
             },
         )

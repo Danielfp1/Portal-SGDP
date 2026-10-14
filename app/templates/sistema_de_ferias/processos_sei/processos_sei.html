@@ -5,6 +5,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ferias/processos_sei/styles.css') }}">
 {% endblock %}
+
+{# Cabeçalho ordenável: a ordem é feita pela API e vale para todas as páginas #}
+{% from 'sistema_de_ferias/utils/_macros.html' import th_ordenavel %}
+
 {% block content %}
 <div class="panel">
   <header class="panel-header">
@@ -13,6 +17,10 @@
   </header>
 
   <form class="toolbar" method="GET" action="{{ url_for('sistema_de_ferias.processos_sei_page') }}">
+    <!-- A busca e o filtro de atribuição mantêm a ordem escolhida no cabeçalho e voltam à página 1 -->
+    <input type="hidden" name="ordenar" value="{{ ordenar }}">
+    <input type="hidden" name="direcao" value="{{ direcao }}">
+
     <div class="search-wrap">
       <!-- Campos-isca: absorvem o preenchimento automático de credenciais do
            navegador para que ele não faça isso no campo de busca real. -->
@@ -80,11 +88,11 @@
     <table>
       <thead>
         <tr>
-          <th>processo</th>
-          <th>servidor</th>
-          <th>vínculo</th>
-          <th>cpf</th>
-          <th>atribuição</th>
+          {{ th_ordenavel('processo', 'processo', ordenar=ordenar, direcao=direcao) }}
+          {{ th_ordenavel('nome', 'servidor', ordenar=ordenar, direcao=direcao) }}
+          {{ th_ordenavel('vinculo', 'vínculo', ordenar=ordenar, direcao=direcao) }}
+          {{ th_ordenavel('cpf', 'cpf', ordenar=ordenar, direcao=direcao) }}
+          {{ th_ordenavel('atribuicao', 'atribuição', ordenar=ordenar, direcao=direcao) }}
           <th>ações</th>
         </tr>
       </thead>
@@ -131,13 +139,13 @@
     </table>
   </div>
 
-  <!-- Paginação: os links carregam a busca e a atribuição adiante, senão o filtro
+  <!-- Paginação: os links carregam a busca, a atribuição e a ordem adiante, senão o filtro
        se perderia ao virar de página. -->
   {% set total_paginas = pages if pages and pages > 0 else 1 %}
   <nav class="paginacao" aria-label="Navegação entre páginas">
     {% if page > 1 %}
       <a class="paginacao-link"
-         href="{{ url_for('sistema_de_ferias.processos_sei_page', query=query, atribuicao=atribuicao, page=page - 1) }}">&laquo; Anterior</a>
+         href="{{ url_for('sistema_de_ferias.processos_sei_page', query=query, atribuicao=atribuicao, ordenar=ordenar, direcao=direcao, page=page - 1) }}">&laquo; Anterior</a>
     {% else %}
       <span class="paginacao-link is-desativado">&laquo; Anterior</span>
     {% endif %}
@@ -149,7 +157,7 @@
 
     {% if page < total_paginas %}
       <a class="paginacao-link"
-         href="{{ url_for('sistema_de_ferias.processos_sei_page', query=query, atribuicao=atribuicao, page=page + 1) }}">Próxima &raquo;</a>
+         href="{{ url_for('sistema_de_ferias.processos_sei_page', query=query, atribuicao=atribuicao, ordenar=ordenar, direcao=direcao, page=page + 1) }}">Próxima &raquo;</a>
     {% else %}
       <span class="paginacao-link is-desativado">Próxima &raquo;</span>
     {% endif %}
@@ -161,5 +169,6 @@
 {% include 'sistema_de_ferias/processos_sei/modal_criar_processo/modal_criar_processo.html' %}
 {% include 'sistema_de_ferias/processos_sei/modal_resumo/modal_resumo.html' %}
 {% include 'sistema_de_ferias/utils/_scripts_comuns.html' %}
+{% include 'sistema_de_ferias/utils/_scripts_parcelas.html' %}
 {% include 'sistema_de_ferias/processos_sei/_scripts.html' %}
 {% endblock %}

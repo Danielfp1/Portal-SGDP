@@ -5,15 +5,15 @@
 {# Opções do usuário com base no nível de acesso #}
 {% set options = [
     {
+        "label": "Servidores a Disposição",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_ressarcimentos.servidores_disposicao_page', **request.args),
+    },
+    
+    {
         "label": "Cadastrar Cessão",
         "nivel_acesso": 1,
-        "url": url_for('sistema_de_ressarcimentos.cadastrar_cessao', **request.args),
-    },
-
-    {
-        "label": "Relatório Cessoes - excel",
-        "nivel_acesso": 1,
-        "url": url_for('sistema_de_ressarcimentos.relatorio_cessoes_excel_page', **request.args),
+        "url": url_for('sistema_de_ressarcimentos.cadastrar_cessao_page', **request.args),
     },
 
     {
@@ -22,10 +22,22 @@
         "url": url_for('sistema_de_ressarcimentos.consultar_cessoes_page', **request.args),
     },
 
+
     {
         "label": "Calcular Ressarcimento",
         "nivel_acesso": 1,
         "url": url_for('sistema_de_ressarcimentos.calcular_ressarcimentos_page', **request.args),
+    },
+    {
+        "label": "Servidores Ressarcidos",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_ressarcimentos.servidores_ressarcidos_page', **request.args),
+    },
+
+    {
+        "label": "Relatórios",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_ressarcimentos.menu_relatorio', **request.args),
     },
 
     
@@ -49,3 +61,10 @@
     </div>
 
 {% endblock %}
+
+
+    <!-- {
+        "label": "Relatório Cessoes - excel",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_ressarcimentos.relatorio_cessoes_excel_page', **request.args),
+    }, -->
