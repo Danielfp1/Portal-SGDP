@@ -77,6 +77,12 @@ Função: `buscar_processos_atribuidos_a_mim_service()`
       "status_id": 1,
       "status": "Análise SUPLIC",
       "posicao_rank": 12,
+      "criterios_posicao": {
+        "titulo": "Critérios desta posição",
+        "itens": ["Nunca usufruiu LP"],
+        "vazio": null,
+        "ordenacao": "Tempo de serviço e idade"
+      },
       "data_inicio": "01/01/2026",
       "observacao": "",
       "vinculo_id": 12345,
@@ -122,6 +128,8 @@ Processo (abre no SEI), Status, **Posição**, Data início, Interessados, CPF, 
 **Interessados** e **CPF** saem de `_nome_cpf_servidor_listagem_lp`. Com `ProcessoLP.vinculo_id`, a coluna mostra nome e CPF do servidor desse vínculo. Se esse id for nulo, usa o vínculo de `RegistroInteressados`. Sem os dois, **Interessados** fica o texto de `ProcessosSEI.interessados` e o CPF fica vazio. O campo JSON continua `interessados`. O `vinculo_id` da linha continua o do registro quando o registro tem vínculo. A listagem não reescreve o snapshot SEI nem consulta o SEI para preencher essa coluna.
 
 **Posição** é o `posicao_rank` já usado em Atribuir Processo e Consulta de Processo: a ordem de pontos do ranking do painel, numerada só entre os vínculos com processo no snapshot atual, incluindo concluídos. O vínculo é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status ou número não altera o número. O clique no cabeçalho alterna a ordem da lista visível: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
+
+Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O hover abre o balão alinhado à esquerda. O título `Critérios desta posição` fica acima da lista. Cada critério e a frase `Tempo de serviço e idade` são itens de lista. Sem critério, o balão mostra o título e essa frase. Sem o objeto, o número aparece sem sublinhado e sem balão. O traço não ganha os dois. O script do balão é `app/templates/sistema_de_licenca_premio/home/_dica_posicao.html`.
 
 ### Filtros (cliente)
 

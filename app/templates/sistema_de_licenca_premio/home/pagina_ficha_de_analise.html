@@ -623,6 +623,7 @@
     data-url-lp-usufruidas="{{ url_for('sistema_de_licenca_premio.buscar_lp_usufruidas') | e }}"
     data-url-afastamentos="{{ url_for('sistema_de_licenca_premio.buscar_afastamentos_lp_novo') | e }}"
     data-url-averbacoes="{{ url_for('sistema_de_licenca_premio.buscar_lp_averbacoes') | e }}"
+    data-ocultar-ordem-interrompido="1"
     hidden
 ></div>
 {% include 'sistema_de_licenca_premio/home/_scripts_listas_calculo_lp.html' %}
@@ -979,6 +980,9 @@
         atualizarCardBusca();
         if (wrapRecalcular) wrapRecalcular.classList.toggle('d-none', !mostrarAnalise);
         if (blocoListas) blocoListas.classList.toggle('lp-modo-confirmar', mostrarAnalise);
+        if (typeof window.licencaPremioRedesenharAverbacoes === 'function') {
+            window.licencaPremioRedesenharAverbacoes();
+        }
         if (btnElaborarDespacho) {
             btnElaborarDespacho.classList.toggle('d-none', !mostrarElaborar);
             if (status === STATUS_DESPACHO_CONCESSORIO) {
@@ -1138,6 +1142,11 @@
             preencherCamposProcesso(resp.data);
             eventosFicha = Array.isArray(resp.data && resp.data.eventos) ? resp.data.eventos : [];
             atualizarBotaoEnviarSei(resp.data && resp.data.status_id);
+            if (processo && typeof window.licencaPremioDefinirConfirmadosDoProcesso === 'function') {
+                window.licencaPremioDefinirConfirmadosDoProcesso(
+                    resp.data ? resp.data.ocorrencias_confirmadas_json : null
+                );
+            }
         })
         .catch(function () {
             if (gridServidor) {
@@ -1164,7 +1173,7 @@
             }
             var confirmados = typeof window.licencaPremioColetarConfirmados === 'function'
                 ? window.licencaPremioColetarConfirmados()
-                : { afastamentos: [], lp: [], usar_inicio_averbacao: false };
+                : { afastamentos: [], lp: [], averbacoes: [] };
             fetch(urlCalcularVinculo, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1173,7 +1182,7 @@
                     processo: processo || '',
                     afastamentos_confirmados: confirmados.afastamentos || [],
                     lp_confirmadas: confirmados.lp || [],
-                    usar_inicio_averbacao: !!confirmados.usar_inicio_averbacao,
+                    averbacoes_ids: confirmados.averbacoes || [],
                 }),
             })
             .then(function (resp) {
@@ -1215,6 +1224,10 @@
         // Movimentações: campo mov_nomeia → chave "nomeia_mov" para não conflitar com o nomeia de posse
         var movNomeia = document.getElementById('mov_nomeia');
         payload.mov_nomeia = movNomeia ? movNomeia.value : '';
+        if (!processo && typeof window.licencaPremioColetarConfirmados === 'function') {
+            var confirmados = window.licencaPremioColetarConfirmados();
+            payload.averbacoes_ids = confirmados.averbacoes || [];
+        }
         return payload;
     }
 
