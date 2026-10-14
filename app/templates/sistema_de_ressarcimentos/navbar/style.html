@@ -1,0 +1,223 @@
+<style>
+/* =====================================================
+   SIDEBAR
+===================================================== */
+
+.sidebar {
+    width: 290px;
+    min-width: 290px;
+    min-height: 100vh;
+
+    background: linear-gradient(
+        180deg,
+        #ffffff 0%,
+        #fafafa 100%
+    );
+
+    border-right: 1px solid #e8ecef;
+
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+
+    box-shadow: 4px 0 20px rgba(0,0,0,.04);
+
+    transition: .3s ease;
+}
+
+/* HEADER */
+.sidebar-header {
+    padding: 28px 24px;
+    border-bottom: 1px solid #edf1f4;
+}
+
+/* LOGO */
+.sidebar-logo {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--primary);
+    text-transform: uppercase;
+}
+
+/* SUBTITULO */
+.sidebar-subtitle {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #8b949e;
+}
+
+/* MENU */
+.sidebar-menu {
+
+    padding: 18px;
+    overflow-y: auto;
+    flex:1;
+
+}
+
+/* SEÇÕES */
+.sidebar-section h2 {
+    margin: 24px 0 10px;
+    padding-left: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: #9aa5b1;
+    text-transform: uppercase;
+}
+
+/* LINKS */
+.sidebar-link {
+    position: relative;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:13px 16px;
+    margin-bottom:8px;
+    border-radius:14px;
+    text-decoration:none;
+    color:#374151;
+    transition:
+        background .25s ease,
+        transform .25s ease,
+        color .25s ease;
+
+}
+
+/* HOVER */
+.sidebar-link:hover {
+    background:#f3f8f4;
+    color:var(--primary);
+    transform:translateX(5px);
+}
+
+
+
+/* ITEM ATIVO */
+
+.sidebar-link.active {
+    background:
+        linear-gradient(
+            90deg,
+            rgba(20,179,28,.15),
+            rgba(20,179,28,.05)
+        );
+
+
+    color:var(--primary);
+    font-weight:700;
+}
+
+
+
+/* BARRA LATERAL DO ATIVO */
+
+.sidebar-link.active::before {
+    content:"";
+    position:absolute;
+    left:-18px;
+    top:10px;
+    width:5px;
+    height:32px;
+    border-radius:10px;
+    background:var(--primary);
+}
+
+/* ICONES */
+.sidebar-link i {
+    width:38px;
+    height:38px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:12px;
+    background:#f5f6f8;
+    color:#6b7280;
+    font-size:18px;
+    transition:.25s ease;
+}
+
+
+
+/* ICONE ATIVO */
+
+.sidebar-link.active i {
+    background:
+        linear-gradient(
+            135deg,
+            #14b31c,
+            #70e879
+        );
+
+
+    color:white;
+    box-shadow:
+
+        0 8px 18px rgba(20,179,28,.30);
+}
+
+
+
+/* HOVER ICONE */
+.sidebar-link:hover i {
+    transform:
+        scale(1.08)
+        rotate(-5deg);
+
+}
+
+
+/* FOOTER SIDEBAR (CASO USE) */
+.sidebar-footer {
+    padding:18px;
+    border-top:1px solid #edf1f4;
+}
+
+/* SCROLLBAR */
+.sidebar-menu::-webkit-scrollbar {width:6px;}
+.sidebar-menu::-webkit-scrollbar-track {background:transparent;}
+.sidebar-menu::-webkit-scrollbar-thumb {
+    background:#d5dadd;
+    border-radius:10px;
+}
+.sidebar-menu::-webkit-scrollbar-thumb:hover {background:var(--primary);}
+
+
+/* RESPONSIVIDADE */
+@media(max-width:998px){
+
+
+    .sidebar {
+
+        width:80px;
+
+    }
+
+
+    .sidebar-logo,
+    .sidebar-subtitle,
+    .sidebar-section h2,
+    .sidebar-link span {
+
+        display:none;
+
+    }
+
+
+    .sidebar-link {
+
+        justify-content:center;
+        padding:12px;
+
+    }
+
+
+    .sidebar-link i {
+        margin:0;
+    }
+
+
+}
+
+</style>

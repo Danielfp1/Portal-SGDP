@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!-- <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -8,7 +8,7 @@ body {
     font-family: Arial, Helvetica, sans-serif;
     font-size: 12px;
     margin: 25px;
-    color: #000;
+    color: #111;
 }
 
 .header {
@@ -28,12 +28,21 @@ body {
     margin: 0;
     font-size: 16px;
     color: #1b4f72;
+    font-weight: 700;
+}
+
+.header-text p {
+    margin: 3px 0 0 0;
+    font-size: 11px;
+    color: #555;
 }
 
 h1 {
     text-align: center;
     font-size: 15px;
     margin: 20px 0;
+    color: #1b4f72;
+    font-weight: 700;
 }
 
 .card {
@@ -41,13 +50,22 @@ h1 {
     padding: 10px;
     margin-bottom: 15px;
     border-radius: 4px;
+    background: #fafafa;
 }
 
 .grid-info {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: 3fr 3fr 1fr;
     gap: 6px 15px;
     font-size: 12.5px;
+}
+
+.grid-info div {
+    padding: 2px 0;
+}
+
+.grid-info b {
+    color: #1b4f72;
 }
 
 table {
@@ -76,15 +94,101 @@ td:first-child, th:first-child {
 }
 
 .tables-container {
-    display: flex;
+    display: grid;
+    grid-template-columns: 2.1fr 1.9fr 1.0fr 1.9fr 0.9fr;
     gap: 10px;
+    align-items: start;
+}
+
+.tables-container table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-top: 10px;
+}
+
+.tables-container th,
+.tables-container td {
+    border: 1px solid #000;
+    padding: 5px 3px;
+    font-size: 10px;
+    height: 24px;
+    box-sizing: border-box;
+}
+
+.tables-container th {
+    background: #f2f2f2;
+    text-align: center;
+    font-weight: bold;
+}
+
+.tables-container td {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.tables-container td:first-child,
+.tables-container th:first-child {
+    text-align: center;
+} 
+/* Mantém os cabeçalhos com a mesma altura */
+/* .tables-container thead tr:first-child th {
+    height: 24px;
+}
+
+.tables-container thead tr:nth-child(2) th {
+    height: 32px;
+    vertical-align: middle;
+} */
+
+/* Larguras das colunas de cada tabela */
+
+/* PROVENTOS */
+/* .tables-container table:nth-child(1) th:nth-child(1),
+.tables-container table:nth-child(1) td:nth-child(1) {
+    width: 23%;
+}
+
+.tables-container table:nth-child(1) th:nth-child(n+2),
+.tables-container table:nth-child(1) td:nth-child(n+2) {
+    width: 19.25%;
+} */
+
+/* PREVIDÊNCIA */
+/* .tables-container table:nth-child(2) th,
+.tables-container table:nth-child(2) td {
+    width: 20%;
+} */
+
+/* IRRF */
+/* .tables-container table:nth-child(3) th,
+.tables-container table:nth-child(3) td {
+    width: 33.33%;
+} */
+
+/* DESCONTOS DIVERSOS */
+/* .tables-container table:nth-child(4) th,
+.tables-container table:nth-child(4) td {
+    width: 20%;
+} */
+
+/* TOTAL MÊS */
+/* .tables-container table:nth-child(5) th,
+.tables-container table:nth-child(5) td {
+    width: 100%;
+}
+
+.total-mes {
+    font-weight: bold;
+    color: #1b4f72;
 }
 
 .total-geral {
     text-align: right;
     margin-top: 15px;
     font-size: 13px;
-    font-weight: bold;
+    font-weight: 800;
+    color: #444;
 }
 </style>
 
@@ -92,14 +196,14 @@ td:first-child, th:first-child {
 
 <body>
 
-<!-- MACRO DE MOEDA -->
 {% macro moeda(v) -%}
 {{ "{:,.2f}".format(v or 0).replace(",", "X").replace(".", ",").replace("X", ".") }}
-{%- endmacro %}
+{%- endmacro %} */
 
-<!-- CABEÇALHO -->
-<div class="header">
-    <img src="data:image/png;base64,{{ logo }}" alt="SEDUC-GO">
+<!-- HEADER -->
+<!-- <div class="header"> -->
+    <!-- <img src="data:image/png;base64,{{ logo }}" /> -->
+    <!-- <img class="logo" src="data:image/png;base64,{{ logo }}">
 
     <div class="header-text">
         <h2>SECRETARIA DE ESTADO DA EDUCAÇÃO DE GOIÁS</h2>
@@ -107,27 +211,36 @@ td:first-child, th:first-child {
     </div>
 </div>
 
-<h1>RELATÓRIO DE CÁLCULO - {{ tipo|upper }}</h1>
+<h1>RELATÓRIO DE CÁLCULO - {{ tipo|upper }}</h1> -->
 
-<!-- DADOS SERVIDOR -->
-<div class="card">
+<!-- INFO SERVIDOR -->
+<!-- <div class="card">
     <div class="grid-info">
+
         <div><b>Nome:</b> {{ nome }}</div>
         <div><b>CPF:</b> {{ cpf }}</div>
         <div><b>Vínculo:</b> {{ vinculo }}</div>
 
         <div><b>Cargo:</b> {{ cargo }}</div>
         <div><b>Lotação:</b> {{ lotacao }}</div>
-        <div><b>Admissão:</b> {{ data_inicio }}</div>
+        <div>
+            <b>Admissão:</b>
+            {{ data_inicio[8:10] }}/{{ data_inicio[5:7] }}/{{ data_inicio[0:4] }}
+        </div>
 
         <div><b>Origem:</b> {{ origem }}</div>
         <div><b>Cessionário:</b> {{ cessionario }}</div>
-        <div><b>Término:</b> {{ data_fim }}</div>
+
+        <div>
+            <b>Término:</b>
+            {{ data_fim[8:10] }}/{{ data_fim[5:7] }}/{{ data_fim[0:4] }}
+        </div>
+
     </div>
-</div>
+</div> -->
 
 <!-- ================= PROVENTOS ================= -->
-{% if tipo == 'proventos' %}
+<!-- {% if tipo == 'proventos' %}
 
 <div class="card">
 <table>
@@ -152,20 +265,20 @@ td:first-child, th:first-child {
             <td>{{ moeda(item.proventos.decimo_bruto) }}</td>
             <td>{{ moeda(item.proventos.patronal) }}</td>
             <td>{{ moeda(item.proventos.patronal_13) }}</td>
-            <td><b>{{ moeda(item.proventos.total) }}</b></td>
+            <td><b>{{ moeda(item.total_mes) }}</b></td>
         </tr>
         {% endfor %}
     </tbody>
 </table>
-
+</div>
 
 {% elif tipo == 'descontos' %}
 
 <div class="card">
-<div class="tables-container">
+<div class="tables-container"> -->
 
-
-<table>
+<!-- PROVENTOS -->
+<!-- <table>
     <thead>
         <tr><th colspan="5">PROVENTOS</th></tr>
         <tr>
@@ -176,6 +289,7 @@ td:first-child, th:first-child {
             <th>Total</th>
         </tr>
     </thead>
+
     <tbody>
         {% for item in valores %}
         <tr>
@@ -183,23 +297,25 @@ td:first-child, th:first-child {
             <td>{{ moeda(item.descontos.liquido) }}</td>
             <td>{{ moeda(item.descontos.ferias) }}</td>
             <td>{{ moeda(item.descontos.decimo_liquido) }}</td>
-            <td>{{ moeda(item.descontos.total_liquido) }}</td>
+            <td>{{ moeda(item.descontos.total_proventos_desc) }}</td>
         </tr>
         {% endfor %}
     </tbody>
-</table>
+</table> -->
 
-<table>
+<!-- PREVIDÊNCIA -->
+<!-- <table>
     <thead>
         <tr><th colspan="5">PREVIDÊNCIA</th></tr>
         <tr>
-            <th>Prev</th>
-            <th>13°</th>
+            <th>Civil Prev.</th>
+            <th>Civil 13°</th>
             <th>Patronal</th>
-            <th>13°</th>
+            <th>Pat. 13°</th>
             <th>Total</th>
         </tr>
     </thead>
+
     <tbody>
         {% for item in valores %}
         <tr>
@@ -211,16 +327,19 @@ td:first-child, th:first-child {
         </tr>
         {% endfor %}
     </tbody>
-</table>
-<table>
+</table> -->
+
+<!-- IRRF -->
+<!-- <table>
     <thead>
         <tr><th colspan="3">IRRF</th></tr>
         <tr>
             <th>IRRF</th>
-            <th>13°</th>
+            <th>IRRF 13°</th>
             <th>Total</th>
         </tr>
     </thead>
+
     <tbody>
         {% for item in valores %}
         <tr>
@@ -230,19 +349,21 @@ td:first-child, th:first-child {
         </tr>
         {% endfor %}
     </tbody>
-</table>
+</table> -->
 
-<table>
+<!-- DIVERSOS -->
+<!-- <table>
     <thead>
         <tr><th colspan="5">DESCONTOS DIVERSOS</th></tr>
         <tr>
             <th>Ipasgo</th>
             <th>Sintego</th>
-            <th>Emp.</th>
+            <th>Emp. Banc.</th>
             <th>Seguro</th>
             <th>Total</th>
         </tr>
     </thead>
+
     <tbody>
         {% for item in valores %}
         <tr>
@@ -250,41 +371,43 @@ td:first-child, th:first-child {
             <td>{{ moeda(item.descontos.sintego) }}</td>
             <td>{{ moeda(item.descontos.emprestimo) }}</td>
             <td>{{ moeda(item.descontos.seguro) }}</td>
-            <td><b>{{ moeda(item.descontos.total_diversos) }}</b></td>
+            <td>{{ moeda(item.descontos.total_diversos) }}</td>
         </tr>
         {% endfor %}
     </tbody>
 </table>
 
-
+<!-- TOTAL MÊS 
 <table>
     <thead>
-        <tr><th>TOTAIS</th></tr>
-        <tr><th>Total Mês</th></tr>
+        <tr>
+            <th colspan="1"></thcolspan>TOTAL MÊS</th>
+        </tr>
+        <tr>
+            <th>Total Mês</th>
+        </tr>
     </thead>
+
     <tbody>
         {% for item in valores %}
         <tr>
-            <td><b>{{ moeda(item.total_mes) }}</b></td>
+            <td class="total-mes">
+                {{ moeda(item.total_mes) }}
+            </td>
         </tr>
         {% endfor %}
     </tbody>
 </table>
 
-
-
-
-</div>
-
 </div>
 </div>
 
-{% endif %}
+{% endif %} -->
 
 <!-- TOTAL GERAL -->
-<div class="total-geral">
+<!-- <div class="total-geral">
     TOTAL GERAL: {{ moeda(total_geral) }}
 </div>
 
 </body>
-</html>
+</html> -->
