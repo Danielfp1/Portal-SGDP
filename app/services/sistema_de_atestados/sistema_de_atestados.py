@@ -562,6 +562,20 @@ def buscar_referencia():
     except Exception as e:
         logging.error(f'Erro ao buscar a folha de referência pra lançamento dos atestados: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao buscar a folha de referência pra lançamento dos atestados.'}
+
+def buscar_devolucoes():
+    
+    try:
+        response = requests_session.get(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_devolucoes',
+            headers={'Content-Type': 'application/json'}
+        )
+        
+        return response.json()
+        
+    except Exception as e:
+        logging.error(f'Erro ao buscar devoluções pra lançamento: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao buscar devoluções pra lançamento.'}
     
 def encaminhar_email_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, data_consulta, mdl_unidade_analise, unidade_analise, responsaveis, cpf, destinatario = None):
     """Envia email avisando do cadastro de uma nova solicitação."""

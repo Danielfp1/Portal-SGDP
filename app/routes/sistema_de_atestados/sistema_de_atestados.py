@@ -73,9 +73,11 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     buscar_encaminhamento_excecao,
     cadastrar_encaminhamento_excecao,
     editar_encaminhamento_excecao,
-    deletar_encaminhamento_excecao
+    deletar_encaminhamento_excecao,
+    buscar_devolucoes
 )
 from app.services.sistema_de_atestados.lancar_rhnet import incluir_rhnet
+from app.services.sistema_de_atestados.lancar_devolucoes_rhnet import incluir_devolucoes_rhnet
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -1660,3 +1662,68 @@ def lancar_rhnet():
         logging.error(f"Erro ao lançar no RHNet: {str(e)}\n{traceback.format_exc()}")
 
         return redirect(url_for("sistema_de_atestados.aguardando_lancamento_folha_page", **request.args))
+
+@sistema_de_atestados_blueprint.route("/aguardando_lancamento_devolucao", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 4")
+def aguardando_lancamento_devolucao_page():
+    """
+    Rota para acessar a página de consulta de devoluções de rubricas calculadas com base em dias completos de atestados de horas.
+
+    Returns:
+        render_template: Template HTML da página de devoluções de rubricas.
+    """
+
+    try:
+
+        hoje = date.today()
+
+        dados = buscar_devolucoes()
+
+        if dados["status"] == "error":
+            logging.error(f"{dados['message']} - {dados['traceback']}")
+            flash(dados["message"], dados["status"])
+            return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+
+        linhas_solicitacoes = dados.get("data")
+
+        return render_template(
+            "sistema_de_atestados/solicitacao/lancar_devolucao.html",
+            hoje=hoje,
+            linhas_solicitacoes=linhas_solicitacoes,
+            voltar_href=url_for("sistema_de_atestados.home_page"),
+        )
+
+    except Exception as e:
+        flash("Erro ao buscar devoluções de rubricas.", "error")
+        logging.error(
+            f"Erro ao buscar os dados das devoluções de rubricas: {str(e)}\n{traceback.format_exc()}"
+        )
+        return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+
+@sistema_de_atestados_blueprint.route("/lancar_devolucao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário 4")
+def lancar_devolucao():
+    """
+    Rota para lançar devoluções no RHNet.
+    """
+
+    try:
+        devolucoes = request.get_json().get("devolucoes", [])
+
+        if not devolucoes:
+            return jsonify({
+                "status": "error",
+                "message": "Nenhum registro foi enviado para lançamento."
+            }), 400
+        
+        num_sucessos = incluir_devolucoes_rhnet(devolucoes)
+
+        return jsonify({"status": "success", "message": f"{num_sucessos} de {len(devolucoes)} solicitação(ões) lançada(s) com sucesso!"})
+
+    except Exception as e:
+        flash("Erro ao buscar solicitações para análise.", "error")
+        logging.error(f"Erro ao lançar no RHNet: {str(e)}\n{traceback.format_exc()}")
+
+        return redirect(url_for("sistema_de_atestados.aguardando_lancamento_devolucao_page", **request.args))

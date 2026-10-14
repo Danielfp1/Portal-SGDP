@@ -1,0 +1,362 @@
+<script>
+    // ==========================================
+    // FUNÇÃO PARA LANÇAR RUBRICAS NO RHNET
+    // ==========================================
+    async function lancar_devolucao(filtroRubrica = null) {
+        const checkboxes = document.querySelectorAll('.check-solicitacao:checked');
+
+        if (checkboxes.length === 0) {
+            alert('Selecione pelo menos um registro para lançar no RHNet.');
+            return;
+        }
+
+        if (typeof getCredentials === 'function') {
+            if (!await getCredentials('Expresso')) {
+                return;
+            }
+        }
+
+        const dadosSelecionados = [];
+
+        checkboxes.forEach(cb => {
+            const linha = cb.closest('tr');
+
+            let atestadosParsed = [];
+            try {
+                atestadosParsed = JSON.parse(linha.dataset.atestados || '[]');
+            } catch (e) {
+                console.error("Erro ao converter atestados:", e);
+            }
+
+            const jornadasCompletas = {};
+
+            // Varre cada bloco de mês/ano visível na linha da tabela
+            linha.querySelectorAll('.container-mes-row').forEach(containerMes => {
+                const mesAno = containerMes.dataset.mes_ano;
+                const inputJornada = containerMes.querySelector('.input-jornadas');
+                const numJornadas = inputJornada ? (parseFloat(inputJornada.value) || 0) : 0;
+
+                const rubricasDoMes = {};
+
+                // Varre cada card de rubrica daquele mês
+                containerMes.querySelectorAll('.bloco-rubrica').forEach(bloco => {
+                    const nomeRubrica = bloco.dataset.nome_rubrica;
+
+                    // Se houver filtro por rubrica e não for esta, pula
+                    if (filtroRubrica && nomeRubrica !== filtroRubrica) {
+                        return;
+                    }
+
+                    const inputTotal = bloco.querySelector('.input-valor-total');
+                    const inputDiario = bloco.querySelector('.input-valor-diario');
+                    const inputDevolucao = bloco.querySelector('.input-devolucao');
+
+                    const valorRubrica = parseFloat(inputTotal ? inputTotal.value : 0) || 0;
+                    const valorDiario = parseFloat(inputDiario ? inputDiario.value : 0) || 0;
+                    const valorDevolucao = parseFloat(inputDevolucao ? inputDevolucao.value : 0) || 0;
+
+                    rubricasDoMes[nomeRubrica] = {
+                        valor_rubrica: valorRubrica,
+                        valor_diario: valorDiario,
+                        devolucao: valorDevolucao
+                    };
+                });
+
+                // Adiciona ao mês se houver rubricas válidas
+                if (Object.keys(rubricasDoMes).length > 0) {
+                    jornadasCompletas[mesAno] = {
+                        numero_de_jornadas_completas: numJornadas,
+                        rubricas: rubricasDoMes
+                    };
+                }
+            });
+
+            // Só adiciona o vínculo se houver jornadas/rubricas correspondentes
+            if (Object.keys(jornadasCompletas).length > 0) {
+                dadosSelecionados.push({
+                    servidor_id: linha.dataset.servidor_id,
+                    servidor_nome: linha.dataset.servidor_nome,
+                    cpf: linha.dataset.cpf,
+                    vinculo_id: linha.dataset.vinculo_id,
+                    vinculo_num: linha.dataset.vinculo_num,
+                    carga_horaria: linha.dataset.carga_horaria,
+                    jornadas_completas: jornadasCompletas,
+                    atestados: atestadosParsed
+                });
+            }
+        });
+
+        if (dadosSelecionados.length === 0) {
+            alert(`Nenhuma rubrica "${filtroRubrica || ''}" encontrada nas linhas selecionadas.`);
+            return;
+        }
+
+        const mensAviso = filtroRubrica 
+            ? `Deseja realmente lançar a rubrica "${filtroRubrica}" para ${dadosSelecionados.length} vínculo(s) selecionado(s)?`
+            : `Deseja realmente lançar TODAS as rubricas para ${dadosSelecionados.length} vínculo(s) selecionado(s)?`;
+
+        if (!confirm(mensAviso)) {
+            return;
+        }
+
+        try {
+            if (typeof travarPagina === 'function') travarPagina();
+
+            const response = await fetch("{{ url_for('sistema_de_atestados.lancar_devolucao') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ devolucoes: dadosSelecionados })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                alert(data.message || 'Rubricas lançadas com sucesso!');
+                window.location.reload();
+            } else {
+                alert(data.message || 'Ocorreu um erro ao processar o lançamento.');
+            }
+
+        } catch (error) {
+            console.error('Erro ao enviar para o RHNet:', error);
+            alert('Falha na comunicação com o servidor.');
+        } finally {
+            if (typeof destravarPagina === 'function') destravarPagina();
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        // ==========================================
+        // CONTROLE DE SELEÇÃO DE CHECKBOXES
+        // ==========================================
+        const checkTodos = document.getElementById('check-todos');
+        const checkboxes = document.querySelectorAll('.check-solicitacao');
+        const contadores = document.querySelectorAll('.contador-selecionados');
+        const tbody = document.querySelector('#tabela-rubricas tbody');
+
+        function atualizarContador() {
+            const selecionados = document.querySelectorAll('.check-solicitacao:checked').length;
+            contadores.forEach(c => c.textContent = selecionados);
+        }
+
+        if (checkTodos) {
+            checkTodos.addEventListener('change', function () {
+                const linhasVisiveis = Array.from(tbody.querySelectorAll('tr'))
+                    .filter(tr => tr.style.display !== 'none');
+            
+                linhasVisiveis.forEach(tr => {
+                    const cb = tr.querySelector('.check-solicitacao');
+                    if (cb) cb.checked = checkTodos.checked;
+                });
+                atualizarContador();
+            });
+        }
+
+        checkboxes.forEach(cb => {
+            cb.addEventListener('change', function () {
+                atualizarContador();
+                if (!this.checked && checkTodos) {
+                    checkTodos.checked = false;
+                }
+            });
+        });
+
+        // ==========================================
+        // ORDENAÇÃO DE TABELAS
+        // ==========================================
+        const headers = document.querySelectorAll('table th.sortable');
+
+        headers.forEach(header => {
+            header.addEventListener('click', () => {
+                const table = header.closest('table');
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+
+                const cellIndex = Array.from(header.parentNode.children).indexOf(header);
+                const isAscending = header.dataset.order === 'asc';
+                const direction = isAscending ? -1 : 1;
+
+                table.querySelectorAll('th.sortable').forEach(h => {
+                    h.dataset.order = '';
+                    const icon = h.querySelector('.sort-icon');
+                    if (icon) icon.innerHTML = '<i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i>';
+                });
+
+                header.dataset.order = isAscending ? 'desc' : 'asc';
+                const currentIcon = header.querySelector('.sort-icon');
+                if (currentIcon) {
+                    currentIcon.innerHTML = isAscending 
+                        ? '<i class="bi bi-chevron-down" style="font-size: 0.8rem;"></i>' 
+                        : '<i class="bi bi-chevron-up" style="font-size: 0.8rem;"></i>';
+                }
+
+                rows.sort((rowA, rowB) => {
+                    const cellA = rowA.children[cellIndex] ? rowA.children[cellIndex].innerText.trim() : '';
+                    const cellB = rowB.children[cellIndex] ? rowB.children[cellIndex].innerText.trim() : '';
+
+                    return cellA.localeCompare(cellB, 'pt-BR', { numeric: true, sensitivity: 'base' }) * direction;
+                });
+
+                tbody.append(...rows);
+            });
+        });
+
+        // =======================================================
+        // LÓGICA DE CÁLCULO AUTOMÁTICO E SINCRONIZAÇÃO EM TEMPO REAL
+        // =======================================================
+        document.querySelectorAll('#tabela-rubricas tbody tr').forEach(tr => {
+        
+            function recalcularESincronizar(mesAno) {
+                let jornadasCompletas = {};
+                try {
+                    jornadasCompletas = JSON.parse(tr.dataset.jornadas_completas || '{}');
+                } catch (e) {
+                    console.error("Erro ao ler JSON da linha", e);
+                    return;
+                }
+            
+                const containerMesRow = tr.querySelector(`.container-mes-row[data-mes_ano="${mesAno}"]`);
+                if (!containerMesRow) return;
+            
+                const inputJornada = containerMesRow.querySelector('.input-jornadas');
+                if (!inputJornada) return;
+            
+                const numJornadas = parseFloat(inputJornada.value) || 0;
+            
+                if (jornadasCompletas[mesAno]) {
+                    jornadasCompletas[mesAno].numero_de_jornadas_completas = numJornadas;
+                }
+            
+                containerMesRow.querySelectorAll('.bloco-rubrica').forEach(bloco => {
+                    const nomeRubrica = bloco.dataset.nome_rubrica;
+                
+                    const inputTotal = bloco.querySelector('.input-valor-total');
+                    const inputDiario = bloco.querySelector('.input-valor-diario');
+                    const inputDevolucao = bloco.querySelector('.input-devolucao');
+                
+                    const vTotal = parseFloat(inputTotal.value) || 0;
+                
+                    const vDiario = vTotal / 30.0;
+                    const vDevolucao = vDiario * numJornadas;
+                
+                    if (inputDiario) inputDiario.value = vDiario.toFixed(2);
+                    if (inputDevolucao) inputDevolucao.value = vDevolucao.toFixed(2);
+                
+                    if (jornadasCompletas[mesAno] && jornadasCompletas[mesAno].rubricas[nomeRubrica]) {
+                        jornadasCompletas[mesAno].rubricas[nomeRubrica].valor_rubrica = vTotal;
+                        jornadasCompletas[mesAno].rubricas[nomeRubrica].valor_diario = parseFloat(vDiario.toFixed(2));
+                        jornadasCompletas[mesAno].rubricas[nomeRubrica].devolucao = parseFloat(vDevolucao.toFixed(2));
+                    }
+                });
+            
+                tr.dataset.jornadas_completas = JSON.stringify(jornadasCompletas);
+            }
+        
+            tr.querySelectorAll('.container-mes-row').forEach(containerMes => {
+                const mesAno = containerMes.dataset.mes_ano;
+            
+                const inputJornada = containerMes.querySelector('.input-jornadas');
+                if (inputJornada) {
+                    inputJornada.addEventListener('input', () => recalcularESincronizar(mesAno));
+                }
+            
+                containerMes.querySelectorAll('.input-valor-total').forEach(inputTotal => {
+                    inputTotal.addEventListener('input', () => recalcularESincronizar(mesAno));
+                });
+            });
+        });
+
+        // ==========================================
+        // CONTROLE DE PAGINAÇÃO DA TABELA
+        // ==========================================
+        const tabela = document.getElementById('tabela-rubricas');
+        const todasAsLinhas = Array.from(tbody.querySelectorAll('tr'));
+
+        const selectItensPorPagina = document.getElementById('itens-por-pagina');
+        const ulPaginacao = document.getElementById('ul-paginacao');
+        const infoPaginacao = document.getElementById('info-paginacao');
+
+        let paginaAtual = 1;
+        let itensPorPagina = parseInt(selectItensPorPagina.value) || 10;
+
+        function renderizarPaginacao() {
+            const totalItens = todasAsLinhas.length;
+            const totalPaginas = Math.ceil(totalItens / itensPorPagina) || 1;
+        
+            if (paginaAtual > totalPaginas) paginaAtual = totalPaginas;
+            if (paginaAtual < 1) paginaAtual = 1;
+        
+            const inicio = (paginaAtual - 1) * itensPorPagina;
+            const fim = inicio + itensPorPagina;
+        
+            todasAsLinhas.forEach((linha, index) => {
+                if (index >= inicio && index < fim) {
+                    linha.style.display = '';
+                } else {
+                    linha.style.display = 'none';
+                }
+            });
+        
+            const registrosInicio = totalItens === 0 ? 0 : inicio + 1;
+            const registrosFim = Math.min(fim, totalItens);
+            infoPaginacao.textContent = `Mostrando ${registrosInicio}-${registrosFim} de ${totalItens}`;
+        
+            ulPaginacao.innerHTML = '';
+        
+            const liAnterior = document.createElement('li');
+            liAnterior.className = `page-item ${paginaAtual === 1 ? 'disabled' : ''}`;
+            liAnterior.innerHTML = `<a class="page-link" href="#" aria-label="Anterior">&laquo;</a>`;
+            liAnterior.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (paginaAtual > 1) {
+                    paginaAtual--;
+                    renderizarPaginacao();
+                }
+            });
+            ulPaginacao.appendChild(liAnterior);
+        
+            for (let i = 1; i <= totalPaginas; i++) {
+                if (i === 1 || i === totalPaginas || (i >= paginaAtual - 1 && i <= paginaAtual + 1)) {
+                    const li = document.createElement('li');
+                    li.className = `page-item ${i === paginaAtual ? 'active' : ''}`;
+                    li.innerHTML = `<a class="page-link" href="#">${i}</a>`;
+                    li.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        paginaAtual = i;
+                        renderizarPaginacao();
+                    });
+                    ulPaginacao.appendChild(li);
+                } else if (
+                    (i === 2 && paginaAtual > 3) || 
+                    (i === totalPaginas - 1 && paginaAtual < totalPaginas - 2)
+                ) {
+                    const liReticencias = document.createElement('li');
+                    liReticencias.className = 'page-item disabled';
+                    liReticencias.innerHTML = `<span class="page-link">...</span>`;
+                    ulPaginacao.appendChild(liReticencias);
+                }
+            }
+        
+            const liProximo = document.createElement('li');
+            liProximo.className = `page-item ${paginaAtual === totalPaginas ? 'disabled' : ''}`;
+            liProximo.innerHTML = `<a class="page-link" href="#" aria-label="Próximo">&raquo;</a>`;
+            liProximo.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (paginaAtual < totalPaginas) {
+                    paginaAtual++;
+                    renderizarPaginacao();
+                }
+            });
+            ulPaginacao.appendChild(liProximo);
+        }
+
+        selectItensPorPagina.addEventListener('change', function () {
+            itensPorPagina = parseInt(this.value);
+            paginaAtual = 1;
+            renderizarPaginacao();
+        });
+
+        renderizarPaginacao();
+    });
+</script>
