@@ -21,73 +21,9 @@
         const inputDependente = document.getElementById('dependente');
         const inputsParentesco = [inputPai, inputConjuge, inputFilho, inputDependente];
 
-        if (document.getElementById('servidor_select')){
-            document.getElementById('servidor_select').addEventListener('change', async (e) => {
-                const servidorId = e.target.value;
-                const divVinculos = document.getElementById('diVinculosServidor');
-                const opcaoSelecionada = e.target.options[e.target.selectedIndex];
-
-                cpfServidor.value = ''
-
-                if (servidorId === '') {
-                    divVinculos.innerHTML = '';
-                    return;
-                }
-
-                cpfServidor.value = opcaoSelecionada.getAttribute("data-cpf");
-
-                divVinculos.innerHTML = '<span class="text-muted"><i class="bi bi-hourglass-split"></i> Carregando vínculos...</span>';
-
-                try {
-                    const response = await fetch("{{ url_for('sistema_de_atestados.buscar_vinculos_servidor') }}", {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({ servidor_id: servidorId })
-                    });
-
-                    if (!response.ok) {
-                        divVinculos.innerHTML = '<span class="text-danger">Erro ao buscar vínculos do servidor.</span>';
-                        return;
-                    }
-
-                    const data = await response.json();
-                    const vinculos = data.dados;
-
-                    if (!vinculos || vinculos.length === 0) {
-                        divVinculos.innerHTML = '<span class="text-muted">Nenhum vínculo encontrado para este servidor.</span>';
-                        return;
-                    }
-
-                    divVinculos.innerHTML = vinculos.map((vinculo, index) => `
-                        <div class="form-check">
-                            <input class="form-check-input checkbox-vinculo" type="checkbox" id="vinculo_${index + 1}" name="vinculo[]" value="${vinculo.vinculo_id}" data-tipo="${vinculo.tipo_vinculo}">
-                            <label class="form-check-label" for="vinculo_${index + 1}">
-                                <strong>${vinculo.vinculo_usuario}</strong> - ${vinculo.cargo_descricao}
-                            </label>
-                        </div>
-                    `).join('');
-
-                } catch (err) {
-                    divVinculos.innerHTML = '<span class="text-danger">Erro de conexão ao buscar vínculos.</span>';
-                }
-            });
-        }
-
-        if (document.getElementById('diVinculosServidor')){
-            document.getElementById('diVinculosServidor').addEventListener('change', (e) => {
-                if (e.target.classList.contains('checkbox-vinculo')) {
-                    gerenciarRegrasFormulario();
-                    atualizarChefias();
-                    verificarQuantidadeAtestados();
-                }
-            });
-        }
-
         formPrincipal.addEventListener('submit', function (event) {
             // Verifica se pelo menos um vínculo está checado
-            const algumVinculoMarcado = document.querySelectorAll('.checkbox-vinculo:checked').length > 0;
+            const algumVinculoMarcado = Array.from(checkboxesVinculo).some(checkbox => checkbox.checked);
 
             if (!algumVinculoMarcado) {
                 event.preventDefault();
@@ -102,25 +38,8 @@
                     checkboxesVinculo[0].focus();
                 }
 
+                // alert('Atenção: Você precisa selecionar pelo menos um vínculo antes de enviar!');
                 return false;
-            }
-
-            if (!formPrincipal.checkVisibility()) {
-                return;
-            }
-
-            const btnEnviar = document.getElementById('btn_enviar');
-
-            if (btnEnviar) {
-                btnEnviar.innerHTML = `
-                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                    Enviando...
-                `;
-                btnEnviar.classList.add('btn-loading');
-
-                setTimeout(() => {
-                    btnEnviar.disabled = true;
-                }, 10);
             }
         });
 
@@ -732,7 +651,7 @@
             const hoje = new Date();
             hoje.setHours(0, 0, 0, 0);
 
-            const dataLimite = obterDiaUtilAnterior(hoje, 3);
+            const dataLimite = obterDiaUtilAnterior(hoje, 2);
 
             if (dataEscolhida < dataLimite) {
                 justificativa.required = true;
@@ -742,10 +661,10 @@
 
                 if (!divJustificativaObrigatoriaExistente) {
                     const divJustificativaObrigatoria = document.createElement('div');
-                    divJustificativaObrigatoria.className = 'mb-2 pb-2 border-bottom border-light';
+                    divJustificativaObrigatoria.className = 'p-2 border border-warning rounded bg-warning-subtle fw-semibold text-warning-emphasi';
+                    divJustificativaObrigatoria.style = 'margin-bottom: 10px';
                     divJustificativaObrigatoria.id = "justificativa_obrigatoria";
-                    divJustificativaObrigatoria.style = "color: orange;";
-                    divJustificativaObrigatoria.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> Atestado submetido fora do prazo de 3 dias úteis regulamentares. Por favor informe o motivo.`;
+                    divJustificativaObrigatoria.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2"></i> Atestado submetido fora do prazo de 3 dias úteis regulamentares. Por favor informe o motivo.`;
                     divJustificativa.appendChild(divJustificativaObrigatoria);
                 }
 

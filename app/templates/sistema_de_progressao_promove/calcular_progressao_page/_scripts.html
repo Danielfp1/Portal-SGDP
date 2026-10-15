@@ -542,7 +542,7 @@
             var [y, m, d] = campos[1].value.split("-");
             var data_fim = new Date(y, m - 1, d);
 
-            var total_dias = ((data_fim - data_inicio) / (1000 * 60 * 60 * 24)) + 1;
+            var total_dias = Math.floor(((data_fim - data_inicio) / (1000 * 60 * 60 * 24)) + 1);
 
             document.getElementById("requisitos_obrigatorios_section-afastamentos-total_dias_afastamento").value = total_dias;
         }
@@ -1345,8 +1345,10 @@
                             element_nome_servidor.style.background = '#cce5ff'
                             element_nome_servidor.style.color = 'blue'
                             element_dt_inicio_pontos.value = servidor_data.dt_inicio_pontos;
-                            element_dt_inicio_pontos.style.backgroundColor = '#f8d7da'
+                            // element_dt_inicio_pontos.style.backgroundColor = '#f8d7da'
                             element_dt_enquadramento.value = servidor_data.dt_enquadramento;
+                            element_dt_enquadramento.style.backgroundColor = '#cce5ff'
+                            element_dt_enquadramento.style.color = 'blue'
                             element_cpf.value = servidor_cpf;
                             if (servidor_data.nivel_atual) {
                                 element_nivel_atual.value = servidor_data.nivel_atual;
@@ -1913,23 +1915,23 @@
         document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-designado").click();
     })
 
-    const btn_gerar_relatorio = document.getElementById("btn-gerar-relatorio");
-    btn_gerar_relatorio.addEventListener("click", () => {
-        try{
-            travarPagina();
+    // const btn_gerar_relatorio = document.getElementById("btn-gerar-relatorio");
+    // btn_gerar_relatorio.addEventListener("click", () => {
+        // try{
+            // travarPagina();
 
-            dados_form = buscar_dados_form();
-            chamar_rota("/sistema_de_progressao_promove/gerar_relatorio_calculo_pdf", "POST", {dados_form})
-                .then(response => {
+            // dados_form = buscar_dados_form();
+            // chamar_rota("/sistema_de_progressao_promove/gerar_relatorio_calculo_pdf", "POST", {dados_form})
+                // .then(response => {
 
-                });
-        }
-        catch (error) {
-            console.log(error);
-        }
-        finally {
-            destravarPagina();
-        }
+                // });
+        // }
+        // catch (error) {
+            // console.log(error);
+        // }
+        // finally {
+            // destravarPagina();
+        // }
 
-    })
+    // })
 </script>

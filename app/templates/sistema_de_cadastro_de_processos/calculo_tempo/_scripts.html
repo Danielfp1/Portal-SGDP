@@ -2448,15 +2448,14 @@ document.addEventListener('DOMContentLoaded', function() {
         inputCH.value = fmtDecimal(valorLimpo);
     }
 
-    limparErecalcular();
-
+    // Check if initial JSON was injected by Flask/Jinja2 template
     const historicoSalvo = {{ historico_json | default('null') | safe }};
 
     if (historicoSalvo) {
         carregarDadosSalvos(historicoSalvo);
     } else {
-        requestAnimationFrame(() => recalcularTudo());
-        setTimeout(() => recalcularTudo(), 150);
+        // AUTOMATICALLY FETCH SAVED DATA FOR THE INITIAL DATA SIMULAÇÃO
+        buscarHistoricoPorDataSimulacao();
     }
 });
 

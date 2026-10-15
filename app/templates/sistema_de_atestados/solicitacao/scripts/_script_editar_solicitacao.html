@@ -22,6 +22,7 @@
         const inputsParentesco = [inputPai, inputConjuge, inputFilho, inputDependente];
 
         formPrincipal.addEventListener('submit', function (event) {
+            // Verifica se pelo menos um vínculo está checado
             const algumVinculoMarcado = Array.from(checkboxesVinculo).some(checkbox => checkbox.checked);
 
             if (!algumVinculoMarcado) {
@@ -37,25 +38,8 @@
                     checkboxesVinculo[0].focus();
                 }
 
+                // alert('Atenção: Você precisa selecionar pelo menos um vínculo antes de enviar!');
                 return false;
-            }
-
-            if (!formPrincipal.checkVisibility()) {
-                return;
-            }
-
-            const btnEnviar = document.getElementById('btn_enviar');
-
-            if (btnEnviar) {
-                btnEnviar.innerHTML = `
-                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                    Enviando...
-                `;
-                btnEnviar.classList.add('btn-loading');
-
-                setTimeout(() => {
-                    btnEnviar.disabled = true;
-                }, 10);
             }
         });
 
@@ -734,7 +718,7 @@
             const hoje = new Date();
             hoje.setHours(0, 0, 0, 0);
 
-            const dataLimite = obterDiaUtilAnterior(dataCadastro, 3);
+            const dataLimite = obterDiaUtilAnterior(dataCadastro, 2);
 
             if (dataEscolhida < dataLimite) {
 
@@ -745,10 +729,10 @@
                 if (!divJustificativaObrigatoriaExistente) {
 
                     const divJustificativaObrigatoria = document.createElement('div');
-                    divJustificativaObrigatoria.className = 'mb-2 pb-2 border-bottom border-light';
+                    divJustificativaObrigatoria.className = 'p-2 border border-warning rounded bg-warning-subtle fw-semibold text-warning-emphasi';
+                    divJustificativaObrigatoria.style = 'margin-bottom: 10px';
                     divJustificativaObrigatoria.id = "justificativa_obrigatoria";
-                    divJustificativaObrigatoria.style = "color: orange;";
-                    divJustificativaObrigatoria.innerHTML = `<i class="bi bi-info-circle-fill" style="color: orange;"></i> Atestado submetido fora do prazo de 3 dias úteis regulamentares. Por favor informe o motivo.`;
+                    divJustificativaObrigatoria.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2"></i> Atestado submetido fora do prazo de 3 dias úteis regulamentares. Por favor informe o motivo.`;
                     divJustificativa.appendChild(divJustificativaObrigatoria);
                 }
 

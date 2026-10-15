@@ -124,9 +124,10 @@
                         <tr>
                             <th><p class="m-1" style="text-align: center;">Processo</p></th>
                             <th><p class="m-1" style="text-align: center;">Nivel</p></th>
-                            <th><p class="m-1" style="text-align: center;">Vínculo</p></th>
+                            <th><p class="m-1" style="text-align: center;">Data de Pontuação</p></th>
                             <th><p class="m-1" style="text-align: center;">CPF</p></th>
                             <th><p class="m-1" style="text-align: center;">Nome</p></th>
+                            <th><p class="m-1" style="text-align: center;">Dt. Início</p></th>
                             <th><p class="m-1" style="text-align: center;">Pontos</p></th>
                             <th><p class="m-1" style="text-align: center;">Aceleradores</p></th>
                             <th><p class="m-1" style="text-align: center;">Status</p></th>
@@ -140,9 +141,11 @@
                                     <td hidden><p>{{ progressao["id_solicitacao"] }}</p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["processo"] }}</p></td>
                                     <td><p class="m-1 text-nowrap text-center"><span class="badge bg-secondary">{{ progressao["nivel_atual"] }}</span><span class="mx-2 text-muted">→</span><span class="badge bg-success">{{ progressao["proximo_nivel"] }}</span></p></td>
-                                    <td><p class="m-1" style="text-align: center;">{{ progressao["vinculo"] }}</p></td>
+                                    <td><p class="m-1" style="text-align: center;">{{ progressao["dt_pontuacao_atingida"] }}</p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["cpf"] }}</p></td>
                                     <td><p class="m-1" style="text-align: left;">{{ progressao["nome"] }}</p></td>
+                                    {% set dt_inicio = progressao["efetivo_exercicio"]["dados_documento"]["dt_inicio_pontos"] %}
+                                    <td><p class="m-1" style="text-align: center;">{{ dt_inicio[8:] }}/{{ dt_inicio[5:7] }}/{{ dt_inicio[:4] }}</p></td>
                                     <td><p class="m-1" style="text-align: center;">{{ progressao["pontos"] }}</p></td>
                                     <td class="text-nowrap">
 
