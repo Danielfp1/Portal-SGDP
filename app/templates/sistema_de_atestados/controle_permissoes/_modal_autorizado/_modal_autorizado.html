@@ -1,0 +1,131 @@
+{% block content %}
+    <div class="modal fade pp-modal" id="modalAdicionarAutorizado" tabindex="-1" aria-labelledby="modalAdicionarAutorizadoLabel" aria-hidden="true">
+
+        <style>
+            .pp-modal {
+                --pp-header-bg: #747373;
+                --pp-green: #1f9d55;
+                --pp-green-dark: #17803f;
+                --pp-ink: #1f2937;
+                --pp-muted: #6b7280;
+                --pp-border: #e2e8f0;
+                --pp-radius: 12px;
+            }
+
+            .pp-modal .modal-content {
+                border: 1px solid var(--pp-border);
+                border-radius: var(--pp-radius);
+                overflow: hidden;
+            }
+
+            .pp-modal .modal-header {
+                background: var(--pp-header-bg);
+                border-bottom: none;
+                padding: 1rem 1.25rem;
+            }
+
+            .pp-modal .modal-title {
+                color: #ffffff;
+                font-weight: 600;
+                font-size: 1.05rem;
+            }
+
+            .pp-modal .btn-close {
+                filter: brightness(0) invert(1);
+                opacity: 0.85;
+            }
+
+            .pp-modal .modal-body {
+                padding: 1.5rem 1.25rem;
+            }
+
+            .pp-modal .form-label {
+                font-weight: 600;
+                font-size: 0.85rem;
+                color: var(--pp-ink);
+            }
+
+            .pp-modal .form-select,
+            .pp-modal .form-control {
+                border: 1px solid var(--pp-border);
+                border-radius: 8px;
+                padding: 0.5rem 0.75rem;
+            }
+
+            .pp-modal .form-select:focus,
+            .pp-modal .form-control:focus {
+                border-color: var(--pp-header-bg);
+                box-shadow: 0 0 0 2px rgba(116, 115, 115, 0.15);
+            }
+
+            .pp-modal .form-text-hint {
+                font-size: 0.78rem;
+                color: var(--pp-muted);
+                margin-top: 0.25rem;
+            }
+
+            .pp-modal .modal-footer {
+                border-top: 1px solid var(--pp-border);
+                padding: 1rem 1.25rem;
+            }
+
+            .pp-modal .btn-secondary {
+                border-radius: 8px;
+            }
+
+            .pp-modal .btn-pp-save {
+                background: var(--pp-green);
+                border: 1px solid var(--pp-green);
+                color: #ffffff;
+                font-weight: 500;
+                border-radius: 8px;
+            }
+
+            .pp-modal .btn-pp-save:hover {
+                background: var(--pp-green-dark);
+                border-color: var(--pp-green-dark);
+                color: #ffffff;
+            }
+        </style>
+
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form method="POST" action="{{ url_for('sistema_de_atestados.autorizar_cadastro_terceiros', **request.args )}}">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalAdicionarAutorizadoLabel">Autorizar Cadastro por Terceiros</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="unidade_id" value="{{ unidade_atual.id }}">
+
+                        <div class="mb-3">
+                            <label for="servidorSelect" class="form-label">Servidor</label>
+                            <select name="servidor_id" id="servidorSelect" class="form-select" required>
+                                <option value="" selected disabled>Selecione...</option>
+                                {% for servidor in servidores %}
+                                    {% if not servidor.autorizado_cadastro_terceiro %}
+                                        <option value="{{ servidor.servidor_id }}">{{ servidor.nome }} - {{ servidor.cpf }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="dataSolicitacao" class="form-label">Data da solicitação</label>
+                            <input type="date" name="data_solicitacao" id="dataSolicitacao" class="form-control" required>
+                        </div>
+
+                        <div class="mb-0">
+                            <label for="observacao" class="form-label">Observação</label>
+                            <textarea name="observacao" id="observacao" class="form-control" rows="3" required placeholder="Motivo ou contexto da autorização..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-pp-save">Salvar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endblock %}
