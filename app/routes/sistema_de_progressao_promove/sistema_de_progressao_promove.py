@@ -43,7 +43,6 @@ from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_prog
     gerar_requisicao_progressao_service,
     # gerar_relatorio_calculo_pdf_service,
 )
-from ...services.sistema_de_progressao_promove.controle_progressao.relatorios_progressao_service import gerar_relatorio_progressao_service
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
     buscar_dados_pessoais_service,
     buscar_lista_solicitados_service,
