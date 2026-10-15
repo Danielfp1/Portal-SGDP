@@ -49,7 +49,7 @@ def buscar_encaminhamento():
             "message": "Erro ao buscar encaminhamentos"
         }
     
-def buscar_unidades():
+def buscar_unidades(nivel_acesso = None, mdl = None):
     """
     Busca unidades.
     """
@@ -57,6 +57,7 @@ def buscar_unidades():
     try:
         response = requests_session.post(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_unidades',
+            json={'nivel_acesso': nivel_acesso, 'mdl': mdl},
             headers={'Content-Type': 'application/json'}
         )
 
@@ -223,7 +224,7 @@ def deletar_encaminhamento_excecao(encaminhamento_id):
 # Services de Solicitações
 ################################################################################################################################################################################################
 
-def buscar_solicitacao(servidor_id):
+def buscar_solicitacao(servidor_id=None, mdl=None):
     """
     Busca os registros de solicitações de atestado do usuário.
     """
@@ -231,7 +232,7 @@ def buscar_solicitacao(servidor_id):
     try:
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_solicitacao",
-            json={'servidor_id': servidor_id},
+            json={'servidor_id': servidor_id, 'mdl': mdl},
             headers={'Content-type': 'application/json'}
         )
 
@@ -246,6 +247,32 @@ def buscar_solicitacao(servidor_id):
             "message": "Erro ao buscar solicitações de atestado"
         }
 
+def exportar_solicitacoes_excel(mdl):
+    """
+    Exporta planilha dos atestados da unidade
+    """
+
+    try:
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/exportar_solicitacoes_excel",
+            params={'mdl': mdl},
+            headers={'Content-type': 'application/json'}
+        )
+
+        if response.headers.get("Content-Type") == "application/json":
+            return response.json()
+
+        response.raise_for_status()
+
+        return response
+    
+    except Exception as e:
+        logging.error(f'Erro ao gerar arquivo Excel: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": f"Erro ao gerar arquivo Excel: {str(e)}"
+        }
+    
 def buscar_vinculos_usuario(servidor_id):
     """
     Busca os vinculos do usuário.

@@ -12,6 +12,7 @@ import json
 import locale
 import ast
 from pathlib import Path
+import io
 
 BASE_PATH = Path("/mnt/heman/Prod")
 
@@ -74,7 +75,8 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     cadastrar_encaminhamento_excecao,
     editar_encaminhamento_excecao,
     deletar_encaminhamento_excecao,
-    verificar_mesma_data_inicio
+    verificar_mesma_data_inicio,
+    exportar_solicitacoes_excel
 )
 from app.services.sistema_de_atestados.lancar_rhnet import incluir_rhnet
 
@@ -564,7 +566,108 @@ def solicitacao_page():
         flash('Erro ao buscar solicitações de atestado.', 'error')
         logging.error(f'Erro ao buscar os dados das solicitações de atestado: {str(e)}\n{traceback.format_exc()}')
         return redirect(url_for('sistema_de_atestados.home_page', **request.args))
+
+@sistema_de_atestados_blueprint.route("/solicitacoes_unidade", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def solicitacoes_unidade_page():
+    """
+    Rota para acessar a página de consulta de solicitações de atestados do usuário.
+
+    Returns:
+        render_template: Template HTML da página de solicitações do usuário.
+    """
+
+    try:
+        hoje = date.today()
+
+        # Busca informações relevantes para a consulta 
+        nivel_acesso = get_nivel_acesso_usuario("Sistema de Atestados")
+        mdl = request.args.get("mdl", session['modulacao']['unidade']['mdl'])
+
+        # Busca as unidades de acordo com o nivel do usuário
+        response = buscar_unidades(nivel_acesso, mdl)
+
+        if response["status"] == "error":
+            flash(response["message"], response["status"])
+            return redirect(url_for("sistema_de_atestados.home_page"))
+
+        unidades = response["unidades"]
+
+        # Busca solicitações do usuário
+        dados = buscar_solicitacao(mdl=mdl)
+
+        if dados["status"] == "error":
+            logging.error(f"{dados['message']} - {dados['traceback']}")
+            flash(dados["message"], dados["status"])
+            return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+
+        todas_solicitacoes = dados.get("data", [])
+        
+        # busca justificativas e separa solicitações entre gerais e lançadas no RHNet
+        for s in todas_solicitacoes:
+            data_justificativa = buscar_justificativas(int(s["id"]))
+
+            if data_justificativa["status"] == "error":
+                logging.error(
+                    f"{data_justificativa['message']} - {data_justificativa['traceback']}"
+                )
+                flash(data_justificativa["message"], data_justificativa["status"])
+                return redirect(
+                    url_for("sistema_de_atestados.home_page", **request.args)
+                )
+
+            justificativas = data_justificativa.get("data")
+            s["justificativas"] = justificativas
+
+
+        return render_template(
+            "sistema_de_atestados/solicitacao/consulta_solicitacoes_unidade.html",
+            hoje=hoje,
+            solicitacoes=todas_solicitacoes,
+            unidade_atual=int(mdl),
+            unidades=unidades,
+            voltar_href=url_for("sistema_de_atestados.home_page"),
+            nivel_acesso=nivel_acesso
+        )
+
+    except Exception as e:
+        flash("Erro ao buscar solicitações de atestado.", "error")
+        logging.error(
+            f"Erro ao buscar os dados das solicitações de atestado: {str(e)}\n{traceback.format_exc()}"
+        )
+        return redirect(url_for("sistema_de_atestados.home_page", **request.args))
+
+@sistema_de_atestados_blueprint.route("/solicitacoes_unidade/exportar", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
+def solicitacoes_unidade_export():
+    try:
+        mdl = request.args.get("mdl", session['modulacao']['unidade']['mdl'])
+        
+        response = exportar_solicitacoes_excel(mdl=mdl)
+
+        if isinstance(response, dict) and response.get("status") == "error":
+            flash(response["message"], "error")
+            return redirect(url_for("sistema_de_atestados.solicitacoes_unidade_page", mdl=mdl))
+
+        content_disposition = response.headers.get("Content-Disposition", "")
+        filename = f"solicitacoes_unidade_{mdl}.xlsx"
+        if "filename=" in content_disposition:
+            filename = content_disposition.split("filename=")[1].strip('"')
+
+        return send_file(
+            io.BytesIO(response.content),
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            as_attachment=True,
+            download_name=filename
+        )
     
+    except Exception as e:
+        flash("Erro ao exportar solicitações para o Excel.", "error")
+        logging.error(f"Erro na exportação Excel: {str(e)}\n{traceback.format_exc()}")
+        return redirect(url_for("sistema_de_atestados.solicitacoes_unidade_page", mdl=mdl))
+
 @sistema_de_atestados_blueprint.route('/ajax_buscar_chefe_unidade', methods=['GET'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário", verifica_pasta_z=False)
