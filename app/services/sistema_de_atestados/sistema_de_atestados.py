@@ -653,3 +653,103 @@ def encaminhar_email_solicitacao(vinculos, categoria_atestado, parentesco, data_
         logging.error(
             f"Erro ao enciar email de nova solicitação: {str(e)}\n{traceback.format_exc()}"
         )
+
+def buscar_servidores_unidade(mdl):
+
+    try:
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_servidores_unidade",
+            json={'mdl': mdl},
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar servidores da unidade: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro ao buscar servidores da unidade."
+        }
+
+def cadastra_autorizacao(servidor_id, data_solicitacao, obs, usuario_id):
+
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/cadastrar_autorizacao",
+            json={'servidor_id': servidor_id, 'data_solicitacao': data_solicitacao, 'obs': obs, 'usuario_id': usuario_id},
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro na autorização para cadastro de terceiros: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro na autorização para cadastro de terceiros"
+        }
+
+def inclui_cadastrador(servidor_id):
+
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/incluir_cadastrador",
+            json={'servidor_id': servidor_id},
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro na inclusão de cadastror de terceiros: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro na inclusão de cadastror de terceiros"
+        }
+
+def desautoriza_cadastro(servidor_id):
+
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/desautorizar_cadastro",
+            json={'servidor_id': servidor_id},
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro na desautorizar para cadastro de terceiros: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro na desautorizar para cadastro de terceiros"
+        }
+
+def remove_cadastrador(servidor_id):
+
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/remover_cadastrador",
+            json={'servidor_id': servidor_id},
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro na remoção de cadastror de terceiros: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro na remoção de cadastror de terceiros"
+        }
