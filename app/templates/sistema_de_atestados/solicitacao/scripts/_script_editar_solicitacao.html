@@ -9,6 +9,7 @@
         const erroVinculo = document.getElementById('erro-vinculo');
         const divQuantidadeAtestados = document.getElementById('div_quantidade_atestados');
         const divAlerta = document.getElementById('div_alerta');
+        const divMesmaData = document.getElementById('div_mesma-data');
 
         const tipoPeriodo = document.getElementById("tipo_periodo");
         const duracaoInput = document.getElementById("duracao_periodo");
@@ -559,6 +560,18 @@
                     // Se este vínculo gerou alerta, adiciona ele à divAlerta (acumula múltiplos alertas)
                     if (htmlAlerta) {
                         divAlerta.insertAdjacentHTML('beforeend', htmlAlerta);
+                    }
+
+                    if(divMesmaData.firstChild) {
+                        divMesmaData.innerHTML = ''
+                    }
+                    if(data.atestado_mesma_data) {
+                        const divMesmaDataAlerta = document.createElement('div');
+                        divMesmaDataAlerta.className = 'p-3 border border-warning-subtle rounded bg-warning-subtle fw-semibold text-warning-emphasis d-flex align-items-center shadow-sm"';
+                        divMesmaDataAlerta.style = 'margin-bottom: 10px';
+                        divMesmaDataAlerta.id = "mesma-data";
+                        divMesmaDataAlerta.innerHTML = `<i class="bi bi-exclamation-octagon-fill fs-4 me-3"></i> <div> <span class="d-block fw-bold">Conflito de Datas Detectado</span> <span class="text-muted text-warning-emphasis opacity-75">Já existe outro atestado cadastrado para a mesma data de início.</span> </div>`;
+                        divMesmaData.appendChild(divMesmaDataAlerta);
                     }
                 });
 

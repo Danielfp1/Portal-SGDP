@@ -303,6 +303,23 @@ def verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, min
     except Exception as e:
         logging.error(f'Erro ao buscar atestados do vínculo: {str(e)}\n{traceback.format_exc()}')
 
+def verificar_mesma_data_inicio(solicitacaoId, vinculo, data):
+    """
+    Verifica se tem um atestado com a mesma data de início associado ao vínculo.
+    """
+
+    try:
+        response = requests_session.get(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/verificar_mesma_data_inicio',
+            json={'solicitacaoId': solicitacaoId, 'vinculo': vinculo, 'data': data},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar atestados do vínculo: {str(e)}\n{traceback.format_exc()}')
+
 def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, carga_horaria, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, atestado_file, parentesco_file, cpf, entrega_fora_do_prazo):
     """Cadastra uma ou mais solicitações novas enviando dados e arquivos via JSON em Base64."""
 
