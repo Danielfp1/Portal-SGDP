@@ -58,8 +58,7 @@ class OcupacaoComissionados(db.Model):
     numero_ato:             Mapped[Optional[str]] = mapped_column(String(30))  # Número do ato de nomeação
     numero_diario_oficial:  Mapped[Optional[str]] = mapped_column(String(20))  # Número do Diário Oficial que publicou o ato
     data_diario_oficial:    Mapped[Optional[date]] = mapped_column(Date)  # Data de publicação no Diário Oficial
-
-    # Relacionamentos
+    data_ato:               Mapped[Optional[date]] = mapped_column(Date)  # Data do ato de nomeação (decreto ou portaria) # Relacionamentos
     tipo_cargo:             Mapped["TipoCargoComissionados"] = relationship(back_populates="ocupacoes")
     posto:                  Mapped[Optional["PostoComissionados"]] = relationship(back_populates="ocupacoes")
     unidade:                Mapped[Optional["UnidadeComissionados"]] = relationship()
