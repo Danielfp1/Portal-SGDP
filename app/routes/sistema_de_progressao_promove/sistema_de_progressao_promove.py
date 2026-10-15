@@ -65,8 +65,9 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     buscar_dados_chefia_service,
     excluir_progressao_service,
     calcular_pontuacao_validados_service,
+    gerar_portaria_progressao_service,
     gerar_relatorio_progressao_pdf_service,
-    incluir_documentos_comissao_service
+    concluir_progressoes_solicitadas_service
 )
 from ...services.sistema_de_progressao_promove.inserir_progressao_manual.inserir_progressao_manual_service import salvar_progressao_realizada_manual
 
@@ -1100,6 +1101,38 @@ def gerar_relatorio_calculo_pdf():
         as_attachment=True,             # Força o navegador/webview a abrir o pop-up de download
         download_name='relatorio_promove.pdf' # Nome padrão que aparecerá na janela de salvar
     )
+
+
+@sistema_de_progressao_promove_blueprint.route("/gerar_portaria_progressao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def gerar_portaria_progressao():
+    nro_processo = request.json.get("nro_processo")
+    id_unidade = request.json.get("id_unidade")
+    numero_portaria = request.json.get("numero_portaria")
+
+    response = gerar_portaria_progressao_service(nro_processo=nro_processo, id_unidade=id_unidade, numero_portaria=numero_portaria)
+    flash(response.get("message"), response.get("status"))
+    if response.get("status") == "success":
+        return response, 200
+    return response, 500
+
+
+@sistema_de_progressao_promove_blueprint.route("/concluir_progressoes_solicitadas", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def concluir_progressoes_solicitadas():
+    id_unidade = request.json.get("id_unidade")
+    solicitacoes = request.json.get("solicitacoes")
+    nro_diario_oficial = request.json.get("nro_diario_oficial")
+    dt_diario_oficial = request.json.get("dt_diario_oficial") # Expera entrada no formato de "YYYY-mm-dd" em str
+    pdf_anexar_bytes = request.json.get("pdf_anexar") # Expera um arquivo PDF em bytes
+
+    response = concluir_progressoes_solicitadas_service(id_unidade=id_unidade, solicitacoes=solicitacoes, nro_diario_oficial=nro_diario_oficial, dt_diario_oficial=dt_diario_oficial, pdf_anexar_bytes=pdf_anexar_bytes)
+    flash(response.get("message"), response.get("status"))
+    if response.get("status") == "success":
+        return response, 200
+    return response, 500
 
 
 @sistema_de_progressao_promove_blueprint.route("/inserir_manual", methods=["POST", "GET"])
