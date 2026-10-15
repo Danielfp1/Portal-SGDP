@@ -1071,30 +1071,30 @@ camposNumericos.forEach(id => {
 
     });
 
-    function pegarVinculoFinal() {
+    // function pegarVinculoFinal() {
 
-        const tipoCessao = document.getElementById("selectTipoCessao").value;
-        const selectVinculo = document.getElementById("selecioneVinculo");
-        const inputVinculo = document.getElementById("inputVinculo");
-        const inputvinculoCessao = document.getElementById("inputvinculoCessao");
+    //     const tipoCessao = document.getElementById("selectTipoCessao").value;
+    //     const selectVinculo = document.getElementById("selecioneVinculo");
+    //     const inputVinculo = document.getElementById("inputVinculo");
+    //     const inputvinculoCessao = document.getElementById("inputvinculoCessao");
 
-        // SAÍDA
-        if (tipoCessao === "Saída") {
+    //     // SAÍDA
+    //     if (tipoCessao === "Saída") {
 
-            if (!selectVinculo.hidden && selectVinculo.value) {
-                return selectVinculo.value;
-            }
+    //         if (!selectVinculo.hidden && selectVinculo.value) {
+    //             return selectVinculo.value;
+    //         }
 
-            return inputVinculo.value || "";
-        }
+    //         return inputVinculo.value || "";
+    //     }
 
-        // ENTRADA
-        if (inputvinculoCessao.value) {
-            return inputvinculoCessao.value;
-        }
+    //     // ENTRADA
+    //     if (inputvinculoCessao.value) {
+    //         return inputvinculoCessao.value;
+    //     }
 
-        return inputVinculo.value || "";
-    }
+    //     return inputVinculo.value || "";
+    // }
 
 
     // FUNÇÃO PARA LIMPAR O FORMULÁRIO QUANDO O CPF FOR LIMPO

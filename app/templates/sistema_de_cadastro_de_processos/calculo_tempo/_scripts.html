@@ -633,21 +633,39 @@ function recalcularTudo() {
     let diasBrutos = Math.floor((dataFimTempo - dataNom) / (1000 * 60 * 60 * 24)) + 1;
     if (diasBrutos < 0) diasBrutos = 0;
 
+    // ========================================================================
     // 3. Saldo líquido e montagem da Seção 4 (Detalhamento do Tempo)
+    // ========================================================================
     let saldoOcorrencias = 0;
+    let saldoAte2019 = 0;
+    let saldoPos2019 = 0;
 
     document.querySelectorAll('#tbody_ocorrencias_calculo .row-ocorrencia').forEach(tr => {
-        const { descTexto, diasEfetivos } = calcularDiasEfetivosOcorrencia(tr);
+        const { descTexto, diasEfetivos, dtFimOc, cols, offset } = calcularDiasEfetivosOcorrencia(tr);
         const tipoCalculado = tr.dataset.tipo || determinarTipoOcorrencia(descTexto, isProf);
         tr.dataset.tipo = tipoCalculado;
 
         const isIncluida = tr.dataset.status === 'incluido' || tr.classList.contains('row-incluida');
 
         if (isIncluida) {
+            // Identifica se a ocorrência ocorreu após a reforma (30/12/2019)
+            const inicioStr = cols[1 + offset] ? cols[1 + offset].innerText.trim() : "";
+            const dtIniOc = parseDataBR(inicioStr);
+            const isPosReforma = (!isNaN(dtIniOc.getTime()) && dtIniOc > dataReforma) || (!isNaN(dtFimOc.getTime()) && dtFimOc > dataReforma);
+
+            let impactoDias = 0;
             if (tipoCalculado === 'soma') {
-                saldoOcorrencias += diasEfetivos;
+                impactoDias = diasEfetivos;
             } else if (tipoCalculado === 'subtrai') {
-                saldoOcorrencias -= diasEfetivos;
+                impactoDias = -diasEfetivos;
+            }
+
+            saldoOcorrencias += impactoDias;
+
+            if (isPosReforma) {
+                saldoPos2019 += impactoDias;
+            } else {
+                saldoAte2019 += impactoDias;
             }
         }
     });
@@ -841,8 +859,13 @@ function recalcularTudo() {
         displayIdade = `${idadeAnosSim} (${idadeAnosSim})`; 
         
         let diasAteReforma = Math.floor((dataReforma - dataNom) / (1000 * 60 * 60 * 24)) + 1;
-        let tempoTotalAte2019 = diasAteReforma + saldoOcorrencias; 
-        let diasPos2019 = Math.max(0, diasBrutos - diasAteReforma);
+        
+        // Aplica APENAS o saldo de afastamentos/averbações até 30/12/2019 no tempo até a Reforma
+        let tempoTotalAte2019 = diasAteReforma + saldoAte2019; 
+        
+        // Calcula dias brutos decorridos após 30/12/2019 e abate os afastamentos pós-2019
+        let diasPos2019Bruto = Math.max(0, diasBrutos - diasAteReforma);
+        let tempoTotalPos2019 = Math.max(0, diasPos2019Bruto + saldoPos2019);
         
         diasFaltavam2019 = (config.cont * 365) - tempoTotalAte2019;
         diasPedagio = Math.max(0, diasFaltavam2019 * (config.pedagio || 1.0));
@@ -853,8 +876,8 @@ function recalcularTudo() {
 
         preencherLinhaTempo('ate_2019', diasAteReforma);
         preencherLinhaTempo('falta_2019', tempoTotalAte2019); 
-        preencherLinhaTempo('pos_2019', diasPos2019);  
-        preencherLinhaTempo('t_pos_2019', diasPos2019); 
+        preencherLinhaTempo('pos_2019', diasPos2019Bruto);  
+        preencherLinhaTempo('t_pos_2019', tempoTotalPos2019); // Agora reflete o valor líquido pós-31/12/2019 com os afastamentos deduzidos
         preencherLinhaTempo('total_art20', totalDiasLiquido); 
 
         const seletorPedagioMode = document.getElementById('pedagio_display_mode')?.value || "pedagio";
@@ -1023,8 +1046,18 @@ function atualizarTabelaDetalhamentoTempo(diasBase, totalDiasLiquido) {
     // Limpa apenas as linhas detalhadas de ocorrências geradas anteriormente
     tbody.querySelectorAll('tr.row-detalhe-ocorrencia').forEach(tr => tr.remove());
 
+    const rowPos2019 = document.getElementById('row_pos_2019');
+    const rowTPos2019 = document.getElementById('row_t_pos_2019');
     const rowLiquido = document.getElementById('row_liquido');
-    if (!rowLiquido) return;
+
+    // Determina o nó de referência correto para inserção:
+    // Se o bloco pós-31/12/2019 estiver visível (Art. 20), insere logo acima de "Total após 31/12/2019"
+    // Caso contrário, insere antes de "Líquido"
+    const targetNode = (rowTPos2019 && !rowTPos2019.classList.contains('d-none')) 
+        ? rowTPos2019 
+        : rowLiquido;
+
+    if (!targetNode) return;
 
     const todasOcorrencias = document.querySelectorAll('#tbody_ocorrencias_calculo .row-ocorrencia');
 
@@ -1096,10 +1129,10 @@ function atualizarTabelaDetalhamentoTempo(diasBase, totalDiasLiquido) {
             <td class="text-muted py-1">-----------</td>
         `;
 
-        tbody.insertBefore(trDet, rowLiquido);
+        tbody.insertBefore(trDet, targetNode);
     };
 
-    // Renderiza cada grupo consolidado
+    // Renderiza cada grupo consolidado entre "De 31/12/2019" e "Total após 31/12/2019"
     criarLinhaConsolidada("AVERBAÇÃO DE TEMPO DE SERVIÇO", totalDiasAverbacao, "text-success");
     criarLinhaConsolidada("AFASTAMENTO", -Math.abs(totalDiasAfastamento), "text-danger");
     criarLinhaConsolidada("EXCLUSÃO DE AVERBAÇÃO DE TEMPO DE SERVIÇO", totalDiasExclusaoAverbacao, "text-secondary", "table-light opacity-75");
@@ -2415,15 +2448,14 @@ document.addEventListener('DOMContentLoaded', function() {
         inputCH.value = fmtDecimal(valorLimpo);
     }
 
-    limparErecalcular();
-
+    // Check if initial JSON was injected by Flask/Jinja2 template
     const historicoSalvo = {{ historico_json | default('null') | safe }};
 
     if (historicoSalvo) {
         carregarDadosSalvos(historicoSalvo);
     } else {
-        requestAnimationFrame(() => recalcularTudo());
-        setTimeout(() => recalcularTudo(), 150);
+        // AUTOMATICALLY FETCH SAVED DATA FOR THE INITIAL DATA SIMULAÇÃO
+        buscarHistoricoPorDataSimulacao();
     }
 });
 

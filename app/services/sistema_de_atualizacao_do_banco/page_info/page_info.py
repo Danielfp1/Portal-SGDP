@@ -109,7 +109,8 @@ ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS = [
 WEBSCRAPING_DEMORADO = [
     {"nome": "Ocorrências", "descricao": "Busca as ocorrências dos servidores ativos no RHNet.", "id": "buscar_ocorrencias", "action": "buscar_ocorrencias", "tabela": "SGDP_OCORRENCIAS", "sistema": "Expresso", "atualizacao_automatica": True },
     {"nome": "Dados SFR", "descricao": "Busca os dados dos servidores ativos no SFR.", "id": "buscar_dados_sfr", "action": "buscar_dados_sfr", "tabela": "SGDP_SISTEMA_FREQUENCIA_DADOS_SERVIDOR", "sistema": "Expresso", "atualizacao_automatica": True },
-    {"nome": "Buscar Férias", "descricao": "Busca as férias e periodos aquisitivos dos servidores ativos no RHNet.", "id": "buscar_ferias", "action": "buscar_ferias", "tabela": "SGDP_FERIAS", "sistema": "Expresso", "atualizacao_automatica": True }
+    # Buscar Férias está fora da página porque derrubou o banco do RHNet em 14/10/2026. O bot continua em webscraping_demorado/buscar_ferias.py: para voltar, descomente a linha. (EXTREMAMENTE MORTÍFERO)
+    # {"nome": "Buscar Férias", "descricao": "Busca as férias e periodos aquisitivos dos servidores ativos no RHNet.", "id": "buscar_ferias", "action": "buscar_ferias", "tabela": "SGDP_FERIAS", "sistema": "Expresso", "atualizacao_automatica": True }
 ]
 
 

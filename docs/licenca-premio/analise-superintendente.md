@@ -12,11 +12,10 @@ Deferir e indeferir continuam com a SUPLIC, nos despachos dos status 8 e 7.
 | Item | Valor |
 |------|-------|
 | Card na home | **Análise do Superintendente**, no bloco do desenvolvedor, ao lado de Processos Atribuídos a Mim |
-| Quem vê o card ativo | Desenvolvedor (11), ou quem tem vínculo vigente de superintendente na SGDP (`funcao_id` 359, `unidade_id` 175), mesmo com outro `nivel_acesso_id` e com `LP_LIBERADO_PARA_UNIDADES = False` |
-| Quem vê o card inativo | Demais perfis. No 9 sem o vínculo, o card fica inativo com o aviso do vínculo |
+| Quem vê o card ativo | Desenvolvedor (11) e Superintendente (9), com `LP_LIBERADO_PARA_UNIDADES = False` |
+| Quem vê o card inativo | Demais perfis |
 | Visualizar | `acesso_analise_superintendente_lp` / `_negar_visualizar_analise_superintendente_lp` |
-| Registrar parecer | `pode_registrar_parecer_analise_superintendente_lp` / `_negar_registrar_parecer_analise_superintendente_lp` (não vale para 11) |
-| Vínculo do superintendente | `funcao_id` **359** e `unidade_id` **175** na modulação vigente |
+| Registrar parecer | `pode_registrar_parecer_analise_superintendente_lp` / `_negar_registrar_parecer_analise_superintendente_lp` — só o perfil 9 |
 | Clique | API revalida em cada rota; POST `decidir` bloqueado para Desenvolvedor |
 
 ## Rotas
