@@ -471,6 +471,7 @@ def initialize_models():
     from app.models.sistema_de_folha_de_pagamento.RemanejamentoComissionados import RemanejamentoComissionados
     from app.models.sistema_de_folha_de_pagamento.HistoricoComissionados import HistoricoComissionados
     from app.models.sistema_de_folha_de_pagamento.ComparativoVerificacaoComissionados import ComparativoVerificacaoComissionados
+    from app.models.base.CodigoOcorrencia import CodigoOcorrencia
 
     from app.models.sistema_de_licenca_premio.ProcessoLpHistorico import ProcessoLpHistorico
     from app.models.base.Turma import Turma
