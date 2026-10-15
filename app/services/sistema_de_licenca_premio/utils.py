@@ -9,7 +9,7 @@ NIVEL_DESENVOLVEDOR_LP = 11
 USUARIO_LP_ANALISTA_SUPLIC = 2
 USUARIO_LP_ATRIBUIDOR_SUPLIC = 3
 USUARIO_LP_GEMOS = 8
-USUARIO_LP_SECRETARIA = 9
+USUARIO_LP_ANALISTA_FINAL = 9
 LP_LIBERADO_PARA_UNIDADES = False
 USUARIOS_DEBUG_LP_IDS = frozenset({124, 15, 185})
 PROCESSO_DEBUG_LP = "202500006057372"
@@ -110,28 +110,20 @@ def _nivel_lp_sessao() -> int | None:
         return None
 
 
-def acesso_analise_superintendente_lp() -> bool:
-    """Visualizar fila/PDF: Desenvolvedor (11), debug ou Superintendente (9)."""
+def acesso_analise_final_lp() -> bool:
+    """Visualizar fila/PDF: Desenvolvedor (11), debug ou Analista Final (9)."""
     if possui_acesso_desenvolvedor_lp() or e_usuario_debug_lp():
         return True
-    return _nivel_lp_sessao() == USUARIO_LP_SECRETARIA
+    return _nivel_lp_sessao() == USUARIO_LP_ANALISTA_FINAL
 
 
-def pode_registrar_parecer_analise_superintendente_lp() -> bool:
-    """Favorável / Desfavorável: perfil Superintendente (9)."""
-    return _nivel_lp_sessao() == USUARIO_LP_SECRETARIA
+def pode_registrar_parecer_analise_final_lp() -> bool:
+    """Favorável / Desfavorável: perfil Analista Final (9)."""
+    return _nivel_lp_sessao() == USUARIO_LP_ANALISTA_FINAL
 
 
-def mensagem_somente_leitura_analise_superintendente_lp() -> str:
-    """Texto do aviso quando Favorável e Desfavorável ficam desabilitados."""
-    return (
-        "Você pode apenas visualizar esta análise. "
-        "O parecer é registrado pelo superintendente."
-    )
-
-
-def mensagem_negacao_analise_superintendente_lp() -> str:
-    return "O usuário não possui permissão para a análise do superintendente."
+def mensagem_negacao_analise_final_lp() -> str:
+    return "O usuário não possui permissão para a Análise Final."
 
 
 def resposta_acesso_negado_pdf():

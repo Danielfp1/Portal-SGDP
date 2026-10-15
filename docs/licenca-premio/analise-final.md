@@ -1,9 +1,9 @@
-# Licença Prêmio — Análise do Superintendente
+# Licença Prêmio — Análise Final
 
-**Data:** 30/09/2026  
+**Data:** 15/10/2026
 **Repositórios:** `sgdp`, `Portal-SGDP`
 
-Tela do status 6 (nome gravado: **Análise Secretária**). O título da tela é **Análise do Superintendente**. A listagem segue o visual de Processos Atribuídos a Mim. **Analisar** abre o PDF da ficha já gravada. **Favorável** e **Desfavorável** só mudam `status_id` no banco. Nada entra no SEI.
+Tela do status 6 (nome gravado: **Análise Final**). O título da tela é **Análise Final**. A listagem segue o visual de Processos Atribuídos a Mim. **Analisar** abre o PDF da ficha já gravada. **Favorável** e **Desfavorável** só mudam `status_id` no banco. Nada entra no SEI.
 
 Deferir e indeferir continuam com a SUPLIC, nos despachos dos status 8 e 7.
 
@@ -11,24 +11,26 @@ Deferir e indeferir continuam com a SUPLIC, nos despachos dos status 8 e 7.
 
 | Item | Valor |
 |------|-------|
-| Card na home | **Análise do Superintendente**, no bloco do desenvolvedor, ao lado de Processos Atribuídos a Mim |
-| Quem vê o card ativo | Desenvolvedor (11) e Superintendente (9), com `LP_LIBERADO_PARA_UNIDADES = False` |
+| Card na home | **Análise Final**, no bloco do desenvolvedor, ao lado de Processos Atribuídos a Mim |
+| Quem vê o card ativo | Desenvolvedor (11), usuário de debug e Analista Final (9) |
 | Quem vê o card inativo | Demais perfis |
-| Visualizar | `acesso_analise_superintendente_lp` / `_negar_visualizar_analise_superintendente_lp` |
-| Registrar parecer | `pode_registrar_parecer_analise_superintendente_lp` / `_negar_registrar_parecer_analise_superintendente_lp` — só o perfil 9 |
-| Clique | API revalida em cada rota; POST `decidir` bloqueado para Desenvolvedor |
+| Visualizar | `acesso_analise_final_lp` / `_negar_visualizar_analise_final_lp` |
+| Registrar parecer | `pode_registrar_parecer_analise_final_lp` / `_negar_registrar_parecer_analise_final_lp` — só o nível 9 |
+| Clique | API revalida em cada rota. POST `decidir` do 11 ou do debug responde `O parecer é registrado pelo analista final.` |
+
+Não depende de `LP_LIBERADO_PARA_UNIDADES`. A página do processo não mostra aviso de somente visualização. Para o 11 e o debug, Favorável e Desfavorável ficam desabilitados.
 
 ## Rotas
 
 | Camada | Método | Caminho |
 |--------|--------|---------|
-| Portal | GET | `/sistema_de_licenca_premio/analise_superintendente` |
-| Portal | POST | `/sistema_de_licenca_premio/analise_superintendente/listar` |
-| Portal | GET | `/sistema_de_licenca_premio/analise_superintendente/processo?processo=` |
-| Portal | GET | `/sistema_de_licenca_premio/analise_superintendente/pdf?processo=` |
-| Portal | POST | `/sistema_de_licenca_premio/analise_superintendente/decidir` |
-| API | POST | `/api/sistema_de_licenca_premio/analise_superintendente/listar` |
-| API | POST | `/api/sistema_de_licenca_premio/analise_superintendente/decidir` |
+| Portal | GET | `/sistema_de_licenca_premio/analise_final` |
+| Portal | POST | `/sistema_de_licenca_premio/analise_final/listar` |
+| Portal | GET | `/sistema_de_licenca_premio/analise_final/processo?processo=` |
+| Portal | GET | `/sistema_de_licenca_premio/analise_final/pdf?processo=` |
+| Portal | POST | `/sistema_de_licenca_premio/analise_final/decidir` |
+| API | POST | `/api/sistema_de_licenca_premio/analise_final/listar` |
+| API | POST | `/api/sistema_de_licenca_premio/analise_final/decidir` |
 
 O número do processo abre o SEI pelo BFF `POST /sistema_de_licenca_premio/get_link_processo`.
 
@@ -38,6 +40,8 @@ O número do processo abre o SEI pelo BFF `POST /sistema_de_licenca_premio/get_l
 
 Colunas: Processo, Status, **Posição**, Data início, Interessados, CPF, Assunto, Observação, Ação. Filtros de status e número no browser. **Atualizar**, na barra de filtros, recarrega a página. Paginação. A coluna Ação é o botão **Analisar**. Sem `acoes[]` e sem modais de despacho, assinar ou encaminhar.
 
+Lista vazia, sem filtro: `Nenhum processo na Análise Final.`
+
 **Posição** é o `posicao_rank` de Atribuir Processo e Consulta de Processo. Sem vínculo, ou vínculo fora do ranking, a célula mostra **—**. Filtro de status ou número não altera o número. O clique no cabeçalho alterna a ordem da lista visível: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 
 Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O hover abre o balão alinhado à esquerda. O título `Critérios desta posição` fica acima da lista. Cada critério e a frase `Tempo de serviço e idade` são itens de lista. Sem critério, o balão mostra o título e essa frase. Sem o objeto, o número aparece sem sublinhado e sem balão. O traço não ganha os dois. O script do balão é `app/templates/sistema_de_licenca_premio/home/_dica_posicao.html`.
@@ -46,7 +50,7 @@ Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O h
 
 ## Página do processo
 
-Título **Análise do Superintendente**. O PDF ocupa o restante da tela (`iframe`). Rodapé: **Voltar**, **Desfavorável**, **Favorável**.
+Título **Análise Final**. O PDF ocupa o restante da tela (`iframe`). Rodapé: **Voltar**, **Desfavorável**, **Favorável**.
 
 O PDF sai de `gerar_ficha_de_analise_pdf_bytes` com os dados de `buscar_dados_ficha`. Não chama `_persistir_campos_ficha` e não inclui documento no SEI.
 
@@ -65,6 +69,8 @@ Body: `{ "processo", "decisao": "favoravel" | "desfavoravel" }`.
 
 409 se o processo não está no status 6 ou está invalidado. Decidir de novo, já em 7 ou 8, também é 409.
 
+Negação de acesso à fila: `O usuário não possui permissão para a Análise Final.`
+
 ## Fora desta tela
 
-Passagem do status 5 para o 6. Documento de parecer no SEI. Novo nível de acesso ou renomear o nível 9. Troca do texto gravado “Análise Secretária”.
+Passagem do status 5 para o 6. Documento de parecer no SEI. Novo nível de acesso.

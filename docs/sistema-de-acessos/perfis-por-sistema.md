@@ -36,7 +36,7 @@ A migration `f3a8c1d04e27` cria a tabela e grava os nove perfis do Licença Prê
 | 6 | GEVAN |
 | 7 | GEFOP |
 | 8 | GEMOS |
-| 9 | Superintendente |
+| 9 | Analista Final |
 | 10 | SGDP |
 | 11 | Desenvolvedor |
 
