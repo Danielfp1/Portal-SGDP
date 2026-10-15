@@ -66,7 +66,8 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     calcular_pontuacao_validados_service,
     gerar_portaria_progressao_service,
     gerar_relatorio_progressao_pdf_service,
-    concluir_progressoes_solicitadas_service
+    concluir_progressoes_solicitadas_service, 
+    incluir_documentos_comissao_service
 )
 from ...services.sistema_de_progressao_promove.inserir_progressao_manual.inserir_progressao_manual_service import salvar_progressao_realizada_manual
 
