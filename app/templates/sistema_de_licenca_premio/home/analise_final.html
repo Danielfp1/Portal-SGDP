@@ -55,13 +55,13 @@
         overflow: hidden;
     }
 
-    #lp-super-tabela { table-layout: fixed; width: 100%; margin-bottom: 0; }
-    #lp-super-tabela th, #lp-super-tabela td {
+    #lp-final-tabela { table-layout: fixed; width: 100%; margin-bottom: 0; }
+    #lp-final-tabela th, #lp-final-tabela td {
         vertical-align: middle;
         padding-top: 0.5rem;
         padding-bottom: 0.5rem;
     }
-    #lp-super-tabela .lp-ordenar-posicao {
+    #lp-final-tabela .lp-ordenar-posicao {
         appearance: none;
         border: none;
         background: none;
@@ -71,17 +71,17 @@
         color: inherit;
         cursor: pointer;
     }
-    #lp-super-tabela .lp-ordenar-posicao:hover { text-decoration: underline; }
-    #lp-super-tabela .lp-cell-posicao {
+    #lp-final-tabela .lp-ordenar-posicao:hover { text-decoration: underline; }
+    #lp-final-tabela .lp-cell-posicao {
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
     }
-    #lp-super-tabela .lp-posicao-dica {
+    #lp-final-tabela .lp-posicao-dica {
         text-decoration: underline dotted;
         text-underline-offset: 0.2em;
         cursor: help;
     }
-    #lp-super-tabela tbody tr { height: 58px; }
+    #lp-final-tabela tbody tr { height: 58px; }
 
     .lp-processo-abrir-sei {
         display: inline-flex;
@@ -148,7 +148,7 @@
 
 {% block lp_content %}
 
-<div id="lp-super-boot"
+<div id="lp-final-boot"
      data-url-listar="{{ url_listar }}"
      data-url-link-processo="{{ url_link_processo }}"
      data-url-analisar="{{ url_analisar }}"
@@ -157,24 +157,24 @@
 <div class="lp-meus-outer">
     <div class="lp-meus-layout">
         <div class="lp-meus-inner">
-            <h2 class="text-center my-3">Análise do Superintendente</h2>
+            <h2 class="text-center my-3">Análise Final</h2>
             <p class="text-center text-muted small mb-3">
-                Processos em Análise Secretária.
+                Processos em Análise Final.
             </p>
-            <div id="lp-super-alerta-erro" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
+            <div id="lp-final-alerta-erro" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
 
             <div class="lp-filtros-toolbar mb-3">
                 <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center">
-                    <label for="lp-super-filtro-status" class="form-label small mb-1 text-muted">Status</label>
-                    <select class="form-select form-select-sm" id="lp-super-filtro-status" aria-label="Filtrar por status">
+                    <label for="lp-final-filtro-status" class="form-label small mb-1 text-muted">Status</label>
+                    <select class="form-select form-select-sm" id="lp-final-filtro-status" aria-label="Filtrar por status">
                         <option value="todos" selected>Todos</option>
                     </select>
                 </div>
                 <div class="lp-filtro-busca">
-                    <label for="lp-super-busca-processo" class="form-label small mb-0 text-muted">Número do processo</label>
+                    <label for="lp-final-busca-processo" class="form-label small mb-0 text-muted">Número do processo</label>
                     <div class="lp-busca-processo-wrap justify-content-center">
-                        <input type="text" class="form-control form-control-sm lp-input-busca-processo" id="lp-super-busca-processo" placeholder="000000000000000" inputmode="numeric" maxlength="15" autocomplete="off" />
-                        <button type="button" class="btn btn-outline-secondary lp-btn-busca-processo" id="lp-super-btn-buscar" title="Buscar" aria-label="Buscar processo">
+                        <input type="text" class="form-control form-control-sm lp-input-busca-processo" id="lp-final-busca-processo" placeholder="000000000000000" inputmode="numeric" maxlength="15" autocomplete="off" />
+                        <button type="button" class="btn btn-outline-secondary lp-btn-busca-processo" id="lp-final-btn-buscar" title="Buscar" aria-label="Buscar processo">
                             <i class="bi bi-search" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -184,13 +184,13 @@
 
             <div class="lp-meus-table-scroll">
                 <div class="table-responsive lp-meus-table-card">
-                    <table class="table table-striped align-middle lh-base" id="lp-super-tabela">
+                    <table class="table table-striped align-middle lh-base" id="lp-final-tabela">
                         <thead class="table-light">
                             <tr>
                                 <th class="text-center" scope="col">Processo</th>
                                 <th class="text-center" scope="col">Status</th>
-                                <th class="text-center" scope="col" id="lp-super-th-posicao" aria-sort="none">
-                                    <button type="button" class="lp-ordenar-posicao" id="lp-super-ordenar-posicao" title="Ordenar pela posição">Posição</button>
+                                <th class="text-center" scope="col" id="lp-final-th-posicao" aria-sort="none">
+                                    <button type="button" class="lp-ordenar-posicao" id="lp-final-ordenar-posicao" title="Ordenar pela posição">Posição</button>
                                 </th>
                                 <th class="text-center" scope="col">Data início</th>
                                 <th class="text-center" scope="col">Interessados</th>
@@ -200,7 +200,7 @@
                                 <th class="text-center" scope="col">Ação</th>
                             </tr>
                         </thead>
-                        <tbody id="lp-super-tbody">
+                        <tbody id="lp-final-tbody">
                             {% for i in range(5) %}
                             <tr class="lp-skeleton-row">
                                 {% for j in range(9) %}
@@ -214,12 +214,12 @@
             </div>
 
             <div class="lp-meus-footer-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <p class="small text-muted mb-0 d-none" id="lp-super-resumo"></p>
-                <nav class="d-none" id="lp-super-nav" aria-label="Paginação">
+                <p class="small text-muted mb-0 d-none" id="lp-final-resumo"></p>
+                <nav class="d-none" id="lp-final-nav" aria-label="Paginação">
                     <div class="d-flex align-items-center gap-2">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-super-btn-anterior" disabled>Anterior</button>
-                        <span class="small" id="lp-super-paginas"></span>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-super-btn-proximo" disabled>Próximo</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-final-btn-anterior" disabled>Anterior</button>
+                        <span class="small" id="lp-final-paginas"></span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="lp-final-btn-proximo" disabled>Próximo</button>
                     </div>
                 </nav>
             </div>
@@ -229,25 +229,25 @@
 
 <script>
 (function () {
-    var boot = document.getElementById('lp-super-boot');
+    var boot = document.getElementById('lp-final-boot');
     var urlListar = boot ? (boot.getAttribute('data-url-listar') || '') : '';
     var urlLinkProcesso = boot ? (boot.getAttribute('data-url-link-processo') || '') : '';
     var urlAnalisar = boot ? (boot.getAttribute('data-url-analisar') || '') : '';
-    var tbody = document.getElementById('lp-super-tbody');
-    var alerta = document.getElementById('lp-super-alerta-erro');
-    var resumo = document.getElementById('lp-super-resumo');
-    var nav = document.getElementById('lp-super-nav');
-    var spanPaginas = document.getElementById('lp-super-paginas');
-    var btnPrev = document.getElementById('lp-super-btn-anterior');
-    var btnNext = document.getElementById('lp-super-btn-proximo');
-    var selFiltroStatus = document.getElementById('lp-super-filtro-status');
-    var inputBuscaProcesso = document.getElementById('lp-super-busca-processo');
-    var btnBuscarProcesso = document.getElementById('lp-super-btn-buscar');
+    var tbody = document.getElementById('lp-final-tbody');
+    var alerta = document.getElementById('lp-final-alerta-erro');
+    var resumo = document.getElementById('lp-final-resumo');
+    var nav = document.getElementById('lp-final-nav');
+    var spanPaginas = document.getElementById('lp-final-paginas');
+    var btnPrev = document.getElementById('lp-final-btn-anterior');
+    var btnNext = document.getElementById('lp-final-btn-proximo');
+    var selFiltroStatus = document.getElementById('lp-final-filtro-status');
+    var inputBuscaProcesso = document.getElementById('lp-final-busca-processo');
+    var btnBuscarProcesso = document.getElementById('lp-final-btn-buscar');
 
     var PER_PAGE = 10;
     var NUM_COLS = 9;
-    var btnOrdenarPosicao = document.getElementById('lp-super-ordenar-posicao');
-    var thPosicao = document.getElementById('lp-super-th-posicao');
+    var btnOrdenarPosicao = document.getElementById('lp-final-ordenar-posicao');
+    var thPosicao = document.getElementById('lp-final-th-posicao');
     var DEBOUNCE_BUSCA_MS = 400;
     var debounceBuscaTimer = null;
     var MAX_BUSCA_DIGITOS = 15;
@@ -428,7 +428,7 @@
             tdEmpty.className = 'text-center text-muted py-3';
             tdEmpty.textContent = filtrosAtivos()
                 ? 'Nenhum processo com os filtros atuais.'
-                : 'Nenhum processo na análise do superintendente.';
+                : 'Nenhum processo na Análise Final.';
             trEmpty.appendChild(tdEmpty);
             tbody.appendChild(trEmpty);
             return;
@@ -498,7 +498,7 @@
         if (resumo && state.carregouAlgumaVez) {
             resumo.classList.remove('d-none');
             resumo.textContent = state.total === 0
-                ? (filtrosAtivos() ? 'Nenhum processo com os filtros atuais.' : 'Nenhum processo na análise do superintendente.')
+                ? (filtrosAtivos() ? 'Nenhum processo com os filtros atuais.' : 'Nenhum processo na Análise Final.')
                 : ('Mostrando ' + inicio + '–' + fim + ' de ' + state.total + ' processo(s).');
         }
         if (!nav || !spanPaginas || !state.carregouAlgumaVez) return;

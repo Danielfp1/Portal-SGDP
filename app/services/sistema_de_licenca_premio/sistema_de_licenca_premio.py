@@ -215,10 +215,10 @@ def buscar_processos_atribuidos_a_mim_service() -> Dict[str, Any]:
     return dados or {"status": "success", "total": 0, "rows": []}
 
 
-def listar_analise_superintendente_service() -> Dict[str, Any]:
-    """Fila do status 6 (Análise Secretária), sem filtro de analista."""
+def listar_analise_final_service() -> Dict[str, Any]:
+    """Fila do status 6 (Análise Final), sem filtro de analista."""
     response = requests_session.post(
-        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/analise_superintendente/listar",
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/analise_final/listar",
         json={},
         timeout=60,
     )
@@ -229,10 +229,10 @@ def listar_analise_superintendente_service() -> Dict[str, Any]:
     return dados
 
 
-def decidir_analise_superintendente_service(processo: str, decisao: str) -> Dict[str, Any]:
+def decidir_analise_final_service(processo: str, decisao: str) -> Dict[str, Any]:
     """Registra parecer favorável ou desfavorável. Não chama o SEI."""
     response = requests_session.post(
-        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/analise_superintendente/decidir",
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/analise_final/decidir",
         json={"processo": processo, "decisao": decisao},
         timeout=60,
     )

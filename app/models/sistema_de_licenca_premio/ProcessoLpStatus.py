@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 # =================================================================================================================================================================
 
 # Seed previsto: Análise SUPLIC, Análise CORSET, Consta PAD, Análise GEMOS,
-# Ficha de análise, Análise Secretária, Indeferido, Despacho Concessório, RH NET,
+# Ficha de análise, Análise Final, Indeferido, Despacho Concessório, RH NET,
 # Despacho conclusivo, Finalizado.
 
 
