@@ -95,7 +95,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
     app.config['Sistema de Aposentadoria'] = '1.8.9' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
-    app.config['Sistema de Ressarcimentos'] = '0.1.0'
+    app.config['Sistema de Ressarcimentos'] = '1.0.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
     app.config['Sistema de Buscar Modulações'] = '1.0.6'
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.3'
