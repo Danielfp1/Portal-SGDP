@@ -163,25 +163,16 @@ def menu():
 #     return render_template("sistema_de_ressarcimentos/menu/menu.html", nivel_acesso=nivel_acesso)
 
 
-@sistema_de_ressarcimentos_blueprint.route(
-    "/cadastrar_cessao",
-    methods=["GET"]
-)
+@sistema_de_ressarcimentos_blueprint.route("/cadastrar_cessao",methods=["GET"])
 @login_requerido()
-@acesso_requerido(
-    sistema="Sistema de Ressarcimentos",
-    descricao_nivel_minimo="Usuário"
-)
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
 @nivel_acesso_requerido(list(range(2, 11)))
 def cadastrar_cessao_page():
 
-    nivel_acesso = get_nivel_acesso_usuario(
-        "Sistema de Ressarcimentos"
-    )
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de Ressarcimentos")
 
-    return render_template(
-        "sistema_de_ressarcimentos/cadastro_cessao/cadastrar_cessao.html",
-        nivel_acesso=nivel_acesso
+    return render_template("sistema_de_ressarcimentos/cadastro_cessao/cadastrar_cessao.html",
+    nivel_acesso=nivel_acesso
     )
 # @sistema_de_ressarcimentos_blueprint.route("/cadastrar_cessao", methods=["GET"])
 # @login_requerido()
