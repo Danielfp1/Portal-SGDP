@@ -248,6 +248,7 @@ document.getElementById('btnSalvarLp').addEventListener('click', async function(
             vinculo_id: document.getElementById('vinculo_interessado').value,
             cpf: document.getElementById('cpf_interessado').value,
             vinculo: document.getElementById('vinculo_numero').value,
+            posse: document.getElementById('posse_interessado').value,
             lote: loteParaEnviar
         };
 
@@ -286,6 +287,7 @@ document.addEventListener('click', function(e) {
     document.getElementById('vinculo_interessado').value = d.vinculoId;
     document.getElementById('cpf_interessado').value = d.cpf;
     document.getElementById('vinculo_numero').value = d.vinculo;
+    document.getElementById('posse_interessado').value = d.data_inicio;
 
     // Cartão com os dados do servidor
     document.getElementById('cad_nome').textContent = d.nome || '-';

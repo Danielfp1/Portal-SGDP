@@ -3,7 +3,9 @@
 # =================================================================================================================================================================
 
 import json
+import logging
 import os
+import traceback
 from datetime import datetime
 
 from flask import flash, jsonify, render_template, request, send_file, session
@@ -357,11 +359,12 @@ def portal_cadastrar_ocorrencia_lp_rhnet():
         
         if not resultado:
             return jsonify({"status": "error", "message": "Erro desconhecido no serviço Selenium"}), 500
-            
+
         return jsonify(resultado), 200
 
     except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
+        logging.error('Erro ao cadastrar as ocorrências no RHNet: ' + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro ao cadastrar as ocorrências no RHNet."}), 500
 
 @sistema_de_licenca_premio_blueprint.route("/ver_pdf_gevan/<int:id_afastamento>")
 @login_requerido()
