@@ -13,21 +13,26 @@
                 })
             });
 
-            // Verifica se deu certo
-            if (!response.ok) throw new Error('Falha ao salvar');
-
-            // Pega a resposta vindo da requisição
+            // Pega a resposta vindo da requisição (a rota devolve JSON também em caso de erro)
             const data = await response.json();
-            
+
+            // Em caso de erro mantém o modal aberto para que a comissão não perca o preenchimento
+            if (!response.ok || data["status"] !== "success") {
+                modalAviso("error", "Erro", data["message"] || `Não foi possível salvar a avaliação de ${acelerador}.`);
+                return;
+            }
+
             // Busca a instancia do modal para esconder
             const modalElement = document.getElementById(modal_id);
             const modal = bootstrap.Modal.getInstance(modalElement);
             modal.hide();
 
-            modalAviso(data["status"], "Sucesso", data['message']);
+            // Recarrega a página ao fechar o aviso para atualizar a tabela de solicitações
+            document.getElementById("modalAviso").addEventListener("hidden.bs.modal", () => window.location.reload(), { once: true });
+            modalAviso("success", "Sucesso", data["message"]);
 
         } catch (err) {
-            alert('Erro ao salvar avaliação dos títulos.');
+            modalAviso("error", "Erro", `Não foi possível salvar a avaliação de ${acelerador}.`);
             console.error(err);
         }
     }

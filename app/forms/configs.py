@@ -1,0 +1,2 @@
+SECRETARIA = True # Adjetivo feminino?
+SECRETARIA_DA_EDUCACAO = "APARECIDA DE FÁTIMA GAVIOLI SOARES PEREIRA" # Nome da secretaria(o)

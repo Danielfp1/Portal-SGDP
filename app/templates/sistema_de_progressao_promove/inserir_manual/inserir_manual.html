@@ -104,7 +104,7 @@
                 {# Dados do servidor #}
                 {{ servidor.hidden_tag() }}
                 <h4 class="mt-3"><b>Servidor</b></h4>
-                <table class="mb-3">
+                <table class="mb-3 rounded" style="background-color: antiquewhite;">
                     <colgroup>
                         <col style="width: 16%;">
                         <col style="width: 16%;">
@@ -136,7 +136,7 @@
                             <td><p class="ps-3 mb-0">{{ servidor["orgao_lotacao"]["label"] }}</p></td>
                             <td>{{ servidor["orgao_lotacao"](class="form-control") }}</td>
                             <td><p class="ps-3 mb-0">{{ servidor["aposentadoria_especial"]["label"] }}</p></td>
-                            <td>{{ servidor["aposentadoria_especial"]() }}</td>
+                            <td class="text-center">{{ servidor["aposentadoria_especial"](style="transform: scale(2.5)") }}</td>
                         </tr>
                         <tr>
                             <td><p class="ps-3 mb-0">{{ servidor["unidade_lotacao"]["label"] }}</p></td>
@@ -148,12 +148,12 @@
                 {# Dados da chefia #}
                 {{ chefia.hidden_tag() }}
                 <h4 class="mt-3"><b>Chefia</b></h4>
-                <table class="mb-3 w-50">
+                <table class="mb-3 w-100 rounded" style="background-color: antiquewhite;">
                     <colgroup>
-                        <col style="width: 25%;">
-                        <col style="width: 25%;">
-                        <col style="width: 25%;">
-                        <col style="width: 25%;">
+                        <col style="width: 15%;">
+                        <col style="width: 35%;">
+                        <col style="width: 15%;">
+                        <col style="width: 35%;">
                     </colgroup>
                     <tbody>
                         <tr>
@@ -178,22 +178,22 @@
                     <div>
                         <table class="mb-3 w-100">
                             <colgroup>
-                                <col style="width: 20%;">
-                                <col style="width: 20%;">
-                                <col style="width: 20%;">
-                                <col style="width: 20%;">
-                                <col style="width: 20%;">
+                                <col style="width: 24%;">
+                                <col style="width: 24%;">
+                                <col style="width: 24%;">
+                                <col style="width: 24%;">
+                                <col style="width: 1%;">
                             </colgroup>
                             <tbody id="afastamentos-table-body">
-                                <tr>
-                                    <td class="text-center">{{ efetivo_exercicio["processo"]["label"] }}</td>
+                                <tr style="background-color: antiquewhite;">
                                     <td class="text-center">{{ efetivo_exercicio["dt_inicio_pontos"]["label"] }}</td>
                                     <td class="text-center">{{ efetivo_exercicio["dt_fim_pontos"]["label"] }}</td>
+                                    <td colspan="3" class="text-center">{{ efetivo_exercicio["processo"]["label"] }}</td>
                                 </tr>
-                                <tr>
-                                    <td class="text-center">{{ efetivo_exercicio["processo"](class="form-control text-center") }}</td>
+                                <tr style="background-color: antiquewhite;">
                                     <td class="text-center">{{ efetivo_exercicio["dt_inicio_pontos"](class="form-control text-center") }}</td>
                                     <td class="text-center">{{ efetivo_exercicio["dt_fim_pontos"](class="form-control text-center") }}</td>
+                                    <td colspan="3" class="text-center">{{ efetivo_exercicio["processo"](class="form-control text-center") }}</td>
                                 </tr>
                                 <tr>
                                     <td>&nbsp;</td>
@@ -204,18 +204,19 @@
                                 <tr>
                                     <td><h4><b>Afastamentos</b></h4></td>
                                 </tr>
-                                <tr>
+                                <tr style="background-color: antiquewhite;">
                                     <td class="text-center">{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["dt_inicio"]["label"] }}</td>
                                     <td class="text-center">{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["dt_fim"]["label"] }}</td>
                                     <td class="text-center">{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["total_dias"]["label"] }}</td>
                                     <td class="text-center">{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["tipo_afastamento"]["label"] }}</td>
+                                    <td></td>
                                 </tr>
-                                <tr class="afastamento-row">
+                                <tr class="afastamento-row" style="background-color: antiquewhite;">
                                     <td>{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["dt_inicio"](class="form-control text-center") }}</td>
                                     <td>{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["dt_fim"](class="form-control text-center") }}</td>
                                     <td>{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["total_dias"](class="form-control text-center") }}</td>
                                     <td>{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["tipo_afastamento"](class="form-control") }}</td>
-                                    <td class="text-center"><button id="add-row-btn" style="width: 42px;" class="justify-content-center btn btn-primary bg-custom-green-1 border-0 d-flex"><b>+</b></button></td>
+                                    <td class="text-center"><button type="button" id="add-row-btn" style="width: 42px;" class="justify-content-center btn btn-primary bg-custom-green-1 border-0 d-flex"><b>+</b></button></td>
 
                                     {{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["id"]() }}
                                     {{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["situacao"]() }}
@@ -242,7 +243,7 @@
                             </colgroup>
                             <tbody>
                                 {% for item in aperfeicoamentos["aperfeicoamentos"] %}
-                                    <tr>
+                                    <tr style="background-color:antiquewhite">
                                         <td class="text-center">{{ item["tipo_capacitacao"]["label"] }}</td>
                                         <td class="text-center">{{ item["modalidade"]["label"] }}</td>
                                         <td class="text-center">{{ item["acao_educacional"]["label"] }}</td>
@@ -250,7 +251,7 @@
                                         <td class="text-center">{{ item["carga_horaria"]["label"] }}</td>
                                         <td class="text-center">{{ item["dt_conclusao"]["label"] }}</td>
                                     </tr>
-                                    <tr>
+                                    <tr style="background-color: antiquewhite;">
                                         <td>{{ item["tipo_capacitacao"](class="form-select text-center") }}</td>
                                         <td>{{ item["modalidade"](class="form-select") }}</td>
                                         <td>{{ item["acao_educacional"](class="form-control") }}</td>
@@ -258,37 +259,36 @@
                                         <td>{{ item["carga_horaria"](class="form-control") }}</td>
                                         <td>{{ item["dt_conclusao"](class="form-control text-center") }}</td>
                                     </tr>
-                                    <tr>
+                                    <tr style="background-color: antiquewhite;">
                                         <td class="text-center">{{ item["documento_formatado_anexo"]["label"] }}</td>
-                                        <td class="text-center">{{ item["link_acesso_anexo"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["link_acesso_anexo"]["label"] }}</td>
                                         <td class="text-center">{{ item["form_origem_servidor"]["label"] }}</td>
-                                        <td class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
                                     </tr>
-                                    <tr>
+                                    <tr style="background-color: antiquewhite;">
                                         <td>{{ item["documento_formatado_anexo"](class="form-control") }}</td>
-                                        <td>{{ item["link_acesso_anexo"](class="form-control") }}</td>
+                                        <td colspan="2">{{ item["link_acesso_anexo"](class="form-control") }}</td>
                                         <td>{{ item["form_origem_servidor"](class="form-control") }}</td>
-                                        <td>{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
+                                        <td colspan="2">{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
                                     </tr>
-                                    <tr>
+                                    <tr style="background-color: antiquewhite;">
                                         <td class="text-center">{{ item["form_origem_chefia"]["label"] }}</td>
                                         <td class="text-center">{{ item["link_acesso_origem_chefia"]["label"] }}</td>
                                         <td class="text-center">{{ item["dt_validacao_chefia"]["label"] }}</td>
                                         <td class="text-center">{{ item["justificativa_chefia"]["label"] }}</td>
-                                        <td class="text-center">{{ item["validacao_chefia"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["validacao_chefia"]["label"] }}</td>
                                     </tr>
-                                    <tr>
+                                    <tr style="background-color: antiquewhite;">
                                         <td>{{ item["form_origem_chefia"](class="form-control") }}</td>
                                         <td>{{ item["link_acesso_origem_chefia"](class="form-control") }}</td>
                                         <td>{{ item["dt_validacao_chefia"](class="form-control text-center") }}</td>
                                         <td>{{ item["justificativa_chefia"](class="form-control") }}</td>
-                                        <td class="text-center">{{ item["validacao_chefia"](style="transform: scale(2.5)") }}</td>
+                                        <td colspan="2" class="text-center">{{ item["validacao_chefia"](style="transform: scale(2.5)") }}</td>
                                     </tr>
                                     <tr><td>&nbsp;</td></tr>
                                     <tr><td>&nbsp;</td></tr>
-                                    <tr><td>&nbsp;</td></tr>
 
-                                    {{ item["id"](value=loop.index0) }}
+                                    {{ item["id"] }}
                                     {{ item["situacao"]() }}
                                     {{ item["pontuacao"]() }}
                                     {{ item["anexo"]() }}
@@ -314,76 +314,80 @@
                         <div>
                             <table class="w-100">
                                 <colgroup>
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
                                 </colgroup>
                                 <tbody>
                                     {% for item in titulacoes["titulacoes"] %}
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["tipo_titulacao"]["label"] }}</td>
                                             <td class="text-center">{{ item["nome_titulo"]["label"] }}</td>
-                                            <td class="text-center">{{ item["instituicao"]["label"] }}</td>
                                             <td class="text-center">{{ item["area_conhecimento"]["label"] }}</td>
-                                            <td class="text-center">{{ item["relacao_atribuicoes"]["label"] }}</td>
-                                            <td class="text-center">{{ item["carga_horaria"]["label"] }}</td>
+                                            <td colspan="2" class="text-center">{{ item["relacao_atribuicoes"]["label"] }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td>{{ item["tipo_titulacao"](class="form-select text-center") }}</td>
                                             <td>{{ item["nome_titulo"](class="form-control") }}</td>
-                                            <td>{{ item["instituicao"](class="form-control") }}</td>
                                             <td>{{ item["area_conhecimento"](class="form-control") }}</td>
-                                            <td>{{ item["relacao_atribuicoes"](class="form-control") }}</td>
-                                            <td>{{ item["carga_horaria"](class="form-control text-center") }}</td>
+                                            <td colspan="2">{{ item["relacao_atribuicoes"](class="form-control") }}</td>
+                                        </tr>
+                                        <tr style="background-color: antiquewhite;">
+                                            <td colspan="2" class="text-center">{{ item["instituicao"]["label"] }}</td>
+                                            <td class="text-center">{{ item["carga_horaria"]["label"] }}</td>
+                                            <td colspan="2" class="text-center">{{ item["usado"]["label"] }}</td>
                                         </tr>
                                         <tr>
-                                            <td class="text-center">{{ item["usado"]["label"] }}</td>
+                                            <td colspan="2">{{ item["instituicao"](class="form-control") }}</td>
+                                            <td>{{ item["carga_horaria"](class="form-control text-center") }}</td>
                                             <td colspan="2">{{ item["usado"](class="form-select text-center") }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["documento_formatado_anexo"]["label"] }}</td>
                                             <td class="text-center">{{ item["link_acesso_anexo"]["label"] }}</td>
                                             <td class="text-center">{{ item["form_origem_servidor"]["label"] }}</td>
-                                            <td class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
+                                            <td colspan="2" class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td>{{ item["documento_formatado_anexo"](class="form-control") }}</td>
                                             <td>{{ item["link_acesso_anexo"](class="form-control") }}</td>
                                             <td>{{ item["form_origem_servidor"](class="form-control") }}</td>
-                                            <td>{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
+                                            <td colspan="2">{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["form_origem_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["link_acesso_origem_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["dt_validacao_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["justificativa_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["validacao_chefia"]["label"] }}</td>
+                                            <td></td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td>{{ item["form_origem_chefia"](class="form-control") }}</td>
                                             <td>{{ item["link_acesso_origem_chefia"](class="form-control") }}</td>
                                             <td>{{ item["dt_validacao_chefia"](class="form-control text-center") }}</td>
                                             <td>{{ item["justificativa_chefia"](class="form-control") }}</td>
                                             <td class="text-center">{{ item["validacao_chefia"](style="transform: scale(2.5)") }}</td>
+                                            <td></td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["form_origem_csef"]["label"] }}</td>
                                             <td class="text-center">{{ item["link_acesso_origem_csef"]["label"] }}</td>
                                             <td class="text-center">{{ item["dt_validacao_csef"]["label"] }}</td>
                                             <td class="text-center">{{ item["justificativa_csef"]["label"] }}</td>
                                             <td class="text-center">{{ item["validacao_csef"]["label"] }}</td>
+                                            <td></td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td>{{ item["form_origem_csef"](class="form-control") }}</td>
                                             <td>{{ item["link_acesso_origem_csef"](class="form-control") }}</td>
                                             <td>{{ item["dt_validacao_csef"](class="form-control text-center") }}</td>
                                             <td>{{ item["justificativa_csef"](class="form-control") }}</td>
                                             <td class="text-center">{{ item["validacao_csef"](style="transform: scale(2.5)") }}</td>
+                                            <td></td>
                                         </tr>
-                                        <tr><td>&nbsp;</td></tr>
                                         <tr><td>&nbsp;</td></tr>
                                         <tr><td>&nbsp;</td></tr>
 
@@ -391,7 +395,7 @@
                                         {{ item["dt_inclusao_csef"]() }}
                                         {{ item["dt_inclusao_sei_csef"]() }}
 
-                                        {{ item["id"](value=loop.index0) }}
+                                        {{ item["id"] }}
                                         {{ item["situacao"]() }}
                                         {{ item["pontuacao"]() }}
                                         {{ item["anexo"]() }}
@@ -411,13 +415,14 @@
                 {% endif %}
 
 
-                {% if mensais_geral["fcs_grats"] or mensais_geral["funcao_designada"] or mensais_geral["prioritarias"] or mensais_geral["cargo_em_comissao"] or mensais_geral["conselhos_comites"] %}
-                    <h4 class="mt-3 w-25"><b>Mensais - Geral</b></h4>
+                {% if atuacoes_unicas["publicacoes_issn"] or atuacoes_unicas["publicacoes_isbn"] or atuacoes_unicas["publicacoes_eventos"] or atuacoes_unicas["publicacoes_patente_cultivar"] or atuacoes_unicas["estagio_pos_doutoral"] %}
+                    <h4 class="mt-3 w-25"><b>Atuações Únicas</b></h4>
                 {% endif %}
-                {{ mensais_geral.hidden_tag() }}
+                {{ atuacoes_unicas.hidden_tag() }}
+
                 <div class="w-100">
-                    {% if mensais_geral["cargo_em_comissao"] %}
-                    <p class="mt-3 w-25"><b>Cargo em comissão</b></p>
+                    {% if atuacoes_unicas["publicacoes_issn"] %}
+                    <p class="mt-3 w-25"><b>Publicações - ISSN</b></p>
                     <div>
                         <table class="w-100">
                             <colgroup>
@@ -429,50 +434,532 @@
                                 <col style="width: 16%;">
                             </colgroup>
                             <tbody>
-                                {% for item in mensais_geral["cargo_em_comissao"] %}
-                                    <tr>
-                                        <td class="text-center">{{ item["simbolo"]["label"] }}</td>
-                                        <td class="text-center">{{ item["portaria"]["label"] }}</td>
-                                        <td class="text-center">{{ item["dt_inicio"]["label"] }}</td>
-                                        <td class="text-center">{{ item["dt_fim"]["label"] }}</td>
+                                {% for item in atuacoes_unicas["publicacoes_issn"] %}
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["faixa"]["label"] }}</td>
+                                        <td class="text-center">{{ item["titulo"]["label"] }}</td>
+                                        <td class="text-center">{{ item["periodico"]["label"] }}</td>
+                                        <td class="text-center">{{ item["numero"]["label"] }}</td>
+                                        <td class="text-center">{{ item["relacao"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_publicacao"]["label"] }}</td>
                                     </tr>
-                                    <tr>
-                                        <td>{{ item["simbolo"](class="form-select") }}</td>
-                                        <td>{{ item["portaria"](class="form-control") }}</td>
-                                        <td>{{ item["dt_inicio"](class="form-control text-center") }}</td>
-                                        <td>{{ item["dt_fim"](class="form-control text-center") }}</td>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["faixa"](class="form-select") }}</td>
+                                        <td>{{ item["titulo"](class="form-control") }}</td>
+                                        <td>{{ item["periodico"](class="form-control") }}</td>
+                                        <td>{{ item["numero"](class="form-control") }}</td>
+                                        <td>{{ item["relacao"](class="form-control") }}</td>
+                                        <td>{{ item["dt_publicacao"](class="form-control text-center") }}</td>
                                     </tr>
-                                    <tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["documento_formatado_anexo"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["link_acesso_anexo"]["label"] }}</td>
+                                        <td class="text-center">{{ item["form_origem_servidor"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["documento_formatado_anexo"](class="form-control") }}</td>
+                                        <td colspan="2">{{ item["link_acesso_anexo"](class="form-control") }}</td>
+                                        <td>{{ item["form_origem_servidor"](class="form-control") }}</td>
+                                        <td colspan="2">{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["form_origem_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_origem_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_validacao_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["justificativa_chefia"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["validacao_chefia"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["form_origem_chefia"](class="form-control") }}</td>
+                                        <td>{{ item["link_acesso_origem_chefia"](class="form-control") }}</td>
+                                        <td>{{ item["dt_validacao_chefia"](class="form-control text-center") }}</td>
+                                        <td>{{ item["justificativa_chefia"](class="form-control") }}</td>
+                                        <td colspan="2" class="text-center">{{ item["validacao_chefia"](style="transform: scale(2.5)") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["form_origem_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_origem_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_validacao_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["justificativa_csef"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["validacao_csef"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["form_origem_csef"](class="form-control") }}</td>
+                                        <td>{{ item["link_acesso_origem_csef"](class="form-control") }}</td>
+                                        <td>{{ item["dt_validacao_csef"](class="form-control text-center") }}</td>
+                                        <td>{{ item["justificativa_csef"](class="form-control") }}</td>
+                                        <td colspan="2" class="text-center">{{ item["validacao_csef"](style="transform: scale(2.5)") }}</td>
+                                    </tr>
+
+                                    {{ item["id"] }}
+                                    {{ item["situacao"] }}
+                                    {{ item["pontuacao"] }}
+                                    {{ item["anexo"] }}
+                                    {{ item["id_documento_anexo"] }}
+                                    {{ item["anexo_sei_criado"] }}
+                                    {{ item["dt_inclusao_sei_anexo"] }}
+                                    {{ item["dt_inclusao_sei"] }}
+                                    {{ item["id_origem_servidor"] }}
+                                    {{ item["dt_inclusao_sei_servidor"] }}
+                                    {{ item["id_origem_chefia"] }}
+                                    {{ item["dt_inclusao_sei_chefia"] }}
+                                    {{ item["id_origem_csef"] }}
+                                    {{ item["dt_inclusao_csef"] }}
+                                    {{ item["dt_inclusao_sei_csef"] }}
+                                    <tr><td>&nbsp;</td></tr>
+                                    <tr><td>&nbsp;</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+
+                    {% if atuacoes_unicas["publicacoes_isbn"] %}
+                    <p class="mt-3 w-25"><b>Publicações - ISBN</b></p>
+                    <div>
+                        <table class="w-100">
+                            <colgroup>
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                            </colgroup>
+                            <tbody>
+                                {% for item in atuacoes_unicas["publicacoes_isbn"] %}
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["faixa"]["label"] }}</td>
+                                        <td class="text-center">{{ item["titulo"]["label"] }}</td>
+                                        <td class="text-center">{{ item["editora"]["label"] }}</td>
+                                        <td class="text-center">{{ item["numero"]["label"] }}</td>
+                                        <td class="text-center">{{ item["relacao"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_publicacao"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["faixa"](class="form-select") }}</td>
+                                        <td>{{ item["titulo"](class="form-control") }}</td>
+                                        <td>{{ item["editora"](class="form-control") }}</td>
+                                        <td>{{ item["numero"](class="form-control") }}</td>
+                                        <td>{{ item["relacao"](class="form-control") }}</td>
+                                        <td>{{ item["dt_publicacao"](class="form-control text-center") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["documento_formatado_anexo"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["link_acesso_anexo"]["label"] }}</td>
+                                        <td class="text-center">{{ item["form_origem_servidor"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["documento_formatado_anexo"](class="form-control") }}</td>
+                                        <td colspan="2">{{ item["link_acesso_anexo"](class="form-control") }}</td>
+                                        <td>{{ item["form_origem_servidor"](class="form-control") }}</td>
+                                        <td colspan="2">{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["form_origem_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_origem_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_validacao_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["justificativa_chefia"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["validacao_chefia"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["form_origem_chefia"](class="form-control") }}</td>
+                                        <td>{{ item["link_acesso_origem_chefia"](class="form-control") }}</td>
+                                        <td>{{ item["dt_validacao_chefia"](class="form-control text-center") }}</td>
+                                        <td>{{ item["justificativa_chefia"](class="form-control") }}</td>
+                                        <td colspan="2" class="text-center">{{ item["validacao_chefia"](style="transform: scale(2.5)") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["form_origem_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_origem_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_validacao_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["justificativa_csef"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["validacao_csef"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["form_origem_csef"](class="form-control") }}</td>
+                                        <td>{{ item["link_acesso_origem_csef"](class="form-control") }}</td>
+                                        <td>{{ item["dt_validacao_csef"](class="form-control text-center") }}</td>
+                                        <td>{{ item["justificativa_csef"](class="form-control") }}</td>
+                                        <td colspan="2" class="text-center">{{ item["validacao_csef"](style="transform: scale(2.5)") }}</td>
+                                    </tr>
+
+                                    {{ item["id"] }}
+                                    {{ item["situacao"] }}
+                                    {{ item["pontuacao"] }}
+                                    {{ item["anexo"] }}
+                                    {{ item["id_documento_anexo"] }}
+                                    {{ item["anexo_sei_criado"] }}
+                                    {{ item["dt_inclusao_sei_anexo"] }}
+                                    {{ item["dt_inclusao_sei"] }}
+                                    {{ item["id_origem_servidor"] }}
+                                    {{ item["dt_inclusao_sei_servidor"] }}
+                                    {{ item["id_origem_chefia"] }}
+                                    {{ item["dt_inclusao_sei_chefia"] }}
+                                    {{ item["id_origem_csef"] }}
+                                    {{ item["dt_inclusao_csef"] }}
+                                    {{ item["dt_inclusao_sei_csef"] }}
+                                    <tr><td>&nbsp;</td></tr>
+                                    <tr><td>&nbsp;</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+
+                    {% if atuacoes_unicas["publicacoes_eventos"] %}
+                    <p class="mt-3 w-25"><b>Publicações - Eventos</b></p>
+                    <div>
+                        <table class="w-100">
+                            <colgroup>
+                                <col style="width: 20%;">
+                                <col style="width: 20%;">
+                                <col style="width: 20%;">
+                                <col style="width: 20%;">
+                                <col style="width: 20%;">
+                            </colgroup>
+                            <tbody>
+                                {% for item in atuacoes_unicas["publicacoes_eventos"] %}
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["faixa"]["label"] }}</td>
+                                        <td class="text-center">{{ item["titulo"]["label"] }}</td>
+                                        <td class="text-center">{{ item["nome"]["label"] }}</td>
+                                        <td class="text-center">{{ item["relacao"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_aprovacao"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["faixa"](class="form-select") }}</td>
+                                        <td>{{ item["titulo"](class="form-control") }}</td>
+                                        <td>{{ item["nome"](class="form-control") }}</td>
+                                        <td>{{ item["relacao"](class="form-control") }}</td>
+                                        <td>{{ item["dt_aprovacao"](class="form-control text-center") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
                                         <td class="text-center">{{ item["documento_formatado_anexo"]["label"] }}</td>
                                         <td class="text-center">{{ item["link_acesso_anexo"]["label"] }}</td>
                                         <td class="text-center">{{ item["form_origem_servidor"]["label"] }}</td>
-                                        <td class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
                                     </tr>
-                                    <tr>
+                                    <tr style="background-color: antiquewhite;">
                                         <td>{{ item["documento_formatado_anexo"](class="form-control") }}</td>
                                         <td>{{ item["link_acesso_anexo"](class="form-control") }}</td>
                                         <td>{{ item["form_origem_servidor"](class="form-control") }}</td>
-                                        <td>{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
+                                        <td colspan="2">{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
                                     </tr>
-                                    <tr>
+                                    <tr style="background-color: antiquewhite;">
                                         <td class="text-center">{{ item["form_origem_chefia"]["label"] }}</td>
                                         <td class="text-center">{{ item["link_acesso_origem_chefia"]["label"] }}</td>
                                         <td class="text-center">{{ item["dt_validacao_chefia"]["label"] }}</td>
                                         <td class="text-center">{{ item["justificativa_chefia"]["label"] }}</td>
                                         <td class="text-center">{{ item["validacao_chefia"]["label"] }}</td>
                                     </tr>
-                                    <tr>
+                                    <tr style="background-color: antiquewhite;">
                                         <td>{{ item["form_origem_chefia"](class="form-control") }}</td>
                                         <td>{{ item["link_acesso_origem_chefia"](class="form-control") }}</td>
                                         <td>{{ item["dt_validacao_chefia"](class="form-control text-center") }}</td>
                                         <td>{{ item["justificativa_chefia"](class="form-control") }}</td>
                                         <td class="text-center">{{ item["validacao_chefia"](style="transform: scale(2.5)") }}</td>
                                     </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["form_origem_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_origem_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_validacao_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["justificativa_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["validacao_csef"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["form_origem_csef"](class="form-control") }}</td>
+                                        <td>{{ item["link_acesso_origem_csef"](class="form-control") }}</td>
+                                        <td>{{ item["dt_validacao_csef"](class="form-control text-center") }}</td>
+                                        <td>{{ item["justificativa_csef"](class="form-control") }}</td>
+                                        <td class="text-center">{{ item["validacao_csef"](style="transform: scale(2.5)") }}</td>
+                                    </tr>
+
+                                    {{ item["id"] }}
+                                    {{ item["situacao"] }}
+                                    {{ item["pontuacao"] }}
+                                    {{ item["anexo"] }}
+                                    {{ item["id_documento_anexo"] }}
+                                    {{ item["anexo_sei_criado"] }}
+                                    {{ item["dt_inclusao_sei_anexo"] }}
+                                    {{ item["dt_inclusao_sei"] }}
+                                    {{ item["id_origem_servidor"] }}
+                                    {{ item["dt_inclusao_sei_servidor"] }}
+                                    {{ item["id_origem_chefia"] }}
+                                    {{ item["dt_inclusao_sei_chefia"] }}
+                                    {{ item["id_origem_csef"] }}
+                                    {{ item["dt_inclusao_csef"] }}
+                                    {{ item["dt_inclusao_sei_csef"] }}
+                                    <tr><td>&nbsp;</td></tr>
+                                    <tr><td>&nbsp;</td></tr>
+                                {% endfor %}
+
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+
+                    {% if atuacoes_unicas["publicacoes_patente_cultivar"] %}
+                    <p class="mt-3 w-25"><b>Publicações - Patente ou Cultivar</b></p>
+                    <div>
+                        <table>
+                            <colgroup>
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                            </colgroup>
+                            <tbody>
+                                {% for item in atuacoes_unicas["publicacoes_patente_cultivar"] %}
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["faixa"]["label"] }}</td>
+                                        <td class="text-center">{{ item["descricao"]["label"] }}</td>
+                                        <td class="text-center">{{ item["orgao_registrador"]["label"] }}</td>
+                                        <td class="text-center">{{ item["registro"]["label"] }}</td>
+                                        <td class="text-center">{{ item["relacao"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_registro"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["faixa"](class="form-select") }}</td>
+                                        <td>{{ item["descricao"](class="form-control") }}</td>
+                                        <td>{{ item["orgao_registrador"](class="form-control") }}</td>
+                                        <td>{{ item["registro"](class="form-control") }}</td>
+                                        <td>{{ item["relacao"](class="form-control") }}</td>
+                                        <td>{{ item["dt_registro"](class="form-control text-center") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["documento_formatado_anexo"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["link_acesso_anexo"]["label"] }}</td>
+                                        <td class="text-center">{{ item["form_origem_servidor"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["documento_formatado_anexo"](class="form-control") }}</td>
+                                        <td colspan="2">{{ item["link_acesso_anexo"](class="form-control") }}</td>
+                                        <td>{{ item["form_origem_servidor"](class="form-control") }}</td>
+                                        <td colspan="2">{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["form_origem_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_origem_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_validacao_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["justificativa_chefia"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["validacao_chefia"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["form_origem_chefia"](class="form-control") }}</td>
+                                        <td>{{ item["link_acesso_origem_chefia"](class="form-control") }}</td>
+                                        <td>{{ item["dt_validacao_chefia"](class="form-control text-center") }}</td>
+                                        <td>{{ item["justificativa_chefia"](class="form-control") }}</td>
+                                        <td colspan="2" class="text-center">{{ item["validacao_chefia"](style="transform: scale(2.5)") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["form_origem_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_origem_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_validacao_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["justificativa_csef"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["validacao_csef"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["form_origem_csef"](class="form-control") }}</td>
+                                        <td>{{ item["link_acesso_origem_csef"](class="form-control") }}</td>
+                                        <td>{{ item["dt_validacao_csef"](class="form-control text-center") }}</td>
+                                        <td>{{ item["justificativa_csef"](class="form-control") }}</td>
+                                        <td colspan="2" class="text-center">{{ item["validacao_csef"](style="transform: scale(2.5)") }}</td>
+                                    </tr>
+
+                                    {{ item["id"] }}
+                                    {{ item["situacao"] }}
+                                    {{ item["pontuacao"] }}
+                                    {{ item["anexo"] }}
+                                    {{ item["id_documento_anexo"] }}
+                                    {{ item["anexo_sei_criado"] }}
+                                    {{ item["dt_inclusao_sei_anexo"] }}
+                                    {{ item["dt_inclusao_sei"] }}
+                                    {{ item["id_origem_servidor"] }}
+                                    {{ item["dt_inclusao_sei_servidor"] }}
+                                    {{ item["id_origem_chefia"] }}
+                                    {{ item["dt_inclusao_sei_chefia"] }}
+                                    {{ item["id_origem_csef"] }}
+                                    {{ item["dt_inclusao_csef"] }}
+                                    {{ item["dt_inclusao_sei_csef"] }}
+                                    <tr><td>&nbsp;</td></tr>
+                                    <tr><td>&nbsp;</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+
+                    {% if atuacoes_unicas["estagio_pos_doutoral"] %}
+                    <p class="mt-3 w-25"><b>Estágio Pós-Doutoral</b></p>
+                    <div>
+                        <table>
+                            <colgroup>
+                                <col style="width: 20%;">
+                                <col style="width: 20%;">
+                                <col style="width: 20%;">
+                                <col style="width: 20%;">
+                                <col style="width: 20%;">
+                            </colgroup>
+                            <tbody>
+                                {% for item in atuacoes_unicas["estagio_pos_doutoral"] %}
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["faixa"]["label"] }}</td>
+                                        <td class="text-center">{{ item["titulo"]["label"] }}</td>
+                                        <td class="text-center">{{ item["descricao"]["label"] }}</td>
+                                        <td class="text-center">{{ item["edital"]["label"] }}</td>
+                                        <td class="text-center">{{ item["carga_horaria"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["faixa"](class="form-select") }}</td>
+                                        <td>{{ item["titulo"](class="form-control") }}</td>
+                                        <td>{{ item["descricao"](class="form-control") }}</td>
+                                        <td>{{ item["edital"](class="form-control") }}</td>
+                                        <td>{{ item["carga_horaria"](class="form-control") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td colspan="2" class="text-center">{{ item["dt_inicio"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["dt_fim"]["label"] }}</td>
+                                        <td class="text-center">{{ item["duracao"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td colspan="2">{{ item["dt_inicio"](class="form-control text-center") }}</td>
+                                        <td colspan="2">{{ item["dt_fim"](class="form-control text-center") }}</td>
+                                        <td>{{ item["duracao"](class="form-control") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["documento_formatado_anexo"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_anexo"]["label"] }}</td>
+                                        <td class="text-center">{{ item["form_origem_servidor"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["documento_formatado_anexo"](class="form-control") }}</td>
+                                        <td>{{ item["link_acesso_anexo"](class="form-control") }}</td>
+                                        <td>{{ item["form_origem_servidor"](class="form-control") }}</td>
+                                        <td colspan="2">{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["form_origem_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_origem_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_validacao_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["justificativa_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["validacao_chefia"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["form_origem_chefia"](class="form-control") }}</td>
+                                        <td>{{ item["link_acesso_origem_chefia"](class="form-control") }}</td>
+                                        <td>{{ item["dt_validacao_chefia"](class="form-control text-center") }}</td>
+                                        <td>{{ item["justificativa_chefia"](class="form-control") }}</td>
+                                        <td class="text-center">{{ item["validacao_chefia"](style="transform: scale(2.5)") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["form_origem_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_origem_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_validacao_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["justificativa_csef"]["label"] }}</td>
+                                        <td class="text-center">{{ item["validacao_csef"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["form_origem_csef"](class="form-control") }}</td>
+                                        <td>{{ item["link_acesso_origem_csef"](class="form-control") }}</td>
+                                        <td>{{ item["dt_validacao_csef"](class="form-control text-center") }}</td>
+                                        <td>{{ item["justificativa_csef"](class="form-control") }}</td>
+                                        <td class="text-center">{{ item["validacao_csef"](style="transform: scale(2.5)") }}</td>
+                                    </tr>
+
+                                    {{ item["id"] }}
+                                    {{ item["situacao"] }}
+                                    {{ item["pontuacao"] }}
+                                    {{ item["anexo"] }}
+                                    {{ item["id_documento_anexo"] }}
+                                    {{ item["anexo_sei_criado"] }}
+                                    {{ item["dt_inclusao_sei_anexo"] }}
+                                    {{ item["dt_inclusao_sei"] }}
+                                    {{ item["id_origem_servidor"] }}
+                                    {{ item["dt_inclusao_sei_servidor"] }}
+                                    {{ item["id_origem_chefia"] }}
+                                    {{ item["dt_inclusao_sei_chefia"] }}
+                                    {{ item["id_origem_csef"] }}
+                                    {{ item["dt_inclusao_csef"] }}
+                                    {{ item["dt_inclusao_sei_csef"] }}
+                                    <tr><td>&nbsp;</td></tr>
+                                    <tr><td>&nbsp;</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if mensais_geral["fcs_grats"] or mensais_geral["funcao_designada"] or mensais_geral["prioritarias"] or mensais_geral["cargo_em_comissao"] or mensais_geral["conselhos_comites"] %}
+                    <h4 class="mt-3 w-25"><b>Mensais - Geral</b></h4>
+                {% endif %}
+                {{ mensais_geral.hidden_tag() }}
+                <div class="w-100">
+                    {% if mensais_geral["cargo_em_comissao"] %}
+                    <p class="mt-3 w-25"><b>Cargo em comissão</b></p>
+                    <div>
+                        <table class="w-100">
+                            <colgroup>
+                                <col style="width: 20%;">
+                                <col style="width: 20%;">
+                                <col style="width: 20%;">
+                                <col style="width: 20%;">
+                                <col style="width: 20%;">
+                            </colgroup>
+                            <tbody>
+                                {% for item in mensais_geral["cargo_em_comissao"] %}
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["simbolo"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["portaria"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_inicio"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_fim"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["simbolo"](class="form-select text-center") }}</td>
+                                        <td colspan="2">{{ item["portaria"](class="form-control") }}</td>
+                                        <td>{{ item["dt_inicio"](class="form-control text-center") }}</td>
+                                        <td>{{ item["dt_fim"](class="form-control text-center") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["documento_formatado_anexo"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_anexo"]["label"] }}</td>
+                                        <td class="text-center">{{ item["form_origem_servidor"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["documento_formatado_anexo"](class="form-control") }}</td>
+                                        <td>{{ item["link_acesso_anexo"](class="form-control") }}</td>
+                                        <td>{{ item["form_origem_servidor"](class="form-control") }}</td>
+                                        <td colspan="2">{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["form_origem_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_origem_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["dt_validacao_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["justificativa_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["validacao_chefia"]["label"] }}</td>
+                                        <td></td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["form_origem_chefia"](class="form-control") }}</td>
+                                        <td>{{ item["link_acesso_origem_chefia"](class="form-control") }}</td>
+                                        <td>{{ item["dt_validacao_chefia"](class="form-control text-center") }}</td>
+                                        <td>{{ item["justificativa_chefia"](class="form-control") }}</td>
+                                        <td class="text-center">{{ item["validacao_chefia"](style="transform: scale(2.5)") }}</td>
+                                        <td></td>
+                                    </tr>
                             
                                     {{ item["sem_dt_fim"]() }}
                                     {{ item["dt_inicio_considerada"]() }}
 
-                                    {{ item["id"](value=loop.index0) }}
+                                    {{ item["id"] }}
                                     {{ item["situacao"]() }}
                                     {{ item["pontuacao"]() }}
                                     {{ item["anexo"]() }}
@@ -486,7 +973,6 @@
                                     {{ item["dt_inclusao_sei_chefia"]() }}
                                     <tr><td>&nbsp;</td></tr>
                                     <tr><td>&nbsp;</td></tr>
-                                    <tr><td>&nbsp;</td></tr>
                                 {% endfor %}
                             </tbody>
                         </table>
@@ -498,54 +984,55 @@
                         <div>
                             <table class="w-100">
                                 <colgroup>
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
                                 </colgroup>
                                 <tbody>
                                     {% for item in mensais_geral["fcs_grats"] %}
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["tipo"]["label"] }}</td>
                                             <td class="text-center">{{ item["valor"]["label"] }}</td>
                                             <td class="text-center">{{ item["portaria"]["label"] }}</td>
                                             <td class="text-center">{{ item["dt_inicio"]["label"] }}</td>
                                             <td class="text-center">{{ item["dt_fim"]["label"] }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["tipo"](class="form-select text-center") }}</td>
                                             <td class="text-center">{{ item["valor"](class="form-select text-center") }}</td>
                                             <td>{{ item["portaria"](class="form-control") }}</td>
                                             <td>{{ item["dt_inicio"](class="form-control text-center") }}</td>
                                             <td>{{ item["dt_fim"](class="form-control text-center") }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["documento_formatado_anexo"]["label"] }}</td>
                                             <td class="text-center">{{ item["link_acesso_anexo"]["label"] }}</td>
                                             <td class="text-center">{{ item["form_origem_servidor"]["label"] }}</td>
-                                            <td class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
+                                            <td colspan="2" class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td>{{ item["documento_formatado_anexo"](class="form-control") }}</td>
                                             <td>{{ item["link_acesso_anexo"](class="form-control") }}</td>
                                             <td>{{ item["form_origem_servidor"](class="form-control") }}</td>
-                                            <td>{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
+                                            <td colspan="2">{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["form_origem_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["link_acesso_origem_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["dt_validacao_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["justificativa_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["validacao_chefia"]["label"] }}</td>
+                                            <td></td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td>{{ item["form_origem_chefia"](class="form-control") }}</td>
                                             <td>{{ item["link_acesso_origem_chefia"](class="form-control") }}</td>
                                             <td>{{ item["dt_validacao_chefia"](class="form-control text-center") }}</td>
                                             <td>{{ item["justificativa_chefia"](class="form-control") }}</td>
                                             <td class="text-center">{{ item["validacao_chefia"](style="transform: scale(2.5)") }}</td>
+                                            <td></td>
                                         </tr>
 
 
@@ -553,7 +1040,7 @@
                                         {{ item["sem_dt_fim"]() }}
                                         {{ item["dt_inicio_considerada"]() }}
 
-                                        {{ item["id"](value=loop.index0) }}
+                                        {{ item["id"] }}
                                         {{ item["situacao"]() }}
                                         {{ item["pontuacao"]() }}
                                         {{ item["anexo"]() }}
@@ -565,7 +1052,6 @@
                                         {{ item["dt_inclusao_sei_servidor"]() }}
                                         {{ item["id_origem_chefia"]() }}
                                         {{ item["dt_inclusao_sei_chefia"]() }}
-                                        <tr><td>&nbsp;</td></tr>
                                         <tr><td>&nbsp;</td></tr>
                                         <tr><td>&nbsp;</td></tr>
                                     {% endfor %}
@@ -579,59 +1065,60 @@
                         <div>
                             <table class="w-100">
                                 <colgroup>
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
                                 </colgroup>
                                 <tbody>
                                     {% for item in mensais_geral["funcao_designada"] %}
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["valor"]["label"] }}</td>
-                                            <td class="text-center">{{ item["portaria"]["label"] }}</td>
+                                            <td colspan="2" class="text-center">{{ item["portaria"]["label"] }}</td>
                                             <td class="text-center">{{ item["dt_inicio"]["label"] }}</td>
                                             <td class="text-center">{{ item["dt_fim"]["label"] }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td>{{ item["valor"](class="form-control") }}</td>
-                                            <td>{{ item["portaria"](class="form-control") }}</td>
+                                            <td colspan="2">{{ item["portaria"](class="form-control") }}</td>
                                             <td>{{ item["dt_inicio"](class="form-control text-center") }}</td>
                                             <td>{{ item["dt_fim"](class="form-control text-center") }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["documento_formatado_anexo"]["label"] }}</td>
                                             <td class="text-center">{{ item["link_acesso_anexo"]["label"] }}</td>
                                             <td class="text-center">{{ item["form_origem_servidor"]["label"] }}</td>
-                                            <td class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
+                                            <td colspan="2" class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td>{{ item["documento_formatado_anexo"](class="form-control") }}</td>
                                             <td>{{ item["link_acesso_anexo"](class="form-control") }}</td>
                                             <td>{{ item["form_origem_servidor"](class="form-control") }}</td>
-                                            <td>{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
+                                            <td colspan="2">{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["form_origem_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["link_acesso_origem_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["dt_validacao_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["justificativa_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["validacao_chefia"]["label"] }}</td>
+                                            <td></td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td>{{ item["form_origem_chefia"](class="form-control") }}</td>
                                             <td>{{ item["link_acesso_origem_chefia"](class="form-control") }}</td>
                                             <td>{{ item["dt_validacao_chefia"](class="form-control text-center") }}</td>
                                             <td>{{ item["justificativa_chefia"](class="form-control") }}</td>
                                             <td class="text-center">{{ item["validacao_chefia"](style="transform: scale(2.5)") }}</td>
+                                            <td></td>
                                         </tr>
 
                                         {{ item["selecione"]() }}
                                         {{ item["sem_dt_fim"]() }}
                                         {{ item["dt_inicio_considerada"]() }}
 
-                                        {{ item["id"](value=loop.index0) }}
+                                        {{ item["id"] }}
                                         {{ item["situacao"]() }}
                                         {{ item["pontuacao"]() }}
                                         {{ item["anexo"]() }}
@@ -643,7 +1130,6 @@
                                         {{ item["dt_inclusao_sei_servidor"]() }}
                                         {{ item["id_origem_chefia"]() }}
                                         {{ item["dt_inclusao_sei_chefia"]() }}
-                                        <tr><td>&nbsp;</td></tr>
                                         <tr><td>&nbsp;</td></tr>
                                         <tr><td>&nbsp;</td></tr>
                                     {% endfor %}
@@ -657,59 +1143,60 @@
                         <div>
                             <table class="w-100">
                                 <colgroup>
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
                                 </colgroup>
                                 <tbody>
                                     {% for item in mensais_geral["prioritarias"] %}
-                                        <tr> 
+                                        <tr style="background-color: antiquewhite;"> 
                                             <td class="text-center">{{ item["portaria"]["label"] }}</td>
-                                            <td class="text-center">{{ item["descricao"]["label"] }}</td>
+                                            <td colspan="2" class="text-center">{{ item["descricao"]["label"] }}</td>
                                             <td class="text-center">{{ item["dt_inicio"]["label"] }}</td>
                                             <td class="text-center">{{ item["dt_fim"]["label"] }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td>{{ item["portaria"](class="form-control") }}</td>
-                                            <td>{{ item["descricao"](class="form-control") }}</td>
+                                            <td colspan="2">{{ item["descricao"](class="form-control") }}</td>
                                             <td>{{ item["dt_inicio"](class="form-control text-center") }}</td>
                                             <td>{{ item["dt_fim"](class="form-control text-center") }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["documento_formatado_anexo"]["label"] }}</td>
                                             <td class="text-center">{{ item["link_acesso_anexo"]["label"] }}</td>
                                             <td class="text-center">{{ item["form_origem_servidor"]["label"] }}</td>
-                                            <td class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
+                                            <td colspan="2" class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td>{{ item["documento_formatado_anexo"](class="form-control") }}</td>
                                             <td>{{ item["link_acesso_anexo"](class="form-control") }}</td>
                                             <td>{{ item["form_origem_servidor"](class="form-control") }}</td>
-                                            <td>{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
+                                            <td colspan="2">{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["form_origem_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["link_acesso_origem_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["dt_validacao_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["justificativa_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["validacao_chefia"]["label"] }}</td>
+                                            <td></td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td>{{ item["form_origem_chefia"](class="form-control") }}</td>
                                             <td>{{ item["link_acesso_origem_chefia"](class="form-control") }}</td>
                                             <td>{{ item["dt_validacao_chefia"](class="form-control text-center") }}</td>
                                             <td>{{ item["justificativa_chefia"](class="form-control") }}</td>
                                             <td class="text-center">{{ item["validacao_chefia"](style="transform: scale(2.5)") }}</td>
+                                            <td></td>
                                         </tr>
 
                                         {{ item["selecione"]() }}
                                         {{ item["sem_dt_fim"]() }}
                                         {{ item["dt_inicio_considerada"]() }}
 
-                                        {{ item["id"](value=loop.index0) }}
+                                        {{ item["id"] }}
                                         {{ item["situacao"]() }}
                                         {{ item["pontuacao"]() }}
                                         {{ item["anexo"]() }}
@@ -721,7 +1208,6 @@
                                         {{ item["dt_inclusao_sei_servidor"]() }}
                                         {{ item["id_origem_chefia"]() }}
                                         {{ item["dt_inclusao_sei_chefia"]() }}
-                                        <tr><td>&nbsp;</td></tr>
                                         <tr><td>&nbsp;</td></tr>
                                         <tr><td>&nbsp;</td></tr>
                                     {% endfor %}
@@ -735,61 +1221,62 @@
                         <div>
                             <table class="w-100">
                                 <colgroup>
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
-                                    <col style="width: 16%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 20%;">
                                 </colgroup>
                                 <tbody>
                                     {% for item in mensais_geral["conselhos_comites"] %}
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["tipo"]["label"] }}</td>
                                             <td class="text-center">{{ item["objeto"]["label"] }}</td>
                                             <td class="text-center">{{ item["portaria"]["label"] }}</td>
                                             <td class="text-center">{{ item["dt_inicio"]["label"] }}</td>
                                             <td class="text-center">{{ item["dt_fim"]["label"] }}</td>
                                         </tr>
-                                        <tr>
-                                            <td>{{ item["tipo"](class="form-control") }}</td>
+                                        <tr style="background-color: antiquewhite;">
+                                            <td>{{ item["tipo"](class="form-select") }}</td>
                                             <td>{{ item["objeto"](class="form-control") }}</td>
                                             <td>{{ item["portaria"](class="form-control") }}</td>
                                             <td>{{ item["dt_inicio"](class="form-control text-center") }}</td>
                                             <td>{{ item["dt_fim"](class="form-control text-center") }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["documento_formatado_anexo"]["label"] }}</td>
                                             <td class="text-center">{{ item["link_acesso_anexo"]["label"] }}</td>
                                             <td class="text-center">{{ item["form_origem_servidor"]["label"] }}</td>
-                                            <td class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
+                                            <td colspan="2" class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td>{{ item["documento_formatado_anexo"](class="form-control") }}</td>
                                             <td>{{ item["link_acesso_anexo"](class="form-control") }}</td>
                                             <td>{{ item["form_origem_servidor"](class="form-control") }}</td>
-                                            <td>{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
+                                            <td colspan="2">{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td class="text-center">{{ item["form_origem_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["link_acesso_origem_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["dt_validacao_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["justificativa_chefia"]["label"] }}</td>
                                             <td class="text-center">{{ item["validacao_chefia"]["label"] }}</td>
+                                            <td></td>
                                         </tr>
-                                        <tr>
+                                        <tr style="background-color: antiquewhite;">
                                             <td>{{ item["form_origem_chefia"](class="form-control") }}</td>
                                             <td>{{ item["link_acesso_origem_chefia"](class="form-control") }}</td>
                                             <td>{{ item["dt_validacao_chefia"](class="form-control text-center") }}</td>
                                             <td>{{ item["justificativa_chefia"](class="form-control") }}</td>
                                             <td class="text-center">{{ item["validacao_chefia"](style="transform: scale(2.5)") }}</td>
+                                            <td></td>
                                         </tr>
 
                                         {{ item["selecione"]() }}
                                         {{ item["sem_dt_fim"]() }}
                                         {{ item["dt_inicio_considerada"]() }}
 
-                                        {{ item["id"](value=loop.index0) }}
+                                        {{ item["id"] }}
                                         {{ item["situacao"]() }}
                                         {{ item["pontuacao"]() }}
                                         {{ item["anexo"]() }}
@@ -801,7 +1288,6 @@
                                         {{ item["dt_inclusao_sei_servidor"]() }}
                                         {{ item["id_origem_chefia"]() }}
                                         {{ item["dt_inclusao_sei_chefia"]() }}
-                                        <tr><td>&nbsp;</td></tr>
                                         <tr><td>&nbsp;</td></tr>
                                         <tr><td>&nbsp;</td></tr>
                                     {% endfor %}
