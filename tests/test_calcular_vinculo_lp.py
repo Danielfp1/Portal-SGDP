@@ -1,21 +1,27 @@
 """Regressão: Recalcular na ficha não pode quebrar ao usar o número do processo."""
 
 import unittest
-from datetime import date
 from unittest.mock import MagicMock, patch
 
 from app.services.sistema_de_licenca_premio import calculo_vinculo_lp as mod
 
 _URL_CONFIRMACAO = "/api/sistema_de_licenca_premio/salvar_ocorrencias_confirmadas"
+_ALVO_DADOS_SERVIDOR = (
+    "app.services.sistema_de_licenca_premio.sistema_de_licenca_premio"
+    ".buscar_dados_do_servidor_service"
+)
 
 
-def _vinculo() -> MagicMock:
-    vinculo = MagicMock()
-    vinculo.data_inicio = date(2000, 1, 1)
-    vinculo.servidor.cpf = "000.000.000-00"
-    vinculo.servidor.data_nascimento = date(1980, 1, 1)
-    vinculo.cargo.descricao = "Admin"
-    return vinculo
+def _dados_servidor() -> dict:
+    return {
+        "status": "success",
+        "data": {
+            "cpf": "000.000.000-00",
+            "data_nascimento": "1980-01-01",
+            "cargo_atual": "Admin",
+            "data_inicio_vinculo": "2000-01-01",
+        },
+    }
 
 
 class CalcularVinculoProcessoTest(unittest.TestCase):
@@ -28,7 +34,7 @@ class CalcularVinculoProcessoTest(unittest.TestCase):
         }
         if processo is not None:
             kwargs["processo"] = processo
-        with patch.object(mod, "_carregar_vinculo", return_value=_vinculo()), \
+        with patch(_ALVO_DADOS_SERVIDOR, return_value=_dados_servidor()), \
              patch.object(mod, "montar_payload_calculo_vinculo", return_value={"quinquenios": [{}]}), \
              patch.object(mod, "_post_json", post):
             resultado = mod.calcular_vinculo_lp_service(24999, 1, **kwargs)
