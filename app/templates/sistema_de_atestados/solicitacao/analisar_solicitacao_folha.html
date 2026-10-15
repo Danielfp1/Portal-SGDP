@@ -229,12 +229,29 @@
                 </div>
             </div>
 
-            {% if dados_analisar.entrega_fora_do_prazo[0] == 'True' %}
+            {% if dados_analisar.atestado_mesma_data %}
             <div class="row g-3 mt-1">
                 <div class="col-12">
-                    <div class="p-2 border border-warning rounded bg-warning-subtle fw-semibold text-warning-emphasis">
-                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                        <span>Atestado Entregue Fora do Prazo Regulamentar</span>
+                    <div class="p-3 border border-danger-subtle rounded bg-danger-subtle fw-semibold text-danger-emphasis d-flex align-items-center shadow-sm">
+                        <i class="bi bi-exclamation-octagon-fill fs-4 me-3"></i>
+                        <div>
+                            <span class="d-block fw-bold">Conflito de Datas Detectado</span>
+                            <span class="text-muted text-danger-emphasis opacity-75">O servidor já possui outro atestado cadastrado para a mesma data de início.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if dados_analisar.entrega_fora_do_prazo[0] == 'True' or dados_analisar.entrega_fora_do_prazo[0] == true %}
+            <div class="row g-3 mt-1">
+                <div class="col-12">
+                    <div class="p-3 border border-warning-subtle rounded bg-warning-subtle fw-semibold text-warning-emphasis d-flex align-items-center shadow-sm">
+                        <i class="bi bi-clock-history fs-4 me-3"></i>
+                        <div>
+                            <span class="d-block fw-bold">Prazo Regulamentar Excedido</span>
+                            <span class="text-muted text-warning-emphasis opacity-75">Este atestado foi entregue fora do prazo Regulamentar.</span>
+                        </div>
                     </div>
                 </div>
             </div>
