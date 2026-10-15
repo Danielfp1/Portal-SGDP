@@ -73,7 +73,8 @@ from app.services.sistema_de_atestados.sistema_de_atestados import (
     buscar_encaminhamento_excecao,
     cadastrar_encaminhamento_excecao,
     editar_encaminhamento_excecao,
-    deletar_encaminhamento_excecao
+    deletar_encaminhamento_excecao,
+    verificar_mesma_data_inicio
 )
 from app.services.sistema_de_atestados.lancar_rhnet import incluir_rhnet
 
@@ -617,6 +618,8 @@ def ajax_verificar_limite_atestados():
         return redirect(
             url_for("sistema_de_atestados.solicitacao_page", **request.args)
         )
+    
+    resultado_verificacao['atestado_mesma_data'] = verificar_mesma_data_inicio(solicitacaoId, vinculo, data)['resultado']
 
     return jsonify(resultado_verificacao)
 
@@ -1279,7 +1282,11 @@ def analisar_solicitacao_page():
             # Verifica limites de 18 atestados no a no e 3 atestados no mês para cadas vínculo na lista de vínculos
             lista_resultados_verificacao = []
             lista_tipos_vinculos = []
+            dados["atestado_mesma_data"] = False
             for index, vinculo in enumerate(dados["vinculos_id"]):
+
+                if verificar_mesma_data_inicio(dados["solicitacao_id"][0], vinculo, datetime.strptime(dados["data_inicio"][0], '%d/%m/%Y').strftime('%Y-%m-%d'))['resultado']:
+                    dados["atestado_mesma_data"] = True
 
                 lista_resultados_verificacao.append(verificar_limite_atestados(dados["solicitacao_id"][0], vinculo, data_formatada, dados["tempo_de_atestado"][0], dados["minutos"][0], dados["tipo_periodo"][0], dados["categoria"][0]))
 
@@ -1468,7 +1475,11 @@ def analisar_solicitacao_folha_page():
             # Verifica limites de 18 atestados no a no e 3 atestados no mês para cadas vínculo na lista de vínculos
             lista_resultados_verificacao = []
             lista_tipos_vinculos = []
+            dados["atestado_mesma_data"] = False
             for index, vinculo in enumerate(dados["vinculos_id"]):
+
+                if verificar_mesma_data_inicio(dados["solicitacao_id"][0], vinculo, datetime.strptime(dados["data_inicio"][0], '%d/%m/%Y').strftime('%Y-%m-%d'))['resultado']:
+                    dados["atestado_mesma_data"] = True
 
                 lista_resultados_verificacao.append(verificar_limite_atestados(dados["solicitacao_id"][0], vinculo, data_formatada, dados["tempo_de_atestado"][0], dados["minutos"][0], dados["tipo_periodo"][0], dados["categoria"][0]))
 
