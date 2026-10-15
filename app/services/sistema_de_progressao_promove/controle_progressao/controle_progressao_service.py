@@ -942,8 +942,7 @@ def incluir_documentos_comissao_service(dados_requisicao: dict) -> tuple:
 
 def confirmar_assinaturas_comissao_service(id_progressao: int) -> dict:
     """
-    Confirma na API se os documentos da comissão foram assinados (a API grava a data de assinatura e muda o status para AGUARDANDO PORTARIA)
-    e retira os documentos assinados do bloco de assinatura da comissão.
+    Confirma na API se os documentos da comissão foram assinados (a API grava a data de assinatura e muda o status para AGUARDANDO PORTARIA).
     """
     try:
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/confirmar_assinaturas_comissao', json={"id_progressao": id_progressao}, timeout=300)
