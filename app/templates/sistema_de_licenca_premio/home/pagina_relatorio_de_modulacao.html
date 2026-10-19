@@ -1,5 +1,152 @@
 {% extends 'sistema_de_licenca_premio/utils/_layout.html' %}
 
+{% block head %}
+<style>
+    .ficha-card {
+        border: 1px solid #dee2e6;
+        border-radius: 0.5rem;
+        background: #fff;
+        margin-bottom: 1.25rem;
+    }
+
+    .ficha-card-header {
+        padding: 0.75rem 1.25rem;
+        border-bottom: 1px solid #dee2e6;
+        background: #f8f9fa;
+        border-radius: 0.5rem 0.5rem 0 0;
+    }
+
+    .ficha-card-header h2 {
+        font-size: 0.95rem;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: 0.02em;
+        color: #343a40;
+        text-transform: uppercase;
+    }
+
+    .ficha-card-header .ficha-card-subtitle {
+        font-size: 0.78rem;
+        color: #6c757d;
+        margin: 0.15rem 0 0;
+    }
+
+    .ficha-card-body {
+        padding: 1rem 1.25rem;
+    }
+
+    .servidor-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.6rem 1.25rem;
+    }
+
+    @media (max-width: 720px) {
+        .servidor-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .servidor-field label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 0.1rem;
+        display: block;
+    }
+
+    .servidor-field .valor {
+        font-size: 0.875rem;
+        color: #212529;
+        word-break: break-word;
+    }
+
+    .lp-processo-abrir-sei,
+    .lp-link-mdl {
+        appearance: none;
+        -webkit-appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font: inherit;
+        font-size: 0.9rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--bs-primary);
+        text-decoration: underline;
+        text-underline-offset: 0.12em;
+        cursor: pointer;
+        line-height: 1.35;
+        word-break: break-all;
+    }
+
+    .lp-processo-abrir-sei:hover,
+    .lp-link-mdl:hover {
+        color: var(--bs-link-hover-color, #0a58ca);
+    }
+
+    .lp-processo-abrir-sei:focus-visible,
+    .lp-link-mdl:focus-visible {
+        outline: 2px solid var(--bs-primary);
+        outline-offset: 2px;
+        border-radius: 0.125rem;
+    }
+
+    .lp-processo-abrir-sei:disabled {
+        opacity: 0.65;
+        cursor: wait;
+    }
+
+    .lp-despacho-editor {
+        font-family: "Times New Roman", Times, serif;
+        font-size: 12pt;
+        min-height: 8rem;
+        border: 1px solid #dee2e6;
+        border-radius: 0.375rem;
+        padding: 0.75rem 1rem;
+        background: #fff;
+    }
+
+    .lp-despacho-editor:focus {
+        outline: 0;
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+    }
+
+    .lp-despacho-editor a[href]:not([href=""]) {
+        color: #0563c1;
+        cursor: pointer;
+    }
+
+    .lp-citar-documento-icone-sei {
+        width: 18px;
+        height: 18px;
+        object-fit: contain;
+        flex-shrink: 0;
+    }
+
+    .skeleton {
+        background: linear-gradient(90deg, #e9ecef 25%, #dee2e6 50%, #e9ecef 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.4s infinite;
+        border-radius: 3px;
+        height: 1em;
+        display: inline-block;
+        min-width: 80px;
+    }
+
+    @keyframes shimmer {
+        0%   { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+</style>
+{% endblock %}
+
 {% block lp_content %}
 
 <div class="d-flex flex-column" style="min-height: 70vh;">
@@ -7,24 +154,47 @@
         <div class="w-100 px-2" style="max-width: 900px;">
 
             <h2 class="text-center my-3 fs-4">Relatório de modulação</h2>
-
-            {% if pode_enviar_sei %}
-            <p class="text-muted text-center mb-3" style="font-size:0.85rem;">
-                Processo <strong>{{ processo }}</strong>.
-                <strong>Emitir PDF</strong> abre o preview.
-                <strong>Enviar ao SEI</strong> no modal anexa o relatório de modulação no processo (unidade GEMOS).
+            <p class="text-center mb-2">
+                <button
+                    type="button"
+                    id="btn-abrir-processo-sei"
+                    class="lp-processo-abrir-sei"
+                    title="Abrir processo no SEI"
+                >{{ processo }}</button>
+                <span id="link-mdl-sep" class="text-muted d-none mx-2" aria-hidden="true">·</span>
+                <a
+                    id="link-mdl"
+                    class="lp-link-mdl d-none"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Consultar modulação do servidor"
+                >MDL</a>
             </p>
-            {% else %}
             <p class="text-muted text-center mb-3" style="font-size:0.85rem;">
-                PDF de teste com dados mocados (layout). Para anexar no SEI, abra pela listagem
-                Processos Atribuídos a Mim (status Análise GEMOS).
+                Emita o PDF e envie o anexo na unidade GEMOS.
+                Os despachos ficam disponíveis depois do anexo.
             </p>
-            {% endif %}
 
             <div id="alerta-relatorio-de-modulacao" class="alert alert-danger d-none" role="alert"></div>
 
+            <div class="ficha-card" id="lp-modulacao-card-servidor">
+                <div class="ficha-card-header">
+                    <h2>Servidor</h2>
+                    <p class="ficha-card-subtitle">Dados carregados automaticamente. Não é necessário preencher.</p>
+                </div>
+                <div class="ficha-card-body">
+                    <div id="servidor-grid" class="servidor-grid">
+                        {% for _ in range(9) %}
+                        <div class="servidor-field">
+                            <label><span class="skeleton" style="width:60px;"></span></label>
+                            <div class="valor"><span class="skeleton" style="width:120px;"></span></div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
             <div class="d-flex justify-content-center mt-2 gap-3 flex-wrap">
-                {% if pode_enviar_sei %}
                 <button
                     type="button"
                     id="btn-emitir-relatorio-de-modulacao"
@@ -39,15 +209,27 @@
                 >
                     Enviar ao SEI
                 </button>
-                {% else %}
+            </div>
+
+            <div class="d-flex justify-content-center mt-3 gap-3 flex-wrap">
                 <button
                     type="button"
-                    id="btn-preview-relatorio-de-modulacao"
-                    class="btn btn-sm btn-primary border-0 px-4"
+                    id="btn-despacho-gera-contrato"
+                    class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0"
+                    data-modelo="gera_contrato"
+                    {% if not pode_enviar_despacho %}disabled{% endif %}
                 >
-                    PDF de teste
+                    Enviar despacho — gera contrato
                 </button>
-                {% endif %}
+                <button
+                    type="button"
+                    id="btn-despacho-nao-gera-contrato"
+                    class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0"
+                    data-modelo="nao_gera_contrato"
+                    {% if not pode_enviar_despacho %}disabled{% endif %}
+                >
+                    Enviar despacho — não gera contrato
+                </button>
             </div>
 
         </div>
@@ -57,30 +239,101 @@
 {% include 'sistema_de_licenca_premio/utils/_modal_pdf_preview.html' %}
 {% include 'sistema_de_licenca_premio/utils/_scripts_pdf_modal_utils.html' %}
 
+<div class="modal fade" id="modal-despacho-gemos" data-bs-backdrop="static" tabindex="-1" aria-labelledby="modal-despacho-gemos-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-6" id="modal-despacho-gemos-titulo">Despacho</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="alerta-modal-despacho-gemos" class="alert alert-danger d-none" role="alert"></div>
+                <p class="form-text small mb-2">Revise o texto. Clique para editar antes de incluir no SEI.</p>
+                <p class="form-label mb-1 small fw-semibold">Endereçamento</p>
+                <div id="lp-gemos-despacho-editor-enderecamento" class="lp-despacho-editor mb-3" contenteditable="true"></div>
+                <div class="d-flex align-items-end gap-2 flex-wrap mb-2">
+                    <div class="flex-grow-1" style="min-width: 12rem;">
+                        <label for="lp-gemos-despacho-citar-select" class="form-label mb-1 small fw-semibold">Citar documento</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="{{ url_for('static', filename='sistema_de_licenca_premio/home/assets/icone-sei.png') }}" alt="SEI" class="lp-citar-documento-icone-sei">
+                            <select id="lp-gemos-despacho-citar-select" class="form-select form-select-sm">
+                                <option value="">Nenhum evento para citar</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button id="lp-gemos-despacho-citar-inserir" type="button" class="btn btn-sm btn-outline-secondary" disabled>
+                        Inserir
+                    </button>
+                </div>
+                <p class="form-label mb-1 small fw-semibold">Corpo do texto</p>
+                <div id="lp-gemos-despacho-editor-corpo" class="lp-despacho-editor" contenteditable="true"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Voltar</button>
+                <button id="btn-incluir-despacho-gemos" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0">
+                    Incluir no SEI
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div
     id="lp-relatorio-de-modulacao-boot"
     data-vinculo-id="{{ vinculo_id or '' | e }}"
     data-processo="{{ processo or '' | e }}"
-    data-pdf-url="{{ url_for('sistema_de_licenca_premio.preview_pdf_relatorio_de_modulacao') | e }}"
     data-emitir-url="{{ url_for('sistema_de_licenca_premio.emitir_relatorio_de_modulacao') | e }}"
     data-enviar-url="{{ url_for('sistema_de_licenca_premio.enviar_relatorio_de_modulacao') | e }}"
-    data-url-voltar="{{ url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim') | e }}"
+    data-enviar-despacho-url="{{ url_for('sistema_de_licenca_premio.enviar_despacho_gemos') | e }}"
+    data-link-documento-url="{{ url_for('sistema_de_licenca_premio.link_documento_despacho_gemos') | e }}"
+    data-pode-enviar-despacho="{{ '1' if pode_enviar_despacho else '0' }}"
+    data-url-ficha="{{ url_for('sistema_de_licenca_premio.buscar_dados_ficha') | e }}"
+    data-url-link-processo="{{ url_for('sistema_de_licenca_premio.get_link_processo') | e }}"
     hidden
 ></div>
+<script type="application/json" id="lp-eventos-despacho-gemos">{{ eventos_para_citar | default([]) | tojson }}</script>
 <script>
     (function() {
         var boot = document.getElementById('lp-relatorio-de-modulacao-boot');
         var alerta = document.getElementById('alerta-relatorio-de-modulacao');
-        var btnPreview = document.getElementById('btn-preview-relatorio-de-modulacao');
         var btnEmitir = document.getElementById('btn-emitir-relatorio-de-modulacao');
         var btnEnviar = document.getElementById('btn-enviar-relatorio-de-modulacao');
+        var btnDespachoGera = document.getElementById('btn-despacho-gera-contrato');
+        var btnDespachoNaoGera = document.getElementById('btn-despacho-nao-gera-contrato');
+        var modalDespacho = document.getElementById('modal-despacho-gemos');
+        var tituloModalDespacho = document.getElementById('modal-despacho-gemos-titulo');
+        var alertaModalDespacho = document.getElementById('alerta-modal-despacho-gemos');
+        var editorEnderecamento = document.getElementById('lp-gemos-despacho-editor-enderecamento');
+        var editorCorpo = document.getElementById('lp-gemos-despacho-editor-corpo');
+        var selectCitar = document.getElementById('lp-gemos-despacho-citar-select');
+        var btnCitar = document.getElementById('lp-gemos-despacho-citar-inserir');
+        var btnIncluirDespacho = document.getElementById('btn-incluir-despacho-gemos');
+        var btnAbrirSei = document.getElementById('btn-abrir-processo-sei');
+        var linkMdl = document.getElementById('link-mdl');
+        var linkMdlSep = document.getElementById('link-mdl-sep');
+        var gridServidor = document.getElementById('servidor-grid');
 
         var vinculoId = boot ? boot.getAttribute('data-vinculo-id') : '';
         var processo = boot ? boot.getAttribute('data-processo') : '';
-        var pdfUrl = boot ? boot.getAttribute('data-pdf-url') : '';
         var urlEmitir = boot ? boot.getAttribute('data-emitir-url') : '';
         var urlEnviar = boot ? boot.getAttribute('data-enviar-url') : '';
-        var urlVoltar = boot ? boot.getAttribute('data-url-voltar') : '';
+        var urlEnviarDespacho = boot ? boot.getAttribute('data-enviar-despacho-url') : '';
+        var urlLinkDocumento = boot ? boot.getAttribute('data-link-documento-url') : '';
+        var podeEnviarDespacho = boot ? boot.getAttribute('data-pode-enviar-despacho') === '1' : false;
+        var urlFicha = boot ? boot.getAttribute('data-url-ficha') : '';
+        var urlLinkProcesso = boot ? boot.getAttribute('data-url-link-processo') : '';
+        var URL_MDL = 'https://modulacao.educacao.go.gov.br/ConsultarModulacaoServidor.aspx?cpf=';
+        var modeloDespachoAberto = '';
+        var editorDespachoFocado = null;
+        var eventosParaCitar = [];
+        try {
+            var blocoEventos = document.getElementById('lp-eventos-despacho-gemos');
+            eventosParaCitar = blocoEventos ? JSON.parse(blocoEventos.textContent || '[]') : [];
+        } catch (erroEventos) {
+            eventosParaCitar = [];
+        }
+        if (!Array.isArray(eventosParaCitar)) eventosParaCitar = [];
 
         function mostrarErro(msg) {
             if (!alerta) return;
@@ -92,32 +345,349 @@
             if (alerta) alerta.classList.add('d-none');
         }
 
-        function payloadProcesso() {
-            return { vinculo_id: vinculoId, processo: processo };
+        function fmt(valor) {
+            var texto = valor == null ? '' : String(valor).trim();
+            return texto || '—';
         }
 
-        if (btnPreview) {
-            btnPreview.addEventListener('click', function() {
-                ocultarErro();
-                if (!pdfUrl) {
-                    mostrarErro('Endereço da pré-visualização indisponível. Atualize a página.');
-                    return;
-                }
-                btnPreview.disabled = true;
-                window.licencaPremioFetchPdfBlob(pdfUrl)
-                    .then(function(blob) {
-                        if (typeof window.licencaPremioAbrirPdfNoModal !== 'function') {
-                            throw new Error('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
-                        }
-                        window.licencaPremioAbrirPdfNoModal(blob, 'preview_relatorio_de_modulacao.pdf');
-                    })
-                    .catch(function(err) {
-                        mostrarErro(err && err.message ? err.message : 'Erro de conexão ao carregar o PDF.');
-                    })
-                    .finally(function() {
-                        btnPreview.disabled = false;
+        function fmtData(iso) {
+            var texto = String(iso || '').slice(0, 10);
+            var partes = texto.split('-');
+            if (partes.length !== 3 || partes[0].length !== 4) return fmt(iso);
+            return partes[2] + '/' + partes[1] + '/' + partes[0];
+        }
+
+        function cpfSomenteDigitos(cpf) {
+            return String(cpf || '').replace(/\D/g, '');
+        }
+
+        function atualizarLinkMdl(cpf, vinculo) {
+            if (!linkMdl) return;
+            var digitos = cpfSomenteDigitos(cpf);
+            var numeroVinculo = String(vinculo || '').trim();
+            if (digitos.length !== 11 || !numeroVinculo) {
+                linkMdl.classList.add('d-none');
+                linkMdl.removeAttribute('href');
+                if (linkMdlSep) linkMdlSep.classList.add('d-none');
+                return;
+            }
+            linkMdl.href = URL_MDL + digitos + '&vinculo=' + encodeURIComponent(numeroVinculo);
+            linkMdl.classList.remove('d-none');
+            if (linkMdlSep) linkMdlSep.classList.remove('d-none');
+        }
+
+        function abrirProcessoNoSEI() {
+            if (!urlLinkProcesso || !processo) {
+                mostrarErro('Não foi possível abrir o processo no SEI.');
+                return;
+            }
+            ocultarErro();
+            if (btnAbrirSei) btnAbrirSei.disabled = true;
+
+            fetch(urlLinkProcesso, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: processo, inline: true })
+            })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data || {} };
                     });
+                })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (!result.ok || data.status !== 'success' || !data.link) {
+                        mostrarErro(data.message || 'Não foi possível obter o link do processo.');
+                        return;
+                    }
+                    window.open(data.link, '_blank');
+                })
+                .catch(function() {
+                    mostrarErro('Falha ao obter o link do processo.');
+                })
+                .finally(function() {
+                    if (btnAbrirSei) btnAbrirSei.disabled = false;
+                });
+        }
+
+        function renderServidor(data) {
+            if (!gridServidor) return;
+            atualizarLinkMdl(data && data.cpf, data && data.vinculo);
+            var campos = [
+                { rotulo: 'Nome', valor: fmt(data.nome) },
+                { rotulo: 'CPF', valor: fmt(data.cpf) },
+                { rotulo: 'Nº do vínculo', valor: fmt(data.vinculo) },
+                { rotulo: 'Cargo', valor: fmt(data.cargo_atual) },
+                { rotulo: 'Função', valor: fmt(data.funcao) },
+                { rotulo: 'Lotação', valor: fmt(data.lotacao) },
+                { rotulo: 'CRE', valor: fmt(data.cre) },
+                { rotulo: 'Nomeação', valor: fmtData(data.data_inicio_vinculo) },
+                { rotulo: 'Idade', valor: fmt(data.idade) }
+            ];
+            gridServidor.innerHTML = campos.map(function(campo) {
+                return (
+                    '<div class="servidor-field">' +
+                    '<label>' + campo.rotulo + '</label>' +
+                    '<div class="valor">' + campo.valor + '</div>' +
+                    '</div>'
+                );
+            }).join('');
+        }
+
+        function carregarServidor() {
+            if (!urlFicha || !vinculoId) {
+                renderServidor({});
+                return;
+            }
+            fetch(urlFicha, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vinculo_id: vinculoId, processo: processo })
+            })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data || {} };
+                    });
+                })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (data.status === 'success' && data.data) {
+                        renderServidor(data.data);
+                        return;
+                    }
+                    renderServidor({});
+                    mostrarErro(data.message || 'Não foi possível carregar os dados do servidor.');
+                })
+                .catch(function() {
+                    renderServidor({});
+                    mostrarErro('Não foi possível carregar os dados do servidor.');
+                });
+        }
+
+        function payloadProcesso() {
+            return {
+                vinculo_id: vinculoId,
+                processo: processo
+            };
+        }
+
+        function mostrarAlertaModal(msg) {
+            if (!alertaModalDespacho) return;
+            if (!msg) {
+                alertaModalDespacho.textContent = '';
+                alertaModalDespacho.classList.add('d-none');
+                return;
+            }
+            alertaModalDespacho.textContent = msg;
+            alertaModalDespacho.classList.remove('d-none');
+        }
+
+        function tituloDoModelo(modelo) {
+            if (modelo === 'nao_gera_contrato') return 'Despacho — não gera contrato';
+            return 'Despacho — gera contrato';
+        }
+
+        function escaparHtmlDespacho(texto) {
+            return String(texto || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function atualizarSelectCitar() {
+            if (!selectCitar) return;
+            var vistos = {};
+            var opcoes = [];
+            eventosParaCitar.forEach(function(item) {
+                var numero = item && String(item.numero || '').trim();
+                if (!numero || vistos[numero]) return;
+                vistos[numero] = true;
+                opcoes.push({
+                    rotulo: item.rotulo || 'Documento',
+                    numero: numero
+                });
             });
+            selectCitar.replaceChildren();
+            if (!opcoes.length) {
+                var vazio = document.createElement('option');
+                vazio.value = '';
+                vazio.textContent = 'Nenhum evento para citar';
+                selectCitar.appendChild(vazio);
+                selectCitar.disabled = true;
+                if (btnCitar) btnCitar.disabled = true;
+                return;
+            }
+            selectCitar.disabled = false;
+            opcoes.forEach(function(item) {
+                var opt = document.createElement('option');
+                opt.value = item.numero;
+                opt.textContent = item.rotulo + ' — ' + item.numero;
+                selectCitar.appendChild(opt);
+            });
+            if (btnCitar) btnCitar.disabled = false;
+        }
+
+        function editorDespachoAlvo() {
+            if (editorDespachoFocado && document.body.contains(editorDespachoFocado)) {
+                return editorDespachoFocado;
+            }
+            return editorCorpo || editorEnderecamento;
+        }
+
+        function inserirHtmlNoEditor(editor, html) {
+            if (!editor) return;
+            editor.focus();
+            var sel = window.getSelection();
+            var range = null;
+            if (sel && sel.rangeCount) {
+                range = sel.getRangeAt(0);
+                if (!editor.contains(range.commonAncestorContainer)) range = null;
+            }
+            if (!range) {
+                editor.insertAdjacentHTML('beforeend', html);
+                return;
+            }
+            range.deleteContents();
+            var temp = document.createElement('span');
+            temp.innerHTML = html;
+            var frag = document.createDocumentFragment();
+            var node;
+            var last = null;
+            while ((node = temp.firstChild)) {
+                last = frag.appendChild(node);
+            }
+            range.insertNode(frag);
+            if (last && sel) {
+                range.setStartAfter(last);
+                range.collapse(true);
+                sel.removeAllRanges();
+                sel.addRange(range);
+            }
+        }
+
+        function abrirLinkEditor(evento) {
+            var alvo = evento.target && evento.target.closest ? evento.target.closest('a') : null;
+            if (!alvo) return;
+            var href = String(alvo.getAttribute('href') || '').trim();
+            if (!href) return;
+            evento.preventDefault();
+            window.open(href, '_blank', 'noopener,noreferrer');
+        }
+
+        function abrirModalDespacho(modelo) {
+            if (!podeEnviarDespacho) return;
+            if (!modalDespacho || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
+            modeloDespachoAberto = modelo;
+            editorDespachoFocado = null;
+            mostrarAlertaModal('');
+            if (tituloModalDespacho) tituloModalDespacho.textContent = tituloDoModelo(modelo);
+            if (editorEnderecamento) editorEnderecamento.innerHTML = '';
+            if (editorCorpo) editorCorpo.innerHTML = '';
+            if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
+            atualizarSelectCitar();
+            bootstrap.Modal.getOrCreateInstance(modalDespacho).show();
+        }
+
+        function citarDocumento() {
+            var numero = selectCitar ? String(selectCitar.value || '').trim() : '';
+            if (!numero) {
+                mostrarAlertaModal('Selecione um documento para citar.');
+                return;
+            }
+            if (!urlLinkDocumento || !processo || !vinculoId) {
+                mostrarAlertaModal('Não foi possível obter o link do documento.');
+                return;
+            }
+            var editor = editorDespachoAlvo();
+            if (!editor) {
+                mostrarAlertaModal('Não foi possível inserir a citação.');
+                return;
+            }
+            mostrarAlertaModal('');
+            if (btnCitar) btnCitar.disabled = true;
+            fetch(urlLinkDocumento, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    processo: processo,
+                    vinculo_id: vinculoId,
+                    protocolo_documento: numero
+                })
+            })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data || {} };
+                    });
+                })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (!result.ok || data.status !== 'success' || !data.link) {
+                        mostrarAlertaModal(data.message || 'Não foi possível obter o link do documento.');
+                        return;
+                    }
+                    var html = (
+                        '<a href="' + escaparHtmlDespacho(data.link) +
+                        '" target="_blank" rel="noopener noreferrer">' +
+                        escaparHtmlDespacho(numero) +
+                        '</a>'
+                    );
+                    inserirHtmlNoEditor(editor, html);
+                })
+                .catch(function() {
+                    mostrarAlertaModal('Falha ao obter o link do documento.');
+                })
+                .finally(function() {
+                    if (btnCitar && selectCitar && !selectCitar.disabled) btnCitar.disabled = false;
+                });
+        }
+
+        function incluirDespacho() {
+            var modelo = modeloDespachoAberto;
+            if (!podeEnviarDespacho || !modelo) return;
+            if (!vinculoId || !processo || !urlEnviarDespacho) {
+                mostrarAlertaModal('Processo ou vínculo não informado.');
+                return;
+            }
+            if (!editorEnderecamento || !editorCorpo) {
+                mostrarAlertaModal('Não foi possível ler o texto do despacho.');
+                return;
+            }
+            mostrarAlertaModal('');
+            if (btnIncluirDespacho) btnIncluirDespacho.disabled = true;
+            fetch(urlEnviarDespacho, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    vinculo_id: vinculoId,
+                    processo: processo,
+                    modelo: modelo,
+                    conteudo_secoes: [
+                        { Nome: 'Endereçamento-assunto', Conteudo: editorEnderecamento.innerHTML },
+                        { Nome: 'Corpo do Texto', Conteudo: editorCorpo.innerHTML },
+                        { Nome: 'Data do Documento', Conteudo: '' },
+                        { Nome: 'Nome e cargo/função do servidor', Conteudo: '' }
+                    ]
+                })
+            })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data || {} };
+                    });
+                })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (data.reload) {
+                        window.location.reload();
+                        return;
+                    }
+                    mostrarAlertaModal(data.message || 'Erro ao enviar o despacho.');
+                    if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
+                })
+                .catch(function() {
+                    mostrarAlertaModal('Erro ao enviar o despacho. Tente novamente.');
+                    if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
+                });
         }
 
         function enviarRelatorioAoSei(opcoes) {
@@ -146,11 +716,7 @@
                 .then(function(result) {
                     var data = result.data || {};
                     if (data.reload) {
-                        window.location.href = data.redirect || urlVoltar || window.location.href;
-                        return;
-                    }
-                    if (data.status === 'success') {
-                        window.location.href = data.redirect || urlVoltar || window.location.href;
+                        window.location.reload();
                         return;
                     }
                     mostrarErroModal(data.message || 'Erro ao enviar a modulação ao SEI.');
@@ -200,6 +766,53 @@
                 enviarRelatorioAoSei();
             });
         }
+
+        if (btnDespachoGera) {
+            btnDespachoGera.addEventListener('click', function() {
+                abrirModalDespacho('gera_contrato');
+            });
+        }
+
+        if (btnDespachoNaoGera) {
+            btnDespachoNaoGera.addEventListener('click', function() {
+                abrirModalDespacho('nao_gera_contrato');
+            });
+        }
+
+        if (btnCitar) {
+            btnCitar.addEventListener('click', citarDocumento);
+        }
+
+        if (btnIncluirDespacho) {
+            btnIncluirDespacho.addEventListener('click', incluirDespacho);
+        }
+
+        if (editorEnderecamento) {
+            editorEnderecamento.addEventListener('focusin', function() {
+                editorDespachoFocado = editorEnderecamento;
+            });
+            editorEnderecamento.addEventListener('click', abrirLinkEditor);
+        }
+
+        if (editorCorpo) {
+            editorCorpo.addEventListener('focusin', function() {
+                editorDespachoFocado = editorCorpo;
+            });
+            editorCorpo.addEventListener('click', abrirLinkEditor);
+        }
+
+        if (modalDespacho) {
+            modalDespacho.addEventListener('hidden.bs.modal', function() {
+                modeloDespachoAberto = '';
+                editorDespachoFocado = null;
+            });
+        }
+
+        if (btnAbrirSei) {
+            btnAbrirSei.addEventListener('click', abrirProcessoNoSEI);
+        }
+
+        carregarServidor();
     })();
 </script>
 

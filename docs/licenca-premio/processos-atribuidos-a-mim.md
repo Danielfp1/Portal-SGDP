@@ -199,9 +199,12 @@ Status 4 (GEMOS 8 ou 11):
 
 | `id` | Condição | Botão |
 |------|----------|-------|
-| `gerar_relatorio_de_modulacao` | sem `evento_anexo_gemos` e com `vinculo_id` | **Gerar relatório de modulação** |
+| `gerar_relatorio_de_modulacao` | sem `evento_anexo_gemos` e com `vinculo_id` | **Analisar** |
+| `gerar_despacho` | com anexo e sem `evento_despacho_gemos` | **Gerar despacho** |
+| `assinar_despacho` | com `evento_despacho_gemos` não assinado | **Assinar despacho** |
+| `encaminhar` | com `evento_despacho_gemos` assinado | **Encaminhar** |
 
-Clique abre `GET /relatorio_de_modulacao?vinculo_id=&processo=`. Com `evento_anexo_gemos` já gravado, a coluna mostra `—`. PDF, view e SEI: [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md).
+**Analisar** abre `GET /relatorio_de_modulacao?vinculo_id=&processo=`. Sem processo ou sem vínculo, a página faz flash e volta para esta listagem. **Gerar despacho** abre a mesma URL, com `processo` e `vinculo_id` no botão. Não abre o modal da SUPLIC. **Assinar despacho** abre o documento. **Encaminhar** avisa que o destino não está definido e não chama a rota da SUPLIC. PDF, view, despacho e SEI: [certidao-corset-e-relatorio-de-modulacao.md](certidao-corset-e-relatorio-de-modulacao.md).
 
 Campos `evento_despacho_suplic`, `despacho_assinado` e `link_documento` continuam na row para o handler. Matriz status × perfil: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Verificação de assinatura e flash: [encaminhar-processo-suplic.md](encaminhar-processo-suplic.md).
 

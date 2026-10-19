@@ -22,7 +22,6 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 # Imports locais
 from app.config.requests import requests_session
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
-from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_relatorio_de_modulacao import mock as mock_relatorio_de_modulacao
 from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
     filtrar_ocorrencias_do_calculo,
     selecionar_averbacoes,
@@ -44,11 +43,6 @@ def gerar_preview_pdf_local_bytes(tamanho: str) -> bytes:
     tamanho = (tamanho or "m").strip().lower()
     preview_data = mock.get(tamanho, mock["m"])
     return build_ficha_de_analise_pdf(preview_data)
-
-
-def gerar_preview_pdf_relatorio_de_modulacao_bytes() -> bytes:
-    """Gera bytes do PDF de teste do relatório de modulação (mock da servidora de referência)."""
-    return build_relatorio_de_modulacao_pdf(mock_relatorio_de_modulacao)
 
 
 def _texto_filtro_listagem_lp(valor: Any) -> str:
@@ -571,6 +565,30 @@ def enviar_ficha_de_analise_lp_bff_service(
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
+def estado_relatorio_de_modulacao_bff_service(
+    processo: str,
+    vinculo_id: int,
+) -> Dict[str, Any]:
+    """Pergunta à API se o anexo e o despacho GEMOS já foram gravados."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/estado_relatorio_de_modulacao",
+        json={"processo": processo, "vinculo_id": vinculo_id},
+        timeout=30,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault("message", "Falha ao consultar o relatório de modulação.")
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
 def enviar_relatorio_de_modulacao_lp_bff_service(
     processo: str,
     vinculo_id: int,
@@ -597,6 +615,72 @@ def enviar_relatorio_de_modulacao_lp_bff_service(
         dados.setdefault(
             "message",
             f"Falha ao enviar o relatório de modulação (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def enviar_despacho_gemos_bff_service(
+    processo: str,
+    vinculo_id: int,
+    modelo: str,
+    conteudo_secoes: list,
+) -> Dict[str, Any]:
+    """Encaminha o id do modelo e as seções editadas. A API inclui o despacho no SEI."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/enviar_despacho_gemos",
+        json={
+            "processo": processo,
+            "vinculo_id": vinculo_id,
+            "modelo": modelo,
+            "conteudo_secoes": conteudo_secoes,
+        },
+        timeout=120,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao enviar o despacho (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def link_documento_despacho_gemos_bff_service(
+    processo: str,
+    vinculo_id: int,
+    protocolo_documento: str,
+) -> Dict[str, Any]:
+    """Pede o LinkAcesso de um evento já gravado, para citar no despacho GEMOS."""
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/link_documento_despacho_gemos",
+        json={
+            "processo": processo,
+            "vinculo_id": vinculo_id,
+            "protocolo_documento": protocolo_documento,
+        },
+        timeout=30,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao obter o link do documento (HTTP {response.status_code}).",
         )
         dados["http_status"] = response.status_code
         return dados
