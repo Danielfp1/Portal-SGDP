@@ -135,7 +135,7 @@ def cadastrar_ocorrencia_manual_gevan():
     try:
         vinculo_id = request.form.get("vinculo_id")
         ocorrencias_json = request.form.get("ocorrencias")
-        usuario_id = session.get("usuario", {}).get("id")
+        usuario_id = session["usuario"]["id"]
 
         if not vinculo_id or not ocorrencias_json:
             return jsonify({"status": "error", "message": "Dados incompletos"}), 400
