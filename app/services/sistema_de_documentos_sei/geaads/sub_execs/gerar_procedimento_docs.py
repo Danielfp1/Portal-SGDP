@@ -871,7 +871,7 @@ def gerar_portaria_despacho(processo_gerado, nome_servidor=None, cpf_servidor=No
     # nome_titular = '<p class="Texto_Centralizado">HELENA DA COSTA BEZERRA<br>Secretária de Estado da Educação</p><br>'
     nome_titular = f'<p class="Texto_Centralizado">{assinatura_secretaria}<br>{cargo_secretaria}</p><br>'
 
-    texto_geral = f"""{ementa_texto}+{preambulo_texto}+{corpo_texto}+{nome_titular}"""
+    texto_geral = f"""{ementa_texto}{preambulo_texto}{corpo_texto}{nome_titular}"""
 
     payload = {
         "IdUnidade": "16003",
@@ -883,10 +883,7 @@ def gerar_portaria_despacho(processo_gerado, nome_servidor=None, cpf_servidor=No
             "IdSerie": "3",
             "NivelAcesso": "0",
             "ConteudoSecoes": [
-                {"Nome": "ementa", "Conteudo": ementa_texto},
-                {"Nome": "Preâmbulo", "Conteudo": preambulo_texto}, 
-                {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
-                {"Nome": "Nome do titular", "Conteudo": nome_titular}
+                {"Nome": "Corpo do Texto", "Conteudo": texto_geral}
             ]
         }
     }

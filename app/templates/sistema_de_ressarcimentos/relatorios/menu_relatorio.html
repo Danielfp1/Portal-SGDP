@@ -1,0 +1,265 @@
+{% extends 'base/template/template.html' %}
+
+{% from 'sistema_de_ressarcimentos/menu/_card/_card.html' import option %}
+
+{% set options = [
+    {
+        "label": "Relatório de Ressarcimentos",
+        "url": url_for(
+            'sistema_de_ressarcimentos.relatorio_ressarcimentos_page',
+            **request.args
+        ),
+    },
+    {
+        "label": "Relatório de Requisitantes",
+        "url": url_for(
+            'sistema_de_ressarcimentos.relatorio_requisitados_page',
+            **request.args
+        ),
+    },
+] %}
+
+{% block content %}
+
+<style>
+    .container {
+        max-width: 100%;
+    }
+
+    #modalRelatorio .modal-dialog {
+        max-width: 1200px;
+        width: 95%;
+    }
+
+    #modalRelatorio .modal-content {
+        border: none;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    #modalRelatorio .modal-header {
+        border-bottom: 1px solid #e3e7e4;
+        background: #f8faf8;
+    }
+
+    #modalRelatorio .modal-title {
+        font-weight: 600;
+        color: #252525;
+    }
+
+    #modalRelatorio .modal-body {
+        padding: 0;
+        height: 75vh;
+        min-height: 400px;
+        background: #e9ecef;
+    }
+
+    #visualizadorRelatorio {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: none;
+        background: white;
+    }
+
+    #modalRelatorio .modal-footer {
+        border-top: 1px solid #e3e7e4;
+    }
+
+    @media (max-width: 768px) {
+        #modalRelatorio .modal-dialog {
+            width: 100%;
+            margin: 0;
+        }
+
+        #modalRelatorio .modal-body {
+            height: 75vh;
+            min-height: 300px;
+        }
+    }
+</style>
+
+<div id="menuCardsRelatorios"
+     class="p-5 d-flex flex-wrap gap-5">
+
+    {% for o in options %}
+        {{ option(o.label, o.url) }}
+    {% endfor %}
+
+</div>
+
+<!-- Modal de visualização dos relatórios -->
+<div class="modal fade"
+     id="modalRelatorio"
+     tabindex="-1"
+     aria-labelledby="tituloModalRelatorio"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title"
+                    id="tituloModalRelatorio">
+                    Visualização do relatório
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Fechar">
+                </button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <iframe
+                    id="visualizadorRelatorio"
+                    title="Visualizador de relatório PDF">
+                </iframe>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <a id="baixarRelatorio"
+                   href="#"
+                   class="btn btn-success">
+                    <i class="bi bi-download"></i>
+                    Baixar PDF
+                </a>
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Fechar
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const menu = document.getElementById(
+        "menuCardsRelatorios"
+    );
+
+    const modalElemento = document.getElementById(
+        "modalRelatorio"
+    );
+
+    const visualizador = document.getElementById(
+        "visualizadorRelatorio"
+    );
+
+    const titulo = document.getElementById(
+        "tituloModalRelatorio"
+    );
+
+    const botaoBaixar = document.getElementById(
+        "baixarRelatorio"
+    );
+
+    // Utiliza o Bootstrap 5 já carregado pelo template base.
+    if (typeof bootstrap === "undefined") {
+        console.error(
+            "Bootstrap JS não está disponível para abrir o modal."
+        );
+        return;
+    }
+
+    const modal = bootstrap.Modal.getOrCreateInstance(
+        modalElemento
+    );
+
+    let urlRelatorioAtual = "";
+
+    // Intercepta os cliques nos links dos cards.
+    menu.addEventListener("click", function (evento) {
+
+        const link = evento.target.closest("a");
+
+        if (!link || !menu.contains(link)) {
+            return;
+        }
+
+        const url = new URL(
+            link.href,
+            window.location.origin
+        );
+
+        // Só intercepta os três relatórios configurados.
+        const rotasRelatorios = [
+            "/relatorio_ressarcimentos",
+            "/relatorio_requisitados",
+            "/planilha_ressarcimentos"
+        ];
+
+        const ehRelatorio = rotasRelatorios.some(
+            rota => url.pathname.endsWith(rota)
+        );
+
+        if (!ehRelatorio) {
+            return;
+        }
+
+        evento.preventDefault();
+
+        urlRelatorioAtual = url.href;
+
+        titulo.textContent = link.innerText.trim();
+
+        visualizador.src = urlRelatorioAtual;
+
+        modal.show();
+    });
+
+    // Prepara a URL de download sem sair da página.
+    botaoBaixar.addEventListener("click", function (evento) {
+
+        if (!urlRelatorioAtual) {
+            evento.preventDefault();
+            return;
+        }
+
+        const urlDownload = new URL(
+            urlRelatorioAtual
+        );
+
+        urlDownload.searchParams.set(
+            "download",
+            "1"
+        );
+
+        botaoBaixar.href = urlDownload.href;
+    });
+
+    // Limpa o PDF quando o modal é fechado.
+    modalElemento.addEventListener(
+        "hidden.bs.modal",
+        function () {
+
+            visualizador.src = "about:blank";
+
+            urlRelatorioAtual = "";
+
+            botaoBaixar.href = "#";
+        }
+    );
+
+});
+</script>
+
+{% endblock %}
+
+
+

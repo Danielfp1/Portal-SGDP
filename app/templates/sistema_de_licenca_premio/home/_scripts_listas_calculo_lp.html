@@ -12,6 +12,7 @@
     var urlLpUsufruidas = boot.getAttribute("data-url-lp-usufruidas") || "";
     var urlAfastamentos = boot.getAttribute("data-url-afastamentos") || "";
     var urlAverbacoes = boot.getAttribute("data-url-averbacoes") || "";
+    var ocultarOrdemInterrompido = boot.getAttribute("data-ocultar-ordem-interrompido") === "1";
     var modoModal = !!(btnDetalhes && modalEl);
     var modal = modoModal ? bootstrap.Modal.getOrCreateInstance(modalEl) : null;
 
@@ -61,8 +62,9 @@
             if (tbody) tbody.innerHTML = "";
             setEstadoSecao(prefixo, "vazio");
         });
+        cacheAverbacoes = null;
+        dataNomeacaoIso = null;
         renderIntervaloAverbacao(null);
-        atualizarOpcaoInicioAverbacao(false);
         ["afastamentos-legenda", "lp-usufruidas-legenda"].forEach(function (id) {
             var legenda = document.getElementById(id);
             if (legenda) {
@@ -82,11 +84,15 @@
         }
         lista.forEach(function (q) {
             var tr = document.createElement("tr");
-            if (String(q.status_q || "").toUpperCase() === "INTERROMPIDO") {
+            var interrompido = String(q.status_q || "").toUpperCase() === "INTERROMPIDO";
+            if (interrompido) {
                 tr.className = "table-danger";
             }
+            var ordem = (interrompido && ocultarOrdemInterrompido)
+                ? ""
+                : textoOuTraco(q.ordem_quinquenio);
             tr.innerHTML =
-                "<td>" + textoOuTraco(q.ordem_quinquenio) + "</td>" +
+                "<td>" + ordem + "</td>" +
                 "<td>" + formatarDataBr(q.inicio) + "</td>" +
                 "<td>" + formatarDataBr(q.fim) + "</td>" +
                 "<td>" + textoOuTraco(q.status_q) + "</td>" +
@@ -114,40 +120,128 @@
         el.classList.remove("d-none");
     }
 
-    function atualizarOpcaoInicioAverbacao(temAverbacao) {
-        var wrap = document.getElementById("lp-usar-inicio-averbacao-wrap");
-        var check = document.getElementById("lp-usar-inicio-averbacao");
-        if (wrap) wrap.classList.toggle("d-none", !temAverbacao);
-        if (!check) return;
-        if (!temAverbacao) {
-            check.checked = false;
+    var cacheAverbacoes = null;
+    var dataNomeacaoIso = null;
+
+    function escolhaAverbacaoVazia() {
+        return { definida: false, ids: [] };
+    }
+
+    function normalizarEscolhaAverbacao(valor, temChave) {
+        if (!temChave || valor === null || valor === undefined) return escolhaAverbacaoVazia();
+        if (!Array.isArray(valor)) return escolhaAverbacaoVazia();
+        return { definida: true, ids: normalizarIdsConfirmados(valor) };
+    }
+
+    function idAverbacaoMaisAntiga(lista) {
+        var melhorId = null;
+        var melhorData = null;
+        (lista || []).forEach(function (item) {
+            var id = Number(item.id);
+            var data = String(item.data_de_inicio || "").slice(0, 10);
+            if (!id || !data) return;
+            if (melhorData === null || data < melhorData) {
+                melhorData = data;
+                melhorId = id;
+            }
+        });
+        return melhorId;
+    }
+
+    function escolhaAverbacaoAtual() {
+        if (processoDaFicha()) {
+            return (confirmadosDoProcesso && confirmadosDoProcesso.escolhaAverbacao) || escolhaAverbacaoVazia();
+        }
+        return lerConfirmados(vinculoIdAtual()).escolhaAverbacao || escolhaAverbacaoVazia();
+    }
+
+    function idsAverbacoesMarcados(lista) {
+        var escolha = escolhaAverbacaoAtual();
+        var antiga = idAverbacaoMaisAntiga(lista);
+        if (!escolha.definida) return antiga ? [antiga] : [];
+        if (!escolha.ids.length) return [];
+        var presentes = {};
+        (lista || []).forEach(function (item) {
+            var id = Number(item.id);
+            if (id) presentes[id] = true;
+        });
+        var inter = escolha.ids.filter(function (id) { return presentes[id]; });
+        if (!inter.length) return antiga ? [antiga] : [];
+        return inter;
+    }
+
+    function checksAverbacaoTravados() {
+        if (!blocoInline) return false;
+        return !blocoInline.classList.contains("lp-modo-confirmar");
+    }
+
+    function diasIntervaloExclusivo(isoFim, isoNomeacao) {
+        var fim = String(isoFim || "").slice(0, 10).split("-");
+        var nomeacao = String(isoNomeacao || "").slice(0, 10).split("-");
+        if (fim.length !== 3 || nomeacao.length !== 3) return 0;
+        var msFim = Date.UTC(Number(fim[0]), Number(fim[1]) - 1, Number(fim[2]));
+        var msNomeacao = Date.UTC(Number(nomeacao[0]), Number(nomeacao[1]) - 1, Number(nomeacao[2]));
+        if (isNaN(msFim) || isNaN(msNomeacao)) return 0;
+        return Math.max(0, Math.round((msNomeacao - msFim) / 86400000) - 1);
+    }
+
+    function atualizarFraseIntervalo(lista, idsMarcados) {
+        if (!idsMarcados.length || !dataNomeacaoIso) {
+            renderIntervaloAverbacao(null);
             return;
         }
-        check.checked = !!lerConfirmados(vinculoIdAtual()).usar_inicio_averbacao;
+        var fimMax = null;
+        (lista || []).forEach(function (item) {
+            if (idsMarcados.indexOf(Number(item.id)) === -1) return;
+            var fim = String(item.data_de_termino || "").slice(0, 10);
+            if (!fim) return;
+            if (fimMax === null || fim > fimMax) fimMax = fim;
+        });
+        if (!fimMax) {
+            renderIntervaloAverbacao(null);
+            return;
+        }
+        renderIntervaloAverbacao({
+            data_termino_averbacao: fimMax,
+            data_inicio_vinculo: dataNomeacaoIso,
+            dias: diasIntervaloExclusivo(fimMax, dataNomeacaoIso),
+        });
     }
 
     function renderAverbacoes(lista, intervalo) {
+        cacheAverbacoes = lista || [];
+        if (intervalo && intervalo.data_inicio_vinculo) {
+            dataNomeacaoIso = String(intervalo.data_inicio_vinculo).slice(0, 10);
+        }
         var tbody = document.getElementById("averbacoes-tbody");
         if (!tbody) return;
         tbody.innerHTML = "";
-        if (!lista.length) {
+        if (!cacheAverbacoes.length) {
             setEstadoSecao("averbacoes", "vazio");
+            dataNomeacaoIso = null;
             renderIntervaloAverbacao(null);
-            atualizarOpcaoInicioAverbacao(false);
             return;
         }
-        lista.forEach(function (item) {
+        var marcados = idsAverbacoesMarcados(cacheAverbacoes);
+        var travado = checksAverbacaoTravados() ? " disabled" : "";
+        cacheAverbacoes.forEach(function (item) {
             var tr = document.createElement("tr");
+            var id = Number(item.id);
+            var checked = id && marcados.indexOf(id) !== -1 ? " checked" : "";
+            var input = id
+                ? "<input type=\"checkbox\" class=\"form-check-input mx-auto lp-check-averbacao\" value=\"" +
+                  id + "\"" + checked + travado + ">"
+                : "";
             tr.innerHTML =
                 "<td>" + formatarDataBr(item.data_de_inicio) + "</td>" +
                 "<td>" + formatarDataBr(item.data_de_termino) + "</td>" +
                 "<td>" + textoOuTraco(item.dias) + "</td>" +
-                "<td>" + textoOuTraco(item.tipo_de_ocorrencia) + "</td>";
+                "<td>" + textoOuTraco(item.tipo_de_ocorrencia) + "</td>" +
+                "<td>" + input + "</td>";
             tbody.appendChild(tr);
         });
         setEstadoSecao("averbacoes", "tabela");
-        renderIntervaloAverbacao(intervalo);
-        atualizarOpcaoInicioAverbacao(true);
+        atualizarFraseIntervalo(cacheAverbacoes, marcados);
     }
 
     function estaSujeitoConfirmacao(valor) {
@@ -169,7 +263,11 @@
         return (ficha.getAttribute("data-processo") || "").trim();
     }
 
-    var confirmadosDoProcesso = { afastamentos: [], lp: [] };
+    var confirmadosDoProcesso = {
+        afastamentos: [],
+        lp: [],
+        escolhaAverbacao: escolhaAverbacaoVazia(),
+    };
 
     function normalizarIdsConfirmados(lista) {
         if (!Array.isArray(lista)) return [];
@@ -185,20 +283,32 @@
     }
 
     function lerConfirmados(vinculoId) {
-        var vazio = { afastamentos: [], lp: [], usar_inicio_averbacao: false };
+        var vazio = {
+            afastamentos: [],
+            lp: [],
+            escolhaAverbacao: escolhaAverbacaoVazia(),
+        };
         if (!vinculoId) return vazio;
         try {
             var raw = sessionStorage.getItem(chaveConfirmados(vinculoId));
             if (!raw) return vazio;
             var parsed = JSON.parse(raw);
+            var temAverbacoes = Object.prototype.hasOwnProperty.call(parsed, "averbacoes");
             return {
                 afastamentos: Array.isArray(parsed.afastamentos) ? parsed.afastamentos.map(Number) : [],
                 lp: Array.isArray(parsed.lp) ? parsed.lp.map(Number) : [],
-                usar_inicio_averbacao: !!parsed.usar_inicio_averbacao,
+                escolhaAverbacao: normalizarEscolhaAverbacao(parsed.averbacoes, temAverbacoes),
             };
         } catch (e) {
             return vazio;
         }
+    }
+
+    function idsAverbacoesNaTela() {
+        return Array.prototype.map.call(
+            document.querySelectorAll("input.lp-check-averbacao:checked"),
+            function (el) { return Number(el.value); }
+        ).filter(function (n) { return n > 0; });
     }
 
     function coletarConfirmados() {
@@ -208,17 +318,37 @@
                 function (el) { return Number(el.value); }
             ).filter(function (n) { return n > 0; });
         }
-        var check = document.getElementById("lp-usar-inicio-averbacao");
         return {
             afastamentos: ids("afastamentos"),
             lp: ids("lp"),
-            usar_inicio_averbacao: !!(check && check.checked),
+            averbacoes: idsAverbacoesNaTela(),
         };
     }
 
+    function idsSujeitoConfirmacao(lista) {
+        return (lista || []).filter(function (item) {
+            return estaSujeitoConfirmacao(item.sujeito_confirmacao);
+        }).map(function (item) {
+            return Number(item.id);
+        }).filter(function (n) { return n > 0; });
+    }
+
     function gravarConfirmados(vinculoId) {
-        if (!vinculoId) return;
-        sessionStorage.setItem(chaveConfirmados(vinculoId), JSON.stringify(coletarConfirmados()));
+        if (!vinculoId || processoDaFicha()) return;
+        var coletado = coletarConfirmados();
+        var gravar = {
+            afastamentos: coletado.afastamentos,
+            lp: coletado.lp,
+        };
+        if (cacheAverbacoes && cacheAverbacoes.length) {
+            gravar.averbacoes = coletado.averbacoes;
+        } else {
+            var atual = lerConfirmados(vinculoId);
+            if (atual.escolhaAverbacao.definida) {
+                gravar.averbacoes = atual.escolhaAverbacao.ids;
+            }
+        }
+        sessionStorage.setItem(chaveConfirmados(vinculoId), JSON.stringify(gravar));
     }
 
     function idEstaMarcado(listaIds, id) {
@@ -402,8 +532,9 @@
                 if (seq !== listaSeq) return;
                 if (!res.ok || res.data.status !== "success") {
                     setEstadoSecao("averbacoes", "erro", res.data.message || "Erro ao carregar averbações");
+                    cacheAverbacoes = null;
+                    dataNomeacaoIso = null;
                     renderIntervaloAverbacao(null);
-                    atualizarOpcaoInicioAverbacao(false);
                     return;
                 }
                 renderAverbacoes(res.data.data || [], res.data.intervalo_ate_nomeacao);
@@ -411,8 +542,9 @@
             .catch(function () {
                 if (seq !== listaSeq) return;
                 setEstadoSecao("averbacoes", "erro", "Erro ao carregar averbações");
+                cacheAverbacoes = null;
+                dataNomeacaoIso = null;
                 renderIntervaloAverbacao(null);
-                atualizarOpcaoInicioAverbacao(false);
             });
 
         postJson(urlAfastamentos, payload)
@@ -447,15 +579,21 @@
 
     window.licencaPremioDefinirConfirmadosDoProcesso = function (json) {
         var bruto = json && typeof json === "object" ? json : {};
+        var temEscolhaAverbacao = Object.prototype.hasOwnProperty.call(bruto, "averbacoes")
+            && bruto.averbacoes !== null;
         confirmadosDoProcesso = {
             afastamentos: normalizarIdsConfirmados(bruto.afastamentos),
             lp: normalizarIdsConfirmados(bruto.lp),
+            escolhaAverbacao: normalizarEscolhaAverbacao(bruto.averbacoes, temEscolhaAverbacao),
         };
         document.querySelectorAll("input.lp-check-confirmar").forEach(function (el) {
             var lista = el.getAttribute("data-lista");
             var ids = lista === "lp" ? confirmadosDoProcesso.lp : confirmadosDoProcesso.afastamentos;
             el.checked = idEstaMarcado(ids, el.value);
         });
+        if (cacheAverbacoes) {
+            renderAverbacoes(cacheAverbacoes, { data_inicio_vinculo: dataNomeacaoIso });
+        }
         redesenharOcorrenciasCalculo();
     };
 
@@ -465,19 +603,34 @@
     }
 
     window.licencaPremioRedesenharOcorrenciasCalculo = redesenharOcorrenciasCalculo;
+    window.licencaPremioRedesenharAverbacoes = function () {
+        if (!cacheAverbacoes) return;
+        renderAverbacoes(cacheAverbacoes, { data_inicio_vinculo: dataNomeacaoIso });
+    };
     window.licencaPremioCarregarListasCalculo = carregarListas;
     window.licencaPremioColetarConfirmados = coletarConfirmados;
+    window.licencaPremioColetarSujeitosConfirmacao = function () {
+        return {
+            afastamentos: idsSujeitoConfirmacao(cacheAfastamentos),
+            lp: idsSujeitoConfirmacao(cacheLpUsufruidas),
+        };
+    };
     window.licencaPremioSalvarConfirmados = function () {
         gravarConfirmados(vinculoIdAtual());
     };
 
     document.addEventListener("change", function (ev) {
         var alvo = ev.target;
-        if (!alvo) return;
-        var ehConfirmar = alvo.classList && alvo.classList.contains("lp-check-confirmar");
-        var ehInicioAverbacao = alvo.id === "lp-usar-inicio-averbacao";
-        if (!ehConfirmar && !ehInicioAverbacao) return;
-        gravarConfirmados(vinculoIdAtual());
+        if (!alvo || !alvo.classList) return;
+        var ehConfirmar = alvo.classList.contains("lp-check-confirmar");
+        var ehAverbacao = alvo.classList.contains("lp-check-averbacao");
+        if (!ehConfirmar && !ehAverbacao) return;
+        if (!processoDaFicha()) {
+            gravarConfirmados(vinculoIdAtual());
+        }
+        if (ehAverbacao && cacheAverbacoes) {
+            atualizarFraseIntervalo(cacheAverbacoes, idsAverbacoesNaTela());
+        }
     });
 
     if (select) {

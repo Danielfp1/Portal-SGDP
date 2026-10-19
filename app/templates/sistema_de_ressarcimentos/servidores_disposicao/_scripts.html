@@ -1,0 +1,643 @@
+<script>
+
+console.log("JS carregou");
+
+let graficoProcessos = null;
+
+// ==============================
+// PAGINAÇÃO
+// ==============================
+
+let listaServidoresGlobal = [];
+let paginaAtual = 1;
+const registrosPorPagina = 15;
+
+
+// ==============================
+// CARREGAR DADOS
+// ==============================
+
+function carregarDados() {
+
+    const status = document.getElementById("filtroStatus")?.value || "";
+    const cessionario = document.getElementById("filtroCessionario")?.value || "";
+    const pesquisa = document.getElementById("filtroPesquisa")?.value || "";
+
+    const params = new URLSearchParams();
+
+    if (status)
+        params.append("status", status);
+
+    if (cessionario)
+        params.append("cessionario", cessionario);
+
+    if (pesquisa)
+        params.append("pesquisa", pesquisa);
+
+    const url =`/sistema_de_ressarcimentos/disposicao_prazo?${params.toString()}`;
+
+    fetch(url)
+
+        .then(res => res.json())
+
+        .then(data => {
+
+            if (!data.sucesso) {
+                console.error("Erro na API");
+                return;
+            }
+
+
+            // ======================
+            // KPIs
+            // ======================
+
+            document.getElementById("kpiNoPrazo").textContent = data.prazo ?? 0;
+            document.getElementById("kpiVencendo").textContent = data.vencendo ?? 0;
+            document.getElementById("kpiVencidos").textContent = data.vencidos ?? 0;
+            document.getElementById("kpiTotal").textContent = data.total_geral ?? 0;
+
+
+            // ======================
+            // INDICADORES
+            // ======================
+
+            document.getElementById("taxaRegularidade").textContent = `${data.taxa_regularidade ?? 0}%`;
+            document.getElementById("processosAtivos").textContent = data.processos_ativos ?? 0;
+            document.getElementById("processosFinalizados").textContent = data.processos_finalizados ?? 0;
+            document.getElementById("vencimentosProximos").textContent = data.vencimentos_proximos ?? 0;
+
+
+            // ======================
+            // CESSIONÁRIOS
+            // ======================
+
+            carregarCessionarios(data);
+
+
+            // ======================
+            // TABELA + PAGINAÇÃO
+            // ======================
+
+            listaServidoresGlobal = data.servidores || [];
+
+            console.log(
+                "Registros recebidos da API:",
+                listaServidoresGlobal.length
+            );
+
+            // Volta para a primeira página
+            // quando aplicar filtro
+            paginaAtual = 1;
+
+            renderTabela();
+            renderPaginacao();
+
+
+            // ======================
+            // GRÁFICO
+            // ======================
+
+            renderGrafico(
+                data.grafico_mensal || []
+            );
+
+        })
+
+        .catch(err =>
+            console.error("Erro no fetch:", err)
+        );
+}
+
+
+// ==============================
+// RENDERIZAR TABELA
+// ==============================
+
+function renderTabela() {
+
+    const tbody = document.getElementById("tbodyServidores");
+
+    if (!tbody)
+        return;
+
+    tbody.innerHTML = "";
+
+
+    // =========================
+    // NENHUM REGISTRO
+    // =========================
+
+    if (
+        !listaServidoresGlobal ||
+        listaServidoresGlobal.length === 0
+    ) {
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="text-center">
+                    Nenhum registro encontrado
+                </td>
+            </tr>
+        `;
+
+        return;
+    }
+
+
+    // =========================
+    // REGISTROS DA PÁGINA
+    // =========================
+
+    const inicio = (paginaAtual - 1) * registrosPorPagina;
+    const fim = inicio + registrosPorPagina;
+    const servidoresPagina = listaServidoresGlobal.slice(inicio, fim);
+
+
+    // =========================
+    // MONTAR TABELA
+    // =========================
+
+    servidoresPagina.forEach(s => {
+
+        tbody.innerHTML += `
+            <tr>
+
+                <td>${s.nome || "-"}</td>
+                <td>${s.vinculo || "-"}</td>
+                <td>${s.cessionario || "-"}</td>
+                <td>${s.data_inicio_cessao || "-"}</td>
+                <td>${s.data_retorno || s.data_fim_cessao || "-"}</td>
+
+                <td>
+
+                    <span class="badge bg-${s.badge || "secondary"}">
+                        ${s.status || "Sem Status"}
+                    </span>
+
+                </td>
+
+                <td>
+
+                    <button
+                        class="btn btn-sm btn-outline-primary btnVisualizar"
+
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalServidor"
+
+                        data-nome="${s.nome || ''}"
+                        data-cpf="${s.cpf || ''}"
+                        data-vinculo="${s.vinculo || ''}"
+                        data-origem="${s.origem || ''}"
+                        data-cargo="${s.cargo || ''}"
+                        data-cessionario="${s.cessionario || ''}"
+                        data-status="${s.status || ''}"
+                        data-inicio="${s.data_inicio_cessao || ''}"
+                        data-fim="${s.data_fim_cessao || ''}"
+                        data-retorno="${s.data_retorno || ''}">
+
+                        <i class="bi bi-eye"></i>
+
+                    </button>
+
+                </td>
+
+            </tr>
+        `;
+
+    });
+}
+
+
+// ==============================
+// PAGINAÇÃO
+// ==============================
+
+function renderPaginacao() {
+
+    const paginacao = document.getElementById("paginacaoServidores");
+
+    if (!paginacao)
+        return;
+
+    paginacao.innerHTML = "";
+
+
+    const totalRegistros = listaServidoresGlobal.length;
+
+    const totalPaginas = Math.ceil(totalRegistros / registrosPorPagina);
+
+
+    // Não mostrar paginação
+    // se houver apenas uma página
+
+    if (totalPaginas <= 1)
+        return;
+
+
+    // =========================
+    // ANTERIOR
+    // =========================
+
+    const liAnterior =
+        document.createElement("li");
+
+    liAnterior.className =
+        `page-item ${
+            paginaAtual === 1
+                ? "disabled"
+                : ""
+        }`;
+
+    liAnterior.innerHTML = `
+        <button class="page-link">
+            Anterior
+        </button>
+    `;
+
+    liAnterior
+        .querySelector("button")
+        .addEventListener("click", () => {
+
+            if (paginaAtual > 1) {
+
+                paginaAtual--;
+
+                renderTabela();
+                renderPaginacao();
+            }
+
+        });
+
+    paginacao.appendChild(liAnterior);
+
+
+    // =========================
+    // NÚMEROS DAS PÁGINAS
+    // =========================
+
+    for (
+        let i = 1;
+        i <= totalPaginas;
+        i++
+    ) {
+
+        const li =
+            document.createElement("li");
+
+        li.className =
+            `page-item ${
+                i === paginaAtual
+                    ? "active"
+                    : ""
+            }`;
+
+        li.innerHTML = `
+            <button class="page-link">
+                ${i}
+            </button>
+        `;
+
+        li
+            .querySelector("button")
+            .addEventListener("click", () => {
+
+                paginaAtual = i;
+
+                renderTabela();
+                renderPaginacao();
+
+            });
+
+        paginacao.appendChild(li);
+    }
+
+
+    // =========================
+    // PRÓXIMA
+    // =========================
+
+    const liProxima =
+        document.createElement("li");
+
+    liProxima.className =
+        `page-item ${
+            paginaAtual === totalPaginas
+                ? "disabled"
+                : ""
+        }`;
+
+    liProxima.innerHTML = `
+        <button class="page-link">
+            Próxima
+        </button>
+    `;
+
+    liProxima
+        .querySelector("button")
+        .addEventListener("click", () => {
+
+            if (paginaAtual < totalPaginas) {
+
+                paginaAtual++;
+
+                renderTabela();
+                renderPaginacao();
+            }
+
+        });
+
+    paginacao.appendChild(liProxima);
+}
+
+
+// ==============================
+// GRÁFICO CHART.JS
+// ==============================
+
+function renderGrafico(dados) {
+
+    const canvas =
+        document.getElementById("graficoProcessos");
+
+    if (!canvas)
+        return;
+
+    const ctx =
+        canvas.getContext("2d");
+
+    const labels = [
+        "Jan",
+        "Fev",
+        "Mar",
+        "Abr",
+        "Mai",
+        "Jun",
+        "Jul",
+        "Ago",
+        "Set",
+        "Out",
+        "Nov",
+        "Dez"
+    ];
+
+
+    if (graficoProcessos) {
+
+        graficoProcessos.destroy();
+
+    }
+
+
+    graficoProcessos =
+        new Chart(ctx, {
+
+            type: "line",
+
+            data: {
+
+                labels: labels,
+
+                datasets: [{
+
+                    label: "Processos",
+
+                    data: dados,
+
+                    borderWidth: 2,
+
+                    tension: 0.4,
+
+                    borderColor: "#0d6efd",
+
+                    backgroundColor:
+                        "rgba(13,110,253,0.2)",
+
+                    fill: true,
+
+                    pointRadius: 4
+
+                }]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                plugins: {
+
+                    legend: {
+                        display: false
+                    }
+
+                },
+
+                scales: {
+
+                    y: {
+                        beginAtZero: true
+                    }
+
+                }
+
+            }
+
+        });
+
+}
+
+
+// ==============================
+// CARREGAR CESSIONÁRIOS
+// ==============================
+
+function carregarCessionarios(data) {
+
+    const select =document.getElementById("filtroCessionario");
+
+    if (
+        !select ||
+        !data?.cessionarios
+    )
+        return;
+
+
+    const valorAtual =
+        select.value;
+
+
+    select.innerHTML =
+        `<option value="">Todos</option>`;
+
+
+    data.cessionarios.forEach(nome => {
+
+        select.innerHTML += `
+            <option value="${nome}">
+                ${nome}
+            </option>
+        `;
+
+    });
+
+
+    select.value =
+        valorAtual;
+}
+
+
+// ==============================
+// INIT
+// ==============================
+
+document.addEventListener("DOMContentLoaded",
+    function () {
+
+        console.log("Dashboard inicializado");
+
+
+        const cpfInput =document.getElementById("filtroPesquisa");
+
+
+        if (cpfInput) {
+
+            cpfInput.addEventListener(
+                "input",
+                function (e) {
+
+                    let value =
+                        e.target.value;
+
+
+                    if (
+                        /[a-zA-ZÀ-ÿ]/.test(value)
+                    ) {
+                        return;
+                    }
+
+
+                    value =
+                        value.replace(
+                            /\D/g,
+                            ""
+                        );
+
+
+                    if (value.length <= 11) {
+
+                        value =
+                            value.replace(
+                                /(\d{3})(\d)/,
+                                "$1.$2"
+                            );
+
+                        value =
+                            value.replace(
+                                /(\d{3})(\d)/,
+                                "$1.$2"
+                            );
+
+                        value =
+                            value.replace(
+                                /(\d{3})(\d{1,2})$/,
+                                "$1-$2"
+                            );
+
+                    }
+
+
+                    e.target.value =
+                        value;
+
+                }
+            );
+
+        }
+
+
+        carregarDados();
+
+        document.getElementById("filtroStatus")?.addEventListener("change",carregarDados);
+        document.getElementById("filtroCessionario")?.addEventListener("change",carregarDados);
+        document.getElementById("filtroPesquisa")?.addEventListener(
+                "keypress",
+                function (e) {
+
+                    if (e.key === "Enter") {
+
+                        carregarDados();
+
+                    }
+
+                }
+            );
+
+    }
+);
+
+
+// ==============================
+// MODAL
+// ==============================
+
+document.addEventListener("click", function (e) {
+
+        const btn = e.target.closest(".btnVisualizar");
+
+        if (!btn)
+            return;
+
+
+        document.getElementById("modalNome").textContent = btn.dataset.nome || "-";
+        document.getElementById("modalCpf").textContent =btn.dataset.cpf || "-";
+        document.getElementById("modalVinculo").textContent = btn.dataset.vinculo || "-";
+        document.getElementById("modalCargo").textContent = btn.dataset.cargo || "-";
+        document.getElementById("modalOrigem").textContent =btn.dataset.origem || "-";
+        document.getElementById( "modalCessionario").textContent = btn.dataset.cessionario || "-";
+        document.getElementById( "modalStatus").textContent = btn.dataset.status || "-";
+        document.getElementById( "modalInicio").textContent = btn.dataset.inicio || "-";
+        document.getElementById( "modalFim").textContent = btn.dataset.fim || "-";
+        document.getElementById( "modalRetorno").textContent = btn.dataset.retorno || "-";
+
+    }
+);
+
+
+
+
+function exportarExcel() {
+
+    const status =
+        document.getElementById("filtroStatus")?.value || "";
+
+    const cessionario =
+        document.getElementById("filtroCessionario")?.value || "";
+
+    const pesquisa =
+        document.getElementById("filtroPesquisa")?.value || "";
+
+
+    const params = new URLSearchParams();
+
+
+    if (status) {
+        params.append("status", status);
+    }
+
+    if (cessionario) {
+        params.append("cessionario", cessionario);
+    }
+
+    if (pesquisa) {
+        params.append("pesquisa", pesquisa);
+    }
+
+
+    const url =`/sistema_de_ressarcimentos/exportar_excel?${params.toString()}`;
+
+
+    window.location.href = url;
+}
+
+</script>

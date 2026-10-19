@@ -12,11 +12,10 @@ Deferir e indeferir continuam com a SUPLIC, nos despachos dos status 8 e 7.
 | Item | Valor |
 |------|-------|
 | Card na home | **Análise do Superintendente**, no bloco do desenvolvedor, ao lado de Processos Atribuídos a Mim |
-| Quem vê o card ativo | Desenvolvedor (11), ou quem tem vínculo vigente de superintendente na SGDP (`funcao_id` 359, `unidade_id` 175), mesmo com outro `nivel_acesso_id` e com `LP_LIBERADO_PARA_UNIDADES = False` |
-| Quem vê o card inativo | Demais perfis. No 9 sem o vínculo, o card fica inativo com o aviso do vínculo |
+| Quem vê o card ativo | Desenvolvedor (11) e Superintendente (9), com `LP_LIBERADO_PARA_UNIDADES = False` |
+| Quem vê o card inativo | Demais perfis |
 | Visualizar | `acesso_analise_superintendente_lp` / `_negar_visualizar_analise_superintendente_lp` |
-| Registrar parecer | `pode_registrar_parecer_analise_superintendente_lp` / `_negar_registrar_parecer_analise_superintendente_lp` (não vale para 11) |
-| Vínculo do superintendente | `funcao_id` **359** e `unidade_id` **175** na modulação vigente |
+| Registrar parecer | `pode_registrar_parecer_analise_superintendente_lp` / `_negar_registrar_parecer_analise_superintendente_lp` — só o perfil 9 |
 | Clique | API revalida em cada rota; POST `decidir` bloqueado para Desenvolvedor |
 
 ## Rotas
@@ -40,6 +39,8 @@ O número do processo abre o SEI pelo BFF `POST /sistema_de_licenca_premio/get_l
 Colunas: Processo, Status, **Posição**, Data início, Interessados, CPF, Assunto, Observação, Ação. Filtros de status e número no browser. **Atualizar**, na barra de filtros, recarrega a página. Paginação. A coluna Ação é o botão **Analisar**. Sem `acoes[]` e sem modais de despacho, assinar ou encaminhar.
 
 **Posição** é o `posicao_rank` de Atribuir Processo e Consulta de Processo. Sem vínculo, ou vínculo fora do ranking, a célula mostra **—**. Filtro de status ou número não altera o número. O clique no cabeçalho alterna a ordem da lista visível: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
+
+Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O hover abre o balão alinhado à esquerda. O título `Critérios desta posição` fica acima da lista. Cada critério e a frase `Tempo de serviço e idade` são itens de lista. Sem critério, o balão mostra o título e essa frase. Sem o objeto, o número aparece sem sublinhado e sem balão. O traço não ganha os dois. O script do balão é `app/templates/sistema_de_licenca_premio/home/_dica_posicao.html`.
 
 **Interessados** e **CPF** seguem a lista atribuída: com vínculo gravado no processo, nome e CPF do servidor; sem vínculo, o texto de `ProcessosSEI.interessados` e CPF vazio. Assunto e data de autuação continuam o snapshot SEI local. A fila não consulta assinatura no SEI.
 

@@ -1,5 +1,186 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // --- GERENCIAMENTO DE DROPDOWNS ---
+        window.addEventListener("click", windowClickEvent => {
+            const target = windowClickEvent.target;
+            const clickedHeader = target.closest(".selected-item");
+
+            if (clickedHeader) {
+                const currentDropdown = clickedHeader.closest(".dropdown-box");
+
+                if (currentDropdown) {
+                    const isActive = currentDropdown.classList.contains("active");
+
+                    fecharTodosDropdowns();
+
+                    if (!isActive) {
+                        currentDropdown.classList.add("active");
+
+                        const searchInput = currentDropdown.querySelector(".search-input input");
+                        if (searchInput) {
+                            setTimeout(() => searchInput.focus(), 50);
+                        }
+                    }
+                }
+            } else if (!target.closest(".dropdown-content")) {
+                fecharTodosDropdowns();
+            }
+        });
+
+        function fecharTodosDropdowns() {
+            document.querySelectorAll(".dropdown-box.active").forEach(dropdown => {
+                dropdown.querySelectorAll(".dropdown-item.teclado-foco").forEach(item => item.classList.remove("teclado-foco"));
+                dropdown.classList.remove("active");
+            });
+        }
+
+        function configurarItemDropdown(dropdownItem, dropdownBox) {
+            if (dropdownBox.classList.contains("vinculos")) {
+                dropdownItem.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const id = dropdownItem.getAttribute("data-id");
+                    const texto = dropdownItem.textContent.trim();
+
+                    if (id && !dropdownItem.classList.contains("disabled")) {
+                        adicionarResponsavel(id, texto);
+                        fecharTodosDropdowns();
+                    }
+                });
+                return;
+            }
+
+            const selectedItemInput = dropdownBox.querySelector(".selected-item input");
+            const inputHidden = dropdownBox.querySelector("input[type='hidden']");
+
+            dropdownItem.addEventListener("click", (e) => {
+                selecionarItem(dropdownItem, dropdownBox, selectedItemInput, inputHidden);
+                e.stopPropagation();
+            });
+        }
+
+        function selecionarItem(dropdownItem, dropdownBox, selectedItemInput, inputHidden) {
+            const todosItens = dropdownBox.querySelectorAll(".dropdown-item");
+            todosItens.forEach(innerDropdownItem => innerDropdownItem.classList.remove("active"));
+
+            dropdownItem.classList.add("active");
+
+            const idSelecionado = dropdownItem.getAttribute('data-id');
+            const textoSelecionado = dropdownItem.textContent.trim();
+
+            if (selectedItemInput) {
+                selectedItemInput.value = textoSelecionado;
+                selectedItemInput.removeAttribute('required');
+            }
+
+            if (inputHidden) {
+                inputHidden.value = idSelecionado;
+            }
+
+            fecharTodosDropdowns();
+
+            // Submete o formulário GET automaticamente ao selecionar a unidade
+            if (dropdownBox.classList.contains("unidade-filtro")) {
+                const form = document.getElementById("formUnidade");
+                if (form) {
+                    form.submit();
+                    return;
+                }
+            }
+
+            const headerInput = dropdownBox.querySelector(".selected-item input");
+            if (headerInput) headerInput.focus();
+        }
+
+        function inicializarFiltroPesquisa(dropdownBox) {
+            const searchInput = dropdownBox.querySelector(".search-input input");
+            const selectedItemInput = dropdownBox.querySelector(".selected-item input");
+            const inputHidden = dropdownBox.querySelector("input[type='hidden']");
+
+            if (searchInput) {
+                let cacheItens = null;
+
+                searchInput.addEventListener("keyup", (e) => {
+                    if (['ArrowUp', 'ArrowDown', 'Enter', 'Escape'].includes(e.key)) return;
+
+                    if (!cacheItens || dropdownBox.classList.contains("vinculos")) {
+                        cacheItens = dropdownBox.querySelectorAll(".dropdown-item:not(.disabled)");
+                    }
+
+                    const filter = searchInput.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+                    cacheItens.forEach(dropdownItem => {
+                        const itemText = dropdownItem.textContent.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+                        if (itemText.includes(filter)) {
+                            dropdownItem.classList.remove("hide");
+                        } else {
+                            dropdownItem.classList.add("hide");
+                            dropdownItem.classList.remove("teclado-foco");
+                        }
+                    });
+                });
+
+                searchInput.addEventListener("keydown", (e) => {
+                    const itensVisiveis = Array.from(dropdownBox.querySelectorAll(".dropdown-item:not(.hide):not(.disabled)"));
+
+                    if (itensVisiveis.length === 0) return;
+
+                    const indiceAtual = itensVisiveis.findIndex(item => item.classList.contains("teclado-foco"));
+
+                    if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        e.stopPropagation();
+
+                        let proximoIndice = indiceAtual + 1;
+                        if (proximoIndice >= itensVisiveis.length) proximoIndice = 0;
+
+                        if (indiceAtual >= 0) itensVisiveis[indiceAtual].classList.remove("teclado-foco");
+                        itensVisiveis[proximoIndice].classList.add("teclado-foco");
+                        itensVisiveis[proximoIndice].scrollIntoView({ block: "nearest" });
+
+                    } else if (e.key === "ArrowUp") {
+                        e.preventDefault();
+                        e.stopPropagation();
+
+                        let indiceAnterior = indiceAtual - 1;
+                        if (indiceAnterior < 0) indiceAnterior = itensVisiveis.length - 1;
+
+                        if (indiceAtual >= 0) itensVisiveis[indiceAtual].classList.remove("teclado-foco");
+                        itensVisiveis[indiceAnterior].classList.add("teclado-foco");
+                        itensVisiveis[indiceAnterior].scrollIntoView({ block: "nearest" });
+
+                    } else if (e.key === "Enter") {
+                        e.preventDefault();
+                        e.stopPropagation();
+
+                        const itemAlvo = indiceAtual >= 0 ? itensVisiveis[indiceAtual] : itensVisiveis[0];
+
+                        if (dropdownBox.classList.contains("vinculos")) {
+                            const id = itemAlvo.getAttribute("data-id");
+                            const texto = itemAlvo.textContent.trim();
+                            if (id) adicionarResponsavel(id, texto);
+                            fecharTodosDropdowns();
+                        } else {
+                            selecionarItem(itemAlvo, dropdownBox, selectedItemInput, inputHidden);
+                        }
+
+                    } else if (e.key === "Escape") {
+                        e.stopPropagation();
+                        fecharTodosDropdowns();
+                        if (selectedItemInput) selectedItemInput.focus();
+                    }
+                });
+            }
+        }
+
+        document.querySelectorAll(".dropdown-box").forEach(dropdown => {
+            inicializarFiltroPesquisa(dropdown);
+
+            const dropdownItems = dropdown.querySelectorAll(".dropdown-item");
+            dropdownItems.forEach(item => configurarItemDropdown(item, dropdown));
+        });
+
+        // --- FILTRAGEM DA TABELA ---
         const linhasTabela = document.querySelectorAll("table.table tbody tr");
         const inputPesquisa = document.getElementById("input-pesquisa-tabela");
         const btnLimpar = document.getElementById("btn-limpar-pesquisa");
@@ -12,7 +193,6 @@
             const somenteTerceirizados = checkTerceirizados ? checkTerceirizados.checked : false;
 
             linhasTabela.forEach(linha => {
-                // Ignora a linha de "Nenhum dado encontrado"
                 if (linha.cells.length === 1 && linha.cells[0].colSpan === 9) return;
                 if (linha.id === "linha-feedback-vazio") return;
 
@@ -37,7 +217,7 @@
         }
 
         if (checkTerceirizados) {
-            checkTerceirizados.addEventListener("change", aplicarFiltros)
+            checkTerceirizados.addEventListener("change", aplicarFiltros);
         }
-    })
+    });
 </script>

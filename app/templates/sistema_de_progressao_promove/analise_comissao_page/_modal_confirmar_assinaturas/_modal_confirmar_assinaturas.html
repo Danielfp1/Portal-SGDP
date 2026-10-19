@@ -1,0 +1,150 @@
+<div class="modal fade" data-bs-backdrop="static" id="modalConfirmarAssinaturasComissao" aria-labelledby="modalConfirmarAssinaturasComissao" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-confirmar-content">
+
+      <div class="modal-header modal-confirmar-header">
+        <div>
+          <span class="modal-confirmar-eyebrow">ASSINATURAS DA COMISSÃO</span>
+          <h5 class="modal-title">Confirmar assinaturas</h5>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+
+      <form action="{{ url_for('sistema_de_progressao_promove.confirmar_assinaturas_comissao', **request.args) }}" method="POST" onsubmit="travarPagina()">
+        <div class="modal-body modal-confirmar-body">
+
+          <p class="modal-confirmar-texto">
+            Será verificado no SEI se os documentos da comissão desta solicitação foram assinados por todos os membros informados.
+            Em caso positivo, a solicitação seguirá para <strong>AGUARDANDO PORTARIA</strong>.
+          </p>
+
+          <div class="confirmar-card">
+            <div class="confirmar-card-topo">
+              <span class="confirmar-label">Servidor</span>
+              <span class="confirmar-valor confirmar-valor-destaque" id="nomeServidorConfirmar">—</span>
+            </div>
+
+            <div class="confirmar-grid">
+              <div>
+                <span class="confirmar-label">Processo</span>
+                <span class="confirmar-valor" id="processoConfirmar">—</span>
+              </div>
+              <div>
+                <span class="confirmar-label">Nível</span>
+                <span class="confirmar-valor" id="nivelConfirmar">—</span>
+              </div>
+            </div>
+          </div>
+
+          <input type="text" id="idSolicitacaoConfirmar" name="idSolicitacaoConfirmar" hidden>
+        </div>
+
+        <div class="modal-footer modal-confirmar-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
+          <button type="submit" class="btn btn-success">CONFIRMAR ASSINATURAS</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+  .modal-confirmar-content {
+    border-radius: 14px;
+    border: none;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,.25);
+  }
+
+  .modal-confirmar-header {
+    background: linear-gradient(135deg, #006b5c, #004d42);
+    color: #fff;
+    border-bottom: none;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .modal-confirmar-eyebrow {
+    display: block;
+    font-size: .7rem;
+    letter-spacing: .08em;
+    font-weight: 600;
+    opacity: .75;
+    margin-bottom: .15rem;
+  }
+
+  .modal-confirmar-header .modal-title {
+    color: #fff;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .modal-confirmar-body {
+    padding: 1.5rem;
+    background: #f7f9fc;
+  }
+
+  .modal-confirmar-texto {
+    color: #4a5568;
+    margin-bottom: 1rem;
+  }
+
+  .confirmar-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+  }
+
+  .confirmar-card-topo {
+    padding-bottom: .85rem;
+    margin-bottom: .85rem;
+    border-bottom: 1px dashed #e2e8f0;
+  }
+
+  .confirmar-label {
+    display: block;
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #94a3b8;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .confirmar-valor {
+    display: block;
+    font-size: .95rem;
+    color: #1a202c;
+    font-weight: 500;
+  }
+
+  .confirmar-valor-destaque {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0d2b4e;
+  }
+
+  .confirmar-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .9rem 1.2rem;
+  }
+
+  .modal-confirmar-footer {
+    border-top: 1px solid #e2e8f0;
+    background: #f7f9fc;
+    padding: 1rem 1.5rem;
+  }
+</style>
+
+<script>
+    function abrirModalConfirmarAssinaturasComissao(id, processo, nome, nivelAtual, proximoNivel){
+        document.getElementById("idSolicitacaoConfirmar").value = id;
+        document.getElementById("processoConfirmar").innerText = processo;
+        document.getElementById("nomeServidorConfirmar").innerText = nome;
+        document.getElementById("nivelConfirmar").innerText = `${nivelAtual} → ${proximoNivel}`;
+    }
+</script>

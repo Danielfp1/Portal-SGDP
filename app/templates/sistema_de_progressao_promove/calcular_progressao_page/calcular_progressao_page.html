@@ -207,7 +207,8 @@
                                                         class="form-control m-1",
                                                         style="text-align: center; height: 42px; width: 312px;",
                                                         placeholder="DD/MM/AAAA",
-                                                        aria_label="Digite a data do enquadramento."
+                                                        aria_label="Digite a data do enquadramento.",
+                                                        readonly=True
                                                     )
                                                 }}
                                                 {{
@@ -257,7 +258,8 @@
                                                 {{
                                                     form_calcular_progressao.servidor_section.vinculo_servidor(
                                                         class="form-control m-1",
-                                                        style="font-size: medium; height: 42px; width: 312px;"
+                                                        style="font-size: medium; height: 42px; width: 312px;",
+                                                        readonly=True
                                                     )
                                                 }}
                                                 {{
@@ -1505,9 +1507,9 @@
                         <label class="align-content-center" style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px; height: 42px; margin-bottom: 5px;"><b>Pontuação máxima na carreira</b></label>
                         <p style="width: calc(100% - 10px); border-bottom: 1px solid #3b9c20; margin-bottom: 10px;"></p>
                         <label style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px;">Assunções de responsabilidades</label>
-                        <input class="text-center form-control" style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px;" placeholder="0 / 144" id="pontuacao-carreira-assuncoes">
+                        <input class="text-center form-control" style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px;" placeholder="0 / 144" id="pontuacao-carreira-assuncoes" readonly>
                         <label style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px;">Titulações acadêmicas</label>
-                        <input class="text-center form-control" style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px; margin-bottom: 10px;" placeholder="0 / 144" id="pontuacao-carreira-titulacoes">
+                        <input class="text-center form-control" style="width: calc(100% - 10px); margin-left: 5px; margin-right: 5px; margin-bottom: 10px;" placeholder="0 / 144" id="pontuacao-carreira-titulacoes" readonly>
                     </div>
                 </div>
                 <div class="text-center" style="border-bottom: 1px solid #3b9c20; margin-top: 10px;">
@@ -1517,7 +1519,7 @@
                     <button type="button" class="btn btn-primary btn-danger border-0" style="margin-right: 5px; margin-left: 5px; margin-top: 5px; margin-bottom: 10px; height: 42px; width: calc(100% - 10px);" id="btn-resetar-pontuacao" name="btn-resetar-pontuacao">Desbloquear</button>
                 </div>
                 <div style="margin-top: 10px;">
-                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; margin-top: 5px; height: 42px; width: calc(100% - 10px);" id="btn-gerar-requisicao" name="btn-gerar-requisicao">Gerar Requisição</button>
+                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; margin-top: 5px; height: 42px; width: calc(100% - 10px);" id="btn-gerar-requisicao" name="btn-gerar-requisicao" hidden>Gerar Requisição</button>
                     <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; height: 42px; margin-top: 5px; width: calc(100% - 10px);" id="btn-gerar-relatorio" name="btn-gerar-relatorio" hidden>Gerar relatório</button>
                 </div>
             </div>

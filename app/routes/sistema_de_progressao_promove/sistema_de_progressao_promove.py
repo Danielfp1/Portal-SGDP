@@ -41,9 +41,8 @@ from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_prog
     calcular_progressao_service,
     detalhar_servidor_service,
     gerar_requisicao_progressao_service,
-    gerar_relatorio_calculo_pdf_service
+    # gerar_relatorio_calculo_pdf_service,
 )
-from ...services.sistema_de_progressao_promove.controle_progressao.relatorios_progressao_service import gerar_relatorio_progressao_service
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
     buscar_dados_pessoais_service,
     buscar_lista_solicitados_service,
@@ -58,9 +57,17 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     salvar_dados_pessoais_service,
     editar_atuacoes_unicas_service,
     validar_comissao_service,
+    buscar_membros_comissao_service,
+    buscar_blocos_assinatura_comissao_service,
+    salvar_membros_comissao_service,
+    confirmar_assinaturas_comissao_service,
     buscar_dados_chefia_service,
     excluir_progressao_service,
-    calcular_pontuacao_validados_service
+    calcular_pontuacao_validados_service,
+    gerar_portaria_progressao_service,
+    gerar_relatorio_progressao_pdf_service,
+    concluir_progressoes_solicitadas_service, 
+    incluir_documentos_comissao_service
 )
 from ...services.sistema_de_progressao_promove.inserir_progressao_manual.inserir_progressao_manual_service import salvar_progressao_realizada_manual
 
@@ -339,6 +346,23 @@ def visualizar_documento():
         logging.error(f"Não foi possível abrir o comprovante do servidor: {str(e)}")
         return render_template('base/error/arquivo_nao_encontrado.html'), 500
 
+
+@sistema_de_progressao_promove_blueprint.route("/incluir_documentos_comissao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def incluir_documentos_comissao():
+    """
+    Rota para incluir a documentação dos "Aceleradores", incluindo os comprovantes, no processo do SEI.
+    """
+    json = request.get_json()
+    dados_requisicao = json.get("dados_requisicao", None)
+
+    if not dados_requisicao:
+        return {"status": "error", "message": "Dados da requisição não enviados.", "data": "error"}, 400
+    
+    response = incluir_documentos_comissao_service(dados_requisicao)
+    
+    return response
 
 @sistema_de_progressao_promove_blueprint.route("/incluir_documentos", methods=["POST"])
 @login_requerido()
@@ -881,10 +905,10 @@ def analise_comissao_page():
     try:
         # Busca os dados vindo da requisição
         query = request.args.get("query", default="")
-        status = request.args.get("status", default="AGUARDANDO ANÁLISE - CSEF")
+        status = request.args.get("status", default="AGUARDANDO ANÁLISE - COMISSÃO")
         page = request.args.get("page", default=1)
 
-        status_list = ["TODOS", "AGUARDANDO ANÁLISE - CSEF", "CONCLUIDO"]
+        status_list = ["TODOS", "AGUARDANDO ANÁLISE - COMISSÃO", "AGUARDANDO ASSINATURAS - COMISSÃO", "AGUARDANDO PORTARIA", "CONCLUIDO"]
 
         # Chama o serviço que busca as solicitações
         data = buscar_progressoes_solicitadas(query, status, page)
@@ -892,6 +916,12 @@ def analise_comissao_page():
         if data['status'] == "error":
             flash(data['message'], data['status'])
             return redirect(url_for("sistema_de_progressao_promove.home_page"))
+
+        # Busca os blocos de assinatura da comissão para o modal de gerar a documentação
+        blocos = buscar_blocos_assinatura_comissao_service()
+
+        if blocos['status'] == "error":
+            flash(blocos['message'], blocos['status'])
 
         return render_template("sistema_de_progressao_promove/analise_comissao_page/analise_comissao.html",
             hide_btn_voltar=True,
@@ -901,7 +931,8 @@ def analise_comissao_page():
             page=int(page),
             status_list=status_list,
             status=status,
-            query=query
+            query=query,
+            blocos_assinatura=blocos.get("blocos_assinatura", []) if blocos['status'] == "success" else []
         )
     
     except Exception as e:
@@ -930,7 +961,48 @@ def validar_comissao():
 
         return response.json()
     except Exception as e:
-        return {"status": "error", "message": f"Não foi possível validar titulos - Erro na rota (portal): {str(e)}"}, 500
+        logging.error(f"Erro ao salvar a validação da comissão: {e}\n{traceback.format_exc()}")
+        return {"status": "error", "message": f"Não foi possível salvar a validação da comissão - Erro na rota (portal): {str(e)}"}, 500
+
+
+@sistema_de_progressao_promove_blueprint.route("/buscar_membros_comissao", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def buscar_membros_comissao():
+    """
+    Endpoint que retorna a composição vigente da comissão e se a comissão já validou todos os itens da solicitação
+    """
+    id_progressao = request.args.get("id_progressao")
+
+    return buscar_membros_comissao_service(id_progressao)
+
+
+@sistema_de_progressao_promove_blueprint.route("/salvar_membros_comissao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def salvar_membros_comissao():
+    """
+    Endpoint que salva a composição vigente da comissão
+    """
+    id_progressao = request.get_json().get("id_progressao")
+    membros = request.get_json().get("membros", [])
+
+    return salvar_membros_comissao_service(id_progressao, membros)
+
+
+@sistema_de_progressao_promove_blueprint.route("/confirmar_assinaturas_comissao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def confirmar_assinaturas_comissao():
+    """
+    Endpoint que confirma as assinaturas dos documentos da comissão e encaminha a solicitação para AGUARDANDO PORTARIA
+    """
+    id_progressao = request.form.get("idSolicitacaoConfirmar")
+
+    response = confirmar_assinaturas_comissao_service(id_progressao)
+
+    flash(response["message"], response["status"])
+    return redirect(url_for("sistema_de_progressao_promove.analise_comissao_page", **request.args))
 
 
 @sistema_de_progressao_promove_blueprint.route("/get_link_documento", methods=["POST"])
@@ -1005,22 +1077,62 @@ def calcular_pontuacao_validados():
         return response, 500
 
 
+# @sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_calculo_pdf", methods=["POST"])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+# def gerar_relatorio_calculo_pdf():
+    # dados_form = request.json.get("dados_form")
+
+    # response = gerar_relatorio_calculo_pdf_service(dados_form=dados_form)
+
+    # return render_template("sistema_de_progressao_promove/pdf/relatorio_calculo.html")
+
+
 @sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_progressao", methods=["POST", "GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
-def gerar_relatorio_progressao():
-    response = gerar_relatorio_progressao_service()
+def gerar_relatorio_calculo_pdf():
+
+    response = gerar_relatorio_progressao_pdf_service()
+
+    return send_file(
+        response,          # Transforma os bytes da variável em um arquivo virtual
+        mimetype='application/pdf',
+        as_attachment=True,             # Força o navegador/webview a abrir o pop-up de download
+        download_name='relatorio_promove.pdf' # Nome padrão que aparecerá na janela de salvar
+    )
 
 
-@sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_calculo_pdf", methods=["POST"])
+@sistema_de_progressao_promove_blueprint.route("/gerar_portaria_progressao", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
-def gerar_relatorio_calculo_pdf():
-    dados_form = request.json.get("dados_form")
+def gerar_portaria_progressao():
+    nro_processo = request.json.get("nro_processo")
+    id_unidade = request.json.get("id_unidade")
+    numero_portaria = request.json.get("numero_portaria")
 
-    response = gerar_relatorio_calculo_pdf_service(dados_form=dados_form)
+    response = gerar_portaria_progressao_service(nro_processo=nro_processo, id_unidade=id_unidade, numero_portaria=numero_portaria)
+    flash(response.get("message"), response.get("status"))
+    if response.get("status") == "success":
+        return response, 200
+    return response, 500
 
-    return render_template("sistema_de_progressao_promove/pdf/relatorio_calculo.html")
+
+@sistema_de_progressao_promove_blueprint.route("/concluir_progressoes_solicitadas", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def concluir_progressoes_solicitadas():
+    id_unidade = request.json.get("id_unidade")
+    solicitacoes = request.json.get("solicitacoes")
+    nro_diario_oficial = request.json.get("nro_diario_oficial")
+    dt_diario_oficial = request.json.get("dt_diario_oficial") # Expera entrada no formato de "YYYY-mm-dd" em str
+    pdf_anexar_bytes = request.json.get("pdf_anexar") # Expera um arquivo PDF em bytes
+
+    response = concluir_progressoes_solicitadas_service(id_unidade=id_unidade, solicitacoes=solicitacoes, nro_diario_oficial=nro_diario_oficial, dt_diario_oficial=dt_diario_oficial, pdf_anexar_bytes=pdf_anexar_bytes)
+    flash(response.get("message"), response.get("status"))
+    if response.get("status") == "success":
+        return response, 200
+    return response, 500
 
 
 @sistema_de_progressao_promove_blueprint.route("/inserir_manual", methods=["POST", "GET"])
@@ -1040,15 +1152,7 @@ def inserir_manual():
         coletar_quantias = True
 
     elif request.method == "POST":
-        mapping_quantias = {
-            "cargo_em_comissao": form_inserir_manual_mensais_geral,
-            "fcs_grats": form_inserir_manual_mensais_geral,
-            "funcao_designada": form_inserir_manual_mensais_geral,
-            "conselhos_comites": form_inserir_manual_mensais_geral,
-            "prioritarias": form_inserir_manual_mensais_geral,
-            "aperfeicoamentos": form_inserir_manual_aperfeicoamentos,
-            "titulacoes": form_inserir_manual_titulacoes
-        }
+        mapping_quantias = {"cargo_em_comissao": form_inserir_manual_mensais_geral, "fcs_grats": form_inserir_manual_mensais_geral, "funcao_designada": form_inserir_manual_mensais_geral, "conselhos_comites": form_inserir_manual_mensais_geral, "prioritarias": form_inserir_manual_mensais_geral, "aperfeicoamentos": form_inserir_manual_aperfeicoamentos, "titulacoes": form_inserir_manual_titulacoes, "publicacoes_issn": form_inserir_manual_atuacoes_unicas, "publicacoes_isbn": form_inserir_manual_atuacoes_unicas, "publicacoes_eventos": form_inserir_manual_atuacoes_unicas, "publicacoes_patente_cultivar": form_inserir_manual_atuacoes_unicas, "estagio_pos_doutoral": form_inserir_manual_atuacoes_unicas}
 
         for k, v in form_quantia_acelerador.data.items():
             if not v:
