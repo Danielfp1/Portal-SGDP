@@ -47,6 +47,7 @@ class Progressao(db.Model):
     usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id")) # Id referente ao usuário que fez o cadastro da solicitação de progressão
     unidade_geradora_id:            Mapped[int] = mapped_column(nullable=True)
     unidade_encaminhamento_id:      Mapped[int] = mapped_column(nullable=True)
+    bloco_assinatura_chefia:        Mapped[int] = mapped_column(nullable=True) # Id do bloco de assinatura em que os documentos foram inclusos para a chefia imediata assinar
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
