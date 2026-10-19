@@ -1,0 +1,22 @@
+<script>
+    
+    function abrirAutorizacaoCadastroTerceiro(servidor_id, nome_servidor, tipo){
+        
+        let label = document.getElementById("modalConfirmarExclusaoLabel");
+        let texto = document.getElementById("textoConfirmarExclusao");
+        const form = document.getElementById('formExcluir');
+
+        if(tipo === "cadastradores"){
+            label.innerText = `Remover Cadastrador`;
+            texto.innerText = `Tem certeza que deseja remover o(a) cadastrador(a) ${nome_servidor}?`;
+            form.action = "{{ url_for('sistema_de_atestados.remover_cadastrador') }}";
+        }else{
+            label.innerText = `Remover Autorização`;
+            texto.innerText = `Tem certeza que deseja remover a autorização do(a) serivdor(a) ${nome_servidor}?`;
+            form.action = "{{ url_for('sistema_de_atestados.desautorizar_cadastro') }}";
+        }
+
+        document.getElementById("servidor_id_confirmar_exclusao").value = servidor_id;
+    };
+
+</script>
