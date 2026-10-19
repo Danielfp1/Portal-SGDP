@@ -1,1074 +1,1955 @@
+
 {% extends 'base/template/template.html' %}
 
 {% block content %}
 
-<style>.container {max-width: 99%;}</style>
-
+{% include 'sistema_de_ressarcimentos/navbar/style.html' %}
 
 <style>
 
-    
+    /* =========================================================
+       VARIÁVEIS
+    ========================================================= */
 
-/* =====================================================
-   ROOT (VARIÁVEIS BASE)
-===================================================== */
+    :root {
+        --sidebar-width: 280px;
 
-:root{
+        --primary: #14b31c;
+        --primary-dark: #0c832a;
+        --primary-light: #e8f5e9;
 
-    --sidebar-width:240px;
+        --success: #16a34a;
+        --warning: #f59e0b;
+        --danger: #dc2626;
 
-    --primary:#14b31c;
-    --primary-dark:#0c832a;
+        --background: #f5f7fb;
+        --surface: #ffffff;
+        --surface-soft: #f8fafc;
 
-    --success:#16a34a;
-    --warning:#f59e0b;
-    --danger:#960909a6;
+        --border: #e2e8f0;
 
-    --background:#f5f7fb;
-    --surface:#ffffff;
+        --text: #0f172a;
+        --text-light: #64748b;
+        --text-muted: #94a3b8;
 
-    --border:#e2e8f0;
+        --hover-bg: #f3f8f4;
 
-    --text:#0f172a;
-    --text-light:#64748b;
+        --shadow-sm: 0 4px 12px rgba(15, 23, 42, .05);
+        --shadow: 0 10px 25px rgba(15, 23, 42, .07);
+        --shadow-lg: 0 16px 35px rgba(15, 23, 42, .10);
+    }
 
-    --hover-bg:#eff6ff;
-    --active-bg:#dbeafe;
 
-    --shadow:0 10px 25px rgba(15,23,42,.05);
+    /* =========================================================
+       DARK MODE
+    ========================================================= */
 
-    --container-cadastro:#e8f5e9;
-}
+    body.dark-mode {
 
-/* =====================================================
-   DARK MODE (SÓ ALTERA VARIÁVEIS)
-===================================================== */
+        --background: #0f172a;
+        --surface: #111827;
+        --surface-soft: #1e293b;
 
-body.dark-mode{
+        --border: #273449;
 
-    --background:#0f172a;
-    --surface:#111827;
+        --text: #f8fafc;
+        --text-light: #94a3b8;
+        --text-muted: #64748b;
 
-    --border:#1f2937;
+        --hover-bg: #1e293b;
 
-    --text:#f8fafc;
-    --text-light:#94a3b8;
+        --shadow-sm: 0 4px 12px rgba(0, 0, 0, .20);
+        --shadow: 0 10px 25px rgba(0, 0, 0, .30);
+        --shadow-lg: 0 16px 35px rgba(0, 0, 0, .40);
+    }
 
-    --hover-bg:#1e293b;
-    --active-bg:#334155;
 
-    --container-cadastro:#18261a;
+    /* =========================================================
+       GLOBAL
+    ========================================================= */
 
-    --shadow:0 10px 25px rgba(0,0,0,.35);
-}
+    .container {
+        max-width: 99%;
+    }
 
-/* =====================================================
-   GLOBAL
-===================================================== */
+    body {
+        margin: 0;
+        background: var(--background);
+        color: var(--text);
+        font-family: Inter, "Segoe UI", sans-serif;
+        overflow-x: hidden;
 
-body{
-    margin:0;
-    background:var(--background);
-    color:var(--text);
-    font-family:Inter, Segoe UI, sans-serif;
-    overflow-x:hidden;
+        transition:
+            background .3s ease,
+            color .3s ease;
+    }
 
-    transition:background .3s ease, color .3s ease;
-}
+    a {
+        text-decoration: none;
+    }
 
-a{
-    text-decoration:none;
-}
 
-.wrapper{
-    display:flex;
-    min-height:100vh;
-}
+    /* =========================================================
+       LAYOUT PRINCIPAL
+    ========================================================= */
 
-/* =====================================================
-   SIDEBAR
-===================================================== */
-.sidebar {
-    width: 290px;
-    min-width: 290px;
-    min-height: 100vh;
+    .ressarcimentos-wrapper {
+        display: flex;
+        min-height: 100vh;
+        width: 100%;
+    }
 
-    background: linear-gradient(
-        180deg,
-        #ffffff 0%,
-        #fafafa 100%
-    );
 
-    border-right: 1px solid #e8ecef;
-
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-
-    box-shadow: 4px 0 20px rgba(0,0,0,.04);
-
-    transition: .3s ease;
-}
-
-
-
-/* =====================================================
-   HEADER
-===================================================== */
-
-
-.sidebar-header {
-
-    padding: 28px 24px;
-
-    border-bottom: 1px solid #edf1f4;
-
-}
-
-
-
-/* LOGO */
-
-.sidebar-logo {
-
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    color: var(--primary);
-    text-transform: uppercase;
-
-}
-
-
-
-/* SUBTITULO */
-
-.sidebar-subtitle {
-
-    margin-top: 6px;
-    font-size: 12px;
-    color: #8b949e;
-
-}
-
-
-
-/* =====================================================
-   MENU
-===================================================== */
-
-
-.sidebar-menu {
-
-    padding: 18px;
-    overflow-y: auto;
-    flex:1;
-
-}
-
-
-
-/* =====================================================
-   SEÇÕES
-===================================================== */
-
-
-.sidebar-section h2 {
-
-    margin: 24px 0 10px;
-    padding-left: 12px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    color: #9aa5b1;
-    text-transform: uppercase;
-
-}
-
-
-
-/* =====================================================
-   LINKS
-===================================================== */
-
-
-.sidebar-link {
-
-    position: relative;
-    display:flex;
-    align-items:center;
-    gap:14px;
-    padding:13px 16px;
-    margin-bottom:8px;
-    border-radius:14px;
-    text-decoration:none;
-    color:#374151;
-    transition:
-        background .25s ease,
-        transform .25s ease,
-        color .25s ease;
-
-
-}
-
-
-
-/* HOVER */
-
-.sidebar-link:hover {
-
-    background:#f3f8f4;
-    color:var(--primary);
-    transform:translateX(5px);
-
-}
-
-
-
-/* ITEM ATIVO */
-
-.sidebar-link.active {
-
-    background:
-        linear-gradient(
-            90deg,
-            rgba(20,179,28,.15),
-            rgba(20,179,28,.05)
-        );
-    color:var(--primary);
-    font-weight:700;
-
-
-}
-
-
-
-/* BARRA LATERAL DO ATIVO */
-
-.sidebar-link.active::before {
-
-
-    content:"";
-    position:absolute;
-    left:-18px;
-    top:10px;
-    width:5px;
-    height:32px;
-    border-radius:10px;
-    background:var(--primary);
-}
-
-
-
-/* =====================================================
-   ICONES
-===================================================== */
-
-
-.sidebar-link i {
-
-
-    width:38px;
-    height:38px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    border-radius:12px;
-    background:#f5f6f8;
-    color:#6b7280;
-    font-size:18px;
-    transition:.25s ease;
-
-
-}
-
-
-
-/* ICONE ATIVO */
-
-.sidebar-link.active i {
-
-    background:
-        linear-gradient(
-            135deg,
-            #14b31c,
-            #70e879
-        );
-    color:white;
-    box-shadow:
-
-        0 8px 18px rgba(20,179,28,.30);
-
-
-}
-
-
-
-/* HOVER ICONE */
-
-.sidebar-link:hover i {
-
-
-    transform:
-        scale(1.08)
-        rotate(-5deg);
-}
-
-
-
-/* =====================================================
-   FOOTER SIDEBAR (CASO USE)
-===================================================== */
-
-
-.sidebar-footer {
-
-    padding:18px;
-    border-top:1px solid #edf1f4;
-
-}
-
-
-
-/* =====================================================
-   SCROLLBAR
-===================================================== */
-
-
-.sidebar-menu::-webkit-scrollbar {
-
-    width:6px;
-
-}
-
-
-
-.sidebar-menu::-webkit-scrollbar-track {
-
-    background:transparent;
-
-}
-
-
-
-.sidebar-menu::-webkit-scrollbar-thumb {
-
-    background:#d5dadd;
-    border-radius:10px;
-
-}
-
-
-
-.sidebar-menu::-webkit-scrollbar-thumb:hover {
-
-    background:var(--primary);
-
-}
-
-
-
-/* =====================================================
-   RESPONSIVIDADE
-===================================================== */
-
-
-@media(max-width:992px){
-
+    /* =========================================================
+       SIDEBAR
+    ========================================================= */
 
     .sidebar {
 
-        width:80px;
+        width: var(--sidebar-width);
+        min-width: var(--sidebar-width);
+        min-height: 100vh;
 
+        background: linear-gradient(
+            180deg,
+            #ffffff 0%,
+            #fafafa 100%
+        );
+
+        border-right: 1px solid #e8ecef;
+
+        display: flex;
+        flex-direction: column;
+
+        flex-shrink: 0;
+
+        box-shadow:
+            4px 0 20px rgba(0, 0, 0, .04);
+
+        transition: .3s ease;
     }
 
 
-    .sidebar-logo,
-    .sidebar-subtitle,
-    .sidebar-section h2,
-    .sidebar-link span {
+    /* =========================================================
+       SIDEBAR HEADER
+    ========================================================= */
 
-        display:none;
+    .sidebar-header {
 
+        padding: 28px 24px;
+
+        border-bottom: 1px solid #edf1f4;
     }
 
+
+    .sidebar-logo {
+
+        margin: 0;
+
+        font-size: 22px;
+        font-weight: 700;
+
+        letter-spacing: 2px;
+
+        color: var(--primary);
+
+        text-transform: uppercase;
+    }
+
+
+    .sidebar-subtitle {
+
+        margin: 6px 0 0;
+
+        font-size: 12px;
+
+        color: #8b949e;
+
+        line-height: 1.5;
+    }
+
+
+    /* =========================================================
+       SIDEBAR MENU
+    ========================================================= */
+
+    .sidebar-menu {
+
+        padding: 18px;
+
+        overflow-y: auto;
+
+        flex: 1;
+    }
+
+
+    /* =========================================================
+       SIDEBAR SECTION
+    ========================================================= */
+
+    .sidebar-section h2 {
+
+        margin: 24px 0 10px;
+
+        padding-left: 12px;
+
+        font-size: 11px;
+        font-weight: 700;
+
+        letter-spacing: 1.5px;
+
+        color: #9aa5b1;
+
+        text-transform: uppercase;
+    }
+
+
+    .sidebar-section:first-child h2 {
+        margin-top: 4px;
+    }
+
+
+    /* =========================================================
+       SIDEBAR LINKS
+    ========================================================= */
 
     .sidebar-link {
 
-        justify-content:center;
-        padding:12px;
+        position: relative;
 
+        display: flex;
+        align-items: center;
+
+        gap: 14px;
+
+        padding: 12px 14px;
+
+        margin-bottom: 7px;
+
+        border-radius: 13px;
+
+        color: #374151;
+
+        transition:
+            background .25s ease,
+            transform .25s ease,
+            color .25s ease,
+            box-shadow .25s ease;
     }
 
+
+    .sidebar-link:hover {
+
+        background: var(--hover-bg);
+
+        color: var(--primary);
+
+        transform: translateX(4px);
+    }
+
+
+    .sidebar-link.active {
+
+        background:
+            linear-gradient(
+                90deg,
+                rgba(20, 179, 28, .15),
+                rgba(20, 179, 28, .04)
+            );
+
+        color: var(--primary);
+
+        font-weight: 700;
+
+        box-shadow:
+            inset 0 0 0 1px rgba(20, 179, 28, .06);
+    }
+
+
+    .sidebar-link.active::before {
+
+        content: "";
+
+        position: absolute;
+
+        left: -18px;
+        top: 9px;
+
+        width: 5px;
+        height: 34px;
+
+        border-radius: 10px;
+
+        background: var(--primary);
+    }
+
+
+    /* =========================================================
+       SIDEBAR ICONES
+    ========================================================= */
 
     .sidebar-link i {
 
-        margin:0;
+        width: 38px;
+        height: 38px;
 
+        display: flex;
+
+        align-items: center;
+        justify-content: center;
+
+        flex-shrink: 0;
+
+        border-radius: 11px;
+
+        background: #f5f6f8;
+
+        color: #6b7280;
+
+        font-size: 18px;
+
+        transition: .25s ease;
     }
 
 
-}
+    .sidebar-link.active i {
 
-/* =====================================================
-   CONTENT
-===================================================== */
+        background:
+            linear-gradient(
+                135deg,
+                #14b31c,
+                #70e879
+            );
 
-.content{
-    flex:1;
-    display:flex;
-    flex-direction:column;
-}
+        color: #ffffff;
 
-/* =====================================================
-   TOPBAR
-===================================================== */
-
-.topbar{
-    background:var(--surface);
-    border-bottom:1px solid var(--border);
-    height:75px;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    padding:0 25px;
-}
-
-.page-title{
-    font-size:22px;
-    font-weight:700;
-}
-
-.page-subtitle{
-    font-size:12px;
-    color:var(--text-light);
-}
-
-/* BOTÃO TEMA */
-.theme-toggle{
-    width:42px;
-    height:42px;
-    border-radius:50%;
-    border:none;
-    cursor:pointer;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-size:18px;
-    background:#f8fafc;
-    transition:.3s;
-}
-
-body.dark-mode .theme-toggle{
-    background:#1f2937;
-    color:#fff;
-}
-
-/* =====================================================
-   MAIN
-===================================================== */
-
-.main{
-    padding:30px;
-    animation:pageEnter .45s ease;
-}
-
-@keyframes pageEnter{
-    from{opacity:0; transform:translateY(15px);}
-    to{opacity:1; transform:translateY(0);}
-}
-
-/* =====================================================
-   CARDS
-===================================================== */
-
-.card-sgdp{
-    border:none;
-    border-radius:20px;
-    background:var(--surface);
-    box-shadow:var(--shadow);
-}
-
-/* =====================================================
-   KPI
-===================================================== */
-
-.kpi-card{
-    border:none;
-    border-radius:20px;
-    background:var(--surface);
-    box-shadow:var(--shadow);
-    transition:.3s;
-}
-
-.kpi-card:hover{
-    transform:translateY(-5px);
-}
-
-.kpi-number{
-    font-size:42px;
-    font-weight:700;
-}
-
-/* =====================================================
-   CONTAINER CADASTRO
-===================================================== */
-
-.res-container-cadastro{
-    width:100%;
-    max-width:95%;
-    margin:0 auto;
-    padding:12px;
-    background:var(--container-cadastro);
-    border-radius:12px;
-}
-
-/* =====================================================
-   RESPONSIVO
-===================================================== */
-
-@media(max-width:991px){
-    .sidebar{
-        width:100%;
-        height:auto;
+        box-shadow:
+            0 8px 18px rgba(20, 179, 28, .30);
     }
 
-    .wrapper{
-        flex-direction:column;
+
+    .sidebar-link:hover i {
+
+        transform:
+            scale(1.06)
+            rotate(-4deg);
     }
-}
 
 
+    /* =========================================================
+       SIDEBAR FOOTER
+    ========================================================= */
+
+    .sidebar-footer {
+
+        padding: 18px;
+
+        border-top: 1px solid #edf1f4;
+    }
 
 
+    /* =========================================================
+       SIDEBAR SCROLLBAR
+    ========================================================= */
 
-/* =====================================================
-TABELA
-===================================================== */
+    .sidebar-menu::-webkit-scrollbar {
+        width: 6px;
+    }
 
-#tabelaServidores thead th{
+    .sidebar-menu::-webkit-scrollbar-track {
+        background: transparent;
+    }
 
-    position:sticky;
-    top:0;
-    z-index:2;
-    background:#f8fafc;
-    font-size:13px;
-    font-weight:700;
-    white-space:nowrap;
+    .sidebar-menu::-webkit-scrollbar-thumb {
 
-}
+        background: #d5dadd;
 
-#tabelaServidores tbody td{
+        border-radius: 10px;
+    }
 
-    vertical-align:middle;
-    white-space:nowrap;
-
-}
-
-#tabelaServidores tbody tr{
-
-    transition:.2s;
-
-}
-
-#tabelaServidores tbody tr:hover{
-
-    background:#f8fbff;
-
-}
-
-#tabelaServidores td:first-child{
-
-    font-weight:600;
-
-}
-
-#tabelaServidores th:first-child{
-
-    min-width:260px;
-
-}
+    .sidebar-menu::-webkit-scrollbar-thumb:hover {
+        background: var(--primary);
+    }
 
 
-.icon-dashboard {
-    width: 45px;
-    height: 45px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #2a2b2a, #959795);
-    color: white;
-    font-size: 32px;
-    box-shadow: 0 8px 20px rgba(20,179,28,0.25);
-    transition: all .3s ease;
-}
+    /* =========================================================
+       CONTEÚDO
+    ========================================================= */
 
-.icon-dashboard:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 25px rgba(138, 139, 138, 0.35);
-}
+    .content {
 
-.icon-danger {
+        flex: 1;
 
-    width: 40px;
-    height: 40px;
+        min-width: 0;
 
-    display: flex;
-    align-items: center;
-    justify-content: center;
+        display: flex;
+        flex-direction: column;
+    }
 
-    border-radius: 30%;
+    /* =========================================================
+       TEMA
+    ========================================================= */
 
-    background: linear-gradient(
-        135deg,
-        #1f1f1f,
-        #3a3a3a
-    );
+    .theme-toggle {
 
-    color: #ffc107;
+        width: 42px;
+        height: 42px;
 
-    font-size: 28px;
+        border-radius: 12px;
 
-    box-shadow: 0 8px 20px rgba(255, 193, 7, .25);
+        border: 1px solid var(--border);
 
-    transition: all .3s ease;
+        cursor: pointer;
 
-}
+        display: flex;
 
-.icon-danger:hover {
+        align-items: center;
+        justify-content: center;
 
-    transform: translateY(-5px) scale(1.08);
+        font-size: 18px;
 
-    box-shadow: 0 12px 28px rgba(255, 193, 7, .45);
+        background: var(--surface-soft);
 
-}
+        color: var(--text);
+
+        transition: .25s ease;
+    }
 
 
-.card-dashboard {
+    .theme-toggle:hover {
 
-    border-radius: 16px;
+        color: var(--primary);
 
-    transition: all .3s ease;
+        border-color: rgba(20, 179, 28, .35);
 
-}
-
-
-.card-dashboard:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 12px 25px rgba(0,0,0,.10) !important;
-
-}
-
-.icon-success-dashboard {
-
-    width: 45px;
-    height: 45px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #14b31c, #70e879);
+        transform: translateY(-2px);
+    }
 
 
-    color: white;
-    font-size: 34px;
-    box-shadow: 0 8px 20px rgba(20,179,28,.30);
-    transition: .3s ease;
+    /* =========================================================
+       MAIN
+    ========================================================= */
 
-}
+    .main {
+
+        padding: 28px;
+
+        animation: pageEnter .45s ease;
+    }
 
 
+    @keyframes pageEnter {
 
-.icon-success-dashboard:hover {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
 
-    transform: scale(1.1) rotate(5deg);
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
 
-}
+
+    /* =========================================================
+       HERO
+    ========================================================= */
+
+    .hero-ressarcimentos {
+
+        position: relative;
+
+        overflow: hidden;
+
+        min-height: 170px;
+
+        border-radius: 20px;
+
+        background:
+            linear-gradient(
+                135deg,
+                #0d9b09 0%,
+                #20a914 55%,
+                #34b314 100%
+            );
+
+        color: #ffffff;
+
+        box-shadow:
+            0 14px 30px rgba(20, 179, 28, .20);
+    }
+
+
+    .hero-ressarcimentos::before {
+
+        content: "";
+
+        position: absolute;
+
+        width: 260px;
+        height: 260px;
+
+        right: -90px;
+        top: -110px;
+
+        border-radius: 50%;
+
+        background: rgba(255, 255, 255, .08);
+    }
+
+
+    .hero-ressarcimentos::after {
+
+        content: "";
+
+        position: absolute;
+
+        width: 170px;
+        height: 170px;
+
+        right: 120px;
+        bottom: -110px;
+
+        border-radius: 50%;
+
+        background: rgba(255, 255, 255, .05);
+    }
+
+
+    .hero-content {
+
+        position: relative;
+
+        z-index: 1;
+
+        min-height: 170px;
+
+        padding: 28px 34px;
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: space-between;
+
+        gap: 30px;
+    }
+
+
+    .hero-text {
+        max-width: 780px;
+    }
+
+
+    .hero-badge {
+
+        display: inline-flex;
+
+        align-items: center;
+
+        gap: 8px;
+
+        padding: 6px 12px;
+
+        margin-bottom: 10px;
+
+        border-radius: 50px;
+
+        background: rgba(255, 255, 255, .14);
+
+        font-size: 12px;
+        font-weight: 600;
+
+        letter-spacing: .4px;
+    }
+
+
+    .hero-text h2 {
+
+        margin: 0 0 8px;
+
+        font-size: 32px;
+
+        font-weight: 700;
+
+        line-height: 1.2;
+    }
+
+
+    .hero-text p {
+
+        margin: 0;
+
+        max-width: 700px;
+
+        font-size: 15px;
+
+        line-height: 1.6;
+
+        opacity: .90;
+    }
+
+
+    .hero-icon {
+
+        display: flex;
+
+        align-items: center;
+        justify-content: center;
+
+        width: 100px;
+        height: 100px;
+
+        flex-shrink: 0;
+
+        border-radius: 50%;
+
+        background: rgba(255, 255, 255, .10);
+
+        color: rgba(255, 255, 255, .75);
+
+        font-size: 58px;
+    }
+
+
+    /* =========================================================
+       PAINEL INFORMATIVO
+    ========================================================= */
+
+    .info-panel {
+
+        border: 0;
+
+        border-left: 4px solid var(--primary);
+
+        border-radius: 14px;
+
+        background: var(--surface);
+
+        box-shadow: var(--shadow-sm);
+
+        color: var(--text);
+
+        padding: 16px 18px;
+    }
+
+
+    .info-panel-content {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: space-between;
+
+        gap: 20px;
+    }
+
+
+    .info-panel-text {
+
+        display: flex;
+
+        align-items: center;
+
+        gap: 14px;
+    }
+
+
+    .info-panel-icon {
+
+        width: 42px;
+        height: 42px;
+
+        display: flex;
+
+        align-items: center;
+        justify-content: center;
+
+        flex-shrink: 0;
+
+        border-radius: 12px;
+
+        background: rgba(20, 179, 28, .10);
+
+        color: var(--primary);
+
+        font-size: 20px;
+    }
+
+
+    .info-panel-title {
+
+        margin: 0;
+
+        font-size: 14px;
+
+        font-weight: 700;
+
+        color: var(--text);
+    }
+
+
+    .info-panel-description {
+
+        margin: 3px 0 0;
+
+        font-size: 13px;
+
+        line-height: 1.5;
+
+        color: var(--text-light);
+    }
+
+
+    .info-panel-actions {
+
+        display: flex;
+
+        gap: 8px;
+
+        flex-shrink: 0;
+    }
+
+
+    /* =========================================================
+       CARDS
+    ========================================================= */
+
+    .dashboard-card {
+
+        height: 100%;
+
+        border: 0;
+
+        border-radius: 18px;
+
+        background: var(--surface);
+
+        box-shadow: var(--shadow-sm);
+
+        transition:
+            transform .25s ease,
+            box-shadow .25s ease;
+    }
+
+
+    .dashboard-card:hover {
+
+        transform: translateY(-4px);
+
+        box-shadow: var(--shadow-lg);
+    }
+
+
+    .dashboard-card .card-body {
+
+        padding: 22px;
+    }
+
+
+    .dashboard-label {
+
+        margin-bottom: 8px;
+
+        font-size: 11px;
+
+        font-weight: 700;
+
+        letter-spacing: .8px;
+
+        text-transform: uppercase;
+
+        color: var(--text-light);
+    }
+
+
+    .dashboard-number {
+
+        margin: 0;
+
+        font-size: 34px;
+
+        font-weight: 750;
+
+        line-height: 1;
+    }
+
+
+    .dashboard-description {
+
+        display: block;
+
+        margin-top: 8px;
+
+        font-size: 12px;
+
+        color: var(--text-muted);
+    }
+
+
+    /* =========================================================
+       ÍCONES DOS INDICADORES
+    ========================================================= */
+
+    .dashboard-icon {
+
+        width: 52px;
+        height: 52px;
+
+        display: flex;
+
+        align-items: center;
+        justify-content: center;
+
+        flex-shrink: 0;
+
+        border-radius: 15px;
+
+        font-size: 24px;
+
+        transition: .3s ease;
+    }
+
+
+    .dashboard-card:hover .dashboard-icon {
+
+        transform: scale(1.06);
+    }
+
+
+    .dashboard-icon-total {
+
+        background:
+            linear-gradient(
+                135deg,
+                #2a2b2a,
+                #777977
+            );
+
+        color: #ffffff;
+
+        box-shadow:
+            0 8px 20px rgba(0, 0, 0, .15);
+    }
+
+
+    .dashboard-icon-success {
+
+        background:
+            linear-gradient(
+                135deg,
+                #14b31c,
+                #70e879
+            );
+
+        color: #ffffff;
+
+        box-shadow:
+            0 8px 20px rgba(20, 179, 28, .25);
+    }
+
+
+    .dashboard-icon-warning {
+
+        background:
+            linear-gradient(
+                135deg,
+                #1f1f1f,
+                #3a3a3a
+            );
+
+        color: #ffc107;
+
+        box-shadow:
+            0 8px 20px rgba(255, 193, 7, .20);
+    }
+
+
+    /* =========================================================
+       FILTROS
+    ========================================================= */
+
+    .filters-card {
+
+        border: 0;
+
+        border-radius: 18px;
+
+        background: var(--surface);
+
+        box-shadow: var(--shadow-sm);
+
+        overflow: hidden;
+    }
+
+
+    .section-header {
+
+        padding: 18px 20px;
+
+        border-bottom: 1px solid var(--border);
+
+        background: var(--surface);
+    }
+
+
+    .section-header-content {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: space-between;
+
+        gap: 20px;
+    }
+
+
+    .section-title {
+
+        display: flex;
+
+        align-items: center;
+
+        gap: 10px;
+
+        margin: 0;
+
+        font-size: 15px;
+
+        font-weight: 700;
+
+        color: var(--text);
+    }
+
+
+    .section-title i {
+        color: var(--primary);
+    }
+
+
+    .section-description {
+
+        margin: 4px 0 0;
+
+        font-size: 12px;
+
+        color: var(--text-light);
+    }
+
+
+    .filters-body {
+
+        padding: 20px;
+    }
+
+
+    .form-label {
+
+        margin-bottom: 7px;
+
+        font-size: 12px;
+
+        color: var(--text);
+
+        letter-spacing: .2px;
+    }
+
+
+    .form-select,
+    .form-control {
+
+        min-height: 42px;
+
+        border-color: var(--border);
+
+        border-radius: 10px;
+
+        background-color: var(--surface);
+
+        color: var(--text);
+
+        transition:
+            border-color .2s ease,
+            box-shadow .2s ease;
+    }
+
+
+    .form-select:focus,
+    .form-control:focus {
+
+        border-color: rgba(20, 179, 28, .60);
+
+        box-shadow:
+            0 0 0 3px rgba(20, 179, 28, .10);
+
+        background-color: var(--surface);
+
+        color: var(--text);
+    }
+
+
+    .form-control::placeholder {
+        color: var(--text-muted);
+    }
+
+
+    /* =========================================================
+       BOTÕES
+    ========================================================= */
+
+    .btn {
+
+        border-radius: 10px;
+
+        font-weight: 600;
+
+        transition:
+            transform .2s ease,
+            box-shadow .2s ease;
+    }
+
+
+    .btn:hover {
+
+        transform: translateY(-1px);
+    }
+
+
+    .btn-success {
+
+        background-color: var(--primary);
+
+        border-color: var(--primary);
+    }
+
+
+    .btn-success:hover {
+
+        background-color: var(--primary-dark);
+
+        border-color: var(--primary-dark);
+    }
+
+
+    .btn-outline-success {
+
+        color: var(--primary);
+
+        border-color: rgba(20, 179, 28, .35);
+    }
+
+
+    .btn-outline-success:hover {
+
+        background: var(--primary);
+
+        border-color: var(--primary);
+
+        color: #ffffff;
+    }
+
+
+    /* =========================================================
+       TABELA
+    ========================================================= */
+
+    .table-card {
+
+        border: 0;
+
+        border-radius: 18px;
+
+        background: var(--surface);
+
+        box-shadow: var(--shadow-sm);
+
+        overflow: hidden;
+    }
+
+
+    .table-header {
+
+        padding: 18px 20px;
+
+        border-bottom: 1px solid var(--border);
+
+        background: var(--surface);
+    }
+
+
+    .table-title {
+
+        margin: 0;
+
+        font-size: 15px;
+
+        font-weight: 700;
+
+        color: var(--text);
+    }
+
+
+    .table-subtitle {
+
+        margin: 4px 0 0;
+
+        font-size: 12px;
+
+        color: var(--text-light);
+    }
+
+
+    .records-badge {
+
+        padding: 7px 12px;
+
+        border-radius: 8px;
+
+        background: rgba(20, 179, 28, .10);
+
+        color: var(--primary);
+
+        font-size: 12px;
+
+        font-weight: 700;
+    }
+
+
+    .table-responsive {
+
+        overflow-x: auto;
+    }
+
+
+    #tabelaServidores {
+
+        margin: 0;
+
+        min-width: 1350px;
+
+        color: var(--text);
+    }
+
+
+    #tabelaServidores thead th {
+
+        position: sticky;
+
+        top: 0;
+
+        z-index: 2;
+
+        padding: 13px 10px;
+
+        background: var(--surface-soft);
+
+        border-bottom: 1px solid var(--border);
+
+        color: var(--text-light);
+
+        font-size: 11px;
+
+        font-weight: 700;
+
+        letter-spacing: .5px;
+
+        text-transform: uppercase;
+
+        white-space: nowrap;
+    }
+
+
+    #tabelaServidores tbody td {
+
+        padding: 12px 10px;
+
+        vertical-align: middle;
+
+        white-space: nowrap;
+
+        border-color: var(--border);
+    }
+
+
+    #tabelaServidores tbody tr {
+
+        transition:
+            background .2s ease;
+    }
+
+
+    #tabelaServidores tbody tr:hover {
+
+        background: var(--hover-bg);
+    }
+
+
+    #tabelaServidores td:first-child {
+
+        min-width: 260px;
+
+        font-weight: 600;
+    }
+
+
+    #tabelaServidores th:first-child {
+
+        min-width: 260px;
+    }
+
+
+    /* =========================================================
+       PAGINAÇÃO
+    ========================================================= */
+
+    .pagination-container {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: space-between;
+
+        gap: 15px;
+
+        padding: 16px 20px;
+
+        border-top: 1px solid var(--border);
+
+        background: var(--surface);
+    }
+
+
+    #paginacao {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: center;
+
+        gap: 4px;
+    }
+
+
+    #paginacao button {
+
+        min-width: 34px;
+
+        height: 34px;
+
+        padding: 0 8px;
+
+        border-radius: 8px;
+    }
+
+
+    /* =========================================================
+       RESPONSIVIDADE
+    ========================================================= */
+
+    @media (max-width: 1200px) {
+
+        .sidebar {
+
+            width: 240px;
+
+            min-width: 240px;
+        }
+
+        .main {
+            padding: 22px;
+        }
+
+        .hero-text h2 {
+            font-size: 28px;
+        }
+    }
+
+
+    @media (max-width: 992px) {
+
+        .ressarcimentos-wrapper {
+            flex-direction: column;
+        }
+
+
+        .sidebar {
+
+            width: 100%;
+
+            min-width: 100%;
+
+            min-height: auto;
+
+            border-right: 0;
+
+            border-bottom: 1px solid #e8ecef;
+        }
+
+
+        .sidebar-header {
+
+            padding: 18px 22px;
+        }
+
+
+        .sidebar-menu {
+
+            padding: 10px 18px;
+
+            display: flex;
+
+            gap: 8px;
+
+            overflow-x: auto;
+        }
+
+
+        .sidebar-section {
+
+            display: contents;
+        }
+
+
+        .sidebar-section h2 {
+            display: none;
+        }
+
+
+        .sidebar-link {
+
+            min-width: max-content;
+
+            margin-bottom: 0;
+        }
+
+
+        .sidebar-link.active::before {
+            display: none;
+        }
+
+
+        .sidebar-link span {
+            display: inline;
+        }
+
+
+        .hero-content {
+
+            padding: 24px;
+        }
+
+
+        .info-panel-content {
+
+            align-items: flex-start;
+
+            flex-direction: column;
+        }
+
+
+        .info-panel-actions {
+
+            width: 100%;
+        }
+
+
+        .info-panel-actions .btn {
+            flex: 1;
+        }
+    }
+
+
+    @media (max-width: 768px) {
+
+        .topbar {
+
+            padding: 14px 18px;
+        }
+
+
+        .page-title {
+            font-size: 18px;
+        }
+
+
+        .page-subtitle {
+            display: none;
+        }
+
+
+        .main {
+            padding: 18px;
+        }
+
+
+        .hero-content {
+
+            min-height: 0;
+
+            padding: 24px;
+
+            align-items: flex-start;
+        }
+
+
+        .hero-text h2 {
+            font-size: 25px;
+        }
+
+
+        .hero-text p {
+            font-size: 13px;
+        }
+
+
+        .hero-icon {
+            display: none;
+        }
+
+
+        .section-header-content {
+
+            align-items: flex-start;
+
+            flex-direction: column;
+        }
+
+
+        .pagination-container {
+
+            flex-wrap: wrap;
+
+            justify-content: center;
+        }
+
+
+        #paginacao {
+            order: 3;
+
+            width: 100%;
+        }
+    }
+
+
+    @media (max-width: 576px) {
+
+        .sidebar-menu {
+
+            padding: 8px 12px;
+        }
+
+
+        .sidebar-link {
+
+            padding: 9px 11px;
+
+            gap: 8px;
+        }
+
+
+        .sidebar-link i {
+
+            width: 32px;
+            height: 32px;
+
+            font-size: 15px;
+        }
+
+
+        .sidebar-link span {
+            font-size: 12px;
+        }
+
+
+        .main {
+            padding: 12px;
+        }
+
+
+        .hero-ressarcimentos {
+            border-radius: 15px;
+        }
+
+
+        .hero-content {
+            padding: 20px;
+        }
+
+
+        .hero-text h2 {
+            font-size: 22px;
+        }
+
+
+        .info-panel,
+        .filters-card,
+        .table-card,
+        .dashboard-card {
+            border-radius: 14px;
+        }
+
+
+        .info-panel-actions {
+
+            flex-direction: column;
+        }
+
+
+        .filters-body {
+            padding: 16px;
+        }
+    }
 
 </style>
 
 
-<body>
-  <div class="wrapper">
-    <!-- SIDEBAR - MENU LATERAL -->
-    <aside class="sidebar">
 
-      <header class="sidebar-header">
-          <h1 class="sidebar-logo">SGDP</h1>
-          <p class="sidebar-subtitle">Sistema de Gestão de Pessoas</p>
-      </header>
+<div class="ressarcimentos-wrapper">
 
-      <nav class="sidebar-menu">
+    {# =====================================================
+       NAVBAR EXISTENTE
+    ===================================================== #}
 
-        <section class="sidebar-section"><h2>Principal</h2>
+    {% include 'sistema_de_ressarcimentos/navbar/navbar.html' %}
 
-          <a href="/sistema_de_ressarcimentos/disposicao" class="sidebar-link"><i class="bi bi-graph-up-arrow"></i>Dashboard</a>
-          <a href="/sistema_de_ressarcimentos/cadastrar_cessao" class="sidebar-link"><i class="bi bi-grid"></i>Cadastro</a>
-          <a href="/sistema_de_ressarcimentos/consultar_cessoes" class="sidebar-link"><i class="bi bi-people"></i>Consultar</a>
-          <!-- <a href="#" class="sidebar-link">
-              <i class="bi bi-building"></i>
-              Órgãos
-          </a> -->
-          <!-- <a href="#" class="sidebar-link">
-              <i class="bi bi-arrow-left-right"></i>
-              Movimentações
-          </a> -->
-          <a href="/sistema_de_ressarcimentos/calcular_ressarcimentos" class="sidebar-link"><i class="bi bi-calculator"></i>Calcular</a>
+    {# =====================================================
+       CONTEÚDO PRINCIPAL
+    ===================================================== #}
 
-        </section>
+    <div class="content">
 
-          <section class="sidebar-section"><h2>Processos</h2>
+        <main class="main">
 
-            <!-- <a href="#" class="sidebar-link">
-                <i class="bi bi-person-check"></i>
-                Disposição
-            </a> -->
-            <!-- <a href="#" class="sidebar-link">
-                <i class="bi bi-person-workspace"></i>
-                Requisições
-            </a> -->
-            <a href="/sistema_de_ressarcimentos/servidores_ressarcidos" class="sidebar-link active"><i class="bi bi-cash-stack"></i>Ressarcimentos</a>
-            <!-- <a href="#" class="sidebar-link">
-                <i class="bi bi-arrow-return-left"></i>
-                Devoluções
-            </a> -->
-          </section>
+            <!-- =================================================
+                 HERO
+            ================================================== -->
 
-          <section class="sidebar-section"><h2>Administração</h2>
-            <a href="/sistema_de_ressarcimentos/menu_relatorio" class="sidebar-link"><i class="bi bi-file-earmark-bar-graph"></i>Relatórios</a>
-            <!-- <a href="#" class="sidebar-link">
-                <i class="bi bi-gear"></i>
-                Configurações
-            </a> -->
-          </section>
-        
-      </nav>
+            <section class="mb-4">
 
-    </aside>
+                <article class="hero-ressarcimentos">
 
-    <main class="content"> <!-- CONTENT -->
+                    <div class="hero-content">
 
-      <header class="topbar"> <!-- TOPBAR -->
+                        <div class="hero-text">
 
-        <section>
-          <h1 class="page-title">Acompanhamento dos Ressarcimentos Mensal</h1>
-          <div class="page-subtitle">Calcula o Ressarcimento do servidor no periodo requisitado</div>
-        </section>
+                            <span class="hero-badge">
 
-          <div class="topbar-right">
-            <button class="btn btn-light" id="toggleTheme"><i class="bi bi-moon"></i></button>
-            <!-- <div class="notification-btn">
-                <i class="bi bi-bell"></i>
-            </div> -->
+                                <i class="bi bi-cash-stack"></i>
 
-            <!-- <div class="user-box">
-                  <div class="user-avatar">LF</div>
+                                Ressarcimentos
 
-                  <div>
-                      <div style="font-weight:600">Lucas França</div>
-
-                      <small class="text-secondary">Administrador</small>
-                  </div>
-
-              </div> -->
-          </div>
-      </header>
-
-      <!-- MAIN -->
-      <main class="main">
-        <!-- HERO -->
-        <section class="row mb-4">
-
-          <div class="col-12">
-
-            <article class="card-sgdp" style="background:linear-gradient(135deg,#0d9b09,#34b314); color:white; min-height:150px;">
-
-              <div class="card-body-sgdp">
-
-                <div class="row align-items-center">
-
-                  <header class="col-lg-8 ps-4">
-                    <h2 style=" font-size:34px; font-weight:700;">
-                        <i class="bi bi-cash-stack text-success me-2"></i>Acompanhamento de Ressarcimentos</h2>
-                    <p style="font-size:16px; opacity:.9; margin-bottom:0;">Consulte rapidamente todos os pagamentos realizados durante o ano.</p>
-                  </header>
-
-                  <div class="col-lg-4 text-end"><i class="bi bi-cash-stack" style=" font-size:90px; opacity:.2; margin-right:30px;"></i>
-
-                </div>
-
-              </div>
-
-            </article>
-
-          </div>
-          
-        </section>
+                            </span>
 
 
+                            <h2>
+                                Acompanhamento de Ressarcimentos
+                            </h2>
 
-        <div class="content">
 
-        <!-- ==========================
-            TOPO DA PÁGINA
-        =========================== -->
+                            <p>
+                                Consulte rapidamente a situação mensal dos
+                                pagamentos realizados aos servidores durante
+                                o período selecionado.
+                            </p>
 
-        <div class="container-fluid py-4">
+                        </div>
 
-            <!-- ALERTA INFORMATIVO -->
 
-            <div class="alert alert-success border-0 shadow-sm">
+                        <div class="hero-icon">
 
-                <div class="d-flex justify-content-between align-items-center">
-
-                    <!-- INFORMAÇÃO -->
-                    <div class="d-flex align-items-center">
-
-                        <i class="bi bi-info-circle-fill fs-4 me-3"></i>
-
-                        <div>
-
-                            <strong>Painel Anual</strong>
-
-                            <br>
-
-                            Visualize rapidamente quais servidores possuem
-                            pagamentos completos, pendentes ou meses em aberto.
+                            <i class="bi bi-cash-stack"></i>
 
                         </div>
 
                     </div>
 
+                </article>
 
-                    <!-- BOTÕES -->
-                    <div class="d-flex">
-
-                        <button class="btn btn-outline-success me-2">
-
-                            <i class="bi bi-arrow-clockwise"></i>
-
-                            Atualizar
-
-                        </button>
+            </section>
 
 
-                        <button class="btn btn-success">
+            <!-- =================================================
+                 PAINEL INFORMATIVO
+            ================================================== -->
 
-                            <i class="bi bi-file-earmark-excel"></i>
+            <section class="mb-4">
 
-                            Exportar
+                <div class="info-panel">
 
-                        </button>
+                    <div class="info-panel-content">
+
+
+                        <div class="info-panel-text">
+
+                            <div class="info-panel-icon">
+
+                                <i class="bi bi-info-circle-fill"></i>
+
+                            </div>
+
+
+                            <div>
+
+                                <p class="info-panel-title">
+                                    Painel Anual
+                                </p>
+
+                                <p class="info-panel-description">
+
+                                    Visualize rapidamente quais servidores
+                                    possuem pagamentos completos, pendentes
+                                    ou meses em aberto.
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="info-panel-actions">
+
+                            <button
+                                type="button"
+                                class="btn btn-outline-success"
+                                id="btnAtualizar"
+                            >
+
+                                <i class="bi bi-arrow-clockwise me-1"></i>
+
+                                Atualizar
+
+                            </button>
+
+
+                            <button
+                                type="button"
+                                class="btn btn-success"
+                                id="btnExportar"
+                            >
+
+                                <i class="bi bi-file-earmark-excel me-1"></i>
+
+                                Exportar
+
+                            </button>
+
+                        </div>
 
                     </div>
 
-
                 </div>
 
-            </div>
+            </section>
 
-            <!-- ==========================================================
-                INDICADORES
-            =========================================================== -->
 
-            <div class="row g-4 mb-4">
+            <!-- =================================================
+                 INDICADORES
+            ================================================== -->
 
-                <!-- TOTAL DE SERVIDORES -->
-                <div class="col-xl-3 col-md-6">
-                    <div class="card border-0 shadow-sm h-100 card-dashboard">
+            <section class="row g-4 mb-4">
+
+
+                <!-- =============================================
+                     TOTAL DE SERVIDORES
+                ============================================== -->
+
+                <div class="col-xl-4 col-md-6">
+
+                    <article class="dashboard-card">
+
                         <div class="card-body">
+
                             <div class="d-flex justify-content-between align-items-center">
+
                                 <div>
 
-                                    <div class="text-secondary small text-uppercase fw-semibold">Total de Servidores</div>
-                                    <h2 id="totalServidores" class="fw-bold mt-2 mb-0">0</h2>
+                                    <div class="dashboard-label">
+                                        Total de Servidores
+                                    </div>
+
+
+                                    <h2
+                                        id="totalServidores"
+                                        class="dashboard-number"
+                                    >
+                                        0
+                                    </h2>
+
+
+                                    <span class="dashboard-description">
+                                        Servidores no período
+                                    </span>
 
                                 </div>
 
-                                <div class="icon-dashboard">
+
+                                <div class="dashboard-icon dashboard-icon-total">
+
                                     <i class="bi bi-people-fill"></i>
+
                                 </div>
 
                             </div>
+
                         </div>
-                    </div>
+
+                    </article>
+
                 </div>
 
-                <!-- PAGAMENTOS COMPLETOS -->
-                <div class="col-xl-3 col-md-6">
-                    <div class="card border-0 shadow-sm h-100 card-dashboard">
+
+                <!-- =============================================
+                     PAGAMENTOS COMPLETOS
+                ============================================== -->
+
+                <div class="col-xl-4 col-md-6">
+
+                    <article class="dashboard-card">
+
                         <div class="card-body">
+
                             <div class="d-flex justify-content-between align-items-center">
 
                                 <div>
 
-                                    <div class="text-secondary small text-uppercase fw-semibold">Pagamentos Completos</div>
-                                    <h2 id="totalservidorespagos" class="fw-bold text-success mt-2 mb-0">0</h2>
-                                    <span class="text-muted small">Processados com sucesso</span>
+                                    <div class="dashboard-label">
+                                        Pagamentos Completos
+                                    </div>
+
+
+                                    <h2
+                                        id="totalservidorespagos"
+                                        class="dashboard-number text-success"
+                                    >
+                                        0
+                                    </h2>
+
+
+                                    <span class="dashboard-description">
+                                        Processados com sucesso
+                                    </span>
 
                                 </div>
 
 
-                                <div class="icon-success-dashboard">
+                                <div class="dashboard-icon dashboard-icon-success">
 
                                     <i class="bi bi-check-circle-fill"></i>
 
                                 </div>
 
-
                             </div>
 
                         </div>
 
-                    </div>
+                    </article>
 
                 </div>
 
-                <!-- PAGAMENTOS PENDENTES -->
-                <div class="col-xl-3 col-md-6">
-                    <div class="card border-0 shadow-sm h-100 card-dashboard">
+
+                <!-- =============================================
+                     PAGAMENTOS PENDENTES
+                ============================================== -->
+
+                <div class="col-xl-4 col-md-6">
+
+                    <article class="dashboard-card">
+
                         <div class="card-body">
+
                             <div class="d-flex justify-content-between align-items-center">
+
                                 <div>
 
-                                    <div class="text-secondary small text-uppercase fw-semibold">Servidores com Pag. Pendentes</div>
+                                    <div class="dashboard-label">
+                                        Servidores com Pagamentos Pendentes
+                                    </div>
+
+
                                     <h2
                                         id="totalservidorespendente"
-                                        class="fw-bold mt-2 mb-0"
-                                        style="color:#FFC107;">
+                                        class="dashboard-number"
+                                        style="color:#f59e0b;"
+                                    >
                                         0
                                     </h2>
 
+
+                                    <span class="dashboard-description">
+                                        Necessitam de acompanhamento
+                                    </span>
+
                                 </div>
 
-                                <div class="icon-card icon-danger">
+
+                                <div class="dashboard-icon dashboard-icon-warning">
+
                                     <i class="bi bi-exclamation-triangle-fill"></i>
+
                                 </div>
+
                             </div>
+
                         </div>
-                    </div>
-                </div>
 
-                <!-- COBERTURA MÉDIA -->
-                <!-- <div class="col-xl-3 col-md-6">
-
-                    <div class="card border-0 shadow-sm h-100">
-
-                        <div class="card-body"> -->
-
-                            <!-- <div class="d-flex justify-content-between align-items-center"> -->
-
-                                <!-- <div>
-
-                                    <div class="text-secondary small text-uppercase fw-semibold">
-
-                                        Cobertura Média
-
-                                    </div>
-
-                                    <h2 id="mediaCobertura"
-                                        class="fw-bold text-primary mt-2 mb-0">
-
-                                        0%
-
-                                    </h2>
-
-                                </div> -->
-
-                                <!-- <div class="bg-primary bg-opacity-10 rounded-circle p-3">
-
-                                    <i class="bi bi-graph-up-arrow fs-2 text-primary"></i>
-
-                                </div> -->
-
-                            <!-- </div> -->
-
-                        <!-- </div>
-
-                    </div>
+                    </article>
 
                 </div>
 
-            </div> -->
+            </section>
 
-            <!-- ==========================================================
+
+            <!-- =================================================
                 FILTROS
-            =========================================================== -->
+            ================================================== -->
 
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-white border-0 pt-3">
-                    <div class="d-flex justify-content-between align-items-center">
+            <section class="filters-card mb-4">
 
-                        <h5 class="mb-0 fw-semibold">
-                            <i class="bi bi-funnel me-2 text-success"></i>
-                            Filtros de Pesquisa
-                        </h5>
+                <!-- HEADER -->
+                <header class="section-header">
 
-                        <small class="text-muted">
-                            Utilize um ou mais filtros para localizar servidores.
-                        </small>
+                    <div class="section-header-content">
 
-                    </div>
+                        <div>
 
-                </div>
+                            <h2 class="section-title">
 
-                <div class="card-body">
-                    <div class="row g-3 align-items-end">
-                        <!-- ANO -->
-                        <div class="col-lg-2 col-md-4">
-                            <label class="form-label fw-semibold">Ano</label>
+                                <i class="bi bi-funnel"></i>
 
-                            <select
-                                id="selectAno"
-                                class="form-select">
+                                Filtros de Pesquisa
 
-                                <option value="">Todos</option>
-                                <option value="2026">2026</option>
-                                <option value="2025">2025</option>
-                                <option value="2024">2024</option>
-                                <option value="2023">2023</option>
+                            </h2>
 
-                            </select>
+                            <p class="section-description">
+
+                                Utilize um ou mais filtros para localizar servidores.
+
+                            </p>
 
                         </div>
 
-                        <!-- SITUAÇÃO -->
+                    </div>
+
+                </header>
+
+
+                <!-- BODY -->
+                <div class="filters-body">
+
+                    <div class="row g-3 align-items-end">
+
+
+                        <!-- =====================================
+                            ANO
+                        ====================================== -->
+
                         <div class="col-lg-2 col-md-4">
-                            <label class="form-label fw-semibold">Situação</label>
+
+                            <label
+                                for="selectAno"
+                                class="form-label fw-semibold"
+                            >
+                                Ano
+                            </label>
+
+                            <input
+                                type="text"
+                                id="selectAno"
+                                class="form-control"
+                                list="listaAnos"
+                                value="2026"
+                                placeholder="Digite ou selecione"
+                                autocomplete="off"
+                                inputmode="numeric"
+                            >
+
+                            <!--
+                                Os anos vindos do banco serão inseridos
+                                aqui pelo JavaScript.
+                            -->
+                            <datalist id="listaAnos"></datalist>
+
+                        </div>
+
+
+                        <!-- =====================================
+                            SITUAÇÃO
+                        ====================================== -->
+
+                        <div class="col-lg-2 col-md-4">
+
+                            <label
+                                for="selectSituacao"
+                                class="form-label fw-semibold"
+                            >
+                                Situação
+                            </label>
 
                             <select
                                 id="selectSituacao"
-                                class="form-select">
+                                class="form-select"
+                            >
 
-                                <option value="">Todas</option>
-                                <option value="COMPLETO">Completo</option>
-                                <option value="PENDENTE">Pendente</option>
+                                <option value="">
+                                    Todas
+                                </option>
+
+                                <option value="COMPLETO">
+                                    Completo
+                                </option>
+
+                                <option value="PENDENTE">
+                                    Pendente
+                                </option>
 
                             </select>
 
                         </div>
 
-                        <!-- SERVIDOR -->
+
+                        <!-- =====================================
+                            SERVIDOR
+                        ====================================== -->
+
                         <div class="col-lg-5 col-md-12">
 
-                            <label class="form-label fw-semibold">Servidor</label>
+                            <label
+                                for="txtPesquisar"
+                                class="form-label fw-semibold"
+                            >
+                                Servidor
+                            </label>
+
                             <input
                                 id="txtPesquisar"
                                 type="text"
                                 class="form-control"
-                                placeholder="Digite o nome do servidor">
+                                placeholder="Digite o nome do servidor"
+                                autocomplete="off"
+                            >
 
                         </div>
 
-                        <!-- BOTÕES -->
+
+                        <!-- =====================================
+                            BOTÕES
+                        ====================================== -->
+
                         <div class="col-lg-3">
 
                             <div class="d-grid gap-2 d-lg-flex justify-content-lg-end">
 
                                 <button
+                                    type="button"
                                     id="btnPesquisar"
-                                    class="btn btn-success">
+                                    class="btn btn-success"
+                                >
 
                                     <i class="bi bi-search me-1"></i>
 
@@ -1076,9 +1957,12 @@ TABELA
 
                                 </button>
 
+
                                 <button
+                                    type="button"
                                     id="btnLimpar"
-                                    class="btn btn-outline-secondary">
+                                    class="btn btn-outline-secondary"
+                                >
 
                                     <i class="bi bi-arrow-clockwise me-1"></i>
 
@@ -1094,126 +1978,223 @@ TABELA
 
                 </div>
 
-            </div>
+            </section>
 
 
-            <!-- ==========================================================
-                TABELA
-            =========================================================== -->
 
-            <div class="card border-0 shadow-sm">
 
-                <!-- Cabeçalho da tabela -->
-                <div class="card-header bg-white border-0">
-                    <div class="d-flex justify-content-between align-items-center">
+            <!-- =================================================
+                 TABELA
+            ================================================== -->
+
+            <section class="table-card">
+
+
+                <!-- =============================================
+                     CABEÇALHO
+                ============================================== -->
+
+                <header class="table-header">
+
+                    <div class="d-flex justify-content-between align-items-center gap-3">
+
                         <div>
 
-                            <h5 class="mb-0 fw-semibold">
-                                <i class="bi bi-table me-2 text-success"></i>
-                                Relação de Servidores
-                            </h5>
+                            <h2 class="table-title">
 
-                            <small class="text-muted">Situação anual dos ressarcimentos.</small>
+                                <i class="bi bi-table me-2 text-success"></i>
+
+                                Relação de Servidores
+
+                            </h2>
+
+
+                            <p class="table-subtitle">
+
+                                Situação anual dos ressarcimentos.
+
+                            </p>
 
                         </div>
 
+
                         <span
-                            class="badge bg-success-subtle text-success fs-6"
-                            id="badgeTotalRegistros">
+                            class="records-badge"
+                            id="badgeTotalRegistros"
+                        >
                             0 registros
                         </span>
 
                     </div>
 
+                </header>
+
+
+                <!-- =============================================
+                     TABELA
+                ============================================== -->
+
+                <div class="table-responsive">
+
+                    <table
+                        id="tabelaServidores"
+                        class="table table-hover align-middle mb-0"
+                    >
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    Servidor
+                                </th>
+
+
+                                <th class="text-center">
+                                    Jan
+                                </th>
+
+                                <th class="text-center">
+                                    Fev
+                                </th>
+
+                                <th class="text-center">
+                                    Mar
+                                </th>
+
+                                <th class="text-center">
+                                    Abr
+                                </th>
+
+                                <th class="text-center">
+                                    Mai
+                                </th>
+
+                                <th class="text-center">
+                                    Jun
+                                </th>
+
+                                <th class="text-center">
+                                    Jul
+                                </th>
+
+                                <th class="text-center">
+                                    Ago
+                                </th>
+
+                                <th class="text-center">
+                                    Set
+                                </th>
+
+                                <th class="text-center">
+                                    Out
+                                </th>
+
+                                <th class="text-center">
+                                    Nov
+                                </th>
+
+                                <th class="text-center">
+                                    Dez
+                                </th>
+
+
+                                <th width="140">
+                                    Situação
+                                </th>
+
+
+                                <th width="180">
+                                    Cobertura
+                                </th>
+
+
+                                <th width="100">
+                                    Férias
+                                </th>
+
+
+                                <th width="180">
+                                    Meses Pendentes
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody id="tbodyServidores">
+
+                            <!--
+                                O JavaScript continuará inserindo
+                                as linhas normalmente.
+                            -->
+
+                        </tbody>
+
+                    </table>
+
                 </div>
 
-                <!-- Corpo -->
 
-                <div class="card-body p-0">
-                    <div class="table-responsive">
+                <!-- =============================================
+                     PAGINAÇÃO
+                ============================================== -->
 
-                        <table
-                            id="tabelaServidores"
-                            class="table table-hover align-middle mb-0">
-
-                            <thead class="table-light">
-
-                                <tr>
-
-                                    <th style="min-width:260px;">Servidor</th>
-
-                                    <th class="text-center">Jan</th>
-                                    <th class="text-center">Fev</th>
-                                    <th class="text-center">Mar</th>
-                                    <th class="text-center">Abr</th>
-                                    <th class="text-center">Mai</th>
-                                    <th class="text-center">Jun</th>
-                                    <th class="text-center">Jul</th>
-                                    <th class="text-center">Ago</th>
-                                    <th class="text-center">Set</th>
-                                    <th class="text-center">Out</th>
-                                    <th class="text-center">Nov</th>
-                                    <th class="text-center">Dez</th>
-
-                                    <th width="140">Situação</th>
-                                    <th width="180">Cobertura</th>
-                                    <!-- <th width="100">Férias</th> -->
-                                    <th width="180">Meses Pendentes</th>
-
-                                </tr>
-
-                            </thead>
-
-                            <tbody id="tbodyServidores">
-
-                                <!--
-                                    O JavaScript continuará inserindo
-                                    as linhas normalmente.
-                                -->
-
-                            </tbody>
-
-                        </table>
-
-                        <!-- PAGINAÇÃO -->
-                        <div class="d-flex justify-content-between align-items-center p-3 border-top">
+                <div class="pagination-container">
 
 
-                            <button id="btnAnterior" class="btn btn-outline-success" onclick="paginaAnterior()">
-                                <i class="bi bi-arrow-left"></i>
-                                Anterior
-                            </button>
+                    <button
+                        type="button"
+                        id="btnAnterior"
+                        class="btn btn-outline-success"
+                        onclick="paginaAnterior()"
+                    >
+
+                        <i class="bi bi-arrow-left me-1"></i>
+
+                        Anterior
+
+                    </button>
 
 
-
-                            <div
-                                id="paginacao"
-                                class="d-flex justify-content-center align-items-center gap-1 mt-3"
-                            ></div>
+                    <div
+                        id="paginacao"
+                    ></div>
 
 
+                    <button
+                        type="button"
+                        id="btnProxima"
+                        class="btn btn-outline-success"
+                        onclick="proximaPagina()"
+                    >
 
-                            <button id="btnProxima" class="btn btn-outline-success" onclick="proximaPagina()">Próxima
-                                <i class="bi bi-arrow-right"></i>
-                            </button>
+                        Próxima
 
+                        <i class="bi bi-arrow-right ms-1"></i>
 
-                        </div>
+                    </button>
 
-                    </div>
 
                 </div>
 
-            </div>
-        
-        </div>
+            </section>
 
-    </main>
 
-</body>
+        </main>
 
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     SCRIPTS
+========================================================= -->
 
 {% include 'sistema_de_ressarcimentos/servidores_ressarcidos/_scripts.html' %}
 
 
 {% endblock %}
+

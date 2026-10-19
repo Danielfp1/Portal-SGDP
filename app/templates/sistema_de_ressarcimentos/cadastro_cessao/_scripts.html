@@ -201,6 +201,8 @@ function textoCargo(texto) {
 function criarAutocomplete({
     input,
     url,
+    tipo,
+    tipoCessao,
     formatarInput,
     minCaracteres = 2
 }) {
@@ -210,11 +212,9 @@ function criarAutocomplete({
     let timeout = null;
 
     const container = document.createElement("div");
-
     container.className = "autocomplete-container";
 
     input.parentElement.style.position = "relative";
-
     input.parentElement.appendChild(container);
 
     input.addEventListener("input", function () {
@@ -226,10 +226,23 @@ function criarAutocomplete({
         this.value = valor;
 
         clearTimeout(timeout);
-
         container.innerHTML = "";
 
         if (valor.trim().length < minCaracteres) {
+            return;
+        }
+
+        const tipoAtual =
+            typeof tipo === "function"
+                ? tipo()
+                : tipo;
+
+        const tipoCessaoAtual =
+            typeof tipoCessao === "function"
+                ? tipoCessao()
+                : tipoCessao;
+
+        if (!tipoAtual || !tipoCessaoAtual) {
             return;
         }
 
@@ -238,11 +251,15 @@ function criarAutocomplete({
             try {
 
                 const response = await fetch(
-                    `${url}?q=${encodeURIComponent(valor.trim())}`
+                    `${url}?q=${encodeURIComponent(valor.trim())}` +
+                    `&tipo=${encodeURIComponent(tipoAtual)}` +
+                    `&tipo_cessao=${encodeURIComponent(tipoCessaoAtual)}`
                 );
 
                 if (!response.ok) {
-                    throw new Error("Erro ao buscar sugestões.");
+                    throw new Error(
+                        "Erro ao buscar sugestões."
+                    );
                 }
 
                 const dados = await response.json();
@@ -255,29 +272,33 @@ function criarAutocomplete({
 
                 dados.forEach(item => {
 
-                    const opcao = document.createElement("button");
+                    const opcao =
+                        document.createElement("button");
 
                     opcao.type = "button";
-                    opcao.className = "autocomplete-opcao";
+
+                    opcao.className =
+                        "autocomplete-opcao";
 
                     opcao.textContent = item;
 
-                    opcao.addEventListener("click", function () {
+                    opcao.addEventListener(
+                        "click",
+                        function () {
 
-                        input.value = item;
+                            input.value = item;
 
-                        container.innerHTML = "";
+                            container.innerHTML = "";
 
-                        input.dispatchEvent(
-                            new Event("change", {
-                                bubbles: true
-                            })
-                        );
-
-                    });
+                            input.dispatchEvent(
+                                new Event("change", {
+                                    bubbles: true
+                                })
+                            );
+                        }
+                    );
 
                     container.appendChild(opcao);
-
                 });
 
             } catch (error) {
@@ -286,13 +307,10 @@ function criarAutocomplete({
                     "Erro ao buscar autocomplete:",
                     error
                 );
-
             }
 
         }, 300);
-
     });
-
 
     document.addEventListener("click", function (event) {
 
@@ -301,8 +319,67 @@ function criarAutocomplete({
         }
 
     });
-
 }
+
+
+const selectTipoCessao =document.getElementById("selectTipoCessao");
+const inputCessionario =document.getElementById("inputCessionario");
+const inputCedente =document.getElementById("inputCedente");
+
+criarAutocomplete({
+
+    input: inputCessionario,
+
+    url: "/sistema_de_ressarcimentos/autocomplete",
+
+    tipo: () => {
+
+        if (selectTipoCessao.value === "Saída") {
+            return "cessionario";
+        }
+
+        return null;
+    },
+
+    tipoCessao: () => {
+
+        if (selectTipoCessao.value === "Saída") {
+            return "Saída";
+        }
+
+        return null;
+    },
+
+    formatarInput: textoMaiusculo
+});
+
+
+criarAutocomplete({
+
+    input: inputCedente,
+
+    url: "/sistema_de_ressarcimentos/autocomplete",
+
+    tipo: () => {
+
+        if (selectTipoCessao.value === "Entrada") {
+            return "origem";
+        }
+
+        return null;
+    },
+
+    tipoCessao: () => {
+
+        if (selectTipoCessao.value === "Entrada") {
+            return "Entrada";
+        }
+
+        return null;
+    },
+
+    formatarInput: textoMaiusculo
+});
 
 
 
@@ -393,6 +470,7 @@ function gerarDocumento() {
     // Diário Oficial
     document.getElementById("previewDiario").textContent = inputNumeroDiario;
     document.getElementById("previewDataDiario").textContent = inputDataDiario;
+    document.getElementById("previewTipodePublicacao").textContent = inputTipoPublicacao;
 
     // Casa Civil
     document.getElementById("previewNumOficio").textContent = numCasaCivil;
@@ -441,6 +519,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const selectAto = document.getElementById("selectAto"); 
     const inputNumeroAto = document.getElementById("inputNumeroAto"); 
     const inputDataAto = document.getElementById("inputDataAto");
+    const inputTipoPublicacao = document.getElementById("inputTipoPublicacao")
     const inputNumeroDiario = document.getElementById("inputNumeroDiario");
     const inputDataDiario = document.getElementById("inputDataDiario");
     const inputNumCasaCivil = document.getElementById("inputNumCasaCivil");
@@ -480,31 +559,6 @@ document.addEventListener("DOMContentLoaded", function () {
             this.value = textoCargo(this.value);
         });
     });
-
-    // ======================================
-    // AUTOCOMPLETE - CARGO DA CESSÃO
-    // ======================================
-    criarAutocomplete({
-        input: inputCargoCessao,
-        url: "/sistema_de_ressarcimentos/autocomplete",
-        tipo: "cargo",
-        formatarInput: textoCargo
-    });
-
-    criarAutocomplete({
-        input: inputCessionario,
-        url: "/sistema_de_ressarcimentos/autocomplete",
-        tipo: "cessionario",
-        formatarInput: textoMaiusculo
-    });
-
-    criarAutocomplete({
-        input: inputCedente,
-        url: "/sistema_de_ressarcimentos/autocomplete",
-        tipo: "cedente",
-        formatarInput: textoMaiusculo
-    });
-
 
 
 
@@ -743,6 +797,7 @@ camposNumericos.forEach(id => {
         inputNumeroAto.value = dadosCessao.ato_numero || "";
         inputDataAto.value = dadosCessao.ato_data || "";
 
+        inputTipoPublicacao.value = dadosCessao.tipo_publicacao || "";
         inputNumeroDiario.value = dadosCessao.numero_diario_oficial || "";
         inputDataDiario.value = dadosCessao.data_diario_oficial || "";
         inputNumCasaCivil.value = dadosCessao.numero_casa_civil || "";
@@ -784,6 +839,7 @@ camposNumericos.forEach(id => {
             inputNumeroAto,
             inputDataAto,
 
+            inputTipoPublicacao,
             inputNumeroDiario,
             inputDataDiario,
 
@@ -1015,30 +1071,30 @@ camposNumericos.forEach(id => {
 
     });
 
-    function pegarVinculoFinal() {
+    // function pegarVinculoFinal() {
 
-        const tipoCessao = document.getElementById("selectTipoCessao").value;
-        const selectVinculo = document.getElementById("selecioneVinculo");
-        const inputVinculo = document.getElementById("inputVinculo");
-        const inputvinculoCessao = document.getElementById("inputvinculoCessao");
+    //     const tipoCessao = document.getElementById("selectTipoCessao").value;
+    //     const selectVinculo = document.getElementById("selecioneVinculo");
+    //     const inputVinculo = document.getElementById("inputVinculo");
+    //     const inputvinculoCessao = document.getElementById("inputvinculoCessao");
 
-        // SAÍDA
-        if (tipoCessao === "Saída") {
+    //     // SAÍDA
+    //     if (tipoCessao === "Saída") {
 
-            if (!selectVinculo.hidden && selectVinculo.value) {
-                return selectVinculo.value;
-            }
+    //         if (!selectVinculo.hidden && selectVinculo.value) {
+    //             return selectVinculo.value;
+    //         }
 
-            return inputVinculo.value || "";
-        }
+    //         return inputVinculo.value || "";
+    //     }
 
-        // ENTRADA
-        if (inputvinculoCessao.value) {
-            return inputvinculoCessao.value;
-        }
+    //     // ENTRADA
+    //     if (inputvinculoCessao.value) {
+    //         return inputvinculoCessao.value;
+    //     }
 
-        return inputVinculo.value || "";
-    }
+    //     return inputVinculo.value || "";
+    // }
 
 
     // FUNÇÃO PARA LIMPAR O FORMULÁRIO QUANDO O CPF FOR LIMPO
@@ -1062,6 +1118,7 @@ camposNumericos.forEach(id => {
             selectModalidadePagamento,
             inputNumeroAto,
             inputDataAto,
+            inputTipoPublicacao,
             inputNumeroDiario,
             inputDataDiario,
             inputNumCasaCivil,
@@ -1151,9 +1208,7 @@ form.addEventListener("submit", async function (e) {
         cargoOrigem: document.getElementById("inputCargoOrigem").value,
         lotacaoOrigem: document.getElementById("inputLotacaoOrigem").value,
 
-        modalidadePagamento: document.getElementById(
-            "selectModalidadePagamento"
-        ).value,
+        modalidadePagamento: document.getElementById("selectModalidadePagamento").value,
 
         cessionario: document.getElementById("inputCessionario").value,
         cedente: document.getElementById("inputCedente").value,
@@ -1168,6 +1223,7 @@ form.addEventListener("submit", async function (e) {
         atoNumero: document.getElementById("inputNumeroAto").value,
         atoData: document.getElementById("inputDataAto").value,
 
+        tipoPublicacao: document.getElementById("inputTipoPublicacao").value,
         numeroDiarioOficial: document.getElementById("inputNumeroDiario").value,
         dataDiarioOficial: document.getElementById("inputDataDiario").value,
 
@@ -1176,6 +1232,102 @@ form.addEventListener("submit", async function (e) {
         numCasaCivil: document.getElementById("inputNumCasaCivil").value,
         dataCasaCivil: document.getElementById("inputDataCasaCivil").value
     };
+
+    // ==========================================
+    // VALIDAR CAMPOS OBRIGATÓRIOS
+    // ==========================================
+
+    // const tipoCessao = document.getElementById("selectTipoCessao").value.trim();
+    // const cpf = document.getElementById("inputCpf").value.trim();
+    // const nome = document.getElementById("inputNome").value.trim();
+    // const numeroProcesso = document.getElementById("inputNumeroProcesso").value.trim();
+
+    // const cargoOrigem = document.getElementById("inputCargoOrigem").value.trim();
+    // const lotacaoOrigem = document.getElementById("inputLotacaoOrigem").value.trim();
+
+    // const modalidadePagamento = document.getElementById("selectModalidadePagamento").value.trim();
+
+    // const cessionario = document.getElementById("inputCessionario").value.trim();
+    // const cedente = document.getElementById("inputCedente").value.trim();
+
+    // const cargoCessao = document.getElementById("inputCargoCessao").value.trim();
+    // const lotacaoCessao = document.getElementById("inputLotacaoCessao").value.trim();
+
+    // const dataInicio = document.getElementById("inputDataInicio").value.trim();
+
+    // const ato = document.getElementById("selectAto").value.trim();
+    // const atoNumero = document.getElementById("inputNumeroAto").value.trim();
+    // const atoData = document.getElementById("inputDataAto").value.trim();
+
+    // const numeroDiarioOficial = document.getElementById("inputNumeroDiario").value.trim();
+    // const dataDiarioOficial = document.getElementById("inputDataDiario").value.trim();
+
+
+    // // ==========================================
+    // // CAMPOS OBRIGATÓRIOS
+    // // ==========================================
+
+    // const camposObrigatorios = [
+    //     { valor: tipoCessao, nome: "Tipo de Cessão" },
+    //     { valor: cpf, nome: "CPF" },
+    //     { valor: nome, nome: "Nome" },
+    //     { valor: numeroProcesso, nome: "Número do Processo" },
+    //     { valor: cargoOrigem, nome: "Cargo de Origem" },
+    //     { valor: lotacaoOrigem, nome: "Lotação de Origem" },
+    //     { valor: modalidadePagamento, nome: "Modalidade de Pagamento" },
+    //     { valor: cessionario, nome: "Cessionário" },
+    //     { valor: cedente, nome: "Cedente" },
+    //     { valor: cargoCessao, nome: "Cargo da Cessão" },
+    //     { valor: lotacaoCessao, nome: "Lotação da Cessão" },
+    //     { valor: dataInicio, nome: "Data de Início" },
+    //     { valor: ato, nome: "Tipo do Ato" },
+    //     { valor: atoNumero, nome: "Número do Ato" },
+    //     { valor: atoData, nome: "Data do Ato" },
+    //     { valor: numeroDiarioOficial, nome: "Número do Diário Oficial" },
+    //     { valor: dataDiarioOficial, nome: "Data do Diário Oficial" }
+    // ];
+
+
+    // // ==========================================
+    // // IDENTIFICAR TODOS OS CAMPOS VAZIOS
+    // // ==========================================
+
+    // const camposVazios = camposObrigatorios.filter(campo => !campo.valor);
+
+
+    // // ==========================================
+    // // SE EXISTIR ALGUM CAMPO VAZIO
+    // // ==========================================
+
+    // if (camposVazios.length > 0) {
+
+    //     const listaCampos = camposVazios
+    //         .map(campo => `<li>${campo.nome}</li>`)
+    //         .join("");
+
+    //     Swal.fire({
+    //         icon: "warning",
+    //         title: "Campos obrigatórios",
+    //         html: `
+    //             <div style="text-align: left;">
+    //                 <p>
+    //                     Preencha os campos abaixo obrigatórios(*) antes de cadastrar:
+    //                 </p>
+
+    //                 <ul style="
+    //                     margin-top: 10px;
+    //                     padding-left: 25px;
+    //                 ">
+    //                     ${listaCampos}
+    //                 </ul>
+    //             </div>
+    //         `,
+    //         confirmButtonText: "Entendi",
+    //         confirmButtonColor: "#1d4ed8"
+    //     });
+
+    //     return;
+    // }
 
     try {
         // ==========================================
@@ -1308,22 +1460,7 @@ form.addEventListener("submit", async function (e) {
         // LIMPA O FORMULÁRIO
         // ==========================================
 
-        limparFormularioAutopreenchido();
-
-        form.reset();
-
-        dados_vinculo = [];
-
-        window.dadosUltimaCessao = null;
-
-        ultimoCpfPesquisado = "";
-
-        inputVinculo.hidden = false;
-
-        selectVinculo.hidden = true;
-
-        selectVinculo.innerHTML =
-            '<option value="">Selecione um Vínculo</option>';
+        limparCadastroCompleto();
 
     } catch (erro) {
         // ==========================================
@@ -1341,6 +1478,108 @@ form.addEventListener("submit", async function (e) {
         );
     }
 });
+
+
+function limparCadastroCompleto() {
+
+    // ==========================================
+    // RESETA O FORMULÁRIO
+    // ==========================================
+
+    form.reset();
+
+    // ==========================================
+    // LIMPA VARIÁVEIS GLOBAIS
+    // ==========================================
+
+    dados_vinculo = [];
+
+    window.dadosUltimaCessao = null;
+
+    ultimoCpfPesquisado = "";
+
+    // ==========================================
+    // LIMPA LISTA DE VÍNCULOS
+    // ==========================================
+
+    selectVinculo.innerHTML =
+        '<option value="">Selecione um Vínculo</option>';
+
+    inputVinculo.value = "";
+    inputvinculoCessao.value = "";
+
+    // ==========================================
+    // RESTAURA VISIBILIDADE DOS VÍNCULOS
+    // ==========================================
+
+    inputVinculo.hidden = false;
+    selectVinculo.hidden = true;
+
+    // ==========================================
+    // LIMPA CAMPOS QUE PODEM TER SIDO
+    // AUTOPREENCHIDOS
+    // ==========================================
+
+    document.getElementById("inputCpf").value = "";
+    document.getElementById("inputNome").value = "";
+
+    document.getElementById("inputCargoOrigem").value = "";
+    document.getElementById("inputLotacaoOrigem").value = "";
+
+    document.getElementById("inputCessionario").value = "";
+    document.getElementById("inputCedente").value = "";
+
+    document.getElementById("inputCargoCessao").value = "";
+    document.getElementById("inputLotacaoCessao").value = "";
+
+    document.getElementById("inputDataInicio").value = "";
+    document.getElementById("inputDataFim").value = "";
+
+    document.getElementById("inputNumeroProcesso").value = "";
+
+    document.getElementById("inputNumeroAto").value = "";
+    document.getElementById("inputDataAto").value = "";
+
+    document.getElementById("inputTipoPublicacao").value = "";
+    document.getElementById("inputNumeroDiario").value = "";
+    document.getElementById("inputDataDiario").value = "";
+
+    document.getElementById("inputObservacao").value = "";
+
+    document.getElementById("inputNumCasaCivil").value = "";
+    document.getElementById("inputDataCasaCivil").value = "";
+
+    // ==========================================
+    // RESETA SELECTS
+    // ==========================================
+
+    document.getElementById("selectTipoCessao").value = "";
+
+    document.getElementById("selectModalidadePagamento").value = "";
+
+    document.getElementById("selectAto").value = "";
+
+    // ==========================================
+    // LIMPA ESTADOS DE READONLY/DISABLED
+    // ==========================================
+
+    document.getElementById("inputCessionario").readOnly = false;
+    document.getElementById("inputCedente").readOnly = false;
+
+    // ==========================================
+    // LIMPA ESTADO VISUAL DE VALIDAÇÃO
+    // ==========================================
+
+    form.querySelectorAll(".is-invalid").forEach(campo => {
+        campo.classList.remove("is-invalid");
+    });
+
+    form.querySelectorAll(".is-valid").forEach(campo => {
+        campo.classList.remove("is-valid");
+    });
+
+    console.log("Formulário de cadastro limpo e pronto para novo cadastro.");
+}
 
 
 

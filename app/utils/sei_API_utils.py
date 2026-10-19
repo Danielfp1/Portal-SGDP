@@ -454,15 +454,16 @@ def requisicao_incluir_termo_de_efetivo_exercicio_professor(idUnidade, processo,
     return response
 
 
-def requisicao_incluir_anexo(idUnidade, tipo, idProcedimento, idSerie, nomeArquivo, nomeArvore, caminhoArquivo):
+def requisicao_incluir_anexo(idUnidade, tipo, idProcedimento, idSerie, nomeArquivo, nomeArvore, caminhoArquivo, base64_string = False):
     
-    if not os.path.exists(caminhoArquivo):
-        raise Exception(f"Arquivo não encontrado: {caminhoArquivo}")
+    if not base64_string:
+        if not os.path.exists(caminhoArquivo):
+            raise Exception(f"Arquivo não encontrado: {caminhoArquivo}")
 
-    # Monta a string em base 64 a partir do arquivo 
-    with open(caminhoArquivo, "rb") as f:
-        file_content = f.read()
-    base64_string = base64.b64encode(file_content).decode("utf-8")
+        # Monta a string em base 64 a partir do arquivo 
+        with open(caminhoArquivo, "rb") as f:
+            file_content = f.read()
+        base64_string = base64.b64encode(file_content).decode("utf-8")
 
     response = requests_session.post(
         f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento', 
