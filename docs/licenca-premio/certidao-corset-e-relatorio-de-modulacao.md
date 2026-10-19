@@ -103,28 +103,36 @@ No fluxograma, a GEMOS produz o **relatório de modulação** (e o despacho de r
 
 A view já é lida no painel (`sgdp` → `dashboard_matriz.py`, `VIEW_NAME = "carga_horaria_matriz_modulada_analitico"`), com colunas de lotação, vínculo, carga horária matriz × modulada, horários e situação do servidor.
 
-Entrada operacional: botão **Gerar relatório de modulação** em [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md) (status 4, perfil GEMOS 8 ou Desenvolvedor 11). Abre `GET /relatorio_de_modulacao?vinculo_id=&processo=`. **Emitir PDF** abre o preview. O footer do modal traz **Enviar ao SEI** (mesmo POST de envio). A página ainda tem o mesmo botão. Inclui o PDF (Tipo R, série `808`, unidade GEMOS `10994`) e grava `evento_anexo_gemos`. Fechar ou Baixar não anexa. O PDF não é editável. Sem linhas na view: mensagem clara, sem anexo. O **PDF de teste** (home, sem processo) abre o mesmo modal **sem** o botão de envio.
+Não há card **Relatório de modulação** na home. GEMOS (8) e Desenvolvedor (11) entram por **Processos Atribuídos a Mim**. O botão **Analisar** (id `gerar_relatorio_de_modulacao`) abre `GET /relatorio_de_modulacao?vinculo_id=&processo=`. Sem os dois parâmetros, flash e volta para a listagem. O acesso não usa `LP_LIBERADO_PARA_UNIDADES`.
 
-O despacho de resposta à Regional (`evento_despacho_gemos`) **não** é gerado nesta entrega.
+A tela mostra o card **Servidor** só leitura (nome, CPF, número do vínculo, cargo, função, lotação, CRE, nomeação, idade), vindo de `POST /buscar_dados_ficha`. Não há escolha de contrato antes do PDF. **Emitir PDF** e **Enviar ao SEI** não leem nem gravam `ProcessoLP.gera_contrato`.
+
+Acima do card, o número do processo abre o SEI: o clique chama `POST /sistema_de_licenca_premio/get_link_processo` (`inline: true`) e abre `link` em nova aba. Ao lado, o link **MDL** aparece quando o CPF do servidor tem 11 dígitos e o número do vínculo veio no card. Aponta para `https://modulacao.educacao.go.gov.br/ConsultarModulacaoServidor.aspx?cpf=<cpf>&vinculo=<vinculo>`, com o CPF só com dígitos. Sem CPF válido ou sem vínculo, o link MDL fica oculto.
+
+**Emitir PDF** abre o preview. O footer do modal traz **Enviar ao SEI** (mesmo POST de envio). A página ainda tem o mesmo botão. Inclui o PDF (Tipo R, série `808`, unidade GEMOS `10994`) e grava `evento_anexo_gemos`. Não grava `gera_contrato` nem `evento_despacho_gemos`. Fechar ou Baixar não anexa. O PDF não é editável. Sem linhas na view: mensagem clara, sem anexo. Não há PDF de teste. No sucesso, flash e reload desta mesma tela.
+
+O GET da página pergunta `POST /estado_relatorio_de_modulacao`. Com `evento_anexo_gemos` gravado e `evento_despacho_gemos` vazio, ligam **Enviar despacho — gera contrato** e **Enviar despacho — não gera contrato**. Antes do anexo, os dois ficam desligados. Cada botão abre um modal já no preview, com Endereçamento e Corpo editáveis (começam vazios). **Citar documento** lista os eventos já gravados no processo (no mínimo o anexo) e insere o número como âncora com `LinkAcesso`, no editor focado ou no Corpo. Não lista a árvore do SEI. **Fechar** ou **Voltar** não inclui e não grava. **Incluir no SEI** manda o HTML dos editores, mesmo vazio (série `291`, Tipo `G`, unidade `10994`, interessado com o nome do servidor). O POST leva o id do modelo (`gera_contrato` ou `nao_gera_contrato`) e `conteudo_secoes`: Endereçamento-assunto, Corpo do Texto, e as duas seções seguintes vazias (Data do Documento, Nome e cargo/função do servidor). O booleano não sai do texto. Não usa `conteudo_secoes_editado_ou_none` nem as rotas `salvar_dados_despacho` e `preview_despacho`. Se o SEI aceitar, o mesmo commit grava `ProcessoLP.gera_contrato` e `evento_despacho_gemos` (`DocumentoFormatado`). Se o SEI recusar, não grava. Se o commit falhar depois do SEI, a resposta devolve o número e não inclui de novo. Se o despacho já existir, HTTP 409. Não altera `status_id`. Sucesso: flash e reload.
+
+**Gerar despacho** na listagem (status 4) abre esta mesma URL, com `processo` e `vinculo_id`.
 
 Campos que a view não tem (comparativo financeiro, porte da lotação, escolaridade detalhada, **data da modulação**) saem vazios no PDF live. `NM_TABELA_MODULACAO` é o nome da tabela de origem (situação da modulação), não uma data — não vai na coluna Data da Modulação. `graduacao` preenche o curso, se vier. Cargo usa `cargo_id` e `nivel_salarial` do vínculo.
 
-### Preview mock no Portal
-
-Há um card **Relatório de modulação** na home (nível Desenvolvedor, sem query). A mesma página gera um PDF de teste no layout do **Relatório de Modulação do Servidor**, com dados mocados da servidora `491.091.891-49`. O `tfoot` do mock já coloca o rótulo mesclado à esquerda e o número sob **C.H.**
-
-O campo **Cargo** segue `cargo_id` (1–4 = Classe I–IV; 5–8 = Nível A–D; demais = descrição + Referência). O valor de Nível/Referência vem de `SGDP_VINCULOS.nivel_salarial` (no mock: `C`).
+O campo **Cargo** segue `cargo_id` (1–4 = Classe I–IV; 5–8 = Nível A–D; demais = descrição + Referência). O valor de Nível/Referência vem de `SGDP_VINCULOS.nivel_salarial`.
 
 | Função | Camada | Rota |
 |--------|--------|------|
-| Card / página | Portal | `GET /sistema_de_licenca_premio/relatorio_de_modulacao` |
-| PDF de teste | Portal | `GET /sistema_de_licenca_premio/preview_pdf_relatorio_de_modulacao` |
-| PDF real (preview) | Portal | `POST /sistema_de_licenca_premio/emitir_relatorio_de_modulacao` |
+| Página (listagem) | Portal | `GET /sistema_de_licenca_premio/relatorio_de_modulacao` |
+| PDF (preview) | Portal | `POST /sistema_de_licenca_premio/emitir_relatorio_de_modulacao` |
 | Enviar ao SEI | Portal | `POST /sistema_de_licenca_premio/enviar_relatorio_de_modulacao` |
 | Dados da view | API | `POST /api/sistema_de_licenca_premio/buscar_dados_relatorio_de_modulacao` |
+| Estado do anexo e do despacho | API | `POST /api/sistema_de_licenca_premio/estado_relatorio_de_modulacao` |
 | Anexo SEI | API | `POST /api/sistema_de_licenca_premio/enviar_relatorio_de_modulacao` |
+| Despacho GEMOS | Portal | `POST /sistema_de_licenca_premio/enviar_despacho_gemos` |
+| Link para citar | Portal | `POST /sistema_de_licenca_premio/link_documento_despacho_gemos` |
+| Despacho SEI | API | `POST /api/sistema_de_licenca_premio/enviar_despacho_gemos` |
+| Link para citar | API | `POST /api/sistema_de_licenca_premio/link_documento_despacho_gemos` |
 
-Arquivos: `pagina_relatorio_de_modulacao.html`, `pdf/relatorio_de_modulacao.html`, `mocks/preview_pdf_relatorio_de_modulacao.py`, `pdf_builder.build_relatorio_de_modulacao_pdf`, `relatorio_de_modulacao_lp.py`. Detalhe da API: [`relatorio-de-modulacao.md`](../../../sgdp/docs/licenca-premio/relatorio-de-modulacao.md).
+Arquivos: `pagina_relatorio_de_modulacao.html`, `pdf/relatorio_de_modulacao.html`, `pdf_builder.build_relatorio_de_modulacao_pdf`, `relatorio_de_modulacao_lp.py`. Detalhe da API: [`relatorio-de-modulacao.md`](../../../sgdp/docs/licenca-premio/relatorio-de-modulacao.md).
 
 ## Rotas
 

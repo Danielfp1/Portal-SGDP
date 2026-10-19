@@ -824,6 +824,13 @@
         tbody.addEventListener('click', function(ev) {
             var btnDespacho = ev.target.closest('.lp-btn-gerar-despacho');
             if (btnDespacho && tbody.contains(btnDespacho)) {
+                if (btnDespacho.dataset.statusId === '4') {
+                    abrirRelatorioDeModulacao(
+                        btnDespacho.dataset.processo || '',
+                        btnDespacho.dataset.vinculoId || ''
+                    );
+                    return;
+                }
                 abrirModalGerarDespacho(
                     btnDespacho.dataset.processo || '',
                     btnDespacho.dataset.cpf || ''
@@ -833,6 +840,10 @@
 
             var btnEncaminhar = ev.target.closest('.lp-btn-encaminhar');
             if (btnEncaminhar && tbody.contains(btnEncaminhar)) {
+                if (btnEncaminhar.dataset.statusId === '4') {
+                    setErro('O destino do encaminhamento ainda não está definido.');
+                    return;
+                }
                 abrirConfirmacaoEncaminhar(btnEncaminhar);
                 return;
             }
@@ -959,6 +970,7 @@
             btn.className = 'btn btn-sm btn-primary bg-custom-green-1 border-0 ' + meta.classe;
             btn.textContent = acao.rotulo || '';
             btn.dataset.processo = r.processo != null ? String(r.processo) : '';
+            btn.dataset.statusId = r.status_id != null ? String(r.status_id) : '';
             if (acao.id === 'gerar_despacho' || acao.id === 'analisar' || acao.id === 'gerar_ficha') {
                 btn.dataset.cpf = r.cpf != null ? String(r.cpf) : '';
             }
@@ -974,7 +986,7 @@
                     btn.dataset.linkDocumento = String(r.link_documento);
                 }
             }
-            if (acao.id === 'gerar_ficha' || acao.id === 'analisar') {
+            if (acao.id === 'gerar_ficha' || acao.id === 'analisar' || acao.id === 'gerar_despacho') {
                 btn.dataset.vinculoId = r.vinculo_id != null ? String(r.vinculo_id) : '';
             }
             if (acao.id === 'gerar_relatorio_de_modulacao') {

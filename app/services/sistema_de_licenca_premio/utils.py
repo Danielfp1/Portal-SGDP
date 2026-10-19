@@ -99,8 +99,12 @@ def acesso_acoes_despacho_suplic_lp() -> bool:
 
 
 def acesso_acoes_gemos_lp() -> bool:
-    """Relatório de modulação: 11; no lançamento também GEMOS (8)."""
-    return acesso_exclusivo_lp(USUARIO_LP_GEMOS)
+    """Página, emitir e enviar do relatório: Desenvolvedor (11) ou GEMOS (8), sem a flag."""
+    try:
+        nivel = int(session.get("nivel_acesso_atual", {}).get("id"))
+    except (TypeError, ValueError):
+        return False
+    return nivel in (NIVEL_DESENVOLVEDOR_LP, USUARIO_LP_GEMOS)
 
 
 def _nivel_lp_sessao() -> int | None:

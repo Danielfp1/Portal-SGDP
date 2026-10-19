@@ -54,14 +54,20 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     salvar_dados_ficha_lp_bff_service,
     enviar_ficha_de_analise_lp_bff_service,
     gerar_preview_pdf_local_bytes,
-    gerar_preview_pdf_relatorio_de_modulacao_bytes,
     gerar_relatorio_de_modulacao_pdf_bytes,
+    estado_relatorio_de_modulacao_bff_service,
+    enviar_despacho_gemos_bff_service,
+    link_documento_despacho_gemos_bff_service,
     enviar_relatorio_de_modulacao_lp_bff_service,
     incluir_afastamento_lp_manual_calculo_service,
     listar_processos_atribuicao_service,
     consulta_processo_lp_service,
     historico_processo_lp_service,
     atribuir_processo_lp_portal_service,
+)
+from app.services.sistema_de_licenca_premio.despacho_gemos import (
+    modelo_despacho_gemos_valido,
+    normalizar_conteudo_secoes_gemos,
 )
 from app.services.sistema_de_licenca_premio.debug_sandbox_lp import (
     atualizar_perfil_debug_sandbox_lp_bff,
@@ -192,30 +198,57 @@ def buscar_dados_ficha():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def relatorio_de_modulacao_page():
-    """Página do relatório de modulação: mock (card) ou PDF real + envio SEI (listagem)."""
+    """Análise GEMOS: card do servidor, PDF e despacho editável depois do anexo."""
     if not acesso_acoes_gemos_lp():
         return _resposta_acoes_gemos_negada(json_response=False)
 
     vinculo_id = (request.args.get("vinculo_id") or "").strip()
     processo = (request.args.get("processo") or "").strip()
+    listagem = url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim")
 
-    if processo and not vinculo_id:
-        flash(
-            "Processo sem vínculo. Associe o interessado antes de gerar o relatório de modulação.",
-            "error",
+    if not processo or not vinculo_id:
+        if processo and not vinculo_id:
+            flash(
+                "Processo sem vínculo. Associe o interessado antes de analisar a modulação.",
+                "error",
+            )
+        else:
+            flash(
+                "Informe o processo e o vínculo para analisar a modulação.",
+                "error",
+            )
+        return redirect(listagem)
+
+    try:
+        vinculo_id_int = int(vinculo_id)
+    except (TypeError, ValueError):
+        flash("Vínculo inválido.", "error")
+        return redirect(listagem)
+
+    estado = estado_relatorio_de_modulacao_bff_service(processo, vinculo_id_int)
+    pode_enviar_despacho = False
+    eventos_para_citar: list = []
+    if estado.get("status") != "success":
+        mensagem = estado.get("message") or "Não foi possível abrir o relatório de modulação."
+        http_status = estado.get("http_status") or 500
+        if http_status in (400, 403, 404):
+            flash(mensagem, "error")
+            return redirect(listagem)
+        flash(mensagem, "warning")
+    else:
+        pode_enviar_despacho = bool(estado.get("anexo_gravado")) and not bool(
+            estado.get("despacho_gravado")
         )
-        return redirect(url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim"))
-
-    voltar_href = url_for("sistema_de_licenca_premio.home_page")
-    if processo and vinculo_id:
-        voltar_href = url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim")
+        if isinstance(estado.get("eventos"), list):
+            eventos_para_citar = estado.get("eventos")
 
     return render_template(
         "sistema_de_licenca_premio/home/pagina_relatorio_de_modulacao.html",
         vinculo_id=vinculo_id,
         processo=processo,
-        pode_enviar_sei=bool(processo and vinculo_id),
-        voltar_href=voltar_href,
+        pode_enviar_despacho=pode_enviar_despacho,
+        eventos_para_citar=eventos_para_citar,
+        voltar_href=listagem,
     )
 
 
@@ -1149,21 +1182,6 @@ def preview_pdf_local_arquivo():
     return _responder_pdf_inline(pdf_bytes, "preview_ficha_de_analise.pdf")
 
 
-@sistema_de_licenca_premio_blueprint.route("/preview_pdf_relatorio_de_modulacao", methods=["GET"])
-@login_requerido()
-def preview_pdf_relatorio_de_modulacao():
-    """Devolve o PDF de teste do relatório de modulação para uso com ``fetch``."""
-    if not possui_acesso_desenvolvedor_lp():
-        return resposta_acesso_negado_pdf()
-
-    try:
-        pdf_bytes = gerar_preview_pdf_relatorio_de_modulacao_bytes()
-    except Exception as error:
-        return jsonify({"status": "error", "message": str(error)}), 500
-
-    return _responder_pdf_inline(pdf_bytes, "preview_relatorio_de_modulacao.pdf")
-
-
 @sistema_de_licenca_premio_blueprint.route("/emitir_relatorio_de_modulacao", methods=["POST"])
 @login_requerido()
 def emitir_relatorio_de_modulacao():
@@ -1174,6 +1192,7 @@ def emitir_relatorio_de_modulacao():
     payload = request.get_json(silent=True) or {}
     vinculo_id = str(payload.get("vinculo_id") or "").strip()
     processo = str(payload.get("processo") or "").strip()
+
     usuario = (session.get("servidor") or {}).get("nome") or ""
 
     try:
@@ -1235,7 +1254,6 @@ def enviar_relatorio_de_modulacao():
                 "status": "success",
                 "message": mensagem_base,
                 "reload": True,
-                "redirect": url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim"),
             })
 
         mensagem = resultado.get("message") or "Erro ao enviar o relatório de modulação."
@@ -1246,6 +1264,104 @@ def enviar_relatorio_de_modulacao():
             "status": "error",
             "message": "Erro ao enviar o relatório de modulação.",
         }), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/enviar_despacho_gemos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def enviar_despacho_gemos():
+    """Inclui o despacho GEMOS no SEI com as seções editadas, mesmo vazias."""
+    if not acesso_acoes_gemos_lp():
+        return _resposta_acoes_gemos_negada(json_response=True)
+
+    payload = request.get_json(silent=True) or {}
+    vinculo_id = str(payload.get("vinculo_id") or "").strip()
+    processo = str(payload.get("processo") or "").strip()
+    modelo = str(payload.get("modelo") or "").strip()
+    conteudo_secoes = normalizar_conteudo_secoes_gemos(payload.get("conteudo_secoes"))
+
+    if not modelo_despacho_gemos_valido(modelo):
+        return jsonify({"status": "error", "message": "Modelo de despacho GEMOS inválido."}), 400
+    if conteudo_secoes is None:
+        return jsonify({"status": "error", "message": "Seções do despacho não informadas."}), 400
+    if not vinculo_id:
+        return jsonify({"status": "error", "message": "Vínculo não informado."}), 400
+    if not processo:
+        return jsonify({"status": "error", "message": "Processo não informado."}), 400
+
+    try:
+        vinculo_id_int = int(vinculo_id)
+    except (TypeError, ValueError):
+        return jsonify({"status": "error", "message": "Vínculo inválido."}), 400
+
+    try:
+        resultado = enviar_despacho_gemos_bff_service(
+            processo=processo,
+            vinculo_id=vinculo_id_int,
+            modelo=modelo,
+            conteudo_secoes=conteudo_secoes,
+        )
+    except Exception:
+        return jsonify({"status": "error", "message": "Erro ao enviar o despacho."}), 500
+
+    if resultado.get("status") == "success":
+        mensagem_base = resultado.get("message") or "Despacho incluído no SEI com sucesso."
+        flash(
+            _mensagem_flash_com_link(mensagem_base, resultado.get("link_documento")),
+            "success",
+        )
+        return jsonify({"status": "success", "message": mensagem_base, "reload": True})
+
+    mensagem = resultado.get("message") or "Erro ao enviar o despacho."
+    http_status = resultado.get("http_status") or 400
+    if resultado.get("evento_despacho_gemos"):
+        flash(mensagem, "error")
+        return jsonify({
+            "status": "error",
+            "message": mensagem,
+            "reload": True,
+            "evento_despacho_gemos": resultado.get("evento_despacho_gemos"),
+        }), http_status
+    return jsonify({"status": "error", "message": mensagem}), http_status
+
+
+@sistema_de_licenca_premio_blueprint.route("/link_documento_despacho_gemos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def link_documento_despacho_gemos():
+    """LinkAcesso de um evento já gravado, para a citação no despacho GEMOS."""
+    if not acesso_acoes_gemos_lp():
+        return _resposta_acoes_gemos_negada(json_response=True)
+
+    payload = request.get_json(silent=True) or {}
+    processo = str(payload.get("processo") or "").strip()
+    protocolo = str(payload.get("protocolo_documento") or "").strip()
+    vinculo_id = str(payload.get("vinculo_id") or "").strip()
+
+    if not processo:
+        return jsonify({"status": "error", "message": "Processo não informado."}), 400
+    if not protocolo:
+        return jsonify({"status": "error", "message": "Protocolo do documento não informado."}), 400
+    try:
+        vinculo_id_int = int(vinculo_id)
+    except (TypeError, ValueError):
+        return jsonify({"status": "error", "message": "Vínculo inválido."}), 400
+
+    try:
+        resultado = link_documento_despacho_gemos_bff_service(
+            processo=processo,
+            vinculo_id=vinculo_id_int,
+            protocolo_documento=protocolo,
+        )
+    except Exception:
+        return jsonify({"status": "error", "message": "Erro ao obter o link do documento."}), 500
+
+    if resultado.get("status") == "success" and resultado.get("link"):
+        return jsonify({"status": "success", "link": resultado["link"]})
+
+    mensagem = resultado.get("message") or "Link do documento não encontrado."
+    http_status = resultado.get("http_status") or 400
+    return jsonify({"status": "error", "message": mensagem}), http_status
 
 
 @sistema_de_licenca_premio_blueprint.route("/buscar_dados_do_servidor", methods=["POST"])
