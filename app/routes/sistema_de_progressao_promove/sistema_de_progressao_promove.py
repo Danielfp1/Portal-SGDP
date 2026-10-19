@@ -27,6 +27,7 @@ from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
     Docs_assuncoes_mensais_fcs_grats_conselho_prioritaria,
     Docs_dados_servidor_chefia
 )
+from ...forms.sistema_de_progressao_promove.portarias_page import Portaria_progressao
 from ...forms.sistema_de_progressao_promove.insercao_manual_page import (
     Quantia_acelerador,
     Atuacoes_unicas,
@@ -1106,11 +1107,13 @@ def gerar_relatorio_calculo_pdf():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def gerar_portaria_progressao():
-    nro_processo = request.json.get("nro_processo")
-    id_unidade = request.json.get("id_unidade")
-    numero_portaria = request.json.get("numero_portaria")
+    nro_processo = request.form.get("nro_processo")
+    id_unidade = request.form.get("id_unidade")
+    numero_portaria = request.form.get("numero_portaria")
+    solicitacoes = request.form.get("solicitacoes")
 
     response = gerar_portaria_progressao_service(nro_processo=nro_processo, id_unidade=id_unidade, numero_portaria=numero_portaria)
+    # gerar_portaria_progressao_service(nro_processo=nro_processo, id_unidade=id_unidade, numero_portaria=numero_portaria, solicitacoes=solicitacoes)
     flash(response.get("message"), response.get("status"))
     if response.get("status") == "success":
         return response, 200
@@ -1195,3 +1198,31 @@ def salvar_progressao_manual():
             flash(response.get("message"), "success")
             return redirect(url_for("sistema_de_progressao_promove.inserir_manual"), **request.args)
         return redirect(url_for("sistema_de_progressao_promove.inserir_manual"), **request.args)
+
+
+@sistema_de_progressao_promove_blueprint.route("/controlar_portarias_page", methods=["POST", "GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
+def controlar_portarias_page():
+    portaria_progressao = Portaria_progressao()
+
+    if request.method == "GET":
+        query = request.args.get("query", default="")
+        status = request.args.get("status", default=None)
+        page = request.args.get("page", default=1)
+
+        status_list = ["TODOS", "AGUARDANDO PORTARIA", "INCLUSO PORTARIA"]
+
+        # Chama o serviço que busca as solicitações
+        if status is not None:
+            data = buscar_progressoes_solicitadas(query=query, status=status, page=page)
+        else:
+            data = buscar_progressoes_solicitadas(query=query, status="AGUARDANDO PORTARIA", page=page)
+
+        return render_template("sistema_de_progressao_promove/portarias_page/portarias_page.html",
+                                hide_btn_voltar=True,
+                                portaria_progressao=portaria_progressao,
+                                status_list=status_list,
+                                progressoes_solicitadas=data["solicitacoes"],
+                                pages=data["paginas_total"],
+                            )

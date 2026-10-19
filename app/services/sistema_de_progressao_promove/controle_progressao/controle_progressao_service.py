@@ -942,27 +942,11 @@ def incluir_documentos_comissao_service(dados_requisicao: dict) -> tuple:
 
 def confirmar_assinaturas_comissao_service(id_progressao: int) -> dict:
     """
-    Confirma na API se os documentos da comissão foram assinados (a API grava a data de assinatura e muda o status para AGUARDANDO PORTARIA)
-    e retira os documentos assinados do bloco de assinatura da comissão.
+    Confirma na API se os documentos da comissão foram assinados (a API grava a data de assinatura e muda o status para AGUARDANDO PORTARIA).
     """
     try:
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/confirmar_assinaturas_comissao', json={"id_progressao": id_progressao}, timeout=300)
         data = response.json()
-
-        # Mantém a mensagem da API, que informa as assinaturas pendentes
-        if data.get("status") != "success":
-            return data
-
-        # Retira os documentos assinados do bloco para que nele fiquem apenas os pendentes
-        nao_retirados = []
-        for documento in data.get("data", {}).get("documentos", []):
-            try:
-                executar_com_tentativas(retirar_documento_bloco_comissao_service, documento)
-            except Exception:
-                nao_retirados.append(str(documento))
-
-        if nao_retirados:
-            data["message"] = f"{data.get('message', 'Assinaturas confirmadas.')} Atenção: não foi possível retirar do bloco de assinatura os documentos {', '.join(nao_retirados)}."
 
         return data
 

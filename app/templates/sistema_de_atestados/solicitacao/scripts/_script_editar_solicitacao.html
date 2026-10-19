@@ -9,6 +9,7 @@
         const erroVinculo = document.getElementById('erro-vinculo');
         const divQuantidadeAtestados = document.getElementById('div_quantidade_atestados');
         const divAlerta = document.getElementById('div_alerta');
+        const divMesmaData = document.getElementById('div_mesma-data');
 
         const tipoPeriodo = document.getElementById("tipo_periodo");
         const duracaoInput = document.getElementById("duracao_periodo");
@@ -560,6 +561,18 @@
                     if (htmlAlerta) {
                         divAlerta.insertAdjacentHTML('beforeend', htmlAlerta);
                     }
+
+                    if(divMesmaData.firstChild) {
+                        divMesmaData.innerHTML = ''
+                    }
+                    if(data.atestado_mesma_data) {
+                        const divMesmaDataAlerta = document.createElement('div');
+                        divMesmaDataAlerta.className = 'p-3 border border-warning-subtle rounded bg-warning-subtle fw-semibold text-warning-emphasis d-flex align-items-center shadow-sm"';
+                        divMesmaDataAlerta.style = 'margin-bottom: 10px';
+                        divMesmaDataAlerta.id = "mesma-data";
+                        divMesmaDataAlerta.innerHTML = `<i class="bi bi-exclamation-octagon-fill fs-4 me-3"></i> <div> <span class="d-block fw-bold">Conflito de Datas Detectado</span> <span class="text-muted text-warning-emphasis opacity-75">Já existe outro atestado cadastrado para a mesma data de início.</span> </div>`;
+                        divMesmaData.appendChild(divMesmaDataAlerta);
+                    }
                 });
 
                 if (erroDetectado) {
@@ -601,16 +614,28 @@
         const inputAtestado = document.getElementById('arquivoAtestado');
         const textAtestado = document.getElementById('upload-text-atestado');
         const boxAtestado = document.getElementById('upload-box-atestado');
+        const previewContainerAtestado = document.getElementById('preview-container-atestado');
+        const btnPreviewAtestado = document.getElementById('btn-preview-atestado');
 
         inputAtestado.addEventListener('change', (e) => {
             if (e.target.files.length > 0) {
-                textAtestado.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 100%; vertical-align: middle;">${e.target.files[0].name}</span>`;
+                const arquivo = e.target.files[0];
+                textAtestado.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 80%; vertical-align: middle;">Novo: ${arquivo.name}</span>`;
                 boxAtestado.style.borderColor = '#198754';
                 boxAtestado.style.backgroundColor = '#f8fff9';
+                
+                // Exibe o botão para conferir o arquivo recém-selecionado
+                previewContainerAtestado.style.display = 'block';
+
+                btnPreviewAtestado.onclick = function() {
+                    const fileURL = URL.createObjectURL(arquivo);
+                    window.open(fileURL, 'Popup', "location,status,scrollbars,resizable,width=800, height=800");
+                };
             } else {
-                textAtestado.textContent = "Selecionar um arquivo";
+                textAtestado.textContent = "Selecionar um novo arquivo";
                 boxAtestado.style.borderColor = '#dee2e6';
                 boxAtestado.style.backgroundColor = '';
+                previewContainerAtestado.style.display = 'none';
             }
         });
 
@@ -618,16 +643,27 @@
         const inputParentesco = document.getElementById('arquivoParentesco');
         const textParentesco = document.getElementById('upload-text-parentesco');
         const boxParentesco = document.getElementById('upload-box-parentesco');
+        const previewContainerParentesco = document.getElementById('preview-container-parentesco');
+        const btnPreviewParentesco = document.getElementById('btn-preview-parentesco');
 
         inputParentesco.addEventListener('change', (e) => {
             if (e.target.files.length > 0) {
-                textParentesco.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 100%; vertical-align: middle;">${e.target.files[0].name}</span>`;
+                const arquivo = e.target.files[0];
+                textParentesco.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 80%; vertical-align: middle;">Novo: ${arquivo.name}</span>`;
                 boxParentesco.style.borderColor = '#198754';
                 boxParentesco.style.backgroundColor = '#f8fff9';
+                
+                previewContainerParentesco.style.display = 'block';
+
+                btnPreviewParentesco.onclick = function() {
+                    const fileURL = URL.createObjectURL(arquivo);
+                    window.open(fileURL, 'Popup', "location,status,scrollbars,resizable,width=800, height=800");
+                };
             } else {
-                textParentesco.textContent = "Selecionar um arquivo";
+                textParentesco.textContent = "Selecionar um novo arquivo";
                 boxParentesco.style.borderColor = '#dee2e6';
                 boxParentesco.style.backgroundColor = '';
+                previewContainerParentesco.style.display = 'none';
             }
         });
 
