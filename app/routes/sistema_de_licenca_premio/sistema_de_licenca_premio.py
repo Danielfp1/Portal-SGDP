@@ -6,7 +6,7 @@
 from io import BytesIO
 import base64
 
-from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file, session, url_for, Response
+from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 from markupsafe import Markup
 
 # Imports locais
@@ -19,6 +19,7 @@ from app.services.sistema_de_licenca_premio.utils import (
     acesso_analise_final_lp,
     acesso_exclusivo_lp,
     e_usuario_debug_lp,
+    formatar_data_br,
     mensagem_negacao_analise_final_lp,
     pode_registrar_parecer_analise_final_lp,
     possui_acesso_desenvolvedor_lp,
@@ -38,6 +39,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_processos_atribuidos_a_mim_service,
     listar_analise_final_service,
     decidir_analise_final_service,
+    montar_dados_ficha_de_analise,
     montar_form_ficha_gravada,
     get_link_processo_lp_service,
     get_link_documento_lp_service,
@@ -525,7 +527,7 @@ def analise_final_listar():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def analise_final_processo():
-    """Página do parecer: PDF da ficha e botões Favorável / Desfavorável."""
+    """Página do parecer: dados da ficha gravada e botões Favorável / Desfavorável."""
     if not acesso_analise_final_lp():
         return _resposta_analise_final_negada(json_response=False)
 
@@ -544,67 +546,33 @@ def analise_final_processo():
 
     vinculo_id = linha.get("vinculo_id")
     tem_vinculo = bool(vinculo_id)
+    ficha = {}
+    erro_ficha = ""
+    if tem_vinculo:
+        try:
+            resposta = buscar_dados_ficha_bff_service(vinculo_id, processo)
+            if resposta.get("status") != "success":
+                raise RuntimeError(resposta.get("message") or "Erro ao buscar a ficha.")
+            form = montar_form_ficha_gravada(resposta.get("data") or {})
+            ficha = montar_dados_ficha_de_analise(form, vinculo_id)
+        except Exception as error:
+            erro_ficha = str(error) or "Erro ao montar a ficha."
+
     pode_registrar_parecer = pode_registrar_parecer_analise_final_lp()
     return render_template(
         "sistema_de_licenca_premio/home/analise_final_processo.html",
         processo=processo,
         tem_vinculo=tem_vinculo,
+        ficha=ficha,
+        erro_ficha=erro_ficha,
+        formatar_data_br=formatar_data_br,
         pode_registrar_parecer=pode_registrar_parecer,
-        url_pdf=url_for(
-            "sistema_de_licenca_premio.analise_final_pdf",
-            processo=processo,
-        ) if tem_vinculo else "",
         url_link_processo=url_for("sistema_de_licenca_premio.get_link_processo"),
         url_decidir=url_for("sistema_de_licenca_premio.analise_final_decidir"),
         url_listagem=url_for("sistema_de_licenca_premio.analise_final"),
+        hide_btn_voltar=True
+        
     )
-
-
-@sistema_de_licenca_premio_blueprint.route(
-    "/analise_final/pdf",
-    methods=["GET"],
-)
-@login_requerido()
-def analise_final_pdf():
-    """PDF da ficha a partir dos campos gravados. Não persiste e não inclui no SEI."""
-    if not acesso_analise_final_lp():
-        return resposta_acesso_negado_pdf()
-
-    processo = (request.args.get("processo") or "").strip()
-    if not processo:
-        return Response("Processo não informado.", status=400, mimetype="text/plain; charset=utf-8")
-
-    linha, mensagem, http = _linha_analise_final(processo)
-    if not linha:
-        return Response(mensagem, status=http if http != 200 else 404, mimetype="text/plain; charset=utf-8")
-
-    vinculo_id = linha.get("vinculo_id")
-    if not vinculo_id:
-        return Response(
-            "A ficha não pode ser montada porque o processo não tem vínculo.",
-            status=400,
-            mimetype="text/plain; charset=utf-8",
-        )
-
-    try:
-        resposta = buscar_dados_ficha_bff_service(vinculo_id, processo)
-    except Exception as error:
-        return Response(str(error), status=500, mimetype="text/plain; charset=utf-8")
-
-    if resposta.get("status") != "success":
-        return Response(
-            resposta.get("message") or "Erro ao buscar a ficha.",
-            status=500,
-            mimetype="text/plain; charset=utf-8",
-        )
-
-    form = montar_form_ficha_gravada(resposta.get("data") or {})
-    try:
-        pdf_bytes = gerar_ficha_de_analise_pdf_bytes(form, vinculo_id)
-    except Exception as error:
-        return Response(str(error), status=500, mimetype="text/plain; charset=utf-8")
-
-    return _responder_pdf_inline(pdf_bytes, "ficha_de_analise.pdf")
 
 
 @sistema_de_licenca_premio_blueprint.route(

@@ -29,6 +29,9 @@ from app.services.sistema_de_licenca_premio.calculo_vinculo_lp import (
 from app.services.sistema_de_licenca_premio.pdf_builder import (
     build_ficha_de_analise_pdf,
     build_relatorio_de_modulacao_pdf,
+    calcular_afastamento_soma_formatada,
+    calcular_averbacao_formatada,
+    calcular_tempo_total_formatado,
 )
 from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
 
@@ -1007,8 +1010,13 @@ def incluir_afastamento_lp_manual_calculo_service(
     return dados or {"status": "success"}
 
 def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int | str) -> bytes:
+    """Gera os bytes do PDF da ficha de análise."""
+    return build_ficha_de_analise_pdf(montar_dados_ficha_de_analise(form_data, vinculo_id))
+
+
+def montar_dados_ficha_de_analise(form_data: Dict[str, Any], vinculo_id: int | str) -> Dict[str, Any]:
     """
-    Gera os bytes do PDF da ficha de análise.
+    Monta os dados da ficha de análise, usados no PDF e na página da Análise Final.
 
     Busca dados do servidor, afastamentos, averbações e quinquênios via API.
     Campos como idade, nomeia, tipo, qtd_licencas, data_inicial_licenca,
@@ -1135,5 +1143,12 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
         "quinquenios_nao_usufruidos": str(total_nao_usufruidos),
     }
 
-    return build_ficha_de_analise_pdf(dados)
+    dados["averbacao"] = calcular_averbacao_formatada(averbacoes)
+    dados["afastamento_soma"] = calcular_afastamento_soma_formatada(afastamentos)
+    dados["tempo_total"] = calcular_tempo_total_formatado(
+        dados["data_inicio_vinculo"],
+        dados["data_referencia"],
+        averbacoes,
+    )
+    return dados
 
