@@ -1,4 +1,4 @@
-/* Visual da página GEFOP, no mesmo desenho da consulta de férias (sistema_de_ferias/processos_sei/styles.css):
+/* Visual das páginas de ocorrências da GEVAN e da GEFOP, no mesmo desenho da consulta de férias (sistema_de_ferias/processos_sei/styles.css):
    quadro branco sobre fundo cinza-azulado, toolbar em pílulas e tabela com cabeçalho em caixa alta.
    Os seletores ficam presos às classes gefop-*, para não mexer nos modais do Bootstrap. */
 :root{
@@ -19,6 +19,9 @@
 
 --approved-bg: #E7F8EE;
 --approved-text: #15803D;
+
+--amber-soft: #FFF8E1;
+--amber-text: #92400E;
 
 --radius-lg: 20px;
 --radius-md: 12px;
@@ -514,4 +517,29 @@ align-items: center;
 justify-content: center;
 border-radius: 50%;
 flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Página GEVAN: linhas em análise (lock) e botão desativado
+   ========================================================================== */
+/* A linha abre o modal; cinza quando outro analista está com o servidor, amarelo quando é você */
+.gefop-tabela tbody tr.btn-abrir-modal{ cursor: pointer; }
+.gefop-tabela tbody tr.row-locked{ cursor: not-allowed; }
+
+.gefop-tabela tbody tr.row-locked td{
+background: #F7F8FB;
+color: var(--text-muted);
+}
+
+.gefop-tabela tbody tr.row-my-lock td{ background: var(--amber-soft); }
+.gefop-tabela tbody tr.row-my-lock:hover td{ background: #FFF1C2; }
+
+/* "Em análise por …", embaixo do nome */
+.gefop-lock{ color: var(--text-muted); }
+.gefop-tabela tbody tr.row-my-lock .gefop-lock{ color: var(--amber-text); font-weight: 600; }
+
+/* Enviar para GEFOP só liga depois das ocorrências salvas ou de "Sem Ocorrências" */
+.gefop-row-btn:disabled{
+opacity: .4;
+cursor: not-allowed;
 }
