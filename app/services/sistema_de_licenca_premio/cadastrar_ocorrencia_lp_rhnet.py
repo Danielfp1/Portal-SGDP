@@ -4,575 +4,230 @@
 
 # Imports padrões
 import logging
-import os
-import time
+import traceback
 
-# Imports de tercejsonify, iros
+# Imports de terceiros
+from selenium.common.exceptions import UnexpectedAlertPresentException
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import Select
+from selenium.webdriver.support.ui import WebDriverWait
 
 # Imports locais
-from app.config.requests import requests_session
-
-from app.utils.selenium_utils import click_on_invisible_element, iniciar_chrome
 from app.utils.expresso_utils import realizar_login
-from selenium.webdriver.common.action_chains import ActionChains
+from app.utils.rhnet_utils import acessar_rhnet
+from app.utils.selenium_utils import alert_is_present, click_on_invisible_element, iniciar_chrome, select_option, send_keys, switch_to_frame, switch_to_window
 
-from selenium.common.exceptions import TimeoutException, NoAlertPresentException
-from app.utils.selenium_utils import click_on_invisible_element, switch_to_frame
-
-################################################################################################################################################################################################
-# Serviços
-################################################################################################################################################################################################
+# =================================================================================================================================================================
+# Cadastro das ocorrências da GEFOP no RHNet
+# =================================================================================================================================================================
 
 def cadastrar_ocorrencia_lp_rhnet_service(data):
-    # Dados comuns ao servidor
-    vinculo_id = data.get("vinculo_id")
-    cpf_number = data.get("cpf")
-    vinculo_folha = data.get("vinculo")
-    lote = data.get("lote", [])
-
-    # Se o usuário selecionou apenas 1, ele virá como uma lista de 1 item. 
-    # O loop for tratará isso normalmente.
-    if not lote:
-        logging.error("Nenhuma ocorrência no lote para processamento.")
-        return {'success': False, 'message': "Nenhuma ocorrência selecionada."}
-
-    # 1. Inicia o Driver e Login uma única vez para todo o lote
-    driver = iniciar_chrome()
-    if not realizar_login(driver):
-        logging.error("Login to RHnet failed.")
-        driver.quit()
-        return {'success': False, 'message': "Falha no login RHnet."}
-    
     try:
-        # Navegação inicial ao menu principal do RHNet
-        click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
-        time.sleep(1)
-        if not navigate_to_ocorrencias_servidor(driver):
-            driver.quit()
-            return {'success': False, 'message': "Falha na navegação inicial do RHNet."}
+        lote = data.get("lote")
+
+        if not lote:
+            return {"status": "error", "message": "Nenhuma ocorrência selecionada."}
+
+        # Dados do servidor, iguais para todo o lote; o CPF vai sem pontuação
+        cpf = data.get("cpf").replace(".", "").replace("-", "")
+        vinculo = data.get("vinculo")
+        posse = data.get("posse")
 
         resultados = []
 
-        # 2. Loop para processar cada item do lote
-        for item in lote:
-            id_registro = item.get("id")
-            sigla = item.get("sigla")
-            tipo_de_ocorrencia = item.get("tipo_de_ocorrencia")
-            data_inicio = item.get("data_inicio")
-            qtd_meses = item.get("qtd_meses")
-            
-            # Dados opcionais (se existirem no item ou no root do data)
-            diploma_legal = item.get("diploma_legal") or data.get("diploma_legal")
-            num_opcional = item.get("numero_diploma") or data.get("numero_diploma")
-            data_opcional = item.get("data_diploma") or data.get("data_diploma")
-            data_publicacao = item.get("data_publicacao") or data.get("data_publicacao")
-            orgao_destino = item.get("orgao_destino") or data.get("orgao_destino")
-            observacao = item.get("observacao")
+        with iniciar_chrome() as driver:
 
+            # Entra no RHNet pelo Expresso
+            realizar_login(driver)
+            acessar_rhnet(driver)
 
-            if not data_inicio:
-                resultados.append({"id": id_registro, "success": False, "message": "Data de início ausente"})
-                continue
-
-            # Parsing da data do item atual
-            partes = data_inicio.split("/")
-            dia_ini, mes_ini, ano_ini = partes[0], partes[1], partes[2]
-
-            # Parsing data opcional
-            if data_opcional:
-                dia_opc, mes_opc, ano_opc = data_opcional.split("/")
-            else:
-                dia_opc = mes_opc = ano_opc = None
-
-            success = False
-            message = ""
-
-            # 3. Seleção da função baseada na Sigla ou Tipo
-            # Prioridade para Sigla, depois para o nome completo
-            if sigla == "LP":
-                success, message = fill_form_and_select_option_lp(
-                    driver, cpf_number, vinculo_folha, qtd_meses=qtd_meses,
-                    dia_ini=dia_ini, mes_ini=mes_ini, ano_ini=ano_ini,
-                    num_opcional=num_opcional, dia_opcional=dia_opc, mes_opcional=mes_opc, ano_opcional=ano_opc,
-                    data_publicacao=data_publicacao, observacao=observacao
-                )
-            elif sigla == "LAC":
-                success, message = fill_form_and_select_option_lac(
-                    driver, cpf_number, vinculo_folha, qtd_meses=qtd_meses,
-                    dia_ini=dia_ini, mes_ini=mes_ini, ano_ini=ano_ini,
-                    num_opcional=num_opcional, dia_opcional=dia_opc, mes_opcional=mes_opc, ano_opcional=ano_opc,
-                    data_publicacao=data_publicacao, observacao=observacao
-                )
-            elif "Disposição" in str(tipo_de_ocorrencia):
-                # Exemplo para funções específicas por nome
-                success, message = fill_form_and_select_option_disp(driver, cpf_number, vinculo_folha, ...)
-            
-            # 4. Se gravou com sucesso no RHnet, atualiza o banco via API
-            if success:
+            for item in lote:
                 try:
-                    requests_session.post(
-                        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/confirmar_gravacao_rhnet",
-                        json={"id": id_registro}
-                    )
+                    if not item.get("data_inicio"):
+                        resultados.append({"id": item["id"], "status": "error", "message": "Data de início ausente."})
+                        continue
+
+                    # Descobre o código do tipo no RHNet pelo nome gravado na ocorrência
+                    tipo = item["tipo_de_ocorrencia"].strip()
+                    if tipo == "Afastamento para Exercício de Mandato Eletivo Com Opção pela Remuneração do Cargo Efetivo":
+                        codigo = "4"
+                    elif tipo == "Afastamento para Exercício de Mandato Eletivo Sem Opção pela Remuneração do Cargo Efetivo":
+                        codigo = "5"
+                    elif tipo == "Licença para Atividade Política com Remuneração":
+                        codigo = "50"
+                    elif tipo == "Licença para Atividade Política sem Remuneração":
+                        codigo = "51"
+                    elif tipo == "Licença para Tratamento de Saúde - RGPS (INSS)":
+                        codigo = "57"
+                    elif tipo == "Licença por Motivo de Afastamento do Cônjuge":
+                        codigo = "61"
+                    elif tipo == "Licença-Prêmio":
+                        codigo = "65"
+                    elif tipo == "Licença para Tratamento de Saúde":
+                        codigo = "284"
+                    elif tipo == "Licença por Motivo de Doença em Pessoa da Família com Remuneração":
+                        codigo = "285"
+                    elif tipo == "Prorrogação de Licença por Motivo de Doença em Pessoa da Família sem Remuneração":
+                        codigo = "286"
+                    elif tipo == "Licença para Interesses Particulares - CERNE":
+                        codigo = "314"
+                    elif tipo in ("Licença para Tratar de Interesses Particulares - Lei 13.909", "Licença para Tratar de Interesses Particulares Lei 13.909"):
+                        codigo = "349"
+                    elif tipo == "Averbação de Tempo de Serviço Público para Concessão de Gratificação Adicional por Tempo de Serviço":
+                        codigo = "355"
+                    elif tipo == "Suspensão de Período Aquisitivo para Cálculo de Adicional por Tempo de Serviço":
+                        codigo = "543"
+                    elif tipo == "Licença para Aprimoramento Profissional e Participação em Curso de Pós-Graduação - Lei 13.909":
+                        codigo = "865"
+                    elif tipo == "Prorrogação de Licença para Tratamento de Saúde":
+                        codigo = "1099"
+                    elif tipo in ("Disposição de Servidor sem Ônus para Origem - Órgãos e Entidades do Poder Executivo", "Disposição de Servidor sem Ônus para Origem Órgãos e Entidades do Poder Executivo"):
+                        codigo = "1114"
+                    elif tipo == "Licença para Tratar de Interesses Particulares":
+                        codigo = "1124"
+                    elif tipo == "Prorrogação de Licença por Motivo de Doença em Pessoa da Família com Remuneração":
+                        codigo = "1135"
+                    elif tipo == "Licença para Tratar de Interesses Particulares - Decisão Judicial":
+                        codigo = "1163"
+                    elif tipo in ("Licença para Tratar de Interesses Particulares - Lei 10.460", "Licença para Tratar de Interesses Particulares Lei 10.460"):
+                        resultados.append({"id": item["id"], "status": "error", "message": 'O RHNet não tem o tipo "Licença para Tratar de Interesses Particulares - Lei 10.460". A ocorrência não foi lançada.'})
+                        continue
+                    else:
+                        resultados.append({"id": item["id"], "status": "error", "message": f"Tipo de ocorrência sem código no RHNet: {tipo}."})
+                        continue
+
+                    # Fecha as janelas que sobraram do item anterior e volta para a principal
+                    for janela in driver.window_handles[1:]:
+                        driver.switch_to.window(janela)
+                        driver.close()
+                    driver.switch_to.window(driver.window_handles[0])
+                    driver.switch_to.default_content()
+                    switch_to_frame(driver, (By.NAME, "principal"))
+
+                    # Averbação fica em "Cadastro Funcional"; os outros tipos ficam em "Afastamento"
+                    if codigo == "355":
+                        click_on_invisible_element(driver, (By.XPATH, '//div[div[text()="Afastamento"] and div[text()="Penalidade"]]/div[text()="Cadastro Funcional"]'))
+                        click_on_invisible_element(driver, (By.NAME, "browser1"))
+                    else:
+                        click_on_invisible_element(driver, (By.XPATH, '//*[text()="Afastamento"]'))
+                        click_on_invisible_element(driver, (By.NAME, "consultarTO"))
+
+                    # Na janela da lista de tipos, pesquisa o código e marca o tipo
+                    WebDriverWait(driver, 10).until(EC.number_of_windows_to_be(2))
+                    driver.switch_to.window(driver.window_handles[-1])
+                    send_keys(driver, (By.NAME, "filtroGridRh"), codigo)
+                    click_on_invisible_element(driver, (By.XPATH, f'//input[@name="selRegistro" and @value="{codigo}"]'))
+
+                    # Os alertas do RHNet (folha bloqueada ou qualquer outro) param o lote no except
+                    if codigo == "355":
+
+                        # Confirma o tipo e volta para a tela principal
+                        click_on_invisible_element(driver, (By.XPATH, '//*[@id="buttonSim"]'))
+                        if alert_is_present(driver):
+                            raise UnexpectedAlertPresentException(alert_text=driver.switch_to.alert.text)
+                        driver.switch_to.window(driver.window_handles[0])
+                        switch_to_frame(driver, (By.NAME, "principal"))
+
+                        # Consulta o servidor pelo CPF e espera a tela do servidor ou um alerta
+                        send_keys(driver, (By.NAME, "CPF"), cpf, check_value=False)
+                        click_on_invisible_element(driver, (By.NAME, "Consultar"))
+                        WebDriverWait(driver, 15).until(EC.any_of(EC.alert_is_present(), EC.presence_of_element_located((By.XPATH, "/html/body/form/center/table[1]/tbody/tr[4]/td[2]/select"))))
+                        if alert_is_present(driver):
+                            raise UnexpectedAlertPresentException(alert_text=driver.switch_to.alert.text)
+
+                        # Vínculo pelo número e pela posse, porque o mesmo número pode aparecer mais de uma vez
+                        select_option(driver, (By.XPATH, "/html/body/form/center/table[1]/tbody/tr[4]/td[2]/select"), option_text=f"{vinculo} - {posse}")
+                        if alert_is_present(driver):
+                            raise UnexpectedAlertPresentException(alert_text=driver.switch_to.alert.text)
+
+                        # Data de início (dd/mm/aaaa)
+                        dia, mes, ano = item["data_inicio"].split("/")
+                        send_keys(driver, (By.NAME, "diaInicio"), dia)
+                        send_keys(driver, (By.NAME, "mesInicio"), mes)
+                        send_keys(driver, (By.NAME, "anoInicio"), ano)
+
+                        # Diploma legal; registros do Access não têm
+                        if item.get("diploma_legal"):
+                            send_keys(driver, (By.NAME, "codigoDiplomaLegal"), item["diploma_legal"])
+                            send_keys(driver, (By.NAME, "numDiplomaLegal"), item["numero_diploma"])
+                            ano, mes, dia = item["data_diploma"].split("-")
+                            send_keys(driver, (By.NAME, "diaDL"), dia)
+                            send_keys(driver, (By.NAME, "mesDL"), mes)
+                            send_keys(driver, (By.NAME, "anoDL"), ano)
+
+                    else:
+
+                        # Confirma o tipo e volta para a tela principal
+                        click_on_invisible_element(driver, (By.XPATH, '//input[@value="OK"]'))
+                        if alert_is_present(driver):
+                            raise UnexpectedAlertPresentException(alert_text=driver.switch_to.alert.text)
+                        driver.switch_to.window(driver.window_handles[0])
+                        switch_to_frame(driver, (By.NAME, "principal"))
+
+                        # Inclui pelo CPF e espera o formulário ou um alerta
+                        send_keys(driver, (By.NAME, "CPF"), cpf, check_value=False)
+                        click_on_invisible_element(driver, (By.XPATH, '//input[@name="ok" and @value="Incluir"]'))
+                        WebDriverWait(driver, 15).until(EC.any_of(EC.alert_is_present(), EC.presence_of_element_located((By.NAME, "vinculo"))))
+                        if alert_is_present(driver):
+                            raise UnexpectedAlertPresentException(alert_text=driver.switch_to.alert.text)
+
+                        # Vínculo pelo número e pela posse, porque o mesmo número pode aparecer mais de uma vez
+                        select_option(driver, (By.NAME, "vinculo"), option_text=f"{vinculo} - {posse}")
+
+                        # Datas de início e de término (dd/mm/aaaa); o término vem depois porque o início pode preenchê-lo sozinho
+                        dia, mes, ano = item["data_inicio"].split("/")
+                        send_keys(driver, (By.NAME, "dataInicioDia"), dia)
+                        send_keys(driver, (By.NAME, "dataInicioMes"), mes)
+                        send_keys(driver, (By.NAME, "dataInicioAno"), ano)
+                        dia, mes, ano = item["data_termino"].split("/")
+                        send_keys(driver, (By.NAME, "dataTerminoDia"), dia)
+                        send_keys(driver, (By.NAME, "dataTerminoMes"), mes)
+                        send_keys(driver, (By.NAME, "dataTerminoAno"), ano)
+
+                        # Diploma legal; registros do Access não têm
+                        if item.get("diploma_legal"):
+
+                            # Escolhe o diploma na janela de diplomas
+                            click_on_invisible_element(driver, (By.NAME, "consultarDL"))
+                            switch_to_window(driver, -1)
+                            click_on_invisible_element(driver, (By.XPATH, f'//input[@name="selRegistro" and @value="codg_{item["diploma_legal"]}"]'))
+                            click_on_invisible_element(driver, (By.XPATH, '//input[@value="ok"]'))
+                            driver.switch_to.window(driver.window_handles[0])
+                            switch_to_frame(driver, (By.NAME, "principal"))
+
+                            # Número, data (ISO) e data de publicação (ISO)
+                            send_keys(driver, (By.NAME, "numDL"), item["numero_diploma"])
+                            ano, mes, dia = item["data_diploma"].split("-")
+                            send_keys(driver, (By.NAME, "dataDLDia"), dia)
+                            send_keys(driver, (By.NAME, "dataDLMes"), mes)
+                            send_keys(driver, (By.NAME, "dataDLAno"), ano)
+                            ano, mes, dia = item["data_publicacao"].split("-")
+                            send_keys(driver, (By.NAME, "dataPublicacaoDia"), dia)
+                            send_keys(driver, (By.NAME, "dataPublicacaoMes"), mes)
+                            send_keys(driver, (By.NAME, "dataPublicacaoAno"), ano)
+
+                    resultados.append({"id": item["id"], "status": "success", "message": "Formulário preenchido no RHNet."})
+
                 except Exception as e:
-                    logging.error(f"Erro ao confirmar gravação do ID {id_registro}: {e}")
+                    logging.error('Erro ao lançar a ocorrência ' + str(item.get("id")) + ' no RHNet: ' + str(e) + '\n' + traceback.format_exc())
 
-            resultados.append({"id": id_registro, "success": success, "message": message})
+                    # Alerta do RHNet para o lote: nada é marcado e os registros continuam pendentes
+                    if isinstance(e, UnexpectedAlertPresentException):
+                        if alert_is_present(driver):
+                            driver.switch_to.alert.accept()
+                        resultados.append({"id": item.get("id"), "status": "error", "message": e.alert_text})
+                        for restante in lote[len(resultados):]:
+                            resultados.append({"id": restante.get("id"), "status": "error", "message": f"Não lançada: o lote parou antes ({e.alert_text})."})
+                        break
 
-        driver.quit()
+                    resultados.append({"id": item.get("id"), "status": "error", "message": "Erro ao lançar a ocorrência no RHNet."})
 
-        # Analisa os resultados do lote
-        falhas = [r for r in resultados if not r["success"]]
+        falhas = [r for r in resultados if r["status"] == "error"]
         if falhas:
-            return {
-                'success': True, 
-                'message': f"Processamento concluído com ressalvas. Sucesso: {len(resultados)-len(falhas)} | Falha: {len(falhas)}",
-                'detalhes': resultados
-            }
+            return {"status": "error", "message": f"{len(falhas)} de {len(resultados)} ocorrência(s) com erro.", "resultados": resultados}
 
-        return {'success': True, 'message': "Lote processado com sucesso no RHnet!"}
+        return {"status": "success", "message": "Lote processado no RHNet.", "resultados": resultados}
 
     except Exception as e:
-        if driver: driver.quit()
-        logging.error(f"Erro crítico no lote: {str(e)}")
-        return {'success': False, 'message': f"Erro interno: {str(e)}"}
-
-def navigate_to_ocorrencias_servidor(driver):
-    """Navigate to the 'Consultar Ficha Financeira' page"""
-    try:
-        switch_to_frame(driver, (By.NAME, "principal"))
-        click_on_invisible_element(driver, (By.XPATH, '//*[text()="Afastamento"]'))
-
-    except Exception as e:
-        logging.error(f"Navigation failed: {e}")
-        return False
-    return True
-
-def fill_form_and_select_option_lp(driver, cpf_number, vinculo, qtd_meses, dia_ini, mes_ini, ano_ini,
-        num_opcional=None, dia_opcional=None, mes_opcional=None, ano_opcional=None,
-        data_publicacao=None, observacao=None,
-        processo=None, portaria=None, tipo_aposentadoria=None
-    ):
-    try:
-        # GARANTE QUE COMEÇA DO TOPO (importante para o loop)
-        driver.switch_to.default_content()
-        switch_to_frame(driver, (By.NAME, "principal"))
-
-        tipo_ocorr = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, 'consultarTO'))
-        )
-
-        tipo_ocorr.click()
-
-        janela_original = driver.current_window_handle
-
-        # Muda para o outro contexto
-        for _ in driver.window_handles:
-            if _ != janela_original:
-                driver.switch_to.window(_)
-                break
-        driver.switch_to.default_content()
-
-        # buscar_registro = WebDriverWait(driver, 30).until(
-        #     EC.presence_of_element_located((By.XPATH, '/html/body/form/div/div[1]/input'))
-        # )
-
-        buscar_registro = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, "filtroGridRh"))
-        )
-        buscar_registro.clear()
-        buscar_registro.send_keys("65")
-
-        # time.sleep(1)# 65
-
-        xpath_botao = "//table//td[1]//input[contains(@onclick, 'setarDescricao') and contains(@onclick, '65')]"
-
-        # 3. Espera o botão estar clicável
-        botao = WebDriverWait(driver, 15).until(
-            EC.element_to_be_clickable((By.XPATH, xpath_botao))
-        )
-
-        try:
-            botao.click()
-            print("Clique normal realizado com sucesso.")
-        except Exception as e:
-            print(f"Clique normal falhou, tentando via JS: {e}")
-            driver.execute_script("arguments[0].click();", botao)
-
-        xpath_botao_ok = "//form/center/input"
-
-        botao_ok = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.XPATH, xpath_botao_ok))
-        )
-
-        botao_ok.click()
-
-        # Retorna para a página de consulta
-        driver.switch_to.window(janela_original)
-        driver.switch_to.default_content()
-        switch_to_frame(driver, (By.NAME, "principal"))
-
-        cpf = cpf_number
-
-        preencher_cpf = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, "CPF"))
-        )
-        preencher_cpf.clear()
-        preencher_cpf.send_keys(cpf)
-
-        botao_incluir = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, "ok"))
-        )
-        botao_incluir.click()
-
-        # Clica em aceitar o alerta que aparecer
-        try:
-            # 1. Espera curta (ex: 3s) para ver se o alerta realmente aparece
-            WebDriverWait(driver, 3).until(EC.alert_is_present())
-            
-            # 2. Se chegou aqui, o alerta existe. Vamos capturar o texto.
-            alert = driver.switch_to.alert
-            texto_alerta = alert.text
-            print(f"Alerta detectado: {texto_alerta}")
-
-            # 3. Verifica a mensagem de bloqueio de folha
-            if "Folha processada bloqueada" in texto_alerta:
-                alert.accept()
-                return False, "Folha bloqueada"
-            
-            # 4. Verifica erro de CPF ou Acesso (NOVA CONDIÇÃO)
-            elif "CPF inexistente ou Usuário não pode acessar dados desse CPF" in texto_alerta:
-                alert.accept()
-                return False, "CPF inválido ou sem acesso"
-            
-            elif "O CPF digitado não está associado a nenhum servidor" in texto_alerta:
-                alert.accept()
-                return False, "CPF inválido ou sem acesso"
-        
-            # 5. Aceita qualquer outro alerta genérico
-            else:
-                alert.accept()
-                print("Alerta genérico aceito.")
-
-        except (NoAlertPresentException, TimeoutException):
-            # Se o alerta não apareceu ou sumiu antes do comando, apenas ignora e continua
-            print("Nenhum alerta presente ou o alerta sumiu sozinho. Continuando...")
-            pass
-
-        # while option_index is not None: # /html/body/form/center/table[1]/tbody/tr[4]/td[2]/select
-        try:
-            dropdown_menu = WebDriverWait(driver, 30).until(
-                EC.presence_of_element_located((By.XPATH, '/html/body/center[2]/form/input[5]'))
-            )
-            select = Select(dropdown_menu)
-            
-            # Converte o vínculo para string e limpa espaços
-            alvo = str(vinculo).strip()
-            encontrado = False
-
-            for option in select.options:
-                # Verifica se o ID do vínculo está no texto da opção
-                if alvo in option.text:
-                    select.select_by_visible_text(option.text)
-                    print(f"Vínculo {alvo} selecionado com sucesso.")
-
-                    # Clica em aceitar o alerta que aparecer
-                    try:
-                        # 1. Espera curta (ex: 3s) para ver se o alerta realmente aparece
-                        WebDriverWait(driver, 3).until(EC.alert_is_present())
-                        
-                        # 2. Se chegou aqui, o alerta existe. Vamos capturar o texto.
-                        alert = driver.switch_to.alert
-                        texto_alerta = alert.text
-                        print(f"Alerta detectado: {texto_alerta}")
-
-                        # 3. Verifica a mensagem de bloqueio
-                        if "Folha processada bloqueada" in texto_alerta:
-                            alert.accept()
-                            return False, "Folha bloqueada"
-                        
-                        # 4. Aceita qualquer outro alerta que aparecer
-                        alert.accept()
-                        print("Alerta aceito.")
-
-                    except (NoAlertPresentException, TimeoutException):
-                        # Se o alerta não apareceu ou sumiu antes do comando, apenas ignora e continua
-                        print("Nenhum alerta presente ou o alerta sumiu sozinho. Continuando...")
-                        pass
-
-                    encontrado = True
-                    break
-            
-            if not encontrado:
-                # Botão OK (incluir ocorrência)
-                botao_cancelar = WebDriverWait(driver, 30).until(
-                    EC.presence_of_element_located((By.NAME, "Cancelar"))
-                )
-                botao_cancelar.click()
-                print(f"Vínculo {alvo} não encontrado no dropdown.")
-                return False, "Vínculo não encontrado"
-
-        except Exception as e:
-            logging.error(f"Erro ao selecionar o vínculo no dropdown: {e}")
-            return False, "Erro no dropdown"
-
-        # Preencher o campo Data de Início
-        data_dia_value = dia_ini
-        data_mes_value = str(int(mes_ini) + 1).zfill(2)
-        data_ano_value = ano_ini
-
-        data_dia = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, "dataInicioDia"))
-        )
-        data_dia.clear()
-        data_dia.send_keys(data_dia_value)
-
-        data_mes = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, "dataInicioMes"))
-        )
-        data_mes.clear()
-        data_mes.send_keys(data_mes_value)
-
-        data_ano = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, "dataInicioAno"))
-        )
-        data_ano.clear()
-        data_ano.send_keys(data_ano_value)
-
-        # Preencher o campo 
-
-        # orgao_lotacao = WebDriverWait(driver, 30).until(
-        #     EC.presence_of_element_located((By.NAME, "orrhCodg"))
-        # )
-        # orgao_lotacao.clear()
-        # orgao_lotacao.send_keys("575")
-
-        # Clicar no botão e selecionar Unidade Administrativa de Exercício
-        # ua_button = WebDriverWait(driver, 30).until(
-        #     EC.presence_of_element_located((By.XPATH, "browserUndAdm"))
-        # )
-
-        # ua_button.click()
-
-        try:
-            # Tenta localizar pelo atributo NAME corretamente
-            ua_button = WebDriverWait(driver, 30).until(
-                EC.element_to_be_clickable((By.NAME, "browserUndAdm"))
-            )
-            
-            # Rola até o elemento para garantir que ele não esteja coberto
-            driver.execute_script("arguments[0].scrollIntoView(true);", ua_button)
-            
-            # Tenta o clique normal
-            ua_button.click()
-            time.sleep(0.5)
-            ua_button.click()
-            print("Botão clicado com sucesso via Selenium.")
-
-        except Exception as e:
-            print(f"Clique normal falhou ou elemento não encontrado: {e}")
-            # Fallback: Localiza via XPath e clica via JavaScript
-            try:
-                ua_button_js = driver.find_element(By.XPATH, "//input[@name='browserUndAdm']")
-                driver.execute_script("arguments[0].click();", ua_button_js)
-                print("Botão clicado com sucesso via JavaScript.")
-            except Exception as js_e:
-                print(f"Falha crítica ao tentar clicar no botão: {js_e}")
-
-        # Muda para o outro contexto
-        for _ in driver.window_handles:
-            if _ != janela_original:
-                driver.switch_to.window(_)
-                break
-        driver.switch_to.default_content()
-
-        ua_modal_desc = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, "filtroGridRh"))
-        )
-        ua_modal_desc.clear()
-        ua_modal_desc.send_keys("18468")
-
-        # xpath_botao = "//table//td[1]//input[contains(@onclick, 'setarDescricao') and contains(@onclick, '18468')]"
-        xpath_botao = "//input[@type='radio' and contains(@onclick, 'setaSelRegistro') and contains(@onclick, '18468')]"
-        # 3. Espera o botão estar clicável
-        botao = WebDriverWait(driver, 15).until(
-            EC.element_to_be_clickable((By.XPATH, xpath_botao))
-        )
-
-        try:
-            # 1. Espera o rádio button estar presente e clicável
-            botao = WebDriverWait(driver, 20).until(
-                EC.element_to_be_clickable((By.XPATH, xpath_botao))
-            )
-            
-            # 2. Tenta o clique via Selenium
-            botao.click()
-            print("Radio button '18468' selecionado com sucesso.")
-
-        except Exception as e:
-            print(f"Clique normal falhou, tentando via JavaScript: {e}")
-            # 3. Fallback via JS (mais seguro para radio buttons em tabelas do SEI/RHNet)
-            try:
-                botao_js = driver.find_element(By.XPATH, xpath_botao)
-                driver.execute_script("arguments[0].click();", botao_js)
-                print("Radio button selecionado via JS.")
-            except Exception as e_js:
-                print(f"Erro crítico ao localizar rádio button: {e_js}")
-
-        botao_ok = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.XPATH, "/html/body/form/center/input[1]"))
-        )
-
-        botao_ok.click()
-
-        # Retorna para a página de ocorrência
-        driver.switch_to.window(janela_original)
-        driver.switch_to.default_content()
-        switch_to_frame(driver, (By.NAME, "principal"))
-
-        # Diploma Legal
-        diploma_legal = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, "codigoDiplomaLegal"))
-        )
-        diploma_legal.clear()
-        diploma_legal.send_keys("8")
-
-        # Número
-        num_diploma_legal = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, "numDiplomaLegal"))
-        )
-
-        num_diploma_legal.clear()
-        num_diploma_legal.send_keys(portaria)
-
-        # Data
-        data_publicacao
-
-        # 2. Splitting data_publicacao (format "dd/mm/yyyy")
-        portaria_dia_value = ""
-        portaria_mes_value = ""
-        portaria_ano_value = ""
-
-        if data_publicacao and "/" in data_publicacao:
-            parts = data_publicacao.split("/")
-            if len(parts) == 3:
-                portaria_dia_value = parts[0]
-                portaria_mes_value = parts[1]
-                portaria_ano_value = parts[2]
-
-        data_portaria_dia = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, "diaDL"))
-        )
-        data_portaria_dia.clear()
-        data_portaria_dia.send_keys(portaria_dia_value)
-
-        data_portaria_mes = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, "mesDL"))
-        )
-        data_portaria_mes.clear()
-        data_portaria_mes.send_keys(portaria_mes_value)
-
-        data_portaria_ano = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, "anoDL"))
-        )
-        data_portaria_ano.clear()
-        data_portaria_ano.send_keys(portaria_ano_value)
-
-        # Histórico
-        txt_historico = (
-            f"PORTARIA: {portaria} - {data_publicacao}\n"
-            f"DATA APOSENTADORIA: {data_publicacao}\n"
-            f"Nº PROC: {processo}\n"
-            f"TIPO DE APOSENTADORIA: {tipo_aposentadoria}"
-        )
-
-        texto_historico = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, "historico"))
-        )
-        texto_historico.clear()
-        texto_historico.send_keys(txt_historico)
-
-        # Botão OK (incluir ocorrência)
-        botao_ok = WebDriverWait(driver, 30).until(
-            EC.presence_of_element_located((By.NAME, "OK"))
-        )
-
-        botao_ok.click()
-
-        # Clica em aceitar o alerta que aparecer
-        try:
-            # 1. Espera curta (ex: 3s) para ver se o alerta realmente aparece
-            WebDriverWait(driver, 3).until(EC.alert_is_present())
-            
-            # 2. Se chegou aqui, o alerta existe. Vamos capturar o texto.
-            alert = driver.switch_to.alert
-            texto_alerta = alert.text
-            print(f"Alerta detectado: {texto_alerta}")
-
-            # 3. Verifica a mensagem de bloqueio
-            if "Folha processada bloqueada" in texto_alerta:
-                alert.accept()
-                return False, "Folha bloqueada"
-            
-            # 4. Aceita qualquer outro alerta que aparecer
-            alert.accept()
-            print("Alerta aceito.")
-
-        except (NoAlertPresentException, TimeoutException):
-            # Se o alerta não apareceu ou sumiu antes do comando, apenas ignora e continua
-            print("Nenhum alerta presente ou o alerta sumiu sozinho. Continuando...")
-            pass
-
-        try:
-            # 1. Espera curta (ex: 3s) para ver se o alerta realmente aparece
-            WebDriverWait(driver, 3).until(EC.alert_is_present())
-            
-            # 2. Se chegou aqui, o alerta existe. Vamos capturar o texto.
-            alert = driver.switch_to.alert
-            texto_alerta = alert.text
-            print(f"Alerta detectado: {texto_alerta}")
-
-            # 3. Verifica a mensagem de bloqueio
-            if "Folha processada bloqueada" in texto_alerta:
-                alert.accept()
-                return False, "Folha bloqueada"
-            
-            # 4. Aceita qualquer outro alerta que aparecer
-            alert.accept()
-            print("Alerta aceito.")
-
-        except (NoAlertPresentException, TimeoutException):
-            # Se o alerta não apareceu ou sumiu antes do comando, apenas ignora e continua
-            print("Nenhum alerta presente ou o alerta sumiu sozinho. Continuando...")
-            pass
-
-        return True, "Sucesso"
-
-    except Exception as e:
-        logging.error(f"Erro na automação: {e}")
-        return False, str(e)
-
-def fill_form_and_select_option_disp():
-    pass
-
-def fill_form_and_select_option_averb():
-    pass
-
-def fill_form_and_select_option_lac():
-    pass
-
-def fill_form_and_select_option_lip():
-    pass
-
-def fill_form_and_select_option_lma():
-    pass
-
-def fill_form_and_select_option_lmb():
-    pass
-
-def fill_form_and_select_option_mand():
-    pass
+        logging.error('Erro ao cadastrar as ocorrências no RHNet: ' + str(e) + '\n' + traceback.format_exc())
+        return {"status": "error", "message": "Erro ao cadastrar as ocorrências no RHNet."}
