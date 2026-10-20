@@ -15,12 +15,15 @@ from dateutil.relativedelta import relativedelta
 from app.config.db import db
 from app.utils.sei_API_utils import requisicao_enviar_email, requisicao_enviar_processo, requisicao_incluir_documento_bloco, requisicao_retirar_documento_bloco
 from app.utils.log_utils import registrar_log
+from .portaria_progressao import *
+from .despacho_progressao import *
 from ..calcular_progressao.calculo_progressao_promove import calcular_progressao
 from ....config.requests import requests_session
 from ....services.sistema_de_licenca_premio.pdf_builder import _html_para_pdf
 from app.models.sistema_de_progressao_promove.Progressao import Progressao
 from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
 from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
+from ....utils.sei_API_utils import requisicao_incluir_anexo, requisicao_incluir_despacho
 
 def buscar_lista_solicitados_service(servidor_cpf: str = "", servidor_vinculo: str = ""):
     try:
@@ -270,8 +273,8 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
                             tentativa = 5
 
                         except Exception as e:
-                            logging.error(f"Service error: incluir_documentos_service. Error: {e}. Tentativa: {tentativa + 1}")
                             tentativa = tentativa + 1
+                            logging.error(f"Service error: incluir_documentos_service. Error: {e}. Tentativa: {tentativa}")
                             if tentativa >= 5:
                                 raise
                             time.sleep(1)
@@ -298,8 +301,8 @@ def incluir_documentos_service(dados_requisicao: dict) -> tuple:
                             tentativa = 5
 
                         except Exception as e:
-                            logging.error(f"Service error: incluir_documentos_service. Error: {e}. Tentativa: {tentativa + 1}")
                             tentativa = tentativa + 1
+                            logging.error(f"Service error: incluir_documentos_service. Error: {e}. Tentativa: {tentativa}")
                             if tentativa >= 5:
                                 raise
                             time.sleep(1)
@@ -926,7 +929,7 @@ def incluir_documentos_comissao_service(dados_requisicao: dict) -> tuple:
     # ========================================================================================================================================
     try:
         for acelerador, documento_formatado in documentos_incluidos_sei:
-            executar_com_tentativas(update_aceleradores_evento_service, id_solicitacao=id_solicitacao, tipo_acelerador=acelerador, tipo_evento="COMISSAO", nro_evento=documento_formatado)
+            executar_com_tentativas(update_aceleradores_evento_service, id_solicitacao=id_solicitacao, tipo_acelerador=TIPOS_DOCUMENTO_COMISSAO[acelerador], tipo_evento="COMISSÃO", nro_evento=documento_formatado)
 
         executar_com_tentativas(update_progressao_status_service, id_solicitacao=id_solicitacao, status="AGUARDANDO ASSINATURAS - COMISSÃO")
 
@@ -939,27 +942,11 @@ def incluir_documentos_comissao_service(dados_requisicao: dict) -> tuple:
 
 def confirmar_assinaturas_comissao_service(id_progressao: int) -> dict:
     """
-    Confirma na API se os documentos da comissão foram assinados (a API grava a data de assinatura e muda o status para AGUARDANDO PORTARIA)
-    e retira os documentos assinados do bloco de assinatura da comissão.
+    Confirma na API se os documentos da comissão foram assinados (a API grava a data de assinatura e muda o status para AGUARDANDO PORTARIA).
     """
     try:
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/confirmar_assinaturas_comissao', json={"id_progressao": id_progressao}, timeout=300)
         data = response.json()
-
-        # Mantém a mensagem da API, que informa as assinaturas pendentes
-        if data.get("status") != "success":
-            return data
-
-        # Retira os documentos assinados do bloco para que nele fiquem apenas os pendentes
-        nao_retirados = []
-        for documento in data.get("data", {}).get("documentos", []):
-            try:
-                executar_com_tentativas(retirar_documento_bloco_comissao_service, documento)
-            except Exception:
-                nao_retirados.append(str(documento))
-
-        if nao_retirados:
-            data["message"] = f"{data.get('message', 'Assinaturas confirmadas.')} Atenção: não foi possível retirar do bloco de assinatura os documentos {', '.join(nao_retirados)}."
 
         return data
 
@@ -1185,8 +1172,8 @@ def calcular_pontuacao_validados_service(nro_processo: str | int):
                         raise ConnectionError("Não foi possível editar a pontuação excedente da progressão requisitada.")
                 
                 except Exception as e:
-                    logging.error(f"Erro service: calcular_pontuacao_validados_service. Tentativa: {tentativa}. Erro: %s", e)
                     tentativa = tentativa + 1
+                    logging.error(f"Erro service: calcular_pontuacao_validados_service. Tentativa: {tentativa}. Erro: %s", e)
                     if tentativa >= 5:
                         raise
                     time.sleep(1)
@@ -1214,6 +1201,7 @@ def estruturar_aceleradores_recalculo(dados_solicitacao: dict, dt_fim_ajustada: 
         dados_calculo["afastamentos"] = servidor_efetivo_exercicio.get("afastamentos_nao_considerados_efetivo_exercicio")
         dados_calculo["dt_inicio_pontos"] = servidor_efetivo_exercicio.get("dt_inicio_pontos")
         dados_calculo["dt_fim_pontos"] = dt_fim_ajustada
+        dados_calculo["dt_enquadramento"] = servidor_efetivo_exercicio.get("dt_enquadramento")
 
         acelerador = dados_aceleradores.get("Aperfeiçoamento", {}).get("aperfeicoamentos", {}).get("aperfeicoamentos", [])
         acelerador = [aperfeicoamento for aperfeicoamento in acelerador if aperfeicoamento.get("validacao_chefia") == "True"]
@@ -1495,7 +1483,8 @@ def incluir_documento_documentacao_sei_service(id_solicitacao: int, nro_processo
             "identificacao_chefia": identificacao_chefia,
             "nivel_acesso_id": nivel_acesso_id,
             "vinculo_servidor": vinculo_servidor,
-            "tipo_documento": tipo_documento
+            "tipo_documento": tipo_documento,
+            "comissao": True
         }
 
         # Os membros da comissão só são enviados na geração dos documentos da comissão
@@ -1625,7 +1614,7 @@ def gerar_relatorio_progressao_pdf_service(nro_processo: int, id_solicitacao: in
     else:
         try:
             conveter_datas = lambda x: datetime.datetime.strptime(x, "%a, %d %b %Y %H:%M:%S %Z").strftime("%d/%m/%Y")
-            html = render_template("sistema_de_progressao_promove/pdf/relatorio_progressao.html", conveter_datas=conveter_datas, nro_processo=nro_processo, dados_progressao=dados_progressao, detalhes_progressao=detalhes_progressao, dados_servidor=dados_servidor, dados_chefia=dados_chefia, dados_comissao=dados_comissao, efetivo_exercicio=efetivo_exercicio, afastamentos=afastamentos, desempenho=desempenho, aceleradores=aceleradores, dados_aceleradores=dados_aceleradores, hide_sensitive_data=hide_sensitive_data, e_mail_servidor_length=e_mail_servidor_length, e_mail_servidor_dominio=e_mail_servidor_dominio, e_mail_chefia_length=e_mail_chefia_length, e_mail_chefia_dominio=e_mail_chefia_dominio)
+            html = render_template("sistema_de_progressao_promove/documentos/relatorio_progressao.html", conveter_datas=conveter_datas, nro_processo=nro_processo, dados_progressao=dados_progressao, detalhes_progressao=detalhes_progressao, dados_servidor=dados_servidor, dados_chefia=dados_chefia, dados_comissao=dados_comissao, efetivo_exercicio=efetivo_exercicio, afastamentos=afastamentos, desempenho=desempenho, aceleradores=aceleradores, dados_aceleradores=dados_aceleradores, hide_sensitive_data=hide_sensitive_data, e_mail_servidor_length=e_mail_servidor_length, e_mail_servidor_dominio=e_mail_servidor_dominio, e_mail_chefia_length=e_mail_chefia_length, e_mail_chefia_dominio=e_mail_chefia_dominio)
 
             response = _html_para_pdf(html=html, mensagem_erro="Erro em converter HTML para PDF.")
             response = io.BytesIO(response)
@@ -1633,4 +1622,245 @@ def gerar_relatorio_progressao_pdf_service(nro_processo: int, id_solicitacao: in
         except Exception as e:
             logging.error("Service error: gerar_relatorio_progressao_pdf_service-02. Erro: %s", e)
             return None
+        return response
+
+
+def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero_portaria: int, solicitacoes: list[dict], dt_implementacao: str, periodo_implementacao: str):
+    try:
+        nro_processo = int(nro_processo)
+        id_unidade = int(id_unidade)
+        numero_portaria = int(numero_portaria)
+
+        html = documento_portaria_html(solicitacoes=solicitacoes, dt_implementacao=dt_implementacao, periodo_implementacao=periodo_implementacao)
+
+    except Exception as e:
+        logging.error("Service error: gerar_portaria_progressao-01. Erro: %s", e)
+        raise
+    else:
+        try:
+            response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/create_portaria_progressoes_promove",
+                                            json={
+                                                "html": html,
+                                                "nro_processo": nro_processo,
+                                                "id_unidade": id_unidade,
+                                                "numero_portaria": numero_portaria
+                                            },
+                                            timeout=300
+                                        )
+            response = response.json()
+            if response.get("status") != "success":
+                raise ConnectionError("Não foi possível realizar a comunicação com a requisição de criar um documento via SEI.")
+            data = response.get("data")
+
+        except Exception as e:
+            logging.error("Service error: gerar_portaria_progressao-02. Erro: %s", e)
+            return {"status": "error", "message": "Não foi possível gerar a portaria no processo requisitado.", "data": ""}
+        else:
+            return {"status": "success", "message": "Portaria gerada com sucesso no processo requisitado!", "data": data}
+
+
+def documento_portaria_html(solicitacoes: list[dict], dt_implementacao: str, periodo_implementacao: str):
+    html = PORTARIA_INICIO
+
+    for ui, solicitacao in enumerate(solicitacoes):
+        dados_solicitacao = PORTARIA_LINHA_TABELA\
+            .replace("@nro_ordem@", str(ui + 1))\
+            .replace("@nro_processo@", str(solicitacao.get("nro_processo")))\
+            .replace("@nome_servidor@", solicitacao.get("nome_servidor"))\
+            .replace("@cpf_servidor@", f"***{solicitacao.get("cpf_servidor")[3:12]}**")\
+            .replace("@vinculo_servidor@", str(solicitacao.get("vinculo_servidor")))\
+            .replace("@nivel_atual@", solicitacao.get("nivel_atual"))\
+            .replace("@nivel_previsto@", solicitacao.get("nivel_previsto"))\
+            .replace("@dt_obtencao@", solicitacao.get("dt_pontuacao"))\
+            .replace("@dt_implementacao@", dt_implementacao)
+        html = html + dados_solicitacao
+    html = html + PORTARIA_FIM.replace("@mes_implementacao@", periodo_implementacao)
+
+    return html
+
+
+def gerar_portaria_progressoes_solicitadas_service(nro_processo: int, id_unidade: int, numero_portaria: int, solicitacoes: list[dict], periodo_implementacao: str = None):
+    try:
+        MESES = {1: "janeiro", 2: "fevereiro", 3: "março", 4: "abril", 5: "maio", 6: "junho", 7: "julho", 8: "agosto", 9: "setembro", 10: "outubro", 11: "novembro", 12: "dezembro"}
+        if periodo_implementacao is None:
+            dt_implementacao = f"01/{datetime.datetime.now().month + 1}/{datetime.datetime.now().year}" if datetime.datetime.now().month + 1 <= 12 else f"01/01/{datetime.datetime.now().year + 1}"
+            periodo_implementacao = f"{MESES[datetime.datetime.now().month + 1]} de {datetime.datetime.now().year}" if datetime.datetime.now().month + 1 <= 12 else f"janeiro de {datetime.datetime.now().year + 1}"
+
+        solicitacoes = detalhar_solicitacoes_service(solicitacoes=solicitacoes)
+
+    except Exception as e:
+        logging.error("Service error: gerar_portaria_progressoes_solicitadas_service-01. Error: %s", e)
+        return {"status": "error", "message": "Não foi possível gerar a portaria no número de processo requisitado.", "data": ""}
+    else:
+        tentativa = 0
+        while tentativa < 5:
+            try:
+                response = gerar_portaria_progressao_service(nro_processo=nro_processo, id_unidade=id_unidade, numero_portaria=numero_portaria, solicitacoes=solicitacoes, dt_implementacao=dt_implementacao, periodo_implementacao=periodo_implementacao)
+                if response.get("status") != "success":
+                    raise ConnectionError("Não foi possível gerar a portaria das progressões requisitadas.")
+
+            except Exception as e:
+                tentativa = tentativa + 1
+                logging.error(f"Service error: concluir_progressoes_solicitadas-02. Error: {e}. Tentativa: {tentativa}")
+                if tentativa >= 5:
+                    return {"status": "error", "message": "Não foi possível gerar a portaria no número de processo requisitado.", "data": ""}
+                time.sleep(1)
+            tentativa = 5
+
+        return {"status": "success", "message": "A portaria foi gerada com sucesso no número de processo requisitado!", "data": ""}
+
+
+def concluir_progressoes_solicitadas_service(id_unidade: int, solicitacoes: list[dict], nro_diario_oficial: str, dt_diario_oficial: datetime.date, pdf_anexar_bytes):
+    try:
+        solicitacoes = detalhar_solicitacoes_service(solicitacoes=solicitacoes)
+
+    except Exception as e:
+        logging.error("Service error: concluir_progressoes_solicitadas-01. Error: %s", e)
+        return {"status": "error", "message": "Erro no detalhamento das progressões solicitadas.", "data": ""}
+    else:
+        MESES = {1: "janeiro", 2: "fevereiro", 3: "março", 4: "abril", 5: "maio", 6: "junho", 7: "julho", 8: "agosto", 9: "setembro", 10: "outubro", 11: "novembro", 12: "dezembro"}
+
+        for solicitacao in solicitacoes:
+            tentativa = 0
+            relatorio_gerado = False
+            despacho_gerado = False
+            dt_portaria_upd = False
+            pdf_anexado = False
+
+            while tentativa < 5:
+                try:
+                    # Adiciona a data de publicação da portaria como a data da portaria para a progressão no banco de dados
+                    if not dt_portaria_upd:
+                        response = update_portaria_progressao_service(id_solicitacao=solicitacao.get("id_solicitacao"), dt_portaria=dt_diario_oficial)
+                        if response.get("status") != "success":
+                            raise ConnectionError("Não foi possível atualizar a portaria da progressão requisitada com a data de publicação da portaria no Diário Oficial.")
+                        else:
+                            dt_portaria_upd = True
+
+                    if not relatorio_gerado:
+                        # Adicionar o relatório da progressão no processo do servidor
+                        pdf_relatorio = gerar_relatorio_progressao_pdf_service(nro_processo=solicitacao.get("nro_processo"), id_solicitacao=solicitacao.get("id_solicitacao"))
+                        base64_string = base64.b64encode(pdf_relatorio.getvalue()).decode("utf-8")
+
+                        response = requisicao_incluir_anexo(idUnidade=id_unidade, tipo="R", idProcedimento=solicitacao.get("nro_processo"), idSerie=293, nomeArvore=f"RELATORIO {solicitacao.get("nivel_atual")} -> {solicitacao.get("nivel_previsto")}", caminhoArquivo="", nomeArquivo="relatorio_promove.pdf", base64_string=base64_string)
+                        response = response.json()
+                        if response.get("status") != "success":
+                            raise ConnectionError("Não foi possível gerar o relatório da progressão no processo do servidor.")
+                        else:
+                            relatorio_gerado = True
+
+                    # Adicionar o despacho da progressão no processo do servidor
+                    if not despacho_gerado:
+                        dt_diario_oficial_iso = datetime.datetime.fromisoformat(dt_diario_oficial).date()
+                        data_portaria = f"{dt_diario_oficial_iso.day} de {MESES[dt_diario_oficial_iso.month]} de {dt_diario_oficial_iso.year}"
+                        data_efeitos_financeiros = f"{MESES[dt_diario_oficial_iso.month + 1]} de {dt_diario_oficial_iso.year}" if dt_diario_oficial_iso.month + 1 <= 12 else f"{MESES[1]} de {dt_diario_oficial_iso.year + 1}"
+
+                        html = DESPACHO\
+                            .replace("@nome_servidor@", str(solicitacao.get("nome_servidor")))\
+                            .replace("@cpf_servidor@", str(solicitacao.get("cpf_servidor")))\
+                            .replace("@cargo_servidor@", str(solicitacao.get("cargo_servidor")))\
+                            .replace("@data_de_pontuacao@", str(solicitacao.get("dt_pontuacao")))\
+                            .replace("@nivel_atual@", str(solicitacao.get("nivel_atual")))\
+                            .replace("@nivel_previsto@", str(solicitacao.get("nivel_previsto")))\
+                            .replace("@portaria_seduc@", str(solicitacao.get("portaria")))\
+                            .replace("@data_portaria_seduc@", str(data_portaria))\
+                            .replace("@nro_diario_oficial@", str(nro_diario_oficial))\
+                            .replace("@dt_diario_oficial@", f"{dt_diario_oficial[8:]}/{dt_diario_oficial[5:7]}/{dt_diario_oficial[0:4]}")\
+                            .replace("@dt_efeitos_financeiros@", str(data_efeitos_financeiros))\
+                            .replace("@portaria_documento_formatado@", str(solicitacao.get("portaria_sei")))
+
+                        response = requisicao_incluir_despacho(idUnidade=id_unidade, processo=solicitacao.get("nro_processo"), nome=solicitacao.get("nome_servidor"), assunto="", corpoTexto=html, assinatura="")
+                        response = response.json()
+                        if response.get("status") != "success":
+                            raise ConnectionError("Não foi possível gerar o despacho da progressão no processo do servidor.")
+                        else:
+                            despacho_gerado = True
+            
+                    # Adicionar a cópia em PDF da portaria assinada ao processo
+                    if not pdf_anexado:
+                        base64_string = base64.b64encode(pdf_anexar_bytes).decode("utf-8")
+
+                        response = requisicao_incluir_anexo(idUnidade=id_unidade, tipo="R", idProcedimento=solicitacao.get("nro_processo"), idSerie=293, nomeArvore=f"COPIA PORTARIA - {solicitacao.get("nivel_atual")} -> {solicitacao.get("nivel_previsto")}", caminhoArquivo="", nomeArquivo="copia_portaria.pdf", base64_string=base64_string)
+                        response = response.json()
+                        if response.get("status") != "success":
+                            raise ConnectionError("Não foi possível anexar a cópia da portaria da progressão assinada no processo do servidor.")
+                        else:
+                            pdf_anexado = True
+
+                except Exception as e:
+                    tentativa = tentativa + 1
+                    logging.error(f"Service error: concluir_progressoes_solicitadas-02. Error: {e}. Tentativa: {tentativa}")
+                    if tentativa >= 5:
+                        raise
+                    time.sleep(1)
+                tentativa = 5
+
+        return {"status": "success", "message": "Todas as solicitações foram inclusas na portaria, bem como a portaria, despacho e relatórios inclusos nos processos dos servidores da mesma com sucesso!", "data": ""}
+
+
+def detalhar_solicitacoes_service(solicitacoes: list[tuple]):
+    try:
+        new_solicitacoes = list()
+
+        for solicitacao in solicitacoes:
+            tentativa = 0
+            while tentativa < 5:
+                try:
+                    response = buscar_progressoes_solicitadas(query=solicitacao[1], status="TODOS", page=1, id_solicitacao=solicitacao[0])
+                    if response.get("status") != "success":
+                        raise ConnectionError(f"Não foi possível consultar os detalhes da solicitação em questão. Solicitação: \"id\": \"{solicitacao[0]}\", \"nro_processo\": \"{solicitacao[1]}\"")
+                    tentativa = 5
+
+                except Exception as e:
+                    tentativa = tentativa + 1
+                    logging.error(f"Service error: incluir_documentos_service. Error: {e}. Tentativa: {tentativa}")
+                    if tentativa >= 5:
+                        raise
+                    time.sleep(1)
+                else:
+                    dados_solicitacao = response.get("solicitacoes")[0]
+                    new_solicitacoes.append({
+                        "id_solicitacao": solicitacao[0],
+                        "nro_processo": solicitacao[1],
+                        "nome_servidor": dados_solicitacao.get("nome"),
+                        "cpf_servidor": dados_solicitacao.get("dados_pessoais").get("servidor").get("cpf_servidor"),
+                        "vinculo_servidor": dados_solicitacao.get("dados_pessoais").get("servidor").get("vinculo_efetivo"),
+                        "nivel_atual": dados_solicitacao.get("nivel_atual"),
+                        "nivel_previsto": dados_solicitacao.get("proximo_nivel"),
+                        "dt_pontuacao": dados_solicitacao.get("dt_pontuacao_atingida"),
+                        "cargo_servidor": dados_solicitacao.get("dados_pessoais").get("servidor").get("cargo_efetivo"),
+                        "portaria": dados_solicitacao.get("portaria"),
+                        "dt_portaria": datetime.datetime.fromisoformat(dados_solicitacao.get("dt_portaria")).date() if dados_solicitacao.get("dt_portaria") else "",
+                        "portaria_sei": dados_solicitacao.get("portaria_sei")
+                    })
+    
+    except Exception as e:
+        logging.error("Service error: detalhar_solicitacoes_service. Erro: %s", e)
+        raise
+    else:
+        return new_solicitacoes
+
+
+def update_portaria_progressao_service(id_solicitacao: int, nro_portaria: int = "", doc_formatado_portaria: int = "", dt_portaria: datetime.datetime | str = ""):
+    try:
+        id_solicitacao = int(id_solicitacao)
+        nro_portaria = int(nro_portaria) if nro_portaria else ""
+        doc_formatado_portaria = int(doc_formatado_portaria) if doc_formatado_portaria else ""
+        dt_portaria = str(dt_portaria) if dt_portaria else ""
+
+        response = requests_session.put(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/update_portaria_progressao",
+                                        json={
+                                            "id_solicitacao": id_solicitacao,
+                                            "nro_portaria": nro_portaria,
+                                            "doc_formatado_portaria": doc_formatado_portaria,
+                                            "dt_portaria": dt_portaria
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+    except Exception as e:
+        logging.error("Service error: update_portaria_progressao_service. Erro: %s", e)
+        raise
+    else:
         return response

@@ -18,7 +18,7 @@ class Servidor_section(FlaskForm):
             validators.DataRequired()
         ],
         render_kw={
-            "placeholder": "nnn-nnn-nnn.nn",
+            "placeholder": "ddd.ddd.ddd-dd",
             "maxlength": 14
         }
     )
@@ -103,7 +103,7 @@ class Afastamentos(FlaskForm):
     )
     tipo_afastamento = SelectField(     # ref: https://www.jusbrasil.com.br/legislacao/3012441593/lei-23241-25-go
         label="Tipo do Afastamento",        # Art. 5º
-        choices=AFASTAMENTOS,           # To-do: Ver como relacionar a tabela de afastamentos adicionados com o Form, criarum form de list
+        choices=AFASTAMENTOS,
         validators=[
             validators.Optional()
         ]

@@ -49,7 +49,7 @@ def buscar_encaminhamento():
             "message": "Erro ao buscar encaminhamentos"
         }
     
-def buscar_unidades():
+def buscar_unidades(nivel_acesso = None, mdl = None):
     """
     Busca unidades.
     """
@@ -57,6 +57,7 @@ def buscar_unidades():
     try:
         response = requests_session.post(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_unidades',
+            json={'nivel_acesso': nivel_acesso, 'mdl': mdl},
             headers={'Content-Type': 'application/json'}
         )
 
@@ -223,7 +224,7 @@ def deletar_encaminhamento_excecao(encaminhamento_id):
 # Services de Solicitações
 ################################################################################################################################################################################################
 
-def buscar_solicitacao(servidor_id):
+def buscar_solicitacao(servidor_id=None, mdl=None):
     """
     Busca os registros de solicitações de atestado do usuário.
     """
@@ -231,7 +232,7 @@ def buscar_solicitacao(servidor_id):
     try:
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_solicitacao",
-            json={'servidor_id': servidor_id},
+            json={'servidor_id': servidor_id, 'mdl': mdl},
             headers={'Content-type': 'application/json'}
         )
 
@@ -246,6 +247,32 @@ def buscar_solicitacao(servidor_id):
             "message": "Erro ao buscar solicitações de atestado"
         }
 
+def exportar_solicitacoes_excel(mdl):
+    """
+    Exporta planilha dos atestados da unidade
+    """
+
+    try:
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/exportar_solicitacoes_excel",
+            params={'mdl': mdl},
+            headers={'Content-type': 'application/json'}
+        )
+
+        if response.headers.get("Content-Type") == "application/json":
+            return response.json()
+
+        response.raise_for_status()
+
+        return response
+    
+    except Exception as e:
+        logging.error(f'Erro ao gerar arquivo Excel: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": f"Erro ao gerar arquivo Excel: {str(e)}"
+        }
+    
 def buscar_vinculos_usuario(servidor_id):
     """
     Busca os vinculos do usuário.
@@ -295,6 +322,23 @@ def verificar_limite_atestados(solicitacaoId, vinculo, data, duracaoPeriodo, min
         response = requests_session.post(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/verificar_limite_atestados',
             json={'solicitacaoId': solicitacaoId, 'vinculo': vinculo, 'data': data, 'duracaoPeriodo': duracaoPeriodo, 'minutos': minutos, 'tipoPeriodo': tipoPeriodo, 'categoria': categoria},
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar atestados do vínculo: {str(e)}\n{traceback.format_exc()}')
+
+def verificar_mesma_data_inicio(solicitacaoId, vinculo, data):
+    """
+    Verifica se tem um atestado com a mesma data de início associado ao vínculo.
+    """
+
+    try:
+        response = requests_session.get(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/verificar_mesma_data_inicio',
+            json={'solicitacaoId': solicitacaoId, 'vinculo': vinculo, 'data': data},
             headers={'Content-Type': 'application/json'}
         )
 
@@ -595,3 +639,103 @@ def encaminhar_email_solicitacao(vinculos, categoria_atestado, parentesco, data_
         logging.error(
             f"Erro ao enciar email de nova solicitação: {str(e)}\n{traceback.format_exc()}"
         )
+
+def buscar_servidores_unidade(mdl):
+
+    try:
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_servidores_unidade",
+            json={'mdl': mdl},
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar servidores da unidade: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro ao buscar servidores da unidade."
+        }
+
+def cadastra_autorizacao(servidor_id, data_solicitacao, obs, usuario_id):
+
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/cadastrar_autorizacao",
+            json={'servidor_id': servidor_id, 'data_solicitacao': data_solicitacao, 'obs': obs, 'usuario_id': usuario_id},
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro na autorização para cadastro de terceiros: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro na autorização para cadastro de terceiros"
+        }
+
+def inclui_cadastrador(servidor_id):
+
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/incluir_cadastrador",
+            json={'servidor_id': servidor_id},
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro na inclusão de cadastror de terceiros: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro na inclusão de cadastror de terceiros"
+        }
+
+def desautoriza_cadastro(servidor_id):
+
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/desautorizar_cadastro",
+            json={'servidor_id': servidor_id},
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro na desautorizar para cadastro de terceiros: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro na desautorizar para cadastro de terceiros"
+        }
+
+def remove_cadastrador(servidor_id):
+
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/remover_cadastrador",
+            json={'servidor_id': servidor_id},
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro na remoção de cadastror de terceiros: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro na remoção de cadastror de terceiros"
+        }
