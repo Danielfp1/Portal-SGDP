@@ -4,6 +4,8 @@
 
 # Imports padrões
 import os
+import logging
+import traceback
 from datetime import date,datetime
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for
@@ -101,7 +103,7 @@ def editar_geral(geral_id):
     data = response.json()
 
     if data.get("status") != "success":
-        flash("Erro ao editar categoria.", "danger")
+        flash("Erro ao editar categoria.", "error")
     else:
         flash("Categoria atualizada com sucesso.", "success")
 
@@ -127,7 +129,7 @@ def criar_geral():
     )
 
     if response.status_code != 200:
-        flash("Erro ao adicionar FC.", "danger")
+        flash("Erro ao adicionar FC.", "error")
 
     return redirect(url_for('sistema_de_fcs_e_grat.gerenciar_gerais'))
 
@@ -177,7 +179,7 @@ def detalhes_fc(fc_id):
     data = response.json()
     
     if data.get("status") != "success":
-        flash("Erro ao buscar informações da FC.", "danger")
+        flash("Erro ao buscar informações da FC.", "error")
         return jsonify({
             "status": "error",
             "message": "Erro ao buscar FC"
@@ -292,7 +294,7 @@ def consultar_historico_detalhes(historico_id):
     data = response.json()
     
     if data.get("status") != "success":
-        flash("Erro ao buscar detalhes do histórico.", "danger")
+        flash("Erro ao buscar detalhes do histórico.", "error")
         return redirect(url_for('sistema_de_fcs_e_grat.consultar_historico'))
     else:
         return data.get("historico")
@@ -357,7 +359,7 @@ def listar_atualizacoes_tabelas():
         data = response.json()
 
         if data.get("status") != "success":
-            flash(data.get("message", "Erro ao carregar dados."), "danger")
+            flash(data.get("message", "Erro ao carregar dados."), "error")
             lista_atualizacoes = []
         else:
             lista_atualizacoes = data.get("lista_atualizacoes", [])
@@ -368,7 +370,8 @@ def listar_atualizacoes_tabelas():
         )
 
     except Exception as e:
-        flash("Erro ao comunicar com o backend.", "danger")
+        logging.error('Erro ao listar as tabelas para atualização: ' + str(e) + '\n' + traceback.format_exc())
+        flash("Erro ao comunicar com o backend.", "error")
         return render_template(
             "sistema_de_fcs_e_grat/atualizar_tabelas/atualizar_tabelas.html",
             lista_atualizacoes=[]
@@ -387,7 +390,7 @@ def atualizar_tabela(tabela_id):
         data = response.json()
 
         if data.get("status") != "success":
-            flash(data.get("message", "Erro ao realizar atualização."), "danger")
+            flash(data.get("message", "Erro ao realizar atualização."), "error")
             return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
         
         if data.get("tabela") == "Coluna Detalhes na Ocorrencia":
@@ -404,7 +407,8 @@ def atualizar_tabela(tabela_id):
 
 
     except Exception as e:
-        flash("Erro ao comunicar com o backend.", "danger")
+        logging.error('Erro ao atualizar a tabela: ' + str(e) + '\n' + traceback.format_exc())
+        flash("Erro ao comunicar com o backend.", "error")
         return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
 
 
@@ -412,52 +416,80 @@ def atualizar_tabela(tabela_id):
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
 def atualizar_ocorrencias_por_lote():
-    while True:
-        lote = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/get_lote_ocorrencias_para_atualizar', params={"limit": 100}).json()
+    try:
+        while True:
+            lote = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/get_lote_ocorrencias_para_atualizar', params={"limit": 100}).json()
 
-        ocorrencias = lote.get("ocorrencias", [])
+            # Erro da API ao buscar o lote não é o fim da fila
+            if lote.get("status") != "success":
+                flash(lote.get("message", "Erro ao buscar o lote de ocorrências."), "error")
+                return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
 
-        if not ocorrencias:
-            response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/finalizar_processamento_ocorrencias')
+            ocorrencias = lote.get("ocorrencias", [])
+
+            if not ocorrencias:
+                response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/finalizar_processamento_ocorrencias')
+                data = response.json()
+
+                if data.get("status") != "success":
+                    flash("Erro ao finalizar processamento das ocorrências.", "error")
+                else:
+                    flash("Atualização de ocorrências concluída com sucesso.", "success")
+                return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
+
+            # passar a quantidade de threads desejada
+            resultados = processar_lote(ocorrencias, num_threads=5)
+
+            # Nenhuma thread entrou no RHNet; para aqui para não buscar o mesmo lote para sempre
+            if not resultados:
+                flash("Não foi possível entrar no RHNet. Tente de novo mais tarde; as ocorrências que faltam continuam na fila.", "error")
+                return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
+
+            response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/retornar_resultado_ocorrencias', json={"resultados": resultados})
             data = response.json()
-            
+
             if data.get("status") != "success":
-                flash("Erro ao finalizar processamento das ocorrências.", "danger")
-            else:
-                flash("Atualização de ocorrências concluída com sucesso.", "success")
-            return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
+                flash("Erro ao processar lote de ocorrências.", "error")
+                return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
 
-        # passar a quantidade de threads desejada
-        resultados = processar_lote(ocorrencias, num_threads=5)
-
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/retornar_resultado_ocorrencias', json={"resultados": resultados})
-        data = response.json()
-
-        if data.get("status") != "success":
-            flash("Erro ao processar lote de ocorrências.", "danger")
-            return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
+    except Exception as e:
+        logging.error('Erro ao atualizar as ocorrências por lote: ' + str(e) + '\n' + traceback.format_exc())
+        flash("Erro ao atualizar as ocorrências. O que já foi processado ficou gravado; clique em Atualizar de novo para continuar.", "error")
+        return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
 
 
 @sistema_de_fcs_e_grat_blueprint.route("/atualizar_tabelas/atualizar_base_por_lote", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
-def atualizar_base_por_lote():    
-    dados = extrair_dados_excel()
-    lotes = dividir_em_lotes(dados, tamanho_lote=500)
-    
-    for lote in lotes:
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/inserir_lote_base', json={"lote": lote})
-        data = response.json()
-        
-        if data.get("status") != "success":
-            flash("Erro ao processar lote de atualização.", "danger")
+def atualizar_base_por_lote():
+    try:
+        dados = extrair_dados_excel()
+
+        # Sem dados, a planilha do mês não existe ou não foi lida; a Base não é marcada como atualizada
+        if not dados:
+            flash("Não foi possível ler a planilha da Base do mês atual (Base Calculos para Envio). Confira se ela está na pasta de Gratificações do mês, no Z:.", "error")
             return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
-    
-    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/finalizar_atualizacao_base')
-    data = response.json()
-    
-    if data.get("status") != "success":
-        flash("Erro ao finalizar atualização.", "danger")
-    else:
-        flash("Atualização da base concluída com sucesso.", "success")
+
+        lotes = dividir_em_lotes(dados, tamanho_lote=500)
+
+        for lote in lotes:
+            response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/inserir_lote_base', json={"lote": lote})
+            data = response.json()
+
+            if data.get("status") != "success":
+                flash("Erro ao processar lote de atualização.", "error")
+                return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
+
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/finalizar_atualizacao_base')
+        data = response.json()
+
+        if data.get("status") != "success":
+            flash("Erro ao finalizar atualização.", "error")
+        else:
+            flash("Atualização da base concluída com sucesso.", "success")
+        return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
+
+    except Exception as e:
+        logging.error('Erro ao atualizar a Base por lote: ' + str(e) + '\n' + traceback.format_exc())
+        flash("Erro ao atualizar a Base.", "error")
         return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
