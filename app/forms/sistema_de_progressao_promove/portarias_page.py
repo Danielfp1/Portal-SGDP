@@ -35,6 +35,15 @@ class Portaria_progressao(FlaskForm):
             "aria-label": "Número da Portaria que será gerada pelo sistema."
         }
     )
+    dt_implementacao = DateField(
+        label="Dt. de Implementação",
+        validators=[
+            validators.data_required()
+        ],
+        render_kw={
+            "aria-label": "Data de implementação dos efeitos financeiros das progressões inseridas na portaria."
+        }
+    )
     gerar_progressao = SubmitField(
         label="Gerar Portaria",
         validators=[

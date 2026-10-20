@@ -25,6 +25,8 @@ from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
 from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
 from ....utils.sei_API_utils import requisicao_incluir_anexo, requisicao_incluir_despacho
 
+E_MAIL_COMISSAO = "csef@seduc.go.gov.br"
+
 def buscar_lista_solicitados_service(servidor_cpf: str = "", servidor_vinculo: str = ""):
     try:
         if not servidor_cpf and not servidor_vinculo:
@@ -49,13 +51,21 @@ def buscar_lista_solicitados_service(servidor_cpf: str = "", servidor_vinculo: s
         return response
 
 
-def buscar_progressoes_solicitadas(query: str, status: str, page: int, id_solicitacao: int = ""):
+def buscar_progressoes_solicitadas(query: str, status: str, page: int, id_solicitacao: int = "", per_page: int = 10):
     """
     Busca as solicitações cadastradas na regional do usuário
     """
 
     try:
-        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_progressoes_solicitadas?query={query}&status={status}&page={page}&id_solicitacao={id_solicitacao}')
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_promove/buscar_progressoes_solicitadas',
+                                        params={
+                                            "query": query,
+                                            "status": status,
+                                            "page": page,
+                                            "id_solicitacao": id_solicitacao,
+                                            "per_page": per_page
+                                        },
+                                        timeout=300)
 
         data = response.json()
 
@@ -1047,6 +1057,8 @@ def encaminhar_email_chefia(processo: int, unidade_id: int, nome_chefia: str, no
     Monta a mensagem do corpo do email e faz a requisição para a API 
     """
     try:
+        global E_MAIL_COMISSAO
+
         # Monta a mensagem do email
         mensagem = f"""Prezado(a) {nome_chefia},
 
@@ -1071,7 +1083,7 @@ def encaminhar_email_chefia(processo: int, unidade_id: int, nome_chefia: str, no
         """
         
         # Faz o encaminhamento do email para a chefia
-        response = requisicao_enviar_email(unidade_id, int(processo), "csef@seduc.go.gov.br", email_chefia, "Nova análise te aguardando - PROMOVE", mensagem)
+        response = requisicao_enviar_email(unidade_id, int(processo), E_MAIL_COMISSAO, email_chefia, "Nova análise te aguardando - PROMOVE", mensagem)
 
         if response["status"] == "error":
             return {"status": "error", "message": response["message"]}
@@ -1097,27 +1109,9 @@ def excluir_progressao_service(id_progressao: str):
     return data
 
 
-def calcular_pontuacao_validados_service(nro_processo: str | int):
+def calcular_pontuacao_validados_service(nro_processo: str | int, status: str):
     try:
-        nro_processo = int(202600006083562)
-        status = "AGUARDANDO ANÁLISE - COMISSÃO"
-
-        dados_progressao = buscar_progressoes_solicitadas(query=nro_processo, status=status, page=1)
-        if dados_progressao.get("status") != "success":
-            raise
-        dados_progressao = dados_progressao.get("solicitacoes")
-        if not dados_progressao:
-            return {"status": "success", "message": "O recálculo não foi realizado, porém não houve nenhum erro no tratamento da solicitação. O processo requisitado não possui nenhuma solicitação em aberto.", "data": ""}
-
-        dados_solicitacao = dados_progressao[0]
-        _d = datetime.datetime.strptime(dados_solicitacao["dt_pontuacao_atingida"], "%d/%m/%Y") - relativedelta(days=1)
-        _d = datetime.datetime.strftime(_d, "%Y-%m-%d")
-        # dt_fim_recalculo = f"{_d[-4:]}-{_d[3:5]}-{_d[:2]}" # O ùltimo dia do mês anterior ao da pontuação atingida (mês da validação)
-        dados_calculo = estruturar_aceleradores_recalculo(dados_solicitacao=dados_solicitacao, dt_fim_ajustada=_d)
-        response = calcular_progressao(dados_form=dados_calculo)
-        pontuacao_total_recalculada = response[0]
-        logs = response[2]
-        pontuacao_excedente_recalculada = float(logs["progressao"]["pontuacao_excedente"])
+        id_solicitacao, pontuacao_total_recalculada, pontuacao_excedente_recalculada, logs, req_minimos, _ = recalculo_solicitacao(nro_processo=nro_processo, status=status)
 
         efetivo_exercicio_desempenho = {"EFETIVO EXERCICIO": {"pontuacao": logs.get("efetivo_exercicio").get("pontuacao_total"), "dados_documento": logs.get("efetivo_exercicio")}, "DESEMPENHO": {"pontuacao": logs.get("desempenho").get("pontuacao_total"), "dados_documento": logs.get("desempenho")}}
 
@@ -1126,7 +1120,7 @@ def calcular_pontuacao_validados_service(nro_processo: str | int):
         return {"status": "error", "message": "Erro no recalculo da pontuação do processo requisitado.", "data": "error"}
     else:
         try:
-            response = salvar_nova_pontuacao_aceleradores(id_solicitacao=dados_progressao[0].get("id_solicitacao"), logs=logs)
+            response = salvar_nova_pontuacao_aceleradores(id_solicitacao=id_solicitacao, logs=logs)
             if not response:
                 raise Exception("Não foi possível salvar as novas pontuações dos aceleradores no banco de dados.")
 
@@ -1139,7 +1133,7 @@ def calcular_pontuacao_validados_service(nro_processo: str | int):
                     if pontuacao_aceleradores:
                         response = requests_session.put(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/update_pontuacao_progressao",
                                                         json={
-                                                            "id_solicitacao": dados_progressao[0].get("id_solicitacao"),
+                                                            "id_solicitacao": id_solicitacao,
                                                             "pontuacao_total": pontuacao_total_recalculada
                                                     }, timeout=300)
                         response = response.json()
@@ -1152,7 +1146,7 @@ def calcular_pontuacao_validados_service(nro_processo: str | int):
                     if pontuacao_desempenho:
                         response = requests_session.put(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/update_desempenho_promove",
                                                         json={
-                                                            "id_solicitacao": dados_progressao[0].get("id_solicitacao"),
+                                                            "id_solicitacao": id_solicitacao,
                                                             "efetivo_exercicio_desempenho": efetivo_exercicio_desempenho
                                                     }, timeout=300)
                         response = response.json()
@@ -1164,7 +1158,7 @@ def calcular_pontuacao_validados_service(nro_processo: str | int):
                     # Pontuação excedente
                     response = requests_session.put(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/pontuacao_excedente_progressao",
                                                     json={
-                                                        "id_solicitacao": dados_progressao[0].get("id_solicitacao"),
+                                                        "id_solicitacao": id_solicitacao,
                                                         "pontuacao_excedente": pontuacao_excedente_recalculada
                                                 }, timeout=300)
                     response = response.json()
@@ -1183,6 +1177,14 @@ def calcular_pontuacao_validados_service(nro_processo: str | int):
         except Exception as e:
             return {"status": "error", "message": f"{e}", "data": "error"}
         else:
+            if req_minimos:
+                requisitos_n_atingidos = ""
+                for ui, req in enumerate(req_minimos):
+                    if ui == 0:
+                        requisitos_n_atingidos = requisitos_n_atingidos + f"{req['requisito']}: {req['minimo']}"
+                    else:
+                        requisitos_n_atingidos = requisitos_n_atingidos + f"; {req['requisito']}: {req['minimo']}"
+                return {"status": "Error", "message": f"A progressão solicitada não possui os requisitos mínimos para a progressão. {requisitos_n_atingidos}", "data": ""}
             return {"status": "success", "message": "A pontuação da solicitação requisitada foi recalculada e atualizada com sucesso!", "data": pontuacao_total_recalculada}
 
 
@@ -1509,6 +1511,8 @@ def incluir_documento_documentacao_sei_service(id_solicitacao: int, nro_processo
 
 def update_progressao_status_service(id_solicitacao: int, status: str) -> dict:
     try:
+        id_solicitacao = int(id_solicitacao)
+
         response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_progressao_promove/update_progressao_status",
                                 json={
                                     "id_solicitacao": id_solicitacao,
@@ -1523,7 +1527,7 @@ def update_progressao_status_service(id_solicitacao: int, status: str) -> dict:
 
     except Exception as e:
         logging.error("Service error: update_progressao_status_service. Erro: %s", e)
-        raise
+        return {"status": "error", "message": "Não foi possível atualizar o status da progressão requisitada.", "data": ""}
     else:
         return {"status": "success", "message": "Status do processo atualizado com sucesso!", "data": data}
 
@@ -1610,7 +1614,7 @@ def gerar_relatorio_progressao_pdf_service(nro_processo: int, id_solicitacao: in
 
     except Exception as e:
         logging.error("Service error: gerar_relatorio_progressao_pdf_service-01. Erro: %s", e)
-        return None
+        raise
     else:
         try:
             conveter_datas = lambda x: datetime.datetime.strptime(x, "%a, %d %b %Y %H:%M:%S %Z").strftime("%d/%m/%Y")
@@ -1621,15 +1625,52 @@ def gerar_relatorio_progressao_pdf_service(nro_processo: int, id_solicitacao: in
         
         except Exception as e:
             logging.error("Service error: gerar_relatorio_progressao_pdf_service-02. Erro: %s", e)
-            return None
+            raise
         return response
 
 
-def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero_portaria: int, solicitacoes: list[dict], dt_implementacao: str, periodo_implementacao: str):
+def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero_portaria: int, dt_implementacao: str = None):
     try:
+        MESES = {1: "janeiro", 2: "fevereiro", 3: "março", 4: "abril", 5: "maio", 6: "junho", 7: "julho", 8: "agosto", 9: "setembro", 10: "outubro", 11: "novembro", 12: "dezembro"}
+
         nro_processo = int(nro_processo)
         id_unidade = int(id_unidade)
         numero_portaria = int(numero_portaria)
+        solicitacoes = list()
+
+        if dt_implementacao is None:
+            dt_implementacao = f"01/{datetime.datetime.now().month + 1}/{datetime.datetime.now().year}" if datetime.datetime.now().month + 1 <= 12 else f"01/01/{datetime.datetime.now().year + 1}"
+            periodo_implementacao = f"{MESES[datetime.datetime.now().month + 1]} de {datetime.datetime.now().year}" if datetime.datetime.now().month + 1 <= 12 else f"janeiro de {datetime.datetime.now().year + 1}"
+        else:
+            dt_implementacao = f"01/{datetime.datetime.now().month + 1}/{datetime.datetime.now().year}" if datetime.datetime.now().month + 1 <= 12 else f"01/01/{datetime.datetime.now().year + 1}"
+            periodo_implementacao = f"{MESES[datetime.datetime.now().month + 1]} de {datetime.datetime.now().year}" if datetime.datetime.now().month + 1 <= 12 else f"janeiro de {datetime.datetime.now().year + 1}"
+
+        paginas_totais = None
+        continuar = True
+        pagina = 1
+        while continuar:
+            response = buscar_progressoes_solicitadas(query="", status="INCLUSO PORTARIA", page=pagina)
+            if response.get("status") != "success":
+                raise ConnectionError("Não foi possível buscar toas as progressões da portaria, tente novamente.")
+
+            if paginas_totais is None:
+                paginas_totais = response.get("paginas_total")
+            if pagina < paginas_totais:
+                pagina = pagina + 1
+            else:
+                continuar = False
+
+            for solicitacao in response.get("solicitacoes"):
+                solicitacoes.append({
+                    "nro_processo": solicitacao.get("processo"),
+                    "nome_servidor": solicitacao.get("nome"),
+                    "cpf_servidor": solicitacao.get("dados_pessoais").get("servidor").get("cpf_servidor"),
+                    "vinculo_servidor": solicitacao.get("dados_pessoais").get("servidor").get("vinculo_efetivo"),
+                    "nivel_atual": solicitacao.get("nivel_atual"),
+                    "nivel_previsto": solicitacao.get("proximo_nivel"),
+                    "dt_pontuacao": solicitacao.get("dt_pontuacao_atingida")
+                })
+        solicitacoes = sorted(solicitacoes, key=lambda x: x['nome_servidor'])
 
         html = documento_portaria_html(solicitacoes=solicitacoes, dt_implementacao=dt_implementacao, periodo_implementacao=periodo_implementacao)
 
@@ -1864,3 +1905,95 @@ def update_portaria_progressao_service(id_solicitacao: int, nro_portaria: int = 
         raise
     else:
         return response
+
+
+def recalculo_solicitacao(nro_processo: int, status: str):
+    try:
+        dados_progressao = buscar_progressoes_solicitadas(query=nro_processo, status=status, page=1)
+        if dados_progressao.get("status") != "success":
+            raise
+        dados_progressao = dados_progressao.get("solicitacoes")
+        if not dados_progressao:
+            return {"status": "success", "message": "O recálculo não foi realizado, porém não houve nenhum erro no tratamento da solicitação. O processo requisitado não possui nenhuma solicitação em aberto.", "data": ""}
+
+        dados_solicitacao = dados_progressao[0]
+        _d = datetime.datetime.strptime(dados_solicitacao["dt_pontuacao_atingida"], "%d/%m/%Y") - relativedelta(days=1)
+        _d = datetime.datetime.strftime(_d, "%Y-%m-%d")
+        # dt_fim_recalculo = f"{_d[-4:]}-{_d[3:5]}-{_d[:2]}" # O ùltimo dia do mês anterior ao da pontuação atingida (mês da validação)
+        dados_calculo = estruturar_aceleradores_recalculo(dados_solicitacao=dados_solicitacao, dt_fim_ajustada=_d)
+        response = calcular_progressao(dados_form=dados_calculo)
+
+        pontuacao_total_recalculada = response[0]
+        logs = response[2]
+        pontuacao_excedente_recalculada = float(logs["progressao"]["pontuacao_excedente"])
+        req_minimos = response[1]
+        id_solicitacao = dados_progressao[0].get("id_solicitacao")
+        dados_servidor = dados_progressao[0].get("dados_pessoais").get("servidor")
+
+    except Exception as e:
+        logging.error("Service error: indeferir_solicitacao_service-01. Erro: %s", e)
+        raise
+    else:
+        return id_solicitacao, pontuacao_total_recalculada, pontuacao_excedente_recalculada, logs, req_minimos, dados_servidor
+
+
+def indeferir_solicitacao_service(nro_processo: int | str, status: str) -> dict:
+    try:
+        global E_MAIL_COMISSAO
+        nro_processo = int(nro_processo)
+        unidade_id = 23850 # Comissão
+        id_solicitacao, _, _, logs, req_minimos, dados_servidor = recalculo_solicitacao(nro_processo=nro_processo, status=status)
+
+        mensagem = f"\tPrezado(a) {dados_servidor.get('nome_servidor')},\n\n\tInformamos que a progressão de nível, previamente solicitada foi, após as devidas validações e análises pela Comissão Setorial de Evolução Funcional, indeferida por não atingir os requisitos mínimos necessários para a progressão de nível.\n\n\tRequisitos mínimos necessários para a progressão de nível que não foram atendidos:\n"
+        for req in req_minimos:
+            mensagem = mensagem + f"\t\t- {req.get("requisito")}: {req.get("minimo")}\n"
+        mensagem = mensagem + f"\n\tQualquer dúvida, estamos à disposição.\n\n\tAtenciosamente,\n\tComissão Setorial de Evolução Funcional"
+        
+        email_gerado = False
+        relatorio_gerado = False
+        tentativa = 0
+        while tentativa < 5:
+            try:
+                # Faz o encaminhamento do email para a servidor
+                if not email_gerado:
+                    response = requisicao_enviar_email(unidade_id, nro_processo, E_MAIL_COMISSAO, dados_servidor.get("e_mail"), "Solicitação PROMOVE - INDEFERIDA", mensagem)
+                    if response["status"] == "error":
+                        raise ConnectionError(f"{response.get("message")}")
+                    else:
+                        email_gerado = True
+
+                # Adicionar o relatório da progressão no processo do servidor
+                if not relatorio_gerado:
+                    pdf_relatorio = gerar_relatorio_progressao_pdf_service(nro_processo=nro_processo, id_solicitacao=id_solicitacao)
+                    base64_string = base64.b64encode(pdf_relatorio.getvalue()).decode("utf-8")
+
+                    response = requisicao_incluir_anexo(idUnidade=unidade_id, tipo="R", idProcedimento=nro_processo, idSerie=293, nomeArvore=f"RELATORIO {logs.get("progressao").get("nivel_atual")} -> {logs.get("progressao").get("proximo_nivel")} - INDEFERIDO", caminhoArquivo="", nomeArquivo="relatorio_promove.pdf", base64_string=base64_string)
+                    response = response.json()
+                    if response.get("status") != "success":
+                        raise ConnectionError("Não foi possível gerar o relatório da progressão no processo do servidor.")
+                    else:
+                        relatorio_gerado = True
+
+            except Exception as e:
+                tentativa = tentativa + 1
+                logging.error(f"Service error: incluir_documentos_service. Error: {e}. Tentativa: {tentativa}")
+                if tentativa >= 5:
+                    raise
+                time.sleep(1)
+            else:
+                tentativa = 5
+
+    except Exception as e:
+        logging.error("Service error: indeferir_solicitacao_service-01. Erro: %s", e)
+        return {"status": "error", "message": "Não foi possível anexar o e-mail e relatório de indeferição da solicitação de progressão do servidor(a).", "data": ""}
+    else:
+        try:
+            response = update_progressao_status_service(id_solicitacao=id_solicitacao, status="INDEFERIDA")
+            if response.get("status") != "success":
+                raise ConnectionError("Não foi possível atualizar o status da progressão requisitada.")
+
+        except Exception as e:
+            logging.error("Service error: indeferir_solicitacao_service-02. Erro: %s", e)
+            return {"status": "error", "message": "Não foi possível atualizar o status da progressão requisitada como indeferida.", "data": ""}
+        else:
+            return {"status": "success", "message": "A progressão requisitada foi indeferida com sucesso!", "data": id_solicitacao}

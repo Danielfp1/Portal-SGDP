@@ -1,0 +1,133 @@
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const savedPillId = sessionStorage.getItem('activePillId');
+        if (savedPillId) {
+            const pillElement = document.getElementById(savedPillId);
+            if (pillElement) {
+                // Use Bootstrap's Tab plugin to show it
+                const tab = new bootstrap.Tab(pillElement);
+                tab.show();
+            }
+            // Optional: Clear it so it doesn't persist forever if they navigate away later
+            sessionStorage.removeItem('activePillId');
+        }
+        else {
+            const active_tab = document.getElementById("current_active_tab");
+
+            const pillElement = document.getElementById(active_tab.value);
+            if (pillElement) {
+                // Use Bootstrap's Tab plugin to show it
+                const tab = new bootstrap.Tab(pillElement);
+                tab.show();
+            }
+        }
+    });
+
+    async function update_status_solicitacao(id_solicitacao="", status="") {
+        try {
+            // Faz a requisição
+            const response = await fetch('/sistema_de_progressao_promove/update_status_solicitacao', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    id_solicitacao: id_solicitacao,
+                    status: status
+                })
+            });
+
+            // Pega a resposta vindo da requisição (a rota devolve JSON também em caso de erro)
+            const data = await response.json();
+
+            if (!response.ok || data["status"] !== "success") {
+                modalAviso("error", "Erro", data["message"] || `Não foi possível alterar o status da solicitação para "${status}.", tente novamente.`);
+                return;
+            }
+
+            // Recarrega a página ao fechar o aviso para atualizar a tabela de solicitações
+            document.getElementById("modalAviso").addEventListener("hidden.bs.modal", () => {
+                // Find the currently active button/tab
+                const activeTab = document.querySelector('#myTab .nav-link.active');
+                if (activeTab) {
+                    // Save its ID (or data-bs-target) to sessionStorage
+                    sessionStorage.setItem('activePillId', activeTab.id);
+                }
+    
+                window.location.reload();
+            }, { once: true });
+
+            modalAviso("success", "Sucesso", data["message"]);
+
+        } catch (err) {
+            modalAviso("error", "Erro", data["message"] || `Não foi possível alterar o status da solicitação para "${status}.", tente novamente.`);
+            console.error(err);
+        }
+    }
+
+    async function update_pontuacao_solicitacao(nro_processo="", status="") {
+        try {
+            // Faz a requisição
+            const response = await fetch('/sistema_de_progressao_promove/calcular_pontuacao_validados', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    nro_processo: nro_processo,
+                    status: status
+                })
+            });
+
+            // Pega a resposta vindo da requisição (a rota devolve JSON também em caso de erro)
+            const data = await response.json();
+
+            if (!response.ok || data["status"] !== "success") {
+                td_recalculo = document.getElementById(`td-recalcular-${nro_processo}-${status}`);
+                td_incluir = document.getElementById(`td-incluir-${nro_processo}-${status}`);
+                td_indeferir = document.getElementById(`td-indeferir-${nro_processo}-${status}`);
+
+                td_recalculo.hidden = true;
+                td_incluir.hidden = true;
+                td_indeferir.hidden = false;
+
+                modalAviso("error", "Erro", data["message"] || `Não foi possível recalcular a pontuação da progressão do processo nro. "${nro_processo}.", tente novamente.`);
+                return;
+            }
+
+            // Recarrega a página ao fechar o aviso para atualizar a tabela de solicitações
+            document.getElementById("modalAviso").addEventListener("hidden.bs.modal", () => window.location.reload(), { once: true });
+            modalAviso("success", "Sucesso", data["message"]);
+
+        } catch (err) {
+            modalAviso("error", "Erro", data["message"] || `Não foi possível recalcular a pontuação da progressão do processo nro. "${nro_processo}.", tente novamente.`);
+            console.error(err);
+        }
+    }
+
+    async function indeferir_solicitacao(nro_processo="", status="") {
+        try {
+            // Faz a requisição
+            const response = await fetch('/sistema_de_progressao_promove/indeferir_solicitacao', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    nro_processo: nro_processo,
+                    status: status
+                })
+            });
+
+            // Pega a resposta vindo da requisição (a rota devolve JSON também em caso de erro)
+            const data = await response.json();
+
+            if (!response.ok || data["status"] !== "success") {
+                modalAviso("error", "Erro", data["message"] || `Não foi possível indeferir a solicitação em questão, tente novamente.`);
+                return;
+            }
+
+            // Recarrega a página ao fechar o aviso para atualizar a tabela de solicitações
+            document.getElementById("modalAviso").addEventListener("hidden.bs.modal", () => window.location.reload(), { once: true });
+            modalAviso("success", "Sucesso", data["message"]);
+
+        } catch (err) {
+            modalAviso("error", "Erro", data["message"] || `Não foi possível indeferir a solicitação em questão, tente novamente.`);
+            console.error(err);
+        }       
+    }
+</script>

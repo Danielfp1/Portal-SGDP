@@ -170,17 +170,21 @@
     <div class="d-flex flex-column overflow-hidden mt-3 mx-auto" style="width: 90%;">
         <div class="flex-row" style="margin-top: 20px;">
             <ul class="nav nav-tabs d-flex nav-fill" id="myTab" role="tablist">
+                <input id="current_active_tab" value="{{ active_tab }}" hidden>
                 <li class="nav-item" role="presentation" style="margin-right: 5px;">
-                    <button class="nav-link active" id="pills-lista_solicitacoes-tab" data-bs-toggle="pill" data-bs-target="#pills-lista_solicitacoes" type="button" role="tab" aria-controls="pills-lista_solicitacoes" aria-selected="true"><b>Lista de solicitações - Revisão</b></button>
+                    <button class="nav-link active" id="pills-lista_solicitacoes-tab" data-bs-toggle="pill" data-bs-target="#pills-lista_solicitacoes" type="button" role="tab" aria-controls="pills-lista_solicitacoes" aria-selected="true"><b>Solicitações Pendentes</b></button>
                 </li>
                 <li class="nav-item" role="presentation" style="margin-right: 5px;">
-                    <button class="nav-link" id="pills-portarias-tab" data-bs-toggle="pill" data-bs-target="#pills-portarias" type="button" role="tab" aria-controls="pills-portarias" aria-selected="false"><b>Ações de Portarias</b></button>
+                    <button class="nav-link" id="pills-portarias-tab" data-bs-toggle="pill" data-bs-target="#pills-portarias" type="button" role="tab" aria-controls="pills-portarias" aria-selected="false"><b>Gerar Portaria</b></button>
+                </li>
+                <li class="nav-item" role="presentation" style="margin-right: 5px;">
+                    <button class="nav-link" id="pills-conclusao-tab" data-bs-toggle="pill" data-bs-target="#pills-conclusao" type="button" role="tab" aria-controls="pills-conclusao" aria-selected="false"><b>Anexar Portaria</b></button>
                 </li>
             </ul>
         </div>
         <div class="tab-content" id="pills-tabContent" style="overflow-y: auto;">
             {# ================================================================================================= #}
-            <div class="tab-pane fade show active" id="pills-lista_solicitacoes" role="tabpanel" aria-labelledby="pills-lista_solicitacoes-tab" style="overflow-y: auto; max-height: 55vh;">
+            <div class="tab-pane fade show active" id="pills-lista_solicitacoes" role="tabpanel" aria-labelledby="pills-lista_solicitacoes-tab" style="overflow-y: auto; max-height: 80vh;">
                <section class="d-flex flex-column align-items-center" style="margin-top: 20px;" id="section-lista_solicitacoes">
                     <div class="my-1">
                         <div class="row">
@@ -195,15 +199,14 @@
                                             <th><p class="m-1" style="text-align: center;">Nome</p></th>
                                             <th><p class="m-1" style="text-align: center;">Dt. Início</p></th>
                                             <th><p class="m-1" style="text-align: center;">Pontos</p></th>
-                                            <th><p class="m-1" style="text-align: center;">Aceleradores</p></th>
                                             <th><p class="m-1" style="text-align: center;">Status</p></th>
-                                            <th><p class="m-1" style="text-align: center;">Ações</p></th>
+                                            <th colspan="2"><p class="m-1" style="text-align: center;">Ações</p></th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {% if progressoes_solicitadas %}
                                             {% for progressao in progressoes_solicitadas %}
-                                                <tr>
+                                                <tr id="tr-{{ progressao['processo'] }}-{{ progressao['status'] }}">
                                                     <td hidden><p>{{ progressao["id_solicitacao"] }}</p></td>
                                                     <td><p class="m-1" style="text-align: center;">{{ progressao["processo"] }}</p></td>
                                                     <td><p class="m-1 text-nowrap text-center"><span class="badge bg-secondary">{{ progressao["nivel_atual"] }}</span><span class="mx-2 text-muted">→</span><span class="badge bg-success">{{ progressao["proximo_nivel"] }}</span></p></td>
@@ -213,103 +216,44 @@
                                                     {% set dt_inicio = progressao["efetivo_exercicio"]["dados_documento"]["dt_inicio_pontos"] %}
                                                     <td><p class="m-1" style="text-align: center;">{{ dt_inicio[8:] }}/{{ dt_inicio[5:7] }}/{{ dt_inicio[:4] }}</p></td>
                                                     <td><p class="m-1" style="text-align: center;">{{ progressao["pontos"] }}</p></td>
-                                                    <td class="text-nowrap">
-
-                                                        {% if "Aperfeiçoamento" in progressao["aceleradores"] %}
-                                                            <button
-                                                                class="btn btn-sm accel-btn accel-aperfeicoamento"
-                                                                data-bs-toggle="modal"
-                                                                data-bs-target="#modalEditarAperfeicoamentos"
-                                                                onclick="abrirModalAperfeicoamentos({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
-                                                                title="Aperfeiçoamento">
-                                                                <i class="bi bi-award-fill"></i>
-                                                            </button>
-                                                        {% endif %}
-
-                                                        {% if "Atuações Únicas" in progressao["aceleradores"] %}
-                                                            <button
-                                                                class="btn btn-sm accel-btn accel-atuacoes-unicas"
-                                                                data-bs-toggle="modal"
-                                                                data-bs-target="#modalEditarAtuacoesUnicas"
-                                                                onclick="abrirModalAtuacoesUnicas({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
-                                                                title="Atuações Únicas">
-                                                                <i class="bi bi-person-check-fill"></i>
-                                                            </button>
-                                                        {% endif %}
-
-                                                        {% if "Mensais - Contratos" in progressao["aceleradores"] %}
-                                                            <button
-                                                                class="btn btn-sm accel-btn accel-mensais-contratos"
-                                                                data-bs-toggle="modal"
-                                                                data-bs-target="#modalEditarAtuacoesMensaisContratosConvenios"
-                                                                onclick="abrirModalAtuacoesMensaisContratosConvenios({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
-                                                                title="Atuações Mensais - Contratos ou Convênios">
-                                                                <i class="bi bi-file-earmark-text-fill"></i>
-                                                            </button>
-                                                        {% endif %}
-
-                                                        {% if "Mensais - Geral" in progressao["aceleradores"] %}
-                                                            <button
-                                                                class="btn btn-sm accel-btn accel-mensais-geral"
-                                                                data-bs-toggle="modal"
-                                                                data-bs-target="#modalEditarAtuacoesMensaisGeral"
-                                                                onclick="abrirModalAtuacoesMensaisGerais({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
-                                                                title="Atuações Mensais - Geral">
-                                                                <i class="bi bi-calendar-check-fill"></i>
-                                                            </button>
-                                                        {% endif %}
-
-                                                        {% if "Titulação Acadêmica" in progressao["aceleradores"] %}
-                                                            <button
-                                                                class="btn btn-sm accel-btn accel-titulacao"
-                                                                data-bs-toggle="modal"
-                                                                data-bs-target="#modalEditarTitulos"
-                                                                onclick="abrirModalTitulos({{ progressao['id_solicitacao'] }}, '{{ progressao["status"] }}')"
-                                                                title="Titulação Acadêmica">
-                                                                <i class="bi bi-mortarboard-fill"></i>
-                                                            </button>
-                                                        {% endif %}
-                                                    </td>
+                                                    
                                                     <td class="text-center" style="max-width: 130px;">
                                                         <span class="badge bg-secondary bg-opacity-75 fw-normal status-badge">
                                                             {{ progressao["status"] }}
                                                         </span>
                                                     </td>
-                                                    <td class="text-nowrap">
+                                                    <td class="text-nowrap" id="td-recalcular-{{ progressao['processo'] }}-{{ progressao['status'] }}">
                                                         <p class="m-1" style="text-align: center;">
-                                                            <span
-                                                                {% if not progressao["aceleradores_pronto"] %}
-                                                                    title="Preencha os dados dos aceleradores para habilitar o botão."
-                                                                {% endif %}
-                                                            >
-                                                                {% if progressao["status"] == "AGUARDANDO DOCUMENTAÇÃO" %}
-                                                                    <button
-                                                                        type="button"
-                                                                        onclick="abrirModalDadosServidor({{progressao["id_solicitacao"]}},{{progressao["processo"]}},{{progressao["aceleradores"]}})"
-                                                                        data-bs-toggle="modal"
-                                                                        data-bs-target="#modalDadosServidor"
-                                                                        class="btn btn-sm btn-outline-success"
-                                                                        {% if not progressao["aceleradores_pronto"] %}disabled{% endif %}>
-                                                                        Gerar Documentação
-                                                                    </button>
-                                                                {% endif %}
-                                                                {% if progressao["status"] == "AGUARDANDO ASSINATURAS - SERVIDOR" %}
-                                                                    <button
-                                                                        type="button"
-                                                                        onclick="abrirModalAssinaturas({{progressao["id_solicitacao"]}}, {{progressao["processo"]}}, '{{ progressao["nome"] }}', '{{ progressao["status"] }}', {{ progressao["pontos"] }}, '{{ progressao["nivel_atual"] }}', '{{ progressao["proximo_nivel"] }}')"
-                                                                        data-bs-toggle="modal"
-                                                                        data-bs-target="#modalAssinaturas"
-                                                                        class="btn btn-sm btn-outline-warning">
-                                                                        Confirmar Assinaturas
-                                                                    </button>
-                                                                {% endif %}
+                                                            <span>
                                                                 <button
                                                                     type="button"
-                                                                    onclick="abrirModalExclusao({{progressao["id_solicitacao"]}}, {{progressao["processo"]}}, '{{ progressao["nome"] }}', '{{ progressao["status"] }}', {{ progressao["pontos"] }}, '{{ progressao["nivel_atual"] }}', '{{ progressao["proximo_nivel"] }}')"
-                                                                    data-bs-toggle="modal"
-                                                                    data-bs-target="#modalExclusao"
+                                                                    onclick="update_pontuacao_solicitacao({{ progressao['processo'] }}, '{{ progressao['status'] }}')"
+                                                                    class="btn btn-sm btn-outline-info">
+                                                                        Recalcular pontuação
+                                                                </button>
+                                                            </span>
+                                                        </p>
+                                                    </td>
+                                                    <td class="text-nowrap" id="td-incluir-{{ progressao['processo'] }}-{{ progressao['status'] }}">
+                                                        <p class="m-1" style="text-align: center;">
+                                                            <span>
+                                                                <button
+                                                                    type="button"
+                                                                    onclick="update_status_solicitacao({{ progressao['id_solicitacao'] }}, 'INCLUSO PORTARIA')"
+                                                                    class="btn btn-sm btn-outline-success">
+                                                                    Incluir portaria
+                                                                </button>
+                                                            </span>
+                                                        </p>
+                                                    </td>
+                                                    <td colspan="2" class="text-nowrap" id="td-indeferir-{{ progressao['processo'] }}-{{ progressao['status'] }}" hidden>
+                                                        <p class="m-1" style="text-align: center;">
+                                                            <span>
+                                                                <button
+                                                                    type="button"
+                                                                    onclick="indeferir_solicitacao('{{ progressao['processo'] }}', '{{ progressao['status'] }}')"
                                                                     class="btn btn-sm btn-outline-danger">
-                                                                    <i class="bi bi-trash3-fill"></i>
+                                                                    Indeferir solicitação
                                                                 </button>
                                                             </span>
                                                         </p>
@@ -328,11 +272,11 @@
                     </div>
                 </section>
             </div>
-            <div class="tab-pane fade" id="pills-portarias" role="tabpanel" aria-labelledby="pills-portarias-tab" style="overflow-y: auto; max-height: 55vh;">
+            <div class="tab-pane fade" id="pills-portarias" role="tabpanel" aria-labelledby="pills-portarias-tab" style="overflow-y: auto; max-height: 80vh;">
                 <section class="d-flex flex-column" style="margin-top: 20px;" id="section-portarias">
-                    <p><strong>Portaria</strong></p>
+                    <p class="text-center"><strong>Portaria</strong></p>
                     <form method="POST" action="{{ url_for('sistema_de_progressao_promove.gerar_portaria_progressao') }}">
-                        <table style="width: 55%;">
+                        <table style="width: 55%;" class="mx-auto">
                             <colgroup>
                                 <col style="width: 25%;">
                                 <col style="width: 25%;">
@@ -349,30 +293,113 @@
                                 <tr>
                                     <td>{{ portaria_progressao.numero_portaria.label(class="ms-2") }}</td>
                                     <td>{{ portaria_progressao.numero_portaria(class="form-control") }}</td>
+                                    <td>{{ portaria_progressao.dt_implementacao.label(class="ms-3") }}</td>
+                                    <td>{{ portaria_progressao.dt_implementacao(class="form-control text-center") }}</td>
+                                </tr>
+                                <tr><td>&nbsp;</td></tr>
+                                <tr>
                                     <td></td>
-                                    <td class="w-100">{{ portaria_progressao.gerar_progressao(class="btn btn-primary bg-custom-green-1 border-0 w-100") }}</td>
+                                    <td colspan="2" class="w-100">{{ portaria_progressao.gerar_progressao(class="btn btn-primary bg-custom-green-1 border-0 w-100") }}</td>
+                                    <td></td>
                                 </tr>
                             </tbody>
                         </table>
                     </form>
                 </section>
+                <section class="d-flex flex-column align-items-center" style="margin-top: 20px; min-height: 52vh;" id="section-lista_solicitacoes">
+                    <div class="my-1 d-flex flex-column flex-grow-1">
+                        <form class="input-group my-3" action="{{ url_for('sistema_de_progressao_promove.controlar_portarias_page', **request.args) }}" method="GET">
+                            <input type="text" class="form-control" placeholder="Busque pelo Processo, Nome ou CPF" aria-label="Procurar" name="query_02" value="{% if query_02 %}{{ query_02 }}{% endif %}">
+                            <input name="active_tab" value="pills-portarias-tab" hidden>
+                            <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+                        </form>
+                        <div class="row">
+                            <div class="table-responsive my-1">
+                                <table class="col-md-7 table table-striped table-bordered">
+                                    <thead class="">
+                                        <tr>
+                                            <th><p class="m-1" style="text-align: center;">Processo</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Nivel</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Data de Pontuação</p></th>
+                                            <th><p class="m-1" style="text-align: center;">CPF</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Nome</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Dt. Início</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Pontos</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Status</p></th>
+                                            <th><p class="m-1" style="text-align: center;">Ações</p></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% if progressoes_solicitadas_02 %}
+                                            {% for progressao in progressoes_solicitadas_02 %}
+                                                <tr>
+                                                    <td hidden><p>{{ progressao["id_solicitacao"] }}</p></td>
+                                                    <td><p class="m-1" style="text-align: center;">{{ progressao["processo"] }}</p></td>
+                                                    <td><p class="m-1 text-nowrap text-center"><span class="badge bg-secondary">{{ progressao["nivel_atual"] }}</span><span class="mx-2 text-muted">→</span><span class="badge bg-success">{{ progressao["proximo_nivel"] }}</span></p></td>
+                                                    <td><p class="m-1" style="text-align: center;">{{ progressao["dt_pontuacao_atingida"] }}</p></td>
+                                                    <td><p class="m-1" style="text-align: center;">{{ progressao["cpf"] }}</p></td>
+                                                    <td><p class="m-1" style="text-align: left;">{{ progressao["nome"] }}</p></td>
+                                                    {% set dt_inicio = progressao["efetivo_exercicio"]["dados_documento"]["dt_inicio_pontos"] %}
+                                                    <td><p class="m-1" style="text-align: center;">{{ dt_inicio[8:] }}/{{ dt_inicio[5:7] }}/{{ dt_inicio[:4] }}</p></td>
+                                                    <td><p class="m-1" style="text-align: center;">{{ progressao["pontos"] }}</p></td>
+                                                    
+                                                    <td class="text-center" style="max-width: 130px;">
+                                                        <span class="badge bg-secondary bg-opacity-75 fw-normal status-badge">
+                                                            {{ progressao["status"] }}
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-nowrap">
+                                                        <p class="m-1" style="text-align: center;">
+                                                            <span>
+                                                                <button
+                                                                    type="button"
+                                                                    onclick="update_status_solicitacao({{ progressao['id_solicitacao'] }}, 'AGUARDANDO PORTARIA')"
+                                                                    class="btn btn-sm btn-outline-danger">
+                                                                    Remover da portaria
+                                                                </button>
+                                                            </span>
+                                                        </p>
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="9"><p class="m-1 d-flex flex-row justify-content-center">Nenhuma solicitação encontrada</p></td>
+                                        </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        {% if pages == 0 %}
+                            {% set pages = 1 %}
+                        {% endif %}
+                        <nav aria-label="Page navigation example" class="mt-auto">
+                            <ul class="pagination justify-content-center m-0">
+                                <li class="page-item {% if page_02 == 1 %}disabled{% endif %}">
+                                    <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_progressao_promove.controlar_portarias_page', status=status, query=query, page_02=page_02-1, active_tab='pills-portarias-tab') }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                                </li>
+                                <li class="page-item {% if page_02 == pages %}disabled{% endif %}">
+                                    <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_progressao_promove.controlar_portarias_page', status=status, query=query, page_02=page_02+1, active_tab='pills-portarias-tab') }}">Próxima página &raquo;</a>
+                                </li>
+                            </ul>
+                        </nav>
+                        <p class="text-center mb-3">Página {{ page_02 }} de {{ pages }}</p>
+                    </div>
+                </section>
             </div>
         </div>
     </div>
+    <a href="{{ url_for('sistema_de_progressao_promove.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 ms-0 ps-0 mt-auto d-flex gap-2 align-content-center">
+        <img src="{{ url_for('static', filename='base/template/_voltar/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+        <span>Voltar</span>
+    </a>
 
 
     {# script #}
-    {% include 'sistema_de_progressao_promove/controle_progressao_page/_scripts.html' %}
+    {% include 'sistema_de_progressao_promove/portarias_page/_scripts.html' %}
 
     {# modais #}
-    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_aperfeicoamentos/_modal_aperfeicoamentos.html' %}
-    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_titulos/_modal_titulos.html' %}
-    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_mensais_geral/_modal_atuacoes_mensais_geral.html' %}
-    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_mensais_contratos_convenios/_modal_atuacoes_mensais_contratos_convenios.html' %}
-    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_atuacoes_unicas/_modal_atuacoes_unicas.html' %}
-    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_pdf_preview/_modal_pdf_preview.html' %}
-    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_dados_servidor/_modal_dados_servidor.html' %}
-    {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_assinaturas/_modal_assinaturas.html' %}
     {% include 'sistema_de_progressao_promove/controle_progressao_page/_modal_exclusao/_modal_exclusao.html' %}
 
 {% endblock %}
