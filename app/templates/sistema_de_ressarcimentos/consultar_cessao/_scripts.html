@@ -547,47 +547,67 @@ btnSalvar.addEventListener("click", async function () {
 
 
 
-function finalizarCessao(idCessao) {
-    const formData = new FormData();
+async function finalizarCessao(idCessao) {
+    const formulario = document.querySelector("#formFinalizarCessao");
+    const dados = new FormData(formulario);
 
-    formData.append("data_retorno", document.querySelector("#data_retorno").value);
-    formData.append("processo_ato_retorno", document.querySelector("#processo_ato_retorno").value);
-    formData.append("numero_ato_retorno", document.querySelector("#numero_ato_retorno").value);
-    formData.append("ato_retorno", document.querySelector("#ato_retorno").value);
+    try {
+        const resposta = await fetch(
+            `/sistema_de_ressarcimentos/finalizar/${idCessao}`,
+            {
+                method: "POST",
+                body: dados
+            }
+        );
 
-    fetch(`/sistema_de_ressarcimentos/finalizar/${idCessao}`, {
-        method: "POST",
-        body: formData
-    })
-    .then(res => res.json())
-    .then(data => {
+        const resultado = await resposta.json();
 
-        console.log("Resposta:", data);
-
-        if (data.status === "success") {
-
-            // Atualiza somente a linha
-            atualizarLinhaCessao(idCessao, data);
-
-        } else {
-
-            alert(data.message || "Erro ao finalizar cessão.");
-
+        if (!resposta.ok) {
+            throw new Error(
+                resultado.mensagem || "Erro ao finalizar a cessão."
+            );
         }
-    })
-    .catch(err => {
-        console.error("Erro ao finalizar cessão:", err);
-        alert("Erro ao comunicar com o servidor.");
-    });
+
+        alert(resultado.mensagem || "Cessão finalizada com sucesso.");
+        window.location.reload();
+
+    } catch (erro) {
+        console.error("Erro ao finalizar a cessão:", erro);
+        alert(erro.message || "Não foi possível finalizar a cessão.");
+    }
 }
 
-// .then(res => res.json())
-//     .then(data => {
-//         console.log(data);
-//         location.reload();
-//     })
-//     .catch(err => console.error(err));
-// }
+// FUNÇÃO DO JS CRIADA PARA EDITAR NO MODAL, CASO PRECISE MAIS PRA FENTE, COMO ROTA E SERVICE
+async function editarDadosRetorno(idCessao) {
+    const formulario = document.querySelector("#formEditarDadosRetorno");
+    const dados = new FormData(formulario);
+
+    try {
+        const resposta = await fetch(
+            `/sistema_de_ressarcimentos/editar_dados_retorno/${idCessao}`,
+            {
+                method: "POST",
+                body: dados
+            }
+        );
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(
+                resultado.mensagem || "Erro ao editar os dados de retorno."
+            );
+        }
+
+        alert(resultado.mensagem || "Dados de retorno atualizados com sucesso.");
+        window.location.reload();
+
+    } catch (erro) {
+        console.error("Erro ao editar os dados de retorno:", erro);
+        alert(erro.message || "Não foi possível editar os dados de retorno.");
+    }
+}
+
 
 function atualizarVinculosNaTabela(vinculos) {
 

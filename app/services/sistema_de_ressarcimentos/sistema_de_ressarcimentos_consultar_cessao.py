@@ -506,53 +506,105 @@ def salvar_alteracao_cessao_service(data):
 # FINALIZAR CESSÃO
 # =================================================================================================================================================================
 
-def finalizar_cessao_service(id_cessao, data_retorno, processo_ato_retorno=None, numero_ato_retorno=None, ato_retorno=None):
-    
-    """
-    Finaliza uma cessão.
-
-    Envia a data de retorno do servidor para a API.
-
-    Args:
-        id_cessao (int):
-            ID da cessão.
-
-        data_retorno (str):
-            Data de retorno.
-
-    Returns:
-        dict:
-            Resultado da operação.
-    """
+def finalizar_cessao_service(
+    id_cessao,
+    data_retorno,
+    processo_ato_retorno=None,
+    numero_ato_retorno=None,
+    ato_retorno=None,
+    data_publicacao_retorno=None,
+    tipo_publicacao_retorno=None,
+    numero_diario_oficial_retorno=None
+):
+    """Envia a solicitação de finalização para a API."""
 
     try:
         response = requests_session.patch(
-            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/finalizar_cessao',
-            headers={"Content-Type": "application/json"},
+            (f'{os.getenv("API_BASE_URL")}''/api/sistema_de_ressarcimentos/finalizar_cessao'),
             json={
                 "id_cessao": id_cessao,
                 "data_retorno": data_retorno,
                 "processo_retorno": processo_ato_retorno,
                 "numero_ato_retorno": numero_ato_retorno,
-                "ato_retorno": ato_retorno
+                "ato_retorno": ato_retorno,
+                "data_publicacao_retorno": (data_publicacao_retorno),
+                "tipo_publicacao_retorno": (tipo_publicacao_retorno),
+                "numero_diario_oficial_retorno": (numero_diario_oficial_retorno)
             }
         )
+
+        try:
+            dados_resposta = response.json()
+        except ValueError:
+            dados_resposta = {}
 
         if not response.ok:
             return {
                 "status": "error",
-                "message": response.text
+                "message": dados_resposta.get(
+                    "message",
+                    "Não foi possível finalizar a cessão."
+                )
             }
 
-        return {
-            "status": "success",
-            "data": response.json()
-        }
+        return dados_resposta
 
-    except Exception as e:
+    except Exception:
+        logging.exception("Erro ao chamar a API para finalizar a cessão %s", id_cessao)
+
         return {
             "status": "error",
-            "message": str(e)
+            "message": "Erro de comunicação com a API."
+        }
+        
+def editar_dados_retorno_front_service(
+    id_cessao,
+    data_retorno=None,
+    processo_ato_retorno=None,
+    numero_ato_retorno=None,
+    ato_retorno=None,
+    data_publicacao_retorno=None,
+    tipo_publicacao_retorno=None,
+    numero_diario_oficial_retorno=None
+):
+    """Envia os dados corrigidos do retorno para a API."""
+
+    try:
+        response = requests_session.patch((f'{os.getenv("API_BASE_URL")}''/api/sistema_de_ressarcimentos/editar_dados_retorno'),
+            json={
+                "id_cessao": id_cessao,
+                "data_retorno": data_retorno,
+                "processo_retorno": processo_ato_retorno,
+                "numero_ato_retorno": numero_ato_retorno,
+                "ato_retorno": ato_retorno,
+                "data_publicacao_retorno": (data_publicacao_retorno),
+                "tipo_publicacao_retorno": (tipo_publicacao_retorno),
+                "numero_diario_oficial_retorno": (numero_diario_oficial_retorno)
+            }
+        )
+
+        try:
+            dados_resposta = response.json()
+        except ValueError:
+            dados_resposta = {}
+
+        if not response.ok:
+            return {
+                "status": "error",
+                "message": dados_resposta.get(
+                    "message",
+                    "Não foi possível editar os dados do retorno."
+                )
+            }
+
+        return dados_resposta
+
+    except Exception:
+        logging.exception("Erro ao comunicar com a API para editar a cessão %s", id_cessao)
+
+        return {
+            "status": "error",
+            "message": "Erro de comunicação com a API."
         }
 
 

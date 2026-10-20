@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, List
 
 # Imports de terceiros
-from sqlalchemy import String, Text
+from sqlalchemy import String, Text, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -19,6 +19,7 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.sistema_de_ressarcimentos.CessaoVinculos import CessaoVinculos
+    from app.models.sistema_de_acessos.Usuario import Usuario
 # =================================================================================================================================================================
 # Model de CargoGrupo
 # =================================================================================================================================================================
@@ -66,7 +67,11 @@ class DadosCessao(db.Model):
     
     # DADOS FUNCIONAIS
     cargo_cadastro:                 Mapped[str] = mapped_column(String(100), nullable=True) # Cargo do servidor de entrada
-    lotacao_cadastro:                Mapped[str] = mapped_column(String(100), nullable=True)
+    lotacao_cadastro:               Mapped[str] = mapped_column(String(100), nullable=True)
+    
+    data_publicacao_retorno:        Mapped[str] = mapped_column(nullable=True)
+    tipo_publicacao_retorno:        Mapped[str] = mapped_column(String(15))
+    numero_diario_retorno:          Mapped[str] = mapped_column(String(50))
     
     # CONTROLE SISTEMA
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
@@ -78,4 +83,4 @@ class DadosCessao(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    cessao_vinculos:          Mapped[List["CessaoVinculos"]] = db.relationship("CessaoVinculos", back_populates='cessao')
+    cessao_vinculos:                Mapped[List["CessaoVinculos"]] = db.relationship("CessaoVinculos", back_populates='cessao')
