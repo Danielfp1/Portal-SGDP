@@ -1,6 +1,7 @@
 from app.services.sistema_de_cadastro_de_processos.suap.retificados.geral_retificado import gerar_docs_retificados
 from app.services.sistema_de_cadastro_de_processos.suap.utils import start_new_driver_session
 import logging
+import re
 
 def executar_lote_retificados(processos, assinaturas):
     """
@@ -26,20 +27,23 @@ def executar_lote_retificados(processos, assinaturas):
             vinculo = proc.get('vinculo')
 
             # EXTRAÇÃO DO ANO
-            ano_vinc = ""
-            if vinculo:
-                import re
-                match = re.search(r'/(\d{4})', vinculo)
-                ano_vinc = match.group(1) if match else ""
-                ano_vinculo = int(ano_vinc)
+            # Sem o ano de início do vínculo não dá para saber se precisa de edital: o processo fica como falha, sem tocar no SEI
+            match = re.search(r'/(\d{4})', vinculo or "")
+            if not match:
+                logging.warning(f"Processo {processo} sem data de início do vínculo: '{vinculo}'")
+                results.append({
+                    'processo': processo,
+                    'success': False,
+                    'message': 'Processo sem vínculo com data de início. Vincule o servidor antes de gerar os documentos.',
+                    'steps': {},
+                    'data': {}
+                })
+                continue
+            ano_vinculo = int(match.group(1))
 
-            # Extração do Cargo
-            cargo_vinculo = ""
-            if vinculo:
-                import re
-                # Busca o que está entre o primeiro " - " e o " ["
-                match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
-                cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
+            # Extração do Cargo: o que está entre o primeiro " - " e o " ["
+            match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
+            cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
             
             # Passamos o driver ativo. O 'gerar_docs' usará este e NÃO irá fechá-lo.
             result = gerar_docs_retificados(processo, cpf, vinculo, assinaturas, driver=driver, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)

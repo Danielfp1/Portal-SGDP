@@ -916,7 +916,9 @@ def inserir_documento_service(
                 # 4. TABELA 3: CÁLCULO ANUAL INTEGRAL (Separada)
                 val_venc_anual = formatar_valor(fin.get('vencimento_anual'))
                 val_vencimento = formatar_valor(fin.get('vencimento_mensal'))
-                val_salario_minimo = formatar_valor(fin.get('salario_minimo', 0)) 
+                # Salário mínimo e ano vêm da API, para o documento não ficar preso a um ano fixo
+                val_salario_minimo = f"R$ {fin.get('salario_minimo')}"
+                ano_salario_minimo = dados_planilha_ch.get('ano_salario_minimo')
                 
                 html_integral = f"""
                 <p class="Texto_Centralizado"><b>CÁLCULO ANUAL DOS PROVENTOS</b></p>
@@ -935,9 +937,9 @@ def inserir_documento_service(
                         <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}">{val_vencimento}</td>
                     </tr>
                     <tr>
-                        <td style="padding-left:10px; {style_td}">VALOR DO SALÁRIO MÍNIMO DE 2026</td>
+                        <td style="padding-left:10px; {style_td}">VALOR DO SALÁRIO MÍNIMO DE {ano_salario_minimo}</td>
                         <td style="text-align:center; font-weight:bold; {style_td}">-</td>
-                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}"><b>R$ 1.621,00</b></td>
+                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}"><b>{val_salario_minimo}</b></td>
                     </tr>
                 </table>
                 <br>
@@ -1183,7 +1185,7 @@ def inserir_documento_service(
                     """
 
                     data_termo = f"""
-                    <p class='Texto_Alinhado_Direita'>Goiânia, _______ de ________________ de 2026</p>
+                    <p class='Texto_Alinhado_Direita'>Goiânia, _______ de ________________ de {datetime.now().year}</p>
                     <br>
                     <br>
                     <br>

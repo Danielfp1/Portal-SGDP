@@ -58,6 +58,9 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
         if not all([evento_despacho, titulo_despacho, titulo_portaria, texto_despacho, evento_planilha]):
             steps["extracao_sei"] = "failed"
             save_failed_process(process_number)
+            # Despacho de retificação ("resolvem retificar"): o extract_data_from_sei troca o marcador e devolve só o número do despacho
+            if evento_despacho and titulo_despacho is None:
+                raise Exception("O Despacho do Gabinete é de retificação. Gere os documentos deste processo pelo Apostilamento Retificado.")
             raise Exception("Falha ao extrair dados do Despacho do Gabinete.")
         steps["extracao_sei"] = "success"
 
