@@ -65,11 +65,29 @@ def possui_acesso_desenvolvedor_lp() -> bool:
 
 
 def e_usuario_debug_lp() -> bool:
-    """True se o usuario logado pode ver o atalho de debug LP."""
+    """True se o usuario logado esta na allowlist fixa do sandbox LP."""
     try:
         return int(session.get("usuario", {}).get("id")) in USUARIOS_DEBUG_LP_IDS
     except (TypeError, ValueError):
         return False
+
+
+def pode_usar_debug_sandbox_lp() -> bool:
+    """
+    True se o usuario pode ver/usar o sandbox LP.
+
+    Allowlist fixa, Desenvolvedor (11), ou sticky de sessao apos ter sido
+    liberado (trocar o perfil no sandbox nao remove o acesso na mesma sessao).
+    """
+    if e_usuario_debug_lp():
+        session["lp_sandbox_liberado"] = True
+        return True
+    if session.get("lp_sandbox_liberado"):
+        return True
+    if possui_acesso_desenvolvedor_lp():
+        session["lp_sandbox_liberado"] = True
+        return True
+    return False
 
 
 def acesso_exclusivo_lp(*niveis_alvo: int) -> bool:
