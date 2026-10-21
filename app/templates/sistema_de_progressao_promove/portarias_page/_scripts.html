@@ -130,4 +130,19 @@
             console.error(err);
         }       
     }
+
+    arquivo_pdf_zone = document.getElementById("drop-zone");
+    arquivo_pdf_zone.addEventListener("click", () => {
+        const input_arquivo_pdf = document.getElementById("pdf_anexar");
+
+        input_arquivo_pdf.click();
+    })
+    arquivo_pdf_zone.addEventListener("change", () => {
+        const input_arquivo_pdf = document.getElementById("pdf_anexar");
+        const arquivo_pdf_info = document.getElementById("file-info");
+        const arquivo_pdf_name = document.getElementById("file-name");
+
+        arquivo_pdf_info.hidden = false;
+        arquivo_pdf_name.textContent = input_arquivo_pdf.files[0].name;
+    })
 </script>
