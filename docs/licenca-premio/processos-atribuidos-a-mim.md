@@ -363,15 +363,17 @@ Schema alvo:
 }
 ```
 
-A chave **`evento_cre` foi removida**. O modal não coleta documento da CRE; a API não persiste essa chave. Linhas antigas que ainda a tiverem perdem `evento_cre` no próximo save (despacho, certidão CORSET ou sandbox).
+A chave **`evento_cre` foi removida**. O modal não coleta documento da CRE; a API não persiste essa chave. Linhas antigas que ainda a tiverem perdem `evento_cre` no próximo save (despacho, certidão CORSET, GEMOS, ficha ou sandbox).
+
+As chaves **`evento_despacho_mdl`** e **`evento_anexo_mdl` foram removidas** do schema (nome legado da unidade MDL). No lugar ficaram **`evento_despacho_gemos`** (despacho GEMOS) e **`evento_anexo_gemos`** (PDF do relatório de modulação). A API não grava mais `*_mdl`. Órfãos no banco: script `app/scripts/licença_premio/remover_chaves_mdl_eventos_json.sql`.
 
 | Chave | Status |
 |-------|--------|
 | `evento_requerimento` | Gravado pelo modal **Despacho** (select ou número informado pelo analista) |
 | `evento_despacho_suplic` | Gravado pela API ao incluir despacho SUPLIC no SEI |
 | `evento_certidao_corset` | Gravado ao gerar a Certidão LP no Sistema de Aposentadoria |
-| `evento_despacho_gemos` | Despacho GEMOS (modulação) |
-| `evento_anexo_gemos` | PDF do relatório de modulação anexado no SEI |
+| `evento_despacho_gemos` | Despacho GEMOS (modulação) — ficou no lugar de `evento_despacho_mdl` |
+| `evento_anexo_gemos` | PDF do relatório de modulação anexado no SEI — ficou no lugar de `evento_anexo_mdl` |
 | `evento_ficha_analise` | Gravado ao incluir a Ficha de Análise no SEI (status 5) |
 | `evento_despacho_concessorio` | Gravado ao incluir o despacho concessório no SEI (status 8) |
 | `evento_despacho_indeferido` | Gravado ao incluir o despacho de indeferimento no SEI (status 7) |
