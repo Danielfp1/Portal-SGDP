@@ -1,6 +1,6 @@
 # Análise — Licença Prêmio
 
-**Data:** 22/09/2026  
+**Data:** 21/10/2026  
 **Repositórios:** `sgdp`, `Portal-SGDP`
 
 A página **Análise** muda conforme o `status_id` do processo (IDs não mudam):
@@ -31,7 +31,7 @@ Com `?processo=` na URL, o número aparece no topo (abaixo do título **Análise
 
 ## Vínculo no status 1
 
-Sem `vinculo_id` na URL, a página não redireciona. O modal **Buscar servidor** abre sozinho. O analista busca o servidor (CPF da linha pré-preenche) e escolhe o vínculo. A busca por CPF/nome no modal chama `POST /sistema_de_licenca_premio/buscar_servidor_por_termo` (body `{ "termo" }`), não o endpoint por `vinculo_id` usado no Recalcular. O card **Servidor** só mostra os dados, sem o formulário. `POST /sistema_de_licenca_premio/associar_vinculo` grava `ProcessoLP.vinculo_id` e `RegistroInteressados`, sem incluir documento no SEI. A listagem continua **Analisar** até existir despacho.
+Sem `vinculo_id` na URL, a página não redireciona. O modal **Buscar servidor** abre sozinho. O analista busca o servidor (CPF da linha pré-preenche) e escolhe o vínculo. A busca por CPF/nome no modal chama `POST /sistema_de_licenca_premio/buscar_servidor_por_termo` (body `{ "termo" }`) — BFF da API LP, via `url_busca_servidor` em `_scripts_busca_vinculos.html`. Não usa o endpoint do Relatório de Ocorrências nem o `buscar_dados_do_servidor` por `vinculo_id` (Recalcular / despacho / PDF). O card **Servidor** só mostra os dados, sem o formulário. `POST /sistema_de_licenca_premio/associar_vinculo` grava `ProcessoLP.vinculo_id` e `RegistroInteressados`, sem incluir documento no SEI. A listagem continua **Analisar** até existir despacho.
 
 Com `vinculo_id` já na URL, **Não é esse vínculo ou servidor?** abre o mesmo modal. A escolha atualiza o card e o de cálculo. A busca não associa sozinha: o select começa em **Selecione o vínculo** e a troca ocorre no `change`, no mesmo `POST /associar_vinculo`. Depois do sucesso, o modal fecha e `history.replaceState` atualiza `vinculo_id`. Despacho da etapa já gravado: a API recusa (409) e o alerta do modal mostra a mensagem. O mesmo link vale na ficha sem processo, depois que o vínculo foi escolhido. Sem vínculo, o card também tem o botão **Buscar servidor**, que reabre o modal.
 
@@ -141,6 +141,7 @@ Sucesso: flash `success` com link do documento e redirect para Processos Atribu�
 | Rota | Método | Descrição |
 |---|---|---|
 | `/sistema_de_licenca_premio/ficha_de_analise` | GET | Abre a tela |
+| `/sistema_de_licenca_premio/buscar_servidor_por_termo` | POST | Busca por CPF ou nome (`{ "termo" }`); proxy da API LP. Distinto de `buscar_dados_do_servidor` (por `vinculo_id`) |
 | `/sistema_de_licenca_premio/associar_vinculo` | POST | Grava `vinculo_id` no ProcessoLP (sem SEI) |
 | `/sistema_de_licenca_premio/calcular_vinculo` | POST | Recalcula quinquênios e marca LP usufruídas de um vínculo (status 1 e tela Cálculo); aceita `averbacoes_ids`. Com `processo`, a API grava `ocorrencias_confirmadas_json` (`afastamentos`, `lp` e `averbacoes`) |
 | `/sistema_de_licenca_premio/recomendar_template_despacho` | POST | Recomenda o modelo de despacho (status, ranking, quinquênios) |
@@ -195,4 +196,5 @@ Gate: `acesso_acoes_despacho_suplic_lp()` / `_pode_acoes_despacho_suplic_lp` —
 - [Processos Atribuídos a Mim](processos-atribuidos-a-mim.md)
 - [Ações por status e perfil](acoes-por-status-e-perfil.md)
 - [Despacho SUPLIC](despacho-suplic.md)
+- [Busca de servidor por CPF/nome (API)](../../../sgdp/docs/licenca-premio/buscar-servidor-por-termo.md)
 - [Enviar ficha de análise (API)](../../../sgdp/docs/licenca-premio/ficha-de-analise.md)
