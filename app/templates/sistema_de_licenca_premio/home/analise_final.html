@@ -118,6 +118,7 @@
 
     .lp-filtro-atribuicao-wrap label { display: block; text-align: center; }
     .lp-filtro-atribuicao-wrap .form-select { min-width: 12rem; }
+    .lp-filtro-lotacao .form-select { max-width: 18rem; }
     .lp-busca-processo-wrap { display: flex; align-items: center; gap: 0.5rem; }
     .lp-btn-busca-processo {
         width: 2.35rem;
@@ -165,8 +166,28 @@
 
             <div class="lp-filtros-toolbar mb-3">
                 <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center">
+                    <label for="lp-final-filtro-atribuicao" class="form-label small mb-1 text-muted">Atribuição</label>
+                    <select class="form-select form-select-sm" id="lp-final-filtro-atribuicao" aria-label="Filtrar por atribuição">
+                        <option value="atribuidos">Atribuídos</option>
+                        <option value="sem_atribuicao">Sem atribuição</option>
+                        <option value="todos" selected>Todos</option>
+                    </select>
+                </div>
+                <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center">
                     <label for="lp-final-filtro-status" class="form-label small mb-1 text-muted">Status</label>
                     <select class="form-select form-select-sm" id="lp-final-filtro-status" aria-label="Filtrar por status">
+                        <option value="todos" selected>Todos</option>
+                    </select>
+                </div>
+                <div class="lp-filtro-atribuicao-wrap lp-filtro-lotacao mb-0 d-flex flex-column align-items-center justify-content-center">
+                    <label for="lp-final-filtro-cre" class="form-label small mb-1 text-muted">CRE</label>
+                    <select class="form-select form-select-sm" id="lp-final-filtro-cre" aria-label="Filtrar por CRE">
+                        <option value="todos" selected>Todos</option>
+                    </select>
+                </div>
+                <div class="lp-filtro-atribuicao-wrap lp-filtro-lotacao mb-0 d-flex flex-column align-items-center justify-content-center">
+                    <label for="lp-final-filtro-unidade" class="form-label small mb-1 text-muted">Unidade escolar</label>
+                    <select class="form-select form-select-sm" id="lp-final-filtro-unidade" aria-label="Filtrar por unidade escolar">
                         <option value="todos" selected>Todos</option>
                     </select>
                 </div>
@@ -240,7 +261,11 @@
     var spanPaginas = document.getElementById('lp-final-paginas');
     var btnPrev = document.getElementById('lp-final-btn-anterior');
     var btnNext = document.getElementById('lp-final-btn-proximo');
+    var selFiltroAtribuicao = document.getElementById('lp-final-filtro-atribuicao');
     var selFiltroStatus = document.getElementById('lp-final-filtro-status');
+    var selFiltroCre = document.getElementById('lp-final-filtro-cre');
+    var selFiltroUnidade = document.getElementById('lp-final-filtro-unidade');
+    var unidadeOpcoesLotacao = [];
     var inputBuscaProcesso = document.getElementById('lp-final-busca-processo');
     var btnBuscarProcesso = document.getElementById('lp-final-btn-buscar');
 
@@ -268,15 +293,89 @@
     function soDigitosBusca(val) {
         return String(val != null ? val : '').replace(/\D/g, '').slice(0, MAX_BUSCA_DIGITOS);
     }
-    function termoBuscaAtual() {
-        return inputBuscaProcesso ? soDigitosBusca(inputBuscaProcesso.value) : '';
+    function valorFiltroLotacao(select) {
+        var valor = 'todos';
+        if (select && select.value) valor = String(select.value).trim();
+        if (!valor || valor === 'todos') return 'todos';
+        if (!/^\d+$/.test(valor)) return 'todos';
+        return valor;
+    }
+    function filtrosServidor() {
+        var fa = 'todos';
+        if (selFiltroAtribuicao && selFiltroAtribuicao.value) {
+            fa = String(selFiltroAtribuicao.value).trim();
+        }
+        if (['todos', 'atribuidos', 'sem_atribuicao'].indexOf(fa) < 0) fa = 'todos';
+        return {
+            filtro_atribuicao: fa,
+            filtro_cre: valorFiltroLotacao(selFiltroCre),
+            filtro_unidade: valorFiltroLotacao(selFiltroUnidade),
+            numero_processo: inputBuscaProcesso ? soDigitosBusca(inputBuscaProcesso.value) : ''
+        };
     }
     function valorFiltroStatus() {
         if (!selFiltroStatus || !selFiltroStatus.value) return 'todos';
         return String(selFiltroStatus.value).trim() || 'todos';
     }
     function filtrosAtivos() {
-        return valorFiltroStatus() !== 'todos' || termoBuscaAtual() !== '';
+        var fs = filtrosServidor();
+        return valorFiltroStatus() !== 'todos'
+            || fs.filtro_atribuicao !== 'todos'
+            || fs.filtro_cre !== 'todos'
+            || fs.filtro_unidade !== 'todos'
+            || fs.numero_processo !== '';
+    }
+    function selectTemValor(select, valor) {
+        if (!select) return false;
+        for (var i = 0; i < select.options.length; i++) {
+            if (select.options[i].value === valor) return true;
+        }
+        return false;
+    }
+    function preencherSelectLotacao(select, opcoes) {
+        if (!select) return;
+        var atual = select.value || 'todos';
+        select.innerHTML = '';
+        var optTodos = document.createElement('option');
+        optTodos.value = 'todos';
+        optTodos.textContent = 'Todos';
+        select.appendChild(optTodos);
+        (opcoes || []).forEach(function (item) {
+            if (!item || item.id == null) return;
+            var opt = document.createElement('option');
+            opt.value = String(item.id);
+            var nome = item.nome != null ? String(item.nome) : '';
+            opt.textContent = nome || String(item.id);
+            select.appendChild(opt);
+        });
+        select.value = selectTemValor(select, atual) ? atual : 'todos';
+    }
+    function unidadesDaCre(creId) {
+        if (!creId || creId === 'todos') return unidadeOpcoesLotacao;
+        return unidadeOpcoesLotacao.filter(function (item) {
+            return item && String(item.cre_id) === String(creId);
+        });
+    }
+    function preencherSelectsLotacao(creOpcoes, unidades) {
+        unidadeOpcoesLotacao = unidades || [];
+        preencherSelectLotacao(selFiltroCre, creOpcoes);
+        var creAtual = selFiltroCre ? (selFiltroCre.value || 'todos') : 'todos';
+        preencherSelectLotacao(selFiltroUnidade, unidadesDaCre(creAtual));
+    }
+    function unidadePertenceACre(unidadeId, creId) {
+        if (!unidadeId || unidadeId === 'todos') return true;
+        return unidadesDaCre(creId).some(function (item) {
+            return item && String(item.id) === String(unidadeId);
+        });
+    }
+    function aoMudarCre() {
+        var creAtual = selFiltroCre ? (selFiltroCre.value || 'todos') : 'todos';
+        var unidadeAtual = valorFiltroLotacao(selFiltroUnidade);
+        if (!unidadePertenceACre(unidadeAtual, creAtual) && selFiltroUnidade) {
+            selFiltroUnidade.value = 'todos';
+        }
+        preencherSelectLotacao(selFiltroUnidade, unidadesDaCre(creAtual));
+        recarregar();
     }
     function valorPosicao(row) {
         var bruto = row ? row.posicao_rank : null;
@@ -311,11 +410,9 @@
     }
     function rowsVisiveisFromAll() {
         var fs = valorFiltroStatus();
-        var termo = termoBuscaAtual();
         var filtradas = (state.rowsAll || []).filter(function (row) {
             var r = row || {};
             if (fs !== 'todos' && String(r.status_id) !== fs) return false;
-            if (termo && soDigitosBusca(r.processo).indexOf(termo) < 0) return false;
             return true;
         });
         if (!state.ordemPosicao) return filtradas;
@@ -354,11 +451,11 @@
         atualizarRotuloPosicao();
         mostrarPagina(1);
     }
-    function agendarAplicarFiltros() {
+    function agendarRecarregarPorBusca() {
         if (debounceBuscaTimer) clearTimeout(debounceBuscaTimer);
         debounceBuscaTimer = setTimeout(function () {
             debounceBuscaTimer = null;
-            aplicarFiltrosCliente();
+            recarregar();
         }, DEBOUNCE_BUSCA_MS);
     }
     function renderSkeleton() {
@@ -525,10 +622,16 @@
     function recarregar() {
         limparErro();
         renderSkeleton();
+        var filtros = filtrosServidor();
         fetch(urlListar, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({})
+            body: JSON.stringify({
+                filtro_atribuicao: filtros.filtro_atribuicao,
+                filtro_cre: filtros.filtro_cre,
+                filtro_unidade: filtros.filtro_unidade,
+                numero_processo: filtros.numero_processo
+            })
         })
             .then(function (resp) {
                 return resp.json().then(function (data) {
@@ -549,6 +652,7 @@
                 limparErro();
                 state.rowsAll = data.rows || [];
                 state.carregouAlgumaVez = true;
+                preencherSelectsLotacao(data.cre_opcoes, data.unidade_opcoes);
                 preencherSelectStatus(state.rowsAll);
                 aplicarFiltrosCliente();
             })
@@ -570,12 +674,15 @@
     }
     if (btnPrev) btnPrev.addEventListener('click', function () { mostrarPagina(state.page - 1); });
     if (btnNext) btnNext.addEventListener('click', function () { mostrarPagina(state.page + 1); });
+    if (selFiltroAtribuicao) selFiltroAtribuicao.addEventListener('change', recarregar);
     if (selFiltroStatus) selFiltroStatus.addEventListener('change', aplicarFiltrosCliente);
+    if (selFiltroCre) selFiltroCre.addEventListener('change', aoMudarCre);
+    if (selFiltroUnidade) selFiltroUnidade.addEventListener('change', recarregar);
     if (inputBuscaProcesso) {
         inputBuscaProcesso.addEventListener('input', function () {
             var v = soDigitosBusca(inputBuscaProcesso.value);
             if (inputBuscaProcesso.value !== v) inputBuscaProcesso.value = v;
-            agendarAplicarFiltros();
+            agendarRecarregarPorBusca();
         });
         inputBuscaProcesso.addEventListener('keydown', function (ev) {
             if (ev.key !== 'Enter') return;
@@ -584,7 +691,7 @@
                 clearTimeout(debounceBuscaTimer);
                 debounceBuscaTimer = null;
             }
-            aplicarFiltrosCliente();
+            recarregar();
         });
     }
     if (btnBuscarProcesso) {
@@ -593,7 +700,7 @@
                 clearTimeout(debounceBuscaTimer);
                 debounceBuscaTimer = null;
             }
-            aplicarFiltrosCliente();
+            recarregar();
         });
     }
     recarregar();
