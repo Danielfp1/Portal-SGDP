@@ -236,6 +236,13 @@ def listar_analise_final_service(
         dados.setdefault("rows", [])
         dados.setdefault("cre_opcoes", [])
         dados.setdefault("unidade_opcoes", [])
+        dados.setdefault("atribuicao_opcoes", [
+            {"id": "todos", "total": 0},
+            {"id": "atribuidos", "total": 0},
+            {"id": "sem_atribuicao", "total": 0},
+        ])
+        dados.setdefault("total_cre", 0)
+        dados.setdefault("total_unidade", 0)
     return dados
 
 

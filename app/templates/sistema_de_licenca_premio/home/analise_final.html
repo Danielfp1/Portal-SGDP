@@ -117,7 +117,7 @@
     }
 
     .lp-filtro-atribuicao-wrap label { display: block; text-align: center; }
-    .lp-filtro-atribuicao-wrap .form-select { min-width: 12rem; }
+    .lp-filtro-atribuicao-wrap .form-select { min-width: 14rem; }
     .lp-filtro-lotacao .form-select { max-width: 18rem; }
     .lp-busca-processo-wrap { display: flex; align-items: center; gap: 0.5rem; }
     .lp-btn-busca-processo {
@@ -168,9 +168,9 @@
                 <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center">
                     <label for="lp-final-filtro-atribuicao" class="form-label small mb-1 text-muted">Atribuição</label>
                     <select class="form-select form-select-sm" id="lp-final-filtro-atribuicao" aria-label="Filtrar por atribuição">
+                        <option value="todos" selected>Todos</option>
                         <option value="atribuidos">Atribuídos</option>
                         <option value="sem_atribuicao">Sem atribuição</option>
-                        <option value="todos" selected>Todos</option>
                     </select>
                 </div>
                 <div class="lp-filtro-atribuicao-wrap mb-0 d-flex flex-column align-items-center justify-content-center">
@@ -266,6 +266,7 @@
     var selFiltroCre = document.getElementById('lp-final-filtro-cre');
     var selFiltroUnidade = document.getElementById('lp-final-filtro-unidade');
     var unidadeOpcoesLotacao = [];
+    var totalUnidadeLotacao = 0;
     var inputBuscaProcesso = document.getElementById('lp-final-busca-processo');
     var btnBuscarProcesso = document.getElementById('lp-final-btn-buscar');
 
@@ -332,20 +333,52 @@
         }
         return false;
     }
-    function preencherSelectLotacao(select, opcoes) {
+    function totalOpcao(valor) {
+        var n = Number(valor);
+        if (!isFinite(n) || n < 0) return 0;
+        return Math.floor(n);
+    }
+    function rotuloComTotal(nome, total) {
+        return String(nome) + ' (' + totalOpcao(total) + ')';
+    }
+    function preencherSelectAtribuicao(opcoes) {
+        if (!selFiltroAtribuicao) return;
+        var atual = selFiltroAtribuicao.value || 'todos';
+        var porId = {};
+        (opcoes || []).forEach(function (item) {
+            if (!item || item.id == null) return;
+            porId[String(item.id)] = item;
+        });
+        var ordem = ['todos', 'atribuidos', 'sem_atribuicao'];
+        var rotulos = {
+            todos: 'Todos',
+            atribuidos: 'Atribuídos',
+            sem_atribuicao: 'Sem atribuição'
+        };
+        selFiltroAtribuicao.innerHTML = '';
+        ordem.forEach(function (id) {
+            var item = porId[id] || { total: 0 };
+            var opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = rotuloComTotal(rotulos[id], item.total);
+            selFiltroAtribuicao.appendChild(opt);
+        });
+        selFiltroAtribuicao.value = selectTemValor(selFiltroAtribuicao, atual) ? atual : 'todos';
+    }
+    function preencherSelectLotacao(select, opcoes, totalTodos) {
         if (!select) return;
         var atual = select.value || 'todos';
         select.innerHTML = '';
         var optTodos = document.createElement('option');
         optTodos.value = 'todos';
-        optTodos.textContent = 'Todos';
+        optTodos.textContent = rotuloComTotal('Todos', totalTodos);
         select.appendChild(optTodos);
         (opcoes || []).forEach(function (item) {
             if (!item || item.id == null) return;
             var opt = document.createElement('option');
             opt.value = String(item.id);
             var nome = item.nome != null ? String(item.nome) : '';
-            opt.textContent = nome || String(item.id);
+            opt.textContent = rotuloComTotal(nome || String(item.id), item.total);
             select.appendChild(opt);
         });
         select.value = selectTemValor(select, atual) ? atual : 'todos';
@@ -356,11 +389,12 @@
             return item && String(item.cre_id) === String(creId);
         });
     }
-    function preencherSelectsLotacao(creOpcoes, unidades) {
+    function preencherSelectsLotacao(creOpcoes, unidades, totalCre, totalUnidade) {
         unidadeOpcoesLotacao = unidades || [];
-        preencherSelectLotacao(selFiltroCre, creOpcoes);
+        totalUnidadeLotacao = totalOpcao(totalUnidade);
+        preencherSelectLotacao(selFiltroCre, creOpcoes, totalCre);
         var creAtual = selFiltroCre ? (selFiltroCre.value || 'todos') : 'todos';
-        preencherSelectLotacao(selFiltroUnidade, unidadesDaCre(creAtual));
+        preencherSelectLotacao(selFiltroUnidade, unidadesDaCre(creAtual), totalUnidadeLotacao);
     }
     function unidadePertenceACre(unidadeId, creId) {
         if (!unidadeId || unidadeId === 'todos') return true;
@@ -374,7 +408,7 @@
         if (!unidadePertenceACre(unidadeAtual, creAtual) && selFiltroUnidade) {
             selFiltroUnidade.value = 'todos';
         }
-        preencherSelectLotacao(selFiltroUnidade, unidadesDaCre(creAtual));
+        preencherSelectLotacao(selFiltroUnidade, unidadesDaCre(creAtual), totalUnidadeLotacao);
         recarregar();
     }
     function valorPosicao(row) {
@@ -652,7 +686,13 @@
                 limparErro();
                 state.rowsAll = data.rows || [];
                 state.carregouAlgumaVez = true;
-                preencherSelectsLotacao(data.cre_opcoes, data.unidade_opcoes);
+                preencherSelectAtribuicao(data.atribuicao_opcoes);
+                preencherSelectsLotacao(
+                    data.cre_opcoes,
+                    data.unidade_opcoes,
+                    data.total_cre,
+                    data.total_unidade
+                );
                 preencherSelectStatus(state.rowsAll);
                 aplicarFiltrosCliente();
             })

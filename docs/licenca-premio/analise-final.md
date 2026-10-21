@@ -52,7 +52,11 @@ Iguais aos de [Atribuir Processo](atribuir-processo.md), sem o filtro de status 
 | Unidade escolar | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
 | Número do processo | `numero_processo` | igualdade exata (só dígitos, sem LIKE) |
 
-CRE, unidade, atribuição e número disparam a listagem no servidor. Cascata CRE → unidade, `cre_opcoes` / `unidade_opcoes` e corte de lotação são os de Atribuir Processo. O select de Status continua no browser sobre as linhas já filtradas. **Atualizar**, na barra de filtros, recarrega a página. Paginação.
+CRE, unidade, atribuição e número disparam a listagem no servidor. O select de Status continua no browser, sem contador, sobre as linhas já filtradas. O campo de número também não mostra contador.
+
+Atribuição, CRE e Unidade escolar mostram `Nome (N)` e `Todos (N)`. O `N` é o `total` da opção; no Todos de CRE e de unidade, vêm `total_cre` e `total_unidade`. Sem `total`, o rótulo usa `0`. Opção com zero continua selecionável. A cascata CRE → unidade permanece: o select de unidade lista só as da CRE escolhida, e o `total` de cada unidade já veio na resposta. **Atualizar**, na barra de filtros, recarrega a página. Paginação.
+
+O `N` é facetado: quantas linhas a tabela teria se aquela opção fosse escolhida, mantendo os outros filtros e soltando só a dimensão daquele select. Atribuição usa número + CRE + unidade. CRE usa número + atribuição (solta CRE e unidade). Unidade usa número + atribuição + CRE. Uma CRE pode aparecer com `(0)` quando a atribuição atual não deixa linha nela.
 
 Lista vazia, sem filtro: `Nenhum processo na Análise Final.`
 
