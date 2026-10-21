@@ -170,4 +170,4 @@ def select_processo_sei(driver, process_number):
 
     except (NoSuchElementException, TimeoutException) as e:
         logging.error(f"Error locating 'Despacho do Gabinete' in the document tree: {e}")
-        return None, None, None, None, None
+        return False

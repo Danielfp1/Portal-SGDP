@@ -313,11 +313,11 @@ def executar_atualizacao_sei():
             flash(f"Sucesso! {resultado['message']}", "success")
             registrar_log("info", f"Atualizou processos da unidade {unidade_selecionada}")
         else:
-            flash(f"Erro ao atualizar: {resultado['message']}", "danger")
-            
+            flash(f"Erro ao atualizar: {resultado['message']}", "error")
+
     except Exception as e:
         logging.error(f"Erro crítico na rota de atualização: {e}")
-        flash(f"Erro interno: {str(e)}", "danger")
+        flash(f"Erro interno: {str(e)}", "error")
         
     return redirect(url_for('sistema_de_cadastro_de_processos.aposentadoria_page'))
 
@@ -513,7 +513,9 @@ def home_page_criar_documento():
             "qq_quantidade": request.form.get("qq_quantidade_final"),
             "quadro_permanente": request.form.get("tbody_quadro_permanente"),
             "quadro_transitorio": request.form.get("tbody_quadro_transitorio"),
-            
+            # Salário mínimo vigente, vindo da API (formato "1.621,00")
+            "salario_minimo": request.form.get("salario_minimo"),
+
             # NOVO: Captura o cargo e letra que vieram do JS (que já estão corrigidos para 2019 se for Art 3/6)
             # "cargo_nome": request.form.get("fin_cargo_nome"), 
             # "letra": request.form.get("fin_letra")
@@ -929,8 +931,9 @@ def atribuir_processo_sei():
         # AÇÃO 2: SE SERVIDOR PREENCHIDO -> ATRIBUIR PROCESSO NO SEI
         # =====================================================================
         if id_usuario:
+            # Sem o 0 inicial da unidade ("06631" -> "6631"), como no GEVAN e na Licença-Prêmio
             payload_atribuir = {
-                "IdUnidade": id_unidade_sei,
+                "IdUnidade": id_unidade_sei.lstrip("0"),
                 "ProtocoloProcedimento": processo,
                 "IdUsuario": id_usuario,
             }
@@ -2131,7 +2134,7 @@ def finalizar_status_tarefa_gefop():
                 return jsonify({"status": "error", "message": "Erro ao atualizar status no banco."}), 500
 
     except Exception as e:
-        registrar_log(f"Erro no fluxo GEFOP: {str(e)}", "error")
+        registrar_log("error", f"Erro no fluxo GEFOP: {str(e)}")
         return jsonify({"status": "error", "message": str(e)}), 500
 
 # ==============================================================================
@@ -2234,7 +2237,7 @@ def finalizar_status_tarefa_gefop_lote():
         })
 
     except Exception as e:
-        registrar_log(f"Erro no lote GEFOP: {str(e)}", "error")
+        registrar_log("error", f"Erro no lote GEFOP: {str(e)}")
         return jsonify({"status": "error", "message": str(e)}), 500
 
 # ==============================================================================
@@ -2485,18 +2488,14 @@ def automacao_apostilamento():
     vinculo = request.json.get("vinculo")
     assinaturas = data.get("assinaturas")
 
-    ano_vinc = ""
-    if vinculo:
-        import re
-        match = re.search(r'/(\d{4})', vinculo)
-        ano_vinc = match.group(1) if match else ""
-        ano_vinculo = int(ano_vinc) if ano_vinc else None
+    # Sem o ano de início do vínculo não dá para saber se precisa de edital: para antes de tocar no SEI
+    match = re.search(r'/(\d{4})', vinculo or "")
+    if not match:
+        return jsonify({"status": "error", "message": "Processo sem vínculo com data de início. Vincule o servidor antes de gerar os documentos."}), 400
+    ano_vinculo = int(match.group(1))
 
-    cargo_vinculo = ""
-    if vinculo:
-        import re
-        match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
-        cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
+    match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
+    cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
 
     try:
         resultado = gerar_docs(process_number=processo, cpf=cpf, vinculo=vinculo, assinaturas=assinaturas, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
@@ -2536,18 +2535,14 @@ def automacao_apostilamento_retificado():
     vinculo = request.json.get("vinculo")
     assinaturas = data.get("assinaturas")
 
-    ano_vinc = ""
-    if vinculo:
-        import re
-        match = re.search(r'/(\d{4})', vinculo)
-        ano_vinc = match.group(1) if match else ""
-        ano_vinculo = int(ano_vinc) if ano_vinc else None
+    # Sem o ano de início do vínculo não dá para saber se precisa de edital: para antes de tocar no SEI
+    match = re.search(r'/(\d{4})', vinculo or "")
+    if not match:
+        return jsonify({"status": "error", "message": "Processo sem vínculo com data de início. Vincule o servidor antes de gerar os documentos."}), 400
+    ano_vinculo = int(match.group(1))
 
-    cargo_vinculo = ""
-    if vinculo:
-        import re
-        match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
-        cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
+    match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
+    cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
 
     try:
         resultado = gerar_docs_retificados(process_number=processo, cpf=cpf, vinculo=vinculo, assinaturas=assinaturas, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
@@ -2610,10 +2605,12 @@ def executar_automacao_apostilamento_lote_suap():
 
         # Executa o lote com a lista completa (ex: 200 processos)
         results = executar_lote(processos_para_executar, assinaturas)
-        
+
+        # Conta as falhas para o usuário saber que nem todos foram concluídos
+        falhas = sum(1 for r in results if not r.get('success'))
         return jsonify({
             "status": "success",
-            "message": f"Lote de {len(processos_para_executar)} processos processado.",
+            "message": f"Lote de {len(processos_para_executar)} processos processado: {len(results) - falhas} concluído(s) e {falhas} com falha.",
             "results": results
         }), 200
 
@@ -2656,10 +2653,12 @@ def executar_automacao_apostilamentos_retificados_lote_suap():
 
         # Executa o lote com a lista completa (ex: 200 processos)
         results = executar_lote_retificados(processos_para_executar, assinaturas)
-        
+
+        # Conta as falhas para o usuário saber que nem todos foram concluídos
+        falhas = sum(1 for r in results if not r.get('success'))
         return jsonify({
             "status": "success",
-            "message": f"Lote de {len(processos_para_executar)} processos processado.",
+            "message": f"Lote de {len(processos_para_executar)} processos processado: {len(results) - falhas} concluído(s) e {falhas} com falha.",
             "results": results
         }), 200
 
@@ -2765,9 +2764,10 @@ def executar_automacao_apostilamentos_retificados_lote_suap():
 def concluir_processo_lote():
     try:
         data = request.get_json()
-        id_unidade = "06631"
-        id_bloco_apostila = data.get("id_bloco_apostila") 
-        
+        # Sem o 0 inicial: o SEI recusa concluir processo com a unidade "06631"
+        id_unidade = "6631"
+        id_bloco_apostila = data.get("id_bloco_apostila")
+
         # 1. Consultar o bloco de apostilas
         resp_bloco = requests_session.post(
             f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_bloco",

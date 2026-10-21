@@ -6716,7 +6716,8 @@ function setGerarDocumentoButtonLoading(isLoading) {
             total_horas: totalHorasPonderadas,
             media_final: media,
             tabela_vencimento: (typeof cacheDadosFinanceiros !== 'undefined') ? (cacheDadosFinanceiros.tabela_vencimento || {}) : {},
-            referencia_salarial_usada: (typeof cacheDadosFinanceiros !== 'undefined') ? cacheDadosFinanceiros.referencia_salarial_usada : ""
+            referencia_salarial_usada: (typeof cacheDadosFinanceiros !== 'undefined') ? cacheDadosFinanceiros.referencia_salarial_usada : "",
+            ano_salario_minimo: (typeof cacheDadosFinanceiros !== 'undefined') ? cacheDadosFinanceiros.ano_salario_minimo : ""
         };
         document.getElementById('json_memoria_calculo_planilha').value = JSON.stringify(dadosParaPython);
         calcularTudoFinanceiro();
@@ -6811,7 +6812,8 @@ function setGerarDocumentoButtonLoading(isLoading) {
             total_horas: totalHorasPonderadas,
             media_final: media,
             tabela_vencimento: (typeof cacheDadosFinanceiros !== 'undefined' && cacheDadosFinanceiros) ? (cacheDadosFinanceiros.tabela_vencimento || cacheDadosFinanceiros.tabela_vencimentos) : {},
-            referencia_salarial_usada: (typeof cacheDadosFinanceiros !== 'undefined' && cacheDadosFinanceiros) ? cacheDadosFinanceiros.referencia_salarial_usada : ""
+            referencia_salarial_usada: (typeof cacheDadosFinanceiros !== 'undefined' && cacheDadosFinanceiros) ? cacheDadosFinanceiros.referencia_salarial_usada : "",
+            ano_salario_minimo: (typeof cacheDadosFinanceiros !== 'undefined' && cacheDadosFinanceiros) ? cacheDadosFinanceiros.ano_salario_minimo : ""
         };
         
         document.getElementById('json_memoria_calculo_planilha').value = JSON.stringify(dadosParaPython);

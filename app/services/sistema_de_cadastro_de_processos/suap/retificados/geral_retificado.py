@@ -56,7 +56,7 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
         if not select_processo_sei(driver, process_number):
             steps["extracao_sei"] = "failed"
             save_failed_process(process_number)
-            raise Exception("Falha ao extrair dados do Despacho do Gabinete.")
+            raise Exception("Falha ao abrir o processo no SEI.")
         steps["extracao_sei"] = "success"
 
         # 2. EDITAL (UPLOAD CAPA e LISTA)

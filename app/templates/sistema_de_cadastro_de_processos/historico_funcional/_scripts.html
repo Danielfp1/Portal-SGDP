@@ -323,17 +323,18 @@ function salvarHistoricoFuncional() {
         matricula_responsavel: document.getElementById('matricula_responsavel')?.value || ""
     };
 
-    fetch('/salvar_historico', {
+    fetch("{{ url_for('sistema_de_cadastro_de_processos_calculo_tempo.salvar_historico_portal') }}", {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
     })
     .then(res => res.json())
     .then(data => {
-        if (data.status === 'success' || data.message) {
+        // A API também manda "message" no erro, então só o status diz se salvou
+        if (data.status === 'success') {
             alert("Histórico Funcional salvo com sucesso!");
         } else {
-            alert("Erro ao salvar histórico.");
+            alert("Erro ao salvar histórico: " + (data.message || data.error || ""));
         }
     })
     .catch(err => {
