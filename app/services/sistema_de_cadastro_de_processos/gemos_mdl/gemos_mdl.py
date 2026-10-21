@@ -36,120 +36,126 @@ def ocorrencia_modulacoes(processo, cpf, vinculo, tipo_aposentadoria, data_publi
 
     # Inicia o driver
     driver = iniciar_chrome()
-    realizar_login_mdl(driver)
 
-    WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, 'lblNomeSistema'))).click()
-
-    WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, '//*[text()="Cadastro de Ocorrências"]'))).click()
-
-    WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, 'cphFuncionalidade_btnNovo'))).click()
-
-    # Preenche o CPF
-    # cphFuncionalidade_cphCampos_txtServidor_TxtCodigo
-    time.sleep(0.5)
-    WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_cphCampos_txtServidor_TxtCodigo'))).clear()
-    WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_cphCampos_txtServidor_TxtCodigo'))).send_keys(cpf)
-    WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, "//*[text()='Secretaria de Estado da Educação']"))).click()  # Remove o foco do campo de CPF para consultar 
-    time.sleep(0.5)
+    # O try/finally fecha o Chrome mesmo quando a automação falha
     try:
-        # Try to find the multiselect dropdown button
-        btn_vinculo = driver.find_element(By.XPATH, "//button[contains(@class, 'multiselect') and contains(@class, 'dropdown-toggle')]")
+        realizar_login_mdl(driver)
+
+        WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, 'lblNomeSistema'))).click()
+
+        WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, '//*[text()="Cadastro de Ocorrências"]'))).click()
+
+        WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, 'cphFuncionalidade_btnNovo'))).click()
+
+        # Preenche o CPF
+        # cphFuncionalidade_cphCampos_txtServidor_TxtCodigo
+        time.sleep(0.5)
+        WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_cphCampos_txtServidor_TxtCodigo'))).clear()
+        WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_cphCampos_txtServidor_TxtCodigo'))).send_keys(cpf)
+        WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, "//*[text()='Secretaria de Estado da Educação']"))).click()  # Remove o foco do campo de CPF para consultar 
+        time.sleep(0.5)
+        try:
+            # Try to find the multiselect dropdown button
+            btn_vinculo = driver.find_element(By.XPATH, "//button[contains(@class, 'multiselect') and contains(@class, 'dropdown-toggle')]")
         
-        # If the button says "Selecione", it means there are multiple options and none is selected
-        if "Selecione" in btn_vinculo.text:
-            btn_vinculo.click() # Open the dropdown
-            time.sleep(0.5) # Wait for the dropdown animation
+            # If the button says "Selecione", it means there are multiple options and none is selected
+            if "Selecione" in btn_vinculo.text:
+                btn_vinculo.click() # Open the dropdown
+                time.sleep(0.5) # Wait for the dropdown animation
             
-            # Find the option that contains the specific 'vinculo' value.
-            # Bootstrap multiselect creates a <ul> with labels for each option.
-            opcao_vinculo = WebDriverWait(driver, 5).until(
-                EC.element_to_be_clickable((By.XPATH, f"//ul[contains(@class, 'multiselect-container')]//label[contains(., '{vinculo}')]"))
-            )
-            opcao_vinculo.click() # Click the correct vinculo
+                # Find the option that contains the specific 'vinculo' value.
+                # Bootstrap multiselect creates a <ul> with labels for each option.
+                opcao_vinculo = WebDriverWait(driver, 5).until(
+                    EC.element_to_be_clickable((By.XPATH, f"//ul[contains(@class, 'multiselect-container')]//label[contains(., '{vinculo}')]"))
+                )
+                opcao_vinculo.click() # Click the correct vinculo
             
-            # Click the button again to close the dropdown menu
-            btn_vinculo.click()
-            time.sleep(0.5)
+                # Click the button again to close the dropdown menu
+                btn_vinculo.click()
+                time.sleep(0.5)
             
-    except Exception as e:
-        # If the button is not found or throws an error, it means the user only has 1 vinculo 
-        # and the system auto-selected it. We just pass and continue the execution.
-        pass
-    # =====================================================================
+        except Exception as e:
+            # If the button is not found or throws an error, it means the user only has 1 vinculo 
+            # and the system auto-selected it. We just pass and continue the execution.
+            pass
+        # =====================================================================
 
-    WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$ctl00$cphFuncionalidade$cphCampos$txtDataInicial$ctl00'))).click()
-    WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$ctl00$cphFuncionalidade$cphCampos$txtDataInicial$ctl00'))).send_keys(data_publicacao)
+        WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$ctl00$cphFuncionalidade$cphCampos$txtDataInicial$ctl00'))).click()
+        WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$ctl00$cphFuncionalidade$cphCampos$txtDataInicial$ctl00'))).send_keys(data_publicacao)
 
-        # name = "ctl00$ctl00$cphFuncionalidade$cphCampos$ddlOcorrencia"
-        # onchange = "javascript:setTimeout('__doPostBack(\'ctl00$ctl00$cphFuncionalidade$cphCampos$ddlOcorrencia\',\'\')', 0)""
+            # name = "ctl00$ctl00$cphFuncionalidade$cphCampos$ddlOcorrencia"
+            # onchange = "javascript:setTimeout('__doPostBack(\'ctl00$ctl00$cphFuncionalidade$cphCampos$ddlOcorrencia\',\'\')', 0)""
 
-    # Registrar tipo aposentadoria
+        # Registrar tipo aposentadoria
 
-    mapa_ocorrencia = {
-        "Voluntária": "10",
-        "Judicial": "12",
-        "Compulsória": "11",
-        "Invalidez": "9",
-        "Incapacidade": "8"
-    }
+        mapa_ocorrencia = {
+            "Voluntária": "10",
+            "Judicial": "12",
+            "Compulsória": "11",
+            "Invalidez": "9",
+            "Incapacidade": "8"
+        }
     
-    valor_select = mapa_ocorrencia.get(tipo_aposentadoria)
+        valor_select = mapa_ocorrencia.get(tipo_aposentadoria)
 
-    if not valor_select:
-        raise ValueError(f"Tipo de aposentadoria não mapeado ou inválido: {tipo_aposentadoria}")
+        if not valor_select:
+            raise ValueError(f"Tipo de aposentadoria não mapeado ou inválido: {tipo_aposentadoria}")
 
-    # 3. Encontra o elemento Select na tela
-    ddl_ocorrencia = WebDriverWait(driver, 10).until(
-        EC.presence_of_element_located((By.NAME, 'ctl00$ctl00$cphFuncionalidade$cphCampos$ddlOcorrencia'))
-    )
+        # 3. Encontra o elemento Select na tela
+        ddl_ocorrencia = WebDriverWait(driver, 10).until(
+            EC.presence_of_element_located((By.NAME, 'ctl00$ctl00$cphFuncionalidade$cphCampos$ddlOcorrencia'))
+        )
 
-    # 4. Usa a classe Select do Selenium para escolher a opção pelo Value
-    select = Select(ddl_ocorrencia)
-    select.select_by_value(valor_select)
+        # 4. Usa a classe Select do Selenium para escolher a opção pelo Value
+        select = Select(ddl_ocorrencia)
+        select.select_by_value(valor_select)
 
-    # 5. IMPORTANTE: Como o select tem um __doPostBack no onchange, 
-    # a página vai dar um refresh parcial. Aguardamos 1 segundo para estabilizar.
-    time.sleep(1)
+        # 5. IMPORTANTE: Como o select tem um __doPostBack no onchange, 
+        # a página vai dar um refresh parcial. Aguardamos 1 segundo para estabilizar.
+        time.sleep(1)
 
-    # Final inserir N°/Ano Portaria:
-    ano_publicacao = data_publicacao.split('/')[-1]
+        # Final inserir N°/Ano Portaria:
+        ano_publicacao = data_publicacao.split('/')[-1]
 
-    value_ano_portaria = f"{portaria}/{ano_publicacao} - {processo}"
-    campo_portaria = WebDriverWait(driver, 10).until(
-        EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_cphCampos_txtNumeroPortaria'))
-    )
-    campo_portaria.clear()
-    campo_portaria.send_keys(value_ano_portaria)
+        value_ano_portaria = f"{portaria}/{ano_publicacao} - {processo}"
+        campo_portaria = WebDriverWait(driver, 10).until(
+            EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_cphCampos_txtNumeroPortaria'))
+        )
+        campo_portaria.clear()
+        campo_portaria.send_keys(value_ano_portaria)
 
-    time.sleep(0.5)
+        time.sleep(0.5)
 
-    campo_incluir = WebDriverWait(driver,10).until(
-        EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_btnIncluir'))
-    )
-    campo_incluir.click()
+        campo_incluir = WebDriverWait(driver,10).until(
+            EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_btnIncluir'))
+        )
+        campo_incluir.click()
 
-    time.sleep(0.5)
+        time.sleep(0.5)
 
-    painel_mensagem = driver.find_element(By.ID, 'painelMensagem')
+        painel_mensagem = driver.find_element(By.ID, 'painelMensagem')
 
-    # Verifica se ele está visível (display: block)
-    if painel_mensagem.is_displayed():
-        texto_mensagem = painel_mensagem.text.lower()
+        # Lê a mensagem do MDL só se o painel estiver visível (display: block)
+        texto_mensagem = ""
+        if painel_mensagem.is_displayed():
+            texto_mensagem = painel_mensagem.text.lower()
 
-    # Verifica se é a mensagem de que já existe uma ocorrência ativa
-    if "não pode ser efetuada" in texto_mensagem or "outra ocorrência ativa" in texto_mensagem:
-        print(f"Aviso: Ocorrência já existia no MDL para o processo {processo}.")
-        # Tratamos como SUCESSO, pois a ocorrência já está lá!
-        return "ja_cadastrado"
+        # Verifica se é a mensagem de que já existe uma ocorrência ativa
+        if "não pode ser efetuada" in texto_mensagem or "outra ocorrência ativa" in texto_mensagem:
+            print(f"Aviso: Ocorrência já existia no MDL para o processo {processo}.")
+            # Tratamos como SUCESSO, pois a ocorrência já está lá!
+            return "ja_cadastrado"
 
-    elif "operação realizada com sucesso":
-        print(f"Aviso: Ocorrência já inserida no MDL para o processo {processo}.")
-        # Tratamos como SUCESSO, pois a Foi inserida!
-        return "sucesso"
+        elif "operação realizada com sucesso" in texto_mensagem:
+            print(f"Aviso: Ocorrência inserida no MDL para o processo {processo}.")
+            return "sucesso"
 
-    else:
-        # Se for outro tipo de erro (ex: erro de sistema), tratamos como falha
-        return False
+        else:
+            # Qualquer outra mensagem (ou nenhuma) é tratada como falha
+            return False
+
+    finally:
+        driver.quit()
 
 
 def ocorrencia_modulacoes_lote(lista_ocorrencias):
@@ -307,8 +313,8 @@ def ocorrencia_modulacoes_lote(lista_ocorrencias):
                             time.sleep(0.5)
                             continue # Pula para o próximo processo do loop
                         
-                        elif "operação realizada com sucesso":
-                            print(f"Aviso: Ocorrência já inserida no MDL para o processo {processo}.")
+                        elif "operação realizada com sucesso" in texto_mensagem:
+                            print(f"Aviso: Ocorrência inserida no MDL para o processo {processo}.")
                             # Tratamos como SUCESSO, pois a ocorrência foi inserida!
                             resultados.append({"processo": processo, "sucesso": True})
                             btn_fechar = painel_mensagem.find_element(By.XPATH, ".//*[contains(text(), 'Fechar') or @value='Fechar']")

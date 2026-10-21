@@ -1,4 +1,5 @@
 import logging
+import shutil
 from app.services.sistema_de_cadastro_de_processos.suap.utils import *
 from app.services.sistema_de_cadastro_de_processos.suap.rhnet import *
 from app.services.sistema_de_cadastro_de_processos.suap.sei import extract_data_from_sei
@@ -10,7 +11,6 @@ from app.services.sistema_de_cadastro_de_processos.suap.despacho import *
 from datetime import datetime
 from app.config.requests import requests_session
 
-combined_pdf_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp\ficha_financeira_combined.pdf"
 idUnidade = "6631"
 
 def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_vinculo=None, cargo_vinculo=None):
@@ -113,7 +113,8 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
         steps["rhnet"] = "success"
 
         # 2. MERGE PDFS
-        if not merge_pdfs():
+        combined_pdf_path = merge_pdfs(temp_dir_path)
+        if not combined_pdf_path:
             steps["merge"] = "failed"
             save_failed_process(process_number)
             raise Exception("Falha ao unir PDFs da Ficha Financeira.")
@@ -206,5 +207,7 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
             driver.quit()
         # Evita erro se temp_download_dir não foi definida antes do except
         if 'temp_download_dir' in locals() and temp_download_dir:
-            import shutil
             shutil.rmtree(temp_download_dir, ignore_errors=True)
+        # Apaga a pasta com a ficha financeira deste servidor
+        if 'temp_dir_path' in locals() and temp_dir_path:
+            shutil.rmtree(temp_dir_path, ignore_errors=True)
