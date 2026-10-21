@@ -518,8 +518,14 @@ def analise_final_listar():
     """Proxy da fila do status 6."""
     if not acesso_analise_final_lp():
         return _resposta_analise_final_negada(json_response=True)
+    payload = request.get_json(silent=True) or {}
     try:
-        resultado = listar_analise_final_service()
+        resultado = listar_analise_final_service(
+            filtro_atribuicao=payload.get("filtro_atribuicao"),
+            numero_processo=payload.get("numero_processo"),
+            filtro_cre=payload.get("filtro_cre"),
+            filtro_unidade=payload.get("filtro_unidade"),
+        )
         return jsonify(resultado), _http_bff_lp(resultado)
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500

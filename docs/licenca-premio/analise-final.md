@@ -38,11 +38,25 @@ O número do processo abre o SEI pelo BFF `POST /sistema_de_licenca_premio/get_l
 
 `status_id = 6` e `invalidado = false`. Não filtra `analista_id`: o processo aparece mesmo se o analista for outra pessoa.
 
-Colunas: Processo, Status, **Posição**, Data início, Interessados, CPF, Assunto, Observação, Ação. Filtros de status e número no browser. **Atualizar**, na barra de filtros, recarrega a página. Paginação. A coluna Ação é o botão **Analisar**. Sem `acoes[]` e sem modais de despacho, assinar ou encaminhar.
+Colunas: Processo, Status, **Posição**, Data início, Interessados, CPF, Assunto, Observação, Ação. A coluna Ação é o botão **Analisar**. Sem `acoes[]` e sem modais de despacho, assinar ou encaminhar.
+
+### Filtros (combinam entre si)
+
+Iguais aos de [Atribuir Processo](atribuir-processo.md), sem o filtro de status LP na API (a fila já é o status 6):
+
+| Controle | Payload | Valores |
+|----------|---------|---------|
+| Atribuição | `filtro_atribuicao` | `todos` (padrão), `atribuidos`, `sem_atribuicao` — coluna `ProcessosSEI.atribuicao` |
+| Status | (só no browser) | `todos` (padrão) ou `status_id` das linhas retornadas |
+| CRE | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
+| Unidade escolar | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
+| Número do processo | `numero_processo` | igualdade exata (só dígitos, sem LIKE) |
+
+CRE, unidade, atribuição e número disparam a listagem no servidor. Cascata CRE → unidade, `cre_opcoes` / `unidade_opcoes` e corte de lotação são os de Atribuir Processo. O select de Status continua no browser sobre as linhas já filtradas. **Atualizar**, na barra de filtros, recarrega a página. Paginação.
 
 Lista vazia, sem filtro: `Nenhum processo na Análise Final.`
 
-**Posição** é o `posicao_rank` de Atribuir Processo e Consulta de Processo. Sem vínculo, ou vínculo fora do ranking, a célula mostra **—**. Filtro de status ou número não altera o número. O clique no cabeçalho alterna a ordem da lista visível: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
+**Posição** é o `posicao_rank` de Atribuir Processo e Consulta de Processo. Sem vínculo, ou vínculo fora do ranking, a célula mostra **—**. Filtro de atribuição, CRE, unidade, status ou número não altera o número. O clique no cabeçalho alterna a ordem da lista visível: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 
 Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O hover abre o balão alinhado à esquerda. O título `Critérios desta posição` fica acima da lista. Cada critério e a frase `Tempo de serviço e idade` são itens de lista. Sem critério, o balão mostra o título e essa frase. Sem o objeto, o número aparece sem sublinhado e sem balão. O traço não ganha os dois. O script do balão é `app/templates/sistema_de_licenca_premio/home/_dica_posicao.html`.
 

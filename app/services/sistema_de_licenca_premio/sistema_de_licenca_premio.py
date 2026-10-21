@@ -213,17 +213,29 @@ def buscar_processos_atribuidos_a_mim_service() -> Dict[str, Any]:
     return dados or {"status": "success", "total": 0, "rows": []}
 
 
-def listar_analise_final_service() -> Dict[str, Any]:
+def listar_analise_final_service(
+    filtro_atribuicao: Any = None,
+    numero_processo: Any = None,
+    filtro_cre: Any = None,
+    filtro_unidade: Any = None,
+) -> Dict[str, Any]:
     """Fila do status 6 (Análise Final), sem filtro de analista."""
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/analise_final/listar",
-        json={},
+        json={
+            "filtro_atribuicao": filtro_atribuicao,
+            "numero_processo": numero_processo,
+            "filtro_cre": filtro_cre,
+            "filtro_unidade": filtro_unidade,
+        },
         timeout=60,
     )
     dados = _corpo_api_lp(response)
     if dados.get("status") == "success":
         dados.setdefault("total", 0)
         dados.setdefault("rows", [])
+        dados.setdefault("cre_opcoes", [])
+        dados.setdefault("unidade_opcoes", [])
     return dados
 
 
