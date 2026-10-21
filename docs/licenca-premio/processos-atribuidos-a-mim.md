@@ -212,7 +212,7 @@ Campos `evento_despacho_suplic`, `despacho_assinado` e `link_documento` continua
 
 O ponto de entrada é a [página Análise](ficha-de-analise.md) (status 1, depois do vínculo). Detalhe do POST e do HTML: [despacho-suplic.md](despacho-suplic.md).
 
-Usuários do sandbox de debug (`usuario_id` 124, 15 e 185) ainda veem a barra no modal legado da listagem; o modal da página Análise não a inclui.
+Quem pode usar o sandbox (allowlist 124/15/185 ou Desenvolvedor 11) ainda vê a barra no modal legado da listagem se ela estiver revelada (`Ctrl+Alt+D`); o modal da página Análise não a inclui. Detalhe: [debug-sandbox.md](debug-sandbox.md).
 
 A **análise** abre a partir desta listagem (status 1, com ou sem vínculo, ou status 5). **Elaborar despacho** usa o modal da página Análise (meses + requerimento; o vínculo já está na tela).
 

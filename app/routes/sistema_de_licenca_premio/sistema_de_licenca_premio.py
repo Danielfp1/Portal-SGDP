@@ -18,7 +18,7 @@ from app.services.sistema_de_licenca_premio.utils import (
     acesso_acoes_gemos_lp,
     acesso_analise_final_lp,
     acesso_exclusivo_lp,
-    e_usuario_debug_lp,
+    pode_usar_debug_sandbox_lp,
     formatar_data_br,
     mensagem_negacao_analise_final_lp,
     pode_registrar_parecer_analise_final_lp,
@@ -94,7 +94,7 @@ sistema_de_licenca_premio_blueprint = Blueprint("sistema_de_licenca_premio", __n
 @sistema_de_licenca_premio_blueprint.context_processor
 def _inject_debug_sandbox_lp():
     return {
-        "e_debug_sandbox_lp": e_usuario_debug_lp(),
+        "e_debug_sandbox_lp": pode_usar_debug_sandbox_lp(),
         "processo_debug_lp": PROCESSO_DEBUG_LP,
     }
 
@@ -1673,7 +1673,7 @@ def debug_sandbox_processo():
 @login_requerido()
 def debug_sandbox_erro_json():
     """Flash de JSON invalido no editor, sem gravar no banco."""
-    if not e_usuario_debug_lp():
+    if not pode_usar_debug_sandbox_lp():
         return jsonify({"status": "error", "message": "Acesso negado.", "reload": True}), 403
     flash("JSON inválido. Nada foi gravado.", "error")
     return jsonify({"status": "error", "message": "JSON inválido.", "reload": True})
