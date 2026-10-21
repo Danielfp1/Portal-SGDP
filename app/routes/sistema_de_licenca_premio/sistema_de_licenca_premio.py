@@ -893,7 +893,7 @@ def recomendar_template_despacho():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def validar_evento_documento():
     """Proxy BFF: valida evento SEI no processo (feedback inline no modal, sem flash)."""
-    if not acesso_acoes_despacho_suplic_lp():
+    if not (acesso_acoes_despacho_suplic_lp() or acesso_acoes_gemos_lp()):
         return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
     processo = (dados.get("processo") or "").strip()
@@ -923,7 +923,7 @@ def validar_evento_documento():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def listar_documentos_processo():
     """Proxy BFF: lista documentos do processo no SEI para os selects do modal (sem flash)."""
-    if not acesso_acoes_despacho_suplic_lp():
+    if not (acesso_acoes_despacho_suplic_lp() or acesso_acoes_gemos_lp()):
         return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
     processo = (dados.get("processo") or "").strip()
@@ -946,7 +946,7 @@ def listar_documentos_processo():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def detalhar_documentos_processo():
     """Proxy BFF: enriquece um lote de documentos do processo no SEI (sem flash)."""
-    if not acesso_acoes_despacho_suplic_lp():
+    if not (acesso_acoes_despacho_suplic_lp() or acesso_acoes_gemos_lp()):
         return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
     processo = (dados.get("processo") or "").strip()
@@ -1052,7 +1052,7 @@ def get_link_processo():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def get_link_documento():
     """Proxy BFF: obtém LinkAcesso do documento via API SGDP (LP). Em erro, grava flash."""
-    if not acesso_acoes_despacho_suplic_lp():
+    if not (acesso_acoes_despacho_suplic_lp() or acesso_acoes_gemos_lp()):
         return _resposta_acoes_despacho_negada(json_response=True)
     dados = request.get_json(silent=True) or {}
     inline = bool(dados.get("inline"))
