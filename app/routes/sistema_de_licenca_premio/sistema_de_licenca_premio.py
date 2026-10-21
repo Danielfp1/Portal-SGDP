@@ -1235,6 +1235,86 @@ def enviar_relatorio_de_modulacao():
         }), 500
 
 
+@sistema_de_licenca_premio_blueprint.route("/total_aulas_despacho_gemos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def total_aulas_despacho_gemos():
+    """Devolve só o total_aulas inteiro da view. Não gera PDF e não dá flash."""
+    if not acesso_acoes_gemos_lp():
+        return _resposta_acoes_gemos_negada(json_response=True)
+
+    payload = request.get_json(silent=True) or {}
+    vinculo_id = str(payload.get("vinculo_id") or "").strip()
+    processo = str(payload.get("processo") or "").strip()
+
+    if not vinculo_id:
+        return jsonify({"status": "error", "message": "Vínculo não informado."}), 400
+    if not processo:
+        return jsonify({"status": "error", "message": "Processo não informado."}), 400
+    try:
+        vinculo_id_int = int(vinculo_id)
+    except (TypeError, ValueError):
+        return jsonify({"status": "error", "message": "Vínculo inválido."}), 400
+
+    total = consultar_total_aulas_relatorio(vinculo_id_int, processo)
+    if total is None:
+        return jsonify({
+            "status": "error",
+            "message": "Total de aulas indisponível.",
+        }), 400
+    return jsonify({"status": "success", "total_aulas": total})
+
+
+@sistema_de_licenca_premio_blueprint.route("/preview_despacho_gemos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def preview_despacho_gemos():
+    """Monta o HTML do despacho GEMOS para conferir. Não inclui no SEI."""
+    if not acesso_acoes_gemos_lp():
+        return _resposta_acoes_gemos_negada(json_response=True)
+
+    payload = request.get_json(silent=True) or {}
+    vinculo_id = str(payload.get("vinculo_id") or "").strip()
+    processo = str(payload.get("processo") or "").strip()
+    modelo = str(payload.get("modelo") or "").strip()
+    documento_cre = str(payload.get("documento_cre") or "").strip()
+    documento_cre_nome = str(payload.get("documento_cre_nome") or "").strip() or None
+    documento_cre_link = str(payload.get("documento_cre_link") or "").strip() or None
+    manifestacao_cre = str(payload.get("manifestacao_cre") or "").strip() or None
+
+    if not modelo_despacho_gemos_valido(modelo):
+        return jsonify({"status": "error", "message": "Selecione o modelo do despacho."}), 400
+    if not vinculo_id:
+        return jsonify({"status": "error", "message": "Vínculo não informado."}), 400
+    if not processo:
+        return jsonify({"status": "error", "message": "Processo não informado."}), 400
+    try:
+        vinculo_id_int = int(vinculo_id)
+    except (TypeError, ValueError):
+        return jsonify({"status": "error", "message": "Vínculo inválido."}), 400
+
+    try:
+        conteudo_secoes = montar_conteudo_secoes_despacho_gemos(
+            vinculo_id_int,
+            processo,
+            modelo,
+            documento_cre=documento_cre,
+            documento_cre_nome=documento_cre_nome,
+            documento_cre_link=documento_cre_link,
+            qtd_aulas=payload.get("qtd_aulas"),
+            manifestacao_cre=manifestacao_cre,
+        )
+    except MontagemDespachoGemosError as error:
+        flash(str(error), "error")
+        return jsonify({
+            "status": "error",
+            "message": str(error),
+            "reload": True,
+        }), 400
+
+    return jsonify({"status": "success", "conteudo_secoes": conteudo_secoes})
+
+
 @sistema_de_licenca_premio_blueprint.route("/enviar_despacho_gemos", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
