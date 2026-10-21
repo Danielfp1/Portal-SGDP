@@ -229,6 +229,7 @@ def relatorio_de_modulacao_page():
 
     estado = estado_relatorio_de_modulacao_bff_service(processo, vinculo_id_int)
     pode_enviar_despacho = False
+    despacho_gravado = False
     eventos_para_citar: list = []
     if estado.get("status") != "success":
         mensagem = estado.get("message") or "Não foi possível abrir o relatório de modulação."
@@ -238,9 +239,8 @@ def relatorio_de_modulacao_page():
             return redirect(listagem)
         flash(mensagem, "warning")
     else:
-        pode_enviar_despacho = bool(estado.get("anexo_gravado")) and not bool(
-            estado.get("despacho_gravado")
-        )
+        despacho_gravado = bool(estado.get("despacho_gravado"))
+        pode_enviar_despacho = bool(estado.get("anexo_gravado")) and not despacho_gravado
         if isinstance(estado.get("eventos"), list):
             eventos_para_citar = estado.get("eventos")
 
@@ -249,6 +249,7 @@ def relatorio_de_modulacao_page():
         vinculo_id=vinculo_id,
         processo=processo,
         pode_enviar_despacho=pode_enviar_despacho,
+        despacho_gravado=despacho_gravado,
         eventos_para_citar=eventos_para_citar,
         voltar_href=listagem,
     )
