@@ -678,6 +678,7 @@
         var selFiltroCre = document.getElementById('lp-processo-filtro-cre');
         var selFiltroUnidade = document.getElementById('lp-processo-filtro-unidade');
         var unidadeOpcoesLotacao = [];
+        var totalUnidadeLotacao = 0;
         var inputBuscaProcesso = document.getElementById('lp-processo-busca-processo');
         var btnBuscarProcesso = document.getElementById('lp-processo-btn-buscar');
 
@@ -861,7 +862,44 @@
             return false;
         }
 
-        function preencherSelectLotacao(select, opcoes) {
+        function totalOpcao(valor) {
+            var n = Number(valor);
+            if (!isFinite(n) || n < 0) return 0;
+            return Math.floor(n);
+        }
+
+        function rotuloComTotal(nome, total) {
+            return String(nome) + ' (' + totalOpcao(total) + ')';
+        }
+
+        function preencherSelectFiltroAtribuicao(opcoes) {
+            if (!selFiltroAtribuicao) return;
+            var atual = selFiltroAtribuicao.value || 'todos';
+            var porId = {};
+            (opcoes || []).forEach(function(item) {
+                if (!item || item.id == null) return;
+                porId[String(item.id)] = item;
+            });
+            var ordem = ['todos', 'atribuidos', 'sem_atribuicao'];
+            var rotulos = {
+                todos: 'Todos',
+                atribuidos: 'Atribuídos',
+                sem_atribuicao: 'Sem atribuição'
+            };
+            selFiltroAtribuicao.innerHTML = '';
+            ordem.forEach(function(id) {
+                var item = porId[id] || { total: 0 };
+                var opt = document.createElement('option');
+                opt.value = id;
+                opt.textContent = rotuloComTotal(rotulos[id], item.total);
+                selFiltroAtribuicao.appendChild(opt);
+            });
+            selFiltroAtribuicao.value = selectTemValor(selFiltroAtribuicao, atual)
+                ? atual
+                : 'todos';
+        }
+
+        function preencherSelectLotacao(select, opcoes, totalTodos) {
 
             if (!select) {
                 return;
@@ -873,7 +911,7 @@
 
             var optTodos = document.createElement('option');
             optTodos.value = 'todos';
-            optTodos.textContent = 'Todos';
+            optTodos.textContent = rotuloComTotal('Todos', totalTodos);
             select.appendChild(optTodos);
 
             (opcoes || []).forEach(function(item) {
@@ -883,7 +921,7 @@
                 var opt = document.createElement('option');
                 opt.value = String(item.id);
                 var nome = item.nome != null ? String(item.nome) : '';
-                opt.textContent = nome || String(item.id);
+                opt.textContent = rotuloComTotal(nome || String(item.id), item.total);
                 select.appendChild(opt);
             });
 
@@ -901,12 +939,17 @@
             });
         }
 
-        function preencherSelectsLotacao(creOpcoes, unidades) {
+        function preencherSelectsLotacao(creOpcoes, unidades, totalCre, totalUnidade) {
 
             unidadeOpcoesLotacao = unidades || [];
-            preencherSelectLotacao(selFiltroCre, creOpcoes);
+            totalUnidadeLotacao = totalOpcao(totalUnidade);
+            preencherSelectLotacao(selFiltroCre, creOpcoes, totalCre);
             var creAtual = selFiltroCre ? (selFiltroCre.value || 'todos') : 'todos';
-            preencherSelectLotacao(selFiltroUnidade, unidadesDaCre(creAtual));
+            preencherSelectLotacao(
+                selFiltroUnidade,
+                unidadesDaCre(creAtual),
+                totalUnidadeLotacao
+            );
         }
 
         function unidadePertenceACre(unidadeId, creId) {
@@ -929,7 +972,11 @@
                 selFiltroUnidade.value = 'todos';
             }
 
-            preencherSelectLotacao(selFiltroUnidade, unidadesDaCre(creAtual));
+            preencherSelectLotacao(
+                selFiltroUnidade,
+                unidadesDaCre(creAtual),
+                totalUnidadeLotacao
+            );
             recarregarDoServidor();
         }
 
@@ -1526,7 +1573,13 @@
             limparErro();
 
             preencherSelectStatus(data.status_opcoes);
-            preencherSelectsLotacao(data.cre_opcoes, data.unidade_opcoes);
+            preencherSelectFiltroAtribuicao(data.atribuicao_opcoes);
+            preencherSelectsLotacao(
+                data.cre_opcoes,
+                data.unidade_opcoes,
+                data.total_cre,
+                data.total_unidade
+            );
 
             state.rowsBase = data.rows || [];
             state.usuariosAtribuicao = data.usuarios_atribuicao || [];

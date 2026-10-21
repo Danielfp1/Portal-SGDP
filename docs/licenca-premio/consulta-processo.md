@@ -39,7 +39,7 @@ Iguais aos de Atribuir Processo:
 | Unidade escolar | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
 | Número do processo | `numero_processo` | igualdade exata (só dígitos) |
 
-CRE, unidade escolar, cascata e preservação da escolha são as de [Atribuir Processo](atribuir-processo.md). Processo concluído entra na lista e nas opções de CRE e unidade. Atribuir Processo continua omitindo `situacao = concluido`. A tabela não ganha coluna.
+CRE, unidade escolar, cascata, preservação da escolha e contadores `Nome (N)` / `Todos (N)` (atribuição, CRE e unidade) são os de [Atribuir Processo](atribuir-processo.md). Status e número continuam sem contador. Processo concluído entra na lista e nas opções de CRE e unidade. Atribuir Processo continua omitindo `situacao = concluido`. A tabela não ganha coluna.
 
 **Atualizar**, na barra de filtros, recarrega a página.
 

@@ -36,13 +36,17 @@ O status vem de outerjoin com `SGDP_SISTEMA_LP_PROCESSOS` vigente (`invalidado =
 | Unidade escolar | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
 | Número do processo | `numero_processo` | igualdade exata (só dígitos, sem LIKE) |
 
-O select de status é preenchido com `status_opcoes` da API (`id` + `status`, ordem por `id`), mais **Todos** e **Sem status LP**.
+O select de status é preenchido com `status_opcoes` da API (`id` + `status`, ordem por `id`), mais **Todos** e **Sem status LP**. Status e número do processo **não** mostram contador no rótulo.
 
 CRE e Unidade escolar ficam na barra, depois de Status e antes do número. Os dois nascem em **Todos**. Valor ausente, vazio ou não numérico vira `todos`. A lotação da linha é a unidade da modulação do vínculo da coluna Servidor (a mesma escolha da ficha: modulação ativa com `data_inicio` mais recente; sem ativa, a de `data_retirada` mais recente; data nula perde para data preenchida; empate no maior `Modulacao.id`). CRE é `Unidade.coordenacao_regional_id`. O rótulo da unidade é `nome_folha`, inclusive unidade que não é escola. Sem vínculo, sem modulação ou sem unidade, a linha não tem lotação.
 
-`cre_opcoes` (`id`, `nome`) e `unidade_opcoes` (`id`, `nome`, `cre_id`) saem das linhas que já passaram por atribuição, status e número, ainda sem o corte de lotação, ordenadas pelo nome. Linha sem lotação não entra nas opções. O cliente guarda `unidade_opcoes` inteira: com CRE em Todos, o select de unidade lista todas; com uma CRE, só as daquele `cre_id`. Trocar a CRE e a unidade escolhida não pertencer a ela devolve a unidade para Todos e a listagem mostra todas as unidades da CRE nova. Se, ao recarregar, a CRE ou a unidade sumir das opções, o select volta para Todos. Mudar CRE ou unidade dispara a listagem no `change`.
+Atribuição, CRE e Unidade escolar mostram `Nome (N)` e `Todos (N)`. O `N` é o `total` da opção; no Todos de CRE e de unidade, vêm `total_cre` e `total_unidade`. Sem `total`, o rótulo usa `0`. Opção com zero continua selecionável.
 
-O corte de lotação acontece depois de montar as linhas e depois da posição do ranking. CRE sozinha mantém toda unidade daquela CRE. Unidade sozinha mantém aquela unidade. Os dois juntos exigem a unidade dentro da CRE. Com qualquer um dos dois diferente de Todos, linha sem lotação sai. A coluna Posição não renumera. A linha da resposta não ganha campo de CRE nem de unidade. A tabela não ganha coluna.
+O `N` é facetado: quantas linhas a tabela teria se aquela opção fosse escolhida, mantendo os outros filtros e soltando só a dimensão daquele select. A base `W` aplica número e status (e omite concluídos). Atribuição usa número + status + CRE + unidade. CRE usa número + status + atribuição (solta CRE e unidade). Unidade usa número + status + atribuição + CRE. Uma CRE pode aparecer com `(0)` quando a atribuição atual não deixa linha nela.
+
+`atribuicao_opcoes` (`id`, `total`), `cre_opcoes` (`id`, `nome`, `total`) e `unidade_opcoes` (`id`, `nome`, `cre_id`, `total`) saem da lotação de `W`, ordenadas pelo nome. Linha sem lotação não entra no catálogo de CRE/unidade. O cliente guarda `unidade_opcoes` inteira: com CRE em Todos, o select de unidade lista todas; com uma CRE, só as daquele `cre_id`. Trocar a CRE e a unidade escolhida não pertencer a ela devolve a unidade para Todos e a listagem mostra todas as unidades da CRE nova. Se, ao recarregar, a CRE ou a unidade sumir das opções, o select volta para Todos. Mudar CRE ou unidade dispara a listagem no `change`.
+
+O corte de atribuição e lotação acontece depois de montar as linhas e depois da posição do ranking. CRE sozinha mantém toda unidade daquela CRE. Unidade sozinha mantém aquela unidade. Os dois juntos exigem a unidade dentro da CRE. Com qualquer um dos dois diferente de Todos, linha sem lotação sai. A coluna Posição não renumera. A linha da resposta não ganha campo de CRE nem de unidade. A tabela não ganha coluna.
 
 **Atualizar**, na barra de filtros, recarrega a página. **Atualizar do SEI** continua o sync da unidade.
 
@@ -67,12 +71,19 @@ O select de pessoa usa `usuario_id` como valor; opções sem `usuario_id` ou sem
   "status_opcoes": [
     { "id": 1, "status": "Análise SUPLIC" }
   ],
+  "atribuicao_opcoes": [
+    { "id": "todos", "total": 2 },
+    { "id": "atribuidos", "total": 1 },
+    { "id": "sem_atribuicao", "total": 1 }
+  ],
   "cre_opcoes": [
-    { "id": 10, "nome": "CRE Goiânia" }
+    { "id": 10, "nome": "CRE Goiânia", "total": 2 }
   ],
   "unidade_opcoes": [
-    { "id": 20, "nome": "EE Exemplo", "cre_id": 10 }
+    { "id": 20, "nome": "EE Exemplo", "cre_id": 10, "total": 1 }
   ],
+  "total_cre": 2,
+  "total_unidade": 1,
   "rows": [
     {
       "processo": "000012345678901",
