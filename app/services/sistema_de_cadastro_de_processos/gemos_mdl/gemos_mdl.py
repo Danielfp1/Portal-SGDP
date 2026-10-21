@@ -330,12 +330,12 @@ def ocorrencia_modulacoes_lote(lista_ocorrencias):
                             continue # Pula para o próximo processo do loop
 
                 except Exception:
-                    # Se o elemento 'painelMensagem' não for encontrado, significa que a inclusão 
-                    # ocorreu perfeitamente e a tela avançou sem erros.
+                    # Sem o painel de mensagem na tela não há confirmação do MDL
                     pass
 
-                # Se chegou aqui sem cair nos 'continue' acima, a inclusão foi um sucesso limpo!
-                resultados.append({"processo": processo, "sucesso": True})
+                # Sem a mensagem de sucesso, conta como falha: se a ocorrência entrou, o reenvio cai em "já cadastrado"
+                print(f"Sem confirmação do MDL para o processo {processo}.")
+                resultados.append({"processo": processo, "sucesso": False})
                 
             except Exception as e:
                 print(f"Erro no processo {processo}: {e}")
