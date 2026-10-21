@@ -66,7 +66,7 @@ Após o vínculo, quatro tabelas na própria página (sem modal), nesta ordem: a
 | Nº do vínculo | `Vinculo.vinculo` (número RH; não é `vinculo_id`) |
 | Cargo | `Vinculo.cargo.descricao` |
 | Função | `Modulacao.funcao.descricao` da modulação vigente (`funcao` em `buscar_dados_ficha`) |
-| Lotação | `Modulacao.unidade.nome_folha` |
+| Lotação | `Modulacao.unidade.nome_analitico` (fallback `nome_folha`) |
 | CRE | `Modulacao.unidade.coordenacao_regional.nome` |
 | Nomeação | `Vinculo.data_inicio` (data de início do vínculo = posse/nomeação) |
 | Idade | Calculada de `Servidor.data_nascimento` |
