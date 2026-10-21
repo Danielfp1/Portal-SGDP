@@ -892,9 +892,13 @@ camposNumericos.forEach(id => {
     });
 
 
-    // ===========================================================================
-    // CONTROLE DO ÚLTIMO CPF PESQUISADO
+   // ======================================
+    // CONTROLE DAS PESQUISAS POR CPF
+    // ======================================
+
     let ultimoCpfPesquisado = "";
+    let buscandoCpf = false;
+    let identificadorPesquisaCpf = 0;
 
 
     // BUSCAR SERVIDOR PELO CPF
@@ -1071,35 +1075,15 @@ camposNumericos.forEach(id => {
 
     });
 
-    // function pegarVinculoFinal() {
-
-    //     const tipoCessao = document.getElementById("selectTipoCessao").value;
-    //     const selectVinculo = document.getElementById("selecioneVinculo");
-    //     const inputVinculo = document.getElementById("inputVinculo");
-    //     const inputvinculoCessao = document.getElementById("inputvinculoCessao");
-
-    //     // SAÍDA
-    //     if (tipoCessao === "Saída") {
-
-    //         if (!selectVinculo.hidden && selectVinculo.value) {
-    //             return selectVinculo.value;
-    //         }
-
-    //         return inputVinculo.value || "";
-    //     }
-
-    //     // ENTRADA
-    //     if (inputvinculoCessao.value) {
-    //         return inputvinculoCessao.value;
-    //     }
-
-    //     return inputVinculo.value || "";
-    // }
-
-
+    
     // FUNÇÃO PARA LIMPAR O FORMULÁRIO QUANDO O CPF FOR LIMPO
     function limparFormularioAutopreenchido() {
 
+        // Pega o tipo selecionado: "Entrada" ou "Saída"
+        const tipoCessao = tipoCessaoSelect.value;
+
+        // Campos que devem ser apagados
+        // Cedente e Cessionário ficam fora desta lista
         const campos = [
             inputCpf,
             inputNome,
@@ -1108,14 +1092,11 @@ camposNumericos.forEach(id => {
             inputCargoOrigem,
             inputLotacaoOrigem,
             inputNumeroProcesso,
-            inputCessionario,
-            inputCedente,
             inputCargoCessao,
             inputLotacaoCessao,
             inputDataInicio,
             inputDataFim,
             selectAto,
-            selectModalidadePagamento,
             inputNumeroAto,
             inputDataAto,
             inputTipoPublicacao,
@@ -1126,6 +1107,7 @@ camposNumericos.forEach(id => {
             inputObservacao
         ];
 
+        // Limpa os campos da lista
         campos.forEach(campo => {
 
             if (!campo) return;
@@ -1139,11 +1121,38 @@ camposNumericos.forEach(id => {
             campo.disabled = false;
         });
 
-        // LIMPAR DADOS DOS VÍNCULOS
+        // PRESERVA O CAMPO CORRETO CONFORME O TIPO DE CESSÃO
+        if (tipoCessao === "Saída") {
+
+            // Saída: mantém o Cedente e limpa o Cessionário
+            inputCessionario.value = "";
+            inputCessionario.disabled = false;
+
+            inputCedente.disabled = false;
+
+        } else if (tipoCessao === "Entrada") {
+
+            // Entrada: mantém o Cessionário e limpa o Cedente
+            inputCedente.value = "";
+            inputCedente.disabled = false;
+
+            inputCessionario.disabled = false;
+
+        } else {
+
+            // Sem tipo selecionado: limpa os dois campos
+            inputCessionario.value = "";
+            inputCedente.value = "";
+
+            inputCessionario.disabled = false;
+            inputCedente.disabled = false;
+        }
+
+        // Limpa os dados dos vínculos
         dados_vinculo = [];
         window.dadosUltimaCessao = null;
 
-        // RESTAURAR INPUT DE VÍNCULO
+        // Restaura o campo de vínculo
         inputVinculo.hidden = false;
         selectVinculo.hidden = true;
 
@@ -1153,14 +1162,15 @@ camposNumericos.forEach(id => {
         selectVinculo.innerHTML =
             '<option value="">Selecione um Vínculo</option>';
 
-        // RESETAR CONTROLE
+        // Reseta o controle
         dadosAutopreenchidos = false;
     }
+
 });
 
 function pegarVinculoFinal() {
-    const tipoCessao = document.getElementById("selectTipoCessao")?.value;
 
+    const tipoCessao = document.getElementById("selectTipoCessao")?.value;
     const inputVinculo = document.getElementById("inputVinculo");
     const selectVinculo = document.getElementById("selecioneVinculo");
 
@@ -1171,14 +1181,62 @@ function pegarVinculoFinal() {
 
     // SAÍDA
     if (tipoCessao === "Saída") {
-        const opcaoSelecionada =
-            selectVinculo?.options[selectVinculo.selectedIndex];
+
+        const opcaoSelecionada = selectVinculo?.options[selectVinculo.selectedIndex];
 
         return opcaoSelecionada?.dataset?.vinculo || "";
     }
 
     return "";
 }
+
+
+function validarVinculoOrigem() {
+
+    const tipoCessao = document.getElementById("selectTipoCessao")?.value;
+
+    const inputVinculo = document.getElementById("inputVinculo");
+    const selectVinculo = document.getElementById("selecioneVinculo");
+
+    let vinculoPreenchido = false;
+
+    if (tipoCessao === "Entrada") {
+
+        // Na Entrada, o vínculo é digitado.
+        vinculoPreenchido = Boolean(
+            inputVinculo?.value?.trim()
+        );
+
+    } else if (tipoCessao === "Saída") {
+
+        // Na Saída, é necessário selecionar um vínculo.
+        vinculoPreenchido = Boolean(
+            selectVinculo?.value
+        );
+
+    }
+
+    if (!vinculoPreenchido) {
+
+        Swal.fire({
+            icon: "warning",
+            title: "Campo obrigatório",
+            text: "Preencha ou selecione o Vínculo de Origem antes de continuar.",
+            confirmButtonText: "Entendi"
+        });
+
+        if (tipoCessao === "Entrada") {
+            inputVinculo?.focus();
+        } else if (tipoCessao === "Saída") {
+            selectVinculo?.focus();
+        }
+
+        return false;
+    }
+
+    return true;
+}
+
 
 
 
@@ -1233,121 +1291,17 @@ form.addEventListener("submit", async function (e) {
         dataCasaCivil: document.getElementById("inputDataCasaCivil").value
     };
 
-    // ==========================================
-    // VALIDAR CAMPOS OBRIGATÓRIOS
-    // ==========================================
-
-    // const tipoCessao = document.getElementById("selectTipoCessao").value.trim();
-    // const cpf = document.getElementById("inputCpf").value.trim();
-    // const nome = document.getElementById("inputNome").value.trim();
-    // const numeroProcesso = document.getElementById("inputNumeroProcesso").value.trim();
-
-    // const cargoOrigem = document.getElementById("inputCargoOrigem").value.trim();
-    // const lotacaoOrigem = document.getElementById("inputLotacaoOrigem").value.trim();
-
-    // const modalidadePagamento = document.getElementById("selectModalidadePagamento").value.trim();
-
-    // const cessionario = document.getElementById("inputCessionario").value.trim();
-    // const cedente = document.getElementById("inputCedente").value.trim();
-
-    // const cargoCessao = document.getElementById("inputCargoCessao").value.trim();
-    // const lotacaoCessao = document.getElementById("inputLotacaoCessao").value.trim();
-
-    // const dataInicio = document.getElementById("inputDataInicio").value.trim();
-
-    // const ato = document.getElementById("selectAto").value.trim();
-    // const atoNumero = document.getElementById("inputNumeroAto").value.trim();
-    // const atoData = document.getElementById("inputDataAto").value.trim();
-
-    // const numeroDiarioOficial = document.getElementById("inputNumeroDiario").value.trim();
-    // const dataDiarioOficial = document.getElementById("inputDataDiario").value.trim();
-
-
-    // // ==========================================
-    // // CAMPOS OBRIGATÓRIOS
-    // // ==========================================
-
-    // const camposObrigatorios = [
-    //     { valor: tipoCessao, nome: "Tipo de Cessão" },
-    //     { valor: cpf, nome: "CPF" },
-    //     { valor: nome, nome: "Nome" },
-    //     { valor: numeroProcesso, nome: "Número do Processo" },
-    //     { valor: cargoOrigem, nome: "Cargo de Origem" },
-    //     { valor: lotacaoOrigem, nome: "Lotação de Origem" },
-    //     { valor: modalidadePagamento, nome: "Modalidade de Pagamento" },
-    //     { valor: cessionario, nome: "Cessionário" },
-    //     { valor: cedente, nome: "Cedente" },
-    //     { valor: cargoCessao, nome: "Cargo da Cessão" },
-    //     { valor: lotacaoCessao, nome: "Lotação da Cessão" },
-    //     { valor: dataInicio, nome: "Data de Início" },
-    //     { valor: ato, nome: "Tipo do Ato" },
-    //     { valor: atoNumero, nome: "Número do Ato" },
-    //     { valor: atoData, nome: "Data do Ato" },
-    //     { valor: numeroDiarioOficial, nome: "Número do Diário Oficial" },
-    //     { valor: dataDiarioOficial, nome: "Data do Diário Oficial" }
-    // ];
-
-
-    // // ==========================================
-    // // IDENTIFICAR TODOS OS CAMPOS VAZIOS
-    // // ==========================================
-
-    // const camposVazios = camposObrigatorios.filter(campo => !campo.valor);
-
-
-    // // ==========================================
-    // // SE EXISTIR ALGUM CAMPO VAZIO
-    // // ==========================================
-
-    // if (camposVazios.length > 0) {
-
-    //     const listaCampos = camposVazios
-    //         .map(campo => `<li>${campo.nome}</li>`)
-    //         .join("");
-
-    //     Swal.fire({
-    //         icon: "warning",
-    //         title: "Campos obrigatórios",
-    //         html: `
-    //             <div style="text-align: left;">
-    //                 <p>
-    //                     Preencha os campos abaixo obrigatórios(*) antes de cadastrar:
-    //                 </p>
-
-    //                 <ul style="
-    //                     margin-top: 10px;
-    //                     padding-left: 25px;
-    //                 ">
-    //                     ${listaCampos}
-    //                 </ul>
-    //             </div>
-    //         `,
-    //         confirmButtonText: "Entendi",
-    //         confirmButtonColor: "#1d4ed8"
-    //     });
-
-    //     return;
-    // }
-
     try {
         // ==========================================
         // DADOS QUE SERÃO ENVIADOS
         // ==========================================
 
-        console.log(
-            "DADOS QUE SERÃO ENVIADOS:",
-            dadosParaEnviar
-        );
+        console.log( "DADOS QUE SERÃO ENVIADOS:", dadosParaEnviar);
 
-        const response = await fetch(
-            "/sistema_de_ressarcimentos/cadastrar_cessao",
+        const response = await fetch("/sistema_de_ressarcimentos/cadastrar_cessao",
             {
                 method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
+                headers: {"Content-Type": "application/json"},
                 body: JSON.stringify(dadosParaEnviar)
             }
         );
@@ -1358,15 +1312,8 @@ form.addEventListener("submit", async function (e) {
 
         const texto = await response.text();
 
-        console.log(
-            "Resposta bruta da API:",
-            texto
-        );
-
-        console.log(
-            "Status HTTP:",
-            response.status
-        );
+        console.log("Resposta bruta da API:",texto);
+        console.log("Status HTTP:", response.status);
 
         // ==========================================
         // CONVERTE A RESPOSTA PARA JSON
@@ -1378,10 +1325,7 @@ form.addEventListener("submit", async function (e) {
             data = JSON.parse(texto);
 
         } catch (erroJson) {
-            console.error(
-                "A API não retornou JSON válido:",
-                texto
-            );
+            console.error("A API não retornou JSON válido:", texto);
 
             alert(
                 "O servidor retornou uma resposta inválida. " +
@@ -1391,10 +1335,7 @@ form.addEventListener("submit", async function (e) {
             return;
         }
 
-        console.log(
-            "Resposta da API:",
-            data
-        );
+        console.log("Resposta da API:", data);
 
         // ==========================================
         // TRATAMENTO DE ERRO
@@ -1406,10 +1347,7 @@ form.addEventListener("submit", async function (e) {
             data.status === "error" ||
             data.status === "erro"
         ) {
-            console.error(
-                "Erro retornado pela API:",
-                data
-            );
+            console.error("Erro retornado pela API:",data);
 
             alert(
                 data.erro ||
@@ -1426,10 +1364,7 @@ form.addEventListener("submit", async function (e) {
         // ==========================================
 
         if (data.sucesso !== true) {
-            console.error(
-                "A API não confirmou o sucesso do cadastro:",
-                data
-            );
+            console.error("A API não confirmou o sucesso do cadastro:", data);
 
             alert(
                 data.erro ||
@@ -1445,10 +1380,7 @@ form.addEventListener("submit", async function (e) {
         // SUCESSO
         // ==========================================
 
-        console.log(
-            "Cadastro realizado com sucesso:",
-            data
-        );
+        console.log("Cadastro realizado com sucesso:", data);
 
         alert(
             data.mensagem ||
@@ -1467,10 +1399,7 @@ form.addEventListener("submit", async function (e) {
         // ERRO DE FETCH / CONEXÃO / JAVASCRIPT
         // ==========================================
 
-        console.error(
-            "Erro ao processar cadastro:",
-            erro
-        );
+        console.error("Erro ao processar cadastro:", erro);
 
         alert(
             "Erro ao processar o cadastro. " +

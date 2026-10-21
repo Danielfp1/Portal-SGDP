@@ -248,6 +248,7 @@ document.getElementById('btnSalvarLp').addEventListener('click', async function(
             vinculo_id: document.getElementById('vinculo_interessado').value,
             cpf: document.getElementById('cpf_interessado').value,
             vinculo: document.getElementById('vinculo_numero').value,
+            posse: document.getElementById('posse_interessado').value,
             lote: loteParaEnviar
         };
 
@@ -279,21 +280,25 @@ document.addEventListener('click', function(e) {
     const btn = e.target.closest('.btn-abrir-cadastro');
     if (!btn) return;
 
-    const d = btn.dataset;
-    // Filtra partes para o texto do cabeçalho
-    const parts = [d.nome, d.cpf, d.data_inicio, d.cargo].filter(p => p && p !== '-' && p !== 'undefined');
+    // Os dados do servidor ficam na linha da tabela
+    const d = btn.closest('tr').dataset;
 
     // Inputs escondidos para o envio do Bot
     document.getElementById('vinculo_interessado').value = d.vinculoId;
     document.getElementById('cpf_interessado').value = d.cpf;
     document.getElementById('vinculo_numero').value = d.vinculo;
+    document.getElementById('posse_interessado').value = d.data_inicio;
 
-    // Preenchimento do cabeçalho usando os novos IDs 'cad_'
-    document.getElementById('cad_vinculo_texto').value = `${parts.join(' - ')} [${d.vinculo}]`;
+    // Cartão com os dados do servidor
+    document.getElementById('cad_nome').textContent = d.nome || '-';
+    document.getElementById('cad_vinculo').textContent = `Vínculo ${d.vinculo || '-'}`;
+    document.getElementById('cad_cpf').textContent = d.cpf || '-';
+    document.getElementById('cad_posse').textContent = d.data_inicio || '-';
+    document.getElementById('cad_cargo').textContent = d.cargo || '-';
     document.getElementById('cad_cre').textContent = d.cre || '-';
     document.getElementById('cad_lotacao').textContent = d.lotacao || '-';
     document.getElementById('cad_tempo').textContent = d.tempo || '-';
-    document.getElementById('cad_idade').textContent = (d.idade || '-') + ' anos';
+    document.getElementById('cad_idade').textContent = d.idade || '-';
 
     const modal = new bootstrap.Modal(document.getElementById('modalCadastrarLp'));
     modal.show();

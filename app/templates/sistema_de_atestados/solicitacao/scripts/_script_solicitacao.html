@@ -595,37 +595,62 @@
 
         gerenciarRegrasFormulario();
 
-        // Lógica para o arquivo de Atestado
+        // Lógica para o arquivo de Atestado com Preview
         const inputAtestado = document.getElementById('arquivoAtestado');
         const textAtestado = document.getElementById('upload-text-atestado');
         const boxAtestado = document.getElementById('upload-box-atestado');
+        const previewContainerAtestado = document.getElementById('preview-container-atestado');
+        const btnPreviewAtestado = document.getElementById('btn-preview-atestado');
 
         inputAtestado.addEventListener('change', (e) => {
             if (e.target.files.length > 0) {
-                textAtestado.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 100%; vertical-align: middle;">${e.target.files[0].name}</span>`;
+                const arquivo = e.target.files[0];
+                textAtestado.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 100%; vertical-align: middle;">${arquivo.name}</span>`;
                 boxAtestado.style.borderColor = '#198754';
                 boxAtestado.style.backgroundColor = '#f8fff9';
+                
+                // Exibe o botão de conferir
+                previewContainerAtestado.style.display = 'block';
+
+                // Configura o evento do botão para abrir o PDF em uma nova aba de forma segura
+                btnPreviewAtestado.onclick = function() {
+                    const fileURL = URL.createObjectURL(arquivo);
+                    window.open(fileURL, 'Popup', "location,status,scrollbars,resizable,width=800, height=800");
+                };
             } else {
                 textAtestado.textContent = "Selecionar um arquivo";
                 boxAtestado.style.borderColor = '#dee2e6';
                 boxAtestado.style.backgroundColor = '';
+                previewContainerAtestado.style.display = 'none';
             }
         });
 
-        // Lógica para o arquivo de Parentesco
+        // Lógica para o arquivo de Parentesco com Preview
         const inputParentesco = document.getElementById('arquivoParentesco');
         const textParentesco = document.getElementById('upload-text-parentesco');
         const boxParentesco = document.getElementById('upload-box-parentesco');
+        const previewContainerParentesco = document.getElementById('preview-container-parentesco');
+        const btnPreviewParentesco = document.getElementById('btn-preview-parentesco');
 
         inputParentesco.addEventListener('change', (e) => {
             if (e.target.files.length > 0) {
-                textParentesco.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 100%; vertical-align: middle;">${e.target.files[0].name}</span>`;
+                const arquivo = e.target.files[0];
+                textPlaceholder = `<i class="bi bi-check-circle-fill text-success"></i> <span class="text-truncate d-inline-block" style="max-width: 100%; vertical-align: middle;">${arquivo.name}</span>`;
+                textParentesco.innerHTML = textPlaceholder;
                 boxParentesco.style.borderColor = '#198754';
                 boxParentesco.style.backgroundColor = '#f8fff9';
+                
+                previewContainerParentesco.style.display = 'block';
+
+                btnPreviewParentesco.onclick = function() {
+                    const fileURL = URL.createObjectURL(arquivo);
+                    window.open(fileURL, 'Popup', "location,status,scrollbars,resizable,width=800, height=800");
+                };
             } else {
                 textParentesco.textContent = "Selecionar um arquivo";
                 boxParentesco.style.borderColor = '#dee2e6';
                 boxParentesco.style.backgroundColor = '';
+                previewContainerParentesco.style.display = 'none';
             }
         });
 

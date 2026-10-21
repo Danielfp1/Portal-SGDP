@@ -757,11 +757,11 @@ def criar_solicitacao_page():
                     url_for("sistema_de_atestados.solicitacao_page", **request.args)
                 )
 
-            vinculos_usuario = []
+            vinculos_usuario = data.get("data")
 
-            vinculos = data.get("data")
+            nome = session["servidor"]["nome"]
 
-            for vinculo in vinculos:
+            for vinculo in vinculos_usuario:
 
                 situacao_vinculo_normalizado = (
                     unicodedata.normalize(
@@ -776,14 +776,8 @@ def criar_solicitacao_page():
                 else:
                     tipo = "efetivo/comissionado"
 
-                vinculos_usuario.append(
-                    {
-                        "vinculo_id": vinculo["vinculo_id"],
-                        "vinculo_usuario": vinculo["vinculo_usuario"],
-                        "tipo_vinculo": tipo,
-                        "cargo_descricao": vinculo["cargo_descricao"],
-                    }
-                )
+                vinculo["tipo_vinculo"] = tipo
+                vinculo["nome_servidor"] = nome
 
             feriados_list = Brazil(years=datetime.now().year, subdiv="GO")
 
@@ -997,11 +991,11 @@ def editar_solicitacao_page():
                     url_for("sistema_de_atestados.solicitacao_page", **request.args)
                 )
 
-            vinculos_usuario = []
+            vinculos_usuario = data.get("data")
 
-            vinculos = data.get("data")
+            nome = session["servidor"]["nome"]
 
-            for vinculo in vinculos:
+            for vinculo in vinculos_usuario:
 
                 situacao_vinculo_normalizado = (
                     unicodedata.normalize(
@@ -1016,14 +1010,8 @@ def editar_solicitacao_page():
                 else:
                     tipo = "efetivo/comissionado"
 
-                vinculos_usuario.append(
-                    {
-                        "vinculo_id": vinculo["vinculo_id"],
-                        "vinculo_usuario": vinculo["vinculo_usuario"],
-                        "tipo_vinculo": tipo,
-                        "cargo_descricao": vinculo["cargo_descricao"],
-                    }
-                )
+                vinculo["tipo_vinculo"] = tipo,
+                vinculo["nome_servidor"] = nome
 
             # Feriados nacionais e estaduais
             feriados_list = Brazil(years=datetime.now().year, subdiv="GO")
