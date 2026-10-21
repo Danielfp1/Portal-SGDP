@@ -57,6 +57,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     enviar_ficha_de_analise_lp_bff_service,
     gerar_preview_pdf_local_bytes,
     gerar_relatorio_de_modulacao_pdf_bytes,
+    consultar_total_aulas_relatorio,
     estado_relatorio_de_modulacao_bff_service,
     enviar_despacho_gemos_bff_service,
     link_documento_despacho_gemos_bff_service,
@@ -68,7 +69,9 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     atribuir_processo_lp_portal_service,
 )
 from app.services.sistema_de_licenca_premio.despacho_gemos import (
+    MontagemDespachoGemosError,
     modelo_despacho_gemos_valido,
+    montar_conteudo_secoes_despacho_gemos,
     normalizar_conteudo_secoes_gemos,
 )
 from app.services.sistema_de_licenca_premio.debug_sandbox_lp import (

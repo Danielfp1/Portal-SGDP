@@ -12,6 +12,7 @@ from urllib import response
 
 # Imports de tercejsonify, iros
 from flask import jsonify, session
+from requests import RequestException
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
@@ -722,6 +723,36 @@ def buscar_dados_relatorio_de_modulacao_bff_service(
         dados["http_status"] = response.status_code
         return dados
     return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def _inteiro_total_aulas(valor: Any) -> int | None:
+    if isinstance(valor, bool) or valor is None or valor == "":
+        return None
+    try:
+        numero = float(valor)
+        inteiro = int(numero)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if numero != inteiro:
+        return None
+    return inteiro
+
+
+def consultar_total_aulas_relatorio(vinculo_id: int, processo: str) -> int | None:
+    """
+    total_aulas inteiro da view de modulação, inclusive 0.
+    None quando a consulta falha ou o valor não é inteiro.
+    """
+    try:
+        resposta = buscar_dados_relatorio_de_modulacao_bff_service(vinculo_id, processo)
+    except (OSError, RequestException, RuntimeError, ValueError):
+        return None
+    if not isinstance(resposta, dict) or resposta.get("status") != "success":
+        return None
+    dados = resposta.get("data")
+    if not isinstance(dados, dict):
+        return None
+    return _inteiro_total_aulas(dados.get("total_aulas"))
 
 
 def gerar_relatorio_de_modulacao_pdf_bytes(
