@@ -18,8 +18,6 @@ MAX_RETRIES = 3
 RETRY_DELAY = 2
 DOCUMENT_TREE_REFRESH_DELAY = 10
 
-temp_dir_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp"
-
 def ensure_file_saved(filepath, timeout=10):
     """Ensure the file is saved and not empty"""
     elapsed_time = 0
@@ -30,20 +28,12 @@ def ensure_file_saved(filepath, timeout=10):
         elapsed_time += 1
     return False
 
-def merge_pdfs():
+def merge_pdfs(temp_dir_path):
     """
-    Merges PDFs found in a temp directory and saves the result there.
+    Merges PDFs found in the temp directory of this run and saves the result there.
     Returns the path to the combined PDF.
     """
-    temp_dir_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp"
-
     pdf_files = glob.glob(os.path.join(temp_dir_path, "ficha_financeira_*.pdf"))
-
-    existing_combined_file = os.path.join(temp_dir_path, "ficha_financeira_combined.pdf")
-
-    if os.path.exists(existing_combined_file):
-        os.remove(existing_combined_file)
-        print(f"Arquivo antigo ficha_financeira_combined.pdf removido.")
 
     if not pdf_files:
         logging.error(f"No Ficha Financeira PDF files found in {temp_dir_path}")
@@ -186,8 +176,10 @@ def upload_Ficha_Financeira(combined_pdf_path, process_number, idUnidade, bloco_
 
         response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", json=payload)
 
+        # Erro do SEI devolve False, para a ficha não ser contada como enviada
         if response.status_code != 200:
-            return {"status": "error", "message": f"Erro API SEI ({response.status_code}): {response.text}"}
+            logging.error(f"Erro ao enviar a Ficha Financeira ao SEI ({response.status_code}): {response.text}")
+            return False
 
         data_resp = response.json()
         
@@ -218,7 +210,8 @@ def upload_Ficha_Financeira(combined_pdf_path, process_number, idUnidade, bloco_
             return True
 
         else:
-            return {"status": "error", "message": data_resp.get("message", "Erro desconhecido ao criar documento")}
+            logging.error(f"Erro ao enviar a Ficha Financeira ao SEI: {data_resp.get('message')}")
+            return False
     
     except Exception as final_e:
         logging.error(f"A critical error occurred in upload_Ficha_Financeira: {final_e}")
