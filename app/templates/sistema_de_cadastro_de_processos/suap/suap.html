@@ -39,8 +39,6 @@
                         <form action="{{ url_for('sistema_de_cadastro_de_processos.suap_page', **request.args) }}" method="GET">
                             <div class="input-group input-group-sm w-100">
 
-                                <input type="hidden" name="bloco_f" value="{{ bloco_f or '' }}">
-
                                 <input type="text" id="inputFiltroTabela" class="form-control" name="query" placeholder="Filtrar Processo, Nome ou CPF..." autocomplete="off" value="{% if query %}{{ query }}{% endif %}">
                                 
                                 <button class="btn btn-primary" type="submit" id="btnFiltrarTabela" title="Buscar">

@@ -56,6 +56,7 @@ def executar_lote(processos, assinaturas):
             results.append({
                 'processo': processo,
                 'success': result.get('success', False),
+                'aviso': result.get('aviso', False),
                 'message': result.get('message', ''),
                 'steps': result.get('steps', {}),
                 'data': result.get('data', {})

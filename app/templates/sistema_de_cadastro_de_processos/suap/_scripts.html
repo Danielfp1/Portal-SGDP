@@ -21,18 +21,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // Carrega os valores atuais (incluindo os novos blocos)
-    const config = obterConfiguracoesAtuais();
-    const urlParams = new URLSearchParams(window.location.search);
-    const blocoNaUrl = urlParams.get('blocoInterno');
-
-    // Se o bloco no localStorage for diferente do que está na URL, 
-    // recarrega para garantir que a lista mostre os dados corretos.
-    if (config.blocos.interno !== blocoNaUrl) {
-        urlParams.set('blocoInterno', config.blocos.interno);
-        window.location.search = urlParams.toString();
-    }
-
     function fetchVinculos(cpf, processo) {
         const vinculoCell = document.querySelector(`.vinculo-cell[data-processo="${processo}"]`);
         const aposentadoriaCell = document.querySelector(`.aposentadoria-cell[data-processo="${processo}"]`);
@@ -345,11 +333,6 @@ function abrirModalAssinatura() {
             const dados = capturarDados();
             salvarNovosPadroes(dados);
 
-            // REDIRECIONA para aplicar o novo bloco na listagem
-            const url = new URL(window.location.href);
-            url.searchParams.set('bloco_f', dados.blocos.interno);
-            window.location.href = url.href;
-
             modalAviso('success', 'Sucesso', 'Configurações salvas como padrão!');
             meuModal.hide();
             resolve(null);
@@ -365,11 +348,6 @@ function abrirModalAssinatura() {
             }
 
             salvarNovosPadroes(dados);
-
-            // REDIRECIONA para aplicar o novo bloco na listagem
-            const url = new URL(window.location.href);
-            url.searchParams.set('bloco_f', dados.blocos.interno);
-            window.history.replaceState({}, '', url.href); // Atualiza a URL sem recarregar (opcional, mas limpo)
 
             meuModal.hide();
             resolve(dados);
@@ -419,7 +397,12 @@ async function executarAutomacao(botao, rota, nomeAutomacao) {
                 botao.classList.replace('btn-outline-primary', 'btn-success');
                 botao.classList.replace('btn-outline-warning', 'btn-success'); // In case it was the yellow retificado button
                 botao.innerHTML = '<i class="bi bi-check-lg"></i>';
-                modalAviso('success', 'Sucesso', `${nomeAutomacao} concluído!`);
+                // Com aviso, os documentos foram gerados mas falta fazer um passo à mão no SEI
+                if (data.aviso) {
+                    modalAviso('warning', 'Atenção', data.message);
+                } else {
+                    modalAviso('success', 'Sucesso', `${nomeAutomacao} concluído!`);
+                }
                 processando = false; // Exit loop
             } else {
                 // VERIFICA SE FALHOU POR LOGIN
@@ -523,10 +506,10 @@ function updateSelectedCount() {
 }
 
 /**
- * Mostra o resumo do lote e, se algum processo falhou, o motivo de cada falha
+ * Mostra o resumo do lote e, se algum processo falhou ou ficou com passo pendente no SEI, o motivo de cada um
  */
 function mostrarResultadoLote(titulo, data) {
-    const falhas = data.results.filter(r => !r.success);
+    const falhas = data.results.filter(r => !r.success || r.aviso);
 
     if (falhas.length === 0) {
         modalAviso('success', titulo, data.message);

@@ -22,11 +22,11 @@ from dotenv import load_dotenv
 # ==================================================================================================================================================================
 
 EXCEL_PATH = r"C:\Users\70462036103\Documents\estagio_probatorio\excluir_informacao.xlsx"
-# URL da API e token vêm do .env (login com o usuário do Portal), sem token escrito no código
+# A sei_api só funciona em produção (o SEI recusa outros servidores); o token vem do login com o usuário do .env
 load_dotenv()
-BASE_URL = f"{os.getenv('API_BASE_URL')}/api/sei_api"
+BASE_URL = "https://sgdp.educacao.go.gov.br/api/sei_api"
 ID_UNIDADE = "12482" # Unidade padrão configurada
-TOKEN = requests.post(f"{os.getenv('API_BASE_URL')}/api/login_api/autenticacao", json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"), "password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")}).json()["jwt"]
+TOKEN = requests.post("https://sgdp.educacao.go.gov.br/api/login_api/autenticacao", json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"), "password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")}).json()["jwt"]
 
 # Configuração de Log
 logging.basicConfig(

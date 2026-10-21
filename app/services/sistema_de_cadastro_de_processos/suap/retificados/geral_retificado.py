@@ -143,7 +143,7 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
             "ProtocoloProcedimento": process_number
         }
 
-        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_processo_bloco", json=payload_bloco_interno_origem)
+        resp_retirar = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_processo_bloco", json=payload_bloco_interno_origem)
 
         # Enviar p/ bloco interno de destino
         payload_bloco_interno = {
@@ -152,7 +152,7 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
             "ProtocoloProcedimento": process_number
         }
 
-        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_processo_bloco", json=payload_bloco_interno)
+        resp_incluir = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_processo_bloco", json=payload_bloco_interno)
 
         payload_atribuir = {
             "IdUnidade": idUnidade,
@@ -160,9 +160,22 @@ def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, drive
             "IdUsuario": "100001800"
         }
 
-        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/atribuir_processo", json=payload_atribuir)
+        resp_atribuir = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/atribuir_processo", json=payload_atribuir)
 
         save_successful_process(process_number)
+
+        # Os documentos já foram gerados: se um passo final falhou, o processo conta como concluído, com aviso do que
+        # fazer à mão no SEI (se ficar no bloco 1848069, ele seria gerado de novo no próximo lote)
+        pendentes = [passo for passo, resp in (("retirar do bloco 1848069", resp_retirar), ("incluir no bloco interno", resp_incluir), ("atribuir ao Hudson", resp_atribuir)) if not resp.ok]
+        if pendentes:
+            logging.error(f"Processo {process_number}: documentos gerados, mas falhou: {', '.join(pendentes)}")
+            return {
+                'success': True,
+                'aviso': True,
+                'message': f"Documentos gerados, mas não foi possível {', '.join(pendentes)}. Faça isso no SEI.",
+                'steps': steps,
+                'data': {'cargo': cargo, 'ano': year}
+            }
 
         return {
             'success': True,

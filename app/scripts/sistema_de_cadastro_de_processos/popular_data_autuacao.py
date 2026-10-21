@@ -39,9 +39,9 @@ except ImportError:
 
 num_processos = 5
 
-# URL da API e token vêm do .env (login com o usuário do Portal), sem token escrito no código
+# A sei_api só funciona em produção (o SEI recusa outros servidores); o token vem do login com o usuário do .env
 load_dotenv()
-TOKEN = requests.post(f"{os.getenv('API_BASE_URL')}/api/login_api/autenticacao", json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"), "password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")}).json()["jwt"]
+TOKEN = requests.post("https://sgdp.educacao.go.gov.br/api/login_api/autenticacao", json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"), "password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")}).json()["jwt"]
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -152,7 +152,7 @@ def consultar_api_sei(row: dict) -> dict:
         })
 
         resp = requests_session.post(
-            f"{os.getenv('API_BASE_URL')}/api/sei_api/consultar_procedimento", 
+            "https://sgdp.educacao.go.gov.br/api/sei_api/consultar_procedimento", 
             json=payload, 
             timeout=10
         )

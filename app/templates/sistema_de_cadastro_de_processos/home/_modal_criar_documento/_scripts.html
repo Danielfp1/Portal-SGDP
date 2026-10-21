@@ -5689,7 +5689,7 @@ function setGerarDocumentoButtonLoading(isLoading) {
             console.log("Payload a enviar:", JSON.stringify(payload, null, 2));
 
             // Faz a requisição para o backend
-            const response = await fetch('/sistema_de_aposentadoria/atualizar_ch', {
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.atualizar_ch') }}", {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -6552,12 +6552,6 @@ function setGerarDocumentoButtonLoading(isLoading) {
         return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    function parseMoeda(valorStr) {
-        if (!valorStr) return 0;
-        // Remove pontos de milhar e troca vírgula por ponto
-        return parseFloat(valorStr.replace(/\./g, '').replace(',', '.')) || 0;
-    }
-
     function inicializarTabelaEditavel(anos, dadosCargas) {
         let agrupamento = {};
         
@@ -6890,23 +6884,6 @@ function setGerarDocumentoButtonLoading(isLoading) {
         } catch (e) {
             console.error("Erro ao buscar dados do cargo:", e);
         }
-    }
-
-    /**
-     * Formata input como Moeda BRL (R$ 1.234,56)
-     */
-    function formatarMoeda(elemento) {
-        let valor = elemento.value.replace(/\D/g, ""); // Remove tudo que não é dígito
-        
-        if (valor === "") {
-            elemento.value = "";
-            return;
-        }
-        
-        valor = (parseInt(valor) / 100).toFixed(2) + "";
-        valor = valor.replace(".", ",");
-        valor = valor.replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1.");
-        elemento.value = valor;
     }
 
 
