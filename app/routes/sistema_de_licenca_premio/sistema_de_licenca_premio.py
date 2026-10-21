@@ -33,6 +33,7 @@ from app.services.sistema_de_licenca_premio.despacho_suplic import (
 from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_afastamentos_lp_calculo_service,
     buscar_dados_do_servidor_service,
+    buscar_servidor_por_termo_lp_api,
     buscar_dados_ficha_bff_service,
     buscar_lp_averbacoes_calculo_service,
     buscar_lp_usufruidas_calculo_service,
@@ -1430,6 +1431,25 @@ def buscar_dados_do_servidor():
         return jsonify({"status": "error", "message": str(error)}), 400
     except Exception as error:
         return jsonify({"status": "error", "message": str(error)}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/buscar_servidor_por_termo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def buscar_servidor_por_termo():
+    """
+    Proxy do Portal para a API LP: busca por CPF ou nome (body ``termo``).
+
+    Distinto de ``/buscar_dados_do_servidor`` (que exige ``vinculo_id``).
+    """
+    payload = request.get_json(silent=True) or {}
+    termo = (payload.get("termo") or "").strip()
+
+    if not termo:
+        return jsonify({"status": "error", "message": "Termo de busca não informado."}), 400
+
+    response = buscar_servidor_por_termo_lp_api(termo)
+    return jsonify(response.json()), response.status_code
 
 
 @sistema_de_licenca_premio_blueprint.route("/buscar_quinquenios", methods=["POST"])
