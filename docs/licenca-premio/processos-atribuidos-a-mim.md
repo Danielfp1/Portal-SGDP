@@ -222,7 +222,7 @@ Se requerimento e ficha já estão no JSON, o modal **não** lista documentos de
 
 #### Listar documentos do processo
 
-Somente leitura. Não substitui `validar_evento_documento`. Duas fases: números na hora; nome e unidade em segundo plano.
+Somente leitura. Não substitui `validar_evento_documento`. Acesso: despacho SUPLIC ou GEMOS (8) / Desenvolvedor (11) — o modal do despacho GEMOS usa as mesmas rotas para **Documento da CRE**. Duas fases: números na hora; nome e unidade em segundo plano.
 
 | Camada | Rota |
 |--------|------|
