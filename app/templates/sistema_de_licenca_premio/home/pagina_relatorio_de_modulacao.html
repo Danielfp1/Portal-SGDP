@@ -103,13 +103,27 @@
     }
 
     .lp-despacho-editor {
-        font-family: "Times New Roman", Times, serif;
-        font-size: 12pt;
+        font-family: "Inter", sans-serif;
+        font-weight: 300;
+        font-size: 11pt;
+        line-height: 1.5;
         min-height: 8rem;
         border: 1px solid #dee2e6;
         border-radius: 0.375rem;
         padding: 0.75rem 1rem;
         background: #fff;
+    }
+
+    .lp-despacho-editor strong {
+        font-weight: 700;
+    }
+
+    #lp-gemos-despacho-editor-enderecamento.lp-despacho-editor {
+        min-height: 0;
+        height: auto;
+        padding: 0.35rem 0.75rem;
+        line-height: 1.4;
+        overflow: hidden;
     }
 
     .lp-despacho-editor:focus {
@@ -121,6 +135,22 @@
     .lp-despacho-editor a[href]:not([href=""]) {
         color: #0563c1;
         cursor: pointer;
+    }
+
+    .lp-despacho-editor .Texto_Justificado_Recuo_Primeira_Linha {
+        text-align: justify;
+        text-indent: 2cm;
+        margin: 0 0 0.35em 0;
+    }
+
+    .lp-despacho-editor .Texto_Alinhado_Esquerda {
+        text-align: left;
+        margin: 0;
+    }
+
+    .lp-despacho-editor .Tabela_Texto_Centralizado {
+        text-align: center;
+        margin: 0;
     }
 
     .lp-citar-documento-icone-sei {
@@ -170,10 +200,12 @@
                     title="Consultar modulação do servidor"
                 >MDL</a>
             </p>
+            {% if not despacho_gravado %}
             <p class="text-muted text-center mb-3" style="font-size:0.85rem;">
                 Emita o PDF e envie o anexo na unidade GEMOS.
                 Os despachos ficam disponíveis depois do anexo.
             </p>
+            {% endif %}
 
             <div id="alerta-relatorio-de-modulacao" class="alert alert-danger d-none" role="alert"></div>
 
@@ -194,6 +226,7 @@
                 </div>
             </div>
 
+            {% if not despacho_gravado %}
             <div class="d-flex justify-content-center mt-2 gap-3 flex-wrap">
                 <button
                     type="button"
@@ -210,25 +243,16 @@
                     Enviar ao SEI
                 </button>
             </div>
+            {% endif %}
 
             <div class="d-flex justify-content-center mt-3 gap-3 flex-wrap">
                 <button
                     type="button"
-                    id="btn-despacho-gera-contrato"
+                    id="btn-enviar-despacho"
                     class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0"
-                    data-modelo="gera_contrato"
                     {% if not pode_enviar_despacho %}disabled{% endif %}
                 >
-                    Enviar despacho — gera contrato
-                </button>
-                <button
-                    type="button"
-                    id="btn-despacho-nao-gera-contrato"
-                    class="btn btn-sm btn-primary bg-custom-green-1 px-4 border-0"
-                    data-modelo="nao_gera_contrato"
-                    {% if not pode_enviar_despacho %}disabled{% endif %}
-                >
-                    Enviar despacho — não gera contrato
+                    Enviar despacho
                 </button>
             </div>
 
@@ -248,30 +272,69 @@
             </div>
             <div class="modal-body">
                 <div id="alerta-modal-despacho-gemos" class="alert alert-danger d-none" role="alert"></div>
-                <p class="form-text small mb-2">Revise o texto. Clique para editar antes de incluir no SEI.</p>
-                <p class="form-label mb-1 small fw-semibold">Endereçamento</p>
-                <div id="lp-gemos-despacho-editor-enderecamento" class="lp-despacho-editor mb-3" contenteditable="true"></div>
-                <div class="d-flex align-items-end gap-2 flex-wrap mb-2">
-                    <div class="flex-grow-1" style="min-width: 12rem;">
-                        <label for="lp-gemos-despacho-citar-select" class="form-label mb-1 small fw-semibold">Citar documento</label>
-                        <div class="d-flex align-items-center gap-2">
-                            <img src="{{ url_for('static', filename='sistema_de_licenca_premio/home/assets/icone-sei.png') }}" alt="SEI" class="lp-citar-documento-icone-sei">
-                            <select id="lp-gemos-despacho-citar-select" class="form-select form-select-sm">
-                                <option value="">Nenhum evento para citar</option>
-                            </select>
-                        </div>
+                <div id="lp-gemos-despacho-passo-modelo">
+                    <div class="mb-3">
+                        <label for="lp-gemos-despacho-select-modelo" class="form-label mb-1">Modelo do despacho</label>
+                        <select id="lp-gemos-despacho-select-modelo" class="form-select form-select-sm" aria-label="Modelo do despacho">
+                            <option value="">Selecione o modelo</option>
+                            <option value="gera_contrato">Gera contrato</option>
+                            <option value="nao_gera_contrato">Não gera contrato</option>
+                        </select>
                     </div>
-                    <button id="lp-gemos-despacho-citar-inserir" type="button" class="btn btn-sm btn-outline-secondary" disabled>
-                        Inserir
-                    </button>
+                    <div class="mb-0">
+                        <label for="lp-gemos-despacho-select-cre" class="form-label mb-1">Documento da CRE</label>
+                        <select id="lp-gemos-despacho-select-cre" class="form-select form-select-sm" aria-label="Documento da CRE">
+                            <option value="">Selecione o documento</option>
+                        </select>
+                        <input id="lp-gemos-despacho-evento-cre" type="text" class="form-control form-control-sm mt-2 d-none" placeholder="Número do documento" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+                        <div id="lp-gemos-despacho-feedback-cre" class="form-text small d-none"></div>
+                        <div id="lp-gemos-despacho-lista-aviso" class="form-text small text-muted mt-2 d-none"></div>
+                    </div>
+                    <div id="lp-gemos-despacho-manifestacao-wrap" class="mt-3 d-none">
+                        <label for="lp-gemos-despacho-manifestacao" class="form-label mb-1">
+                            Manifestação da CRE
+                            <span class="text-muted fw-normal">(opcional)</span>
+                        </label>
+                        <textarea
+                            id="lp-gemos-despacho-manifestacao"
+                            class="form-control form-control-sm"
+                            rows="3"
+                            maxlength="4000"
+                            placeholder="Texto da manifestação da CRE"
+                        ></textarea>
+                    </div>
                 </div>
-                <p class="form-label mb-1 small fw-semibold">Corpo do texto</p>
-                <div id="lp-gemos-despacho-editor-corpo" class="lp-despacho-editor" contenteditable="true"></div>
+                <div id="lp-gemos-despacho-passo-editores" class="d-none">
+                    <p class="form-text small mb-2">Revise o texto. Clique para editar antes de incluir no SEI.</p>
+                    <p class="form-label mb-1 small fw-semibold">Endereçamento</p>
+                    <div id="lp-gemos-despacho-editor-enderecamento" class="lp-despacho-editor mb-3" contenteditable="true"></div>
+                    <div class="d-flex align-items-end gap-2 flex-wrap mb-2">
+                        <div class="flex-grow-1" style="min-width: 12rem;">
+                            <label for="lp-gemos-despacho-citar-select" class="form-label mb-1 small fw-semibold">Citar documento</label>
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="{{ url_for('static', filename='sistema_de_licenca_premio/home/assets/icone-sei.png') }}" alt="SEI" class="lp-citar-documento-icone-sei">
+                                <select id="lp-gemos-despacho-citar-select" class="form-select form-select-sm">
+                                    <option value="">Nenhum evento para citar</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button id="lp-gemos-despacho-citar-inserir" type="button" class="btn btn-sm btn-outline-secondary" disabled>
+                            Inserir
+                        </button>
+                    </div>
+                    <p class="form-label mb-1 small fw-semibold">Corpo do texto</p>
+                    <div id="lp-gemos-despacho-editor-corpo" class="lp-despacho-editor" contenteditable="true"></div>
+                </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fechar</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Voltar</button>
-                <button id="btn-incluir-despacho-gemos" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0">
+                <button id="btn-voltar-despacho-gemos" type="button" class="btn btn-sm btn-outline-secondary d-none">
+                    Voltar
+                </button>
+                <button id="btn-visualizar-despacho-gemos" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0" disabled>
+                    Visualizar
+                </button>
+                <button id="btn-incluir-despacho-gemos" type="button" class="btn btn-sm btn-primary bg-custom-green-1 border-0 d-none">
                     Incluir no SEI
                 </button>
             </div>
@@ -286,7 +349,12 @@
     data-emitir-url="{{ url_for('sistema_de_licenca_premio.emitir_relatorio_de_modulacao') | e }}"
     data-enviar-url="{{ url_for('sistema_de_licenca_premio.enviar_relatorio_de_modulacao') | e }}"
     data-enviar-despacho-url="{{ url_for('sistema_de_licenca_premio.enviar_despacho_gemos') | e }}"
+    data-preview-despacho-url="{{ url_for('sistema_de_licenca_premio.preview_despacho_gemos') | e }}"
+    data-total-aulas-url="{{ url_for('sistema_de_licenca_premio.total_aulas_despacho_gemos') | e }}"
     data-link-documento-url="{{ url_for('sistema_de_licenca_premio.link_documento_despacho_gemos') | e }}"
+    data-url-listar-documentos="{{ url_for('sistema_de_licenca_premio.listar_documentos_processo') | e }}"
+    data-url-detalhar-documentos="{{ url_for('sistema_de_licenca_premio.detalhar_documentos_processo') | e }}"
+    data-url-validar-evento="{{ url_for('sistema_de_licenca_premio.validar_evento_documento') | e }}"
     data-pode-enviar-despacho="{{ '1' if pode_enviar_despacho else '0' }}"
     data-url-ficha="{{ url_for('sistema_de_licenca_premio.buscar_dados_ficha') | e }}"
     data-url-link-processo="{{ url_for('sistema_de_licenca_premio.get_link_processo') | e }}"
@@ -299,15 +367,24 @@
         var alerta = document.getElementById('alerta-relatorio-de-modulacao');
         var btnEmitir = document.getElementById('btn-emitir-relatorio-de-modulacao');
         var btnEnviar = document.getElementById('btn-enviar-relatorio-de-modulacao');
-        var btnDespachoGera = document.getElementById('btn-despacho-gera-contrato');
-        var btnDespachoNaoGera = document.getElementById('btn-despacho-nao-gera-contrato');
+        var btnEnviarDespacho = document.getElementById('btn-enviar-despacho');
         var modalDespacho = document.getElementById('modal-despacho-gemos');
-        var tituloModalDespacho = document.getElementById('modal-despacho-gemos-titulo');
         var alertaModalDespacho = document.getElementById('alerta-modal-despacho-gemos');
+        var passoModelo = document.getElementById('lp-gemos-despacho-passo-modelo');
+        var passoEditores = document.getElementById('lp-gemos-despacho-passo-editores');
+        var selectModelo = document.getElementById('lp-gemos-despacho-select-modelo');
+        var selectDocumentoCre = document.getElementById('lp-gemos-despacho-select-cre');
+        var inputDocumentoCre = document.getElementById('lp-gemos-despacho-evento-cre');
+        var feedbackDocumentoCre = document.getElementById('lp-gemos-despacho-feedback-cre');
+        var avisoListaDocumentosCre = document.getElementById('lp-gemos-despacho-lista-aviso');
+        var wrapManifestacaoCre = document.getElementById('lp-gemos-despacho-manifestacao-wrap');
+        var inputManifestacaoCre = document.getElementById('lp-gemos-despacho-manifestacao');
         var editorEnderecamento = document.getElementById('lp-gemos-despacho-editor-enderecamento');
         var editorCorpo = document.getElementById('lp-gemos-despacho-editor-corpo');
         var selectCitar = document.getElementById('lp-gemos-despacho-citar-select');
         var btnCitar = document.getElementById('lp-gemos-despacho-citar-inserir');
+        var btnVisualizarDespacho = document.getElementById('btn-visualizar-despacho-gemos');
+        var btnVoltarDespacho = document.getElementById('btn-voltar-despacho-gemos');
         var btnIncluirDespacho = document.getElementById('btn-incluir-despacho-gemos');
         var btnAbrirSei = document.getElementById('btn-abrir-processo-sei');
         var linkMdl = document.getElementById('link-mdl');
@@ -319,12 +396,26 @@
         var urlEmitir = boot ? boot.getAttribute('data-emitir-url') : '';
         var urlEnviar = boot ? boot.getAttribute('data-enviar-url') : '';
         var urlEnviarDespacho = boot ? boot.getAttribute('data-enviar-despacho-url') : '';
+        var urlPreviewDespacho = boot ? boot.getAttribute('data-preview-despacho-url') : '';
+        var urlTotalAulas = boot ? boot.getAttribute('data-total-aulas-url') : '';
         var urlLinkDocumento = boot ? boot.getAttribute('data-link-documento-url') : '';
+        var urlListarDocumentos = boot ? boot.getAttribute('data-url-listar-documentos') : '';
+        var urlDetalharDocumentos = boot ? boot.getAttribute('data-url-detalhar-documentos') : '';
+        var urlValidarEvento = boot ? boot.getAttribute('data-url-validar-evento') : '';
         var podeEnviarDespacho = boot ? boot.getAttribute('data-pode-enviar-despacho') === '1' : false;
         var urlFicha = boot ? boot.getAttribute('data-url-ficha') : '';
         var urlLinkProcesso = boot ? boot.getAttribute('data-url-link-processo') : '';
+        var cargoAtualServidor = '';
+        var totalAulasDespacho = null;
+        var corpoDespachoEditado = false;
+        var aplicandoCorpoDespacho = false;
         var URL_MDL = 'https://modulacao.educacao.go.gov.br/ConsultarModulacaoServidor.aspx?cpf=';
-        var modeloDespachoAberto = '';
+        var VAL_INFORMAR_NUMERO = '__outro__';
+        var TAMANHO_LOTE_DETALHAR = 12;
+        var listarDocumentosSeq = 0;
+        var detalharAbortController = null;
+        var protocolosDetalhados = {};
+        var estadoValidacaoCre = { valor: '', valido: null, serie_nome: '', link: '' };
         var editorDespachoFocado = null;
         var eventosParaCitar = [];
         try {
@@ -452,7 +543,9 @@
                 .then(function(result) {
                     var data = result.data || {};
                     if (data.status === 'success' && data.data) {
+                        cargoAtualServidor = data.data.cargo_atual;
                         renderServidor(data.data);
+                        if (cargoEhProfessor(cargoAtualServidor)) consultarTotalAulas();
                         return;
                     }
                     renderServidor({});
@@ -462,6 +555,54 @@
                     renderServidor({});
                     mostrarErro('Não foi possível carregar os dados do servidor.');
                 });
+        }
+
+        function cargoEhProfessor(cargo) {
+            return String(cargo || '').toLowerCase().indexOf('professor') !== -1;
+        }
+
+        function substituirTokenAulasNoCorpo() {
+            if (totalAulasDespacho === null) return;
+            if (!editorCorpo || !passoEditores || passoEditores.classList.contains('d-none')) return;
+            if (corpoDespachoEditado) return;
+            var html = editorCorpo.innerHTML;
+            var token = '<INSERIR_QTD_AULAS>';
+            var tokenEscapado = '&lt;INSERIR_QTD_AULAS&gt;';
+            var numero = String(totalAulasDespacho);
+            if (html.indexOf(tokenEscapado) !== -1) {
+                aplicandoCorpoDespacho = true;
+                editorCorpo.innerHTML = html.split(tokenEscapado).join(numero);
+                aplicandoCorpoDespacho = false;
+                return;
+            }
+            if (html.indexOf(token) === -1) return;
+            aplicandoCorpoDespacho = true;
+            editorCorpo.innerHTML = html.split(token).join(numero);
+            aplicandoCorpoDespacho = false;
+        }
+
+        function consultarTotalAulas() {
+            if (!urlTotalAulas || !vinculoId || !processo) return;
+            fetch(urlTotalAulas, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vinculo_id: vinculoId, processo: processo })
+            })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data || {} };
+                    }).catch(function() {
+                        return { ok: false, data: {} };
+                    });
+                })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (!result.ok || data.status !== 'success') return;
+                    if (!Number.isInteger(data.total_aulas)) return;
+                    totalAulasDespacho = data.total_aulas;
+                    substituirTokenAulasNoCorpo();
+                })
+                .catch(function() {});
         }
 
         function payloadProcesso() {
@@ -482,9 +623,407 @@
             alertaModalDespacho.classList.remove('d-none');
         }
 
-        function tituloDoModelo(modelo) {
-            if (modelo === 'nao_gera_contrato') return 'Despacho — não gera contrato';
-            return 'Despacho — gera contrato';
+        function modeloSelecionado() {
+            return selectModelo ? String(selectModelo.value || '').trim() : '';
+        }
+
+        function setModoManualDocumentoCre(manual) {
+            if (!inputDocumentoCre) return;
+            inputDocumentoCre.classList.toggle('d-none', !manual);
+            if (!manual) inputDocumentoCre.value = '';
+        }
+
+        function limparFeedbackDocumentoCre() {
+            if (inputDocumentoCre) inputDocumentoCre.classList.remove('is-valid', 'is-invalid');
+            if (selectDocumentoCre) selectDocumentoCre.classList.remove('is-valid', 'is-invalid');
+            if (feedbackDocumentoCre) {
+                feedbackDocumentoCre.textContent = '';
+                feedbackDocumentoCre.classList.add('d-none');
+                feedbackDocumentoCre.classList.remove('text-danger', 'text-success');
+            }
+            estadoValidacaoCre = { valor: '', valido: null, serie_nome: '', link: '' };
+        }
+
+        function definirFeedbackCreInvalido(mensagem) {
+            if (inputDocumentoCre) {
+                inputDocumentoCre.classList.remove('is-valid');
+                inputDocumentoCre.classList.add('is-invalid');
+            }
+            if (selectDocumentoCre) {
+                selectDocumentoCre.classList.remove('is-valid');
+                selectDocumentoCre.classList.add('is-invalid');
+            }
+            if (feedbackDocumentoCre) {
+                feedbackDocumentoCre.textContent = mensagem || 'Número do documento inválido.';
+                feedbackDocumentoCre.classList.remove('d-none', 'text-success');
+                feedbackDocumentoCre.classList.add('text-danger');
+            }
+            estadoValidacaoCre = {
+                valor: documentoCreSelecionado(),
+                valido: false,
+                serie_nome: '',
+                link: '',
+            };
+        }
+
+        function definirFeedbackCreValido(data) {
+            var doc = data.documento_formatado || documentoCreSelecionado();
+            var serie = data.serie_nome || 'Documento';
+            var linkCre = String(data.link || '').trim();
+            var html = escaparHtmlDespacho(serie) + ' — ' + escaparHtmlDespacho(doc);
+            if (linkCre) {
+                html +=
+                    ' · <a href="' +
+                    escaparHtmlDespacho(linkCre) +
+                    '" target="_blank" rel="noopener noreferrer">Abrir no SEI</a>';
+            }
+            if (inputDocumentoCre) {
+                inputDocumentoCre.classList.remove('is-invalid');
+                inputDocumentoCre.classList.add('is-valid');
+            }
+            if (selectDocumentoCre) {
+                selectDocumentoCre.classList.remove('is-invalid');
+                selectDocumentoCre.classList.add('is-valid');
+            }
+            if (feedbackDocumentoCre) {
+                feedbackDocumentoCre.innerHTML = html;
+                feedbackDocumentoCre.classList.remove('d-none', 'text-danger');
+                feedbackDocumentoCre.classList.add('text-success');
+            }
+            estadoValidacaoCre = {
+                valor: String(doc || '').trim(),
+                valido: true,
+                serie_nome: String(data.serie_nome || '').trim(),
+                link: linkCre,
+            };
+            if (doc) {
+                atualizarRotuloDocumentoCre({
+                    documento: String(doc).trim(),
+                    nome: serie,
+                });
+            }
+        }
+
+        function validarDocumentoCre() {
+            if (!urlValidarEvento) return;
+            var evento = documentoCreSelecionado();
+            if (!evento) {
+                limparFeedbackDocumentoCre();
+                return;
+            }
+            if (estadoValidacaoCre.valido === true && estadoValidacaoCre.valor === evento) {
+                return;
+            }
+            if (!processo) {
+                definirFeedbackCreInvalido('Processo não informado.');
+                return;
+            }
+            fetch(urlValidarEvento, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: processo, evento: evento }),
+            })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data || {} };
+                    });
+                })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (!result.ok || data.status !== 'success') {
+                        definirFeedbackCreInvalido(
+                            data.message || 'Erro ao validar número do documento no SEI.'
+                        );
+                        return;
+                    }
+                    if (data.valido) {
+                        definirFeedbackCreValido(data);
+                        return;
+                    }
+                    definirFeedbackCreInvalido(data.message || 'Número do documento inválido.');
+                })
+                .catch(function() {
+                    definirFeedbackCreInvalido('Falha ao validar número do documento no SEI.');
+                });
+        }
+
+        function setAvisoListaDocumentosCre(mensagem) {
+            if (!avisoListaDocumentosCre) return;
+            if (!mensagem) {
+                avisoListaDocumentosCre.textContent = '';
+                avisoListaDocumentosCre.classList.add('d-none');
+                return;
+            }
+            avisoListaDocumentosCre.textContent = mensagem;
+            avisoListaDocumentosCre.classList.remove('d-none');
+        }
+
+        function textoOpcaoDocumentoCre(item) {
+            var doc = (item && item.documento) ? String(item.documento) : '';
+            var nome = (item && item.nome) ? String(item.nome).trim() : '';
+            if (!nome) return doc;
+            var unidade = '';
+            if (item) {
+                unidade = String(item.unidade_sigla || item.unidade_nome || '').trim();
+            }
+            var rotulo = nome + (doc ? (' (' + doc + ')') : '');
+            return unidade ? (rotulo + ' — ' + unidade) : rotulo;
+        }
+
+        function opcaoInformarNumeroCre() {
+            var opt = document.createElement('option');
+            opt.value = VAL_INFORMAR_NUMERO;
+            opt.textContent = 'Informar número…';
+            return opt;
+        }
+
+        function selectCreTemValor(valor) {
+            if (!selectDocumentoCre) return false;
+            var opts = selectDocumentoCre.options;
+            for (var i = 0; i < opts.length; i++) {
+                if (opts[i].value === valor) return true;
+            }
+            return false;
+        }
+
+        function prepararSelectDocumentoCre() {
+            if (!selectDocumentoCre) return;
+            selectDocumentoCre.innerHTML = '';
+            var optVazio = document.createElement('option');
+            optVazio.value = '';
+            optVazio.textContent = 'Selecione o documento';
+            selectDocumentoCre.appendChild(optVazio);
+            selectDocumentoCre.appendChild(opcaoInformarNumeroCre());
+            selectDocumentoCre.value = '';
+            setModoManualDocumentoCre(false);
+            limparFeedbackDocumentoCre();
+            setAvisoListaDocumentosCre('');
+        }
+
+        function preencherSelectDocumentoCre(documentos) {
+            if (!selectDocumentoCre) return;
+            var valorSelect = String(selectDocumentoCre.value || '');
+            var valorInput = inputDocumentoCre ? String(inputDocumentoCre.value || '') : '';
+            var estavaManual = valorSelect === VAL_INFORMAR_NUMERO;
+            selectDocumentoCre.innerHTML = '';
+            var optVazio = document.createElement('option');
+            optVazio.value = '';
+            optVazio.textContent = 'Selecione o documento';
+            selectDocumentoCre.appendChild(optVazio);
+            selectDocumentoCre.appendChild(opcaoInformarNumeroCre());
+            (documentos || []).forEach(function(item) {
+                if (!item || !item.documento) return;
+                var opt = document.createElement('option');
+                opt.value = String(item.documento);
+                opt.textContent = textoOpcaoDocumentoCre(item);
+                selectDocumentoCre.appendChild(opt);
+            });
+            if (estavaManual) {
+                selectDocumentoCre.value = VAL_INFORMAR_NUMERO;
+                setModoManualDocumentoCre(true);
+                if (inputDocumentoCre) inputDocumentoCre.value = valorInput || '';
+                return;
+            }
+            if (valorSelect && selectCreTemValor(valorSelect)) {
+                selectDocumentoCre.value = valorSelect;
+                setModoManualDocumentoCre(false);
+                if (inputDocumentoCre) inputDocumentoCre.value = valorSelect;
+                return;
+            }
+            selectDocumentoCre.value = '';
+            setModoManualDocumentoCre(false);
+        }
+
+        function atualizarRotuloDocumentoCre(item) {
+            if (!selectDocumentoCre || !item || !item.documento) return;
+            var valor = String(item.documento);
+            var opts = selectDocumentoCre.options;
+            for (var i = 0; i < opts.length; i++) {
+                if (opts[i].value !== valor) continue;
+                opts[i].textContent = textoOpcaoDocumentoCre(item);
+                return;
+            }
+        }
+
+        function abortarDetalharDocumentosCre() {
+            if (detalharAbortController) {
+                detalharAbortController.abort();
+                detalharAbortController = null;
+            }
+        }
+
+        function documentoCreSelecionado() {
+            if (selectDocumentoCre && selectDocumentoCre.value === VAL_INFORMAR_NUMERO) {
+                return inputDocumentoCre ? String(inputDocumentoCre.value || '').trim() : '';
+            }
+            if (selectDocumentoCre && selectDocumentoCre.value) {
+                return String(selectDocumentoCre.value).trim();
+            }
+            return '';
+        }
+
+        function detalharDocumentosCreEmLotes(docs, seq, signal) {
+            if (!urlDetalharDocumentos || !processo) return Promise.resolve();
+            var protocolos = [];
+            (docs || []).forEach(function(item) {
+                var doc = item && item.documento ? String(item.documento) : '';
+                if (!doc || protocolosDetalhados[doc]) return;
+                protocolos.push(doc);
+            });
+            if (!protocolos.length) return Promise.resolve();
+            setAvisoListaDocumentosCre('Carregando nomes dos documentos…');
+
+            function proximoLote() {
+                if (seq !== listarDocumentosSeq) return Promise.resolve();
+                protocolos = protocolos.filter(function(p) {
+                    return !protocolosDetalhados[p];
+                });
+                if (!protocolos.length) {
+                    setAvisoListaDocumentosCre('');
+                    return Promise.resolve();
+                }
+                var lote = protocolos.slice(0, TAMANHO_LOTE_DETALHAR);
+                protocolos = protocolos.slice(TAMANHO_LOTE_DETALHAR);
+                return fetch(urlDetalharDocumentos, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ processo: processo, documentos: lote }),
+                    signal: signal
+                })
+                    .then(function(resp) {
+                        return resp.json().then(function(data) {
+                            return { ok: resp.ok, data: data || {} };
+                        });
+                    })
+                    .then(function(result) {
+                        if (seq !== listarDocumentosSeq) return;
+                        var data = result.data || {};
+                        var itens = Array.isArray(data.documentos) ? data.documentos : [];
+                        if (!result.ok || data.status !== 'success') {
+                            setAvisoListaDocumentosCre(
+                                'Não foi possível carregar os nomes. Use Informar número…'
+                            );
+                            return;
+                        }
+                        itens.forEach(function(item) {
+                            if (!item || !item.documento) return;
+                            protocolosDetalhados[String(item.documento)] = true;
+                            atualizarRotuloDocumentoCre(item);
+                        });
+                        return proximoLote();
+                    });
+            }
+
+            return proximoLote().catch(function(err) {
+                if (err && err.name === 'AbortError') return;
+                if (seq !== listarDocumentosSeq) return;
+                setAvisoListaDocumentosCre(
+                    'Não foi possível carregar os nomes. Use Informar número…'
+                );
+            });
+        }
+
+        function listarDocumentosDoProcessoCre() {
+            abortarDetalharDocumentosCre();
+            var seq = ++listarDocumentosSeq;
+            detalharAbortController = typeof AbortController !== 'undefined'
+                ? new AbortController()
+                : null;
+            var signal = detalharAbortController ? detalharAbortController.signal : undefined;
+            protocolosDetalhados = {};
+            prepararSelectDocumentoCre();
+
+            if (!urlListarDocumentos || !processo) {
+                setAvisoListaDocumentosCre(
+                    'Não foi possível listar os documentos. Use Informar número…'
+                );
+                return;
+            }
+
+            fetch(urlListarDocumentos, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ processo: processo }),
+                signal: signal
+            })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data || {} };
+                    });
+                })
+                .then(function(result) {
+                    if (seq !== listarDocumentosSeq) return;
+                    var data = result.data || {};
+                    var docs = Array.isArray(data.documentos) ? data.documentos : [];
+                    if (!result.ok || data.status !== 'success') {
+                        setAvisoListaDocumentosCre(
+                            data.message ||
+                                'Não foi possível listar os documentos. Use Informar número…'
+                        );
+                        return;
+                    }
+                    preencherSelectDocumentoCre(docs);
+                    if (!docs.length) {
+                        setAvisoListaDocumentosCre(
+                            'Nenhum documento encontrado. Use Informar número…'
+                        );
+                        return;
+                    }
+                    return detalharDocumentosCreEmLotes(docs, seq, signal);
+                })
+                .catch(function(err) {
+                    if (err && err.name === 'AbortError') return;
+                    if (seq !== listarDocumentosSeq) return;
+                    setAvisoListaDocumentosCre(
+                        'Falha ao listar documentos. Use Informar número…'
+                    );
+                });
+        }
+
+        function atualizarCampoManifestacaoCre() {
+            var temDocumento = !!documentoCreSelecionado();
+            if (wrapManifestacaoCre) {
+                wrapManifestacaoCre.classList.toggle('d-none', !temDocumento);
+            }
+            if (!temDocumento && inputManifestacaoCre) {
+                inputManifestacaoCre.value = '';
+            }
+        }
+
+        function textoManifestacaoCre() {
+            return inputManifestacaoCre
+                ? String(inputManifestacaoCre.value || '').trim()
+                : '';
+        }
+
+        function atualizarBotaoVisualizar() {
+            if (!btnVisualizarDespacho) return;
+            btnVisualizarDespacho.disabled = !(modeloSelecionado() && documentoCreSelecionado());
+            atualizarCampoManifestacaoCre();
+        }
+
+        function htmlDaSecaoDespacho(secoes, nome) {
+            if (!Array.isArray(secoes)) return '';
+            for (var i = 0; i < secoes.length; i++) {
+                var item = secoes[i] || {};
+                if (String(item.Nome || '') === nome) return String(item.Conteudo || '');
+            }
+            return '';
+        }
+
+        function mostrarPassoDespacho(passo) {
+            var editores = passo === 'editores';
+            if (passoModelo) passoModelo.classList.toggle('d-none', editores);
+            if (passoEditores) passoEditores.classList.toggle('d-none', !editores);
+            if (btnVisualizarDespacho) btnVisualizarDespacho.classList.toggle('d-none', editores);
+            if (btnVoltarDespacho) btnVoltarDespacho.classList.toggle('d-none', !editores);
+            if (btnIncluirDespacho) btnIncluirDespacho.classList.toggle('d-none', !editores);
+        }
+
+        function voltarAoSelect() {
+            mostrarAlertaModal('');
+            mostrarPassoDespacho('modelo');
+            atualizarBotaoVisualizar();
         }
 
         function escaparHtmlDespacho(texto) {
@@ -575,18 +1114,103 @@
             window.open(href, '_blank', 'noopener,noreferrer');
         }
 
-        function abrirModalDespacho(modelo) {
+        function abrirModalDespacho() {
             if (!podeEnviarDespacho) return;
             if (!modalDespacho || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
-            modeloDespachoAberto = modelo;
             editorDespachoFocado = null;
             mostrarAlertaModal('');
-            if (tituloModalDespacho) tituloModalDespacho.textContent = tituloDoModelo(modelo);
+            if (selectModelo) selectModelo.value = '';
+            prepararSelectDocumentoCre();
+            if (inputManifestacaoCre) inputManifestacaoCre.value = '';
+            atualizarCampoManifestacaoCre();
             if (editorEnderecamento) editorEnderecamento.innerHTML = '';
             if (editorCorpo) editorCorpo.innerHTML = '';
             if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
+            if (btnVisualizarDespacho) btnVisualizarDespacho.disabled = true;
+            mostrarPassoDespacho('modelo');
             atualizarSelectCitar();
+            listarDocumentosDoProcessoCre();
             bootstrap.Modal.getOrCreateInstance(modalDespacho).show();
+        }
+
+        function visualizarDespacho() {
+            var modelo = modeloSelecionado();
+            var documentoCre = documentoCreSelecionado();
+            if (!podeEnviarDespacho || !modelo || !documentoCre) return;
+            if (!vinculoId || !processo || !urlPreviewDespacho) {
+                mostrarAlertaModal('Processo ou vínculo não informado.');
+                return;
+            }
+            mostrarAlertaModal('');
+            if (btnVisualizarDespacho) btnVisualizarDespacho.disabled = true;
+            var payloadPreview = {
+                vinculo_id: vinculoId,
+                processo: processo,
+                modelo: modelo,
+                documento_cre: documentoCre
+            };
+            if (
+                estadoValidacaoCre.valido === true &&
+                estadoValidacaoCre.valor === documentoCre
+            ) {
+                if (estadoValidacaoCre.serie_nome) {
+                    payloadPreview.documento_cre_nome = estadoValidacaoCre.serie_nome;
+                }
+                if (estadoValidacaoCre.link) {
+                    payloadPreview.documento_cre_link = estadoValidacaoCre.link;
+                }
+            }
+            if (cargoEhProfessor(cargoAtualServidor) && totalAulasDespacho !== null) {
+                payloadPreview.qtd_aulas = totalAulasDespacho;
+            }
+            var manifestacaoCre = textoManifestacaoCre();
+            if (manifestacaoCre) {
+                payloadPreview.manifestacao_cre = manifestacaoCre;
+            }
+            fetch(urlPreviewDespacho, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payloadPreview)
+            })
+                .then(function(resp) {
+                    return resp.json().then(function(data) {
+                        return { ok: resp.ok, data: data || {} };
+                    });
+                })
+                .then(function(result) {
+                    var data = result.data || {};
+                    if (data.reload) {
+                        window.location.reload();
+                        return;
+                    }
+                    if (!result.ok || data.status !== 'success') {
+                        mostrarAlertaModal(data.message || 'Não foi possível montar o despacho.');
+                        atualizarBotaoVisualizar();
+                        return;
+                    }
+                    if (editorEnderecamento) {
+                        editorEnderecamento.innerHTML = htmlDaSecaoDespacho(
+                            data.conteudo_secoes,
+                            'Endereçamento-assunto'
+                        );
+                    }
+                    if (editorCorpo) {
+                        aplicandoCorpoDespacho = true;
+                        editorCorpo.innerHTML = htmlDaSecaoDespacho(
+                            data.conteudo_secoes,
+                            'Corpo do Texto'
+                        );
+                        aplicandoCorpoDespacho = false;
+                        corpoDespachoEditado = false;
+                    }
+                    if (btnIncluirDespacho) btnIncluirDespacho.disabled = false;
+                    mostrarPassoDespacho('editores');
+                    substituirTokenAulasNoCorpo();
+                })
+                .catch(function() {
+                    mostrarAlertaModal('Não foi possível montar o despacho.');
+                    atualizarBotaoVisualizar();
+                });
         }
 
         function citarDocumento() {
@@ -643,7 +1267,7 @@
         }
 
         function incluirDespacho() {
-            var modelo = modeloDespachoAberto;
+            var modelo = modeloSelecionado();
             if (!podeEnviarDespacho || !modelo) return;
             if (!vinculoId || !processo || !urlEnviarDespacho) {
                 mostrarAlertaModal('Processo ou vínculo não informado.');
@@ -767,16 +1391,50 @@
             });
         }
 
-        if (btnDespachoGera) {
-            btnDespachoGera.addEventListener('click', function() {
-                abrirModalDespacho('gera_contrato');
+        if (btnEnviarDespacho) {
+            btnEnviarDespacho.addEventListener('click', abrirModalDespacho);
+        }
+
+        if (selectModelo) {
+            selectModelo.addEventListener('change', atualizarBotaoVisualizar);
+        }
+
+        if (selectDocumentoCre) {
+            selectDocumentoCre.addEventListener('change', function() {
+                var valor = String(selectDocumentoCre.value || '');
+                limparFeedbackDocumentoCre();
+                if (valor === VAL_INFORMAR_NUMERO) {
+                    setModoManualDocumentoCre(true);
+                    if (inputDocumentoCre) {
+                        inputDocumentoCre.value = '';
+                        inputDocumentoCre.focus();
+                    }
+                    atualizarBotaoVisualizar();
+                    return;
+                }
+                setModoManualDocumentoCre(false);
+                if (inputDocumentoCre) inputDocumentoCre.value = valor;
+                atualizarBotaoVisualizar();
+                if (valor) validarDocumentoCre();
             });
         }
 
-        if (btnDespachoNaoGera) {
-            btnDespachoNaoGera.addEventListener('click', function() {
-                abrirModalDespacho('nao_gera_contrato');
+        if (inputDocumentoCre) {
+            inputDocumentoCre.addEventListener('input', function() {
+                var soDigitos = String(inputDocumentoCre.value || '').replace(/\D/g, '').slice(0, 15);
+                if (inputDocumentoCre.value !== soDigitos) inputDocumentoCre.value = soDigitos;
+                limparFeedbackDocumentoCre();
+                atualizarBotaoVisualizar();
             });
+            inputDocumentoCre.addEventListener('blur', validarDocumentoCre);
+        }
+
+        if (btnVisualizarDespacho) {
+            btnVisualizarDespacho.addEventListener('click', visualizarDespacho);
+        }
+
+        if (btnVoltarDespacho) {
+            btnVoltarDespacho.addEventListener('click', voltarAoSelect);
         }
 
         if (btnCitar) {
@@ -799,12 +1457,21 @@
                 editorDespachoFocado = editorCorpo;
             });
             editorCorpo.addEventListener('click', abrirLinkEditor);
+            editorCorpo.addEventListener('input', function() {
+                if (aplicandoCorpoDespacho) return;
+                corpoDespachoEditado = true;
+            });
         }
 
         if (modalDespacho) {
             modalDespacho.addEventListener('hidden.bs.modal', function() {
-                modeloDespachoAberto = '';
                 editorDespachoFocado = null;
+                abortarDetalharDocumentosCre();
+                if (selectModelo) selectModelo.value = '';
+                prepararSelectDocumentoCre();
+                if (inputManifestacaoCre) inputManifestacaoCre.value = '';
+                mostrarPassoDespacho('modelo');
+                atualizarBotaoVisualizar();
             });
         }
 
