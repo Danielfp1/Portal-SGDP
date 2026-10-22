@@ -69,9 +69,11 @@ class DadosCessao(db.Model):
     cargo_cadastro:                 Mapped[str] = mapped_column(String(100), nullable=True) # Cargo do servidor de entrada
     lotacao_cadastro:               Mapped[str] = mapped_column(String(100), nullable=True)
     
-    data_publicacao_retorno:        Mapped[str] = mapped_column(nullable=True)
-    tipo_publicacao_retorno:        Mapped[str] = mapped_column(String(15))
-    numero_diario_retorno:          Mapped[str] = mapped_column(String(50))
+    data_publicacao_retorno:        Mapped[date] = mapped_column(nullable=True)
+    tipo_publicacao_retorno:        Mapped[str] = mapped_column(String(20), nullable=True)
+    numero_diario_retorno:          Mapped[str] = mapped_column(String(50), nullable=True)
+    
+    tipo_publicacao_cadastro:       Mapped[str] = mapped_column(String(20), nullable=True)
     
     # CONTROLE SISTEMA
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
