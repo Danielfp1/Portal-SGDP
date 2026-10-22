@@ -11,17 +11,17 @@ A tela **Consulta de Processo** lista o snapshot SEI da unidade SUPLIC no mesmo 
 
 | Item | Valor |
 |------|-------|
-| Card na home | **Consulta de Processo** — Atribuidor SUPLIC (3) e Desenvolvedor (11) (`LP_LIBERADO_PARA_UNIDADES = True`); demais perfis não veem o card |
+| Card na home | **Consulta de Processo** — todos os papéis LP exceto GEFOP (7); Desenvolvedor (11) sempre |
 | Rota GET | `/sistema_de_licenca_premio/consulta_processo` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/consulta_processo/listar` |
 | Rota POST (histórico) | `/sistema_de_licenca_premio/historico_processo_lp` |
 | Rota POST (link SEI) | `/sistema_de_licenca_premio/get_link_processo` |
 | API SGDP | `POST /api/sistema_de_licenca_premio/consulta_processo` |
 | Template | `app/templates/sistema_de_licenca_premio/home/consulta_processo.html` |
-| Nível-alvo | Atribuidor SUPLIC (3) + 11 |
-| Quem acessa hoje | 3 e 11 |
+| Nível-alvo | 2, 3, 5, 6, 8, 9, 10 + 11 (`LP_LIBERADO_PARA_UNIDADES = True`) |
+| Quem acessa hoje | Todos menos GEFOP (7) |
 
-Gate do Portal: piso `@acesso_requerido(..., "Usuário")` + `acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC)`.
+Gate do Portal: piso `@acesso_requerido(..., "Usuário")` + `acesso_consulta_processo_lp()`.
 
 ## Fonte da listagem
 
@@ -35,11 +35,11 @@ Iguais aos de Atribuir Processo:
 |----------|---------|---------|
 | Atribuição | `filtro_atribuicao` | `todos` (padrão), `atribuidos`, `sem_atribuicao` |
 | Status | `filtro_status` | `todos` (padrão), id de `ProcessoLpStatus`, `sem_status` |
-| CRE | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
-| Unidade escolar | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
+| Coordenação | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
+| Unidade | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
 | Número do processo | `numero_processo` | igualdade exata (só dígitos) |
 
-CRE, unidade escolar, cascata, preservação da escolha e contadores `Nome (N)` / `Todos (N)` (atribuição, CRE e unidade) são os de [Atribuir Processo](atribuir-processo.md). Status e número continuam sem contador. Processo concluído entra na lista e nas opções de CRE e unidade. Atribuir Processo continua omitindo `situacao = concluido`. A tabela não ganha coluna.
+Coordenação, Unidade, cascata, preservação da escolha e contadores `Nome (N)` / `Todos (N)` (atribuição, coordenação e unidade) são os de [Atribuir Processo](atribuir-processo.md). Status e número continuam sem contador. Processo concluído entra na lista e nas opções de coordenação e unidade. Atribuir Processo continua omitindo `situacao = concluido`. A tabela não ganha coluna.
 
 **Atualizar**, na barra de filtros, recarrega a página.
 
@@ -47,7 +47,7 @@ CRE, unidade escolar, cascata, preservação da escolha e contadores `Nome (N)` 
 
 Colunas, nesta ordem: Data Autuação, Data Envio, Assunto, Processo, Status, **Posição**, **Servidor**, CPF, Marcadores, Observação, Atribuição.
 
-**Posição** é o `posicao_rank`: a ordem de pontos do ranking do painel (sem filtro de cargo, CRE, sexo ou ano), numerada de novo só entre os vínculos que têm processo no snapshot atual da unidade, incluindo concluídos (`1`, `2`, `3`). O vínculo da linha é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. O mesmo vínculo em mais de um processo mostra o mesmo número, o mesmo de Atribuir Processo. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status, atribuição, número, CRE ou unidade não altera o número de quem permanece na tabela. O ícone de relógio na mesma célula abre o histórico da linha e fica fora do balão. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
+**Posição** é o `posicao_rank`: a ordem de pontos do ranking do painel (sem filtro de cargo, CRE, sexo ou ano), numerada de novo só entre os vínculos que têm processo no snapshot atual da unidade, incluindo concluídos (`1`, `2`, `3`). O vínculo da linha é o do `ProcessoLP` vigente; se for nulo, o de `RegistroInteressados`. O mesmo vínculo em mais de um processo mostra o mesmo número, o mesmo de Atribuir Processo. Sem vínculo, ou vínculo fora desse ranking (usufruto total, aposentado ou sem `RankingLP`), a célula mostra **—**. Filtro de status, atribuição, número, coordenação ou unidade não altera o número de quem permanece na tabela. O ícone de relógio na mesma célula abre o histórico da linha e fica fora do balão. O clique no cabeçalho alterna a ordem da lista inteira: crescente (`1, 2, 3…`, traço no fim) e decrescente (maior número primeiro, traço no fim).
 
 Com número e `criterios_posicao`, o número fica com sublinhado pontilhado. O hover abre o balão alinhado à esquerda. O título `Critérios desta posição` fica acima da lista. Cada critério e a frase `Tempo de serviço e idade` são itens de lista. Sem critério, o balão mostra o título e essa frase. Sem o objeto, o número aparece sem sublinhado e sem balão. O traço não ganha os dois. O script do balão é `app/templates/sistema_de_licenca_premio/home/_dica_posicao.html`.
 

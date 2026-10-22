@@ -5,7 +5,7 @@
 
 A coluna **Ação** da listagem é decidida pela API (`acoes[]` por linha). O JS só desenha o que veio no payload. Clique nas rotas atuais; a API **revalida** perfil + status + eventos (esconder o botão não é segurança).
 
-Cards da home: esta tela é card ativo para qualquer perfil LP. Os demais cards continuam em Jinja (`acesso_exclusivo_lp`). A tabela em `processos_atribuidos_a_mim.html` é preenchida por `fetch` JSON — Jinja não vê as linhas.
+Cards da home: **Processos Atribuídos a Mim** aparece para 2, 3, 6, 8 e 11 (`acesso_processos_atribuidos_a_mim_lp`). Os demais cards usam helpers na `home_page` (mapa em [atribuicao-por-perfil.md](atribuicao-por-perfil.md)). A tabela em `processos_atribuidos_a_mim.html` é preenchida por `fetch` JSON — Jinja não vê as linhas.
 
 ## Princípios
 
@@ -31,7 +31,7 @@ Cards da home: esta tela é card ativo para qualquer perfil LP. Os demais cards 
 
 ## Listagem
 
-A tela **Processos Atribuídos a Mim** é acessível a qualquer perfil do sistema 48 e filtra `analista_id` = caller. A coluna Ação varia pelo resolver. Filas CORSET/GEMOS/SGDP (por `status_id` da unidade, não “a mim”) ficam fora desta entrega.
+A tela **Processos Atribuídos a Mim** é acessível a SUPLIC (2 e 3), GEVAN (6), GEMOS (8) e Desenvolvedor (11) e filtra `analista_id` = caller. A coluna Ação varia pelo resolver. Filas CORSET/GEMOS/SGDP (por `status_id` da unidade, não “a mim”) ficam fora desta entrega.
 
 Sem `acoes` (ou lista vazia) → coluna mostra `—`.
 

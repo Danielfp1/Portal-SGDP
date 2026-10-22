@@ -9,13 +9,29 @@ A funcionalidade **Atribuir Processo** do Sistema de Licença Prêmio respeita o
 
 ## Níveis de acesso (sistema LP, id 48)
 
-| Constante | `nivel_acesso_id` | Papel LP | Card/rotas no Portal (hoje) | Pode atribuir na API? |
-|-----------|-------------------|----------|-----------------------------|------------------------|
-| `USUARIO_LP_ANALISTA_SUPLIC` | 2 | Usuário analista (SUPLIC) | Não (card de atribuir) | Não |
+| Constante | `nivel_acesso_id` | Papel LP | Card Atribuir | Pode atribuir na API? |
+|-----------|-------------------|----------|---------------|------------------------|
+| `USUARIO_LP_ANALISTA_SUPLIC` | 2 | Usuário analista (SUPLIC) | Não | Não |
 | `USUARIO_LP_ATRIBUIDOR_SUPLIC` | 3 | Atribuidor (SUPLIC) | Sim | Sim |
 | `USUARIO_LP_DESENVOLVEDOR` | 11 | Desenvolvedor | Sim | Sim |
 
 O ID 4 (`Usuário 3`) **não é mais** Atribuidor.
+
+### Mapa dos cards na home (Portal)
+
+11 passa em tudo. Sem card quando sem acesso.
+
+| Card | Quem vê |
+|------|---------|
+| Atribuir Processo | 3 |
+| Consulta de Processo | 2, 3, 5, 6, 8, 9, 10 (todos menos GEFOP) |
+| Ficha de análise | 2, 3 |
+| Processos Atribuídos a Mim | 2, 3, 6, 8 |
+| Análise Final | 9 (mais debug/allowlist) |
+| Ocorrência GEVAN | 6 |
+| Ocorrência GEFOP | 7 |
+
+Helpers: `acesso_consulta_processo_lp()`, `acesso_processos_atribuidos_a_mim_lp()`, `acesso_acoes_despacho_suplic_lp()`, `acesso_analise_final_lp()`, `acesso_exclusivo_lp(3)` (Atribuir).
 
 ### Quem cada atribuidor pode selecionar
 

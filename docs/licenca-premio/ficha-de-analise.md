@@ -182,10 +182,12 @@ Home (card Ficha de análise, sem processo)
 
 Gate: `acesso_acoes_despacho_suplic_lp()` / `_pode_acoes_despacho_suplic_lp` — Desenvolvedor (11) e SUPLIC (2 e 3) com `LP_LIBERADO_PARA_UNIDADES = True`.
 
+Card na home: `pode_ficha_analise` (mesmo helper) — aparece para 2, 3 e 11. Entrada principal continua **Analisar** em Processos Atribuídos a Mim.
+
 | Perfil | Acesso |
 |---|---|
-| Desenvolvedor (11) | Completo |
-| SUPLIC (2 e 3) | Mesmo gate do despacho |
+| Desenvolvedor (11) | Completo (card + rota) |
+| SUPLIC (2 e 3) | Mesmo gate do despacho (card + rota) |
 
 ## Pendências
 
