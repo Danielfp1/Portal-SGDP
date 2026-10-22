@@ -11,7 +11,7 @@ A tela **Atribuir Processo** lista o snapshot SEI da unidade SUPLIC e permite at
 
 | Item | Valor |
 |------|-------|
-| Card na home | **Atribuir Processo** — ativo só para Desenvolvedor (11) até o lançamento; alvo Atribuidor SUPLIC (3) |
+| Card na home | **Atribuir Processo** — ativo para Atribuidor SUPLIC (3) e Desenvolvedor (11) (`LP_LIBERADO_PARA_UNIDADES = True`) |
 | Rota GET | `/sistema_de_licenca_premio/atribuir_processo` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/atribuir_processo/listar` |
 | Rota POST (atribuir) | `/sistema_de_licenca_premio/atribuir_processo/atribuir` |

@@ -5,14 +5,14 @@
 
 ## Contexto
 
-A funcionalidade **Atribuir Processo** do Sistema de Licença Prêmio respeita o **nível de acesso** do usuário logado. Papéis são **exclusivos** (igualdade de ID). No Portal, no preview, só o **Desenvolvedor (11)** vê o card ativo; o Atribuidor SUPLIC (3) vê o card inativo até `LP_LIBERADO_PARA_UNIDADES = True`. Na API (`sgdp`), a listagem autoriza Atribuidor (3) e Desenvolvedor (11), com regras distintas de elegibilidade no select.
+A funcionalidade **Atribuir Processo** do Sistema de Licença Prêmio respeita o **nível de acesso** do usuário logado. Papéis são **exclusivos** (igualdade de ID). Com `LP_LIBERADO_PARA_UNIDADES = True`, o Portal libera o card e as rotas para o **Atribuidor SUPLIC (3)** e o **Desenvolvedor (11)**. Antes do lançamento, só o 11 via o card ativo. Na API (`sgdp`), a listagem autoriza Atribuidor (3) e Desenvolvedor (11), com regras distintas de elegibilidade no select.
 
 ## Níveis de acesso (sistema LP, id 48)
 
 | Constante | `nivel_acesso_id` | Papel LP | Card/rotas no Portal (hoje) | Pode atribuir na API? |
 |-----------|-------------------|----------|-----------------------------|------------------------|
-| `USUARIO_LP_ANALISTA_SUPLIC` | 2 | Usuário analista (SUPLIC) | Não (card inativo) | Não |
-| `USUARIO_LP_ATRIBUIDOR_SUPLIC` | 3 | Atribuidor (SUPLIC) | Não (card inativo até o lançamento) | Sim (se chamar a API direto) |
+| `USUARIO_LP_ANALISTA_SUPLIC` | 2 | Usuário analista (SUPLIC) | Não (card de atribuir) | Não |
+| `USUARIO_LP_ATRIBUIDOR_SUPLIC` | 3 | Atribuidor (SUPLIC) | Sim | Sim |
 | `USUARIO_LP_DESENVOLVEDOR` | 11 | Desenvolvedor | Sim | Sim |
 
 O ID 4 (`Usuário 3`) **não é mais** Atribuidor.
@@ -102,7 +102,7 @@ No template, o `option.value` do select é `usuario_id` (não mais `id_sei`).
 
 Arquivo: `app/templates/sistema_de_licenca_premio/home/home.html`
 
-- Variável `pode_atribuir` vem de `usuarios_permitidos_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC)` (preview: só 11; lançamento: 3 e 11)
+- Variável `pode_atribuir` vem de `usuarios_permitidos_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC)` (3 e 11 com `LP_LIBERADO_PARA_UNIDADES`)
 - Se **sim:** card ativo com link para `/atribuir_processo`
 - Se **não:** macro `option_inativo`
 
@@ -117,9 +117,9 @@ Piso `@acesso_requerido(..., "Usuário")` + gate exclusivo `acesso_exclusivo_lp(
 | Rota | Quem acessa hoje |
 |------|------------------|
 | `/` (home) | Qualquer acesso ao sistema LP |
-| `/atribuir_processo` | Só 11 (alvo 3 no lançamento) |
-| `/atribuir_processo/listar` | Só 11 |
-| `/atribuir_processo/atribuir` | Só 11 |
+| `/atribuir_processo` | 3 e 11 |
+| `/atribuir_processo/listar` | 3 e 11 |
+| `/atribuir_processo/atribuir` | 3 e 11 |
 
 A tela (colunas, filtros, status de ProcessoLP) está em [atribuir-processo.md](atribuir-processo.md).
 
@@ -143,7 +143,7 @@ A tela (colunas, filtros, status de ProcessoLP) está em [atribuir-processo.md](
 ## Verificação manual sugerida
 
 1. Entrar no LP com perfil **Usuário analista (2):** card "Atribuir Processo" desabilitado; rota `/atribuir_processo` bloqueada pelo gate exclusivo.
-2. Entrar com perfil **Atribuidor (3):** mesmo comportamento na home até o lançamento; API já autoriza o caller nível 3.
+2. Entrar com perfil **Atribuidor (3):** card ativo; listagem e atribuição liberadas (API e Portal).
 3. Entrar com perfil **Desenvolvedor (11):** card ativo; listagem inclui níveis 2, 3 e 11.
 4. Chamar a API de listagem com token de usuário nível 2: resposta **403**.
 

@@ -6,7 +6,7 @@
 
 A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **do usuário logado** a partir de `SGDP_SISTEMA_LP_PROCESSOS` (`analista_id` = `Usuario.id` do caller). Qualquer perfil com acesso ao sistema 48 abre a tela e vê só os processos atribuídos a ele. Não usa mais a coluna `ProcessosSEI.atribuicao` nem o botão **Atualizar do SEI**.
 
-**Analisar** (status 1 ou 5), **Elaborar despacho** / **Gerar despacho concessório** (status 7 e 8), **Assinar despacho** e **Encaminhar** são ações da SUPLIC na listagem: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). **Elaborar despacho** (página) fica na Análise. A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Preview das ações: só o 11 (`LP_LIBERADO_PARA_UNIDADES = False`). Papéis são exclusivos.
+**Analisar** (status 1 ou 5), **Elaborar despacho** / **Gerar despacho concessório** (status 7 e 8), **Assinar despacho** e **Encaminhar** são ações da SUPLIC na listagem: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). **Elaborar despacho** (página) fica na Análise. A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Com `LP_LIBERADO_PARA_UNIDADES = True`, 2 e 3 executam as ações (antes do lançamento, só o 11). Papéis são exclusivos.
 
 ## Acesso
 
@@ -14,7 +14,7 @@ A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **
 |------|-------|
 | Card na home | **Processos Atribuídos a Mim** — ativo para qualquer perfil do sistema 48 |
 | Gate Portal (tela e listagem) | Piso `@acesso_requerido(..., "Usuário")` |
-| Gate Portal (Gerar / Assinar / Encaminhar / Ficha) | `acesso_acoes_despacho_suplic_lp()` (11; no lançamento também 2 e 3) |
+| Gate Portal (Gerar / Assinar / Encaminhar / Ficha) | `acesso_acoes_despacho_suplic_lp()` (11, 2 e 3) |
 | Gate API (listagem) | acesso ao sistema LP; filtro `analista_id` = caller |
 | Gate API (ações de despacho e ficha) | `_pode_acoes_despacho_suplic_lp` (mesmo critério do Portal) |
 | Rota GET | `/sistema_de_licenca_premio/processos_atribuidos_a_mim` |
@@ -40,7 +40,7 @@ A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **
 | Nível-alvo (tela) | Qualquer acesso ao sistema 48 |
 | Nível-alvo (ações de despacho) | SUPLIC: analista (2) e atribuidor (3) + Desenvolvedor (11) |
 | Quem acessa a tela hoje | Qualquer perfil LP |
-| Quem vê botões de despacho hoje | Só Desenvolvedor (11) |
+| Quem vê botões de despacho hoje | SUPLIC (2 e 3) e Desenvolvedor (11) |
 
 ## Fluxo
 
@@ -447,7 +447,7 @@ Outros `status_id` receberão botões em entregas futuras.
 28. Busca pelo número (ou trecho de dígitos) acha a linha.
 29. Status **Todos** e campo de número vazio voltam à lista completa do analista.
 30. Network: cada row da listagem traz `acoes` (`id` + `rotulo`); sem `if status_id === 1` no JS.
-31. Perfil SUPLIC (2 ou 3) no lançamento, ou 11 no preview, vê o botão do status 1; POST de despacho com perfil sem permissão → 403 + flash.
+31. Perfil SUPLIC (2 ou 3) ou 11 vê o botão do status 1; POST de despacho com perfil sem permissão → 403 + flash.
 32. Status **Ficha de análise** (`status_id = 5`) com `vinculo_id` e sem `evento_ficha_analise` → **Analisar**.
 33. Clicar **Analisar** (status 1) abre a página com `processo` e `cpf`; se a row tiver `vinculo_id`, também o envia. Sem vínculo, a busca aparece. **Voltar** retorna a esta listagem. Status 5 abre já com `vinculo_id` e `processo`.
 34. **Emitir PDF** só abre o preview; **Enviar ao SEI** inclui o PDF, flash com link, `evento_ficha_analise` gravado, `status_id` permanece 5.

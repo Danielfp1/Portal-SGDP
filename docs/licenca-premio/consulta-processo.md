@@ -11,7 +11,7 @@ A tela **Consulta de Processo** lista o snapshot SEI da unidade SUPLIC no mesmo 
 
 | Item | Valor |
 |------|-------|
-| Card na home | **Consulta de Processo** — ativo só para Desenvolvedor (11) no preview; no lançamento (`LP_LIBERADO_PARA_UNIDADES`) também Atribuidor SUPLIC (3) |
+| Card na home | **Consulta de Processo** — Atribuidor SUPLIC (3) e Desenvolvedor (11) (`LP_LIBERADO_PARA_UNIDADES = True`) |
 | Rota GET | `/sistema_de_licenca_premio/consulta_processo` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/consulta_processo/listar` |
 | Rota POST (histórico) | `/sistema_de_licenca_premio/historico_processo_lp` |
@@ -19,7 +19,7 @@ A tela **Consulta de Processo** lista o snapshot SEI da unidade SUPLIC no mesmo 
 | API SGDP | `POST /api/sistema_de_licenca_premio/consulta_processo` |
 | Template | `app/templates/sistema_de_licenca_premio/home/consulta_processo.html` |
 | Nível-alvo | Atribuidor SUPLIC (3) + 11 |
-| Quem acessa hoje | Só Desenvolvedor (11) |
+| Quem acessa hoje | 3 e 11 |
 
 Gate do Portal: piso `@acesso_requerido(..., "Usuário")` + `acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC)`.
 
