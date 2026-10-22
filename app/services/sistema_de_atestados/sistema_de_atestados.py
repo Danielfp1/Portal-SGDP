@@ -347,7 +347,7 @@ def verificar_mesma_data_inicio(solicitacaoId, vinculo, data):
     except Exception as e:
         logging.error(f'Erro ao buscar atestados do vínculo: {str(e)}\n{traceback.format_exc()}')
 
-def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, carga_horaria, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, atestado_file, parentesco_file, cpf, entrega_fora_do_prazo):
+def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, carga_horaria, nome_profissional, registro_profissional, especialidade, data_consulta, unidade_analise, justificativa, atestado_file, parentesco_file, cpf, entrega_fora_do_prazo, cadastro_terceirizado = False):
     """Cadastra uma ou mais solicitações novas enviando dados e arquivos via JSON em Base64."""
 
     try:
@@ -394,6 +394,7 @@ def cadastrar_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio,
             "parentesco_file": parentesco_file_data,
             "cpf": cpf,
             "entrega_fora_do_prazo": entrega_fora_do_prazo,
+            "cadastro_terceirizado": cadastro_terceirizado
         }
 
         api_url = f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/cadastrar_solicitacao"
@@ -607,11 +608,12 @@ def buscar_referencia():
         logging.error(f'Erro ao buscar a folha de referência pra lançamento dos atestados: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao buscar a folha de referência pra lançamento dos atestados.'}
 
-def buscar_devolucoes():
+def buscar_devolucoes(status):
     
     try:
         response = requests_session.get(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_devolucoes',
+            json={'status': status},
             headers={'Content-Type': 'application/json'}
         )
         
@@ -620,6 +622,21 @@ def buscar_devolucoes():
     except Exception as e:
         logging.error(f'Erro ao buscar devoluções pra lançamento: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao buscar devoluções pra lançamento.'}
+
+def confirmar_analise_devolucao(devolucoes):
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/confirmar_analise_devolucao',
+            json={'devolucoes': devolucoes},
+            headers={'Content-Type': 'application/json'}
+        )
+        
+        return response.json()
+        
+    except Exception as e:
+        logging.error(f'Erro ao anaisar devoluções: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'message': 'Erro ao anaisar devoluções.'}
     
 def encaminhar_email_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, data_consulta, mdl_unidade_analise, unidade_analise, responsaveis, cpf, destinatario = None):
     """Envia email avisando do cadastro de uma nova solicitação."""
@@ -752,4 +769,23 @@ def remove_cadastrador(servidor_id):
         return{
             "status": "error",
             "message": "Erro na remoção de cadastror de terceiros"
+        }
+
+def buscar_servidores_cadastro_terceiro_autorizado(mdl):
+    try:
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_servidores_cadastro_terceiro_autorizado",
+            json={'mdl': mdl},
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar cadastros de terceiros autorizados: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Erro ao buscar cadastros de terceiros autorizados"
         }

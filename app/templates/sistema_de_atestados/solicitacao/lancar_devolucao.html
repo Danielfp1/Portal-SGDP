@@ -48,6 +48,70 @@
         gap: 0.5rem;
         align-items: center;
     }
+
+    /* Melhoria visual para os botões de lançamento individuais/lote */
+    .btn-acao-lancamento {
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0 2px 4px rgba(13, 110, 253, 0.1);
+    }
+    .btn-acao-lancamento:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(13, 110, 253, 0.2);
+    }
+
+    .tooltip-cargo,
+    .tooltip-lotacao {
+        cursor: pointer;
+        position: relative;
+        display: inline-block;
+    }
+
+    .tooltip-cargo::after,
+    .tooltip-lotacao::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 130%;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #333;
+        color: #fff;
+        padding: 6px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        white-space: normal;
+        max-width: 250px;
+        width: max-content;
+        text-align: center;
+        line-height: 1.4;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease-in-out;
+        z-index: 10;
+        box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    .tooltip-cargo::before,
+    .tooltip-lotacao::before {
+        content: "";
+        position: absolute;
+        bottom: 130%;
+        margin-bottom: -11px;
+        left: 50%;
+        transform: translateX(-50%);
+        border-width: 5px;
+        border-style: solid;
+        border-color: #333 transparent transparent transparent;
+        opacity: 0;
+        transition: opacity 0.2s ease-in-out;
+        z-index: 11;
+    }
+
+    .tooltip-cargo:hover::after,
+    .tooltip-cargo:hover::before,
+    .tooltip-lotacao:hover::after,
+    .tooltip-lotacao:hover::before {
+        opacity: 1;
+    }
 </style>
 
 <div class="container my-4">
@@ -67,24 +131,24 @@
     <!-- MACRO PARA A BARRA DE AÇÕES E BOTÕES DE LANÇAMENTO -->
     {% macro barra_acoes_lancamento(id_prefix) %}
         <div class="d-flex flex-wrap justify-content-between align-items-center p-3 bg-light border rounded shadow-sm mb-3">
-            <span class="text-muted fw-bold me-2">
+            <span class="text-muted fw-bold me-2 fs-6">
                 Selecionados: <span class="badge bg-primary fs-6 contador-selecionados">0</span>
             </span>
             <div class="grupo-botoes-rubricas ms-auto">
-                <button type="button" class="btn btn-outline-primary btn-sm" onclick="lancar_devolucao('AUX. ALIMENTACAO - SEDUC - AUT.')">
-                    <i class="bi bi-arrow-bar-up"></i> Aux. Alimentação
+                <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('AUX. ALIMENTACAO - SEDUC - AUT.')">
+                    <i class="bi bi-arrow-bar-up fs-6"></i> Aux. Alimentação
                 </button>
-                <button type="button" class="btn btn-outline-primary btn-sm" onclick="lancar_devolucao('AUX. LOCOMOCAO - SEDUC/PM - LEI 23.167')">
-                    <i class="bi bi-arrow-bar-up"></i> Aux. Locomoção
+                <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('AUX. LOCOMOCAO - SEDUC/PM - LEI 23.167')">
+                    <i class="bi bi-arrow-bar-up fs-6"></i> Aux. Locomoção
                 </button>
-                <button type="button" class="btn btn-outline-primary btn-sm" onclick="lancar_devolucao('GRAT. DED. PLENA INTEGRAL - GDPI - LEI 21.316/2022')">
-                    <i class="bi bi-arrow-bar-up"></i> GDPI
+                <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('GRAT. DED. PLENA INTEGRAL - GDPI - LEI 21.316/2022')">
+                    <i class="bi bi-arrow-bar-up fs-6"></i> GDPI
                 </button>
-                <button type="button" class="btn btn-outline-primary btn-sm" onclick="lancar_devolucao('GRAT. ESTIMULO EFETIVA REGENCIA DE CLASSE - GEERC')">
-                    <i class="bi bi-arrow-bar-up"></i> GEERC
+                <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('GRAT. ESTIMULO EFETIVA REGENCIA DE CLASSE - GEERC')">
+                    <i class="bi bi-arrow-bar-up fs-6"></i> GEERC
                 </button>
-                <button type="button" class="btn btn-outline-primary btn-sm" onclick="lancar_devolucao('GRAT. COORDENACAO PEDAGOGICA - GRATCP')">
-                    <i class="bi bi-arrow-bar-up"></i> GRATCP
+                <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('GRAT. COORDENACAO PEDAGOGICA - GRATCP')">
+                    <i class="bi bi-arrow-bar-up fs-6"></i> GRATCP
                 </button>
             </div>
         </div>
@@ -105,16 +169,16 @@
                             Servidor<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 12%; cursor: pointer;">
-                            Lotação<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                            Lotação / Vínculo<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 12%; cursor: pointer;">
-                            Vínculo / Cargo<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
-                        </th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
                             Carga Horária<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 51%; cursor: pointer;">
                             Jornadas e Rubricas Calculadas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
+                        </th>
+                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
+                            Status<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                     </tr>
                 </thead>
@@ -150,22 +214,15 @@
 
                                     <!-- Lotação -->
                                     <td class="text-center">
-                                        <span class="badge bg-secondary-subtle text-dark border border-secondary-subtle fw-bold mb-1" style="font-size: 0.85rem;">
+                                        <span class="badge bg-secondary-subtle text-dark border border-secondary-subtle fw-bold mb-1 tooltip-lotacao" data-tooltip="{{ vinculo.lotacao }}" style="font-size: 0.85rem;">
                                             {% if vinculo.inep %}INEP: {{ vinculo.inep }}
                                             {% elif vinculo.mdl %}Modulação: {{ vinculo.mdl }}
                                             {% endif %}
                                         </span>
                                         <br>
-                                        <small>{{ vinculo.lotacao }}</small>
-                                    </td>
-
-                                    <!-- Vínculo / Cargo -->
-                                    <td class="text-center">
-                                        <span class="badge bg-secondary-subtle text-dark border border-secondary-subtle fw-bold mb-1" style="font-size: 0.85rem;">
+                                        <span class="badge bg-secondary-subtle text-dark border border-secondary-subtle fw-bold mb-1 tooltip-cargo" data-tooltip="{{ vinculo.cargo }}" style="font-size: 0.85rem;">
                                             {{ vinculo.vinculo }}
                                         </span>
-                                        <br>
-                                        <div class="mt-1"><strong>{{ vinculo.cargo }}</strong></div>
                                     </td>
 
                                     <!-- Carga Horária -->
@@ -189,7 +246,8 @@
                                                                    min="0" 
                                                                    class="form-control text-center input-jornadas" 
                                                                    value="{{ info_jornada.numero_de_jornadas_completas }}"
-                                                                   data-mes_ano="{{ mes_ano }}">
+                                                                   data-mes_ano="{{ mes_ano }}"
+                                                                   readonly>
                                                             <span class="input-group-text">dias abonados</span>
                                                         </div>
                                                     </div>
@@ -217,7 +275,7 @@
                                                                         <div class="row g-1 align-items-center">
                                                                             <div class="col-4">
                                                                                 <label class="form-label mb-0 style-micro-label">Total (R$)</label>
-                                                                                <input type="number" step="0.01" class="form-control form-control-sm input-valor-total" value="{{ dados_rubrica.valor_rubrica }}">
+                                                                                <input type="number" step="0.01" class="form-control form-control-sm input-valor-total" value="{{ dados_rubrica.valor_rubrica }}" readonly>
                                                                             </div>
                                                                             <div class="col-4">
                                                                                 <label class="form-label mb-0 style-micro-label">Diária (R$)</label>
@@ -239,6 +297,40 @@
                                                     {% endif %}
                                                 </div>
 
+                                            </div>
+                                        {% endfor %}
+                                    </td>
+
+                                    <!-- Status -->
+                                    <td class="text-center align-middle">
+                                        {% for mes_ano, info_jornada in vinculo.jornadas_completas.items() %}
+                                            <div class="mb-2">
+                                                <span class="fw-bold text-secondary d-block" style="font-size: 0.8rem;">
+                                                    Mês: {{ mes_ano }}
+                                                </span>
+
+                                                {% if info_jornada.rubricas %}
+                                                    {% for nome_rubrica, dados_rubrica in info_jornada.rubricas.items() %}
+                                                        <div class="mt-1">
+                                                            <!-- Nome da Rubrica -->
+                                                            <span class="badge bg-light text-dark border fw-normal" style="font-size: 0.75rem;">
+                                                                {{ nome_rubrica }}
+                                                            </span>
+                                                        
+                                                            <!-- Status da Rubrica -->
+                                                            {% if dados_rubrica.status_lancamento == 'aguardando' %}
+                                                                <div class="small text-muted" style="font-size: 0.75rem;">
+                                                                    <i class="bi bi-clock-history"></i> Aguardando lançamento
+                                                                </div>
+                                                            {% else %}
+                                                                <div class="small text-danger fw-bold mt-1" style="font-size: 0.75rem;">
+                                                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                                                    Erro: {{ dados_rubrica.status_lancamento }}
+                                                                </div>
+                                                            {% endif %}
+                                                        </div>
+                                                    {% endfor %}
+                                                {% endif %}
                                             </div>
                                         {% endfor %}
                                     </td>

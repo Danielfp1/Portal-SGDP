@@ -6,7 +6,7 @@ import logging
 from app.config.requests import requests_session
 from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
 from app.utils.expresso_utils import realizar_login_with_credentials
-from app.utils.selenium_utils import alert_is_present, click_on_invisible_element, iniciar_chrome, switch_to_frame, click, send_keys, clear, switch_to_window
+from app.utils.selenium_utils import *
 from app.utils.log_utils import registrar_log
 
 # Imports de terceiros
@@ -18,7 +18,7 @@ from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
 from app.config.db import db
 from datetime import datetime, timedelta
-from app.utils.selenium_utils import *
+
 
 from app.models.base.CargoGrupo import CargoGrupo
 from app.models.base.Cargo import Cargo
@@ -52,9 +52,6 @@ def incluir_devolucoes_rhnet (devolucoes):
                     switch_to_window(driver, -1)
 
                     wait_for_staleness_or_timeout(driver, None, find(driver, (By.XPATH, '//input[@name="selRegistro" and @value="146"]')), 2)
-
-                    # Pesquisa código de devoluções
-                    # driver.find_element(By.NAME, "filtroGridRh").send_keys("146")
 
                     # Clica no registro identificando por nome e valor
                     click_on_invisible_element(driver, (By.XPATH, '//input[@name="selRegistro" and @value="146"]'))
@@ -163,11 +160,12 @@ def incluir_devolucoes_rhnet (devolucoes):
                         valor_devolucao = jornada['rubricas'][next(iter(jornada['rubricas']))]['devolucao']
 
                         driver.find_element(By.NAME, "txtValorCompetencia").send_keys(valor_devolucao)
-                        valor_parcela += valor_devolucao
+                        
+                        valor_parcela = round(valor_parcela + valor_devolucao, 2)
 
                         click_on_invisible_element(driver, (By.XPATH, '//input[@value="Incluir"]'))
 
-                    driver.find_element(By.NAME, "txtValorInformadoRubrica").send_keys(valor_parcela)
+                    driver.find_element(By.NAME, "txtValorInformadoRubrica").send_keys(f"{valor_parcela:.2f}")
                     
                     atestados_consolidados = {}
                     for atestado in devolucao['atestados']:
@@ -197,41 +195,58 @@ def incluir_devolucoes_rhnet (devolucoes):
                             mensagem_atestados += " Atestado contabilizado parcialmente."
 
                     # Preenche o campo histórico com atestados utilizados
-                    driver.find_element(By.NAME, "historico").send_keys(mensagem_atestados)
+                    send_keys(driver, (By.NAME, "historico"), mensagem_atestados)
 
                     # # Clica em ok para finalizar a inclusão
-                    # click_on_invisible_element(driver, (By.XPATH, '//input[@name="OK" and @value="OK"]'))
+                    click_on_invisible_element(driver, (By.XPATH, '//input[@name="OK" and @value="OK"]'))
                     
-                    # # Aguarda o alerta aparecer e captura a mensagem
-                    # WebDriverWait(driver, 10).until(EC.alert_is_present())
-                    # if alert_is_present(driver):
-                    #     alert = driver.switch_to.alert
-                    #     mensagem_alerta = alert.text
-                    #     alert.accept()
+                    # Aguarda o alerta aparecer e captura a mensagem
+                    WebDriverWait(driver, 10).until(EC.alert_is_present())
+                    if alert_is_present(driver):
+                        alert = driver.switch_to.alert
+                        mensagem_alerta = alert.text
+                        alert.accept()
                     
-                    # e_sucesso = "sucesso" in mensagem_alerta.lower()
+                    e_sucesso = "sucesso" in mensagem_alerta.lower()
                     
-                    # # Aceita mensagem de "Ocorrência não considerada para folha de pagamento..." e "Não é permitido lançar ocorrência..."
-                    # if alert_is_present(driver):
-                    #     alert = driver.switch_to.alert
-                    #     raise Exception(alert.text)
+                    # Aceita mensagem de "Ocorrência não considerada para folha de pagamento..." e "Não é permitido lançar ocorrência..."
+                    if alert_is_present(driver):
+                        alert = driver.switch_to.alert
+                        raise Exception(alert.text)
 
-                    # if e_sucesso:
-                    #     quantidade_devolucoes_sucesso += 1
-                    #     status_lancamento = "sucesso"
-                    # else:
-                    #     status_lancamento = "erro"
+                    # Monta resposta do lançamento de acordo com o resultado
+                    if e_sucesso:
+                        quantidade_devolucoes_sucesso += 1
+                        
+                        resposta_lancamento = {
+                            'devolucoes': {}
+                        }
+    
+                        for mes_ano, detalhes in devolucao['jornadas_completas'].items():
+                            resposta_lancamento['devolucoes'][detalhes['devolucao_id']] = detalhes
+                            resposta_lancamento['devolucoes'][detalhes['devolucao_id']]['status_lancamento'] = 'sucesso'
+                            resposta_lancamento['devolucoes'][detalhes['devolucao_id']]['mes_ano_referencia'] = mes_ano
 
-                    # resposta_lancamento_json = {
-                    #     "numero_de_jornadas_abonadas": 1,
-                    #     "status_lancamento": status_lancamento
-                    # }
+                    else:
+                        raise Exception(mensagem_alerta)
 
-                    # usuario = session["usuario"]["id"]
+                    usuario = session["usuario"]["id"]
 
-                    # atualizar_registro(devolucao['id'], resposta_lancamento_json, usuario)
+                    atualizar_registro(resposta_lancamento, usuario)
                     
                 except Exception as e:
+                    resposta_lancamento = {
+                        'devolucoes': {}
+                    }
+
+                    for _, detalhes in devolucao['jornadas_completas'].items():
+                        resposta_lancamento['devolucoes'][detalhes['devolucao_id']] = detalhes
+                        resposta_lancamento['devolucoes'][detalhes['devolucao_id']]['status_lancamento'] = f'Erro de execução: {str(e)}'
+
+                    usuario = session["usuario"]["id"]
+
+                    atualizar_registro(resposta_lancamento, usuario)
+
                     if len(driver.window_handles) > 1:
                         driver.switch_to.window(driver.window_handles[1])
                         driver.close()
@@ -243,19 +258,22 @@ def incluir_devolucoes_rhnet (devolucoes):
                         alert.accept()
 
                     break
-
+        
+            return quantidade_devolucoes_sucesso
+        
         except Exception as e:
             logging.error(f"Erro ao lançar atestados no RHNet: {e}")
+            raise e
 
-    return quantidade_devolucoes_sucesso
+    
 
-def atualizar_registro(id, resposta_lancamento, usuario):
+def atualizar_registro(resposta_lancamento, usuario):
+
     try:
         
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_atestados/resposta_devolucao',
             headers={"Content-Type": "application/json"},
             json={
-                "id": id,
                 "resposta_lancamento": resposta_lancamento,
                 "usuario": usuario
             })
@@ -266,10 +284,6 @@ def atualizar_registro(id, resposta_lancamento, usuario):
         # Verifica se deu certo
         if(data['status'] == "error"):
             logging.error(f'{data["message"]} - {data["traceback"]}')
-        
-        # Registra o log 
-        if isinstance(resposta_lancamento, dict) and resposta_lancamento.get('status_execucao') == 'sucesso':
-            registrar_log('info', f'Foi incluída a ocorrência da solicitação de atestado de ID {id}.')
     
     except Exception as e:
         logging.error(f"Erro ao atualizar registro na API: {e}")

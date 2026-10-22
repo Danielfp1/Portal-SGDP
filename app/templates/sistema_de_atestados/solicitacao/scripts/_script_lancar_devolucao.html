@@ -21,6 +21,13 @@
         checkboxes.forEach(cb => {
             const linha = cb.closest('tr');
 
+            let jornadasCompletasParsed = {};
+            try {
+                jornadasCompletasParsed = JSON.parse(linha.dataset.jornadas_completas || '{}');
+            } catch (e) {
+                console.error("Erro ao converter jornadas completas:", e);
+            }
+
             let atestadosParsed = [];
             try {
                 atestadosParsed = JSON.parse(linha.dataset.atestados || '[]');
@@ -30,7 +37,6 @@
 
             const jornadasCompletas = {};
 
-            // Varre cada bloco de mês/ano visível na linha da tabela
             linha.querySelectorAll('.container-mes-row').forEach(containerMes => {
                 const mesAno = containerMes.dataset.mes_ano;
                 const inputJornada = containerMes.querySelector('.input-jornadas');
@@ -38,23 +44,21 @@
 
                 const rubricasDoMes = {};
 
-                // Varre cada card de rubrica daquele mês
                 containerMes.querySelectorAll('.bloco-rubrica').forEach(bloco => {
                     const nomeRubrica = bloco.dataset.nome_rubrica;
 
-                    // Se houver filtro por rubrica e não for esta, pula
                     if (filtroRubrica && nomeRubrica !== filtroRubrica) {
                         return;
                     }
-
+                
                     const inputTotal = bloco.querySelector('.input-valor-total');
                     const inputDiario = bloco.querySelector('.input-valor-diario');
                     const inputDevolucao = bloco.querySelector('.input-devolucao');
-
+                
                     const valorRubrica = parseFloat(inputTotal ? inputTotal.value : 0) || 0;
                     const valorDiario = parseFloat(inputDiario ? inputDiario.value : 0) || 0;
                     const valorDevolucao = parseFloat(inputDevolucao ? inputDevolucao.value : 0) || 0;
-
+                
                     rubricasDoMes[nomeRubrica] = {
                         valor_rubrica: valorRubrica,
                         valor_diario: valorDiario,
@@ -62,16 +66,17 @@
                     };
                 });
 
-                // Adiciona ao mês se houver rubricas válidas
                 if (Object.keys(rubricasDoMes).length > 0) {
+                    const dadosOriginaisMes = jornadasCompletasParsed[mesAno] || {};
+
                     jornadasCompletas[mesAno] = {
+                        devolucao_id: dadosOriginaisMes.devolucao_id || null,
                         numero_de_jornadas_completas: numJornadas,
                         rubricas: rubricasDoMes
                     };
                 }
             });
 
-            // Só adiciona o vínculo se houver jornadas/rubricas correspondentes
             if (Object.keys(jornadasCompletas).length > 0) {
                 dadosSelecionados.push({
                     servidor_id: linha.dataset.servidor_id,
@@ -128,9 +133,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        // ==========================================
-        // CONTROLE DE SELEÇÃO DE CHECKBOXES
-        // ==========================================
+        // Controle de seleção de checkboxes
         const checkTodos = document.getElementById('check-todos');
         const checkboxes = document.querySelectorAll('.check-solicitacao');
         const contadores = document.querySelectorAll('.contador-selecionados');
@@ -163,16 +166,12 @@
             });
         });
 
-        // ==========================================
-        // ORDENAÇÃO DE TABELAS
-        // ==========================================
+        // Ordenação de tabelas
         const headers = document.querySelectorAll('table th.sortable');
-
         headers.forEach(header => {
             header.addEventListener('click', () => {
                 const table = header.closest('table');
                 const rows = Array.from(tbody.querySelectorAll('tr'));
-
                 const cellIndex = Array.from(header.parentNode.children).indexOf(header);
                 const isAscending = header.dataset.order === 'asc';
                 const direction = isAscending ? -1 : 1;
@@ -194,7 +193,6 @@
                 rows.sort((rowA, rowB) => {
                     const cellA = rowA.children[cellIndex] ? rowA.children[cellIndex].innerText.trim() : '';
                     const cellB = rowB.children[cellIndex] ? rowB.children[cellIndex].innerText.trim() : '';
-
                     return cellA.localeCompare(cellB, 'pt-BR', { numeric: true, sensitivity: 'base' }) * direction;
                 });
 
@@ -202,80 +200,11 @@
             });
         });
 
-        // =======================================================
-        // LÓGICA DE CÁLCULO AUTOMÁTICO E SINCRONIZAÇÃO EM TEMPO REAL
-        // =======================================================
-        document.querySelectorAll('#tabela-rubricas tbody tr').forEach(tr => {
-        
-            function recalcularESincronizar(mesAno) {
-                let jornadasCompletas = {};
-                try {
-                    jornadasCompletas = JSON.parse(tr.dataset.jornadas_completas || '{}');
-                } catch (e) {
-                    console.error("Erro ao ler JSON da linha", e);
-                    return;
-                }
-            
-                const containerMesRow = tr.querySelector(`.container-mes-row[data-mes_ano="${mesAno}"]`);
-                if (!containerMesRow) return;
-            
-                const inputJornada = containerMesRow.querySelector('.input-jornadas');
-                if (!inputJornada) return;
-            
-                const numJornadas = parseFloat(inputJornada.value) || 0;
-            
-                if (jornadasCompletas[mesAno]) {
-                    jornadasCompletas[mesAno].numero_de_jornadas_completas = numJornadas;
-                }
-            
-                containerMesRow.querySelectorAll('.bloco-rubrica').forEach(bloco => {
-                    const nomeRubrica = bloco.dataset.nome_rubrica;
-                
-                    const inputTotal = bloco.querySelector('.input-valor-total');
-                    const inputDiario = bloco.querySelector('.input-valor-diario');
-                    const inputDevolucao = bloco.querySelector('.input-devolucao');
-                
-                    const vTotal = parseFloat(inputTotal.value) || 0;
-                
-                    const vDiario = vTotal / 30.0;
-                    const vDevolucao = vDiario * numJornadas;
-                
-                    if (inputDiario) inputDiario.value = vDiario.toFixed(2);
-                    if (inputDevolucao) inputDevolucao.value = vDevolucao.toFixed(2);
-                
-                    if (jornadasCompletas[mesAno] && jornadasCompletas[mesAno].rubricas[nomeRubrica]) {
-                        jornadasCompletas[mesAno].rubricas[nomeRubrica].valor_rubrica = vTotal;
-                        jornadasCompletas[mesAno].rubricas[nomeRubrica].valor_diario = parseFloat(vDiario.toFixed(2));
-                        jornadasCompletas[mesAno].rubricas[nomeRubrica].devolucao = parseFloat(vDevolucao.toFixed(2));
-                    }
-                });
-            
-                tr.dataset.jornadas_completas = JSON.stringify(jornadasCompletas);
-            }
-        
-            tr.querySelectorAll('.container-mes-row').forEach(containerMes => {
-                const mesAno = containerMes.dataset.mes_ano;
-            
-                const inputJornada = containerMes.querySelector('.input-jornadas');
-                if (inputJornada) {
-                    inputJornada.addEventListener('input', () => recalcularESincronizar(mesAno));
-                }
-            
-                containerMes.querySelectorAll('.input-valor-total').forEach(inputTotal => {
-                    inputTotal.addEventListener('input', () => recalcularESincronizar(mesAno));
-                });
-            });
-        });
-
-        // ==========================================
-        // CONTROLE DE PAGINAÇÃO DA TABELA
-        // ==========================================
-        const tabela = document.getElementById('tabela-rubricas');
-        const todasAsLinhas = Array.from(tbody.querySelectorAll('tr'));
-
+        // Paginação
         const selectItensPorPagina = document.getElementById('itens-por-pagina');
         const ulPaginacao = document.getElementById('ul-paginacao');
         const infoPaginacao = document.getElementById('info-paginacao');
+        const todasAsLinhas = Array.from(tbody.querySelectorAll('tr'));
 
         let paginaAtual = 1;
         let itensPorPagina = parseInt(selectItensPorPagina.value) || 10;
@@ -291,11 +220,7 @@
             const fim = inicio + itensPorPagina;
         
             todasAsLinhas.forEach((linha, index) => {
-                if (index >= inicio && index < fim) {
-                    linha.style.display = '';
-                } else {
-                    linha.style.display = 'none';
-                }
+                linha.style.display = (index >= inicio && index < fim) ? '' : 'none';
             });
         
             const registrosInicio = totalItens === 0 ? 0 : inicio + 1;

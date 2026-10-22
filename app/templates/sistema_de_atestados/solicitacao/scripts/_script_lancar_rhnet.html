@@ -11,9 +11,10 @@
         }
 
         // Verifica se as credenciais estão preenchidas
-        if (!await getCredentials('Expresso'))
-        {
-            return;
+        if (typeof getCredentials === 'function') {
+            if (!await getCredentials('Expresso')) {
+                return;
+            }
         }
 
         // 2. Extrai os dados da TR pai de cada checkbox

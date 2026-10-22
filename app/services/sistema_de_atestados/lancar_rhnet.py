@@ -66,7 +66,7 @@ def incluir_rhnet (data, folha_referencia):
 
                         if vinculo['codigo_ocorrencia'] == 242:
                             
-                            # Clica na opção "Frequeência" que aparece no submenu
+                            # Clica na opção "Frequência" que aparece no submenu
                             click_on_invisible_element(driver, (By.XPATH, '//*[text()="Frequência"]'))
                             
                             # Clica no botão para abrir opções de códigos de ocorrência
@@ -448,6 +448,7 @@ def incluir_rhnet (data, folha_referencia):
         
         except Exception as e:
             logging.error(f"Erro ao lançar atestados no RHNet: {e}")
+            raise e
             
 def atualizar_registro(id, resposta_lancamento, status, codigo_ocorrencia, folha_referencia):
     try:
