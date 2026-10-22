@@ -1,4 +1,5 @@
 import logging
+import os
 import shutil
 from app.services.sistema_de_cadastro_de_processos.suap.utils import *
 from app.services.sistema_de_cadastro_de_processos.suap.rhnet import *
@@ -46,12 +47,20 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
     driver_proprio = False 
 
     try:
+        # Documentos que o SUAP já gerou neste processo e continuam no SEI não são gerados de novo.
+        # Os que foram apagados do SEI a API marca como "Excluído" no log, e esses são gerados outra vez
+        resp_documentos = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/verificar_documentos_suap", json={"processo": process_number})
+        if not resp_documentos.ok:
+            save_failed_process(process_number)
+            raise Exception(resp_documentos.json().get("message"))
+        documentos_existentes = resp_documentos.json()["data"]
+
         if driver is None:
             driver = start_new_driver_session()
             driver_proprio = True
 
         current_date = datetime.now().strftime("%d/%m/%Y")
-        
+
         # 3. EXTRAÇÃO DE DADOS DO DESPACHO AP (As variáveis que faltavam)
         # Esta função deve navegar até o documento e usar Regex
         evento_despacho, titulo_despacho, titulo_portaria, texto_despacho, evento_planilha = extract_data_from_sei(driver, process_number)
@@ -81,9 +90,10 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
                 process_number=process_number,
                 idUnidade=idUnidade,
                 bloco_interno=bloco_interno,
-                bloco_assinatura=bloco_assinatura
+                bloco_assinatura=bloco_assinatura,
+                documentos_existentes=documentos_existentes
             )
-            
+
             if not edital_success:
                 steps["edital"] = "failed"
                 save_failed_process(process_number)
@@ -115,24 +125,31 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
             return {'success': False, 'message': 'Falha no RHnet', 'steps': steps}
         steps["rhnet"] = "success"
 
-        # 2. MERGE PDFS
-        combined_pdf_path = merge_pdfs(temp_dir_path)
-        if not combined_pdf_path:
-            steps["merge"] = "failed"
-            save_failed_process(process_number)
-            raise Exception("Falha ao unir PDFs da Ficha Financeira.")
-        steps["merge"] = "success"
-
-        # 6. UPLOAD FICHA FINANCEIRA
-        if upload_Ficha_Financeira(combined_pdf_path, process_number, idUnidade, bloco_interno, bloco_assinatura):
-            steps["upload_ficha"] = "success"
+        # Ficha financeira que o SUAP já enviou e continua no processo não é enviada de novo
+        if "Contracheque ou Holerite" in documentos_existentes:
+            steps["merge"] = "skipped"
+            steps["upload_ficha"] = "skipped"
         else:
-            steps["upload_ficha"] = "failed"
-            save_failed_process(process_number)
-            raise Exception("Falha no upload da Ficha Financeira.")
+            # 2. MERGE PDFS
+            combined_pdf_path = merge_pdfs(temp_dir_path)
+            if not combined_pdf_path:
+                steps["merge"] = "failed"
+                save_failed_process(process_number)
+                raise Exception("Falha ao unir PDFs da Ficha Financeira.")
+            steps["merge"] = "success"
 
-        # 7. Criar APOSTILA (Usando as variáveis extraídas no passo 3)
-        if automate_Apostila(
+            # 6. UPLOAD FICHA FINANCEIRA
+            if upload_Ficha_Financeira(combined_pdf_path, process_number, idUnidade, bloco_interno, bloco_assinatura):
+                steps["upload_ficha"] = "success"
+            else:
+                steps["upload_ficha"] = "failed"
+                save_failed_process(process_number)
+                raise Exception("Falha no upload da Ficha Financeira.")
+
+        # 7. Criar APOSTILA (Usando as variáveis extraídas no passo 3); a que já está no processo não é gerada de novo
+        if "Apostila" in documentos_existentes:
+            steps["apostila"] = "skipped"
+        elif automate_Apostila(
             titulo_portaria, evento_portaria, process_number,
             person_name, cpf, texto_despacho, titulo_despacho,
             evento_despacho, vinculo_number, diario_date, evento_planilha,

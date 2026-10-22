@@ -31,7 +31,7 @@ RETRY_DELAY = 2
 MAX_ATTEMPTS = 2
 DOCUMENT_TREE_REFRESH_DELAY = 10
 
-def automate_Edital(driver, year_to_find, cargo_text, current_date, process_xpath, process_number, idUnidade, bloco_interno, bloco_assinatura):
+def automate_Edital(driver, year_to_find, cargo_text, current_date, process_xpath, process_number, idUnidade, bloco_interno, bloco_assinatura, documentos_existentes):
     """Automates Edital document creation and verification with retry logic"""
     is_administrativo = bool(re.search(r"Admin?istrativo|Analista|Agente.*Administrativo", cargo_text, re.IGNORECASE))
 
@@ -133,6 +133,9 @@ def automate_Edital(driver, year_to_find, cargo_text, current_date, process_xpat
 
         all_success = True
         for document_type in ["CAPA", "LISTA"]:
+            # Edital que o SUAP já enviou e continua no processo não é enviado de novo
+            if f"Edital {document_type}" in documentos_existentes:
+                continue
             if document_type in available_documents:
                 logging.info(f"Processing Edital {document_type}...")
                 success = create_and_fill_document(document_type)
