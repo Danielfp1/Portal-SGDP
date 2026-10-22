@@ -13,7 +13,7 @@ from dateutil.relativedelta import relativedelta
 
 
 from app.config.db import db
-from app.utils.sei_API_utils import requisicao_enviar_email, requisicao_enviar_processo, requisicao_incluir_documento_bloco, requisicao_retirar_documento_bloco
+from app.utils.sei_API_utils import requisicao_enviar_email, requisicao_enviar_processo, requisicao_incluir_documento_bloco, requisicao_retirar_documento_bloco, requisicao_consultar_processo, requisicao_concluir_processo
 from app.utils.log_utils import registrar_log
 from .portaria_progressao import *
 from .despacho_progressao import *
@@ -1853,9 +1853,27 @@ def concluir_progressoes_solicitadas_service(id_unidade: int, portaria: int, nro
                             else:
                                 pdf_anexado = True
 
+                        response = requisicao_consultar_processo(idUnidade=id_unidade, protocoloProcedimento=int(solicitacao.get("nro_processo")), SinRetornarUnidadesProcedimentoAberto="S")
+                        response = response.json()
+                        if response.get("status") != "success":
+                            raise ConnectionError("Não foi possível buscar as informações do procedimento da solicitação.")
+                        data = response.get("data").get("UnidadesProcedimentoAberto")
+                        unidades_aberto = [unidade.get("Unidade").get("IdUnidade") for unidade in data]
+
+                        if str(solicitacao.get("unidade_geradora_id")) not in unidades_aberto:
+                            response = requisicao_enviar_processo(idUnidade=id_unidade, protocoloProcedimento=int(solicitacao.get("nro_processo")), unidadesDestino=[str(solicitacao.get("unidade_geradora_id"))], SinManterAbertoUnidade="N")
+                            response = response.json()
+                            if response.get("status") != "success":
+                                raise ConnectionError("Não foi possível enviar o processo a unidade de origem (regional).")
+                        else:
+                            response = requisicao_concluir_processo(idUnidade=id_unidade, protocoloProcedimento=int(solicitacao.get("nro_processo")))
+                            response = response.json()
+                            if response.get("status") != "success":
+                                raise ConnectionError("Não foi possível concluir o processo na unidade.")
+
                         response = update_progressao_status_service(id_solicitacao=solicitacao.get("id_solicitacao"), status="CONCLUIDO")
                         if response.get("status") != "success":
-                            raise ConnectionError("Não foi possível buscar toas as progressões da portaria, tente novamente.")
+                            raise ConnectionError("Não foi possível atualizar o status da progressão como concluído.")
 
                     except Exception as e:
                         tentativa = tentativa + 1
@@ -1926,7 +1944,8 @@ def detalhar_solicitacoes_service(portaria: int, page: int):
                     "cargo_servidor": progressao.get("dados_pessoais").get("servidor").get("cargo_efetivo"),
                     "portaria": progressao.get("portaria"),
                     "dt_portaria": datetime.datetime.fromisoformat(progressao.get("dt_portaria")).date() if progressao.get("dt_portaria") else "",
-                    "portaria_sei": progressao.get("portaria_sei")
+                    "portaria_sei": progressao.get("portaria_sei"),
+                    "unidade_geradora_id": progressao.get("unidade_geradora_id")
                 } for progressao in dados_solicitacao]
 
                 tentativa = 5
