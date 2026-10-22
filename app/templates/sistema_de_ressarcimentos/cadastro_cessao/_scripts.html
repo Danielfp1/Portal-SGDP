@@ -797,12 +797,13 @@ camposNumericos.forEach(id => {
         inputNumeroAto.value = dadosCessao.ato_numero || "";
         inputDataAto.value = dadosCessao.ato_data || "";
 
-        inputTipoPublicacao.value = dadosCessao.tipo_publicacao || "";
+        inputTipoPublicacao.value = dadosCessao.tipo_publicacao_cadastro || "";
         inputNumeroDiario.value = dadosCessao.numero_diario_oficial || "";
         inputDataDiario.value = dadosCessao.data_diario_oficial || "";
         inputNumCasaCivil.value = dadosCessao.numero_casa_civil || "";
         inputDataCasaCivil.value = dadosCessao.data_casa_civil || "";
         inputObservacao.value = dadosCessao.observacao_diario_oficial || "";
+
 
         bloquearCamposPreenchidos();
         dadosAutopreenchidos = true; 
