@@ -8,8 +8,11 @@ SISTEMA_LP = "Sistema de Licença Prêmio"
 NIVEL_DESENVOLVEDOR_LP = 11
 USUARIO_LP_ANALISTA_SUPLIC = 2
 USUARIO_LP_ATRIBUIDOR_SUPLIC = 3
+USUARIO_LP_CORSET = 5
+USUARIO_LP_GEVAN = 6
 USUARIO_LP_GEMOS = 8
 USUARIO_LP_ANALISTA_FINAL = 9
+USUARIO_LP_SGDP = 10
 LP_LIBERADO_PARA_UNIDADES = True
 USUARIOS_DEBUG_LP_IDS = frozenset({124, 15, 185})
 PROCESSO_DEBUG_LP = "202500006057372"
@@ -113,6 +116,29 @@ def acesso_acoes_despacho_suplic_lp() -> bool:
     return acesso_exclusivo_lp(
         USUARIO_LP_ANALISTA_SUPLIC,
         USUARIO_LP_ATRIBUIDOR_SUPLIC,
+    )
+
+
+def acesso_consulta_processo_lp() -> bool:
+    """Consulta de Processo: 11, ou qualquer papel LP exceto GEFOP (7)."""
+    return acesso_exclusivo_lp(
+        USUARIO_LP_ANALISTA_SUPLIC,
+        USUARIO_LP_ATRIBUIDOR_SUPLIC,
+        USUARIO_LP_CORSET,
+        USUARIO_LP_GEVAN,
+        USUARIO_LP_GEMOS,
+        USUARIO_LP_ANALISTA_FINAL,
+        USUARIO_LP_SGDP,
+    )
+
+
+def acesso_processos_atribuidos_a_mim_lp() -> bool:
+    """Processos Atribuídos a Mim: 11, ou SUPLIC (2/3), GEVAN (6) e GEMOS (8)."""
+    return acesso_exclusivo_lp(
+        USUARIO_LP_ANALISTA_SUPLIC,
+        USUARIO_LP_ATRIBUIDOR_SUPLIC,
+        USUARIO_LP_GEVAN,
+        USUARIO_LP_GEMOS,
     )
 
 

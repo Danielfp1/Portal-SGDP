@@ -17,7 +17,9 @@ from app.services.sistema_de_licenca_premio.utils import (
     acesso_acoes_despacho_suplic_lp,
     acesso_acoes_gemos_lp,
     acesso_analise_final_lp,
+    acesso_consulta_processo_lp,
     acesso_exclusivo_lp,
+    acesso_processos_atribuidos_a_mim_lp,
     pode_usar_debug_sandbox_lp,
     formatar_data_br,
     mensagem_negacao_analise_final_lp,
@@ -141,12 +143,13 @@ def home_page():
         render_template: Template HTML da página inicial do sistema de licenca_premio.
     """
     nivel_acesso_id = session.get("nivel_acesso_atual", {}).get("id", 0)
-    pode_atribuir_ou_consultar = acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC)
     return render_template(
         "sistema_de_licenca_premio/home/home.html",
         nivel_acesso_id=nivel_acesso_id,
-        pode_atribuir=pode_atribuir_ou_consultar,
-        pode_consulta_processo=pode_atribuir_ou_consultar,
+        pode_atribuir=acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC),
+        pode_consulta_processo=acesso_consulta_processo_lp(),
+        pode_ficha_analise=acesso_acoes_despacho_suplic_lp(),
+        pode_atribuidos_a_mim=acesso_processos_atribuidos_a_mim_lp(),
         pode_analise_final=acesso_analise_final_lp(),
     )
 
@@ -360,7 +363,7 @@ def _resposta_acoes_gemos_negada(json_response: bool):
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def consulta_processo():
     """Listagem do snapshot SEI da SUPLIC, inclusive processos concluídos."""
-    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+    if not acesso_consulta_processo_lp():
         return _resposta_consulta_processo_negada(json_response=False)
     return render_template(
         "sistema_de_licenca_premio/home/consulta_processo.html",
@@ -376,7 +379,7 @@ def consulta_processo():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def consulta_processo_listar():
     """Proxy BFF da Consulta de Processo."""
-    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+    if not acesso_consulta_processo_lp():
         return _resposta_consulta_processo_negada(json_response=True)
     payload = request.get_json(silent=True) or {}
     try:
@@ -400,7 +403,7 @@ def consulta_processo_listar():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def historico_processo_lp():
     """Proxy BFF do histórico do ProcessoLP vigente."""
-    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+    if not acesso_consulta_processo_lp():
         return _resposta_consulta_processo_negada(json_response=True)
     payload = request.get_json(silent=True) or {}
     try:
@@ -443,11 +446,22 @@ def atribuir_processo_atribuir():
         return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
 
 
+def _resposta_processos_atribuidos_a_mim_negada(json_response: bool):
+    mensagem = "O usuário não possui permissão para Processos Atribuídos a Mim."
+    if json_response:
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
+    flash(mensagem, "error")
+    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+
+
 @sistema_de_licenca_premio_blueprint.route("/processos_atribuidos_a_mim", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def processos_atribuidos_a_mim():
     """Listagem de processos LP atribuídos ao usuário logado."""
+    if not acesso_processos_atribuidos_a_mim_lp():
+        return _resposta_processos_atribuidos_a_mim_negada(json_response=False)
     return render_template(
         "sistema_de_licenca_premio/home/processos_atribuidos_a_mim.html",
         url_listar=url_for("sistema_de_licenca_premio.processos_atribuidos_a_mim_listar"),
@@ -475,6 +489,8 @@ def processos_atribuidos_a_mim():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def processos_atribuidos_a_mim_listar():
     """Proxy que encaminha a listagem de processos atribuídos ao usuário para a API SGDP."""
+    if not acesso_processos_atribuidos_a_mim_lp():
+        return _resposta_processos_atribuidos_a_mim_negada(json_response=True)
     try:
         resultado = buscar_processos_atribuidos_a_mim_service()
         status_code = 200 if resultado.get("status") == "success" else (
