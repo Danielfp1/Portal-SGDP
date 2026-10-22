@@ -318,13 +318,19 @@ def get_link_processo_lp_service(processo: str) -> Dict[str, Any]:
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
-def get_link_documento_lp_service(protocolo_documento: str) -> Dict[str, Any]:
+def get_link_documento_lp_service(
+    protocolo_documento: str,
+    processo: Optional[str] = None,
+) -> Dict[str, Any]:
     """
     Encaminha a consulta do LinkAcesso de um documento SEI para a API SGDP (BFF LP).
     """
+    payload: Dict[str, Any] = {"protocolo_documento": protocolo_documento}
+    if processo:
+        payload["processo"] = processo
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/get_link_documento",
-        json={"protocolo_documento": protocolo_documento},
+        json=payload,
         timeout=30,
     )
     try:
@@ -426,6 +432,64 @@ def detalhar_documentos_processo_lp_service(processo: str, documentos: list) -> 
         dados.setdefault(
             "message",
             f"Falha ao detalhar documentos (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def limpar_evento_despacho_etapa_lp_service(processo: str) -> Dict[str, Any]:
+    """
+    Encaminha limpeza da chave de despacho da etapa (documento órfão) para a API SGDP.
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/limpar_evento_despacho_etapa",
+        json={"processo": processo},
+        timeout=30,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao limpar registro do documento (HTTP {response.status_code}).",
+        )
+        dados["http_status"] = response.status_code
+        return dados
+    return dados or {"status": "error", "message": "Resposta vazia da API."}
+
+
+def substituir_evento_despacho_etapa_lp_service(
+    processo: str,
+    protocolo_documento: str,
+) -> Dict[str, Any]:
+    """
+    Encaminha religação da chave de despacho a um documento existente para a API SGDP.
+    """
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/substituir_evento_despacho_etapa",
+        json={
+            "processo": processo,
+            "protocolo_documento": protocolo_documento,
+        },
+        timeout=30,
+    )
+    try:
+        dados = response.json() if response.content else {}
+    except ValueError:
+        dados = {}
+    if not isinstance(dados, dict):
+        dados = {"status": "error", "message": "Resposta inválida da API."}
+    if response.status_code >= 400:
+        dados.setdefault("status", "error")
+        dados.setdefault(
+            "message",
+            f"Falha ao vincular o documento (HTTP {response.status_code}).",
         )
         dados["http_status"] = response.status_code
         return dados

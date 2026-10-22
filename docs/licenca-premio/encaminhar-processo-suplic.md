@@ -91,8 +91,12 @@ sequenceDiagram
 |--------|------|------|
 | Portal BFF | `POST /sistema_de_licenca_premio/verificar_encaminhar_processo` | `{ "processo": "..." }` |
 | API SGDP | `POST /api/sistema_de_licenca_premio/verificar_encaminhar_processo` | idem |
-| Portal BFF | `POST /sistema_de_licenca_premio/get_link_documento` | `{ "protocolo_documento": "..." }` |
+| Portal BFF | `POST /sistema_de_licenca_premio/get_link_documento` | `{ "protocolo_documento": "...", "processo": "..." }` |
 | API SGDP | `POST /api/sistema_de_licenca_premio/get_link_documento` | idem |
+| Portal BFF | `POST /sistema_de_licenca_premio/limpar_evento_despacho_etapa` | `{ "processo": "..." }` |
+| API SGDP | `POST /api/sistema_de_licenca_premio/limpar_evento_despacho_etapa` | idem |
+| Portal BFF | `POST /sistema_de_licenca_premio/substituir_evento_despacho_etapa` | `{ "processo": "...", "protocolo_documento": "..." }` |
+| API SGDP | `POST /api/sistema_de_licenca_premio/substituir_evento_despacho_etapa` | idem |
 
 Resposta de sucesso ao **Incluir no SEI** (API e BFF):
 
@@ -130,6 +134,20 @@ Resposta — despacho assinado e processo encaminhado:
 }
 ```
 
+Resposta — documento do `eventos_json` inexistente no SEI (órfão), em **verificar_encaminhar** ou **get_link_documento** (HTTP 404, sem flash/reload no BFF):
+
+```json
+{
+  "status": "error",
+  "code": "DOCUMENTO_ORFAO",
+  "documento_nao_encontrado": true,
+  "message": "Documento não encontrado no SEI. Inclua outro ou escolha um documento já existente no processo.",
+  "reload": false
+}
+```
+
+O front abre o modal em dois passos. **Cancelar** → fecha sem alterar o banco. **Incluir outro** → `limpar_evento_despacho_etapa` (chave da etapa pelo `status_id`) → flash + reload. **Escolher existente** → select com docs do processo (`listar`/`detalhar`, opção **Informar número…**) → ao escolher na lista ou no blur do número digitado, `validar_evento_documento` exibe série + número + link **Abrir no SEI** (igual ao modal de despacho) → `substituir_evento_despacho_etapa` `{ processo, protocolo_documento }` (existência + pertencimento no SEI) → grava a chave → flash + reload (sem auto-abrir SEI). Número inválido bloqueia **Confirmar**. Lista vazia ou falha ao listar → mensagem e ainda permite **Informar número…**; também cancelar, voltar ou incluir outro. O mesmo modal vale para **Assinar** e **Encaminhar**. Falha ambígua do SEI (timeout etc.) não devolve a flag de órfão.
+
 ## Critério de assinatura
 
 - `consultar_documento` via `sei_api`, unidade **12479** (SUPLIC), `SinRetornarAssinaturas: "S"`.
@@ -142,10 +160,12 @@ Resposta — despacho assinado e processo encaminhado:
 | Despacho criado | `success` | Texto de sucesso + link clicável para o documento |
 | Encaminhar — não assinado | `warning` | Aviso + link para assinar no SEI |
 | Assinar despacho — erro ao obter link | `error` | Mensagem amigável |
+| Documento órfão — após **Incluir outro** | `success` | Registro removido; incluir novamente |
+| Documento órfão — após **Escolher existente** | `success` | Documento vinculado à etapa |
 | Encaminhar — assinado e enviado | `success` | Processo encaminhado para {siglas do ambiente} com sucesso |
 | Erro SEI ou validação | `error` | Mensagem amigável |
 
-Todas usam `reload: true` no JSON para o front recarregar e exibir `_modal_flash`.
+Respostas com `reload: true` disparam o flash no próximo GET. A resposta de órfão (`DOCUMENTO_ORFAO`) usa `reload: false` até o operador confirmar a limpeza.
 
 ## Arquivos no código
 

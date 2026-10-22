@@ -26,6 +26,8 @@ A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **
 | Rota POST (detalhar documentos do processo) | `/sistema_de_licenca_premio/detalhar_documentos_processo` (BFF Portal) |
 | Rota POST (verificar encaminhar) | `/sistema_de_licenca_premio/verificar_encaminhar_processo` (BFF Portal) |
 | Rota POST (link documento) | `/sistema_de_licenca_premio/get_link_documento` (BFF Portal) |
+| Rota POST (limpar despacho órfão) | `/sistema_de_licenca_premio/limpar_evento_despacho_etapa` (BFF Portal) |
+| Rota POST (substituir despacho órfão) | `/sistema_de_licenca_premio/substituir_evento_despacho_etapa` (BFF Portal) |
 | API SGDP (link SEI) | `POST /api/sistema_de_licenca_premio/get_link_processo` |
 | API SGDP (salvar despacho) | `POST /api/sistema_de_licenca_premio/salvar_dados_despacho` |
 | API SGDP (validar número documento) | `POST /api/sistema_de_licenca_premio/validar_evento_documento` |
@@ -33,6 +35,8 @@ A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **
 | API SGDP (detalhar documentos do processo) | `POST /api/sistema_de_licenca_premio/detalhar_documentos_processo` |
 | API SGDP (verificar encaminhar) | `POST /api/sistema_de_licenca_premio/verificar_encaminhar_processo` |
 | API SGDP (link documento) | `POST /api/sistema_de_licenca_premio/get_link_documento` |
+| API SGDP (limpar despacho órfão) | `POST /api/sistema_de_licenca_premio/limpar_evento_despacho_etapa` |
+| API SGDP (substituir despacho órfão) | `POST /api/sistema_de_licenca_premio/substituir_evento_despacho_etapa` |
 | Nível-alvo (tela) | Qualquer acesso ao sistema 48 |
 | Nível-alvo (ações de despacho) | SUPLIC: analista (2) e atribuidor (3) + Desenvolvedor (11) |
 | Quem acessa a tela hoje | Qualquer perfil LP |
@@ -329,10 +333,11 @@ A listagem consulta `Assinaturas` no SEI (unidade **12479**) só nas linhas `sta
 
 1. Clique abre o documento no SEI (`window.open`, sem `about:blank`).
 2. Se a row já trouxe `link_documento`, abre direto.
-3. Sem link: `POST get_link_documento` com `{ "protocolo_documento": "..." }`. Erro → flash + reload.
-4. Depois de assinar no SEI, recarregar a lista para ver **Encaminhar**.
+3. Sem link: `POST get_link_documento` com `{ "protocolo_documento": "...", "processo": "..." }`. Erro genérico → flash + reload.
+4. Se a API devolver `documento_nao_encontrado` / `code: DOCUMENTO_ORFAO` (protocolo em `eventos_json` sumiu no SEI): modal em dois passos — **Cancelar** não altera o banco; **Incluir outro** chama `limpar_evento_despacho_etapa` (limpa só a chave da etapa), flash + reload (ação volta a **Analisar** / elaborar); **Escolher existente** lista documentos do processo (`listar` + `detalhar`, com **Informar número…**); ao selecionar ou ao sair do campo (blur), chama `validar_evento_documento` e mostra série + número + link **Abrir no SEI** (mesmo feedback do modal de despacho). Ao confirmar, chama `substituir_evento_despacho_etapa` com `{ processo, protocolo_documento }` (valida SEI + pertencimento de novo, grava a chave da etapa), flash + reload, sem abrir o SEI.
+5. Depois de assinar no SEI, recarregar a lista para ver **Encaminhar**.
 
-Não há operação SOAP de assinar: a assinatura continua na tela do SEI.
+Não há operação SOAP de assinar: a assinatura continua na tela do SEI. A listagem **não** sinaliza órfão no enrichment — só no clique.
 
 #### Botão Encaminhar (status 1, despacho gerado e assinado)
 
