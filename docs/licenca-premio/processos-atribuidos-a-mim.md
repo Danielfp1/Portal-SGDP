@@ -4,7 +4,7 @@
 **Repositórios:** `sgdp`, `Portal-SGDP`
 ## Contexto
 
-A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **do usuário logado** a partir de `SGDP_SISTEMA_LP_PROCESSOS` (`analista_id` = `Usuario.id` do caller). Qualquer perfil com acesso ao sistema 48 abre a tela e vê só os processos atribuídos a ele. Não usa mais a coluna `ProcessosSEI.atribuicao` nem o botão **Atualizar do SEI**.
+A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **do usuário logado** a partir de `SGDP_SISTEMA_LP_PROCESSOS` (`analista_id` = `Usuario.id` do caller). Card e rotas para SUPLIC (2 e 3), GEVAN (6), GEMOS (8) e Desenvolvedor (11); o caller vê só os processos atribuídos a ele. Não usa mais a coluna `ProcessosSEI.atribuicao` nem o botão **Atualizar do SEI**.
 
 **Analisar** (status 1 ou 5), **Elaborar despacho** / **Gerar despacho concessório** (status 7 e 8), **Assinar despacho** e **Encaminhar** são ações da SUPLIC na listagem: Usuário analista (2) e Atribuidor (3), além do Desenvolvedor (11). **Elaborar despacho** (página) fica na Análise. A API decide o botão em `acoes[]`; o JS só desenha. Demais papéis veem a lista com `—` na coluna. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md). Com `LP_LIBERADO_PARA_UNIDADES = True`, 2 e 3 executam as ações (antes do lançamento, só o 11). Papéis são exclusivos.
 
@@ -12,8 +12,8 @@ A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **
 
 | Item | Valor |
 |------|-------|
-| Card na home | **Processos Atribuídos a Mim** — ativo para qualquer perfil do sistema 48 |
-| Gate Portal (tela e listagem) | Piso `@acesso_requerido(..., "Usuário")` |
+| Card na home | **Processos Atribuídos a Mim** — 2, 3, 6, 8 e 11 (`acesso_processos_atribuidos_a_mim_lp`) |
+| Gate Portal (tela e listagem) | Piso `@acesso_requerido(..., "Usuário")` + `acesso_processos_atribuidos_a_mim_lp()` |
 | Gate Portal (Gerar / Assinar / Encaminhar / Ficha) | `acesso_acoes_despacho_suplic_lp()` (11, 2 e 3) |
 | Gate API (listagem) | acesso ao sistema LP; filtro `analista_id` = caller |
 | Gate API (ações de despacho e ficha) | `_pode_acoes_despacho_suplic_lp` (mesmo critério do Portal) |
@@ -37,9 +37,9 @@ A tela **Processos Atribuídos a Mim** lista os processos de Licença Prêmio **
 | API SGDP (link documento) | `POST /api/sistema_de_licenca_premio/get_link_documento` |
 | API SGDP (limpar despacho órfão) | `POST /api/sistema_de_licenca_premio/limpar_evento_despacho_etapa` |
 | API SGDP (substituir despacho órfão) | `POST /api/sistema_de_licenca_premio/substituir_evento_despacho_etapa` |
-| Nível-alvo (tela) | Qualquer acesso ao sistema 48 |
+| Nível-alvo (tela) | SUPLIC (2 e 3), GEVAN (6), GEMOS (8) + Desenvolvedor (11) |
 | Nível-alvo (ações de despacho) | SUPLIC: analista (2) e atribuidor (3) + Desenvolvedor (11) |
-| Quem acessa a tela hoje | Qualquer perfil LP |
+| Quem acessa a tela hoje | 2, 3, 6, 8 e 11 |
 | Quem vê botões de despacho hoje | SUPLIC (2 e 3) e Desenvolvedor (11) |
 
 ## Fluxo
@@ -417,7 +417,7 @@ Outros `status_id` receberão botões em entregas futuras.
 
 ## Verificação manual sugerida
 
-1. Entrar com perfil **não-SUPLIC** (ex. GEVAN): card ativo; lista os processos atribuídos a ele (ou vazia); coluna Ação mostra `—`.
+1. Entrar com perfil **GEVAN (6)** ou **GEMOS (8)**: card ativo; lista os processos atribuídos a ele (ou vazia); coluna Ação mostra `—`. Perfis sem gate (ex. CORSET, GEFOP, Analista Final, SGDP): card ausente; URL direta → flash + redirect.
 2. Atribuir um processo a si (ou a outro usuário) via **Atribuir Processo** → OK.
 3. Abrir **Processos Atribuídos a Mim** com o analista — deve listar a linha em `SGDP_SISTEMA_LP_PROCESSOS`.
 4. Clicar no número do processo — deve abrir o SEI em nova aba.

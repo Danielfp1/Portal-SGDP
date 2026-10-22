@@ -257,7 +257,7 @@ def _link_documento_gravado(processo: str, vinculo_id: int, numero: str) -> str:
 
 
 def _link_documento_sei(numero: str) -> str:
-    """LinkAcesso de qualquer protocolo no SEI (ex.: documento da CRE)."""
+    """LinkAcesso de qualquer protocolo no SEI (ex.: documento da CRE/Unidade)."""
     try:
         resultado = get_link_documento_lp_service(numero)
     except (OSError, RequestException, RuntimeError, ValueError):
@@ -282,12 +282,12 @@ def _html_evento_anexo(numero: str, link: str) -> str:
 
 
 def _nome_serie_documento_cre(processo: str, protocolo: str) -> str:
-    """Nome da série no SEI do documento da CRE; erro se o SEI não devolver o item."""
+    """Nome da série no SEI do documento da CRE/Unidade; erro se o SEI não devolver o item."""
     try:
         resultado = detalhar_documentos_processo_lp_service(processo, [protocolo])
     except (OSError, RequestException, RuntimeError, ValueError) as error:
         raise MontagemDespachoGemosError(
-            "Não foi possível obter o documento da CRE no SEI."
+            "Não foi possível obter o documento da CRE/Unidade no SEI."
         ) from error
     if isinstance(resultado, tuple):
         resultado = resultado[0] if resultado else {}
@@ -296,18 +296,18 @@ def _nome_serie_documento_cre(processo: str, protocolo: str) -> str:
         if isinstance(resultado, dict):
             mensagem = _texto(resultado.get("message"))
         raise MontagemDespachoGemosError(
-            mensagem or "Não foi possível obter o documento da CRE no SEI."
+            mensagem or "Não foi possível obter o documento da CRE/Unidade no SEI."
         )
     itens = resultado.get("documentos")
     if not isinstance(itens, list) or not itens:
         raise MontagemDespachoGemosError(
-            "Documento da CRE não encontrado neste processo."
+            "Documento da CRE/Unidade não encontrado neste processo."
         )
     item = itens[0] if isinstance(itens[0], dict) else {}
     nome = _texto(item.get("nome"))
     if not nome:
         raise MontagemDespachoGemosError(
-            "Nome da série do documento da CRE não encontrado no SEI."
+            "Nome da série do documento da CRE/Unidade não encontrado no SEI."
         )
     return nome
 
@@ -389,7 +389,7 @@ def montar_conteudo_secoes_despacho_gemos(
         raise MontagemDespachoGemosError("Processo não informado para montar o despacho.")
     numero_cre = _texto(documento_cre)
     if not numero_cre:
-        raise MontagemDespachoGemosError("Selecione o documento da CRE.")
+        raise MontagemDespachoGemosError("Selecione o documento da CRE/Unidade.")
 
     dados = _dados_servidor(vinculo_id)
     try:

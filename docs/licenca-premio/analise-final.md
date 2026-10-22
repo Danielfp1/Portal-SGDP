@@ -11,7 +11,7 @@ Deferir e indeferir continuam com a SUPLIC, nos despachos dos status 8 e 7.
 
 | Item | Valor |
 |------|-------|
-| Card na home | **Análise Final**, no bloco do desenvolvedor, ao lado de Processos Atribuídos a Mim |
+| Card na home | **Análise Final** (`pode_analise_final` / `acesso_analise_final_lp`) |
 | Quem vê o card ativo | Desenvolvedor (11), usuário de debug e Analista Final (9) |
 | Sem permissão | O card **não aparece** (demais perfis) |
 | Visualizar | `acesso_analise_final_lp` / `_negar_visualizar_analise_final_lp` |
@@ -48,15 +48,15 @@ Iguais aos de [Atribuir Processo](atribuir-processo.md), sem o filtro de status 
 |----------|---------|---------|
 | Atribuição | `filtro_atribuicao` | `todos` (padrão), `atribuidos`, `sem_atribuicao` — coluna `ProcessosSEI.atribuicao` |
 | Status | (só no browser) | `todos` (padrão) ou `status_id` das linhas retornadas |
-| CRE | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
-| Unidade escolar | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
+| Coordenação | `filtro_cre` | `todos` (padrão) ou id de `SGDP_COORDENACOES_REGIONAIS` |
+| Unidade | `filtro_unidade` | `todos` (padrão) ou id de `SGDP_UNIDADES` |
 | Número do processo | `numero_processo` | igualdade exata (só dígitos, sem LIKE) |
 
-CRE, unidade, atribuição e número disparam a listagem no servidor. O select de Status continua no browser, sem contador, sobre as linhas já filtradas. O campo de número também não mostra contador.
+Coordenação, Unidade, atribuição e número disparam a listagem no servidor. O select de Status continua no browser, sem contador, sobre as linhas já filtradas. O campo de número também não mostra contador.
 
-Atribuição, CRE e Unidade escolar mostram `Nome (N)` e `Todos (N)`. O `N` é o `total` da opção; no Todos de CRE e de unidade, vêm `total_cre` e `total_unidade`. Sem `total`, o rótulo usa `0`. Opção com zero continua selecionável. A cascata CRE → unidade permanece: o select de unidade lista só as da CRE escolhida, e o `total` de cada unidade já veio na resposta. **Atualizar**, na barra de filtros, recarrega a página. Paginação.
+Atribuição, Coordenação e Unidade mostram `Nome (N)` e `Todos (N)`. O `N` é o `total` da opção; no Todos de coordenação e de unidade, vêm `total_cre` e `total_unidade`. Sem `total`, o rótulo usa `0`. Opção com zero continua selecionável. A cascata Coordenação → Unidade permanece: o select de unidade lista só as da coordenação escolhida, e o `total` de cada unidade já veio na resposta. **Atualizar**, na barra de filtros, recarrega a página. Paginação.
 
-O `N` é facetado: quantas linhas a tabela teria se aquela opção fosse escolhida, mantendo os outros filtros e soltando só a dimensão daquele select. Atribuição usa número + CRE + unidade. CRE usa número + atribuição (solta CRE e unidade). Unidade usa número + atribuição + CRE. Uma CRE pode aparecer com `(0)` quando a atribuição atual não deixa linha nela.
+O `N` é facetado: quantas linhas a tabela teria se aquela opção fosse escolhida, mantendo os outros filtros e soltando só a dimensão daquele select. Atribuição usa número + coordenação + unidade. Coordenação usa número + atribuição (solta coordenação e unidade). Unidade usa número + atribuição + coordenação. Uma coordenação pode aparecer com `(0)` quando a atribuição atual não deixa linha nela.
 
 Lista vazia, sem filtro: `Nenhum processo na Análise Final.`
 
