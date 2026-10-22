@@ -4,6 +4,7 @@
 {% from 'sistema_de_licenca_premio/home/_card/_card.html' import option_inativo %}
 
 {% set pode_desenvolvedor = nivel_acesso_id == 11 %}
+{% set pode_atribuir = pode_atribuir|default(false) %}
 {% set pode_consulta_processo = pode_consulta_processo|default(false) %}
 {% set pode_gevan = nivel_acesso_id == 6 %}
 {% set pode_gefop = nivel_acesso_id == 7 %}
@@ -16,8 +17,7 @@
 <h2 class="text-center my-3 fs-4">Sistema de Licença-Prêmio</h2>
 
 <div class="p-5 d-flex flex-wrap gap-5">
-    {# Opções exclusivas de Desenvolvedor no preview #}
-    {% if pode_desenvolvedor %}
+    {% if pode_atribuir %}
         {{ option('Atribuir Processo', url_for('sistema_de_licenca_premio.atribuir_processo')) }}
     {% else %}
         {{ option_inativo('Atribuir Processo') }}
@@ -33,10 +33,8 @@
         {{ option('Ficha de análise', url_for('sistema_de_licenca_premio.ficha_de_analise_page')) }}
         {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
         {{ option('Análise Final', url_for('sistema_de_licenca_premio.analise_final')) }}
-        {{ option('Cálculo', url_for('sistema_de_licenca_premio.calculo')) }}
     {% else %}
         {{ option_inativo('Ficha de análise') }}
-        {{ option_inativo('Cálculo') }}
         {% if pode_gemos %}
             {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
         {% endif %}

@@ -141,10 +141,12 @@ def home_page():
         render_template: Template HTML da página inicial do sistema de licenca_premio.
     """
     nivel_acesso_id = session.get("nivel_acesso_atual", {}).get("id", 0)
+    pode_atribuir_ou_consultar = acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC)
     return render_template(
         "sistema_de_licenca_premio/home/home.html",
         nivel_acesso_id=nivel_acesso_id,
-        pode_consulta_processo=acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC),
+        pode_atribuir=pode_atribuir_ou_consultar,
+        pode_consulta_processo=pode_atribuir_ou_consultar,
         pode_analise_final=acesso_analise_final_lp(),
     )
 
@@ -272,11 +274,21 @@ def calculo():
     )
 
 
+def _resposta_atribuir_processo_negada(json_response: bool):
+    mensagem = "O usuário não possui permissão para atribuir processos."
+    if json_response:
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 403
+    flash(mensagem, "error")
+    return redirect(url_for("sistema_de_licenca_premio.home_page"))
+
+
 @sistema_de_licenca_premio_blueprint.route("/atribuir_processo", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def atribuir_processo():
     """Listagem de processos SEI para criação de despacho."""
+    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+        return _resposta_atribuir_processo_negada(json_response=False)
     return render_template(
         "sistema_de_licenca_premio/home/atribuir_processo.html",
         url_listar=url_for("sistema_de_licenca_premio.atribuir_processo_listar"),
@@ -289,9 +301,11 @@ def atribuir_processo():
 
 @sistema_de_licenca_premio_blueprint.route("/atribuir_processo/listar", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def atribuir_processo_listar():
     """Proxy que encaminha a listagem de processos SEI para a API SGDP."""
+    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+        return _resposta_atribuir_processo_negada(json_response=True)
     payload = request.get_json(silent=True) or {}
     try:
         resultado = listar_processos_atribuicao_service(
@@ -401,9 +415,11 @@ def historico_processo_lp():
 
 @sistema_de_licenca_premio_blueprint.route("/atribuir_processo/atribuir", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def atribuir_processo_atribuir():
     """Proxy: atribui processo no SEI e persiste em SGDP_SISTEMA_LP_PROCESSOS."""
+    if not acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC):
+        return _resposta_atribuir_processo_negada(json_response=True)
     payload = request.get_json(silent=True) or {}
     try:
         resultado = atribuir_processo_lp_portal_service(

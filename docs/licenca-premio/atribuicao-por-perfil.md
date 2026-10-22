@@ -102,7 +102,7 @@ No template, o `option.value` do select é `usuario_id` (não mais `id_sei`).
 
 Arquivo: `app/templates/sistema_de_licenca_premio/home/home.html`
 
-- Variável `pode_atribuir` vem de `usuarios_permitidos_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC)` (3 e 11 com `LP_LIBERADO_PARA_UNIDADES`)
+- Variável `pode_atribuir` vem de `acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC)` na `home_page` (3 e 11 com `LP_LIBERADO_PARA_UNIDADES`)
 - Se **sim:** card ativo com link para `/atribuir_processo`
 - Se **não:** macro `option_inativo`
 
