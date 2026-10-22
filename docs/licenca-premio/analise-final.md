@@ -13,7 +13,7 @@ Deferir e indeferir continuam com a SUPLIC, nos despachos dos status 8 e 7.
 |------|-------|
 | Card na home | **Análise Final**, no bloco do desenvolvedor, ao lado de Processos Atribuídos a Mim |
 | Quem vê o card ativo | Desenvolvedor (11), usuário de debug e Analista Final (9) |
-| Quem vê o card inativo | Demais perfis |
+| Sem permissão | O card **não aparece** (demais perfis) |
 | Visualizar | `acesso_analise_final_lp` / `_negar_visualizar_analise_final_lp` |
 | Registrar parecer | `pode_registrar_parecer_analise_final_lp` / `_negar_registrar_parecer_analise_final_lp` — só o nível 9 |
 | Clique | API revalida em cada rota. POST `decidir` do 11 ou do debug responde `O parecer é registrado pelo analista final.` |

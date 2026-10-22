@@ -11,7 +11,7 @@ A tela **Consulta de Processo** lista o snapshot SEI da unidade SUPLIC no mesmo 
 
 | Item | Valor |
 |------|-------|
-| Card na home | **Consulta de Processo** — Atribuidor SUPLIC (3) e Desenvolvedor (11) (`LP_LIBERADO_PARA_UNIDADES = True`) |
+| Card na home | **Consulta de Processo** — Atribuidor SUPLIC (3) e Desenvolvedor (11) (`LP_LIBERADO_PARA_UNIDADES = True`); demais perfis não veem o card |
 | Rota GET | `/sistema_de_licenca_premio/consulta_processo` |
 | Rota POST (listagem) | `/sistema_de_licenca_premio/consulta_processo/listar` |
 | Rota POST (histórico) | `/sistema_de_licenca_premio/historico_processo_lp` |

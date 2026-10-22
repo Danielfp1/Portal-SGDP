@@ -104,9 +104,7 @@ Arquivo: `app/templates/sistema_de_licenca_premio/home/home.html`
 
 - Variável `pode_atribuir` vem de `acesso_exclusivo_lp(USUARIO_LP_ATRIBUIDOR_SUPLIC)` na `home_page` (3 e 11 com `LP_LIBERADO_PARA_UNIDADES`)
 - Se **sim:** card ativo com link para `/atribuir_processo`
-- Se **não:** macro `option_inativo`
-
-Arquivo do macro: `app/templates/sistema_de_licenca_premio/home/_card/_card.html`
+- Se **não:** o card **não aparece** (mesmo padrão dos demais cards da home LP)
 
 ### Rotas protegidas
 
@@ -142,7 +140,7 @@ A tela (colunas, filtros, status de ProcessoLP) está em [atribuir-processo.md](
 
 ## Verificação manual sugerida
 
-1. Entrar no LP com perfil **Usuário analista (2):** card "Atribuir Processo" desabilitado; rota `/atribuir_processo` bloqueada pelo gate exclusivo.
+1. Entrar no LP com perfil **Usuário analista (2):** card "Atribuir Processo" não aparece; rota `/atribuir_processo` bloqueada pelo gate exclusivo.
 2. Entrar com perfil **Atribuidor (3):** card ativo; listagem e atribuição liberadas (API e Portal).
 3. Entrar com perfil **Desenvolvedor (11):** card ativo; listagem inclui níveis 2, 3 e 11.
 4. Chamar a API de listagem com token de usuário nível 2: resposta **403**.
