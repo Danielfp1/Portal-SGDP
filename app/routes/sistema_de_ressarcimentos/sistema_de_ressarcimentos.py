@@ -651,6 +651,7 @@ def consultar_cessoes_page():
     #     meses=meses
     # )
     
+
 @sistema_de_ressarcimentos_blueprint.route(
     "/finalizar/<int:id_cessao>",
     methods=["POST"]
@@ -667,20 +668,30 @@ def finalizar_cessao(id_cessao):
         resultado = finalizar_cessao_service(
             id_cessao=id_cessao,
             data_retorno=request.form.get("data_retorno"),
-            processo_ato_retorno=request.form.get("processo_ato_retorno"),
-            numero_ato_retorno=request.form.get("numero_ato_retorno"),
+            processo_ato_retorno=request.form.get(
+                "processo_ato_retorno"
+            ),
+            numero_ato_retorno=request.form.get(
+                "numero_ato_retorno"
+            ),
             ato_retorno=request.form.get("ato_retorno"),
-            data_publicacao_retorno=request.form.get("data_publicacao_retorno"),
-            tipo_publicacao_retorno=request.form.get("tipo_publicacao_retorno"),
-            numero_diario_oficial_retorno=request.form.get("numero_diario_oficial_retorno")
+            data_publicacao_retorno=request.form.get(
+                "data_publicacao_retorno"
+            ),
+            tipo_publicacao_retorno=request.form.get(
+                "tipo_publicacao_retorno"
+            ),
+            numero_diario_oficial_retorno=request.form.get(
+                "numero_diario_oficial_retorno"
+            )
         )
 
-        if resultado.get("status") == "error":
-            flash(resultado.get("message"), "error")
+        if resultado.get("status") == "success":
+            status_http = 200
         else:
-            flash("Cessão finalizada com sucesso.", "success")
+            status_http = 400
 
-        return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page"))
+        return jsonify(resultado), status_http
 
     except Exception:
         logging.exception(
@@ -688,13 +699,11 @@ def finalizar_cessao(id_cessao):
             id_cessao
         )
 
-        flash("Erro ao finalizar cessão.", "error")
+        return jsonify({
+            "status": "error",
+            "message": "Erro interno ao finalizar a cessão."
+        }), 500
 
-        return redirect(
-            url_for(
-                "sistema_de_ressarcimentos.consultar_cessoes_page"
-            )
-        )
 # @sistema_de_ressarcimentos_blueprint.route("/finalizar/<int:id_cessao>", methods=["POST"])
 # @login_requerido()
 # @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")

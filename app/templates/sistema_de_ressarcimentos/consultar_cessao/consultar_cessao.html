@@ -691,6 +691,7 @@
                                                                         name="data_retorno"
                                                                         class="form-control"
                                                                         value="{{ processo.data_retorno or '' }}"
+                                                                        data-bloquear-preenchido
                                                                     >
 
                                                                 </div>
@@ -713,6 +714,8 @@
                                                                         class="form-control"
                                                                         value="{{ processo.processo_retorno or '' }}"
                                                                         maxlength="15"
+                                                                        data-bloquear-preenchido
+                                                                        
                                                                     >
 
                                                                 </div>
@@ -735,6 +738,7 @@
                                                                         class="form-control"
                                                                         value="{{ processo.numero_ato_retorno or '' }}"
                                                                         required
+                                                                        data-bloquear-preenchido
                                                                     >
 
                                                                 </div>
@@ -752,6 +756,7 @@
                                                                         name="ato_retorno"
                                                                         class="form-select"
                                                                         required
+                                                                        data-bloquear-preenchido
                                                                     >
 
                                                                         <option value="">Selecione</option>
@@ -769,39 +774,45 @@
 
                                                                 </div>
                                                                
-                                                         
-                                                                <!-- DATA DE PUBLICAÇÃO -->
-
+                                                                <!-- DATA DE PUBLICAÇÃO DO RETORNO -->
                                                                 <div class="col-md-4">
 
-                                                                    <label class="form-label fw-semibold">
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                        for="data_publicacao_retorno{{ processo.id }}"
+                                                                    >
                                                                         Data de Publicação
                                                                     </label>
 
                                                                     <input
                                                                         type="date"
-                                                                        id="data_publicacao"
-                                                                        name="data_publicacao"
+                                                                        id="data_publicacao_retorno{{ processo.id }}"
+                                                                        name="data_publicacao_retorno"
                                                                         class="form-control"
-                                                                        value="{{ processo.data_publicacao or '' }}"
+                                                                        value="{{ processo.data_publicacao_retorno or '' }}"
                                                                         required
+                                                                        data-bloquear-preenchido
                                                                     >
 
                                                                 </div>
 
-                                                                <!-- TIPO DE PUBLICAÇÃO DO ATO DE RETORNO -->
 
+                                                                <!-- TIPO DE PUBLICAÇÃO DO ATO DE RETORNO -->
                                                                 <div class="col-md-4">
 
-                                                                    <label class="form-label fw-semibold">
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                        for="tipo_publicacao_retorno{{ processo.id }}"
+                                                                    >
                                                                         Tipo de Publicação do Retorno
                                                                     </label>
 
                                                                     <select
-                                                                        id="tipo_publicacao_retorno"
-                                                                        name="tipo_publicacao_retorno"
                                                                         class="form-select"
+                                                                        id="tipo_publicacao_retorno{{ processo.id }}"
+                                                                        name="tipo_publicacao_retorno"
                                                                         required
+                                                                        data-bloquear-preenchido
                                                                     >
 
                                                                         <option value="">Selecione</option>
@@ -811,38 +822,47 @@
                                                                             'DIÁRIO OFICIAL SUPLEMENTO',
                                                                             'EDIÇÃO EXTRA'
                                                                         ] %}
+
                                                                             <option
                                                                                 value="{{ tipo }}"
-                                                                                {% if processo.tipo_publicacao_retorno == tipo %}selected{% endif %}
+                                                                                {% if (processo.tipo_publicacao_retorno or '')|trim|upper == tipo %}
+                                                                                    selected
+                                                                                {% endif %}
                                                                             >
                                                                                 {{ tipo }}
                                                                             </option>
+
                                                                         {% endfor %}
 
                                                                     </select>
 
                                                                 </div>
 
-                                                                <!-- NÚMERO DO DIÁRIO OFICIAL DO RETORNO -->
 
+                                                                <!-- NÚMERO DO DIÁRIO OFICIAL DO RETORNO -->
                                                                 <div class="col-md-4">
 
-                                                                    <label class="form-label fw-semibold">
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                        for="numero_diario_oficial_retorno{{ processo.id }}"
+                                                                    >
                                                                         Número do Diário Oficial
                                                                     </label>
 
                                                                     <input
                                                                         type="text"
-                                                                        id="numero_diario_oficial_retorno"
+                                                                        id="numero_diario_oficial_retorno{{ processo.id }}"
                                                                         name="numero_diario_oficial_retorno"
                                                                         class="form-control"
-                                                                        value="{{ processo.numero_diario_oficial_retorno or '' }}"
+                                                                        value="{{ processo.numero_diario_retorno or '' }}"
                                                                         placeholder="Digite o número do diário"
                                                                         maxlength="30"
                                                                         required
+                                                                        data-bloquear-preenchido
                                                                     >
 
                                                                 </div>
+
 
                                                             </div>
 
