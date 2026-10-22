@@ -131,6 +131,10 @@ document.addEventListener("DOMContentLoaded", function () {
                     document.getElementById("modalDataAtoRetorno").textContent =formatarData(cessao.data_retorno) || "-"
                     document.getElementById("modalProcessoRetorno").textContent=cessao.processo_retorno || "-"
 
+                    document.getElementById("modalNumeroDiarioRetorno").textContent = cessao.numero_diario_retorno || "-";
+                    document.getElementById("modalDataDiarioRetorno").textContent = formatarData(cessao.data_publicacao_retorno);
+                    document.getElementById("modalObservacaoRetorno").textContent =cessao.tipo_publicacao_retorno || "-";
+
                     document.getElementById("modalNumeroDiario").textContent =cessao.numero_diario_oficial || "-"
                     document.getElementById("modalDataDiario").textContent =formatarData(cessao.data_diario_oficial);
                     document.getElementById("modalObservacao").textContent =cessao.observacao_diario_oficial || "-"
@@ -166,6 +170,63 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 });
+
+
+
+// ========================================================
+// REABRIR O MODAL DE FINALIZAÇÃO APÓS RECARREGAR A PÁGINA
+// ========================================================
+
+// document.addEventListener("DOMContentLoaded", function () {
+
+//     const idCessao = sessionStorage.getItem(
+//         "modalFinalizarCessao"
+//     );
+
+//     if (!idCessao) {
+//         return;
+//     }
+
+//     sessionStorage.removeItem("modalFinalizarCessao");
+
+//     const formulario = document.getElementById(
+//         `formFinalizarCessao${idCessao}`
+//     );
+
+//     if (!formulario) {
+//         console.warn(
+//             "Formulário de finalização não encontrado:",
+//             idCessao
+//         );
+//         return;
+//     }
+
+//     // Localiza o modal que contém o formulário.
+//     const modalElemento = formulario.closest(".modal");
+
+//     if (!modalElemento) {
+//         console.warn(
+//             "Modal de finalização não encontrado:",
+//             idCessao
+//         );
+//         return;
+//     }
+
+//     // Abre novamente o modal.
+//     bootstrap.Modal
+//         .getOrCreateInstance(modalElemento)
+//         .show();
+
+// });
+
+
+
+
+
+
+
+
+
 
 // BOTÕES
 const btnEditar = document.getElementById("btnEditar");
@@ -382,8 +443,7 @@ btnSalvar.addEventListener("click", async function () {
 
     try {
 
-        const resposta = await fetch(
-            "/sistema_de_ressarcimentos/salvar_alteracao",
+        const resposta = await fetch("/sistema_de_ressarcimentos/salvar_alteracao",
             {
                 method: "PATCH",
                 headers: {
@@ -395,26 +455,20 @@ btnSalvar.addEventListener("click", async function () {
 
         console.log("Status HTTP:", resposta.status);
         console.log("URL final:", resposta.url);
-        console.log(
-            "Content-Type:",
-            resposta.headers.get("content-type")
+        console.log("Content-Type:", resposta.headers.get("content-type")
         );
 
         // ====================================================
         // VERIFICAR SE A RESPOSTA É JSON
         // ====================================================
 
-        const contentType =
-            resposta.headers.get("content-type") || "";
+        const contentType = resposta.headers.get("content-type") || "";
 
         if (!contentType.includes("application/json")) {
 
             const texto = await resposta.text();
 
-            console.error(
-                "Servidor não retornou JSON:",
-                texto
-            );
+            console.error("Servidor não retornou JSON:", texto);
 
             alert(
                 "O servidor não retornou uma resposta válida. " +
@@ -458,15 +512,13 @@ btnSalvar.addEventListener("click", async function () {
             .querySelectorAll('[data-edit="true"]')
             .forEach(campo => {
 
-                const infoCaixa =
-                    campo.closest(".info-caixa");
+                const infoCaixa = campo.closest(".info-caixa");
 
                 if (!infoCaixa) {
                     return;
                 }
 
-                const visualizacao =
-                    infoCaixa.querySelector("strong");
+                const visualizacao = infoCaixa.querySelector("strong");
 
                 if (!visualizacao) {
                     return;
@@ -498,8 +550,7 @@ btnSalvar.addEventListener("click", async function () {
 
                 else if (campo.tagName === "SELECT") {
 
-                    const opcao =
-                        campo.options[campo.selectedIndex];
+                    const opcao = campo.options[campo.selectedIndex];
 
                     visualizacao.textContent =
                         opcao && opcao.value
@@ -513,8 +564,7 @@ btnSalvar.addEventListener("click", async function () {
 
                 else {
 
-                    visualizacao.textContent =
-                        campo.value.trim() || "-";
+                    visualizacao.textContent = campo.value.trim() || "-";
                 }
 
                 // ------------------------------------------------
@@ -547,55 +597,318 @@ btnSalvar.addEventListener("click", async function () {
 
 
 
-function finalizarCessao(idCessao) {
-    const formData = new FormData();
 
-    formData.append("data_retorno", document.querySelector("#data_retorno").value);
-    formData.append("processo_ato_retorno", document.querySelector("#processo_ato_retorno").value);
-    formData.append("numero_ato_retorno", document.querySelector("#numero_ato_retorno").value);
-    formData.append("ato_retorno", document.querySelector("#ato_retorno").value);
 
-    fetch(`/sistema_de_ressarcimentos/finalizar/${idCessao}`, {
-        method: "POST",
-        body: formData
-    })
-    .then(res => res.json())
-    .then(data => {
 
-        console.log("Resposta:", data);
 
-        if (data.status === "success") {
 
-            // Atualiza somente a linha
-            atualizarLinhaCessao(idCessao, data);
 
-        } else {
 
-            alert(data.message || "Erro ao finalizar cessão.");
 
+async function restaurarDadosOriginaisCessao(idCessao) {
+    const formulario = document.getElementById(
+        `formFinalizarCessao${idCessao}`
+    );
+
+    if (!formulario) {
+        console.error(
+            "Formulário não encontrado:",
+            `formFinalizarCessao${idCessao}`
+        );
+        return false;
+    }
+
+    // Procura os campos no modal correspondente.
+    const escopo = formulario.closest(".modal") || formulario;
+
+    try {
+        const resposta = await fetch(
+            `/sistema_de_ressarcimentos/consultar_cessao_modal/${idCessao}?t=${Date.now()}`,
+            { cache: "no-store" }
+        );
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(
+                resultado.message ||
+                resultado.mensagem ||
+                "Não foi possível consultar os dados salvos."
+            );
         }
-    })
-    .catch(err => {
-        console.error("Erro ao finalizar cessão:", err);
-        alert("Erro ao comunicar com o servidor.");
-    });
+
+        const cessao = resultado.data ?? resultado;
+
+        const mapeamento = {
+            data_retorno: "data_retorno",
+            processo_ato_retorno: "processo_retorno",
+            numero_ato_retorno: "numero_ato_retorno",
+            ato_retorno: "ato_retorno",
+            data_publicacao_retorno: "data_publicacao_retorno",
+            tipo_publicacao_retorno: "tipo_publicacao_retorno",
+            numero_diario_oficial_retorno: "numero_diario_retorno"
+        };
+
+        console.log("Cessão recuperada:", cessao);
+        console.log("Formulário:", formulario.id);
+        console.log("Escopo da restauração:", escopo);
+
+        for (const [nomeCampo, propriedade] of Object.entries(mapeamento)) {
+            const campo = escopo.querySelector(
+                `[name="${nomeCampo}"]`
+            );
+
+            if (!campo) {
+                console.error(
+                    `Campo ${nomeCampo} não encontrado no modal.`
+                );
+                continue;
+            }
+
+            let valor = cessao[propriedade] ?? "";
+
+            if (campo.type === "date" && valor) {
+                const texto = String(valor);
+
+                if (/^\d{4}-\d{2}-\d{2}/.test(texto)) {
+                    valor = texto.slice(0, 10);
+                } else {
+                    const data = new Date(texto);
+
+                    if (Number.isNaN(data.getTime())) {
+                        valor = "";
+                    } else {
+                        valor = [
+                            data.getUTCFullYear(),
+                            String(data.getUTCMonth() + 1).padStart(2, "0"),
+                            String(data.getUTCDate()).padStart(2, "0")
+                        ].join("-");
+                    }
+                }
+            }
+
+            campo.value = String(valor);
+
+            console.log(
+                `Restaurado ${nomeCampo}:`,
+                campo.value
+            );
+        }
+
+        return true;
+
+    } catch (erro) {
+        console.error("Erro ao restaurar os dados:", erro);
+
+        alert(
+            "Não foi possível recuperar os dados originais da cessão."
+        );
+
+        return false;
+    }
 }
 
-// .then(res => res.json())
-//     .then(data => {
-//         console.log(data);
-//         location.reload();
-//     })
-//     .catch(err => console.error(err));
-// }
+
+
+
+
+
+
+
+async function bloquearDataRetornoSePreenchida(idCessao) {
+    const formulario = document.getElementById(
+        `formFinalizarCessao${idCessao}`
+    );
+
+    if (!formulario) return;
+
+    const campoData = formulario.querySelector(
+        '[name="data_retorno"]'
+    );
+
+    if (!campoData) return;
+
+    try {
+        const resposta = await fetch(
+            `/sistema_de_ressarcimentos/consultar_cessao_modal/${idCessao}?t=${Date.now()}`,
+            { cache: "no-store" }
+        );
+
+        if (!resposta.ok) {
+            throw new Error("Falha ao consultar a cessão.");
+        }
+
+        const resultado = await resposta.json();
+        const cessao = resultado.data ?? resultado;
+
+        const dataJaSalva = Boolean(cessao.data_retorno);
+
+        campoData.readOnly = dataJaSalva;
+        campoData.title = dataJaSalva
+            ? "A data de retorno já está salva e não pode ser alterada aqui."
+            : "";
+
+    } catch (erro) {
+        console.error("Erro ao verificar a data de retorno:", erro);
+    }
+}
+
+
+
+
+
+
+
+
+
+async function finalizarCessao(idCessao) {
+    const formulario = document.getElementById(
+        `formFinalizarCessao${idCessao}`
+    );
+
+    if (!formulario) {
+        alert("Não foi possível localizar o formulário de finalização.");
+        return;
+    }
+
+    if (!formulario.reportValidity()) {
+        return;
+    }
+
+    const dados = new FormData(formulario);
+
+    formulario.querySelectorAll("select:disabled").forEach(campo => {
+        if (campo.name && !dados.has(campo.name)) {
+            dados.append(campo.name, campo.value);
+        }
+    });
+
+    const camposRetorno = [
+        "data_retorno",
+        "processo_ato_retorno",
+        "numero_ato_retorno",
+        "ato_retorno",
+        "data_publicacao_retorno",
+        "tipo_publicacao_retorno",
+        "numero_diario_oficial_retorno"
+    ];
+
+    const camposAusentes = camposRetorno.filter(
+        nome => !dados.has(nome)
+    );
+
+    if (camposAusentes.length > 0) {
+        console.error("Campos ausentes:", camposAusentes);
+
+        alert(
+            "Campos ausentes no formulário:\n" +
+            camposAusentes.join("\n")
+        );
+
+        return;
+    }
+
+    try {
+        const resposta = await fetch(
+            `/sistema_de_ressarcimentos/finalizar/${idCessao}`,
+            {
+                method: "POST",
+                body: dados
+            }
+        );
+
+        const resultado = await resposta.json();
+
+        console.log("Resposta da finalização:", resultado);
+
+        // ERRO: RESTAURA OS VALORES SALVOS NO BANCO
+        
+        if (!resposta.ok || resultado.status !== "success") {
+            console.warn(
+                "Finalização rejeitada:",
+                resultado.message || resultado.mensagem
+            );
+
+            // Recupera os valores atualmente salvos no banco.
+            const restaurado = await restaurarDadosOriginaisCessao(idCessao);
+
+            if (restaurado) {
+                alert(
+                    resultado.message ||
+                    resultado.mensagem ||
+                    "Não foi possível finalizar a cessão."
+                );
+            }
+
+            // Não recarrega a página nem tenta finalizar novamente.
+            return;
+        }
+
+
+        // SUCESSO
+        alert(
+            resultado.message ||
+            resultado.mensagem ||
+            "Cessão finalizada com sucesso."
+        );
+
+        window.location.reload();
+
+    } catch (erro) {
+        console.error("Erro ao finalizar a cessão:", erro);
+
+        alert(
+            "Ocorreu um erro ao processar a solicitação. " +
+            "Confira o console do navegador."
+        );
+
+        // Tenta recuperar os valores originais mesmo em caso de erro
+        // de comunicação ou de processamento da resposta.
+        await restaurarDadosOriginaisCessao(idCessao);
+    }
+}
+
+
+
+
+
+// FUNÇÃO DO JS CRIADA PARA EDITAR NO MODAL, CASO PRECISE MAIS PRA FENTE, COMO ROTA E SERVICE
+async function editarDadosRetorno(idCessao) {
+    const formulario = document.querySelector("#formEditarDadosRetorno");
+    const dados = new FormData(formulario);
+
+    try {
+        const resposta = await fetch(
+            `/sistema_de_ressarcimentos/editar_dados_retorno/${idCessao}`,
+            {
+                method: "POST",
+                body: dados
+            }
+        );
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(
+                resultado.mensagem || "Erro ao editar os dados de retorno."
+            );
+        }
+
+        alert(resultado.mensagem || "Dados de retorno atualizados com sucesso.");
+        window.location.reload();
+
+    } catch (erro) {
+        console.error("Erro ao editar os dados de retorno:", erro);
+        alert(erro.message || "Não foi possível editar os dados de retorno.");
+    }
+}
+
 
 function atualizarVinculosNaTabela(vinculos) {
 
     vinculos.forEach(item => {
 
-        const input = document.getElementById(
-            `vinculo_${item.processo_id}`
-        );
+        const input = document.getElementById(`vinculo_${item.processo_id}`);
 
         if (!input) {
             return;
@@ -707,5 +1020,67 @@ document.querySelector(".btn-salvar-vinculos").addEventListener("click", salvarV
 // document.getElementById("btnSalvar").addEventListener("click", function () {
 //     // validar e salvar alterações
 // });
+
+
+
+
+
+
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(
+        'form[id^="formFinalizarCessao"]'
+    ).forEach(formulario => {
+        const correspondencia = formulario.id.match(
+            /^formFinalizarCessao(.+)$/
+        );
+
+        if (!correspondencia) {
+            return;
+        }
+
+        const idCessao = correspondencia[1];
+        const modal = formulario.closest(".modal");
+
+        if (modal) {
+            modal.addEventListener("show.bs.modal", function () {
+                bloquearDataRetornoSePreenchida(idCessao);
+            });
+        }
+    });
+});
+
+
+
+
+
+
+function bloquearCamposRetornoPreenchidos(formulario) {
+    formulario.querySelectorAll("[data-bloquear-preenchido]")
+        .forEach(campo => {
+            const preenchido = campo.value.trim() !== "";
+
+            if (campo.tagName === "SELECT") {
+                campo.disabled = preenchido;
+            } else {
+                campo.readOnly = preenchido;
+            }
+
+            campo.title = preenchido
+                ? "Este campo já está preenchido e não pode ser alterado."
+                : "";
+        });
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(
+        'form[id^="formFinalizarCessao"]'
+    ).forEach(formulario => {
+        bloquearCamposRetornoPreenchidos(formulario);
+    });
+});
+
+
+
+
 
 </script>

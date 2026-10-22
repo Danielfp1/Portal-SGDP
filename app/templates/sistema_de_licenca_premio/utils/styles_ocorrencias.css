@@ -1,0 +1,545 @@
+/* Visual das páginas de ocorrências da GEVAN e da GEFOP, no mesmo desenho da consulta de férias (sistema_de_ferias/processos_sei/styles.css):
+   quadro branco sobre fundo cinza-azulado, toolbar em pílulas e tabela com cabeçalho em caixa alta.
+   Os seletores ficam presos às classes gefop-*, para não mexer nos modais do Bootstrap. */
+:root{
+--bg: #EEF1F7;
+--surface: #FFFFFF;
+--border: #E5E8F0;
+--text-primary: #1E2233;
+--text-secondary: #6B7280;
+--text-muted: #9CA3AF;
+
+--accent: #3B6EF6;
+--accent-dark: #2B57D6;
+--accent-soft: #EAF0FF;
+
+--green: #22C55E;
+--green-dark: #16A34A;
+--green-soft: #E9FBF0;
+
+--approved-bg: #E7F8EE;
+--approved-text: #15803D;
+
+--amber-soft: #FFF8E1;
+--amber-text: #92400E;
+
+--radius-lg: 20px;
+--radius-md: 12px;
+--radius-sm: 8px;
+--shadow-panel: 0 24px 60px -20px rgba(20, 30, 60, 0.25);
+}
+
+body{
+font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+background: var(--bg);
+}
+
+/* O .container do layout base trava a largura; o quadro usa até 1560px, como o de férias */
+main > .container{
+max-width: min(1560px, 96vw);
+}
+
+/* ==========================================================================
+   Quadro da página
+   ========================================================================== */
+.gefop-panel{
+width: 100%;
+margin: 36px auto 48px;
+background: var(--surface);
+border-radius: var(--radius-lg);
+box-shadow: var(--shadow-panel);
+padding: 22px;
+border: 1px solid var(--border);
+color: var(--text-primary);
+}
+
+.gefop-panel-header{
+padding: 2px 6px 0;
+margin-bottom: 16px;
+}
+
+.gefop-panel-header h1{
+margin: 0;
+font-size: 20px;
+font-weight: 800;
+letter-spacing: .04em;
+text-transform: uppercase;
+color: var(--text-primary);
+}
+
+.gefop-panel-header p{
+margin: 6px 0 0;
+font-size: 13px;
+color: var(--text-secondary);
+}
+
+/* Passo a passo: o que cada botão da coluna Ações faz */
+.gefop-passos{
+display: flex;
+flex-wrap: wrap;
+gap: 10px;
+margin: 14px 0 0;
+padding: 0;
+list-style: none;
+}
+
+.gefop-passo{
+flex: 1;
+min-width: 280px;
+display: flex;
+align-items: center;
+gap: 10px;
+padding: 8px 14px;
+background: #F7F8FB;
+border: 1px solid var(--border);
+border-radius: var(--radius-md);
+font-size: 13px;
+color: var(--text-secondary);
+}
+
+.gefop-passo strong{ color: var(--text-primary); }
+
+.gefop-passo__icone{
+display: flex;
+align-items: center;
+justify-content: center;
+width: 30px;
+height: 30px;
+flex-shrink: 0;
+border-radius: var(--radius-sm);
+font-size: 15px;
+}
+.gefop-passo--analisar .gefop-passo__icone{ background: var(--accent-soft); color: var(--accent-dark); }
+.gefop-passo--rhnet .gefop-passo__icone{ background: var(--green-soft); color: var(--green-dark); }
+
+/* ==========================================================================
+   Toolbar: busca, filtro de CRE, Atualizar e Limpar
+   ========================================================================== */
+.gefop-toolbar{
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 16px;
+flex-wrap: wrap;
+padding: 6px 6px 20px;
+border-bottom: 1px solid var(--border);
+margin-bottom: 18px;
+}
+
+.gefop-search{
+display: flex;
+align-items: center;
+background: #F7F8FB;
+border: 1px solid var(--border);
+border-radius: 999px;
+padding: 4px 6px 4px 18px;
+min-width: 260px;
+flex: 1;
+max-width: 380px;
+transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.gefop-search:focus-within{
+border-color: var(--accent);
+box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.gefop-search input{
+border: none;
+background: transparent;
+outline: none;
+flex: 1;
+min-width: 0;
+font-family: inherit;
+font-size: 14px;
+color: var(--text-primary);
+padding: 8px 4px;
+}
+
+.gefop-search input::placeholder{ color: var(--text-muted); }
+
+.gefop-search-btn{
+width: 34px;
+height: 34px;
+border-radius: 50%;
+border: none;
+background: var(--accent);
+color: #fff;
+display: flex;
+align-items: center;
+justify-content: center;
+flex-shrink: 0;
+cursor: pointer;
+transition: background .15s ease, transform .1s ease;
+}
+.gefop-search-btn:hover{ background: var(--accent-dark); }
+.gefop-search-btn:active{ transform: scale(0.94); }
+
+.gefop-toolbar-actions{
+display: flex;
+align-items: center;
+flex-wrap: wrap;
+gap: 12px;
+}
+
+/* Total de servidores encontrados */
+.gefop-contador{
+display: inline-flex;
+align-items: center;
+gap: 6px;
+padding: 9px 14px;
+border-radius: 999px;
+background: var(--accent-soft);
+color: var(--accent-dark);
+font-size: 13px;
+font-weight: 700;
+white-space: nowrap;
+}
+
+.gefop-select{
+position: relative;
+}
+
+.gefop-select select{
+appearance: none;
+-webkit-appearance: none;
+background: #F7F8FB;
+border: 1px solid var(--border);
+color: var(--text-primary);
+font-family: inherit;
+font-size: 14px;
+font-weight: 500;
+padding: 10px 34px 10px 14px;
+border-radius: 999px;
+cursor: pointer;
+min-width: 110px;
+transition: border-color .15s ease, box-shadow .15s ease;
+}
+.gefop-select select:hover{ border-color: #C9D0E0; }
+.gefop-select select:focus{
+outline: none;
+border-color: var(--accent);
+box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.gefop-select::after{
+content: "";
+position: absolute;
+right: 14px;
+top: 50%;
+width: 8px;
+height: 8px;
+border-right: 2px solid var(--text-secondary);
+border-bottom: 2px solid var(--text-secondary);
+transform: translateY(-65%) rotate(45deg);
+pointer-events: none;
+}
+
+/* Botões secundários (Atualizar, que vem de um include do sistema, e Limpar filtros) */
+.gefop-toolbar-actions .btn,
+.gefop-btn-ghost{
+display: inline-flex;
+align-items: center;
+gap: 6px;
+background: #F7F8FB;
+color: var(--text-primary);
+border: 1px solid var(--border);
+border-radius: 999px;
+font-family: inherit;
+font-size: 14px;
+font-weight: 600;
+padding: 9px 16px;
+text-decoration: none;
+white-space: nowrap;
+transition: background .15s ease;
+}
+.gefop-toolbar-actions .btn:hover,
+.gefop-btn-ghost:hover{
+background: #EEF1F7;
+color: var(--text-primary);
+border-color: var(--border);
+}
+
+/* ==========================================================================
+   Tabela
+   ========================================================================== */
+.gefop-table-wrap{
+overflow-x: auto;
+border-radius: var(--radius-md);
+}
+
+.gefop-tabela{
+width: 100%;
+border-collapse: collapse;
+}
+
+/* O espaçamento lateral é menor que o da consulta de férias: esta tabela tem 11 colunas */
+.gefop-tabela thead th{
+text-align: left;
+font-size: 12px;
+text-transform: uppercase;
+letter-spacing: .04em;
+color: var(--text-secondary);
+font-weight: 700;
+padding: 12px 10px;
+background: #F7F8FB;
+border-bottom: 1px solid var(--border);
+}
+
+.gefop-tabela thead th:first-child{ border-top-left-radius: var(--radius-sm); }
+.gefop-tabela thead th:last-child{ border-top-right-radius: var(--radius-sm); }
+
+/* Cabeçalho ordenável: a seta mostra a coluna e a direção da ordem */
+.gefop-th-ordenar{
+color: inherit;
+text-decoration: none;
+}
+.gefop-th-ordenar::after{
+content: "↕";
+margin-left: 4px;
+opacity: .35;
+}
+.gefop-tabela th[aria-sort="ascending"] .gefop-th-ordenar::after{ content: "▲"; opacity: 1; }
+.gefop-tabela th[aria-sort="descending"] .gefop-th-ordenar::after{ content: "▼"; opacity: 1; }
+.gefop-th-ordenar:hover,
+.gefop-tabela th[aria-sort="ascending"] .gefop-th-ordenar,
+.gefop-tabela th[aria-sort="descending"] .gefop-th-ordenar{ color: var(--text-primary); }
+
+.gefop-tabela tbody td{
+padding: 14px 10px;
+font-size: 14px;
+color: var(--text-primary);
+border-bottom: 1px solid var(--border);
+white-space: nowrap;
+}
+
+.gefop-tabela tbody tr:hover{ background: #FAFBFD; }
+.gefop-tabela tbody tr:last-child td{ border-bottom: none; }
+
+/* Colunas de número, centralizadas no cabeçalho e no corpo */
+.gefop-tabela .gefop-centro{ text-align: center; }
+
+/* Segunda linha da célula (vínculo, CRE, tempo de cargo) */
+.gefop-sub{
+display: block;
+margin-top: 2px;
+font-size: 12px;
+font-weight: 400;
+color: var(--text-secondary);
+}
+
+.gefop-cell-id{
+color: var(--text-secondary);
+font-weight: 600;
+font-variant-numeric: tabular-nums;
+}
+
+/* Nome, lotação, tempo de cargo e cargo podem quebrar linha; o nome tem a maior largura mínima */
+.gefop-tabela .gefop-cell-nome{
+font-weight: 600;
+white-space: normal;
+min-width: 250px;
+}
+
+.gefop-tabela .gefop-cell-lotacao{
+white-space: normal;
+min-width: 170px;
+}
+
+.gefop-tabela .gefop-cell-posse{
+white-space: normal;
+min-width: 150px;
+}
+
+.gefop-tabela .gefop-cell-cargo{
+white-space: normal;
+min-width: 130px;
+}
+
+.gefop-cell-numero{
+font-variant-numeric: tabular-nums;
+color: var(--text-secondary);
+}
+
+/* Meses disponíveis, no verde de "aprovado" da consulta de férias */
+.gefop-badge{
+display: inline-flex;
+align-items: center;
+gap: 6px;
+padding: 5px 12px;
+border-radius: 999px;
+font-size: 12px;
+font-weight: 700;
+background: var(--approved-bg);
+color: var(--approved-text);
+}
+.gefop-badge::before{
+content: "";
+width: 6px;
+height: 6px;
+border-radius: 50%;
+background: currentColor;
+}
+
+.gefop-empty-row{
+text-align: center;
+color: var(--text-secondary);
+padding: 28px 16px;
+}
+.gefop-empty-row i{
+display: block;
+font-size: 28px;
+margin-bottom: 6px;
+}
+
+/* Botões da linha: redondos, com fundo suave na cor da ação (azul analisa, verde grava no RHNet) */
+.gefop-acoes{
+display: flex;
+align-items: center;
+gap: 8px;
+}
+
+.gefop-row-btn{
+display: inline-flex;
+align-items: center;
+justify-content: center;
+width: 34px;
+height: 34px;
+border: none;
+border-radius: 50%;
+font-size: 15px;
+cursor: pointer;
+transition: background .15s ease, transform .12s ease, box-shadow .15s ease;
+}
+.gefop-row-btn:active{ transform: scale(.94); }
+
+.gefop-row-btn--analisar{ background: var(--accent-soft); color: var(--accent-dark); }
+.gefop-row-btn--analisar:hover{ background: #DCE6FF; }
+.gefop-row-btn--analisar:focus-visible{ outline: none; box-shadow: 0 0 0 3px #DCE6FF; }
+
+.gefop-row-btn--rhnet{ background: var(--green-soft); color: var(--green-dark); }
+.gefop-row-btn--rhnet:hover{ background: #D8F5E4; }
+.gefop-row-btn--rhnet:focus-visible{ outline: none; box-shadow: 0 0 0 3px #D8F5E4; }
+
+/* Telas até 1700px (ex.: 1366 e 1600): a mesma tabela, um pouco mais compacta, para caber sem rolar para o lado */
+@media (max-width: 1700px){
+    main > .container{ max-width: min(1560px, 98vw); }
+    .gefop-panel{ padding: 14px; }
+    .gefop-tabela thead th{ font-size: 11px; letter-spacing: .03em; padding: 10px 6px; }
+    .gefop-th-ordenar::after{ margin-left: 2px; font-size: .85em; }
+    .gefop-tabela tbody td{ font-size: 13px; padding: 12px 6px; }
+    .gefop-sub{ font-size: 11.5px; }
+    .gefop-tabela .gefop-cell-nome{ min-width: 230px; }
+    .gefop-tabela .gefop-cell-lotacao{ min-width: 140px; }
+    .gefop-tabela .gefop-cell-posse{ min-width: 125px; }
+    .gefop-tabela .gefop-cell-cargo{ min-width: 115px; }
+    .gefop-row-btn{ width: 32px; height: 32px; }
+    .gefop-acoes{ gap: 6px; }
+}
+
+/* ==========================================================================
+   Rodapé do quadro: Voltar, páginas e total
+   ========================================================================== */
+.gefop-rodape{
+display: grid;
+grid-template-columns: 1fr auto 1fr;
+align-items: center;
+gap: 14px;
+padding: 18px 6px 4px;
+}
+
+.gefop-voltar{
+justify-self: start;
+display: inline-flex;
+align-items: center;
+gap: 8px;
+font-size: 13px;
+font-weight: 600;
+color: var(--green-dark);
+text-decoration: none;
+}
+.gefop-voltar:hover{ color: var(--approved-text); }
+
+.gefop-paginacao{
+display: flex;
+align-items: center;
+gap: 6px;
+}
+
+.gefop-pag-link{
+display: inline-flex;
+align-items: center;
+justify-content: center;
+min-width: 34px;
+height: 34px;
+padding: 0 10px;
+font-size: 13px;
+font-weight: 600;
+color: var(--accent);
+text-decoration: none;
+background: #F7F8FB;
+border: 1px solid var(--border);
+border-radius: 999px;
+transition: background .15s ease, border-color .15s ease;
+}
+.gefop-pag-link:hover{ background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+.gefop-pag-link.is-ativo{
+background: var(--accent);
+border-color: var(--accent);
+color: #fff;
+}
+
+/* Primeira e última página quando já se está nelas */
+.gefop-pag-link.is-desativado{
+color: var(--text-muted);
+background: transparent;
+border-color: transparent;
+pointer-events: none;
+}
+
+.gefop-paginacao-info{
+justify-self: end;
+font-size: 13px;
+font-weight: 600;
+color: var(--text-secondary);
+}
+.gefop-paginacao-total{ font-weight: 400; color: var(--text-muted); }
+
+/* ==========================================================================
+   Ícone redondo do título dos modais
+   ========================================================================== */
+.gefop-icone{
+width: 2.5rem;
+height: 2.5rem;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+border-radius: 50%;
+flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Página GEVAN: linhas em análise (lock) e botão desativado
+   ========================================================================== */
+/* A linha abre o modal; cinza quando outro analista está com o servidor, amarelo quando é você */
+.gefop-tabela tbody tr.btn-abrir-modal{ cursor: pointer; }
+.gefop-tabela tbody tr.row-locked{ cursor: not-allowed; }
+
+.gefop-tabela tbody tr.row-locked td{
+background: #F7F8FB;
+color: var(--text-muted);
+}
+
+.gefop-tabela tbody tr.row-my-lock td{ background: var(--amber-soft); }
+.gefop-tabela tbody tr.row-my-lock:hover td{ background: #FFF1C2; }
+
+/* "Em análise por …", embaixo do nome */
+.gefop-lock{ color: var(--text-muted); }
+.gefop-tabela tbody tr.row-my-lock .gefop-lock{ color: var(--amber-text); font-weight: 600; }
+
+/* Enviar para GEFOP só liga depois das ocorrências salvas ou de "Sem Ocorrências" */
+.gefop-row-btn:disabled{
+opacity: .4;
+cursor: not-allowed;
+}

@@ -1,3 +1,10 @@
 <script>
-    // Modal handlers were moved to the modal-specific script file.
+/* ===========================================================================
+ *  5. Inicialização
+ * ========================================================================= */
+
+document.addEventListener('DOMContentLoaded', function () {
+    // Liga as dicas dos botões de ação da tabela
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el, { trigger: 'hover' }));
+});
 </script>

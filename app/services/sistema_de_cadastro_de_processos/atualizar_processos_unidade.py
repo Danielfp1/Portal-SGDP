@@ -1,6 +1,7 @@
 import os
 import sys
 import logging
+import traceback
 from datetime import datetime, date
 import time
 
@@ -134,7 +135,7 @@ def enriquecer_processo_individual(p, id_unidade_sei):
             else:
                 p['ultimo_andamento_unidade'] = 'Processo Restrito'
         except Exception as e:
-            print(f"Erro API: {e}")
+            logging.error(f"Erro em enriquecer_processo_individual: {e}\n{traceback.format_exc()}")
             p['ultimo_andamento_unidade'] = 'Processo Restrito'
     
     return p
@@ -162,7 +163,8 @@ def executar_atualizacao_sei_por_unidade_service(unidade_selecionada):
             "DataFinal": data_hoje
         }
         
-        resp_listar = requests_session.post(url_listar, json=payload_listar)
+        # Timeout para a tela não ficar presa se o SEI travar
+        resp_listar = requests_session.post(url_listar, json=payload_listar, timeout=120)
         
         if not resp_listar.ok:
             logging.error(f"Erro ao listar processos: {resp_listar.status_code} - {resp_listar.text}")
@@ -195,7 +197,7 @@ def executar_atualizacao_sei_por_unidade_service(unidade_selecionada):
                 "SinRetornarProcedimentosAnexados": ""
             }
             
-            resp_consultar = requests_session.post(url_consultar, json=payload_consultar)
+            resp_consultar = requests_session.post(url_consultar, json=payload_consultar, timeout=30)
             if resp_consultar.ok:
                 dados_api = resp_consultar.json().get("data", {})
                 # Passa a unidade_selecionada inteira (ex: "SEDUC/SUAP-06631")
@@ -232,7 +234,7 @@ def executar_atualizacao_sei_por_unidade_service(unidade_selecionada):
             return {"status": "error", "message": f"Falha na comunicação com API: {response.status_code}"}
 
     except Exception as e:
-        logging.error(f"Falha ao processar a unidade {unidade_selecionada}: {e}")
+        logging.error(f"Falha ao processar a unidade {unidade_selecionada}: {e}\n{traceback.format_exc()}")
         return {"status": "error", "message": str(e)}
 
 # ==============================================================================
@@ -394,73 +396,3 @@ def mapear_dados_processo(protocolo, dados_api, unidade_alvo):
         #     p["ultimo_andamento_unidade"] = outras_unidades[0]
 
     return p
-
-# selenium
-    # driver = None
-    # try:
-    #     logging.info(f"Iniciando atualização para unidade: {unidade_selecionada}")
-
-    #     # 1. Inicia Selenium e Login
-    #     driver = iniciar_chrome(implicit_wait=10)
-        
-    #     usuario = os.getenv('USUARIO_SEI_SUPERINTENDENTE_SGDP')
-    #     senha = os.getenv('SENHA_SEI_SUPERINTENDENTE_SGDP')
-        
-    #     if not usuario or not senha:
-    #         raise ValueError("Credenciais do SEI não encontradas.")
-
-    #     realizar_login_with_credentials(driver, usuario, senha)
-
-    #     # 2. Executa o Scraping (Selenium)
-    #     try:
-    #         processos_encontrados = buscar_processos_abertos_unidade(driver, unidade_selecionada)
-    #         logging.info(f"Processos encontrados no SEI: {len(processos_encontrados)}")
-    #     except Exception as e:
-    #         logging.error(f"Erro durante o scraping: {e}")
-    #         return {"status": "error", "message": f"Falha ao ler processos do SEI: {str(e)}"}
-    #     finally:
-    #         # FECHA O NAVEGADOR IMEDIATAMENTE APÓS LER
-    #         if driver:
-    #             driver.quit()
-
-    #     # 3. Atualização do Banco de Dados (API EXTERNA)
-    #     if not processos_encontrados:
-    #         return {"status": "success", "message": "Nenhum processo aberto encontrado no SEI."}
-
-    #     id_unidade_sei = ""
-    #     if unidade_selecionada and "-" in unidade_selecionada:
-    #         id_unidade_sei = unidade_selecionada.split("-")[-1].strip()
-
-    #     for p in processos_encontrados:
-    #         enriquecer_processo_individual(p, id_unidade_sei)
-        
-    #     # 4. ENVIA PARA A API LOCAL PARA SALVAR
-    #     url_api = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/buscar_atualizar_processos"
-        
-    #     payload = {
-    #         "unidade": unidade_selecionada,
-    #         "processos": processos_encontrados
-    #     }
-
-    #     response = requests_session.post(url_api, json=payload)
-        
-    #     if response.ok:
-    #         resp_data = response.json()
-    #         if resp_data.get('status') == 'success':
-    #             novos = resp_data.get('novos', 0)
-    #             atualizados = resp_data.get('atualizados', 0)
-    #             return {
-    #                 "status": "success", 
-    #                 "message": f"{novos} novos, {atualizados} atualizados na unidade {unidade_selecionada}."
-    #             }
-    #         else:
-    #             return {"status": "error", "message": f"Erro na API: {resp_data.get('message')}"}
-    #     else:
-    #         return {"status": "error", "message": f"Falha na comunicação com API: {response.status_code}"}
-
-    # except Exception as e:
-    #     if driver:
-    #         try: driver.quit()
-    #         except: pass
-    #     logging.error(f"Erro crítico: {e}")
-    #     return {"status": "error", "message": f"Erro interno: {str(e)}"}

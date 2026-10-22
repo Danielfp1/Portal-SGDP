@@ -28,9 +28,6 @@ from flask import session
 
 logging.getLogger('WDM').setLevel(logging.WARNING)
 
-
-temp_dir_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp"
-
 def navigate_to_consultar_ficha_financeira(driver):
     """Navigate to the 'Consultar Ficha Financeira' page"""
     try:
@@ -284,8 +281,6 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
     temp_dir_path = None
     
     try:
-        temp_dir_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp"
-
         if not realizar_login_rhn(driver, exception=False, socket=False):
             raise Exception("LOGIN_FAILED: Credenciais do RHNet (Expresso) inválidas.")
         
@@ -318,9 +313,13 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
         click_consultar_button(driver)
         click_checkboxes(driver)
         click_detalhar_button(driver)
-        
+
+        # Pasta temporária só desta execução, para a ficha de um servidor não se misturar com a de outro
+        temp_dir_path = tempfile.mkdtemp()
+
         if not save_document_pages(driver, temp_dir_path):
             logging.error("Failed to save Ficha Financeira pages.")
+            shutil.rmtree(temp_dir_path, ignore_errors=True)
             return None, None, None, None, None
 
     except Exception as e:
@@ -328,7 +327,6 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
         logging.error(f"An unexpected error occurred during RHnet automation: {error_msg}")
         
         if temp_dir_path and os.path.exists(temp_dir_path):
-            import shutil
             shutil.rmtree(temp_dir_path, ignore_errors=True)
             logging.info(f"Cleaned up temp directory {temp_dir_path} after unexpected error.")
             

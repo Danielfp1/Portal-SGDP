@@ -33,6 +33,7 @@ import time
 import logging
 import pandas as pd
 import requests
+from dotenv import load_dotenv
 
 # Imports locais (Adaptado para seu ambiente)
 try:
@@ -58,10 +59,12 @@ logging.basicConfig(
 # Configurações
 # ==================================================================================================================================================================
 
+# A sei_api só funciona em produção (o SEI recusa outros servidores); o token vem do login com o usuário do .env
+load_dotenv()
 BASE_URL = "https://sgdp.educacao.go.gov.br/api/sei_api"
 ID_UNIDADE = "16079"
 ID_BLOCO_ALVO = "1796859" # Bloco onde estão os documentos
-TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6ZmFsc2UsImlhdCI6MTc1NjgxNjQwMywianRpIjoiZDg3YWIxOGMtZjFkNy00ZWQwLThjNWQtYzk3MzY4ZjNjOTY1IiwidHlwZSI6ImFjY2VzcyIsInN1YiI6IjcwNC42MjAuMzYxLTAzIiwibmJmIjoxNzU2ODE2NDAzLCJjc3JmIjoiOWU2M2FlYTMtMDA3Ni00ZmZiLThkMTEtMWJlMjBhNWY0Y2ZmIn0.20LgvpwlFYwv_q9lQWW3wFl7eQg6JEKeB6zYPcbUbyY'
+TOKEN = requests.post("https://sgdp.educacao.go.gov.br/api/login_api/autenticacao", json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"), "password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")}).json()["jwt"]
 
 # ==================================================================================================================================================================
 # Funções Auxiliares

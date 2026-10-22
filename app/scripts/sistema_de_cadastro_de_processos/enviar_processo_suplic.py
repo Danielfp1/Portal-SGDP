@@ -20,6 +20,7 @@ import time
 import logging
 import pandas as pd
 import requests
+from dotenv import load_dotenv
 
 # Imports locais (Adaptado para seu ambiente)
 try:
@@ -48,10 +49,12 @@ logging.basicConfig(
 EXCEL_PATH = r"C:\Users\70462036103\Documents\Processos COATE 06_04_2026.xlsx"
 
 # Base URL
+# A sei_api só funciona em produção (o SEI recusa outros servidores); o token vem do login com o usuário do .env
+load_dotenv()
 API_URL = "https://sgdp.educacao.go.gov.br/api/sei_api/enviar_processo"
 
-# Token (Hardcoded conforme solicitado)
-TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6ZmFsc2UsImlhdCI6MTc1NjgxNjQwMywianRpIjoiZDg3YWIxOGMtZjFkNy00ZWQwLThjNWQtYzk3MzY4ZjNjOTY1IiwidHlwZSI6ImFjY2VzcyIsInN1YiI6IjcwNC42MjAuMzYxLTAzIiwibmJmIjoxNzU2ODE2NDAzLCJjc3JmIjoiOWU2M2FlYTMtMDA3Ni00ZmZiLThkMTEtMWJlMjBhNWY0Y2ZmIn0.20LgvpwlFYwv_q9lQWW3wFl7eQg6JEKeB6zYPcbUbyY'
+# Token da API (login com o usuário do .env)
+TOKEN = requests.post("https://sgdp.educacao.go.gov.br/api/login_api/autenticacao", json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"), "password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")}).json()["jwt"]
 
 # ID da Unidade Origem
 ID_UNIDADE_ORIGEM = "12479"
@@ -130,7 +133,7 @@ def enviar_processo(protocolo, unidade_destino):
     try:
         logging.info(f"  Enviando Processo {protocolo} para Unidade {unidade_destino}...")
         
-        token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6ZmFsc2UsImlhdCI6MTc1NjgxNjQwMywianRpIjoiZDg3YWIxOGMtZjFkNy00ZWQwLThjNWQtYzk3MzY4ZjNjOTY1IiwidHlwZSI6ImFjY2VzcyIsInN1YiI6IjcwNC42MjAuMzYxLTAzIiwibmJmIjoxNzU2ODE2NDAzLCJjc3JmIjoiOWU2M2FlYTMtMDA3Ni00ZmZiLThkMTEtMWJlMjBhNWY0Y2ZmIn0.20LgvpwlFYwv_q9lQWW3wFl7eQg6JEKeB6zYPcbUbyY'
+        token = TOKEN
 
         requests_session = requests.Session()
         requests_session.headers.update({

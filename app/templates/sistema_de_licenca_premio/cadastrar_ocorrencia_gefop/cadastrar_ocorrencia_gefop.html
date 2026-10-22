@@ -1,73 +1,76 @@
 {% extends 'sistema_de_licenca_premio/utils/_layout.html' %}
 
+{% block head %}
+<!-- Mesma fonte e mesmo desenho da consulta de férias -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_licenca_premio/utils/styles_ocorrencias.css') }}">
+{% endblock %}
+
 {% block lp_content %}
-<div class="container-fluid mt-4 pb-4">
-    <div class="card shadow-sm border-0 rounded-3 mb-3">
-        <div class="card-body py-3 px-4 text-center">
-            <h5 class="fw-bold text-primary mb-0">
-                <i class="bi bi-search me-2"></i>Análise de Ocorrências (GEFOP)
-            </h5>
+<div class="gefop-panel">
+
+    <!-- Título e passo a passo -->
+    <header class="gefop-panel-header">
+        <h1>Análise de Ocorrências (GEFOP)</h1>
+        <p>Servidores já verificados pela GEVAN. Analise o histórico de cada um, valide as ocorrências e cadastre no RHNet.</p>
+
+        <ol class="gefop-passos">
+            <li class="gefop-passo gefop-passo--analisar">
+                <span class="gefop-passo__icone"><i class="bi bi-clipboard-data"></i></span>
+                <span><strong>1. Analisar</strong>: confira o histórico do servidor e valide as ocorrências cadastradas manualmente.</span>
+            </li>
+            <li class="gefop-passo gefop-passo--rhnet">
+                <span class="gefop-passo__icone"><i class="bi bi-robot"></i></span>
+                <span><strong>2. RHNet</strong>: escolha as ocorrências validadas e o robô grava no RHNet.</span>
+            </li>
+        </ol>
+    </header>
+
+    <!-- Busca e filtros -->
+    <form class="gefop-toolbar" method="GET" action="{{ url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gefop') }}">
+        <input type="hidden" name="sort" value="{{ sort_column }}">
+        <input type="hidden" name="order" value="{{ sort_order }}">
+
+        <div class="gefop-search">
+            <input type="text" name="query" value="{{ query or '' }}" placeholder="Buscar por nome, CPF ou vínculo" autocomplete="off">
+            <button class="gefop-search-btn" type="submit" aria-label="Procurar"><i class="bi bi-search"></i></button>
         </div>
-    </div>
 
-    <!-- Filtros e Busca Rápida -->
-    <div class="card shadow-sm border-0 rounded-3 mb-3">
-        <div class="card-body p-3">
-            <form id="form-filtros" method="GET" action="{{ url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gefop') }}" 
-                class="d-flex align-items-center position-relative" style="min-height: 40px;">
-                
-                <!-- Lado Esquerdo: Badge e CRE -->
-                <div class="d-flex align-items-center gap-3">
-                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 rounded-pill fw-semibold">
-                        <i class="bi bi-people me-1"></i>{{ total }} servidores
-                    </span>
+        <div class="gefop-toolbar-actions">
+            <span class="gefop-contador"><i class="bi bi-people"></i>{{ total }} servidores</span>
 
-                    <select name="cre_id" class="form-select form-select-sm" style="width: 220px;" onchange="this.form.submit()">
-                        <option value="">Todas as Regionais (CRE)</option>
-                        {% for cre in cres %}
-                        <option value="{{ cre.id }}" {{ 'selected' if selected_cre == cre.id|string }}>
-                            {{ cre.nome }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
+            <div class="gefop-select">
+                <label for="filtroCre" class="visually-hidden">Regional (CRE)</label>
+                <select id="filtroCre" name="cre_id" onchange="this.form.submit()">
+                    <option value="">Todas as Regionais (CRE)</option>
+                    {% for cre in cres %}
+                    <option value="{{ cre.id }}" {{ 'selected' if selected_cre == cre.id|string }}>{{ cre.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
 
-                <!-- Centro: Barra de Busca -->
-                <div class="input-group input-group-sm position-absolute start-50 translate-middle-x" style="max-width: 380px;">
-                    <input name="query" type="text" class="form-control" 
-                        placeholder="CPF, Vínculo ou Nome..." value="{{ query or '' }}">
-                    <button type="submit" class="btn btn-primary px-3">Procurar</button>
-                </div>
-
-                <!-- Lado Direito: Limpar -->
-                <div class="ms-auto d-flex align-items-center gap-2">
-                    {% include 'sistema_de_licenca_premio/home/_botao_atualizar_pagina.html' %}
-                    {% if query or selected_cre %}
-                        <a href="{{ url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gefop') }}" 
-                           class="btn btn-sm btn-outline-secondary border-0">
-                            <i class="bi bi-x-circle me-1"></i>Limpar Filtros
-                        </a>
-                    {% endif %}
-                </div>
-
-                <input type="hidden" name="sort" value="{{ sort_column }}">
-                <input type="hidden" name="order" value="{{ sort_order }}">
-            </form>
+            {% include 'sistema_de_licenca_premio/home/_botao_atualizar_pagina.html' %}
+            {% if query or selected_cre %}
+                <a href="{{ url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gefop') }}" class="gefop-btn-ghost">
+                    <i class="bi bi-x-circle"></i>Limpar filtros
+                </a>
+            {% endif %}
         </div>
-    </div>
+    </form>
 
-    <!-- Tabela de Dados -->
-    <div class="table-responsive shadow-sm rounded-3 bg-white border">
-        <table class="table table-sm table-hover table-bordered align-middle mb-0">
-            <thead class="table-light">
-                <tr class="text-nowrap">
+    <!-- Tabela de servidores -->
+    <div class="gefop-table-wrap">
+        <table class="gefop-tabela">
+            <thead>
+                <tr>
                     {% set cols = [
                         ('posicao_rank', 'Rank'),
                         ('nome', 'Nome'),
                         ('cpf', 'CPF / Vínculo'),
                         ('lotacao', 'Lotação / CRE'),
-                        ('posse', 'Posse'),
-                        ('tempo_cargo', 'Tempo Cargo'),
+                        ('posse', 'Posse / Tempo de Cargo'),
                         ('cargo', 'Cargo'),
                         ('meses_adquiridos', 'Adquiridos'),
                         ('meses_usufruidos', 'Usufruídos'),
@@ -76,28 +79,19 @@
                     ] %}
 
                     {% for id_col, label in cols %}
-                    <th class="text-center p-0">
-                        {% set nova_ordem = 'desc' if sort_column == id_col and sort_order == 'asc' else 'asc' %}
-                        <a href="?page=1&sort={{ id_col }}&order={{ nova_ordem }}{% if query %}&query={{ query }}{% endif %}{% if selected_cre %}&cre_id={{ selected_cre }}{% endif %}" 
-                        class="text-decoration-none text-dark d-flex align-items-center justify-content-center py-2 px-2 gap-1 w-100 h-100">
-                            <span class="small fw-bold">{{ label }}</span>
-                            <span class="text-muted" style="font-size: 0.6rem;">
-                                {% if sort_column == id_col %}
-                                    {% if sort_order == 'asc' %}<i class="bi bi-caret-up-fill text-primary"></i>{% else %}<i class="bi bi-caret-down-fill text-primary"></i>{% endif %}
-                                {% else %}
-                                    <i class="bi bi-caret-up opacity-25"></i>
-                                {% endif %}
-                            </span>
-                        </a>
+                    {% set nova_ordem = 'desc' if sort_column == id_col and sort_order == 'asc' else 'asc' %}
+                    <th class="{{ 'gefop-centro' if id_col in ['posicao_rank', 'meses_adquiridos', 'meses_usufruidos', 'meses_disponiveis'] }}"
+                        aria-sort="{{ 'none' if sort_column != id_col else 'descending' if sort_order == 'desc' else 'ascending' }}">
+                        <a class="gefop-th-ordenar"
+                           href="?page=1&sort={{ id_col }}&order={{ nova_ordem }}{% if query %}&query={{ query }}{% endif %}{% if selected_cre %}&cre_id={{ selected_cre }}{% endif %}">{{ label }}</a>
                     </th>
                     {% endfor %}
-                    <th class="text-center small fw-bold">Ações</th>
+                    <th>Ações</th>
                 </tr>
             </thead>
             <tbody>
                 {% for row in dados %}
-                <tr class="btn-abrir-analise" style="cursor: pointer;"
-                    data-vinculo-id="{{ row.vinculo_id }}"
+                <tr data-vinculo-id="{{ row.vinculo_id }}"
                     data-nome="{{ row.nome }}"
                     data-cpf="{{ row.cpf }}"
                     data-vinculo="{{ row.vinculo }}"
@@ -108,104 +102,96 @@
                     data-data_inicio="{{ row.posse }}"
                     data-cargo="{{ row.cargo }}"
                     data-processo="{{ row.processo }}">
-                    
-                    <td class="small text-center">{{ row.posicao_rank }}</td>
-                    <td class="small fw-bold text-primary">{{ row.nome }}</td>
-                    <td class="small text-center">
-                        <div class="fw-bold" style="font-size: 0.8rem;">{{ row.cpf }}</div>
-                        <div class="text-muted" style="font-size: 0.7rem;">{{ row.vinculo }}</div>
+
+                    <td class="gefop-centro gefop-cell-id">{{ row.posicao_rank }}</td>
+                    <td class="gefop-cell-nome">{{ row.nome }}</td>
+                    <td class="gefop-cell-numero">
+                        {{ row.cpf }}
+                        <span class="gefop-sub">Vínculo {{ row.vinculo }}</span>
                     </td>
-                    <td class="small">
-                        <div class="fw-bold" style="font-size: 0.8rem;">{{ row.lotacao }}</div>
-                        <div class="text-muted" style="font-size: 0.7rem;">{{ row.cre }}</div>
+                    <td class="gefop-cell-lotacao">
+                        {{ row.lotacao }}
+                        <span class="gefop-sub">{{ row.cre }}</span>
                     </td>
-                    <td class="small text-center">{{ row.posse }}</td>
-                    <td class="small text-center">{{ row.tempo_servico_extenso }}</td>
-                    <td class="small">{{ row.cargo }}</td>
-                    <td class="small text-center">{{ row.meses_adquiridos }}</td>
-                    <td class="small text-center">{{ row.meses_usufruidos }}</td>
-                    <td class="small text-center fw-bold text-success bg-success bg-opacity-10">
-                        {{ row.meses_disponiveis }}
+                    <td class="gefop-cell-posse">
+                        <span class="gefop-cell-numero">{{ row.posse }}</span>
+                        <span class="gefop-sub">{{ row.tempo_servico_extenso }}</span>
                     </td>
-                    <td class="small font-monospace text-center">{{ row.processo }}</td>
-                    <td class="text-center">
-                        <button class="btn btn-sm btn-outline-primary py-0 btn-abrir-cadastro"
-                                title="Cadastrar no RHnet"
-                                data-vinculo-id="{{ row.vinculo_id }}"
-                                data-nome="{{ row.nome }}"
-                                data-cpf="{{ row.cpf }}"
-                                data-vinculo="{{ row.vinculo }}"
-                                data-lotacao="{{ row.lotacao }}"
-                                data-cre="{{ row.cre }}"
-                                data-idade="{{ row.idade_extenso }}"
-                                data-tempo="{{ row.tempo_servico_extenso }}"
-                                data-data_inicio="{{ row.posse }}"
-                                data-cargo="{{ row.cargo }}">
-                            <i class="bi bi-robot"></i>
-                        </button>
+                    <td class="gefop-cell-cargo">{{ row.cargo }}</td>
+                    <td class="gefop-centro gefop-cell-numero">{{ row.meses_adquiridos }}</td>
+                    <td class="gefop-centro gefop-cell-numero">{{ row.meses_usufruidos }}</td>
+                    <td class="gefop-centro"><span class="gefop-badge">{{ row.meses_disponiveis }}</span></td>
+                    <td class="gefop-cell-id">{{ row.processo or '—' }}</td>
+                    <td>
+                        <div class="gefop-acoes">
+                            <button type="button" class="gefop-row-btn gefop-row-btn--analisar btn-abrir-analise"
+                                    data-bs-toggle="tooltip" title="Analisar histórico e ocorrências"
+                                    aria-label="Analisar histórico e ocorrências">
+                                <i class="bi bi-clipboard-data"></i>
+                            </button>
+                            <button type="button" class="gefop-row-btn gefop-row-btn--rhnet btn-abrir-cadastro"
+                                    data-bs-toggle="tooltip" title="Cadastrar no RHNet"
+                                    aria-label="Cadastrar no RHNet">
+                                <i class="bi bi-robot"></i>
+                            </button>
+                        </div>
                     </td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="12" class="text-center py-5 text-muted">Nenhum registro encontrado.</td>
+                    <td colspan="11" class="gefop-empty-row">
+                        <i class="bi bi-inbox"></i>
+                        Nenhum servidor encontrado. Ajuste a busca ou o filtro de CRE.
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 
-    <!-- Rodapé: Botão Voltar e Paginação -->
-    <div class="row align-items-center mt-3">
-        <div class="col-3 d-flex justify-content-start align-items-center gap-3">
-            <a href="{{ url_for('sistema_de_licenca_premio.home_page') }}" class="text-decoration-none text-success d-flex gap-2 align-items-center">
-                <i class="bi bi-arrow-left fs-5"></i>
-                <span>Voltar</span>
-            </a>
-            {% if total > 0 %}
-            <small class="text-muted text-nowrap border-start ps-3">
-                Página <span class="text-dark fw-bold">{{ pagina_atual }}</span> de <span class="text-dark fw-bold">{{ paginas }}</span>
-            </small>
-            {% endif %}
-        </div>
-        
-        <div class="col-6 d-flex justify-content-center">
+    <!-- Rodapé: Voltar, páginas e total. Os links levam a busca, a CRE e a ordem adiante -->
+    <div class="gefop-rodape">
+        <a href="{{ url_for('sistema_de_licenca_premio.home_page') }}" class="gefop-voltar">
+            <i class="bi bi-arrow-left"></i>Voltar
+        </a>
+
+        <nav class="gefop-paginacao" aria-label="Navegação entre páginas">
             {% if paginas > 1 %}
-            <nav>
-                <ul class="pagination pagination-sm mb-0 bg-white rounded shadow-sm border p-1">
-                    {% set url_params = "sort=" ~ sort_column ~ "&order=" ~ sort_order %}
-                    {% if query %}{% set url_params = url_params ~ "&query=" ~ query %}{% endif %}
-                    {% if selected_cre %}{% set url_params = url_params ~ "&cre_id=" ~ selected_cre %}{% endif %}
+                {% set url_params = "sort=" ~ sort_column ~ "&order=" ~ sort_order %}
+                {% if query %}{% set url_params = url_params ~ "&query=" ~ query %}{% endif %}
+                {% if selected_cre %}{% set url_params = url_params ~ "&cre_id=" ~ selected_cre %}{% endif %}
 
-                    <li class="page-item {{ 'disabled' if pagina_atual == 1 }}">
-                        <a class="page-link border-0 text-secondary" href="?page=1&{{ url_params }}"><i class="bi bi-chevron-double-left"></i></a>
-                    </li>
-                    
-                    {% set metade = 3 %}
-                    {% set inicio = [1, pagina_atual - metade] | max %}
-                    {% set fim = [paginas, pagina_atual + metade] | min %}
-                    
-                    {% for p in range(inicio, fim + 1) %}
-                    <li class="page-item {{ 'active' if p == pagina_atual }}">
-                        <a class="page-link border-0 {{ 'bg-primary text-white' if p == pagina_atual else 'text-secondary' }}" 
-                           href="?page={{ p }}&{{ url_params }}">{{ p }}</a>
-                    </li>
-                    {% endfor %}
-                    
-                    <li class="page-item {{ 'disabled' if pagina_atual == paginas }}">
-                        <a class="page-link border-0 text-secondary" href="?page={{ paginas }}&{{ url_params }}"><i class="bi bi-chevron-double-right"></i></a>
-                    </li>
-                </ul>
-            </nav>
+                <a class="gefop-pag-link {{ 'is-desativado' if pagina_atual == 1 }}" href="?page=1&{{ url_params }}" title="Primeira página">
+                    <i class="bi bi-chevron-double-left"></i>
+                </a>
+
+                {% set metade = 3 %}
+                {% set inicio = [1, pagina_atual - metade] | max %}
+                {% set fim = [paginas, pagina_atual + metade] | min %}
+
+                {% for p in range(inicio, fim + 1) %}
+                <a class="gefop-pag-link {{ 'is-ativo' if p == pagina_atual }}" href="?page={{ p }}&{{ url_params }}">{{ p }}</a>
+                {% endfor %}
+
+                <a class="gefop-pag-link {{ 'is-desativado' if pagina_atual == paginas }}" href="?page={{ paginas }}&{{ url_params }}" title="Última página">
+                    <i class="bi bi-chevron-double-right"></i>
+                </a>
             {% endif %}
-        </div>
-        <div class="col-3"></div>
+        </nav>
+
+        <span class="gefop-paginacao-info">
+            {% if total > 0 %}
+            Página {{ pagina_atual }} de {{ paginas }}
+            <span class="gefop-paginacao-total">· {{ total }} servidor{{ 'es' if total != 1 }}</span>
+            {% endif %}
+        </span>
     </div>
+</div>
 
-    {# Scripts e Modais específicos do GEFOP #}
-    {% include 'sistema_de_licenca_premio/cadastrar_ocorrencia_gefop/_scripts.html' %}
-    {% include 'sistema_de_licenca_premio/cadastrar_ocorrencia_gefop/_modal_analisar_ocorrencia_gefop/_modal_analisar_ocorrencia_gefop.html' %}
-    {% include 'sistema_de_licenca_premio/cadastrar_ocorrencia_gefop/_modal_analisar_ocorrencia_gefop/_scripts.html' %}
-    {% include 'sistema_de_licenca_premio/cadastrar_ocorrencia_gefop/_modal_cadastrar_ocorrencia_gefop/_modal_cadastrar_ocorrencia_gefop.html' %}
-    {% include 'sistema_de_licenca_premio/cadastrar_ocorrencia_gefop/_modal_cadastrar_ocorrencia_gefop/_scripts.html' %}
-
+{# Scripts e Modais específicos do GEFOP #}
+{% include 'sistema_de_licenca_premio/cadastrar_ocorrencia_gefop/_scripts.html' %}
+{% include 'sistema_de_licenca_premio/cadastrar_ocorrencia_gefop/_modal_analisar_ocorrencia_gefop/_modal_analisar_ocorrencia_gefop.html' %}
+{% include 'sistema_de_licenca_premio/cadastrar_ocorrencia_gefop/_modal_analisar_ocorrencia_gefop/_scripts.html' %}
+{% include 'sistema_de_licenca_premio/cadastrar_ocorrencia_gefop/_modal_cadastrar_ocorrencia_gefop/_modal_cadastrar_ocorrencia_gefop.html' %}
+{% include 'sistema_de_licenca_premio/cadastrar_ocorrencia_gefop/_modal_cadastrar_ocorrencia_gefop/_scripts.html' %}
 {% endblock %}
