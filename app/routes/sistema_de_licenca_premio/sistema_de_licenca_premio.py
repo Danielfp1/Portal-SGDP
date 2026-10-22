@@ -44,6 +44,8 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     montar_form_ficha_gravada,
     get_link_processo_lp_service,
     get_link_documento_lp_service,
+    limpar_evento_despacho_etapa_lp_service,
+    substituir_evento_despacho_etapa_lp_service,
     validar_evento_documento_lp_service,
     listar_documentos_processo_lp_service,
     detalhar_documentos_processo_lp_service,
@@ -440,6 +442,12 @@ def processos_atribuidos_a_mim():
         url_detalhar_documentos_processo=url_for("sistema_de_licenca_premio.detalhar_documentos_processo"),
         url_verificar_encaminhar=url_for("sistema_de_licenca_premio.verificar_encaminhar_processo"),
         url_link_documento=url_for("sistema_de_licenca_premio.get_link_documento"),
+        url_limpar_evento_despacho=url_for(
+            "sistema_de_licenca_premio.limpar_evento_despacho_etapa"
+        ),
+        url_substituir_evento_despacho=url_for(
+            "sistema_de_licenca_premio.substituir_evento_despacho_etapa"
+        ),
         url_ficha_analise=url_for("sistema_de_licenca_premio.ficha_de_analise_page"),
         url_relatorio_de_modulacao=url_for("sistema_de_licenca_premio.relatorio_de_modulacao_page"),
         voltar_href=url_for("sistema_de_licenca_premio.home_page"),
@@ -977,6 +985,24 @@ def detalhar_documentos_processo():
         }), 500
 
 
+def _resposta_documento_orfao_bff(resultado: dict):
+    """Órfão: sem flash/reload — o front abre o modal (incluir outro ou escolher existente)."""
+    mensagem = (
+        resultado.get("message")
+        or (
+            "Documento não encontrado no SEI. Inclua outro ou escolha um documento "
+            "já existente no processo."
+        )
+    )
+    return jsonify({
+        "status": "error",
+        "code": resultado.get("code") or "DOCUMENTO_ORFAO",
+        "documento_nao_encontrado": True,
+        "message": mensagem,
+        "reload": False,
+    }), 404
+
+
 @sistema_de_licenca_premio_blueprint.route("/verificar_encaminhar_processo", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
@@ -993,6 +1019,8 @@ def verificar_encaminhar_processo():
 
     try:
         resultado = verificar_encaminhar_processo_lp_service(processo)
+        if resultado.get("documento_nao_encontrado") or resultado.get("code") == "DOCUMENTO_ORFAO":
+            return _resposta_documento_orfao_bff(resultado)
         if resultado.get("status") != "success":
             mensagem = resultado.get("message") or "Erro ao verificar encaminhamento."
             flash(mensagem, "error")
@@ -1067,6 +1095,7 @@ def get_link_documento():
     dados = request.get_json(silent=True) or {}
     inline = bool(dados.get("inline"))
     protocolo_documento = (dados.get("protocolo_documento") or "").strip()
+    processo = (dados.get("processo") or "").strip()
 
     def _erro_link_documento(mensagem: str, http_status: int):
         if inline:
@@ -1078,15 +1107,100 @@ def get_link_documento():
         return _erro_link_documento("Protocolo do documento não informado.", 400)
 
     try:
-        resultado = get_link_documento_lp_service(protocolo_documento)
+        resultado = get_link_documento_lp_service(
+            protocolo_documento,
+            processo=processo or None,
+        )
         if resultado.get("status") == "success" and resultado.get("link"):
             return jsonify({"status": "success", "link": resultado["link"]})
+
+        if resultado.get("documento_nao_encontrado") or resultado.get("code") == "DOCUMENTO_ORFAO":
+            return _resposta_documento_orfao_bff(resultado)
 
         mensagem = resultado.get("message") or "Link do documento não encontrado."
         http_status = resultado.get("http_status") or 404
         return _erro_link_documento(mensagem, http_status)
     except Exception:
         return _erro_link_documento("Erro ao recuperar o link do documento.", 500)
+
+
+@sistema_de_licenca_premio_blueprint.route("/limpar_evento_despacho_etapa", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def limpar_evento_despacho_etapa():
+    """Proxy BFF: limpa chave de despacho da etapa (órfão). Flash + reload."""
+    if not (acesso_acoes_despacho_suplic_lp() or acesso_acoes_gemos_lp()):
+        return _resposta_acoes_despacho_negada(json_response=True)
+    dados = request.get_json(silent=True) or {}
+    processo = (dados.get("processo") or "").strip()
+    if not processo:
+        mensagem = "Número do processo não informado."
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+
+    try:
+        resultado = limpar_evento_despacho_etapa_lp_service(processo)
+        if resultado.get("status") == "success":
+            mensagem = (
+                resultado.get("message")
+                or "Registro do documento removido. Inclua o documento novamente."
+            )
+            flash(mensagem, "success")
+            return jsonify({"status": "success", "message": mensagem, "reload": True})
+
+        mensagem = resultado.get("message") or "Erro ao limpar o registro do documento."
+        flash(mensagem, "error")
+        http_status = resultado.get("http_status") or 400
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+    except Exception:
+        mensagem = "Erro ao limpar o registro do documento."
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route(
+    "/substituir_evento_despacho_etapa",
+    methods=["POST"],
+)
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def substituir_evento_despacho_etapa():
+    """Proxy BFF: religa chave de despacho a documento existente (órfão). Flash + reload."""
+    if not (acesso_acoes_despacho_suplic_lp() or acesso_acoes_gemos_lp()):
+        return _resposta_acoes_despacho_negada(json_response=True)
+    dados = request.get_json(silent=True) or {}
+    processo = (dados.get("processo") or "").strip()
+    protocolo_documento = (dados.get("protocolo_documento") or "").strip()
+    if not processo:
+        mensagem = "Número do processo não informado."
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+    if not protocolo_documento:
+        mensagem = "Protocolo do documento não informado."
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 400
+
+    try:
+        resultado = substituir_evento_despacho_etapa_lp_service(
+            processo,
+            protocolo_documento,
+        )
+        if resultado.get("status") == "success":
+            mensagem = (
+                resultado.get("message")
+                or "Documento vinculado à etapa com sucesso."
+            )
+            flash(mensagem, "success")
+            return jsonify({"status": "success", "message": mensagem, "reload": True})
+
+        mensagem = resultado.get("message") or "Erro ao vincular o documento à etapa."
+        flash(mensagem, "error")
+        http_status = resultado.get("http_status") or 400
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), http_status
+    except Exception:
+        mensagem = "Erro ao vincular o documento à etapa."
+        flash(mensagem, "error")
+        return jsonify({"status": "error", "message": mensagem, "reload": True}), 500
 
 
 def _contador_sync(valor):
