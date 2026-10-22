@@ -159,10 +159,11 @@ def _nivel_lp_sessao() -> int | None:
 
 
 def acesso_analise_final_lp() -> bool:
-    """Visualizar fila/PDF: Desenvolvedor (11), debug ou Analista Final (9)."""
-    if possui_acesso_desenvolvedor_lp() or e_usuario_debug_lp():
-        return True
-    return _nivel_lp_sessao() == USUARIO_LP_ANALISTA_FINAL
+    """Visualizar fila/PDF: Desenvolvedor (11), Analista Final (9) ou SGDP (10)."""
+    return acesso_exclusivo_lp(
+        USUARIO_LP_ANALISTA_FINAL,
+        USUARIO_LP_SGDP,
+    )
 
 
 def pode_registrar_parecer_analise_final_lp() -> bool:

@@ -27,7 +27,7 @@ O ID 4 (`Usuário 3`) **não é mais** Atribuidor.
 | Consulta de Processo | 2, 3, 5, 6, 8, 9, 10 (todos menos GEFOP) |
 | Ficha de análise | 2, 3 |
 | Processos Atribuídos a Mim | 2, 3, 6, 8 |
-| Análise Final | 9 (mais debug/allowlist) |
+| Análise Final | 9, 10 |
 | Ocorrência GEVAN | 6 |
 | Ocorrência GEFOP | 7 |
 
