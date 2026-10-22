@@ -1,7 +1,6 @@
 {% extends 'sistema_de_licenca_premio/utils/_layout.html' %}
 
 {% from 'base/home/_card/_card.html' import option %}
-{% from 'sistema_de_licenca_premio/home/_card/_card.html' import option_inativo %}
 
 {% set pode_desenvolvedor = nivel_acesso_id == 11 %}
 {% set pode_atribuir = pode_atribuir|default(false) %}
@@ -19,14 +18,10 @@
 <div class="p-5 d-flex flex-wrap gap-5">
     {% if pode_atribuir %}
         {{ option('Atribuir Processo', url_for('sistema_de_licenca_premio.atribuir_processo')) }}
-    {% else %}
-        {{ option_inativo('Atribuir Processo') }}
     {% endif %}
 
     {% if pode_consulta_processo %}
         {{ option('Consulta de Processo', url_for('sistema_de_licenca_premio.consulta_processo')) }}
-    {% else %}
-        {{ option_inativo('Consulta de Processo') }}
     {% endif %}
 
     {% if pode_desenvolvedor %}
@@ -34,41 +29,21 @@
         {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
         {{ option('Análise Final', url_for('sistema_de_licenca_premio.analise_final')) }}
     {% else %}
-        {{ option_inativo('Ficha de análise') }}
         {% if pode_gemos %}
             {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
         {% endif %}
         {% if pode_analise_final %}
             {{ option('Análise Final', url_for('sistema_de_licenca_premio.analise_final')) }}
-        {% else %}
-            {{ option_inativo('Análise Final') }}
         {% endif %}
     {% endif %}
 
-    {# Opção comum a todos #}
-
-    {# Lógica corrigida: Desenvolvedor OU Analista #}
     {% if pode_gevan or pode_desenvolvedor %}
         {{ option('Cadastrar Ocorrência GEVAN', url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gevan')) }}
-    {% else %}
     {% endif %}
 
-    {# Lógica corrigida: Desenvolvedor OU Analista 2 #}
     {% if pode_gefop or pode_desenvolvedor %}
         {{ option('Cadastrar Ocorrência GEFOP', url_for('sistema_de_licenca_premio.cadastrar_ocorrencia_gefop')) }}
-    {% else %}
     {% endif %}
 </div>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        if (typeof bootstrap === 'undefined' || !bootstrap.Tooltip) {
-            return;
-        }
-        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function(el) {
-            bootstrap.Tooltip.getOrCreateInstance(el);
-        });
-    });
-</script>
 
 {% endblock %}

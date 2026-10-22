@@ -23,7 +23,7 @@ A home (`/sistema_de_licenca_premio/`) mostra cards conforme acesso **exclusivo*
 
 GEVAN (6) **não** acessa rotas GEFOP; GEFOP (7) **não** acessa rotas GEVAN (o decorator global `>=` não vale sozinho no LP). Com `LP_LIBERADO_PARA_UNIDADES = True`, Atribuir e Consulta abrem para o Atribuidor (3) + 11. Não há card Cálculo na home.
 
-GEVAN e GEFOP não veem card inativo um do outro: o card simplesmente não aparece.
+Sem permissão, o card **não aparece** (não há card cinza “Indisponível” na home LP).
 
 ## Fluxo
 
