@@ -527,9 +527,11 @@ def finalizar_cessao_service(
                 "processo_retorno": processo_ato_retorno,
                 "numero_ato_retorno": numero_ato_retorno,
                 "ato_retorno": ato_retorno,
-                "data_publicacao_retorno": (data_publicacao_retorno),
-                "tipo_publicacao_retorno": (tipo_publicacao_retorno),
-                "numero_diario_oficial_retorno": (numero_diario_oficial_retorno)
+                "data_publicacao_retorno": data_publicacao_retorno,
+                "tipo_publicacao_retorno": tipo_publicacao_retorno,
+                "numero_diario_oficial_retorno": (
+                    numero_diario_oficial_retorno
+                )
             }
         )
 
