@@ -180,12 +180,12 @@ Home (card Ficha de análise, sem processo)
 
 ## Permissões
 
-Gate: `acesso_acoes_despacho_suplic_lp()` / `_pode_acoes_despacho_suplic_lp` — hoje só Desenvolvedor (11); no lançamento também SUPLIC (2 e 3).
+Gate: `acesso_acoes_despacho_suplic_lp()` / `_pode_acoes_despacho_suplic_lp` — Desenvolvedor (11) e SUPLIC (2 e 3) com `LP_LIBERADO_PARA_UNIDADES = True`.
 
 | Perfil | Acesso |
 |---|---|
 | Desenvolvedor (11) | Completo |
-| SUPLIC (2 e 3) | Mesmo gate do despacho; no preview, travado até `LP_LIBERADO_PARA_UNIDADES` |
+| SUPLIC (2 e 3) | Mesmo gate do despacho |
 
 ## Pendências
 

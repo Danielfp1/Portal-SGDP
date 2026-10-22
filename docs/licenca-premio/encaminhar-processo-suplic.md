@@ -1,6 +1,6 @@
 ﻿# Licença Prêmio — Encaminhar processo SUPLIC
 
-**Status:** fase 2 implementada — status 1 (teste SGDP; produção CORSET+GEMOS); status 8 → SGDP / `status_id` 9; status 7 → SUCA / `status_id` 11.  
+**Status:** fase 2 implementada — status 1 com `LP_SEI_AMBIENTE = "producao"` (CORSET+GEMOS); status 8 → SGDP / `status_id` 9; status 7 → SUCA / `status_id` 11.  
 **Data:** 21/09/2026
 
 ## Objetivo
@@ -13,9 +13,9 @@ Completar a UX do fluxo **SUPLIC** após a geração do despacho da etapa:
 
 Não há operação SOAP de assinar. **Assinar despacho** abre o documento no SEI.
 
-As ações da listagem (**Analisar**, **Assinar despacho**, **Encaminhar**) vêm de `acoes[]` (um botão por vez). **Elaborar despacho** fica na página Análise. A tela é de qualquer perfil LP; as ações só nos processos atribuídos a quem está logado (`analista_id`) e só para SUPLIC — analista (2) e atribuidor (3) — além do Desenvolvedor (11). Preview das ações: só o 11. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md).
+As ações da listagem (**Analisar**, **Assinar despacho**, **Encaminhar**) vêm de `acoes[]` (um botão por vez). **Elaborar despacho** fica na página Análise. A tela é de qualquer perfil LP; as ações só nos processos atribuídos a quem está logado (`analista_id`) e só para SUPLIC — analista (2) e atribuidor (3) — além do Desenvolvedor (11). Com `LP_LIBERADO_PARA_UNIDADES = True`, 2 e 3 também executam as ações. Matriz: [acoes-por-status-e-perfil.md](acoes-por-status-e-perfil.md).
 
-**Fora de escopo nesta entrega:** `concluir_processo`, `evento_certidao_corset`. O texto do despacho SUPLIC cita GEMOS e CORSET por extenso; o **envio automático em teste** vai só para SGDP. Em produção o interruptor `LP_SEI_AMBIENTE = "producao"` manda para CORSET e GEMOS (lista `UnidadesDestino`).
+**Fora de escopo nesta entrega:** `concluir_processo`, `evento_certidao_corset`. O texto do despacho SUPLIC cita GEMOS e CORSET por extenso; com `LP_SEI_AMBIENTE = "producao"` o envio automático manda para CORSET e GEMOS (lista `UnidadesDestino`). Rollback `"teste"` manda só para SGDP.
 
 ## Parâmetros SEI
 
@@ -29,7 +29,7 @@ Constantes em `sgdp/app/services/api/sistema_de_licenca_premio/constantes_lp.py`
 | Consulta assinatura | `consultar_documento` com `IdUnidade` **12479** | idem | idem | idem |
 | Pós-sucesso banco | `status_id` → **2** (*Análise CORSET*) — **provisório** | idem | `status_id` → **9** (RH NET) | `status_id` → **11** (Finalizado) |
 
-No lançamento, trocar só `LP_SEI_AMBIENTE` para `"producao"`. Não espalhar IDs de unidade no restante do código.
+Ambiente ativo: `LP_SEI_AMBIENTE = "producao"`. Para voltar ao destino de teste, trocar só essa constante. Não espalhar IDs de unidade no restante do código.
 
 ## Coluna Ação (`status_id` 1, 7 e 8)
 
