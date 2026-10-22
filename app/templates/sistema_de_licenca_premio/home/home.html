@@ -5,9 +5,11 @@
 {% set pode_desenvolvedor = nivel_acesso_id == 11 %}
 {% set pode_atribuir = pode_atribuir|default(false) %}
 {% set pode_consulta_processo = pode_consulta_processo|default(false) %}
+{% set pode_ficha_analise = pode_ficha_analise|default(false) %}
+{% set pode_atribuidos_a_mim = pode_atribuidos_a_mim|default(false) %}
+{% set pode_analise_final = pode_analise_final|default(false) %}
 {% set pode_gevan = nivel_acesso_id == 6 %}
 {% set pode_gefop = nivel_acesso_id == 7 %}
-{% set pode_gemos = nivel_acesso_id == 8 %}
 
 {% block lp_content %}
 
@@ -24,17 +26,16 @@
         {{ option('Consulta de Processo', url_for('sistema_de_licenca_premio.consulta_processo')) }}
     {% endif %}
 
-    {% if pode_desenvolvedor %}
+    {% if pode_ficha_analise %}
         {{ option('Ficha de análise', url_for('sistema_de_licenca_premio.ficha_de_analise_page')) }}
+    {% endif %}
+
+    {% if pode_atribuidos_a_mim %}
         {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
+    {% endif %}
+
+    {% if pode_analise_final %}
         {{ option('Análise Final', url_for('sistema_de_licenca_premio.analise_final')) }}
-    {% else %}
-        {% if pode_gemos %}
-            {{ option('Processos Atribuídos a Mim', url_for('sistema_de_licenca_premio.processos_atribuidos_a_mim')) }}
-        {% endif %}
-        {% if pode_analise_final %}
-            {{ option('Análise Final', url_for('sistema_de_licenca_premio.analise_final')) }}
-        {% endif %}
     {% endif %}
 
     {% if pode_gevan or pode_desenvolvedor %}
