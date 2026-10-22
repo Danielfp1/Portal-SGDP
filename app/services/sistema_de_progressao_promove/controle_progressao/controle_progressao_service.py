@@ -1638,7 +1638,10 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
         id_unidade = int(id_unidade)
         numero_portaria = int(numero_portaria)
         solicitacoes = list()
+        solicitacoes_status_atualizados = list()
 
+        # Ajusta para o dia primeiro do mês seguinte na ausência de dt. de implementação;
+        # Ao contrário usa o dia primeiro da data passada.
         if dt_implementacao is None:
             dt_implementacao = f"01/{datetime.datetime.now().month + 1}/{datetime.datetime.now().year}" if datetime.datetime.now().month + 1 <= 12 else f"01/01/{datetime.datetime.now().year + 1}"
             periodo_implementacao = f"{MESES[datetime.datetime.now().month + 1]} de {datetime.datetime.now().year}" if datetime.datetime.now().month + 1 <= 12 else f"janeiro de {datetime.datetime.now().year + 1}"
@@ -1662,6 +1665,13 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
                 continuar = False
 
             for solicitacao in response.get("solicitacoes"):
+                id_solicitacao = solicitacao.get("id_solicitacao")
+                response = update_progressao_status_service(id_solicitacao=id_solicitacao, status="AGUARDANDO DESPACHO")
+                if response.get("status") != "success":
+                    raise ConnectionError("Não foi possível buscar toas as progressões da portaria, tente novamente.")
+                else:
+                    solicitacoes_status_atualizados.append(id_solicitacao)
+
                 solicitacoes.append({
                     "nro_processo": solicitacao.get("processo"),
                     "nome_servidor": solicitacao.get("nome"),
@@ -1675,30 +1685,45 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
 
         html = documento_portaria_html(solicitacoes=solicitacoes, dt_implementacao=dt_implementacao, periodo_implementacao=periodo_implementacao)
 
+        response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/create_portaria_progressoes_promove",
+                                        json={
+                                            "html": html,
+                                            "nro_processo": nro_processo,
+                                            "id_unidade": id_unidade,
+                                            "numero_portaria": numero_portaria
+                                        }, timeout=300)
+        response = response.json()
+        if response.get("status") != "success":
+            raise ConnectionError("Não foi possível realizar a comunicação com a requisição de criar um documento via SEI.")
+        data = response.get("data")
+
     except Exception as e:
         logging.error("Service error: gerar_portaria_progressao-01. Erro: %s", e)
-        raise
-    else:
-        try:
-            response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/create_portaria_progressoes_promove",
-                                            json={
-                                                "html": html,
-                                                "nro_processo": nro_processo,
-                                                "id_unidade": id_unidade,
-                                                "numero_portaria": numero_portaria
-                                            },
-                                            timeout=300
-                                        )
-            response = response.json()
-            if response.get("status") != "success":
-                raise ConnectionError("Não foi possível realizar a comunicação com a requisição de criar um documento via SEI.")
-            data = response.get("data")
+        for ui, solicitacao in enumerate(solicitacoes_status_atualizados):
+            tentativa = 0
+            while tentativa < 10:
+                try:
+                    logging.info(f"Attempting to rollback \"solicitacoes\" status; id: f{solicitacao}; attempt: {ui + 1}.")
 
-        except Exception as e:
-            logging.error("Service error: gerar_portaria_progressao-02. Erro: %s", e)
-            return {"status": "error", "message": "Não foi possível gerar a portaria no processo requisitado.", "data": ""}
-        else:
-            return {"status": "success", "message": "Portaria gerada com sucesso no processo requisitado!", "data": data}
+                    response = update_progressao_status_service(id_solicitacao=solicitacao, status="INCLUSO PORTARIA")
+                    if response.get("status") != "success":
+                        raise ConnectionError("Não restaurar o status da solicitação.")
+
+                except Exception as e:
+                    tentativa = tentativa + 1
+                    logging.info(f"Attempt failed, retrying ...")
+                    if tentativa >= 10: # Caso esse erro ocorra significa que ele não conseguiu dar rollback do status da solicitação de "CONCLUIDO" de volta para "INCLUSO PORTARIA".
+                        return {"status": "error", "message": "Não foi possível restaurar as solicitações após falha na geração da portaria. Por favor, entre em contato com um ADMINISTRADOR do sistema e NÃO tente novamente.", "data": ""} # É necessário investigar manualmente (recomenda-se os logs) quais foram as solicitações que falharam e ajustar corretamente os status, ou a portaria ficará errada ao tentar novamente.
+                    if tentativa <= 5:
+                        time.sleep(1)
+                    else:
+                        time.sleep(60)
+                else:
+                    logging.info("Attempt successful.")
+                    tentativa = 10
+        return {"status": "error", "message": "A geração da portaria falhou, mas todas as solicitações foram devidamente restauradas, tente novamente.", "data": ""}
+    else:
+        return {"status": "success", "message": "Portaria gerada com sucesso no processo requisitado!", "data": data}
 
 
 def documento_portaria_html(solicitacoes: list[dict], dt_implementacao: str, periodo_implementacao: str):
@@ -1778,6 +1803,7 @@ def concluir_progressoes_solicitadas_service(id_unidade: int, portaria: int, nro
                             else:
                                 dt_portaria_upd = True
 
+                        # Gerar e adicionar o relatório da progressão no processo do servidor
                         if not relatorio_gerado:
                             # Adicionar o relatório da progressão no processo do servidor
                             pdf_relatorio = gerar_relatorio_progressao_pdf_service(nro_processo=solicitacao.get("nro_processo"), id_solicitacao=solicitacao.get("id_solicitacao"))
@@ -1827,10 +1853,34 @@ def concluir_progressoes_solicitadas_service(id_unidade: int, portaria: int, nro
                             else:
                                 pdf_anexado = True
 
+                        response = update_progressao_status_service(id_solicitacao=solicitacao.get("id_solicitacao"), status="CONCLUIDO")
+                        if response.get("status") != "success":
+                            raise ConnectionError("Não foi possível buscar toas as progressões da portaria, tente novamente.")
+
                     except Exception as e:
                         tentativa = tentativa + 1
                         logging.error(f"Service error: concluir_progressoes_solicitadas-01. Error: {e}. Tentativa: {tentativa}")
                         if tentativa >= 5:
+                            tentativa_02 = 0
+                            while tentativa_02 < 10:
+                                try:
+                                    logging.info(f"Attempting to rollback \"solicitacao\" status; id: f{solicitacao.get("id_solicitacao")}; attempt: {tentativa_02 + 1}.")
+
+                                    response = update_progressao_status_service(id_solicitacao=solicitacao.get("id_solicitacao"), status="AGUARDANDO DESPACHO")
+                                    if response.get("status") != "success":
+                                        raise ConnectionError("Não foi possível restaurar o status da solicitação.")
+
+                                except Exception as e:
+                                    tentativa_02 = tentativa_02 + 1
+                                    logging.info(f"Attempt failed, retrying ...")
+                                    if tentativa_02 >= 10:
+                                        raise
+                                    if tentativa_02 <= 5:
+                                        time.sleep(1)
+                                    else:
+                                        time.sleep(60)
+                                else:
+                                    tentativa_02 = 10
                             raise
                         time.sleep(1)
                     else:
@@ -1849,7 +1899,7 @@ def detalhar_solicitacoes_service(portaria: int, page: int):
         tentativa = 0
         while tentativa < 5:
             try:
-                response = buscar_progressoes_solicitadas(query="", status="CONCLUIDO", portaria=portaria, page=page, per_page=5)
+                response = buscar_progressoes_solicitadas(query="", status="AGUARDANDO DESPACHO", portaria=portaria, page=page, per_page=5)
                 if response.get("status") != "success":
                     raise ConnectionError(f"Não foi possível consultar os detalhes das solicitações.")
                 tentativa = 5

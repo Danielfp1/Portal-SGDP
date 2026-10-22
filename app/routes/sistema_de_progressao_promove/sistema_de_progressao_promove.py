@@ -1242,7 +1242,7 @@ def controlar_portarias_page():
     if request.method == "GET":
         query = request.args.get("query", default="")
         query_02 = request.args.get("query_02", default="")
-        status = request.args.get("status", default=None)
+        # status = request.args.get("status", default=None)
         page = int(request.args.get("page", default=1))
         page_02 = int(request.args.get("page_02", default=1))
         active_tab = request.args.get("active_tab", default="")
@@ -1256,6 +1256,8 @@ def controlar_portarias_page():
                                 anexar_portaria=anexar_portaria,
                                 progressoes_solicitadas=data["solicitacoes"],
                                 progressoes_solicitadas_02=data_02["solicitacoes"],
+                                query=query,
+                                query_02=query_02,
                                 page=page,
                                 page_02=page_02,
                                 pages=data["paginas_total"],
