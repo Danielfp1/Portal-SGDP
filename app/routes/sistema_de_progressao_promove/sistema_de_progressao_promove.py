@@ -27,7 +27,7 @@ from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
     Docs_assuncoes_mensais_fcs_grats_conselho_prioritaria,
     Docs_dados_servidor_chefia
 )
-from ...forms.sistema_de_progressao_promove.portarias_page import Portaria_progressao
+from ...forms.sistema_de_progressao_promove.portarias_page import Portaria_progressao, Anexar_portaria
 from ...forms.sistema_de_progressao_promove.insercao_manual_page import (
     Quantia_acelerador,
     Atuacoes_unicas,
@@ -67,7 +67,9 @@ from ...services.sistema_de_progressao_promove.controle_progressao.controle_prog
     calcular_pontuacao_validados_service,
     gerar_portaria_progressao_service,
     gerar_relatorio_progressao_pdf_service,
-    concluir_progressoes_solicitadas_service
+    concluir_progressoes_solicitadas_service,
+    update_progressao_status_service,
+    indeferir_solicitacao_service
 )
 from ...services.sistema_de_progressao_promove.inserir_progressao_manual.inserir_progressao_manual_service import salvar_progressao_realizada_manual
 
@@ -1061,20 +1063,39 @@ def excluir_progressao():
     return redirect(url_for("sistema_de_progressao_promove.controle_progressao_page", **request.args))
 
 
-@sistema_de_progressao_promove_blueprint.route("/calcular_pontuacao_validados", methods=["POST", "GET"])
+@sistema_de_progressao_promove_blueprint.route("/calcular_pontuacao_validados", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def calcular_pontuacao_validados():
-    # if request.method == "POST":
-        # json = request.get_json()
-        # if not json.get("nro_processo"):
-            # return {"status": "error", "response": "Dados necessários para a requisição não enviados ou enviados incorretos.", "data": "error"}, 400
+    if request.method == "POST":
+        json = request.get_json()
+        nro_processo = json.get("nro_processo")
+        status = json.get("status")
 
-        response = calcular_pontuacao_validados_service(nro_processo=202600006083562)
+        if not nro_processo or not status:
+            return {"status": "error", "response": "Dados necessários para a requisição não enviados ou enviados incorretos.", "data": "error"}, 400
+
+        response = calcular_pontuacao_validados_service(nro_processo=nro_processo, status=status)
 
         if response.get("status") == "success":
             return response, 200
         return response, 500
+
+
+@sistema_de_progressao_promove_blueprint.route("/indeferir_solicitacao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def indeferir_solicitacao():
+    nro_processo = request.json.get("nro_processo")
+    status = request.json.get("status")
+
+    if not nro_processo or not status:
+        return {"status": "error", "response": "Dados necessários para a requisição não enviados ou enviados incorretos.", "data": "error"}, 400
+
+    response = indeferir_solicitacao_service(nro_processo=nro_processo, status=status)
+    if response.get("status") == "success":
+        return response, 200
+    return response, 500
 
 
 # @sistema_de_progressao_promove_blueprint.route("/gerar_relatorio_calculo_pdf", methods=["POST"])
@@ -1107,34 +1128,45 @@ def gerar_relatorio_calculo_pdf():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def gerar_portaria_progressao():
-    nro_processo = request.form.get("nro_processo")
-    id_unidade = request.form.get("id_unidade")
-    numero_portaria = request.form.get("numero_portaria")
-    solicitacoes = request.form.get("solicitacoes")
+    portaria_progressao = Portaria_progressao()
 
-    response = gerar_portaria_progressao_service(nro_processo=nro_processo, id_unidade=id_unidade, numero_portaria=numero_portaria)
-    # gerar_portaria_progressao_service(nro_processo=nro_processo, id_unidade=id_unidade, numero_portaria=numero_portaria, solicitacoes=solicitacoes)
-    flash(response.get("message"), response.get("status"))
-    if response.get("status") == "success":
-        return response, 200
-    return response, 500
+    if portaria_progressao.validate_on_submit():
+        form_data = portaria_progressao.data
+
+        nro_processo = form_data.get("nro_processo")
+        id_unidade = form_data.get("id_unidade")
+        numero_portaria = form_data.get("numero_portaria")
+        dt_implementacao = form_data.get("dt_implementacao", None)
+
+        response = gerar_portaria_progressao_service(nro_processo=nro_processo, id_unidade=id_unidade, numero_portaria=numero_portaria, dt_implementacao=dt_implementacao)
+        flash(response.get("message"), response.get("status"))
+    else:
+        flash("Não foi possível validar os dados do formulário.", "error")
+
+    return redirect(url_for("sistema_de_progressao_promove.controlar_portarias_page"))
 
 
 @sistema_de_progressao_promove_blueprint.route("/concluir_progressoes_solicitadas", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def concluir_progressoes_solicitadas():
-    id_unidade = request.json.get("id_unidade")
-    solicitacoes = request.json.get("solicitacoes")
-    nro_diario_oficial = request.json.get("nro_diario_oficial")
-    dt_diario_oficial = request.json.get("dt_diario_oficial") # Expera entrada no formato de "YYYY-mm-dd" em str
-    pdf_anexar_bytes = request.json.get("pdf_anexar") # Expera um arquivo PDF em bytes
+    anexar_portaria = Anexar_portaria()
 
-    response = concluir_progressoes_solicitadas_service(id_unidade=id_unidade, solicitacoes=solicitacoes, nro_diario_oficial=nro_diario_oficial, dt_diario_oficial=dt_diario_oficial, pdf_anexar_bytes=pdf_anexar_bytes)
-    flash(response.get("message"), response.get("status"))
-    if response.get("status") == "success":
-        return response, 200
-    return response, 500
+    if anexar_portaria.validate_on_submit():
+        form_data = anexar_portaria.data
+
+        portaria = form_data.get("portaria")
+        id_unidade = form_data.get("id_unidade")
+        nro_diario_oficial = form_data.get("nro_diario_oficial")
+        dt_diario_oficial = form_data.get("dt_portaria") # Expera entrada no formato de "YYYY-mm-dd" em str
+        pdf_anexar_bytes = anexar_portaria.pdf_anexar.data.read() # Expera um arquivo PDF em bytes
+
+        response = concluir_progressoes_solicitadas_service(id_unidade=id_unidade, portaria=portaria, nro_diario_oficial=nro_diario_oficial, dt_diario_oficial=dt_diario_oficial, pdf_anexar_bytes=pdf_anexar_bytes)
+        flash(response.get("message"), response.get("status"))
+    else:
+        flash("Não foi possível validar os dados do formulário.", "error")
+
+    return redirect(url_for("sistema_de_progressao_promove.controlar_portarias_page"))
 
 
 @sistema_de_progressao_promove_blueprint.route("/inserir_manual", methods=["POST", "GET"])
@@ -1205,24 +1237,50 @@ def salvar_progressao_manual():
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Usuário 3")
 def controlar_portarias_page():
     portaria_progressao = Portaria_progressao()
+    anexar_portaria = Anexar_portaria()
 
     if request.method == "GET":
         query = request.args.get("query", default="")
-        status = request.args.get("status", default=None)
-        page = request.args.get("page", default=1)
-
-        status_list = ["TODOS", "AGUARDANDO PORTARIA", "INCLUSO PORTARIA"]
+        query_02 = request.args.get("query_02", default="")
+        # status = request.args.get("status", default=None)
+        page = int(request.args.get("page", default=1))
+        page_02 = int(request.args.get("page_02", default=1))
+        active_tab = request.args.get("active_tab", default="")
 
         # Chama o serviço que busca as solicitações
-        if status is not None:
-            data = buscar_progressoes_solicitadas(query=query, status=status, page=page)
-        else:
-            data = buscar_progressoes_solicitadas(query=query, status="AGUARDANDO PORTARIA", page=page)
+        data = buscar_progressoes_solicitadas(query=query, status="AGUARDANDO PORTARIA", page=page, per_page=7)
+        data_02 = buscar_progressoes_solicitadas(query=query_02, status="INCLUSO PORTARIA", page=page_02, per_page=5)
 
         return render_template("sistema_de_progressao_promove/portarias_page/portarias_page.html",
-                                hide_btn_voltar=True,
                                 portaria_progressao=portaria_progressao,
-                                status_list=status_list,
+                                anexar_portaria=anexar_portaria,
                                 progressoes_solicitadas=data["solicitacoes"],
+                                progressoes_solicitadas_02=data_02["solicitacoes"],
+                                query=query,
+                                query_02=query_02,
+                                page=page,
+                                page_02=page_02,
                                 pages=data["paginas_total"],
+                                pages_02=data_02["paginas_total"],
+                                active_tab=active_tab,
+                                hide_btn_voltar=True
                             )
+
+
+@sistema_de_progressao_promove_blueprint.route("/update_status_solicitacao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def update_status_solicitacao():
+    """
+    Endpoint que fica por conta de atualizar os status das solicitações
+    """
+    # Busca os dados vindo da requisição
+    data = request.get_json()
+    id_solicitacao = data["id_solicitacao"]
+    status = data["status"]
+
+    # Envia para o banco
+    response = update_progressao_status_service(id_solicitacao=id_solicitacao, status=status)
+    if response.get("status") == "success":
+        return response, 200
+    return response, 500
