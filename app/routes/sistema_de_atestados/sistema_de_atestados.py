@@ -1972,21 +1972,26 @@ def aguardando_analise_devolucao_page():
 
         hoje = date.today()
 
-        dados = buscar_devolucoes("não analisada")
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 10, type=int)
+
+        dados = buscar_devolucoes("não analisada", page=page, per_page=per_page)
 
         if dados["status"] == "error":
             logging.error(f"{dados['message']} - {dados['traceback']}")
             flash(dados["message"], dados["status"])
             return redirect(url_for("sistema_de_atestados.home_page", **request.args))
 
-        linhas_solicitacoes = dict(
+        linhas_devolucoes = dict(
             sorted(dados.get("data").items(), key=lambda item: item[1]["nome"].upper())
         )
+        pagination = dados.get("pagination")
 
         return render_template(
             "sistema_de_atestados/solicitacao/analisar_devolucao.html",
             hoje=hoje,
-            linhas_solicitacoes=linhas_solicitacoes,
+            linhas_devolucoes=linhas_devolucoes,
+            pagination=pagination,
             voltar_href=url_for("sistema_de_atestados.home_page"),
         )
 
@@ -2039,21 +2044,26 @@ def aguardando_lancamento_devolucao_page():
 
         hoje = date.today()
 
-        dados = buscar_devolucoes("aguardando lançamento")
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 10, type=int)
+
+        dados = buscar_devolucoes("aguardando lançamento", page=page, per_page=per_page)
 
         if dados["status"] == "error":
             logging.error(f"{dados['message']} - {dados['traceback']}")
             flash(dados["message"], dados["status"])
             return redirect(url_for("sistema_de_atestados.home_page", **request.args))
 
-        linhas_solicitacoes = dict(
+        linhas_devolucoes = dict(
             sorted(dados.get("data").items(), key=lambda item: item[1]["nome"].upper())
         )
+        pagination = dados.get("pagination")
 
         return render_template(
             "sistema_de_atestados/solicitacao/lancar_devolucao.html",
             hoje=hoje,
-            linhas_solicitacoes=linhas_solicitacoes,
+            linhas_devolucoes=linhas_devolucoes,
+            pagination=pagination,
             voltar_href=url_for("sistema_de_atestados.home_page"),
         )
 

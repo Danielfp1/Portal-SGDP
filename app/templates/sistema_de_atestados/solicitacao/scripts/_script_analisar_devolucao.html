@@ -350,86 +350,14 @@
 
         // Paginação
         const selectItensPorPagina = document.getElementById('itens-por-pagina');
-        const ulPaginacao = document.getElementById('ul-paginacao');
-        const infoPaginacao = document.getElementById('info-paginacao');
-        const todasAsLinhas = Array.from(tbody.querySelectorAll('tr'));
-
-        let paginaAtual = 1;
-        let itensPorPagina = parseInt(selectItensPorPagina.value) || 10;
-
-        function renderizarPaginacao() {
-            const totalItens = todasAsLinhas.length;
-            const totalPaginas = Math.ceil(totalItens / itensPorPagina) || 1;
-        
-            if (paginaAtual > totalPaginas) paginaAtual = totalPaginas;
-            if (paginaAtual < 1) paginaAtual = 1;
-        
-            const inicio = (paginaAtual - 1) * itensPorPagina;
-            const fim = inicio + itensPorPagina;
-        
-            todasAsLinhas.forEach((linha, index) => {
-                linha.style.display = (index >= inicio && index < fim) ? '' : 'none';
+        if (selectItensPorPagina) {
+            selectItensPorPagina.addEventListener('change', function () {
+                const perPage = this.value;
+                const url = new URL(window.location.href);
+                url.searchParams.set('per_page', perPage);
+                url.searchParams.set('page', '1'); // Retorna para a primeira página ao alterar o limite
+                window.location.href = url.toString();
             });
-        
-            const registrosInicio = totalItens === 0 ? 0 : inicio + 1;
-            const registrosFim = Math.min(fim, totalItens);
-            infoPaginacao.textContent = `Mostrando ${registrosInicio}-${registrosFim} de ${totalItens}`;
-        
-            ulPaginacao.innerHTML = '';
-        
-            const liAnterior = document.createElement('li');
-            liAnterior.className = `page-item ${paginaAtual === 1 ? 'disabled' : ''}`;
-            liAnterior.innerHTML = `<a class="page-link" href="#" aria-label="Anterior">&laquo;</a>`;
-            liAnterior.addEventListener('click', (e) => {
-                e.preventDefault();
-                if (paginaAtual > 1) {
-                    paginaAtual--;
-                    renderizarPaginacao();
-                }
-            });
-            ulPaginacao.appendChild(liAnterior);
-        
-            for (let i = 1; i <= totalPaginas; i++) {
-                if (i === 1 || i === totalPaginas || (i >= paginaAtual - 1 && i <= paginaAtual + 1)) {
-                    const li = document.createElement('li');
-                    li.className = `page-item ${i === paginaAtual ? 'active' : ''}`;
-                    li.innerHTML = `<a class="page-link" href="#">${i}</a>`;
-                    li.addEventListener('click', (e) => {
-                        e.preventDefault();
-                        paginaAtual = i;
-                        renderizarPaginacao();
-                    });
-                    ulPaginacao.appendChild(li);
-                } else if (
-                    (i === 2 && paginaAtual > 3) || 
-                    (i === totalPaginas - 1 && paginaAtual < totalPaginas - 2)
-                ) {
-                    const liReticencias = document.createElement('li');
-                    liReticencias.className = 'page-item disabled';
-                    liReticencias.innerHTML = `<span class="page-link">...</span>`;
-                    ulPaginacao.appendChild(liReticencias);
-                }
-            }
-        
-            const liProximo = document.createElement('li');
-            liProximo.className = `page-item ${paginaAtual === totalPaginas ? 'disabled' : ''}`;
-            liProximo.innerHTML = `<a class="page-link" href="#" aria-label="Próximo">&raquo;</a>`;
-            liProximo.addEventListener('click', (e) => {
-                e.preventDefault();
-                if (paginaAtual < totalPaginas) {
-                    paginaAtual++;
-                    renderizarPaginacao();
-                }
-            });
-            ulPaginacao.appendChild(liProximo);
         }
-
-        selectItensPorPagina.addEventListener('change', function () {
-            itensPorPagina = parseInt(this.value);
-            paginaAtual = 1;
-            renderizarPaginacao();
-        });
-
-        renderizarPaginacao();
     });
 </script>

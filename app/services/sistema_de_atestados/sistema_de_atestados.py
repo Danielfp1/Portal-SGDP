@@ -608,12 +608,12 @@ def buscar_referencia():
         logging.error(f'Erro ao buscar a folha de referência pra lançamento dos atestados: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao buscar a folha de referência pra lançamento dos atestados.'}
 
-def buscar_devolucoes(status):
+def buscar_devolucoes(status, page, per_page):
     
     try:
         response = requests_session.get(
             f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_devolucoes',
-            json={'status': status},
+            json={'status': status, 'page': page, 'per_page': per_page},
             headers={'Content-Type': 'application/json'}
         )
         
