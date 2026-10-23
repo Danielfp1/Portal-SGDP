@@ -880,7 +880,7 @@ def criar_solicitacao_page():
                         url_for("sistema_de_atestados.solicitacao_page", **request.args)
                     )
                     
-                encaminhar_email_solicitacao(dados["vinculos"], categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, data_consulta, dados["unidade_analise"], dados["unidade_analise_nome"], dados["responsaveis"], session["servidor"]["cpf"])
+                encaminhar_email_solicitacao(dados["vinculos"], categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, data_consulta, dados["unidade_analise"], dados["unidade_analise_nome"], dados["responsaveis"], session["servidor"]["cpf"])
 
             flash("Solicitação cadastrada com sucesso!", "success")
                 
@@ -1030,7 +1030,7 @@ def criar_solicitacao_terceirizado_page():
                         url_for("sistema_de_atestados.solicitacoes_unidade_page", **request.args)
                     )
 
-                encaminhar_email_solicitacao(dados["vinculos"], categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, data_consulta, dados["unidade_analise"], dados["unidade_analise_nome"], dados["responsaveis"], session["servidor"]["cpf"])
+                encaminhar_email_solicitacao(dados["vinculos"], categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, data_consulta, dados["unidade_analise"], dados["unidade_analise_nome"], dados["responsaveis"], session["servidor"]["cpf"])
 
             flash("Solicitação cadastrada com sucesso!", "success")
 

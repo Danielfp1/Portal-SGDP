@@ -638,7 +638,7 @@ def confirmar_analise_devolucao(devolucoes):
         logging.error(f'Erro ao anaisar devoluções: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao anaisar devoluções.'}
     
-def encaminhar_email_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, tipo_periodo, data_consulta, mdl_unidade_analise, unidade_analise, responsaveis, cpf, destinatario = None):
+def encaminhar_email_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, data_consulta, mdl_unidade_analise, unidade_analise, responsaveis, cpf, destinatario = None):
     """Envia email avisando do cadastro de uma nova solicitação."""
     
     try:
@@ -652,6 +652,7 @@ def encaminhar_email_solicitacao(vinculos, categoria_atestado, parentesco, data_
             "parentesco": parentesco,
             "data_inicio": data_inicio,
             "duracao_periodo": duracao_periodo,
+            "minutos": minutos,
             "tipo_periodo": tipo_periodo,
             "data_consulta": data_consulta,
             "mdl_unidade_analise": mdl_unidade_analise,
