@@ -1,4 +1,6 @@
 import logging
+import os
+import shutil
 from app.services.sistema_de_cadastro_de_processos.suap.utils import *
 from app.services.sistema_de_cadastro_de_processos.suap.rhnet import *
 from app.services.sistema_de_cadastro_de_processos.suap.sei import extract_data_from_sei
@@ -10,7 +12,6 @@ from app.services.sistema_de_cadastro_de_processos.suap.despacho import *
 from datetime import datetime
 from app.config.requests import requests_session
 
-combined_pdf_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp\ficha_financeira_combined.pdf"
 idUnidade = "6631"
 
 def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_vinculo=None, cargo_vinculo=None):
@@ -46,18 +47,29 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
     driver_proprio = False 
 
     try:
+        # Documentos que o SUAP já gerou neste processo e continuam no SEI não são gerados de novo.
+        # Os que foram apagados do SEI a API marca como "Excluído" no log, e esses são gerados outra vez
+        resp_documentos = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/verificar_documentos_suap", json={"processo": process_number})
+        if not resp_documentos.ok:
+            save_failed_process(process_number)
+            raise Exception(resp_documentos.json().get("message"))
+        documentos_existentes = resp_documentos.json()["data"]
+
         if driver is None:
             driver = start_new_driver_session()
             driver_proprio = True
 
         current_date = datetime.now().strftime("%d/%m/%Y")
-        
+
         # 3. EXTRAÇÃO DE DADOS DO DESPACHO AP (As variáveis que faltavam)
         # Esta função deve navegar até o documento e usar Regex
         evento_despacho, titulo_despacho, titulo_portaria, texto_despacho, evento_planilha = extract_data_from_sei(driver, process_number)
         if not all([evento_despacho, titulo_despacho, titulo_portaria, texto_despacho, evento_planilha]):
             steps["extracao_sei"] = "failed"
             save_failed_process(process_number)
+            # Despacho de retificação ("resolvem retificar"): o extract_data_from_sei troca o marcador e devolve só o número do despacho
+            if evento_despacho and titulo_despacho is None:
+                raise Exception("O Despacho do Gabinete é de retificação. Gere os documentos deste processo pelo Apostilamento Retificado.")
             raise Exception("Falha ao extrair dados do Despacho do Gabinete.")
         steps["extracao_sei"] = "success"
 
@@ -78,9 +90,10 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
                 process_number=process_number,
                 idUnidade=idUnidade,
                 bloco_interno=bloco_interno,
-                bloco_assinatura=bloco_assinatura
+                bloco_assinatura=bloco_assinatura,
+                documentos_existentes=documentos_existentes
             )
-            
+
             if not edital_success:
                 steps["edital"] = "failed"
                 save_failed_process(process_number)
@@ -112,23 +125,31 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
             return {'success': False, 'message': 'Falha no RHnet', 'steps': steps}
         steps["rhnet"] = "success"
 
-        # 2. MERGE PDFS
-        if not merge_pdfs():
-            steps["merge"] = "failed"
-            save_failed_process(process_number)
-            raise Exception("Falha ao unir PDFs da Ficha Financeira.")
-        steps["merge"] = "success"
-
-        # 6. UPLOAD FICHA FINANCEIRA
-        if upload_Ficha_Financeira(combined_pdf_path, process_number, idUnidade, bloco_interno, bloco_assinatura):
-            steps["upload_ficha"] = "success"
+        # Ficha financeira que o SUAP já enviou e continua no processo não é enviada de novo
+        if "Contracheque ou Holerite" in documentos_existentes:
+            steps["merge"] = "skipped"
+            steps["upload_ficha"] = "skipped"
         else:
-            steps["upload_ficha"] = "failed"
-            save_failed_process(process_number)
-            raise Exception("Falha no upload da Ficha Financeira.")
+            # 2. MERGE PDFS
+            combined_pdf_path = merge_pdfs(temp_dir_path)
+            if not combined_pdf_path:
+                steps["merge"] = "failed"
+                save_failed_process(process_number)
+                raise Exception("Falha ao unir PDFs da Ficha Financeira.")
+            steps["merge"] = "success"
 
-        # 7. Criar APOSTILA (Usando as variáveis extraídas no passo 3)
-        if automate_Apostila(
+            # 6. UPLOAD FICHA FINANCEIRA
+            if upload_Ficha_Financeira(combined_pdf_path, process_number, idUnidade, bloco_interno, bloco_assinatura):
+                steps["upload_ficha"] = "success"
+            else:
+                steps["upload_ficha"] = "failed"
+                save_failed_process(process_number)
+                raise Exception("Falha no upload da Ficha Financeira.")
+
+        # 7. Criar APOSTILA (Usando as variáveis extraídas no passo 3); a que já está no processo não é gerada de novo
+        if "Apostila" in documentos_existentes:
+            steps["apostila"] = "skipped"
+        elif automate_Apostila(
             titulo_portaria, evento_portaria, process_number,
             person_name, cpf, texto_despacho, titulo_despacho,
             evento_despacho, vinculo_number, diario_date, evento_planilha,
@@ -159,7 +180,7 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
             "ProtocoloProcedimento": process_number
         }
 
-        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_processo_bloco", json=payload_bloco_interno_origem)
+        resp_retirar = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_processo_bloco", json=payload_bloco_interno_origem)
 
         # Enviar p/ bloco interno de destino
         payload_bloco_interno = {
@@ -168,7 +189,7 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
             "ProtocoloProcedimento": process_number
         }
 
-        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_processo_bloco", json=payload_bloco_interno)
+        resp_incluir = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_processo_bloco", json=payload_bloco_interno)
 
         # Atribuir p/ Hudson
         payload_atribuir = {
@@ -177,9 +198,22 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
             "IdUsuario": "100001800"
         }
 
-        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/atribuir_processo", json=payload_atribuir)
+        resp_atribuir = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/atribuir_processo", json=payload_atribuir)
 
         save_successful_process(process_number)
+
+        # Os documentos já foram gerados: se um passo final falhou, o processo conta como concluído, com aviso do que
+        # fazer à mão no SEI (se ficar no bloco 1848069, ele seria gerado de novo no próximo lote)
+        pendentes = [passo for passo, resp in (("retirar do bloco 1848069", resp_retirar), ("incluir no bloco interno", resp_incluir), ("atribuir ao Hudson", resp_atribuir)) if not resp.ok]
+        if pendentes:
+            logging.error(f"Processo {process_number}: documentos gerados, mas falhou: {', '.join(pendentes)}")
+            return {
+                'success': True,
+                'aviso': True,
+                'message': f"Documentos gerados, mas não foi possível {', '.join(pendentes)}. Faça isso no SEI.",
+                'steps': steps,
+                'data': {'cargo': cargo, 'ano': year}
+            }
 
         return {
             'success': True, 
@@ -206,5 +240,7 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_
             driver.quit()
         # Evita erro se temp_download_dir não foi definida antes do except
         if 'temp_download_dir' in locals() and temp_download_dir:
-            import shutil
             shutil.rmtree(temp_download_dir, ignore_errors=True)
+        # Apaga a pasta com a ficha financeira deste servidor
+        if 'temp_dir_path' in locals() and temp_dir_path:
+            shutil.rmtree(temp_dir_path, ignore_errors=True)

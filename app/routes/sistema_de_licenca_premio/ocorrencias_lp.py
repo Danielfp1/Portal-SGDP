@@ -3,7 +3,9 @@
 # =================================================================================================================================================================
 
 import json
+import logging
 import os
+import traceback
 from datetime import datetime
 
 from flask import flash, jsonify, render_template, request, send_file, session
@@ -37,56 +39,38 @@ def cadastrar_ocorrencia_gevan():
     cre_id = request.args.get("cre_id", default=None, type=str)
     cargo = request.args.get("cargo", default=None, type=str)
     page = request.args.get("page", default=1, type=int)
-    page_size = 10 
     sort = request.args.get("sort", default="posicao_rank", type=str)
     order = request.args.get("order", default="asc", type=str)
 
     status_lock = request.args.get("status_lock", default="todos")
     usuario_id_logado = session.get("usuario", {}).get("id")
-    
+
     # CORREÇÃO: A chave foi alterada de "termo_busca" para "termo"
-    payload = { 
-        "termo": query, 
-        "apenas_verificados": False, 
-        "sort_column": sort, 
-        "sort_order": order, 
-        "cre_id": cre_id, 
-        "usuario_id_logado": usuario_id_logado, 
-        "status_lock": status_lock 
+    payload = {
+        "termo": query,
+        "apenas_verificados": False,
+        "sort_column": sort,
+        "sort_order": order,
+        "cre_id": cre_id,
+        "cargo": cargo,
+        "usuario_id_logado": usuario_id_logado,
+        "status_lock": status_lock,
+        "page": page
     }
-    
-    # 2. Busca todos os dados via API
+
+    # 2. Busca na API só a página pedida, já filtrada e ordenada
     resultado = buscar_dados_ranking_service(payload)
-    dados_completos = resultado.get("data", []) if resultado.get("status") == "success" else []
-    lista_cres = resultado.get("cres", [])
-    lista_cargos = sorted({str(row.get("cargo", "")).strip() for row in (resultado.get("data", []) or []) if row.get("cargo")})
-
-    if cargo:
-        cargo_lower = cargo.strip().lower()
-        dados_completos = [row for row in dados_completos if str(row.get("cargo", "")).strip().lower() == cargo_lower]
-
-    # 3. Lógica de Paginação Manual (Slicing)
-    total = len(dados_completos)
-    paginas = max(1, (total + page_size - 1) // page_size)
-    
-    if page > paginas:
-        page = paginas
-    if page < 1:
-        page = 1
-        
-    offset = (page - 1) * page_size
-    dados_paginados = dados_completos[offset:offset + page_size]
 
     return render_template(
         "sistema_de_licenca_premio/cadastrar_ocorrencia_gevan/cadastrar_ocorrencia_gevan.html",
         hide_btn_voltar=True,
-        dados=dados_paginados,
-        total=total,
-        paginas=paginas,
-        pagina_atual=page,
+        dados=resultado.get("data", []),
+        total=resultado.get("total", 0),
+        paginas=resultado.get("pages", 1),
+        pagina_atual=resultado.get("page", page),
         query=query,
-        cres=lista_cres,
-        cargos=lista_cargos,
+        cres=resultado.get("cres", []),
+        cargos=resultado.get("cargos", []),
         selected_cre=cre_id,
         selected_cargo=cargo,
         sort_column=sort,
@@ -280,7 +264,6 @@ def cadastrar_ocorrencia_gefop():
     page = request.args.get("page", default=1, type=int)
     sort = request.args.get("sort", default="posicao_rank", type=str)
     order = request.args.get("order", default="asc", type=str)
-    page_size = 10
 
     usuario_id_logado = session.get("usuario", {}).get("id")
 
@@ -291,9 +274,10 @@ def cadastrar_ocorrencia_gefop():
         "sort_order": order,
         "cre_id": cre_id,
         "usuario_id_logado": usuario_id_logado,
+        "page": page,
     }
 
-    # 2. Busca dados via API
+    # 2. Busca na API só a página pedida, já filtrada e ordenada
     try:
         resultado = buscar_dados_ranking_service(payload)
     except Exception:
@@ -302,28 +286,15 @@ def cadastrar_ocorrencia_gefop():
     if resultado.get("status") != "success":
         flash(resultado.get("message") or "Erro ao buscar os servidores verificados.", "error")
 
-    dados_completos = resultado.get("data", []) if resultado.get("status") == "success" else []
-    lista_cres = resultado.get("cres", [])
-
-    # 3. Lógica de Paginação Manual
-    total = len(dados_completos)
-    paginas = max(1, (total + page_size - 1) // page_size)
-    
-    if page > paginas: page = paginas
-    if page < 1: page = 1
-        
-    offset = (page - 1) * page_size
-    dados_paginados = dados_completos[offset:offset + page_size]
-
     return render_template(
         "sistema_de_licenca_premio/cadastrar_ocorrencia_gefop/cadastrar_ocorrencia_gefop.html",
         hide_btn_voltar=True,
-        dados=dados_paginados,
-        total=total,
-        paginas=paginas,
-        pagina_atual=page,
+        dados=resultado.get("data", []),
+        total=resultado.get("total", 0),
+        paginas=resultado.get("pages", 1),
+        pagina_atual=resultado.get("page", page),
         query=query,
-        cres=lista_cres,
+        cres=resultado.get("cres", []),
         selected_cre=cre_id,
         sort_column=sort,
         sort_order=order,
@@ -357,11 +328,12 @@ def portal_cadastrar_ocorrencia_lp_rhnet():
         
         if not resultado:
             return jsonify({"status": "error", "message": "Erro desconhecido no serviço Selenium"}), 500
-            
+
         return jsonify(resultado), 200
 
     except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
+        logging.error('Erro ao cadastrar as ocorrências no RHNet: ' + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro ao cadastrar as ocorrências no RHNet."}), 500
 
 @sistema_de_licenca_premio_blueprint.route("/ver_pdf_gevan/<int:id_afastamento>")
 @login_requerido()

@@ -1,51 +1,64 @@
 <!-- app\templates\sistema_de_licenca_premio\cadastrar_ocorrencia_gefop\_modal_analisar_ocorrencia_gefop\_modal_analisar_ocorrencia_gefop.html -->
 <div class="modal fade" id="modalAnalisarOcorrencia" tabindex="-1" data-bs-backdrop="static">
-    <div class="modal-dialog modal-xl">
-        <div class="modal-content">
-            <div class="modal-header bg-dark text-white py-2">
-                <h5 class="modal-title fs-6 fw-bold"><i class="bi bi-search me-2"></i>Análise de Histórico e Ocorrências</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header bg-body-tertiary">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="gefop-icone bg-primary-subtle text-primary fs-5"><i class="bi bi-clipboard-data"></i></span>
+                    <div>
+                        <h5 class="modal-title fs-6 fw-bold mb-0">Análise de Histórico e Ocorrências</h5>
+                        <small class="text-body-secondary">Confira o histórico e valide as ocorrências cadastradas manualmente.</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
-                <!-- Dados do Servidor (Readonly) -->
-                <div class="p-3 border rounded bg-light mb-4 shadow-sm">
-                    <div class="row g-3">
-                        <div class="col-md-12">
-                            <label class="form-label small fw-bold mb-0">Vínculo Selecionado</label>
-                            <input type="text" class="form-control form-control-sm fw-bold text-primary bg-white" id="analise_vinculo_texto" readonly>
-                            <input type="hidden" id="vinculo_interessado">
-                        </div>
-                        
-                        <div class="row g-3 mt-2">
-                            <div class="col-md-7">
-                                <small class="text-muted d-block">Unidade Superior</small>
-                                <span id="analise_cre" class="fw-bold text-dark">-</span>
-                            </div>
-                            <div class="col-md-5">
-                                <small class="text-muted d-block">Lotação</small>
-                                <span id="analise_lotacao" class="fw-bold text-dark text-break">-</span>
-                            </div>
-                            <div class="col-md-7">
-                                <small class="text-muted d-block">Tempo de Cargo</small>
-                                <span id="analise_tempo" class="fw-bold text-dark">-</span>
-                            </div>
-                            <div class="col-md-5">
-                                <small class="text-muted d-block">Idade</small>
-                                <span id="analise_idade" class="fw-bold text-dark">-</span>
-                            </div>
-                        </div>
-                    
+                <!-- Dados do servidor -->
+                <div class="border rounded-3 p-3 mb-4">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <i class="bi bi-person-circle text-primary fs-5"></i>
+                        <span id="analise_nome" class="fw-bold fs-6">-</span>
+                        <span id="analise_vinculo" class="badge rounded-pill bg-primary-subtle text-primary-emphasis">-</span>
                     </div>
+                    <div class="row g-3 small">
+                        <div class="col-6 col-md-3">
+                            <div class="text-body-secondary">CPF</div>
+                            <div id="analise_cpf" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-body-secondary">Posse</div>
+                            <div id="analise_posse" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-body-secondary">Tempo de Cargo</div>
+                            <div id="analise_tempo" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-body-secondary">Idade</div>
+                            <div id="analise_idade" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-body-secondary">Cargo</div>
+                            <div id="analise_cargo" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-body-secondary">Unidade Superior (CRE)</div>
+                            <div id="analise_cre" class="fw-semibold">-</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-body-secondary">Lotação</div>
+                            <div id="analise_lotacao" class="fw-semibold text-break">-</div>
+                        </div>
+                    </div>
+                    <input type="hidden" id="vinculo_interessado">
                 </div>
 
                 <div id="analise_container_dash" class="mb-3"></div>
                 <div id="analise_container_rhnet" class="mb-3"></div>
-                <!-- Divisão das Manuais -->
-                <div id="analise_container_manuais_access" class="mb-3"></div>
                 <div id="analise_container_manuais_gevan" class="mb-3"></div>
             </div>
             <div class="modal-footer justify-content-center">
-                <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-light border px-4" data-bs-dismiss="modal">Fechar</button>
             </div>
         </div>
     </div>

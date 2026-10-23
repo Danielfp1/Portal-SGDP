@@ -31,7 +31,7 @@ RETRY_DELAY = 2
 MAX_ATTEMPTS = 2
 DOCUMENT_TREE_REFRESH_DELAY = 10
 
-def automate_Edital(driver, year_to_find, cargo_text, current_date, process_xpath, process_number, idUnidade, bloco_interno, bloco_assinatura):
+def automate_Edital(driver, year_to_find, cargo_text, current_date, process_xpath, process_number, idUnidade, bloco_interno, bloco_assinatura, documentos_existentes):
     """Automates Edital document creation and verification with retry logic"""
     is_administrativo = bool(re.search(r"Admin?istrativo|Analista|Agente.*Administrativo", cargo_text, re.IGNORECASE))
 
@@ -84,8 +84,10 @@ def automate_Edital(driver, year_to_find, cargo_text, current_date, process_xpat
 
                 response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", json=payload)
 
+                # Erro do SEI devolve False, para o edital não ser contado como enviado
                 if response.status_code != 200:
-                    return {"status": "error", "message": f"Erro API SEI ({response.status_code}): {response.text}"}
+                    logging.error(f"Erro ao enviar o Edital {document_name} ao SEI ({response.status_code}): {response.text}")
+                    return False
 
                 data_resp = response.json()
                 
@@ -115,7 +117,8 @@ def automate_Edital(driver, year_to_find, cargo_text, current_date, process_xpat
                     return True
 
                 else:
-                    return {"status": "error", "message": data_resp.get("message", "Erro desconhecido ao criar documento")}
+                    logging.error(f"Erro ao enviar o Edital {document_name} ao SEI: {data_resp.get('message')}")
+                    return False
 
             except Exception as e:
                 logging.error(f"Attempt {current_attempt} error: {str(e)}")
@@ -130,6 +133,9 @@ def automate_Edital(driver, year_to_find, cargo_text, current_date, process_xpat
 
         all_success = True
         for document_type in ["CAPA", "LISTA"]:
+            # Edital que o SUAP já enviou e continua no processo não é enviado de novo
+            if f"Edital {document_type}" in documentos_existentes:
+                continue
             if document_type in available_documents:
                 logging.info(f"Processing Edital {document_type}...")
                 success = create_and_fill_document(document_type)

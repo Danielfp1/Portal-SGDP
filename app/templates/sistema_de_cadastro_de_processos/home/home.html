@@ -82,8 +82,9 @@
             {% endfor %}
         </select>
 
-        <!-- Adicione isso junto aos seus outros botões de filtro na home.html -->
-        <a href="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page', query=query, filtro_ano=filtro_ano, filtro_mes=filtro_mes, filtro_dia=filtro_dia, filtro_novos=filtro_novos, filtro_unidade=filtro_unidade, filtro_sem_cpf='true') }}" 
+        {# Filtro "Sem CPF": vai junto quando outro filtro é enviado; o botão liga e desliga #}
+        <input type="hidden" name="filtro_sem_cpf" value="{{ filtro_sem_cpf }}">
+        <a href="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page', query=query, filtro_ano=filtro_ano, filtro_mes=filtro_mes, filtro_dia=filtro_dia, filtro_novos=filtro_novos, filtro_unidade=filtro_unidade, filtro_sem_cpf='' if filtro_sem_cpf == 'true' else 'true') }}"
         class="btn btn-sm {% if filtro_sem_cpf == 'true' %}btn-danger{% else %}btn-outline-danger{% endif %} ms-2" 
         title="Filtrar processos que ainda não possuem CPF registrado">
             <i class="bi bi-person-x-fill"></i> Sem CPF
@@ -281,25 +282,27 @@
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
                 <a class="page-link text-custom-green-3" 
                    href="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page', 
-                            page=page-1, 
-                            query=query, 
-                            filtro_ano=filtro_ano, 
-                            filtro_mes=filtro_mes, 
-                            filtro_dia=filtro_dia, 
-                            filtro_novos=filtro_novos, 
-                            filtro_unidade=filtro_unidade) }}" 
+                            page=page-1,
+                            query=query,
+                            filtro_ano=filtro_ano,
+                            filtro_mes=filtro_mes,
+                            filtro_dia=filtro_dia,
+                            filtro_novos=filtro_novos,
+                            filtro_unidade=filtro_unidade,
+                            filtro_sem_cpf=filtro_sem_cpf) }}"
                    tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
                 <a class="page-link text-custom-green-3" 
                    href="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page', 
-                            page=page+1, 
-                            query=query, 
-                            filtro_ano=filtro_ano, 
-                            filtro_mes=filtro_mes, 
-                            filtro_dia=filtro_dia, 
-                            filtro_novos=filtro_novos, 
-                            filtro_unidade=filtro_unidade) }}">Próxima página &raquo;</a>
+                            page=page+1,
+                            query=query,
+                            filtro_ano=filtro_ano,
+                            filtro_mes=filtro_mes,
+                            filtro_dia=filtro_dia,
+                            filtro_novos=filtro_novos,
+                            filtro_unidade=filtro_unidade,
+                            filtro_sem_cpf=filtro_sem_cpf) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>

@@ -1,8 +1,4 @@
 <script>
-    function setDeleteItem(id) {
-        document.getElementById('processo_id_remocao').value = id;
-    }
-
     // Variáveis Globais
     const DADOS_FILTROS_SERVER = {{ filtros_disponiveis | tojson | default('{}') }};
     console.log("Filtros:", DADOS_FILTROS_SERVER);
@@ -36,7 +32,7 @@
         const currentAno = urlParams.get('filtro_ano') || '';
         const currentMes = urlParams.get('filtro_mes') || '';
         const currentDia = urlParams.get('filtro_dia') || '';
-        const currentSemCPF = urlParams.get('filtro_sem_cpf') === 'true' || urlParams.has('filtro_sem_cpf');
+        const currentSemCPF = urlParams.get('filtro_sem_cpf') === 'true';
         
         // 4. POPULAR SELECTS
         const years = Object.keys(DADOS_FILTROS_SERVER).sort((a, b) => b - a);
@@ -100,6 +96,7 @@
 
         // Botão Limpar
         btnLimpar.addEventListener('click', function() {
+            mainForm.querySelector('input[name="filtro_sem_cpf"]').value = "";
             if (selectUnidade) selectUnidade.value = "";
             selectAno.value = "";
             selectMes.value = "";
