@@ -97,7 +97,9 @@
             despacho_sgdp_4: ['NOME_SERVIDOR', 'EVENTO_DECISAO', 'AUTOS_JUDICIAIS', 'PERIODO', 'EVENTO_OFICIO'],
             despacho_sgdp_5: ['NOME_SERVIDOR', 'EVENTO_DECISAO', 'AUTOS_JUDICIAIS', 'PERIODO', 'EVENTO_OFICIO', 'CRE_SERVIDOR', 'LISTA_ENCAMINHAR'],
             ficha_financeira_anual: ['PERIODO'],
-            anexo_modulacao: ['PERIODO']
+            anexo_modulacao: ['PERIODO'],
+            despacho_sgdp_6: ['NOME_SERVIDOR', 'EVENTO_DECISAO', 'AUTOS_JUDICIAIS', 'PERIODO', 'EVENTO_OFICIO', 'CRE_SERVIDOR', 'LISTA_ENCAMINHAR'],
+            despacho_sgdp_7: ['NOME_SERVIDOR', 'EVENTO_DECISAO', 'AUTOS_JUDICIAIS', 'PERIODO', 'EVENTO_OFICIO', 'CRE_SERVIDOR']
         };
 
         const campos = config[tipo] || [];
@@ -113,7 +115,6 @@
             } else if (campo === 'CARGO_SERVIDOR') {
                 const selectVinculo = document.getElementById('vinculo_interessado');
                 
-                // Verifica se existe o select e se há uma opção selecionada
                 if (selectVinculo && selectVinculo.selectedIndex !== -1) {
                     const optionSelecionada = selectVinculo.options[selectVinculo.selectedIndex];
                     const dataInfo = optionSelecionada.getAttribute('data-info');
@@ -121,7 +122,6 @@
                     if (dataInfo) {
                         try {
                             const info = JSON.parse(dataInfo);
-                            // Extrai apenas a descrição do cargo do objeto original
                             valor = info.cargo?.descricao || info.cargo || "";
                         } catch (e) {
                             console.error("Erro ao parsear cargo:", e);
@@ -129,7 +129,6 @@
                     }
                 }
                 
-                // Se ainda estiver vazio, tenta o fallback do PGE
                 if (!valor) valor = DADOS_PGE?.cargo_servidor || "";
             } else if (campo === 'LOTACAO_SERVIDOR') {
                 valor = document.getElementById('display_lotacao').innerText !== '-' ? document.getElementById('display_lotacao').innerText : "";
@@ -140,10 +139,8 @@
                 const textoPadrao = "Coordenação Regional de Educação de ";
                 
                 if (vCre !== '-' && vCre !== '') {
-                    // Se o sistema já trouxe algo, verifica se já tem o prefixo. Se não, concatena.
                     valor = vCre.toUpperCase().includes('COORDENAÇÃO') ? vCre : textoPadrao + vCre;
                 } else {
-                    // Valor padrão se não houver nada no mainframe/banco
                     valor = textoPadrao; 
                 }
             } else if (DADOS_PGE) {
@@ -157,11 +154,16 @@
                 col.innerHTML = `<label class="small fw-bold text-primary">Lista de Vínculos (um por linha)</label>
                     <textarea class="form-control form-control-sm var-input" data-var="LISTA_VINCULOS" rows="3" oninput="atualizarTextoDocumento()"></textarea>`;
             } else if (campo === 'LISTA_ENCAMINHAR') {
+                // ALTERAÇÃO: Verifica se o tipo é despacho_sgdp_6 para customizar o comportamento/botão se necessário
+                const ehDespacho6 = (tipo === 'despacho_sgdp_6');
+                const textoBtn = ehDespacho6 ? 'Adicionar Texto Padrão (Despacho 6)' : 'Adicionar Texto Padrão (CRE)';
+                const opcaoBtn = ehDespacho6 ? 6 : 1;
+
                 col.innerHTML = `
                     <label class="small fw-bold text-primary">Encaminhamento para CRE</label>
                     <div class="mb-2">
-                        <button type="button" class="btn btn-sm btn-outline-success w-100" onclick="addEncaminhamento(1)">
-                            <i class="bi bi-plus-circle me-1"></i> Adicionar Texto Padrão (CRE)
+                        <button type="button" class="btn btn-sm btn-outline-success w-100" onclick="addEncaminhamento(${opcaoBtn})">
+                            <i class="bi bi-plus-circle me-1"></i> ${textoBtn}
                         </button>
                     </div>
                     <textarea id="input_LISTA_ENCAMINHAR" class="form-control form-control-sm var-input" data-var="LISTA_ENCAMINHAR" rows="4" oninput="atualizarTextoDocumento()" placeholder="O texto aparecerá aqui..."></textarea>`;
@@ -172,7 +174,6 @@
                 let onInputStr = 'oninput="atualizarTextoDocumento()"';
                 let feedbackHTML = '';
                 
-                // Adiciona a validação e o aviso visual especificamente para a CRE
                 if (campo === 'CRE_SERVIDOR') {
                     onInputStr = 'oninput="validarCre(this); atualizarTextoDocumento()"';
                     feedbackHTML = `<div class="invalid-feedback fw-bold" style="font-size: 0.7rem;"><i class="bi bi-exclamation-triangle-fill"></i> Digite a regional (Ex: Goiânia).</div>`;
@@ -184,10 +185,9 @@
             }
             area.appendChild(col);
         });
-        // CHAME A VALIDAÇÃO CRE
+
         const inputCre = document.getElementById('CRE_SERVIDOR');
         if (inputCre) validarCre(inputCre);
-
     }
 
     function validarCre(input) {
@@ -205,16 +205,13 @@
     function addEncaminhamento(opcao) {
         const txt = document.getElementById('input_LISTA_ENCAMINHAR');
         
-        // Inserimos as TAGS literais. 
-        // O motor de renderização (atualizarTextoDocumento) substituirá pelos valores reais em tempo real.
         const textos = {
             1: `{CRE} para apresentação de cópias do contrato de trabalho, diários de classe e registros de frequência referentes aos anos de {PERIODO}, devidamente assinados pela servidora e atestados pela chefia imediata, bem como demais informações relativas à carga horária exercida, com especificação dos horários de entrada e saída;`,
+            6: `{CRE} para apresentação de cópias do contrato de trabalho, diários de classe e registros de frequência referentes aos anos de:\n<b>{PERIODO}</b>\ndevidamente assinados pela servidora e atestados pela chefia imediata, bem como demais informações relativas à carga horária exercida, com especificação dos horários de entrada e saída.`
         };
 
-        // Adiciona o texto ao que já existe (ou limpa e coloca o novo, conforme sua preferência)
-        txt.value = textos[opcao]; 
+        txt.value = textos[opcao] || textos[1]; 
         
-        // Dispara a atualização do preview
         atualizarTextoDocumento();
     }
 
@@ -248,7 +245,21 @@
         let valorCre = document.querySelector('[data-var="CRE_SERVIDOR"]')?.value;
         if (valorCre === '-') valorCre = ""; 
         
-        const valorPeriodo = document.querySelector('[data-var="PERIODO"]')?.value || "";
+        let valorPeriodo = document.querySelector('[data-var="PERIODO"]')?.value || "";
+
+        // ADAPTAÇÃO ESPECÍFICA PARA O DESPACHO_SGDP_6: Trata o PERIODO dividindo por ";" e aplicando a classe de parágrafo em cada linha
+        if (tipo === 'despacho_sgdp_6' && valorPeriodo) {
+            valorPeriodo = valorPeriodo
+                .split(';')
+                .map(parte => parte.trim())
+                .filter(parte => parte.length > 0)
+                .map((parte, index, arr) => {
+                    const separadorFinal = (index === arr.length - 1 && !parte.endsWith('.')) ? '.' : ';';
+                    const linhaFormatada = `${parte}${parte.endsWith(';') || parte.endsWith('.') ? '' : separadorFinal}`;
+                    return `<p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">${linhaFormatada}</p>`;
+                })
+                .join('');
+        }
 
         // 2. PASSO 1: Injetar as LISTAS (Textareas) no template
         document.querySelectorAll('.var-input').forEach(input => {
@@ -256,15 +267,12 @@
             if (varName.includes('LISTA')) {
                 let val = input.value.split('\n').map(l => l.trim() ? `<p class="Texto_Justificado_Recuo_Primeira_Linha_Esp15">${l}</p>` : '').join('');
                 
-                // CORREÇÃO: Usar barra invertida dupla \{ e \}
                 const regexLista = new RegExp('\{' + varName + '\}', 'g');
                 texto = texto.replace(regexLista, val);
             }
         });
 
         // 3. PASSO 2: Substituição GLOBAL de variáveis fixas (COM ESCAPE DE CHAVES)
-        // Como as listas já foram injetadas no Passo 1, este bloco vai limpar os {CRE} e {PERIODO} 
-        // que vieram tanto do template quanto dos botões de encaminhamento.
         const replacements = {
             "NOME_SERVIDOR": `<b>${nomeServ}</b>`,
             "CPF_SERVIDOR": `<b>${cpfServ}</b>`,

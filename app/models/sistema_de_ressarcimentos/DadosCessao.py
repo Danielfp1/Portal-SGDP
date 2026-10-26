@@ -73,7 +73,7 @@ class DadosCessao(db.Model):
     tipo_publicacao_retorno:        Mapped[str] = mapped_column(String(20), nullable=True)
     numero_diario_retorno:          Mapped[str] = mapped_column(String(50), nullable=True)
     
-    tipo_publicacao_cadastro:       Mapped[str] = mapped_column(String(20), nullable=True)
+    tipo_publicacao_cadastro:       Mapped[str] = mapped_column(String(50), nullable=True)
     
     # CONTROLE SISTEMA
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
