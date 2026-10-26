@@ -231,7 +231,10 @@ def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool =
     # Acessa a página de login
     driver.get("https://aplicacoes.expresso.go.gov.br/")
 
-    time.sleep(2)
+    # Espera a página carregar: ou já está logado, ou aparece o campo de usuário
+    WebDriverWait(driver, 10).until(EC.any_of(
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
+        EC.presence_of_element_located((By.ID, "usernameUserInput"))))
 
     # Verifica se já estava logado
     if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
@@ -253,8 +256,8 @@ def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool =
     # Clica no botão de login
     click(driver, (By.XPATH, '//*[text()="Entrar"]'))
 
-    # Verifica se o login foi realizado com sucesso
-    WebDriverWait(driver, 5).until(EC.any_of(
+    # Espera o "Sistema de Frequência" aparecer após o login (ou a mensagem de falha)
+    WebDriverWait(driver, 30).until(EC.any_of(
         EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
         EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
 
