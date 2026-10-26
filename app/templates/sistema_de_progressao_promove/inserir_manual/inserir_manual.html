@@ -91,6 +91,44 @@
                         </tr>
                     </tbody>
                 </table>
+
+                {# Contratos e Convênios #}
+                <p class="text-center"><b>Contratos e Convênios</b></p>
+                <div class="d-flex flex-row w-75 justify-content-center mx-auto align-items-start overflow-y-auto" style="height: 26vh;">
+                    <table class="mx-auto w-50 mt-3 mr-0 mb-3">
+                        <colgroup>
+                            <col class="w-50">
+                            <col class="w-50">
+                        </colgroup>
+                        <thead>
+                            <tr><th><p class="text-center"><b>Agente de contratação</b></p></th></tr>
+                            <tr><th><p class="ms-3 mb-0 text-center">{{ quantia_acelerador["qtd_agente_contratacao"][0]["label"] }}</p></th></tr>
+                        </thead>
+                        <tbody id="adicionar-atuacao-agente_contratacao">
+                            <tr class="agente_contratacao-row">
+                                <td>{{ quantia_acelerador["qtd_agente_contratacao"][0](class="form-control") }}</td>
+                                <td class="text-center"><button type="button" id="add-row-btn" style="width: 42px;" class="justify-content-center btn btn-primary bg-custom-green-1 border-0 d-flex"><b>+</b></button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <table class="mx-auto w-50 mt-3 ml-0 mb-3">
+                        <colgroup>
+                            <col class="w-50">
+                            <col class="w-50">
+                        </colgroup>
+                        <thead>
+                            <tr><th><p><b>Gestor ou Fiscal</b></p></th></tr>
+                            <tr><th><p class="ms-3 mb-0">{{ quantia_acelerador["qtd_gestor_fiscal"][0]["label"] }}</p></th></tr>
+                        </thead>
+                        <tbody id="adicionar-atuacao-gestor_contratacao">
+                            <tr class="gestor_contratacao-row">
+                                <td>{{ quantia_acelerador["qtd_gestor_fiscal"][0](class="form-control") }}</td>
+                                <td class="text-center"><button type="button" id="add-row-btn" style="width: 42px;" class="justify-content-center btn btn-primary bg-custom-green-1 border-0 d-flex"><b>+</b></button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
                 <div class="text-center">
                     <button type="submit" class="mt-3 mx-auto bg-custom-green-1 btn" style="color: white;">Confirmar</button>
                 </div>
@@ -413,6 +451,218 @@
                         </div>
                     </div>
                 {% endif %}
+
+                {% if contratos_convenios["agente_contratacao"] or contratos_convenios["gestor_fiscal"] %}
+                    <h4 class="mt-3 w-25"><b>Contratos ou Convênios</b></h4>
+                {% endif %}
+                {{ contratos_convenios.hidden_tag() }}
+
+                <div class="w-100">
+                    {% if contratos_convenios["agente_contratacao"] %}
+                    <p class="mt-3 w-25"><b>Agente de contratação</b></p>
+                    <div>
+                        <table class="w-100">
+                            <colgroup>
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                            </colgroup>
+                            <tbody>
+                                {% for item in contratos_convenios["agente_contratacao"] %}
+                                    {{ item.hidden_tag() }}
+                                    {{ item["qt_processos"] }}
+                                    {{ item["pontuacao"]() }}
+                                    {{ item["id_origem_servidor"]() }}
+                                    {{ item["id_origem_chefia"]() }}
+                                    {{ item["dt_inclusao_sei_chefia"]() }}
+                                    {{ item["dt_inclusao_sei_servidor"]() }}
+
+
+
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["faixa"]["label"] }}</td>
+                                        <td colspan="2" class="text-center">{{ item["designado"]["label"] }}</td>
+                                        <td class="text-center">{{ item["periodo"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["faixa"](class="form-select text-center") }}</td>
+                                        <td colspan="2">{{ item["designado"](class="form-select text-center") }}</td>
+                                        <td>{{ item["periodo"](class="form-control text-center") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["form_origem_servidor"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
+                                        <td class="text-center">{{ item["form_origem_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_origem_chefia"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["form_origem_servidor"](class="form-control text-center") }}</td>
+                                        <td>{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
+                                        <td>{{ item["form_origem_chefia"](class="form-control text-center") }}</td>
+                                        <td>{{ item["link_acesso_origem_chefia"](class="form-control") }}</td>
+                                    </tr>
+
+                                    {% for processo in item["processos_atuados"] %}
+                                        {{ processo.hidden_tag() }}
+                                        {{ processo["anexo"]() }}
+                                        {{ processo["id_documento_anexo"]() }}
+                                        {{ processo["anexo_sei_criado"]() }}
+                                        {{ processo["dt_inclusao_sei_anexo"]() }}
+
+                                        {% if loop.index0 == 0 %}
+                                            <tr><td>&nbsp;</td></tr>
+                                        {% endif %}
+                                        <tr>
+                                            <td></td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["processo"]["label"] }}</td>
+                                            <td colspan="2" {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["objeto"]["label"] }}</td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["portaria"]["label"] }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td></td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["processo"](class="form-control text-center") }}</td>
+                                            <td colspan="2" {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["objeto"](class="form-control") }}</td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["portaria"](class="form-control text-center") }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td></td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["documento_formatado_anexo"]["label"] }}</td>
+                                            <td colspan="3" {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["link_acesso_anexo"]["label"] }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td></td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["documento_formatado_anexo"](class="form-control") }}</td>
+                                            <td colspan="3" {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["link_acesso_anexo"](class="form-control") }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td></td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["dt_validacao_chefia"]["label"] }}</td>
+                                            <td colspan="2" {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["justificativa_chefia"]["label"] }}</td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["validacao_chefia"]["label"] }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td></td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["dt_validacao_chefia"](class="form-control text-center") }}</td>
+                                            <td colspan="2" {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["justificativa_chefia"](class="form-control") }}</td>
+                                            <td class="text-center" {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["validacao_chefia"](style="transform: scale(2.5)") }}</td>
+                                        </tr>
+                                        <tr><td>&nbsp;</td></tr>
+                                    {% endfor %}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="w-100">
+                    {% if contratos_convenios["gestor_fiscal"] %}
+                    <p class="mt-3 w-25"><b>Gestor ou Fiscal de contratos ou convênios</b></p>
+                    <div>
+                        <table class="w-100">
+                            <colgroup>
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                                <col style="width: 16%;">
+                            </colgroup>
+                            <tbody>
+                                {% for item in contratos_convenios["gestor_fiscal"] %}
+                                    {{ item.hidden_tag() }}
+                                    {{ item["qt_processos"] }}
+                                    {{ item["pontuacao"]() }}
+                                    {{ item["id_origem_servidor"]() }}
+                                    {{ item["id_origem_chefia"]() }}
+                                    {{ item["dt_inclusao_sei_chefia"]() }}
+                                    {{ item["dt_inclusao_sei_servidor"]() }}
+
+
+
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["faixa"]["label"] }}</td>
+                                        <td class="text-center">{{ item["nivel_qtd"]["label"] }}</td>
+                                        <td class="text-center">{{ item["designado"]["label"] }}</td>
+                                        <td class="text-center">{{ item["periodo"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["faixa"](class="form-select text-center") }}</td>
+                                        <td>{{ item["nivel_qtd"](class="form-control text-center") }}</td>
+                                        <td>{{ item["designado"](class="form-select text-center") }}</td>
+                                        <td>{{ item["periodo"](class="form-control text-center") }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td class="text-center">{{ item["form_origem_servidor"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_origem_servidor"]["label"] }}</td>
+                                        <td class="text-center">{{ item["form_origem_chefia"]["label"] }}</td>
+                                        <td class="text-center">{{ item["link_acesso_origem_chefia"]["label"] }}</td>
+                                    </tr>
+                                    <tr style="background-color: antiquewhite;">
+                                        <td>{{ item["form_origem_servidor"](class="form-control text-center") }}</td>
+                                        <td>{{ item["link_acesso_origem_servidor"](class="form-control") }}</td>
+                                        <td>{{ item["form_origem_chefia"](class="form-control text-center") }}</td>
+                                        <td>{{ item["link_acesso_origem_chefia"](class="form-control") }}</td>
+                                    </tr>
+
+                                    {% for processo in item["processos_atuados"] %}
+                                        {{ processo.hidden_tag() }}
+                                        {{ processo["anexo"]() }}
+                                        {{ processo["id_documento_anexo"]() }}
+                                        {{ processo["anexo_sei_criado"]() }}
+                                        {{ processo["dt_inclusao_sei_anexo"]() }}
+
+                                        {% if loop.index0 == 0 %}
+                                            <tr><td>&nbsp;</td></tr>
+                                        {% endif %}
+                                        <tr>
+                                            <td></td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["processo"]["label"] }}</td>
+                                            <td colspan="2" {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["objeto"]["label"] }}</td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["portaria"]["label"] }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td></td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["processo"](class="form-control text-center") }}</td>
+                                            <td colspan="2" {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["objeto"](class="form-control") }}</td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["portaria"](class="form-control text-center") }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td></td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["documento_formatado_anexo"]["label"] }}</td>
+                                            <td colspan="2" {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["link_acesso_anexo"]["label"] }}</td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["nivel_complexidade"]["label"] }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td></td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["documento_formatado_anexo"](class="form-control") }}</td>
+                                            <td colspan="2" {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["link_acesso_anexo"](class="form-control") }}</td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["nivel_complexidade"](class="form-control") }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td></td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["dt_validacao_chefia"]["label"] }}</td>
+                                            <td colspan="2" {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["justificativa_chefia"]["label"] }}</td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %} class="text-center">{{ processo["validacao_chefia"]["label"] }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td></td>
+                                            <td {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["dt_validacao_chefia"](class="form-control text-center") }}</td>
+                                            <td colspan="2" {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["justificativa_chefia"](class="form-control") }}</td>
+                                            <td class="text-center" {% if loop.index0 % 2 != 0 %}style="background-color: antiquewhite;"{% else %}style="background-color: burlywood;"{% endif %}>{{ processo["validacao_chefia"](style="transform: scale(2.5)") }}</td>
+                                        </tr>
+                                        <tr><td>&nbsp;</td></tr>
+                                    {% endfor %}
+
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+                </div>
 
 
                 {% if atuacoes_unicas["publicacoes_issn"] or atuacoes_unicas["publicacoes_isbn"] or atuacoes_unicas["publicacoes_eventos"] or atuacoes_unicas["publicacoes_patente_cultivar"] or atuacoes_unicas["estagio_pos_doutoral"] %}

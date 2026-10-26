@@ -34,6 +34,7 @@ from ...forms.sistema_de_progressao_promove.insercao_manual_page import (
     Mensais_geral,
     Lista_aperfeicoamentos,
     Lista_titulacoes,
+    Contratos_convenios,
     Servidor,
     Chefia,
     Efetivo_exercicio
@@ -1179,6 +1180,7 @@ def inserir_manual():
     form_inserir_manual_titulacoes = Lista_titulacoes()
     form_inserir_manual_mensais_geral = Mensais_geral()
     form_inserir_manual_atuacoes_unicas = Atuacoes_unicas()
+    form_inserir_manual_contratos_convenios = Contratos_convenios()
     form_inserir_manual_aperfeicoamentos = Lista_aperfeicoamentos()
     form_efetivo_exercicio = Efetivo_exercicio()
 
@@ -1186,15 +1188,31 @@ def inserir_manual():
         coletar_quantias = True
 
     elif request.method == "POST":
-        mapping_quantias = {"cargo_em_comissao": form_inserir_manual_mensais_geral, "fcs_grats": form_inserir_manual_mensais_geral, "funcao_designada": form_inserir_manual_mensais_geral, "conselhos_comites": form_inserir_manual_mensais_geral, "prioritarias": form_inserir_manual_mensais_geral, "aperfeicoamentos": form_inserir_manual_aperfeicoamentos, "titulacoes": form_inserir_manual_titulacoes, "publicacoes_issn": form_inserir_manual_atuacoes_unicas, "publicacoes_isbn": form_inserir_manual_atuacoes_unicas, "publicacoes_eventos": form_inserir_manual_atuacoes_unicas, "publicacoes_patente_cultivar": form_inserir_manual_atuacoes_unicas, "estagio_pos_doutoral": form_inserir_manual_atuacoes_unicas}
+        mapping_quantias = {"cargo_em_comissao": form_inserir_manual_mensais_geral, "fcs_grats": form_inserir_manual_mensais_geral, "funcao_designada": form_inserir_manual_mensais_geral, "conselhos_comites": form_inserir_manual_mensais_geral, "prioritarias": form_inserir_manual_mensais_geral, "aperfeicoamentos": form_inserir_manual_aperfeicoamentos, "titulacoes": form_inserir_manual_titulacoes, "publicacoes_issn": form_inserir_manual_atuacoes_unicas, "publicacoes_isbn": form_inserir_manual_atuacoes_unicas, "publicacoes_eventos": form_inserir_manual_atuacoes_unicas, "publicacoes_patente_cultivar": form_inserir_manual_atuacoes_unicas, "estagio_pos_doutoral": form_inserir_manual_atuacoes_unicas, "qtd_agente_contratacao": form_inserir_manual_contratos_convenios, "qtd_gestor_fiscal": form_inserir_manual_contratos_convenios}
 
         for k, v in form_quantia_acelerador.data.items():
             if not v:
                 continue
 
-            for ui in range(v):
-                form_subtipo = getattr(mapping_quantias[k], k)
-                form_subtipo.append_entry()
+            if k not in ("qtd_agente_contratacao", "qtd_gestor_fiscal"):
+                for ui in range(v):
+                    form_subtipo = getattr(mapping_quantias[k], k)
+                    form_subtipo.append_entry({"dt_fim": ""})
+            else:
+                v.pop(0)
+                if not v:
+                    continue
+
+                for qtd_processos in v:
+                    form_subtipo = getattr(mapping_quantias[k], k.replace("qtd_", ""))
+                    form_subtipo.append_entry({"qt_processos": qtd_processos})
+                for entry in form_subtipo.entries:
+                    qt_processos = entry.data.get("qt_processos")
+                    if not qt_processos:
+                        continue
+
+                    for ui in range(qt_processos):
+                        getattr(entry, "processos_atuados").append_entry()
 
         coletar_quantias = False
 
@@ -1205,6 +1223,7 @@ def inserir_manual():
                         titulacoes=form_inserir_manual_titulacoes,
                         mensais_geral=form_inserir_manual_mensais_geral,
                         atuacoes_unicas=form_inserir_manual_atuacoes_unicas,
+                        contratos_convenios=form_inserir_manual_contratos_convenios,
                         servidor=form_servidor,
                         chefia=form_chefia,
                         efetivo_exercicio=form_efetivo_exercicio
@@ -1222,9 +1241,10 @@ def salvar_progressao_manual():
         form_inserir_manual_mensais_geral = Mensais_geral()
         form_inserir_manual_atuacoes_unicas = Atuacoes_unicas()
         form_inserir_manual_aperfeicoamentos = Lista_aperfeicoamentos()
+        form_inserir_manual_contratos_convenios = Contratos_convenios()
         form_efetivo_exercicio = Efetivo_exercicio()
 
-        response = salvar_progressao_realizada_manual(form_chefia=form_chefia.data, form_servidor=form_servidor.data, form_inserir_manual_titulacoes=form_inserir_manual_titulacoes.data, form_inserir_manual_mensais_geral=form_inserir_manual_mensais_geral.data, form_inserir_manual_atuacoes_unicas=form_inserir_manual_atuacoes_unicas.data, form_inserir_manual_aperfeicoamentos=form_inserir_manual_aperfeicoamentos.data, form_efetivo_exercicio=form_efetivo_exercicio.data)
+        response = salvar_progressao_realizada_manual(form_chefia=form_chefia.data, form_servidor=form_servidor.data, form_inserir_manual_titulacoes=form_inserir_manual_titulacoes.data, form_inserir_manual_mensais_geral=form_inserir_manual_mensais_geral.data, form_inserir_manual_atuacoes_unicas=form_inserir_manual_atuacoes_unicas.data, form_inserir_manual_aperfeicoamentos=form_inserir_manual_aperfeicoamentos.data, form_efetivo_exercicio=form_efetivo_exercicio.data, form_inserir_manual_contratos_convenios=form_inserir_manual_contratos_convenios.data)
 
         if response.get("status") == "success":
             flash(response.get("message"), "success")
