@@ -707,6 +707,8 @@ def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str
         pontuacao_item = 0
         for index, item in enumerate(lista):
             if not item.get("dt_fim") and not item.get("dt_fim_calc"):
+                raise NotImplementedError("Operação de cálculo mensal não possui implementação para itens sem data fim.")
+
                 # Busca as datas
                 dt_inicio_item = validar_datas(item["dt_inicio"])
                 dt_inicio_ajustado = validar_dt_inicio(dt_inicio_item=dt_inicio_item, tipo_validacao=tipo_validacao)
