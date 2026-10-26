@@ -15,6 +15,7 @@ import unicodedata
 
 from collections import defaultdict
 from datetime import datetime
+from flask_login import current_user
 
 from functools import wraps
 from app.utils.acessos_utils import get_nivel_acesso_usuario
@@ -70,6 +71,7 @@ from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_c
     consultar_cessao_ById_service,
     consultar_cessao_service,
     finalizar_cessao_service,
+    editar_dados_retorno_front_service,
     gerar_pdf_service,
     nomes_disponiveis_service,
     relatorio_cessoes_service,
@@ -649,70 +651,156 @@ def consultar_cessoes_page():
     #     meses=meses
     # )
     
-    
-@sistema_de_ressarcimentos_blueprint.route("/finalizar/<int:id_cessao>", methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-def finalizar_cessao(id_cessao):
-    
-    """
-    Finaliza uma cessão existente.
-
-    Recebe a data de retorno do formulário e
-    altera o status do processo.
-
-    Args:
-        id_cessao (int): ID da cessão.
-
-    Form:
-        data_retorno (str)
-
-    Returns:
-        Redirect:
-            Retorna para tela de consulta.
-    """
-
-    try:
-
-        data_retorno = request.form.get("data_retorno")
-        processo_ato_retorno = request.form.get("processo_ato_retorno")
-        numero_ato_retorno = request.form.get("numero_ato_retorno")
-        ato_retorno = request.form.get("ato_retorno")
-
-        resultado = finalizar_cessao_service(
-            id_cessao=id_cessao, 
-            data_retorno=data_retorno,
-            processo_ato_retorno=processo_ato_retorno,
-            numero_ato_retorno=numero_ato_retorno,
-            ato_retorno=ato_retorno,
-            )
-
-        if resultado.get("status") == "error":
-            flash(resultado.get("message"), "error")
-            return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page"))
-
-        flash("Cessão finalizada com sucesso.", "success")
-        return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page"))
-
-
-    except Exception as e:
-
-        logging.error(str(e))
-
-        flash("Erro ao finalizar cessão.", "error")
-
-        return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page"))
-    
 
 @sistema_de_ressarcimentos_blueprint.route(
-    "/calcular_ressarcimentos",
-    methods=["GET"]
+    "/finalizar/<int:id_cessao>",
+    methods=["POST"]
 )
 @login_requerido()
 @acesso_requerido(
     sistema="Sistema de Ressarcimentos",
     descricao_nivel_minimo="Usuário"
 )
+def finalizar_cessao(id_cessao):
+    """Finaliza uma cessão existente."""
+
+    try:
+        resultado = finalizar_cessao_service(
+            id_cessao=id_cessao,
+            data_retorno=request.form.get("data_retorno"),
+            processo_ato_retorno=request.form.get(
+                "processo_ato_retorno"
+            ),
+            numero_ato_retorno=request.form.get(
+                "numero_ato_retorno"
+            ),
+            ato_retorno=request.form.get("ato_retorno"),
+            data_publicacao_retorno=request.form.get(
+                "data_publicacao_retorno"
+            ),
+            tipo_publicacao_retorno=request.form.get(
+                "tipo_publicacao_retorno"
+            ),
+            numero_diario_oficial_retorno=request.form.get(
+                "numero_diario_oficial_retorno"
+            )
+        )
+
+        if resultado.get("status") == "success":
+            status_http = 200
+        else:
+            status_http = 400
+
+        return jsonify(resultado), status_http
+
+    except Exception:
+        logging.exception(
+            "Erro ao finalizar a cessão %s",
+            id_cessao
+        )
+
+        return jsonify({
+            "status": "error",
+            "message": "Erro interno ao finalizar a cessão."
+        }), 500
+
+# @sistema_de_ressarcimentos_blueprint.route("/finalizar/<int:id_cessao>", methods=["POST"])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+# def finalizar_cessao(id_cessao):
+    
+#     """
+#     Finaliza uma cessão existente.
+
+#     Recebe a data de retorno do formulário e
+#     altera o status do processo.
+
+#     Args:
+#         id_cessao (int): ID da cessão.
+
+#     Form:
+#         data_retorno (str)
+
+#     Returns:
+#         Redirect:
+#             Retorna para tela de consulta.
+#     """
+
+    # try:
+
+    #     data_retorno = request.form.get("data_retorno")
+    #     processo_ato_retorno = request.form.get("processo_ato_retorno")
+    #     numero_ato_retorno = request.form.get("numero_ato_retorno")
+    #     ato_retorno = request.form.get("ato_retorno")
+    #     data_publicacao_retorno = request.form.get("data_publicacao_retorno")
+    #     tipo_publicacao_retorno = request.form.get("tipo_publicacao_retorno")
+    #     numero_diario_oficial_retorno = request.form.get("numero_diario_oficial_retorno")
+
+    #     resultado = finalizar_cessao_service(
+    #         id_cessao = id_cessao, 
+    #         data_retorno = data_retorno,
+    #         processo_ato_retorno = processo_ato_retorno,
+    #         numero_ato_retorno = numero_ato_retorno,
+    #         ato_retorno = ato_retorno,
+    #         data_publicacao_retorno = data_publicacao_retorno,
+    #         tipo_publicacao_retorno = tipo_publicacao_retorno,
+    #         numero_diario_oficial_retorno = numero_diario_oficial_retorno
+    #         )
+
+    #     if resultado.get("status") == "error":
+    #         flash(resultado.get("message"), "error")
+    #         return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page"))
+
+    #     flash("Cessão finalizada com sucesso.", "success")
+    #     return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page"))
+
+
+    # except Exception as e:
+
+    #     logging.error(str(e))
+
+    #     flash("Erro ao finalizar cessão.", "error")
+
+    #     return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page"))
+    
+
+@sistema_de_ressarcimentos_blueprint.route("/editar_dados_retorno/<int:id_cessao>", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def editar_modal_finalizar(id_cessao):
+    """Atualiza os dados do retorno por meio do modal."""
+
+    try:
+        resultado = editar_dados_retorno_front_service(
+            id_cessao=id_cessao,
+            data_retorno=request.form.get("data_retorno"),
+            processo_ato_retorno=request.form.get("processo_ato_retorno"),
+            numero_ato_retorno=request.form.get("numero_ato_retorno"),
+            ato_retorno=request.form.get("ato_retorno"),
+            data_publicacao_retorno=request.form.get("data_publicacao"),
+            tipo_publicacao_retorno=request.form.get("tipo_publicacao_retorno"),
+            numero_diario_oficial_retorno=request.form.get("numero_diario_oficial_retorno")
+        )
+
+        status_http = (200
+            if resultado.get("status") == "success"
+            else 400
+        )
+
+        return jsonify(resultado), status_http
+
+    except Exception:
+        logging.exception("Erro na rota de edição do retorno da cessão %s", id_cessao)
+
+        return jsonify({
+            "status": "error",
+            "message": ("Erro interno ao editar os dados do retorno.")
+        }), 500
+
+
+@sistema_de_ressarcimentos_blueprint.route("/calcular_ressarcimentos", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
 @nivel_acesso_requerido([1, *range(3, 11)])
 def calcular_ressarcimentos_page():
     """
@@ -729,12 +817,9 @@ def calcular_ressarcimentos_page():
     # Inicialmente nenhum resultado
     resultado = None
 
-    nivel_acesso = get_nivel_acesso_usuario(
-        "Sistema de Ressarcimentos"
-    )
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de Ressarcimentos")
 
-    return render_template(
-        "sistema_de_ressarcimentos/calcular_ressarcimentos/calcular_ressarcimentos.html",
+    return render_template("sistema_de_ressarcimentos/calcular_ressarcimentos/calcular_ressarcimentos.html",
         query=query,
         resultado=resultado,
         nivel_acesso=nivel_acesso
@@ -775,15 +860,9 @@ def consultar_calculo_ressarcimento_page():
     return render_template("sistema_de_ressarcimentos/consultar_calculo_ressarcimento/consultar_calculo_ressarcimento.html")
 
 
-@sistema_de_ressarcimentos_blueprint.route(
-    "/nomes_disponiveis",
-    methods=["GET"]
-)
+@sistema_de_ressarcimentos_blueprint.route("/nomes_disponiveis", methods=["GET"])
 @login_requerido()
-@acesso_requerido(
-    sistema="Sistema de Ressarcimentos",
-    descricao_nivel_minimo="Usuário"
-)
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
 def nomes_disponiveis():
 
     ano = request.args.get("ano")

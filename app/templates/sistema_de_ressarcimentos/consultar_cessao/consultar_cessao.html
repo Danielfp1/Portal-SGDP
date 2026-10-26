@@ -503,8 +503,11 @@
                                                     <!-- FORM -->
 
                                                     <form
+                                                        id="formFinalizarCessao{{ processo.id }}"
                                                         action="/sistema_de_ressarcimentos/finalizar/{{ processo.id }}"
                                                         method="POST"
+                                                        data-id="{{ processo.id }}"
+                                                        onsubmit="event.preventDefault(); finalizarCessao(this.dataset.id);"
                                                     >
 
                                                         <div class="modal-body">
@@ -679,14 +682,16 @@
                                                                     <label
                                                                         class="form-label fw-semibold"
                                                                     >
-                                                                        Data Retorno
+                                                                        Data de Retorno
                                                                     </label>
 
                                                                     <input
                                                                         type="date"
+                                                                        id="data_retorno"
                                                                         name="data_retorno"
                                                                         class="form-control"
                                                                         value="{{ processo.data_retorno or '' }}"
+                                                                        data-bloquear-preenchido
                                                                     >
 
                                                                 </div>
@@ -699,15 +704,18 @@
                                                                     <label
                                                                         class="form-label fw-semibold"
                                                                     >
-                                                                        Processo Retorno
+                                                                        N° Processo de Retorno
                                                                     </label>
 
                                                                     <input
                                                                         type="text"
+                                                                        id="processo_ato_retorno"
                                                                         name="processo_ato_retorno"
                                                                         class="form-control"
                                                                         value="{{ processo.processo_retorno or '' }}"
                                                                         maxlength="15"
+                                                                        data-bloquear-preenchido
+                                                                        
                                                                     >
 
                                                                 </div>
@@ -720,37 +728,141 @@
                                                                     <label
                                                                         class="form-label fw-semibold"
                                                                     >
-                                                                        Número do Ato
+                                                                        N° do Ato de Retorno
                                                                     </label>
 
                                                                     <input
                                                                         type="text"
+                                                                        id="numero_ato_retorno"
                                                                         name="numero_ato_retorno"
                                                                         class="form-control"
                                                                         value="{{ processo.numero_ato_retorno or '' }}"
+                                                                        required
+                                                                        data-bloquear-preenchido
+                                                                    >
+
+                                                                </div>
+                                                               
+                                                                
+                                                                <!-- ATO DE RETORNO -->
+                                                                <div class="col-md-3">
+
+                                                                    <label class="form-label fw-semibold">
+                                                                        Ato de Retorno
+                                                                    </label>
+
+                                                                    <select
+                                                                        id="ato_retorno"
+                                                                        name="ato_retorno"
+                                                                        class="form-select"
+                                                                        required
+                                                                        data-bloquear-preenchido
+                                                                    >
+
+                                                                        <option value="">Selecione</option>
+
+                                                                        {% for ato in ['DECRETO', 'OFÍCIO', 'PORTARIA', 'DESPACHO'] %}
+                                                                            <option
+                                                                                value="{{ ato }}"
+                                                                                {% if (processo.ato_retorno or '')|trim|upper == ato|upper %}selected{% endif %}
+                                                                            >
+                                                                                {{ ato }}
+                                                                            </option>
+                                                                        {% endfor %}
+
+                                                                    </select>
+
+                                                                </div>
+                                                               
+                                                                <!-- DATA DE PUBLICAÇÃO DO RETORNO -->
+                                                                <div class="col-md-4">
+
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                        for="data_publicacao_retorno{{ processo.id }}"
+                                                                    >
+                                                                        Data de Publicação
+                                                                    </label>
+
+                                                                    <input
+                                                                        type="date"
+                                                                        id="data_publicacao_retorno{{ processo.id }}"
+                                                                        name="data_publicacao_retorno"
+                                                                        class="form-control"
+                                                                        value="{{ processo.data_publicacao_retorno or '' }}"
+                                                                        required
+                                                                        data-bloquear-preenchido
                                                                     >
 
                                                                 </div>
 
 
-                                                                <!-- ATO RETORNO -->
-
-                                                                <div class="col-md-3">
+                                                                <!-- TIPO DE PUBLICAÇÃO DO ATO DE RETORNO -->
+                                                                <div class="col-md-4">
 
                                                                     <label
                                                                         class="form-label fw-semibold"
+                                                                        for="tipo_publicacao_retorno{{ processo.id }}"
                                                                     >
-                                                                        Ato do Retorno
+                                                                        Tipo de Publicação do Retorno
+                                                                    </label>
+
+                                                                    <select
+                                                                        class="form-select"
+                                                                        id="tipo_publicacao_retorno{{ processo.id }}"
+                                                                        name="tipo_publicacao_retorno"
+                                                                        required
+                                                                        data-bloquear-preenchido
+                                                                    >
+
+                                                                        <option value="">Selecione</option>
+
+                                                                        {% for tipo in [
+                                                                            'DIÁRIO OFICIAL',
+                                                                            'DIÁRIO OFICIAL SUPLEMENTO',
+                                                                            'EDIÇÃO EXTRA'
+                                                                        ] %}
+
+                                                                            <option
+                                                                                value="{{ tipo }}"
+                                                                                {% if (processo.tipo_publicacao_retorno or '')|trim|upper == tipo %}
+                                                                                    selected
+                                                                                {% endif %}
+                                                                            >
+                                                                                {{ tipo }}
+                                                                            </option>
+
+                                                                        {% endfor %}
+
+                                                                    </select>
+
+                                                                </div>
+
+
+                                                                <!-- NÚMERO DO DIÁRIO OFICIAL DO RETORNO -->
+                                                                <div class="col-md-4">
+
+                                                                    <label
+                                                                        class="form-label fw-semibold"
+                                                                        for="numero_diario_oficial_retorno{{ processo.id }}"
+                                                                    >
+                                                                        Número do Diário Oficial
                                                                     </label>
 
                                                                     <input
                                                                         type="text"
-                                                                        name="ato_retorno"
+                                                                        id="numero_diario_oficial_retorno{{ processo.id }}"
+                                                                        name="numero_diario_oficial_retorno"
                                                                         class="form-control"
-                                                                        value="{{ processo.ato_retorno or '' }}"
+                                                                        value="{{ processo.numero_diario_retorno or '' }}"
+                                                                        placeholder="Digite o número do diário"
+                                                                        maxlength="30"
+                                                                        required
+                                                                        data-bloquear-preenchido
                                                                     >
 
                                                                 </div>
+
 
                                                             </div>
 

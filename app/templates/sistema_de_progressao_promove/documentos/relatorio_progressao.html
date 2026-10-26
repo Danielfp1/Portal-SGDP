@@ -437,7 +437,7 @@
                     <tr>
                         <td class="text-center table-label"><p class="table-p"><b>Dt. Início</b></p></td>
                         <td class="text-center table-label"><p class="table-p"><b>Dt. Fim</b></p></td>
-                        <td class="text-center table-label"><p class="table-p"><b>Desconto de Afastamento(s)</b></p></td>
+                        <td class="text-center table-label"><p class="table-p"><b>Desconto de Afastamento<br/>(em pontos)</b></p></td>
                         <td class="text-center table-label"><p class="table-p"><b>Pontuação Final</b></p></td>
                     </tr>
                     {% for item in desempenho["dados_documento"]["detalhes_por_semestre"] %}
@@ -476,7 +476,7 @@
                         <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
                     </tr>
                     {% for item in dados_aceleradores["Aperfeiçoamento"]["Aperfeiçoamento"]["aperfeicoamentos"]["aperfeicoamentos"] %}
-                        <tr>
+                        <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
                             <td><p class="table-p">{{ item["tipo_capacitacao"] }}</p></td>
                             <td class="text-center"><p class="table-p">{{ item["carga_horaria"] }}</p></td>
                             <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
@@ -516,7 +516,7 @@
                             <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
                         </tr>
                         {% for item in dados_aceleradores["Titulação Acadêmica"]["Titulação Acadêmica"]["titulacoes_academicas"]["titulacoes"] %}
-                            <tr>
+                            <tr {% if item["validacao_chefia"] != "True" or item["validacao_csef"] != "True" %}class="subtle-bg-danger"{% endif %}>
                                 <td><p class="table-p">{{ item["tipo_titulacao"] }}</p></td>
                                 <td class="text-center"><p class="table-p">{{ dados_aceleradores["Titulação Acadêmica"]["evento_chefia"] }}</p></td>
                                 <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Favorável{% else %}Desfavorável{% endif %}</p></td>
@@ -562,7 +562,7 @@
                                 <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
                             </tr>
                             {% for item in dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["cargo_em_comissao"]["cargos_em_comissao"] %}
-                                <tr>
+                                <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
                                     {% set data = item["dt_inicio"] %}
                                     <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
                                     {% set data = item["dt_fim"] %}
@@ -590,7 +590,7 @@
                                 <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
                             </tr>
                             {% for item in dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["fcs_grats"]["fcs_grats"] %}
-                                <tr>
+                                <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
                                     {% set data = item["dt_inicio"] %}
                                     <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
                                     {% set data = item["dt_fim"] %}
@@ -617,7 +617,7 @@
                                 <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
                             </tr>
                             {% for item in dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["funcao_designada"]["funcoes_designada"] %}
-                                <tr>
+                                <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
                                     {% set data = item["dt_inicio"] %}
                                     <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
                                     {% set data = item["dt_fim"] %}
@@ -643,7 +643,7 @@
                                 <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
                             </tr>
                             {% for item in dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["conselhos_comites"]["atuacoes"] %}
-                                <tr>
+                                <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
                                     {% set data = item["dt_inicio"] %}
                                     <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
                                     {% set data = item["dt_fim"] %}
@@ -669,7 +669,7 @@
                                 <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
                             </tr>
                             {% for item in dados_aceleradores["Mensais - Geral"]["Mensais - Geral"]["prioritarias"]["atuacoes"] %}
-                                <tr>
+                                <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
                                     {% set data = item["dt_inicio"] %}
                                     <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
                                     {% set data = item["dt_fim"] %}
@@ -715,7 +715,7 @@
                                 <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
                             </tr>
                             {% for item in dados_aceleradores["Mensais - Contratos"]["Mensais - Contratos"]["agente_contratacao"]["atuacoes"] %}
-                                <tr>
+                                <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
                                     {% set data = item["dt_inicio"] %}
                                     <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
                                     {% set data = item["dt_fim"] %}
@@ -743,7 +743,7 @@
                                 <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
                             </tr>
                             {% for item in dados_aceleradores["Mensais - Contratos"]["Mensais - Contratos"]["gestor_fiscal"]["atuacoes"] %}
-                                <tr>
+                                <tr {% if item["validacao_chefia"] != "True" %}class="subtle-bg-danger"{% endif %}>
                                     {% set data = item["dt_inicio"] %}
                                     <td class="text-center"><p class="table-p">{{ data[-2:] }}/{{ data[5:7] }}/{{ data[:4] }}</p></td>
                                     {% set data = item["dt_fim"] %}
@@ -792,7 +792,7 @@
                                 <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
                             </tr>
                             {% for item in dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["publicacoes_issn"]["publicacoes"] %}
-                                <tr>
+                                <tr {% if item["validacao_chefia"] != "True" or item["validacao_csef"] != "True" %}class="subtle-bg-danger"{% endif %}>
                                     <td><p class="table-p">{{ item["faixa"] }}</p></td>
                                     <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_chefia"] }}</p></td>
                                     <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
@@ -820,7 +820,7 @@
                                 <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
                             </tr>
                             {% for item in dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["publicacoes_isbn"]["publicacoes"] %}
-                                <tr>
+                                <tr {% if item["validacao_chefia"] != "True" or item["validacao_csef"] != "True" %}class="subtle-bg-danger"{% endif %}>
                                     <td><p class="table-p">{{ item["faixa"] }}</p></td>
                                     <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_chefia"] }}</p></td>
                                     <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
@@ -848,7 +848,7 @@
                                 <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
                             </tr>
                             {% for item in dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["publicacoes_eventos"]["publicacoes"] %}
-                                <tr>
+                                <tr {% if item["validacao_chefia"] != "True" or item["validacao_csef"] != "True" %}class="subtle-bg-danger"{% endif %}>
                                     <td><p class="table-p">{{ item["faixa"] }}</p></td>
                                     <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_chefia"] }}</p></td>
                                     <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
@@ -876,7 +876,7 @@
                                 <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
                             </tr>
                             {% for item in dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["publicacoes_patente_cultivar"]["publicacoes"] %}
-                                <tr>
+                                <tr {% if item["validacao_chefia"] != "True" or item["validacao_csef"] != "True" %}class="subtle-bg-danger"{% endif %}>
                                     <td><p class="table-p">{{ item["faixa"] }}</p></td>
                                     <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_chefia"] }}</p></td>
                                     <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
@@ -904,7 +904,7 @@
                                 <td class="text-center table-label"><p class="table-p"><b>Pontuação</b></p></td>
                             </tr>
                             {% for item in dados_aceleradores["Atuações Únicas"]["Atuações Únicas"]["estagio_pos_doutoral"]["atuacoes"] %}
-                                <tr>
+                                <tr {% if item["validacao_chefia"] != "True" or item["validacao_csef"] != "True" %}class="subtle-bg-danger"{% endif %}>
                                     <td><p class="table-p">{{ item["faixa"] }}</p></td>
                                     <td class="text-center"><p class="table-p">{{ dados_aceleradores["Atuações Únicas"]["evento_chefia"] }}</p></td>
                                     <td class="text-center"><p class="table-p">{% if item["validacao_chefia"] == "True" %}Validado{% else %}Invalidado{% endif %}</p></td>
