@@ -5,7 +5,7 @@ import math
 import logging
 from app.config.requests import requests_session
 from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
-from app.utils.expresso_utils import realizar_login_with_credentials
+from app.utils.expresso_utils import realizar_login_portal_antigo_with_credentials
 from app.utils.selenium_utils import *
 from app.utils.log_utils import registrar_log
 
@@ -31,9 +31,9 @@ def incluir_devolucoes_rhnet (devolucoes):
         try:
             quantidade_devolucoes_sucesso = 0
 
-            realizar_login_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
+            realizar_login_portal_antigo_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
 
-            acessar_rhnet(driver)
+            acessar_rhnet(driver, "Portal")
 
             for devolucao in devolucoes:
                 
@@ -212,7 +212,10 @@ def incluir_devolucoes_rhnet (devolucoes):
                     # Aceita mensagem de "Ocorrência não considerada para folha de pagamento..." e "Não é permitido lançar ocorrência..."
                     if alert_is_present(driver):
                         alert = driver.switch_to.alert
-                        raise Exception(alert.text)
+                        if "não considerada para folha de pagamento" in alert.text.lower() or "Não é permitido" in alert.text.lower():
+                            alert.accept()
+                        else:
+                            raise Exception(alert.text)
 
                     # Monta resposta do lançamento de acordo com o resultado
                     if e_sucesso:
@@ -239,9 +242,10 @@ def incluir_devolucoes_rhnet (devolucoes):
                         'devolucoes': {}
                     }
 
-                    for _, detalhes in devolucao['jornadas_completas'].items():
+                    for mes_ano, detalhes in devolucao['jornadas_completas'].items():
                         resposta_lancamento['devolucoes'][detalhes['devolucao_id']] = detalhes
                         resposta_lancamento['devolucoes'][detalhes['devolucao_id']]['status_lancamento'] = f'Erro de execução: {str(e)}'
+                        resposta_lancamento['devolucoes'][detalhes['devolucao_id']]['mes_ano_referencia'] = mes_ano
 
                     usuario = session["usuario"]["id"]
 

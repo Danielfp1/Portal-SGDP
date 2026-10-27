@@ -46,8 +46,15 @@
 
                 containerMes.querySelectorAll('.bloco-rubrica').forEach(bloco => {
                     const nomeRubrica = bloco.dataset.nome_rubrica;
-
+                    const statusLancamento = bloco.dataset.status_lancamento;
+                                
+                    // 1. Ignora se houver filtro por botão específico de rubrica
                     if (filtroRubrica && nomeRubrica !== filtroRubrica) {
+                        return;
+                    }
+                
+                    // 2. EVITA REENVIO: Ignora rubricas que já foram lançadas com sucesso
+                    if (['sucesso', 'sucesso_lancamento', 'lancado'].includes(statusLancamento)) {
                         return;
                     }
                 

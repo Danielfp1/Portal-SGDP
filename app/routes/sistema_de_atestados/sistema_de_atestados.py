@@ -614,13 +614,9 @@ def solicitacoes_unidade_page():
             data_justificativa = buscar_justificativas(int(s["id"]))
 
             if data_justificativa["status"] == "error":
-                logging.error(
-                    f"{data_justificativa['message']} - {data_justificativa['traceback']}"
-                )
+                logging.error(f"{data_justificativa['message']} - {data_justificativa['traceback']}")
                 flash(data_justificativa["message"], data_justificativa["status"])
-                return redirect(
-                    url_for("sistema_de_atestados.home_page", **request.args)
-                )
+                return redirect(url_for("sistema_de_atestados.home_page", **request.args))
 
             justificativas = data_justificativa.get("data")
             s["justificativas"] = justificativas
@@ -638,9 +634,7 @@ def solicitacoes_unidade_page():
 
     except Exception as e:
         flash("Erro ao buscar solicitações de atestado.", "error")
-        logging.error(
-            f"Erro ao buscar os dados das solicitações de atestado: {str(e)}\n{traceback.format_exc()}"
-        )
+        logging.error(f"Erro ao buscar os dados das solicitações de atestado: {str(e)}\n{traceback.format_exc()}")
         return redirect(url_for("sistema_de_atestados.home_page", **request.args))
 
 @sistema_de_atestados_blueprint.route("/solicitacoes_unidade/exportar", methods=["GET"])
@@ -880,7 +874,7 @@ def criar_solicitacao_page():
                         url_for("sistema_de_atestados.solicitacao_page", **request.args)
                     )
                     
-                encaminhar_email_solicitacao(dados["vinculos"], categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, data_consulta, dados["unidade_analise"], dados["unidade_analise_nome"], dados["responsaveis"], session["servidor"]["cpf"])
+                encaminhar_email_solicitacao(dados["vinculos"], categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, data_consulta, dados["unidade_analise"], dados["unidade_analise_nome"], dados["responsaveis"], session["servidor"]["cpf"], 'cadastro')
 
             flash("Solicitação cadastrada com sucesso!", "success")
                 
@@ -1030,7 +1024,7 @@ def criar_solicitacao_terceirizado_page():
                         url_for("sistema_de_atestados.solicitacoes_unidade_page", **request.args)
                     )
 
-                encaminhar_email_solicitacao(dados["vinculos"], categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, data_consulta, dados["unidade_analise"], dados["unidade_analise_nome"], dados["responsaveis"], session["servidor"]["cpf"])
+                encaminhar_email_solicitacao(dados["vinculos"], categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, data_consulta, dados["unidade_analise"], dados["unidade_analise_nome"], dados["responsaveis"], session["servidor"]["cpf"], 'cadastro')
 
             flash("Solicitação cadastrada com sucesso!", "success")
 
@@ -1107,6 +1101,7 @@ def editar_solicitacao_page():
         if request.method == "GET":
 
             dados = request.args.to_dict(flat=False)
+            cadastro_terceirizado = dados.get('cadastro_terceirizado', False)
 
             if (
                 str(dados["status"]).split("'")[1].split(" ")[0] != "Solicitado"
@@ -1114,10 +1109,8 @@ def editar_solicitacao_page():
             ):
                 logging.error(f"A solicitação selecionada não pode ser editada.")
                 flash("A solicitação selecionada não pode ser editada.", "error")
-                return redirect(
-                    url_for("sistema_de_atestados.solicitacao_page", **request.args)
-                )
-
+                return _redirect_template(cadastro_terceirizado)
+                
             dados_editar = {}
             for chave, valor in dados.items():
                 if chave == "data_inicio" or chave == "data_consulta":
@@ -1138,14 +1131,10 @@ def editar_solicitacao_page():
             data_justificativa = buscar_justificativas(int(dados_editar['solicitacao_id']))
 
             if data_justificativa["status"] == "error":
-                logging.error(
-                    f"{data_justificativa['message']} - {data_justificativa['traceback']}"
-                )
+                logging.error(f"{data_justificativa['message']} - {data_justificativa['traceback']}")
                 flash(data_justificativa["message"], data_justificativa["status"])
-                return redirect(
-                    url_for("sistema_de_atestados.solicitacao_page", **request.args)
-                )
-
+                return _redirect_template(cadastro_terceirizado)
+                
             justificativas = data_justificativa.get("data")
 
             for justificativa in justificativas:
@@ -1173,15 +1162,13 @@ def editar_solicitacao_page():
 
                 justificativa["atualizado_em"] = f"{data_formatada} às {hora_formatada}"
 
-            data = buscar_vinculos_usuario(session["usuario"]["servidor_id"])
+            data = buscar_vinculos_usuario(session["usuario"]["servidor_id"] if not cadastro_terceirizado else dados_editar['servidor_id'])
 
             if data["status"] == "error":
                 logging.error(f"{data['message']} - {data['traceback']}")
                 flash(data["message"], data["status"])
-                return redirect(
-                    url_for("sistema_de_atestados.solicitacao_page", **request.args)
-                )
-
+                return _redirect_template(cadastro_terceirizado)
+                
             vinculos_usuario = data.get("data")
 
             for vinculo in vinculos_usuario:
@@ -1259,15 +1246,12 @@ def editar_solicitacao_page():
             entrega_fora_do_prazo = True if entrega_fora_do_prazo == "True" else False
             
             info_chefia = buscar_chefia_unidade(vinculos[0])
+
             if info_chefia["status"] == "error":
-                logging.error(
-                    f"{info_chefia['message']} - {info_chefia['traceback']}"
-                )
+                logging.error(f"{info_chefia['message']} - {info_chefia['traceback']}")
                 flash(info_chefia["message"], info_chefia["status"])
-                return redirect(
-                    url_for("sistema_de_atestados.solicitacao_page", **request.args)
-                )
-            
+                return _redirect_template(cadastro_terceirizado)
+                
             # Define se a solicitação será enviada para análise da chefia da unidade ou para a unidade superior.
             if info_chefia["message"] == "O usuário é o chefe da unidade." or info_chefia["message"] == "Encaminhamento exceção detectado.":
                 unidade_analise = info_chefia.get("mdl_unidade_superior")
@@ -1308,24 +1292,29 @@ def editar_solicitacao_page():
             )
 
             if status_editar["status"] == "error":
-                logging.error(
-                    f"{status_editar['message']} - {status_editar['traceback']}"
-                )
+                logging.error(f"{status_editar['message']} - {status_editar['traceback']}")
                 flash(status_editar["message"], status_editar["status"])
-                return redirect(
-                    url_for("sistema_de_atestados.solicitacao_page", **request.args)
-                )
+                return _redirect_template(cadastro_terceirizado)
+                
+            return _redirect_template(cadastro_terceirizado)
 
-            return redirect(
-                url_for("sistema_de_atestados.solicitacao_page", **request.args)
-            )
 
     except Exception as e:
         flash("Erro na rota de edição de solicitacao.", "error")
         logging.error(f"Erro ao editar solicitacao: {str(e)}\n{traceback.format_exc()}")
+        return _redirect_template(cadastro_terceirizado)
+
+def _redirect_template(cadastro_terceirizado):
+    """
+    Função para verificar de acordo com a flag qual página renderizar
+    """
+    if cadastro_terceirizado:
         return redirect(
-            url_for("sistema_de_atestados.solicitacao_page", **request.args)
+            url_for("sistema_de_atestados.solicitacoes_unidade_page", **request.args)
         )
+    return redirect(
+        url_for("sistema_de_atestados.solicitacao_page", **request.args)
+    )
 
 @sistema_de_atestados_blueprint.route("/atestado/<cpf>/<int:solicitacao_id>", methods=["GET"])
 @login_requerido()
@@ -1471,7 +1460,6 @@ def visualizar_solicitacao_modal():
             500,
         )
 
-
 @sistema_de_atestados_blueprint.route('/deletar_solicitacao', methods=['POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Usuário")
@@ -1485,22 +1473,16 @@ def deletar_solicitacao_page():
 
     try:
         solicitacao_id = request.form.get("solicitacao_id")
-        cadastro_terceirizado = request.form.get("cadastro_terceirizado")
+        cadastro_terceirizado = request.form.get("cadastro_terceirizado", False)
 
         deletar_solicitacao(session["servidor"]["cpf"], solicitacao_id)
 
-        return redirect(
-            url_for(f"sistema_de_atestados.solicitacao_page" if not cadastro_terceirizado else f"sistema_de_atestados.solicitacoes_unidade_page", **request.args)
-        )
+        return _redirect_template(cadastro_terceirizado)
 
     except Exception as e:
         flash("Erro na rota de exclusão de solicitação.", "error")
-        logging.error(
-            f"Erro ao deletar solicitação: {str(e)}\n{traceback.format_exc()}"
-        )
-        return redirect(
-            url_for("sistema_de_atestados.encaminhamento_page", **request.args)
-        )
+        logging.error(f"Erro ao deletar solicitação: {str(e)}\n{traceback.format_exc()}")
+        return _redirect_template(cadastro_terceirizado)
 
 @sistema_de_atestados_blueprint.route("/solicitacao_analise", methods=["GET"])
 @login_requerido()
@@ -1596,15 +1578,9 @@ def analisar_solicitacao_page():
             )
 
             if data_justificativa["status"] == "error":
-                logging.error(
-                    f"{data_justificativa['message']} - {data_justificativa['traceback']}"
-                )
+                logging.error(f"{data_justificativa['message']} - {data_justificativa['traceback']}")
                 flash(data_justificativa["message"], data_justificativa["status"])
-                return redirect(
-                    url_for(
-                        "sistema_de_atestados.solicitacao_analise_page", **request.args
-                    )
-                )
+                return redirect(url_for("sistema_de_atestados.solicitacao_analise_page", **request.args))
 
             justificativas = data_justificativa.get("data")
 
@@ -1672,15 +1648,9 @@ def analisar_solicitacao_page():
             )
 
             if status_analisar["status"] == "error":
-                logging.error(
-                    f"{status_analisar['message']} - {status_analisar['traceback']}"
-                )
+                logging.error(f"{status_analisar['message']} - {status_analisar['traceback']}")
                 flash(status_analisar["message"], status_analisar["status"])
-                return redirect(
-                    url_for(
-                        "sistema_de_atestados.solicitacao_analise_page", **request.args
-                    )
-                )
+                return redirect(url_for("sistema_de_atestados.solicitacao_analise_page", **request.args))
 
             return redirect(
                 url_for("sistema_de_atestados.solicitacao_analise_page", **request.args)
@@ -1688,12 +1658,8 @@ def analisar_solicitacao_page():
 
     except Exception as e:
         flash("Erro na rota de análise de solicitacao.", "error")
-        logging.error(
-            f"Erro ao analisar solicitacao: {str(e)}\n{traceback.format_exc()}"
-        )
-        return redirect(
-            url_for("sistema_de_atestados.solicitacao_analise_page", **request.args)
-        )
+        logging.error(f"Erro ao analisar solicitacao: {str(e)}\n{traceback.format_exc()}")
+        return redirect(url_for("sistema_de_atestados.solicitacao_analise_page", **request.args))
 
 @sistema_de_atestados_blueprint.route("/solicitacao_analise_folha", methods=["GET"])
 @login_requerido()
@@ -2162,17 +2128,28 @@ def autorizar_cadastro_terceiros():
     """
     Endpoint responsável por cadastrar um servidor como apto á cadastro de terceiros
     """
+    
+    try:
 
-    # Busca os dados vindo da requisição
-    servidor_id = request.form.get("servidor_id")
-    data_solicitacao = request.form.get("data_solicitacao")
-    obs = request.form.get("observacao")
+        # Busca os dados vindo da requisição
+        servidor_id = request.form.get("servidor_id")
+        data_solicitacao = request.form.get("data_solicitacao")
+        obs = request.form.get("observacao")
+        mdl = request.form.get("mdl")
 
-    response = cadastra_autorizacao(servidor_id, data_solicitacao, obs, session["usuario"]["id"])
+        if not servidor_id:
+            flash("Precisa informar o servidor_id!", "error")
+            return redirect(url_for("sistema_de_atestados.controle_permissoes_page", mdl=mdl))
 
-    flash(response["message"], response["status"])
+        response = cadastra_autorizacao(servidor_id, data_solicitacao, obs, session["usuario"]["id"])
 
-    return redirect(url_for("sistema_de_atestados.controle_permissoes_page", **request.args))
+        flash(response["message"], response["status"])
+
+        return redirect(url_for("sistema_de_atestados.controle_permissoes_page", mdl=mdl))
+    
+    except Exception as e:
+        flash(f"Não foi possivel autorizar o cadastro - {str(e)}")
+        return redirect(url_for("sistema_de_atestados.controle_permissoes_page", mdl=mdl))
 
 @sistema_de_atestados_blueprint.route("/incluir_cadastrador", methods=["POST"])
 @login_requerido()
@@ -2184,16 +2161,17 @@ def incluir_cadastrador():
 
     # Busca os dados vindo da requisição
     servidor_id = request.form.get("servidor_id")
+    mdl = request.form.get("mdl")
 
     if not servidor_id:
         flash("Precisa informar o servidor_id!", "error")
-        return redirect(url_for("sistema_de_atestados.controle_permissoes_page", **request.args))
+        return redirect(url_for("sistema_de_atestados.controle_permissoes_page", mdl=mdl))
 
     response = inclui_cadastrador(servidor_id)
 
     flash(response["message"], response["status"])
 
-    return redirect(url_for("sistema_de_atestados.controle_permissoes_page", **request.args))
+    return redirect(url_for("sistema_de_atestados.controle_permissoes_page", mdl=mdl))
 
 @sistema_de_atestados_blueprint.route("/desautorizar_cadastro", methods=["POST"])
 @login_requerido()
@@ -2205,16 +2183,17 @@ def desautorizar_cadastro():
 
     # Busca os dados vindo da requisição
     servidor_id = request.form.get("servidor_id_confirmar_exclusao")
+    mdl = request.form.get("mdl")
 
     if not servidor_id:
         flash("Precisa informar o servidor_id!", "error")
-        return redirect(url_for("sistema_de_atestados.controle_permissoes_page", **request.args))
+        return redirect(url_for("sistema_de_atestados.controle_permissoes_page", mdl=mdl))
 
     response = desautoriza_cadastro(servidor_id)
 
     flash(response["message"], response["status"])
 
-    return redirect(url_for("sistema_de_atestados.controle_permissoes_page", **request.args))
+    return redirect(url_for("sistema_de_atestados.controle_permissoes_page", mdl=mdl))
 
 @sistema_de_atestados_blueprint.route("/remover_cadastrador", methods=["POST"])
 @login_requerido()
@@ -2226,13 +2205,14 @@ def remover_cadastrador():
 
     # Busca os dados vindo da requisição
     servidor_id = request.form.get("servidor_id_confirmar_exclusao")
+    mdl = request.form.get("mdl")
 
     if not servidor_id:
         flash("Precisa informar o servidor_id!", "error")
-        return redirect(url_for("sistema_de_atestados.controle_permissoes_page", **request.args))
+        return redirect(url_for("sistema_de_atestados.controle_permissoes_page", mdl=mdl))
 
     response = remove_cadastrador(servidor_id)
 
     flash(response["message"], response["status"])
 
-    return redirect(url_for("sistema_de_atestados.controle_permissoes_page", **request.args))
+    return redirect(url_for("sistema_de_atestados.controle_permissoes_page", mdl=mdl))

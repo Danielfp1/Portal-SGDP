@@ -259,6 +259,7 @@
                             {% endif %}
                         {% endfor %}
                     </select>
+                    <input hidden value="{{ unidade_atual }}" name="mdl">
                     <button type="submit" class="btn btn-sm btn-pp-add">
                         <i class="bi bi-plus-lg"></i>
                     </button>
@@ -283,14 +284,16 @@
                             </tr>
                         {% else %}
                             {% for servidor in servidores %}
-                                {% if servidor.nivel_acesso == "Usuário 2" %}
+                                {% if servidor.nivel_acesso != "-" and servidor.nivel > 1 %}
                                     <tr>
                                         <td>{{ servidor.nome }}</td>
                                         <td>{{ servidor.cpf }}</td>
                                         <td class="text-center">
-                                            <button type="button" class="btn btn-sm btn-outline-danger btn-remover" data-bs-toggle="modal" data-bs-target="#modalConfirmarExclusao" onclick="abrirAutorizacaoCadastroTerceiro({{ servidor.servidor_id }}, '{{ servidor.nome }}', 'cadastradores')" title="Remover cadastrador">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
+                                            {% if servidor.nivel == 2 %}
+                                                <button type="button" class="btn btn-sm btn-outline-danger btn-remover" data-bs-toggle="modal" data-bs-target="#modalConfirmarExclusao" onclick="abrirAutorizacaoCadastroTerceiro({{ servidor.servidor_id }}, '{{ servidor.nome }}', 'cadastradores')" title="Remover cadastrador">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            {% endif %}
                                         </td>
                                     </tr>
                                 {% endif %}

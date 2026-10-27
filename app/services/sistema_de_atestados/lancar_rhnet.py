@@ -5,7 +5,7 @@ import math
 import logging
 from app.config.requests import requests_session
 from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
-from app.utils.expresso_utils import realizar_login_with_credentials
+from app.utils.expresso_utils import realizar_login_portal_antigo_with_credentials
 from app.utils.selenium_utils import alert_is_present, click_on_invisible_element, iniciar_chrome, switch_to_frame, click, send_keys, clear, switch_to_window
 from app.utils.log_utils import registrar_log
 
@@ -31,10 +31,10 @@ def incluir_rhnet (data, folha_referencia):
             quantidade_solicitacoes_sucesso = 0
             
             # Acessar o sistema Expresso
-            realizar_login_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
+            realizar_login_portal_antigo_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
 
             # Acessar o sistema RHNet
-            acessar_rhnet(driver)
+            acessar_rhnet(driver, "Portal")
             
             for solicitacao in data:
                 respostas_vinculos = []
@@ -225,6 +225,7 @@ def incluir_rhnet (data, folha_referencia):
                             respostas_vinculos.append({
                                 "vinculo_id": str(vinculo['id']),
                                 "vinculo": str(vinculo['numero']),
+                                "cargo": str(vinculo['cargo']),
                                 "resultado": "sucesso" if e_sucesso else "erro",
                                 "mensagem": mensagem_alerta,
                                 "usuario": session["usuario"]["id"],
@@ -388,6 +389,7 @@ def incluir_rhnet (data, folha_referencia):
                             respostas_vinculos.append({
                                 "vinculo_id": str(vinculo['id']),
                                 "vinculo": str(vinculo['numero']),
+                                "cargo": str(vinculo['cargo']),
                                 "resultado": "sucesso" if e_sucesso else "erro",
                                 "mensagem": mensagem_alerta,
                                 "usuario": session["usuario"]["id"],
@@ -400,6 +402,7 @@ def incluir_rhnet (data, folha_referencia):
                         respostas_vinculos.append({
                             "vinculo_id": str(vinculo['id']),
                             "vinculo": str(vinculo['numero']),
+                            "cargo": str(vinculo['cargo']),
                             "resultado": "erro",
                             "mensagem": f"Erro de execução: {str(e)}",
                             "usuario": session["usuario"]["id"],
@@ -436,7 +439,8 @@ def incluir_rhnet (data, folha_referencia):
                 # Estrutura final do JSON que será salvo no banco
                 resposta_lancamento_json = {
                     "status_execucao": status_execucao,
-                    "detalhes": respostas_vinculos
+                    "detalhes": respostas_vinculos,
+                    "cpf": solicitacao['cpf']
                 }
                 
                 prioridades = ['242', '284', '285', '57']

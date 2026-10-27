@@ -7,6 +7,11 @@
         max-width: 95%;
     }
 
+    /* Espaçamento inferior para o conteúdo não ficar escondido atrás da barra fixa */
+    body {
+        padding-bottom: 100px;
+    }
+
     .table tbody tr.linha-zebra td {
         background-color: var(--bs-table-striped-bg, rgba(0, 0, 0, 0.05)) !important;
     }
@@ -31,11 +36,6 @@
         color: #bbb;
     }
 
-    .btn-visualizar:hover{
-        background-color: #198754 !important;
-        border-color: #198754 !important;
-    }
-
     .style-micro-label {
         font-size: 0.65rem;
         color: #6c757d;
@@ -45,7 +45,7 @@
     .grupo-botoes-rubricas {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.5rem;
+        gap: 0.4rem;
         align-items: center;
     }
 
@@ -59,21 +59,36 @@
         box-shadow: 0 4px 8px rgba(13, 110, 253, 0.2);
     }
 
+    /* PAINEL INFERIOR FIXO ALINHADO AO CONTAINER */
+    .painel-inferior-fixo {
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        background-color: transparent !important;
+        z-index: 9999 !important;
+        padding: 0.5rem 0 1rem 0 !important;
+    }
+
+    /* SISTEMA DE TOOLTIPS UNIFICADO */
     .tooltip-cargo,
-    .tooltip-lotacao {
+    .tooltip-lotacao,
+    .tooltip-status {
         cursor: pointer;
         position: relative;
         display: inline-block;
     }
 
     .tooltip-cargo::after,
-    .tooltip-lotacao::after {
+    .tooltip-lotacao::after,
+    .tooltip-status::after {
         content: attr(data-tooltip);
         position: absolute;
         bottom: 130%;
         left: 50%;
         transform: translateX(-50%);
-        background-color: #333;
+        background-color: #333; /* Cor padrão */
         color: #fff;
         padding: 6px 10px;
         border-radius: 4px;
@@ -91,7 +106,8 @@
     }
 
     .tooltip-cargo::before,
-    .tooltip-lotacao::before {
+    .tooltip-lotacao::before,
+    .tooltip-status::before {
         content: "";
         position: absolute;
         bottom: 130%;
@@ -100,16 +116,47 @@
         transform: translateX(-50%);
         border-width: 5px;
         border-style: solid;
-        border-color: #333 transparent transparent transparent;
+        border-color: #333 transparent transparent transparent; /* Cor da seta padrão */
         opacity: 0;
         transition: opacity 0.2s ease-in-out;
         z-index: 11;
     }
 
+    /* Cores Personalizadas do Tooltip por Status */
+    
+    /* 1. Status Erro (Vermelho Escuro/Alerta) */
+    .tooltip-status.status-erro::after {
+        background-color: #dc3545 !important;
+        color: #fff !important;
+    }
+    .tooltip-status.status-erro::before {
+        border-color: #dc3545 transparent transparent transparent !important;
+    }
+
+    /* 2. Status Aguardando (Cinza neutro ou Azulado sutil) */
+    .tooltip-status.status-aguardando::after {
+        background-color: #495057 !important;
+        color: #fff !important;
+    }
+    .tooltip-status.status-aguardando::before {
+        border-color: #495057 transparent transparent transparent !important;
+    }
+
+    /* 3. Status Sucesso (Verde) */
+    .tooltip-status.status-sucesso::after {
+        background-color: #198754 !important;
+        color: #fff !important;
+    }
+    .tooltip-status.status-sucesso::before {
+        border-color: #198754 transparent transparent transparent !important;
+    }
+
     .tooltip-cargo:hover::after,
     .tooltip-cargo:hover::before,
     .tooltip-lotacao:hover::after,
-    .tooltip-lotacao:hover::before {
+    .tooltip-lotacao:hover::before,
+    .tooltip-status:hover::after,
+    .tooltip-status:hover::before {
         opacity: 1;
     }
 </style>
@@ -130,34 +177,37 @@
 
     <!-- MACRO PARA A BARRA DE AÇÕES E BOTÕES DE LANÇAMENTO -->
     {% macro barra_acoes_lancamento(id_prefix) %}
-        <div class="d-flex flex-wrap justify-content-between align-items-center p-3 bg-light border rounded shadow-sm mb-3">
-            <span class="text-muted fw-bold me-2 fs-6">
-                Selecionados: <span class="badge bg-primary fs-6 contador-selecionados">0</span>
-            </span>
-            <div class="grupo-botoes-rubricas ms-auto">
-                <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('AUX. ALIMENTACAO - SEDUC - AUT.')">
-                    <i class="bi bi-arrow-bar-up fs-6"></i> Aux. Alimentação
-                </button>
-                <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('AUX. LOCOMOCAO - SEDUC/PM - LEI 23.167')">
-                    <i class="bi bi-arrow-bar-up fs-6"></i> Aux. Locomoção
-                </button>
-                <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('GRAT. DED. PLENA INTEGRAL - GDPI - LEI 21.316/2022')">
-                    <i class="bi bi-arrow-bar-up fs-6"></i> GDPI
-                </button>
-                <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('GRAT. ESTIMULO EFETIVA REGENCIA DE CLASSE - GEERC')">
-                    <i class="bi bi-arrow-bar-up fs-6"></i> GEERC
-                </button>
-                <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('GRAT. COORDENACAO PEDAGOGICA - GRATCP')">
-                    <i class="bi bi-arrow-bar-up fs-6"></i> GRATCP
-                </button>
-            </div>
+        <div class="grupo-botoes-rubricas">
+            <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('AUX. ALIMENTACAO - SEDUC - AUT.')">
+                <i class="bi bi-arrow-bar-up fs-6"></i> Aux. Alimentação
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('AUX. LOCOMOCAO - SEDUC/PM - LEI 23.167')">
+                <i class="bi bi-arrow-bar-up fs-6"></i> Aux. Locomoção
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('GRAT. DED. PLENA INTEGRAL - GDPI - LEI 21.316/2022')">
+                <i class="bi bi-arrow-bar-up fs-6"></i> GDPI
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('GRAT. ESTIMULO EFETIVA REGENCIA DE CLASSE - GEERC')">
+                <i class="bi bi-arrow-bar-up fs-6"></i> GEERC
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 btn-acao-lancamento d-inline-flex align-items-center gap-1 fw-semibold" onclick="lancar_devolucao('GRAT. COORDENACAO PEDAGOGICA - GRATCP')">
+                <i class="bi bi-arrow-bar-up fs-6"></i> GRATCP
+            </button>
         </div>
     {% endmacro %}
 
-    <!-- BARRA DE AÇÕES SUPERIOR -->
-    {{ barra_acoes_lancamento('topo') }}
+    <!-- BARRA DE AÇÕES SUPERIOR (Opcional, mantida para acesso rápido no topo) -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center p-3 bg-light border rounded shadow-sm mb-3">
+        <span class="text-muted fw-bold me-2 fs-6">
+            Selecionados: <span class="badge bg-primary fs-6 contador-selecionados">0</span>
+        </span>
+        <div class="ms-auto">
+            {{ barra_acoes_lancamento('topo') }}
+        </div>
+    </div>
 
-    <div class="card shadow-sm">
+    <!-- TABELA PRINCIPAL -->
+    <div class="card shadow-sm mb-4">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0" id="tabela-rubricas">
                 <thead class="table-light">
@@ -165,20 +215,17 @@
                         <th class="text-center py-3" style="width: 3%;">
                             <input type="checkbox" class="form-check-input" id="check-todos" title="Selecionar Todos">
                         </th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 12%; cursor: pointer;">
+                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
                             Servidor<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 12%; cursor: pointer;">
+                        <th class="text-center text-secondary py-3 sortable" style="width: 15%; cursor: pointer;">
                             Lotação / Vínculo<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                         <th class="text-center text-secondary py-3 sortable" style="width: 12%; cursor: pointer;">
                             Carga Horária<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 51%; cursor: pointer;">
+                        <th class="text-center text-secondary py-3 sortable" style="width: 55%; cursor: pointer;">
                             Jornadas e Rubricas Calculadas<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
-                        </th>
-                        <th class="text-center text-secondary py-3 sortable" style="width: 10%; cursor: pointer;">
-                            Status<span class="sort-icon"><i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i></span>
                         </th>
                     </tr>
                 </thead>
@@ -231,7 +278,7 @@
                                         <div class="text-muted"><strong>Diária:</strong> {{ vinculo.carga_horaria_diaria | round(2) }}h</div>
                                     </td>
 
-                                    <!-- Célula Única: Agrupa Jornadas e Rubricas Lado a Lado Mês a Mês -->
+                                    <!-- Célula Única: Agrupa Jornadas e Rubricas Lado a Lado Mês a Mês (Com Status em Tooltip) -->
                                     <td class="p-2 align-middle">
                                         {% for mes_ano, info_jornada in vinculo.jornadas_completas.items() %}
                                             <div class="row align-items-stretch g-2 mt-0 mb-2 p-2 container-mes-row border rounded bg-light-subtle" data-mes_ano="{{ mes_ano }}">
@@ -253,23 +300,53 @@
                                                     </div>
                                                 </div>
 
-                                                <!-- Coluna Direita: Cards de Rubrica Lado a Lado (Grid interno) -->
+                                                <!-- Coluna Direita: Cards de Rubrica Lado a Lado (Grid interno com Tooltip de Status) -->
                                                 <div class="col-md-9 ps-2">
                                                     {% if info_jornada.rubricas %}
                                                         <small class="text-muted fw-bold d-block mb-1">Mês {{ mes_ano }}:</small>
                                                         
                                                         <div class="row row-cols-1 row-cols-xxl-2 g-2">
                                                             {% for nome_rubrica, dados_rubrica in info_jornada.rubricas.items() %}
+                                                                {% set st = dados_rubrica.status_lancamento %}
+                                                                {% set is_sucesso = st in ['sucesso', 'sucesso_lancamento', 'lancado'] %}
+                                                                {% set is_aguardando = st == 'aguardando' %}
+                                                                                                                    
+                                                                {% if is_sucesso %}
+                                                                    {% set tooltip_status_msg = "Status: Lançado com sucesso" %}
+                                                                    {% set classe_status_tooltip = "status-sucesso" %}
+                                                                {% elif is_aguardando %}
+                                                                    {% set tooltip_status_msg = "Status: Aguardando lançamento" %}
+                                                                    {% set classe_status_tooltip = "status-aguardando" %}
+                                                                {% else %}
+                                                                    {% set tooltip_status_msg = "Erro: " ~ st %}
+                                                                    {% set classe_status_tooltip = "status-erro" %}
+                                                                {% endif %}
+                                                                                                                    
                                                                 <div class="col">
-                                                                    <div class="p-2 rounded border bg-white bloco-rubrica h-100" data-nome_rubrica="{{ nome_rubrica }}">
-                                                                        <div class="small fw-bold text-primary mb-1 text-truncate" title="{{ nome_rubrica }}">
-                                                                            <i class="bi bi-tag-fill me-1"></i>
+                                                                    <div class="p-2 rounded border bg-white bloco-rubrica h-100 tooltip-status {{ classe_status_tooltip }}" 
+                                                                         data-tooltip="{{ tooltip_status_msg }}" 
+                                                                         data-nome_rubrica="{{ nome_rubrica }}"
+                                                                         data-status_lancamento="{{ st }}">
+                                                                        
+                                                                        <div class="small fw-bold text-primary mb-1 text-truncate d-flex justify-content-between align-items-center" title="{{ nome_rubrica }}">
+                                                                            <span>
+                                                                                <i class="bi bi-tag-fill me-1"></i>
                                                                                 {% if nome_rubrica == "GRAT. DED. PLENA INTEGRAL - GDPI - LEI 21.316/2022" %}GDPI
                                                                                 {% elif nome_rubrica == "GRAT. ESTIMULO EFETIVA REGENCIA DE CLASSE - GEERC" %}GEERC
                                                                                 {% elif nome_rubrica == "GRAT. COORDENACAO PEDAGOGICA - GRATCP" %}GRATCP
                                                                                 {% elif nome_rubrica == "AUX. ALIMENTACAO - SEDUC - AUT." %}ALIMENTAÇÃO
                                                                                 {% elif nome_rubrica == "AUX. LOCOMOCAO - SEDUC/PM - LEI 23.167" %}LOCOMOÇÃO
                                                                                 {% endif %}
+                                                                            </span>
+                                                                            
+                                                                            <!-- Ícone indicador visual do status -->
+                                                                            {% if is_sucesso %}
+                                                                                <i class="bi bi-check-circle-fill text-success ms-1 me-1" style="font-size: 0.85rem;"></i>
+                                                                            {% elif is_aguardando %}
+                                                                                <i class="bi bi-clock-history text-muted ms-1 me-1" style="font-size: 0.75rem;"></i>
+                                                                            {% else %}
+                                                                                <i class="bi bi-exclamation-triangle-fill text-danger ms-1 me-1" style="font-size: 0.75rem;"></i>
+                                                                            {% endif %}
                                                                         </div>
                                                                     
                                                                         <div class="row g-1 align-items-center">
@@ -300,40 +377,6 @@
                                             </div>
                                         {% endfor %}
                                     </td>
-
-                                    <!-- Status -->
-                                    <td class="text-center align-middle">
-                                        {% for mes_ano, info_jornada in vinculo.jornadas_completas.items() %}
-                                            <div class="mb-2">
-                                                <span class="fw-bold text-secondary d-block" style="font-size: 0.8rem;">
-                                                    Mês: {{ mes_ano }}
-                                                </span>
-
-                                                {% if info_jornada.rubricas %}
-                                                    {% for nome_rubrica, dados_rubrica in info_jornada.rubricas.items() %}
-                                                        <div class="mt-1">
-                                                            <!-- Nome da Rubrica -->
-                                                            <span class="badge bg-light text-dark border fw-normal" style="font-size: 0.75rem;">
-                                                                {{ nome_rubrica }}
-                                                            </span>
-                                                        
-                                                            <!-- Status da Rubrica -->
-                                                            {% if dados_rubrica.status_lancamento == 'aguardando' %}
-                                                                <div class="small text-muted" style="font-size: 0.75rem;">
-                                                                    <i class="bi bi-clock-history"></i> Aguardando lançamento
-                                                                </div>
-                                                            {% else %}
-                                                                <div class="small text-danger fw-bold mt-1" style="font-size: 0.75rem;">
-                                                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
-                                                                    Erro: {{ dados_rubrica.status_lancamento }}
-                                                                </div>
-                                                            {% endif %}
-                                                        </div>
-                                                    {% endfor %}
-                                                {% endif %}
-                                            </div>
-                                        {% endfor %}
-                                    </td>
                                 </tr>
                             {% endif %}
                         {% endfor %}
@@ -341,272 +384,70 @@
                 </tbody>
             </table>
         </div>
-
-        <!-- Rodapé com Paginação -->
-        <div class="card-footer bg-white d-flex flex-column flex-md-row justify-content-between align-items-center py-3 gap-2">
-            <div class="d-flex align-items-center gap-2 text-muted small">
-                <span>Exibindo</span>
-                <select id="itens-por-pagina" class="form-select form-select-sm" style="width: auto;">
-                    <option value="5" {% if pagination.per_page == 5 %}selected{% endif %}>5</option>
-                    <option value="10" {% if pagination.per_page == 10 %}selected{% endif %}>10</option>
-                    <option value="25" {% if pagination.per_page == 25 %}selected{% endif %}>25</option>
-                    <option value="50" {% if pagination.per_page == 50 %}selected{% endif %}>50</option>
-                </select>
-                <span>registros por página</span>
-                <span class="ms-3 border-start ps-3" id="info-paginacao">
-                    Mostrando {% if pagination.total > 0 %}{{ ((pagination.page - 1) * pagination.per_page) + 1 }}-{{ [pagination.page * pagination.per_page, pagination.total] | min }}{% else %}0-0{% endif %} de {{ pagination.total }}
-                </span>
-            </div>
-        
-            <nav aria-label="Navegação da Tabela">
-                <ul class="pagination pagination-sm mb-0" id="ul-paginacao">
-                    <!-- Botão Anterior -->
-                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
-                        <a class="page-link" href="{{ url_for('sistema_de_atestados.aguardando_lancamento_devolucao_page', page=pagination.page - 1, per_page=pagination.per_page) if pagination.has_prev else '#' }}" aria-label="Anterior">&laquo;</a>
-                    </li>
-
-                    <!-- Páginas Dinâmicas -->
-                    {% for p in range(1, pagination.pages + 1) %}
-                        {% if p == 1 or p == pagination.pages or (p >= pagination.page - 1 and p <= pagination.page + 1) %}
-                            <li class="page-item {% if p == pagination.page %}active{% endif %}">
-                                <a class="page-link" href="{{ url_for('sistema_de_atestados.aguardando_lancamento_devolucao_page', page=p, per_page=pagination.per_page) }}">{{ p }}</a>
-                            </li>
-                        {% elif (p == 2 and pagination.page > 3) or (p == pagination.pages - 1 and pagination.page < pagination.pages - 2) %}
-                            <li class="page-item disabled"><span class="page-link">...</span></li>
-                        {% endif %}
-                    {% endfor %}
-
-                    <!-- Botão Próximo -->
-                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
-                        <a class="page-link" href="{{ url_for('sistema_de_atestados.aguardando_lancamento_devolucao_page', page=pagination.page + 1, per_page=pagination.per_page) if pagination.has_next else '#' }}" aria-label="Próximo">&raquo;</a>
-                    </li>
-                </ul>
-            </nav>
-        </div>
     </div>
 
-    <!-- BARRA DE AÇÕES INFERIOR -->
-    <div class="mt-3">
-        {{ barra_acoes_lancamento('rodape') }}
+    <!-- PAINEL INFERIOR FIXO COM O MESMO DESIGN DA BARRA SUPERIOR -->
+    <div class="painel-inferior-fixo">
+        <div class="container">
+            <div class="d-flex flex-wrap justify-content-between align-items-center p-3 bg-light border rounded shadow-sm bg-white" style="background-color: #f8f9fa !important;">
+                
+                <!-- Esquerda: Paginação e Contador de Registros -->
+                <div class="d-flex flex-wrap align-items-center gap-2 text-muted small">
+                    <span>Exibindo</span>
+                    <select id="itens-por-pagina" class="form-select form-select-sm" style="width: auto;">
+                        <option value="5" {% if pagination.per_page == 5 %}selected{% endif %}>5</option>
+                        <option value="10" {% if pagination.per_page == 10 %}selected{% endif %}>10</option>
+                        <option value="25" {% if pagination.per_page == 25 %}selected{% endif %}>25</option>
+                        <option value="50" {% if pagination.per_page == 50 %}selected{% endif %}>50</option>
+                    </select>
+                    <span>por página</span>
+                    <span class="ms-2 border-start ps-2 d-none d-lg-inline" id="info-paginacao">
+                        Mostrando {% if pagination.total > 0 %}{{ ((pagination.page - 1) * pagination.per_page) + 1 }}-{{ [pagination.page * pagination.per_page, pagination.total] | min }}{% else %}0-0{% endif %} de {{ pagination.total }}
+                    </span>
+                </div>
+            
+                <!-- Centro: Navegação de Páginas -->
+                <nav aria-label="Navegação da Tabela" class="ms-3 mb-0">
+                    <ul class="pagination pagination-sm mb-0" id="ul-paginacao">
+                        <!-- Botão Anterior -->
+                        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                            <a class="page-link" href="{{ url_for('sistema_de_atestados.aguardando_lancamento_devolucao_page', page=pagination.page - 1, per_page=pagination.per_page) if pagination.has_prev else '#' }}" aria-label="Anterior">&laquo;</a>
+                        </li>
+
+                        <!-- Páginas Dinâmicas -->
+                        {% for p in range(1, pagination.pages + 1) %}
+                            {% if p == 1 or p == pagination.pages or (p >= pagination.page - 1 and p <= pagination.page + 1) %}
+                                <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                                    <a class="page-link" href="{{ url_for('sistema_de_atestados.aguardando_lancamento_devolucao_page', page=p, per_page=pagination.per_page) }}">{{ p }}</a>
+                                </li>
+                            {% elif (p == 2 and pagination.page > 3) or (p == pagination.pages - 1 and pagination.page < pagination.pages - 2) %}
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                            {% endif %}
+                        {% endfor %}
+
+                        <!-- Botão Próximo -->
+                        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                            <a class="page-link" href="{{ url_for('sistema_de_atestados.aguardando_lancamento_devolucao_page', page=pagination.page + 1, per_page=pagination.per_page) if pagination.has_next else '#' }}" aria-label="Próximo">&raquo;</a>
+                        </li>
+                    </ul>
+                </nav>
+
+                <!-- Direita: Contador de Selecionados e Botões de Lançamento -->
+                <div class="d-flex align-items-center gap-3 ms-auto">
+                    <span class="text-muted fw-bold me-2 fs-6">
+                        Selecionados: <span class="badge bg-primary fs-6 contador-selecionados">0</span>
+                    </span>
+                    <div class="grupo-botoes-rubricas">
+                        {{ barra_acoes_lancamento('rodape') }}
+                    </div>
+                </div>
+
+            </div>
+        </div>
     </div>
 
 </div>
 
-<script>
-    // ==========================================
-    // FUNÇÃO PARA LANÇAR RUBRICAS NO RHNET
-    // ==========================================
-    async function lancar_devolucao(filtroRubrica = null) {
-        const checkboxes = document.querySelectorAll('.check-solicitacao:checked');
+{% include 'sistema_de_atestados/solicitacao/scripts/_script_lancar_devolucao.html' %}
 
-        if (checkboxes.length === 0) {
-            alert('Selecione pelo menos um registro para lançar no RHNet.');
-            return;
-        }
-
-        if (typeof getCredentials === 'function') {
-            if (!await getCredentials('Expresso')) {
-                return;
-            }
-        }
-
-        const dadosSelecionados = [];
-
-        checkboxes.forEach(cb => {
-            const linha = cb.closest('tr');
-
-            let jornadasCompletasParsed = {};
-            try {
-                jornadasCompletasParsed = JSON.parse(linha.dataset.jornadas_completas || '{}');
-            } catch (e) {
-                console.error("Erro ao converter jornadas completas:", e);
-            }
-
-            let atestadosParsed = [];
-            try {
-                atestadosParsed = JSON.parse(linha.dataset.atestados || '[]');
-            } catch (e) {
-                console.error("Erro ao converter atestados:", e);
-            }
-
-            const jornadasCompletas = {};
-
-            linha.querySelectorAll('.container-mes-row').forEach(containerMes => {
-                const mesAno = containerMes.dataset.mes_ano;
-                const inputJornada = containerMes.querySelector('.input-jornadas');
-                const numJornadas = inputJornada ? (parseFloat(inputJornada.value) || 0) : 0;
-
-                const rubricasDoMes = {};
-
-                containerMes.querySelectorAll('.bloco-rubrica').forEach(bloco => {
-                    const nomeRubrica = bloco.dataset.nome_rubrica;
-
-                    if (filtroRubrica && nomeRubrica !== filtroRubrica) {
-                        return;
-                    }
-                
-                    const inputTotal = bloco.querySelector('.input-valor-total');
-                    const inputDiario = bloco.querySelector('.input-valor-diario');
-                    const inputDevolucao = bloco.querySelector('.input-devolucao');
-                
-                    const valorRubrica = parseFloat(inputTotal ? inputTotal.value : 0) || 0;
-                    const valorDiario = parseFloat(inputDiario ? inputDiario.value : 0) || 0;
-                    const valorDevolucao = parseFloat(inputDevolucao ? inputDevolucao.value : 0) || 0;
-                
-                    rubricasDoMes[nomeRubrica] = {
-                        valor_rubrica: valorRubrica,
-                        valor_diario: valorDiario,
-                        devolucao: valorDevolucao
-                    };
-                });
-
-                if (Object.keys(rubricasDoMes).length > 0) {
-                    const dadosOriginaisMes = jornadasCompletasParsed[mesAno] || {};
-
-                    jornadasCompletas[mesAno] = {
-                        devolucao_id: dadosOriginaisMes.devolucao_id || null,
-                        numero_de_jornadas_completas: numJornadas,
-                        rubricas: rubricasDoMes
-                    };
-                }
-            });
-
-            if (Object.keys(jornadasCompletas).length > 0) {
-                dadosSelecionados.push({
-                    servidor_id: linha.dataset.servidor_id,
-                    servidor_nome: linha.dataset.servidor_nome,
-                    cpf: linha.dataset.cpf,
-                    vinculo_id: linha.dataset.vinculo_id,
-                    vinculo_num: linha.dataset.vinculo_num,
-                    carga_horaria: linha.dataset.carga_horaria,
-                    jornadas_completas: jornadasCompletas,
-                    atestados: atestadosParsed
-                });
-            }
-        });
-
-        if (dadosSelecionados.length === 0) {
-            alert(`Nenhuma rubrica "${filtroRubrica || ''}" encontrada nas linhas selecionadas.`);
-            return;
-        }
-
-        const mensAviso = filtroRubrica 
-            ? `Deseja realmente lançar a rubrica "${filtroRubrica}" para ${dadosSelecionados.length} vínculo(s) selecionado(s)?`
-            : `Deseja realmente lançar TODAS as rubricas para ${dadosSelecionados.length} vínculo(s) selecionado(s)?`;
-
-        if (!confirm(mensAviso)) {
-            return;
-        }
-
-        try {
-            if (typeof travarPagina === 'function') travarPagina();
-
-            const response = await fetch("{{ url_for('sistema_de_atestados.lancar_devolucao') }}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ devolucoes: dadosSelecionados })
-            });
-
-            const data = await response.json();
-
-            if (data.status === 'success') {
-                alert(data.message || 'Rubricas lançadas com sucesso!');
-                window.location.reload();
-            } else if (data.status === 'portal') {
-                window.location.reload();
-            } else {
-                alert(data.message || 'Ocorreu um erro ao processar o lançamento.');
-            } 
-
-        } catch (error) {
-            console.error('Erro ao enviar para o RHNet:', error);
-            alert('Falha na comunicação com o servidor.');
-        } finally {
-            if (typeof destravarPagina === 'function') destravarPagina();
-        }
-    }
-
-    document.addEventListener('DOMContentLoaded', function () {
-        // Controle de seleção de checkboxes
-        const checkTodos = document.getElementById('check-todos');
-        const checkboxes = document.querySelectorAll('.check-solicitacao');
-        const contadores = document.querySelectorAll('.contador-selecionados');
-        const tbody = document.querySelector('#tabela-rubricas tbody');
-
-        function atualizarContador() {
-            const selecionados = document.querySelectorAll('.check-solicitacao:checked').length;
-            contadores.forEach(c => c.textContent = selecionados);
-        }
-
-        if (checkTodos) {
-            checkTodos.addEventListener('change', function () {
-                const linhasVisiveis = Array.from(tbody.querySelectorAll('tr'))
-                    .filter(tr => tr.style.display !== 'none');
-            
-                linhasVisiveis.forEach(tr => {
-                    const cb = tr.querySelector('.check-solicitacao');
-                    if (cb) cb.checked = checkTodos.checked;
-                });
-                atualizarContador();
-            });
-        }
-
-        checkboxes.forEach(cb => {
-            cb.addEventListener('change', function () {
-                atualizarContador();
-                if (!this.checked && checkTodos) {
-                    checkTodos.checked = false;
-                }
-            });
-        });
-
-        // Ordenação de tabelas
-        const headers = document.querySelectorAll('table th.sortable');
-        headers.forEach(header => {
-            header.addEventListener('click', () => {
-                const table = header.closest('table');
-                const rows = Array.from(tbody.querySelectorAll('tr'));
-                const cellIndex = Array.from(header.parentNode.children).indexOf(header);
-                const isAscending = header.dataset.order === 'asc';
-                const direction = isAscending ? -1 : 1;
-
-                table.querySelectorAll('th.sortable').forEach(h => {
-                    h.dataset.order = '';
-                    const icon = h.querySelector('.sort-icon');
-                    if (icon) icon.innerHTML = '<i class="bi bi-chevron-expand" style="font-size: 1.2rem;"></i>';
-                });
-
-                header.dataset.order = isAscending ? 'desc' : 'asc';
-                const currentIcon = header.querySelector('.sort-icon');
-                if (currentIcon) {
-                    currentIcon.innerHTML = isAscending 
-                        ? '<i class="bi bi-chevron-down" style="font-size: 0.8rem;"></i>' 
-                        : '<i class="bi bi-chevron-up" style="font-size: 0.8rem;"></i>';
-                }
-
-                rows.sort((rowA, rowB) => {
-                    const cellA = rowA.children[cellIndex] ? rowA.children[cellIndex].innerText.trim() : '';
-                    const cellB = rowB.children[cellIndex] ? rowB.children[cellIndex].innerText.trim() : '';
-                    return cellA.localeCompare(cellB, 'pt-BR', { numeric: true, sensitivity: 'base' }) * direction;
-                });
-
-                tbody.append(...rows);
-            });
-        });
-
-        // Paginação
-        const selectItensPorPagina = document.getElementById('itens-por-pagina');
-        if (selectItensPorPagina) {
-            selectItensPorPagina.addEventListener('change', function () {
-                const perPage = this.value;
-                const url = new URL(window.location.href);
-                url.searchParams.set('per_page', perPage);
-                url.searchParams.set('page', '1'); // Retorna para a primeira página ao alterar o limite
-                window.location.href = url.toString();
-            });
-        }
-    });
-</script>
 {% endblock %}

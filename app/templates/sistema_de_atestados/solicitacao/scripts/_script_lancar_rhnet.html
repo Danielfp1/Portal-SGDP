@@ -89,7 +89,9 @@
                 if (data.status === 'success') {
                     alert(data.message || 'Solicitações lançadas com sucesso!');
                     window.location.reload();
-                } else {
+                } else if (data.status === 'portal') {
+                    window.location.reload();
+                }  else {
                     alert(data.message || 'Ocorreu um erro ao processar o lançamento.');
                 }
             })

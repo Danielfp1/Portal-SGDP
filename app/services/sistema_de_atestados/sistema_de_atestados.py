@@ -638,7 +638,7 @@ def confirmar_analise_devolucao(devolucoes):
         logging.error(f'Erro ao anaisar devoluções: {str(e)}\n{traceback.format_exc()}')
         return {'status': 'error', 'message': 'Erro ao anaisar devoluções.'}
     
-def encaminhar_email_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, data_consulta, mdl_unidade_analise, unidade_analise, responsaveis, cpf, destinatario = None):
+def encaminhar_email_solicitacao(vinculos, categoria_atestado, parentesco, data_inicio, duracao_periodo, minutos, tipo_periodo, data_consulta, mdl_unidade_analise, unidade_analise, responsaveis, cpf, etapa, destinatario = None):
     """Envia email avisando do cadastro de uma nova solicitação."""
     
     try:
@@ -658,7 +658,8 @@ def encaminhar_email_solicitacao(vinculos, categoria_atestado, parentesco, data_
             "mdl_unidade_analise": mdl_unidade_analise,
             "unidade_analise": unidade_analise,
             "responsaveis": responsaveis,
-            "cpf": cpf
+            "cpf": cpf,
+            "etapa": etapa
         }
 
         api_url = f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/encaminhar_email_solicitacao"
