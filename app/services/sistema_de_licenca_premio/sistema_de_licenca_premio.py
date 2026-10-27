@@ -412,13 +412,17 @@ def listar_documentos_processo_lp_service(processo: str) -> Dict[str, Any]:
     return dados or {"status": "error", "message": "Resposta vazia da API."}
 
 
-def detalhar_documentos_processo_lp_service(processo: str, documentos: list) -> Dict[str, Any]:
+def detalhar_documentos_processo_lp_service(
+    processo: str,
+    documentos: list,
+) -> Dict[str, Any]:
     """
     Encaminha o detalhamento de um lote de documentos do processo no SEI para a API SGDP (BFF LP).
     """
+    payload: Dict[str, Any] = {"processo": processo, "documentos": documentos}
     response = requests_session.post(
         f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/detalhar_documentos_processo",
-        json={"processo": processo, "documentos": documentos},
+        json=payload,
         timeout=45,
     )
     try:
@@ -821,10 +825,24 @@ def _inteiro_total_aulas(valor: Any) -> int | None:
     return inteiro
 
 
-def consultar_total_aulas_relatorio(vinculo_id: int, processo: str) -> int | None:
+def _nomes_lotacoes(lotacoes: Any) -> list[str]:
+    if not isinstance(lotacoes, list):
+        return []
+    nomes: list[str] = []
+    for item in lotacoes:
+        if not isinstance(item, dict):
+            continue
+        nome = str(item.get("LOTACAO") or "").strip()
+        if nome and nome not in nomes:
+            nomes.append(nome)
+    return nomes
+
+
+def consultar_modulacao_despacho_gemos(vinculo_id: int, processo: str) -> dict[str, Any] | None:
     """
-    total_aulas inteiro da view de modulação, inclusive 0.
-    None quando a consulta falha ou o valor não é inteiro.
+    Dados da view de modulação usados no despacho GEMOS de professor:
+    total_aulas inteiro (inclusive 0) e os nomes das lotações do vínculo.
+    None quando a consulta falha ou o total não é inteiro.
     """
     try:
         resposta = buscar_dados_relatorio_de_modulacao_bff_service(vinculo_id, processo)
@@ -835,7 +853,13 @@ def consultar_total_aulas_relatorio(vinculo_id: int, processo: str) -> int | Non
     dados = resposta.get("data")
     if not isinstance(dados, dict):
         return None
-    return _inteiro_total_aulas(dados.get("total_aulas"))
+    total_aulas = _inteiro_total_aulas(dados.get("total_aulas"))
+    if total_aulas is None:
+        return None
+    return {
+        "total_aulas": total_aulas,
+        "lotacoes": _nomes_lotacoes(dados.get("lotacoes")),
+    }
 
 
 def gerar_relatorio_de_modulacao_pdf_bytes(

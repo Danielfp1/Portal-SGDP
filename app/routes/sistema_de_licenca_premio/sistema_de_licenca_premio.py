@@ -62,7 +62,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     enviar_ficha_de_analise_lp_bff_service,
     gerar_preview_pdf_local_bytes,
     gerar_relatorio_de_modulacao_pdf_bytes,
-    consultar_total_aulas_relatorio,
+    consultar_modulacao_despacho_gemos,
     estado_relatorio_de_modulacao_bff_service,
     enviar_despacho_gemos_bff_service,
     link_documento_despacho_gemos_bff_service,
@@ -1005,7 +1005,10 @@ def detalhar_documentos_processo():
         documentos = []
 
     try:
-        resultado = detalhar_documentos_processo_lp_service(processo, documentos)
+        resultado = detalhar_documentos_processo_lp_service(
+            processo,
+            documentos,
+        )
         status_code = 200 if resultado.get("status") == "success" else (
             resultado.get("http_status") or 500
         )
@@ -1395,7 +1398,7 @@ def enviar_relatorio_de_modulacao():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def total_aulas_despacho_gemos():
-    """Devolve só o total_aulas inteiro da view. Não gera PDF e não dá flash."""
+    """Devolve o total_aulas inteiro e as lotações da view. Não gera PDF e não dá flash."""
     if not acesso_acoes_gemos_lp():
         return _resposta_acoes_gemos_negada(json_response=True)
 
@@ -1412,13 +1415,17 @@ def total_aulas_despacho_gemos():
     except (TypeError, ValueError):
         return jsonify({"status": "error", "message": "Vínculo inválido."}), 400
 
-    total = consultar_total_aulas_relatorio(vinculo_id_int, processo)
-    if total is None:
+    modulacao = consultar_modulacao_despacho_gemos(vinculo_id_int, processo)
+    if modulacao is None:
         return jsonify({
             "status": "error",
             "message": "Total de aulas indisponível.",
         }), 400
-    return jsonify({"status": "success", "total_aulas": total})
+    return jsonify({
+        "status": "success",
+        "total_aulas": modulacao["total_aulas"],
+        "lotacoes": modulacao["lotacoes"],
+    })
 
 
 @sistema_de_licenca_premio_blueprint.route("/preview_despacho_gemos", methods=["POST"])
@@ -1459,6 +1466,16 @@ def preview_despacho_gemos():
             documento_cre_link=documento_cre_link,
             qtd_aulas=payload.get("qtd_aulas"),
             manifestacao_cre=manifestacao_cre,
+            lotacoes_modulacao=payload.get("lotacoes_modulacao"),
+            documento_cre_referencia=payload.get("documento_cre_referencia"),
+            documento_unidade=str(payload.get("documento_unidade") or "").strip() or None,
+            documento_unidade_link=str(payload.get("documento_unidade_link") or "").strip() or None,
+            conclusao_cre=str(payload.get("conclusao_cre") or "").strip() or None,
+            periodo_requerimento_informado=payload.get("periodo_requerimento_informado"),
+            data_inicial_periodo=str(payload.get("data_inicial_periodo") or "").strip() or None,
+            data_final_periodo=str(payload.get("data_final_periodo") or "").strip() or None,
+            vedacao_eleitoral=str(payload.get("vedacao_eleitoral") or "").strip() or None,
+            confirmacao_cre=str(payload.get("confirmacao_cre") or "").strip() or None,
         )
     except MontagemDespachoGemosError as error:
         flash(str(error), "error")
