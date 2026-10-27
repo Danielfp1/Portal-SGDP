@@ -264,6 +264,8 @@ Fase 2 — body `{ "processo": "<protocolo>", "documentos": ["91384145", ...] }`
 
 `nome` vem de `Serie.Nome` (senão `Descricao`). Unidade vem de `AndamentoGeracao.Unidade`. Caller com acesso LP. Protocolo que falha no detalhe é omitido; o número continua no select.
 
+`consultar_documento` nessas rotas usa a unidade SUPLIC (`12479`). Documento gerado no SEI (despacho, ofício e equivalentes) só fica visível para outra unidade depois de assinado. PDF e imagem não têm essa restrição.
+
 #### Validação de números de documento SEI
 
 | Momento | Comportamento |

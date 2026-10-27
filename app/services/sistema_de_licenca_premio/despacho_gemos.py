@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import html
 import os
+import unicodedata
+from datetime import timedelta
 from typing import Any
 
 from requests import RequestException
@@ -15,7 +17,14 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     get_link_documento_lp_service,
     link_documento_despacho_gemos_bff_service,
 )
-from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
+from app.services.sistema_de_licenca_premio.teor_despacho_suplic import (
+    _parse_data,
+    _somar_meses,
+)
+from app.services.sistema_de_licenca_premio.utils import (
+    formatar_data_br,
+    mascarar_cpf_sigla,
+)
 
 DIR_TEMPLATES_SEI = (
     r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei"
@@ -29,11 +38,96 @@ ARQUIVOS_TEMPLATE_DESPACHO_GEMOS = {
     MODELO_DESPACHO_GEMOS_NAO_GERA_CONTRATO: "despacho_gemos_nao_gera_contrato.html",
 }
 
+ARQUIVOS_TEMPLATE_DESPACHO_GEMOS_PROFESSOR = {
+    MODELO_DESPACHO_GEMOS_GERA_CONTRATO: "despacho_gemos_professor_gera_contrato.html",
+    MODELO_DESPACHO_GEMOS_NAO_GERA_CONTRATO: "despacho_gemos_professor_nao_gera_contrato.html",
+}
+
 MARKER_ENDERECAMENTO = "<!-- Endereçamento-assunto -->"
 MARKER_CORPO = "<!-- Corpo do Texto -->"
 PLACEHOLDER_MANIFESTACAO_CRE = "<INSERIR_MANIFESTAÇÃO>"
 PLACEHOLDER_QTD_AULAS = "<INSERIR_QTD_AULAS>"
-CHAVES_HTML_DESPACHO_GEMOS = frozenset({"evento_anexo_gemos", "evento_cre"})
+EVENTOS_GRAVADOS_CITADOS = (
+    "evento_anexo_gemos",
+    "evento_despacho_suplic",
+    "evento_requerimento",
+)
+CHAVES_HTML_DESPACHO_GEMOS = frozenset(
+    {*EVENTOS_GRAVADOS_CITADOS, "evento_cre", "evento_unidade"}
+)
+EVENTO_UNIDADE_PARA_PREENCHER = "[Nº]"
+REFERENCIA_DOCUMENTO_CRE_PARA_PREENCHER = "Ofício nº [Nº]/[ANO]/SEDUC"
+CONCLUSAO_CRE_PARA_PREENCHER = (
+    "[não gerará contratação temporária / gerará contratação temporária / "
+    "não se pronunciou de forma conclusiva]"
+)
+TEXTOS_CONCLUSAO_CRE = {
+    "nao_gerara_contratacao": "não gerará contratação temporária",
+    "gerara_contratacao": "gerará contratação temporária",
+    "nao_se_pronunciou": "não se pronunciou de forma conclusiva",
+}
+TRECHO_LOTACAO_SECUNDARIA_PARA_PREENCHER = " [e na [OUTRA UNIDADE], em lotação secundária]"
+DATA_BASE_CONSULTA_PARA_PREENCHER = "[DATA-BASE DA CONSULTA]"
+DATA_CONSULTA_PARA_PREENCHER = "[DATA DA CONSULTA]"
+MUNICIPIO_PARA_PREENCHER = "[MUNICÍPIO]"
+CARGA_HORARIA_PARA_PREENCHER = "[20/30/40]"
+TRECHO_PERIODO_REQUERIMENTO_PARA_PREENCHER = (
+    ", que requer Licença Prêmio, pelo período de [DATA INICIAL] a [DATA FINAL]"
+)
+COMPONENTE_CURRICULAR_PARA_PREENCHER = "[COMPONENTE CURRICULAR]"
+DATA_INICIAL_CONCEDIDO_PARA_PREENCHER = "[DATA_INICIAL_CONCEDIDO]"
+DATA_FINAL_CONCEDIDO_PARA_PREENCHER = "[DATA_FINAL_CONCEDIDO]"
+RAMO_VEDACAO_ELEITORAL_PARA_PREENCHER = (
+    "[recaindo o afastamento, total ou parcialmente, sobre o período de vedação, "
+    "a eventual necessidade de substituição não poderá ser suprida por contratação "
+    "temporária, de sorte que as turmas permanecerão sem professor do componente / "
+    "não recaindo o afastamento sobre o referido período, a vedação eleitoral não "
+    "incide na espécie]"
+)
+TEXTOS_RAMO_VEDACAO_ELEITORAL = {
+    "recai": (
+        "recaindo o afastamento, total ou parcialmente, sobre o período de vedação, "
+        "a eventual necessidade de substituição não poderá ser suprida por contratação "
+        "temporária, de sorte que as turmas permanecerão sem professor do componente"
+    ),
+    "nao_recai": (
+        "não recaindo o afastamento sobre o referido período, a vedação eleitoral "
+        "não incide na espécie"
+    ),
+}
+RAMO_CONFIRMACAO_CRE_PARA_PREENCHER = (
+    "[os dados ora apurados confirmam integralmente o ali consignado / "
+    "impõe-se registrar divergência, porquanto aquela Coordenação consignou a "
+    "inexistência de geração de contrato, ao passo que os registros de modulação "
+    "desta Gerência revelam [descrever o fundamento concreto da divergência: "
+    "inexistência de efetivo habilitado disponível no município; professor indicado "
+    "para absorção já modulado em carga horária máxima; aulas apontadas como "
+    "absorvíveis que integram componente diverso; déficit preexistente não "
+    "considerado], razão pela qual prevalece, para os fins desta análise, o quadro "
+    "extraído dos registros oficiais, sem prejuízo de eventual retificação pela "
+    "unidade de origem]"
+)
+TEXTOS_RAMO_CONFIRMACAO_CRE = {
+    "confirma": "os dados ora apurados confirmam integralmente o ali consignado",
+    "divergencia": (
+        "impõe-se registrar divergência, porquanto aquela Coordenação consignou a "
+        "inexistência de geração de contrato, ao passo que os registros de modulação "
+        "desta Gerência revelam [descrever o fundamento concreto da divergência: "
+        "inexistência de efetivo habilitado disponível no município; professor indicado "
+        "para absorção já modulado em carga horária máxima; aulas apontadas como "
+        "absorvíveis que integram componente diverso; déficit preexistente não "
+        "considerado], razão pela qual prevalece, para os fins desta análise, o quadro "
+        "extraído dos registros oficiais, sem prejuízo de eventual retificação pela "
+        "unidade de origem"
+    ),
+}
+RESSALVA_VEDACAO_CONCLUSAO = (
+    ", ressalvado que, por força da vedação do art. 73, inciso V, da Lei federal "
+    "nº 9.504/1997, vigente até 6 de janeiro de 2027, a contratação não poderá ser "
+    "efetivada no referido interregno, de modo que os estudantes permanecerão sem "
+    "professor do componente, com agravamento do déficit já existente de aulas no "
+    "município de {municipio}"
+)
 
 _NOMES_SECOES_EDITAVEIS = ("Endereçamento-assunto", "Corpo do Texto")
 _NOMES_SECOES_VAZIAS = (
@@ -85,8 +179,18 @@ def normalizar_conteudo_secoes_gemos(payload: Any) -> list[dict[str, str]] | Non
     return secoes
 
 
-def _caminho_template(modelo: str) -> str:
-    arquivo = ARQUIVOS_TEMPLATE_DESPACHO_GEMOS.get(modelo)
+def cargo_eh_professor(cargo: Any) -> bool:
+    """Mesma regra do front (cargoEhProfessor): o cargo contém 'professor'."""
+    return "professor" in _texto(cargo).casefold()
+
+
+def _caminho_template(modelo: str, eh_professor: bool) -> str:
+    arquivos = (
+        ARQUIVOS_TEMPLATE_DESPACHO_GEMOS_PROFESSOR
+        if eh_professor
+        else ARQUIVOS_TEMPLATE_DESPACHO_GEMOS
+    )
+    arquivo = arquivos.get(modelo)
     if not arquivo:
         raise MontagemDespachoGemosError("Selecione o modelo do despacho.")
     return os.path.join(DIR_TEMPLATES_SEI, arquivo)
@@ -104,8 +208,8 @@ def _separar_secoes_template(conteudo: str) -> tuple[str, str]:
     return enderecamento.strip(), corpo.strip()
 
 
-def _ler_template(modelo: str) -> tuple[str, str]:
-    caminho = _caminho_template(modelo)
+def _ler_template(modelo: str, eh_professor: bool) -> tuple[str, str]:
+    caminho = _caminho_template(modelo, eh_professor)
     try:
         with open(caminho, encoding="utf-8") as arquivo:
             template = arquivo.read()
@@ -222,27 +326,143 @@ def _inteiro_aulas(valor: Any) -> str | None:
     return str(inteiro)
 
 
-def _numero_anexo(processo: str, vinculo_id: int) -> str:
+def _estado_modulacao(processo: str, vinculo_id: int) -> dict[str, Any]:
+    """Resposta de estado_relatorio_de_modulacao; dict vazio se a consulta falhar."""
     try:
         estado = estado_relatorio_de_modulacao_bff_service(processo, vinculo_id)
     except (OSError, RequestException, RuntimeError, ValueError):
-        return ""
+        return {}
     if not isinstance(estado, dict) or estado.get("status") != "success":
-        return ""
+        return {}
+    return estado
+
+
+def _numeros_eventos_gravados(estado: dict[str, Any]) -> dict[str, str]:
+    """Número de cada evento de eventos_json citado no despacho; só os preenchidos."""
     eventos = estado.get("eventos")
     if not isinstance(eventos, list):
-        return ""
+        return {}
+    numeros: dict[str, str] = {}
     for item in eventos:
         if not isinstance(item, dict):
             continue
-        if str(item.get("chave") or "") != "evento_anexo_gemos":
-            continue
-        return _texto(item.get("numero"))
-    return ""
+        chave = str(item.get("chave") or "")
+        numero = _texto(item.get("numero"))
+        if chave in EVENTOS_GRAVADOS_CITADOS and numero:
+            numeros[chave] = numero
+    return numeros
 
 
-def _link_documento_gravado(processo: str, vinculo_id: int, numero: str) -> str:
-    """LinkAcesso de evento já em eventos_json (ex.: anexo GEMOS)."""
+def _formatar_data_token(valor: Any) -> str:
+    """DD/MM/AAAA a partir de ISO, BR ou date; vazio se inválido."""
+    parseado = _parse_data(valor)
+    if parseado is not None:
+        return parseado.strftime("%d/%m/%Y")
+    return formatar_data_br(valor)
+
+
+def _trecho_periodo_requerimento(
+    periodo_informado: Any,
+    data_inicial: Any,
+    data_final: Any,
+) -> str:
+    """
+    Trecho após @jurisdicao_cre@ no 1º parágrafo (professor).
+    False/não → omite. True/sim com datas → preenche. Sem escolha → colchetes.
+    """
+    escolha = _texto(periodo_informado).casefold()
+    if escolha in ("0", "false", "nao", "não"):
+        return ""
+    if escolha in ("1", "true", "sim"):
+        inicio = _formatar_data_token(data_inicial)
+        fim = _formatar_data_token(data_final)
+        if inicio and fim:
+            return (
+                f", que requer Licença Prêmio, pelo período de {inicio} a {fim}"
+            )
+        return TRECHO_PERIODO_REQUERIMENTO_PARA_PREENCHER
+    return TRECHO_PERIODO_REQUERIMENTO_PARA_PREENCHER
+
+
+def _datas_concedidas(
+    data_inicial_gozo: Any,
+    qtd_meses_concedido: Any,
+) -> tuple[str, str]:
+    """
+    Um único intervalo: início + meses (critério SUPLIC) − 1 dia.
+    Só com os dois dados; senão literais para o analista.
+    """
+    inicio = _parse_data(data_inicial_gozo)
+    try:
+        meses = int(qtd_meses_concedido)
+    except (TypeError, ValueError):
+        meses = 0
+    if inicio is None or meses <= 0:
+        return (
+            DATA_INICIAL_CONCEDIDO_PARA_PREENCHER,
+            DATA_FINAL_CONCEDIDO_PARA_PREENCHER,
+        )
+    fim = _somar_meses(inicio, meses) - timedelta(days=1)
+    return inicio.strftime("%d/%m/%Y"), fim.strftime("%d/%m/%Y")
+
+
+def _valores_professor(
+    modelo: str,
+    estado: dict[str, Any],
+    *,
+    periodo_requerimento_informado: Any = None,
+    data_inicial_periodo: Any = None,
+    data_final_periodo: Any = None,
+    vedacao_eleitoral: str | None = None,
+    confirmacao_cre: str | None = None,
+    municipio: str | None = None,
+) -> dict[str, str]:
+    """Tokens exclusivos do HTML de professor (período, há, CRE, vedação, datas)."""
+    ha_nao_ha = (
+        "não há"
+        if modelo == MODELO_DESPACHO_GEMOS_GERA_CONTRATO
+        else "há"
+    )
+    habilitacao = _texto(estado.get("habilitacao"))
+    data_inicial, data_final = _datas_concedidas(
+        estado.get("data_inicial_gozo"),
+        estado.get("qtd_meses_concedido"),
+    )
+    vedacao = _texto(vedacao_eleitoral)
+    confirmacao = _texto(confirmacao_cre)
+    ressalva = ""
+    if (
+        modelo == MODELO_DESPACHO_GEMOS_GERA_CONTRATO
+        and vedacao == "recai"
+    ):
+        ressalva = RESSALVA_VEDACAO_CONCLUSAO.format(
+            municipio=_texto(municipio) or MUNICIPIO_PARA_PREENCHER,
+        )
+    return {
+        "trecho_periodo_requerimento": _trecho_periodo_requerimento(
+            periodo_requerimento_informado,
+            data_inicial_periodo,
+            data_final_periodo,
+        ),
+        "ha_nao_ha": ha_nao_ha,
+        "componente_curricular": habilitacao or COMPONENTE_CURRICULAR_PARA_PREENCHER,
+        "ramo_vedacao_eleitoral": TEXTOS_RAMO_VEDACAO_ELEITORAL.get(
+            vedacao,
+            RAMO_VEDACAO_ELEITORAL_PARA_PREENCHER,
+        ),
+        "ramo_confirmacao_cre": TEXTOS_RAMO_CONFIRMACAO_CRE.get(
+            confirmacao,
+            RAMO_CONFIRMACAO_CRE_PARA_PREENCHER,
+        ),
+        "data_inicial_concedido": data_inicial,
+        "data_final_concedido": data_final,
+        "ressalva_vedacao_conclusao": ressalva,
+    }
+
+
+def _consultar_documento_gravado(processo: str, vinculo_id: int, numero: str) -> dict[str, str]:
+    """LinkAcesso e data de inclusão (DD/MM/AAAA) de evento já em eventos_json."""
+    vazio = {"link": "", "data_inclusao": ""}
     try:
         resultado = link_documento_despacho_gemos_bff_service(
             processo=processo,
@@ -250,10 +470,13 @@ def _link_documento_gravado(processo: str, vinculo_id: int, numero: str) -> str:
             protocolo_documento=numero,
         )
     except (OSError, RequestException, RuntimeError, ValueError):
-        return ""
+        return vazio
     if not isinstance(resultado, dict) or resultado.get("status") != "success":
-        return ""
-    return _texto(resultado.get("link"))
+        return vazio
+    return {
+        "link": _texto(resultado.get("link")),
+        "data_inclusao": _texto(resultado.get("data_inclusao")),
+    }
 
 
 def _link_documento_sei(numero: str) -> str:
@@ -284,7 +507,10 @@ def _html_evento_anexo(numero: str, link: str) -> str:
 def _nome_serie_documento_cre(processo: str, protocolo: str) -> str:
     """Nome da série no SEI do documento da CRE/Unidade; erro se o SEI não devolver o item."""
     try:
-        resultado = detalhar_documentos_processo_lp_service(processo, [protocolo])
+        resultado = detalhar_documentos_processo_lp_service(
+            processo,
+            [protocolo],
+        )
     except (OSError, RequestException, RuntimeError, ValueError) as error:
         raise MontagemDespachoGemosError(
             "Não foi possível obter o documento da CRE/Unidade no SEI."
@@ -332,6 +558,7 @@ def _valores_despacho(
     documento_cre: str,
     documento_cre_nome: str | None = None,
     documento_cre_link: str | None = None,
+    estado: dict[str, Any] | None = None,
 ) -> dict[str, str]:
     nome_cre = _texto(documento_cre_nome)
     if not nome_cre:
@@ -347,16 +574,76 @@ def _valores_despacho(
         "jurisdicao_cre": _jurisdicao_cre(dados.get("cre")),
         "funcao": _texto(dados.get("funcao")),
         "codigo_funcao": _codigo_funcao(dados.get("codigo_funcao")),
+        "municipio": _texto(dados.get("municipio")) or MUNICIPIO_PARA_PREENCHER,
+        "carga_horaria": _texto(dados.get("carga_horaria")) or CARGA_HORARIA_PARA_PREENCHER,
         "documento_cre": nome_cre,
         "evento_cre": _html_evento_anexo(documento_cre, link_cre),
     }
-    numero_anexo = _numero_anexo(processo, vinculo_id)
-    if numero_anexo:
-        valores["evento_anexo_gemos"] = _html_evento_anexo(
-            numero_anexo,
-            _link_documento_gravado(processo, vinculo_id, numero_anexo),
-        )
+    valores["data_base_consulta"] = DATA_BASE_CONSULTA_PARA_PREENCHER
+    valores["data_consulta"] = DATA_CONSULTA_PARA_PREENCHER
+    estado_ok = estado if isinstance(estado, dict) else {}
+    for chave, numero in _numeros_eventos_gravados(estado_ok).items():
+        documento = _consultar_documento_gravado(processo, vinculo_id, numero)
+        link = documento["link"]
+        valores[chave] = _html_evento_anexo(numero, link)
+        if chave == "evento_anexo_gemos" and documento["data_inclusao"]:
+            valores["data_base_consulta"] = documento["data_inclusao"]
+            valores["data_consulta"] = documento["data_inclusao"]
     return valores
+
+
+def _referencia_documento_cre(serie_nome: str, referencia: Any) -> str:
+    """
+    "<Serie.Nome> n º <Numero>/<ano de AndamentoGeracao.DataHora>/<Unidade.Sigla>",
+    com os dados que o validar_evento_documento devolveu ao browser.
+    Faltando algum, devolve o texto entre colchetes para o analista.
+    """
+    if not isinstance(referencia, dict):
+        return REFERENCIA_DOCUMENTO_CRE_PARA_PREENCHER
+    numero = _texto(referencia.get("numero"))
+    data_hora = _texto(referencia.get("data_hora_geracao"))
+    sigla = _texto(referencia.get("unidade_geracao_sigla"))
+    data = data_hora.split(" ")[0]
+    ano = data.split("/")[-1] if data.count("/") == 2 else ""
+    if not (serie_nome and numero and ano and sigla):
+        return REFERENCIA_DOCUMENTO_CRE_PARA_PREENCHER
+    return f"{serie_nome} n º {numero}/{ano}/{sigla}"
+
+
+def _evento_unidade(documento_unidade: str | None, documento_unidade_link: str | None) -> str:
+    numero = _texto(documento_unidade)
+    if not numero:
+        return EVENTO_UNIDADE_PARA_PREENCHER
+    link = _texto(documento_unidade_link) or _link_documento_sei(numero)
+    return _html_evento_anexo(numero, link)
+
+
+def _nome_comparavel(nome: str) -> str:
+    sem_acento = unicodedata.normalize("NFKD", nome)
+    sem_acento = "".join(c for c in sem_acento if not unicodedata.combining(c))
+    return " ".join(sem_acento.casefold().split())
+
+
+def _trecho_lotacao_secundaria(lotacao_principal: str, lotacoes_modulacao: Any) -> str:
+    """
+    Trecho entre a lotação principal e a carga horária no modelo de professor.
+    Sem a lista da modulação (consulta não chegou), devolve o trecho entre
+    colchetes para o analista preencher.
+    """
+    if not isinstance(lotacoes_modulacao, list):
+        return TRECHO_LOTACAO_SECUNDARIA_PARA_PREENCHER
+    principal = _nome_comparavel(lotacao_principal)
+    secundarias: list[str] = []
+    for item in lotacoes_modulacao:
+        nome = _texto(item)
+        if not nome or _nome_comparavel(nome) == principal:
+            continue
+        if nome not in secundarias:
+            secundarias.append(nome)
+    if not secundarias:
+        return ""
+    unidades = ", ".join(f"na {nome}" for nome in secundarias)
+    return f" e {unidades}, em lotação secundária"
 
 
 def montar_conteudo_secoes_despacho_gemos(
@@ -368,18 +655,40 @@ def montar_conteudo_secoes_despacho_gemos(
     documento_cre_link: str | None = None,
     qtd_aulas: Any = None,
     manifestacao_cre: str | None = None,
+    lotacoes_modulacao: Any = None,
+    documento_cre_referencia: Any = None,
+    documento_unidade: str | None = None,
+    documento_unidade_link: str | None = None,
+    conclusao_cre: str | None = None,
+    periodo_requerimento_informado: Any = None,
+    data_inicial_periodo: Any = None,
+    data_final_periodo: Any = None,
+    vedacao_eleitoral: str | None = None,
+    confirmacao_cre: str | None = None,
 ) -> list[dict[str, str]]:
     """
-    Lê o template em Z: pelo modelo do select e devolve as quatro seções.
-    gera_contrato usa o HTML das aulas; nao_gera_contrato, o da função.
+    Lê o template em Z: pelo modelo do select e pelo cargo, e devolve as quatro seções.
+    Professor usa o relatório com análise técnica (uma hipótese de conclusão por modelo).
+    Demais cargos: gera_contrato usa o HTML das aulas; nao_gera_contrato, o da função.
     Exige documento_cre (número SEI).
     documento_cre_nome e documento_cre_link (opcionais) evitam consultar o SEI
     de novo quando o front já os obteve no validar_evento_documento.
     manifestacao_cre (opcional) troca <INSERIR_MANIFESTAÇÃO>; sem texto, o
     placeholder permanece.
-    <INSERIR_QTD_AULAS> entra só em gera_contrato, com o inteiro já obtido no
-    browser (inclusive 0). Sem número, o placeholder permanece.
-    @evento_anexo_gemos@ fica literal quando a origem falha.
+    <INSERIR_QTD_AULAS> entra em gera_contrato e nos dois modelos de professor,
+    com o inteiro já obtido no browser (inclusive 0). Sem número, o placeholder permanece.
+    @evento_anexo_gemos@, @evento_despacho_suplic@ e @evento_requerimento@ ficam
+    literais quando o evento não está gravado ou a origem falha.
+    lotacoes_modulacao (lista de nomes da view, já obtida no browser) monta
+    @lotacao_secundaria@ no modelo de professor; sem a lista, o trecho entre
+    colchetes permanece para o analista.
+    Só no modelo de professor: documento_cre_referencia (numero, data_hora_geracao,
+    unidade_geracao_sigla do validar) monta @referencia_documento_cre@;
+    documento_unidade (opcional) vira @evento_unidade@; conclusao_cre (id de
+    TEXTOS_CONCLUSAO_CRE) vira @conclusao_cre@. Sem o dado, volta o texto entre colchetes.
+    periodo_requerimento_informado / datas, vedacao_eleitoral e confirmacao_cre
+    vêm do modal (só professor). Datas concedidas e componente saem de
+    data_inicial_gozo, qtd_meses_concedido e habilitacao do estado do processo.
     """
     modelo_escolhido = str(modelo or "").strip()
     if not modelo_despacho_gemos_valido(modelo_escolhido):
@@ -397,11 +706,13 @@ def montar_conteudo_secoes_despacho_gemos(
     except (TypeError, ValueError) as error:
         raise MontagemDespachoGemosError("Vínculo inválido.") from error
 
-    enderecamento, corpo = _ler_template(modelo_escolhido)
+    eh_professor = cargo_eh_professor(dados.get("cargo_atual"))
+    enderecamento, corpo = _ler_template(modelo_escolhido, eh_professor)
     aulas = None
-    if modelo_escolhido == MODELO_DESPACHO_GEMOS_GERA_CONTRATO:
+    if eh_professor or modelo_escolhido == MODELO_DESPACHO_GEMOS_GERA_CONTRATO:
         aulas = _inteiro_aulas(qtd_aulas)
 
+    estado = _estado_modulacao(processo_txt, vinculo_id_int)
     valores = _valores_despacho(
         dados,
         processo_txt,
@@ -409,7 +720,34 @@ def montar_conteudo_secoes_despacho_gemos(
         numero_cre,
         documento_cre_nome=documento_cre_nome,
         documento_cre_link=documento_cre_link,
+        estado=estado,
     )
+    valores["lotacao_secundaria"] = _trecho_lotacao_secundaria(
+        valores["lotacao"],
+        lotacoes_modulacao,
+    )
+    if eh_professor:
+        valores["referencia_documento_cre"] = _referencia_documento_cre(
+            valores["documento_cre"],
+            documento_cre_referencia,
+        )
+        valores["evento_unidade"] = _evento_unidade(documento_unidade, documento_unidade_link)
+        valores["conclusao_cre"] = TEXTOS_CONCLUSAO_CRE.get(
+            _texto(conclusao_cre),
+            CONCLUSAO_CRE_PARA_PREENCHER,
+        )
+        valores.update(
+            _valores_professor(
+                modelo_escolhido,
+                estado,
+                periodo_requerimento_informado=periodo_requerimento_informado,
+                data_inicial_periodo=data_inicial_periodo,
+                data_final_periodo=data_final_periodo,
+                vedacao_eleitoral=vedacao_eleitoral,
+                confirmacao_cre=confirmacao_cre,
+                municipio=valores["municipio"],
+            )
+        )
     enderecamento = _aplicar_qtd_aulas(
         _aplicar_manifestacao_cre(
             _substituir_tokens(enderecamento, valores),
