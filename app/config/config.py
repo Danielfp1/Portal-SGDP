@@ -93,7 +93,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
-    app.config['Sistema de Documentos SEI'] = '0.2.5'
+    app.config['Sistema de Documentos SEI'] = '0.2.6'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Empenhos'] = '1.0.2'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
