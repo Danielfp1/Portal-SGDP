@@ -1668,14 +1668,14 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
                 solicitacoes.append({
                     "id_solicitacao": solicitacao.get("id_solicitacao"),
                     "nro_processo": solicitacao.get("processo"),
-                    "nome_servidor": solicitacao.get("nome"),
+                    "nome_servidor": solicitacao.get("dados_pessoais").get("servidor").get("nome_servidor").upper(),
                     "cpf_servidor": solicitacao.get("dados_pessoais").get("servidor").get("cpf_servidor"),
                     "vinculo_servidor": solicitacao.get("dados_pessoais").get("servidor").get("vinculo_efetivo"),
                     "nivel_atual": solicitacao.get("nivel_atual"),
                     "nivel_previsto": solicitacao.get("proximo_nivel"),
                     "dt_pontuacao": solicitacao.get("dt_pontuacao_atingida")
                 })
-        solicitacoes = sorted(solicitacoes, key=lambda x: x['nome_servidor'])
+        solicitacoes = sorted(solicitacoes, key=lambda x: (x['nivel_atual'], x['nome_servidor']))
 
         html = documento_portaria_html(solicitacoes=solicitacoes, dt_implementacao=dt_implementacao, periodo_implementacao=periodo_implementacao)
 
