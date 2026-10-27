@@ -24,8 +24,8 @@ from calendar import monthrange
 from collections import defaultdict
 
 # Imports de terceiros
-from sqlalchemy import text
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy import or_, func, case, and_, Date, text, extract, literal_column, bindparam, exists, func, text
+from sqlalchemy.orm import aliased, joinedload, selectinload, contains_eager
 from flask import has_app_context
 import unicodedata
 from selenium.common.exceptions import TimeoutException
@@ -37,6 +37,7 @@ from app.config.db import db
 from app.models.base.Ocorrencia import Ocorrencia
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Servidor import Servidor
+from app.models.base.Unidade import Unidade
 from app.models.base.Modulacao import Modulacao
 from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
 from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
@@ -45,6 +46,11 @@ from app.utils.expresso_utils import realizar_login_portal_antigo
 from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
 from app.utils.multiprocessing_utils import split_ordered_data
 from app.utils.selenium_utils import *
+
+
+from app.models.base.Referencia import Referencia
+from app.models.base.Rubrica import Rubrica
+from app.models.base.RubricaVinculo import RubricaVinculo
 
 
 # ==================================================================================================================================================================
@@ -63,6 +69,16 @@ def busca_vinculos_db():
     """
     
     # Busca vínculos únicos que tem ocorrências 'Justificativa da Ausência de Registro de Freqüência: Horas e Minutos' registaradas em 2026
+    modulacao_valida = exists().where(
+        and_(
+            Modulacao.vinculo_id == Vinculo.id,
+            or_(
+                Modulacao.data_retirada.is_(None),
+                Modulacao.data_retirada > datetime.now()
+            )
+        )
+    )
+    
     vinculos_ocorrencias = db.session.execute(
         db.select(Vinculo)
         .join(Vinculo.ocorrencias)
@@ -72,19 +88,21 @@ def busca_vinculos_db():
         )
         .where(
             Ocorrencia.tipo_de_ocorrencia.ilike("%Justificativa da Ausência de Registro de Freqüência: Horas e Minutos%"),
-            Ocorrencia.data_de_inicio >= '2026-01-01'
+            Ocorrencia.data_de_inicio >= '2026-01-01',
+            or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date()),
+            modulacao_valida
         )
         .distinct()
     ).scalars().all()
         
     # Transforma em uma estrutura de dados que pode ser enviada entre processos
-    list = []
-    for v in vinculos_ocorrencias:
-        for modulacao in v.modulacoes_ativas:
-            # Filtra apenas os servidores que são da Centralizada ou do Florescer
-            if modulacao.unidade.coordenacao_regional_id in (1, 2):
-                list.append({"cpf": v.servidor.cpf, "vinculo": v.vinculo})
-                break
+    list = [
+        {
+            "cpf": v.servidor.cpf,
+            "vinculo": v.vinculo
+        }
+        for v in vinculos_ocorrencias if v.servidor
+    ]
     
     return split_ordered_data(list, NUM_MULTIPROCESS)
 
@@ -241,23 +259,25 @@ def consultar_ocorrencias(driver: webdriver, vinculo: dict, exception: bool = Tr
             switch_to_window(driver, -1)
 
             try:
+                wait_for_staleness_or_timeout(driver, None, find(driver, (By.XPATH, '//input[@name="codigoTipoCurso"]')), 2)
+                codigo_motivo = find(driver, (By.XPATH, '//input[@name="codigoTipoCurso"]')).get_attribute("value")
 
-                # Aguarda a tabela carregar
-                wait_for_staleness_or_timeout(driver, None, driver.find_element(By.XPATH, '/html/body/center[2]/form/table[2]/tbody/tr[5]/td/table/tbody/tr[6]/td/table/tbody/tr/td/div/div[2]/div/div[2]/table/tbody'), 2)
+                if codigo_motivo in (['16', '17', '18', '19', '21']):
 
-                # Extrai os dados da tabela de horas e minutos
-                table_data = get_table_data(driver, (By.XPATH, '/html/body/center[2]/form/table[2]/tbody/tr[5]/td/table/tbody/tr[6]/td/table/tbody/tr/td/div/div[2]/div/div[2]/table/tbody'))
+                    # Extrai os dados da tabela de horas e minutos
+                    table_data = get_table_data(driver, (By.XPATH, '//*[@id="tabelaDadosAtraso"]/tbody'))
 
-                for row in table_data:
-                    data_inicio = row[1]
-                    horas = row[2]
-                    minutos = row[3]
+                    for row in table_data:
+                        data_inicio = row[1]
+                        horas = row[2]
+                        minutos = row[3]
 
-                    # Agrupa dinamicamente por [vinculo][data_de_inicio]
-                    detalhes_ocorrencias[vinculo['vinculo']][data_inicio] = {
-                        'horas': horas,
-                        'minutos': minutos
-                    }
+                        # Agrupa dinamicamente por [vinculo][data_de_inicio]
+                        detalhes_ocorrencias[vinculo['vinculo']][data_inicio] = {
+                            'horas': horas,
+                            'minutos': minutos,
+                            'codigo_motivo': codigo_motivo
+                        }
 
             except Exception as e:
                 print(f"Não foi possível coletar os dados de horas e minutos para o vinculo {vinculo['vinculo']}: {str(e)}")
@@ -348,6 +368,7 @@ def atualizar_db(result):
                                     
                     horas = int(tempo.get('horas', 0))
                     minutos = int(tempo.get('minutos', 0))
+                    codigo_motivo = tempo.get('codigo_motivo')
                     
                     # Converte string 'DD/MM/YYYY' para objeto date
                     data_de_inicio = datetime.strptime(data_de_inicio_str, '%d/%m/%Y').date()
@@ -361,21 +382,36 @@ def atualizar_db(result):
                             SolicitacaoAtestado.data_inicio == data_de_inicio,
                             Vinculo.vinculo == vinculo
                         )
-                    ).scalar_one_or_none()
+                    ).scalar()
 
                     if not solicitacao:
+                        if data_de_inicio.year == 2026:
                         
-                        # SE REGISTRO NÃO EXISTE: Cria um novo registro no banco
-                        solicitacao = SolicitacaoAtestado()
+                            # SE REGISTRO NÃO EXISTE: Cria um novo registro no banco
+                            solicitacao = SolicitacaoAtestado()
 
-                        # Associa o novo registro ao vínculo encontrado
-                        if obj_vinculo:
-                            solicitacao_vinculo = SolicitacaoVinculo(vinculo=obj_vinculo)
-                            solicitacao.solicitacao_vinculos.append(solicitacao_vinculo)
-                            
-                        db.session.add(solicitacao)
+                            # Associa o novo registro ao vínculo encontrado
+                            if obj_vinculo:
+                                solicitacao_vinculo = SolicitacaoVinculo(vinculo=obj_vinculo)
+                                solicitacao.solicitacao_vinculos.append(solicitacao_vinculo)
 
-                        # Cria o registro com os dados de detalhe
+                            db.session.add(solicitacao)
+
+                            # Cria o registro com os dados de detalhe
+                            solicitacao.categoria = "ocorrencia"
+                            solicitacao.codigo_ocorrencia = 242
+                            solicitacao.data_inicio = data_de_inicio
+                            solicitacao.status = "RHNet"
+                            solicitacao.entrega_fora_do_prazo = 0
+                            solicitacao.tempo_de_atestado = horas
+                            solicitacao.minutos = minutos
+                            solicitacao.tipo_periodo = "horas"
+                            solicitacao.resposta_lancamento = {"codigo_motivo": codigo_motivo}
+
+                            db.session.commit()
+                    
+                    elif solicitacao.categoria == "ocorrencia" and solicitacao.codigo_ocorrencia == 242:
+
                         solicitacao.categoria = "ocorrencia"
                         solicitacao.codigo_ocorrencia = 242
                         solicitacao.data_inicio = data_de_inicio
@@ -384,8 +420,9 @@ def atualizar_db(result):
                         solicitacao.tempo_de_atestado = horas
                         solicitacao.minutos = minutos
                         solicitacao.tipo_periodo = "horas"
+                        solicitacao.resposta_lancamento = {"codigo_motivo": codigo_motivo}
 
-                db.session.commit()
+                        db.session.commit()
         
     except Exception as e:
         print(f"Erro geral na função atualizar_db: {str(e)}")

@@ -471,8 +471,10 @@
         <!-- Botões de Ação Adaptativos para Mobile -->
         <div class="d-flex flex-column-reverse flex-md-row justify-content-md-end gap-2 mt-4">
             <input type="hidden" name="solicitacao_id" id="solicitacao_id" value="{{ dados_editar.solicitacao_id }}" required>
-            <a href="{{ url_for('sistema_de_atestados.solicitacao_page') }}"
-                class="btn btn-light border px-4 py-2 w-100 w-md-auto text-center">Cancelar</a>
+            {% if dados_editar.cadastro_terceirizado %}
+                <input type="hidden" name="cadastro_terceirizado" id="cadastro_terceirizado" value="True">
+            {% endif %}
+            <a href="{% if dados_editar.cadastro_terceirizado %}{{ url_for('sistema_de_atestados.solicitacoes_unidade_page') }}{% else %}{{ url_for('sistema_de_atestados.solicitacao_page') }}{% endif %}" class="btn btn-light border px-4 py-2 w-100 w-md-auto text-center">Cancelar</a>
             <button type="submit" id="btn_enviar" class="btn btn-primary px-5 py-2 w-100 w-md-auto">Editar Solicitação</button>
         </div>
     </form>
