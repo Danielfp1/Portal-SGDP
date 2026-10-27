@@ -476,7 +476,7 @@ def salvar_alteracao_cessao_route():
         if not resultado["sucesso"]:
             return jsonify({
                 "status": "error",
-                "message": resultado.get("error")
+                "message": resultado.get("erro", "Não foi possível salvar as alterações.")
             }), resultado.get("status_code", 500)
             
         return jsonify({
@@ -1384,22 +1384,53 @@ def planilha_ressarcimentos_page():
         logging.exception("Erro ao gerar planilha de ressarcimentos")
         return str(e), 500
 
-@sistema_de_ressarcimentos_blueprint.route("/salvar_vinculo", methods=['POST'])
+
+
+@sistema_de_ressarcimentos_blueprint.route("/salvar_vinculo", methods=["POST"])
 @login_requerido()
 def salvar_vinculo_route():
-    
+    """
+    Recebe os vínculos informados no front-end
+    e encaminha os dados para o service.
+    """
     try:
-    
-        data = request.get_json()
-        
+        data = request.get_json(silent=True) or {}
         vinculos = data.get("vinculos", [])
-        print(vinculos)
-        
+
+        if not isinstance(vinculos, list) or not vinculos:
+            return {
+                "success": False,
+                "message": "Informe pelo menos um vínculo para salvar."
+            }, 400
+
         resultado = salvar_vinculo_service(vinculos)
-        
+
         return resultado
+
     except Exception as e:
-        return{
+        print(f"Erro ao salvar vínculo na rota do front: {e}")
+
+        return {
             "success": False,
-            "messagem":Exception
-        }
+            "message": "Não foi possível processar a solicitação."
+        }, 500
+
+# @sistema_de_ressarcimentos_blueprint.route("/salvar_vinculo", methods=['POST'])
+# @login_requerido()
+# def salvar_vinculo_route():
+    
+#     try:
+    
+#         data = request.get_json()
+        
+#         vinculos = data.get("vinculos", [])
+#         print(vinculos)
+        
+#         resultado = salvar_vinculo_service(vinculos)
+        
+#         return resultado
+#     except Exception as e:
+#         return{
+#             "success": False,
+#             "messagem":Exception
+#         }
