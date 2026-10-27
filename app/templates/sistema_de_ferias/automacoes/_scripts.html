@@ -528,6 +528,11 @@ document.addEventListener('DOMContentLoaded', () => {
         botao.addEventListener('click', () => ordenarTabela(botao.closest('th').dataset.coluna));
     });
 
+    // Os nomes das colunas ficam logo abaixo da toolbar do bloco, que muda de altura quando quebra linha
+    const toolbarBloco = document.querySelector('.toolbar--bloco');
+    new ResizeObserver(() => toolbarBloco.parentElement.style.setProperty('--altura-toolbar', `${toolbarBloco.offsetHeight}px`))
+        .observe(toolbarBloco);
+
     document.querySelectorAll('.barra-acoes__botoes [data-acao]').forEach((botao) => {
         botao.addEventListener('click', () => abrirModalConfirmacao(botao.dataset.acao));
     });
