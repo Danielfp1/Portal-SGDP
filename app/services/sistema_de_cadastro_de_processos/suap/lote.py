@@ -8,9 +8,12 @@ import re
 import threading
 import time
 
+#quantidade de threads que serão abertas para processar os processos em paralelo
+THREADS = 1
+
 def executar_lote(processos, assinaturas):
     """
-    Executa a automação para uma lista de processos, com dois Chromes trabalhando ao mesmo tempo.
+    Executa a automação para uma lista de processos, com um Chrome por vez (mais de um derrubava o RHNet).
 
     Args:
         processos: Lista de dicionários com 'processo', 'cpf', 'vinculo'
@@ -99,7 +102,7 @@ def executar_lote(processos, assinaturas):
 
     try:
         # Um Chrome por trabalhador, abertos um de cada vez (o ChromeDriverManager pode baixar o driver, e duas chamadas juntas se atrapalham)
-        for _ in range(min(2, len(processos))):
+        for _ in range(min(THREADS, len(processos))):
             drivers.append(start_new_driver_session())
 
         # Cada thread recebe a sua cópia da requisição, para os services lerem a session do Flask
