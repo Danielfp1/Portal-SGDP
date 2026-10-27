@@ -16,6 +16,7 @@ from queue import Empty
 import logging
 from datetime import datetime, timedelta, date
 import requests
+from dotenv import load_dotenv
 from sqlalchemy import func
 
 from flask import has_app_context
@@ -37,6 +38,10 @@ except ImportError:
 # ==================================================================================================================================================================
 
 num_processos = 5
+
+# A sei_api só funciona em produção (o SEI recusa outros servidores); o token vem do login com o usuário do .env
+load_dotenv()
+TOKEN = requests.post("https://sgdp.educacao.go.gov.br/api/login_api/autenticacao", json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"), "password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")}).json()["jwt"]
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -138,8 +143,7 @@ def consultar_api_sei(row: dict) -> dict:
             "SinRetornarProcedimentosAnexados": ""
         }
 
-        # Token Hardcoded (Ideal seria pegar via login ou env)
-        token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6ZmFsc2UsImlhdCI6MTc1NjgxNjQwMywianRpIjoiZDg3YWIxOGMtZjFkNy00ZWQwLThjNWQtYzk3MzY4ZjNjOTY1IiwidHlwZSI6ImFjY2VzcyIsInN1YiI6IjcwNC42MjAuMzYxLTAzIiwibmJmIjoxNzU2ODE2NDAzLCJjc3JmIjoiOWU2M2FlYTMtMDA3Ni00ZmZiLThkMTEtMWJlMjBhNWY0Y2ZmIn0.20LgvpwlFYwv_q9lQWW3wFl7eQg6JEKeB6zYPcbUbyY'
+        token = TOKEN
         
         requests_session = requests.Session()
         requests_session.headers.update({

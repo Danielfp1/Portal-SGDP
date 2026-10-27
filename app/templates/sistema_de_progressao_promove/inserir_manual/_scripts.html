@@ -1,4 +1,160 @@
 <script>
+document.getElementById("adicionar-atuacao-agente_contratacao").addEventListener("click", function(e) {
+    const btn = e.target.closest('#add-row-btn');
+    if (!btn) return;
+    
+    e.preventDefault(); // Prevents form submission if inside a form
+    
+    const tbody = document.getElementById('adicionar-atuacao-agente_contratacao');
+    const rows = tbody.querySelectorAll('.agente_contratacao-row');
+    const newIndex = rows.length; // Next index (e.g., 1, 2, 3...)
+    
+    const templateRow = btn.closest('tr');
+    
+    // 1. Capture the exact runtime values from the original row before cloning
+    const originalInputs = templateRow.querySelectorAll('input, select');
+    const valuesToCopy = Array.from(originalInputs).map(el => el.value);
+    
+    // 2. Clone the row
+    const newRow = templateRow.cloneNode(true);
+    
+    // 3. Explicitly force the cloned row to use the exact values chosen
+    const clonedInputs = newRow.querySelectorAll('input, select');
+    clonedInputs.forEach((el, index) => {
+        if (valuesToCopy[index] !== undefined) {
+            el.value = valuesToCopy[index];
+        }
+    });
+    
+    // 4. Update attributes, LOCK the fields, and change the button to '-' on the copied row
+    newRow.querySelectorAll('input, select, button').forEach(el => {
+        if (el.name) {
+            el.name = el.name.replace(/-\d+$/, `-${newIndex}`);
+        }
+        if (el.id) {
+            el.id = el.id.replace(/-\d+$/, `-${newIndex}`);
+        }
+
+        // LOCK INPUTS & SELECTS ON THE NEW COPY
+        if (el.tagName === 'INPUT') {
+            el.readOnly = true; // Makes it uneditable, but still submits to Flask
+            el.classList.add('bg-light'); // Optional: gives it a greyed-out look
+        } else if (el.tagName === 'SELECT') {
+            // Disable unselected options so the user can't change it, but value still submits
+            Array.from(el.options).forEach(opt => {
+                if (!opt.selected) opt.disabled = true;
+            });
+            el.classList.add('bg-light'); // Optional: gives it a greyed-out look
+        }
+
+        // Change the '+' button into a '-' button on the copy
+        if (el.id && el.id.includes('add-row-btn')) {
+            el.style.width = '42px';
+            el.id = 'remove-row-btn';
+            el.innerHTML = '<b>-</b>';
+            el.classList.add('btn-danger'); 
+            el.classList.add('justify-content-center'); 
+            el.classList.remove('bg-custom-green-1');
+            
+            el.addEventListener('click', function(delEvent) {
+                delEvent.preventDefault();
+                el.closest('tr').remove();
+            });
+        }
+    });
+    
+    // 5. Append the locked row to the table body
+    tbody.appendChild(newRow);
+    
+    // 6. Clear the fields on the original (OG) row so it becomes blank for a new entry
+    originalInputs.forEach(el => {
+        if (el.tagName === 'SELECT') {
+            el.selectedIndex = 0; 
+        } else if (el.type !== 'hidden') {
+            el.value = ''; 
+        }
+    });
+})
+
+
+document.getElementById("adicionar-atuacao-gestor_contratacao").addEventListener("click", function(e) {
+    const btn = e.target.closest('#add-row-btn');
+    if (!btn) return;
+    
+    e.preventDefault(); // Prevents form submission if inside a form
+    
+    const tbody = document.getElementById('adicionar-atuacao-gestor_contratacao');
+    const rows = tbody.querySelectorAll('.gestor_contratacao-row');
+    const newIndex = rows.length; // Next index (e.g., 1, 2, 3...)
+    
+    const templateRow = btn.closest('tr');
+    
+    // 1. Capture the exact runtime values from the original row before cloning
+    const originalInputs = templateRow.querySelectorAll('input, select');
+    const valuesToCopy = Array.from(originalInputs).map(el => el.value);
+    
+    // 2. Clone the row
+    const newRow = templateRow.cloneNode(true);
+    
+    // 3. Explicitly force the cloned row to use the exact values chosen
+    const clonedInputs = newRow.querySelectorAll('input, select');
+    clonedInputs.forEach((el, index) => {
+        if (valuesToCopy[index] !== undefined) {
+            el.value = valuesToCopy[index];
+        }
+    });
+    
+    // 4. Update attributes, LOCK the fields, and change the button to '-' on the copied row
+    newRow.querySelectorAll('input, select, button').forEach(el => {
+        if (el.name) {
+            el.name = el.name.replace(/-\d+$/, `-${newIndex}`);
+        }
+        if (el.id) {
+            el.id = el.id.replace(/-\d+$/, `-${newIndex}`);
+        }
+
+        // LOCK INPUTS & SELECTS ON THE NEW COPY
+        if (el.tagName === 'INPUT') {
+            el.readOnly = true; // Makes it uneditable, but still submits to Flask
+            el.classList.add('bg-light'); // Optional: gives it a greyed-out look
+        } else if (el.tagName === 'SELECT') {
+            // Disable unselected options so the user can't change it, but value still submits
+            Array.from(el.options).forEach(opt => {
+                if (!opt.selected) opt.disabled = true;
+            });
+            el.classList.add('bg-light'); // Optional: gives it a greyed-out look
+        }
+
+        // Change the '+' button into a '-' button on the copy
+        if (el.id && el.id.includes('add-row-btn')) {
+            el.style.width = '42px';
+            el.id = 'remove-row-btn';
+            el.innerHTML = '<b>-</b>';
+            el.classList.add('btn-danger'); 
+            el.classList.add('justify-content-center'); 
+            el.classList.remove('bg-custom-green-1');
+            
+            el.addEventListener('click', function(delEvent) {
+                delEvent.preventDefault();
+                el.closest('tr').remove();
+            });
+        }
+    });
+    
+    // 5. Append the locked row to the table body
+    tbody.appendChild(newRow);
+    
+    // 6. Clear the fields on the original (OG) row so it becomes blank for a new entry
+    originalInputs.forEach(el => {
+        if (el.tagName === 'SELECT') {
+            el.selectedIndex = 0; 
+        } else if (el.type !== 'hidden') {
+            el.value = ''; 
+        }
+    });
+})
+
+
 document.getElementById('afastamentos-table-body').addEventListener('click', function(e) {
     const btn = e.target.closest('#add-row-btn');
     if (!btn) return;

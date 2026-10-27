@@ -1,14 +1,12 @@
 import re
+import os
 import logging
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from app.services.sistema_de_cadastro_de_processos.suap.sei import abrir_arvore
-from app.services.sistema_de_cadastro_de_processos.suap.utils import *
 import time
 import tempfile
 import fitz  # PyMuPDF
-import shutil
 
 def determine_year_range(year):
     """Determine the year range based on the given year"""
@@ -34,10 +32,7 @@ def check_for_portaria(driver, process_number):
     """Check for Portaria document"""
     number_after_portaria = None
     try:
-        # Step 1: Ensure the document tree is expanded
-        # if not abrir_arvore(driver):
-        #     raise Exception("Failed to expand the document tree.")
-        # Step 2: Switch to the document tree iframe
+        # Step 1: Switch to the document tree iframe
         driver.switch_to.default_content()
         tree_iframe = WebDriverWait(driver, 10).until(
             EC.presence_of_element_located((By.XPATH, '//*[@id="ifrArvore"]'))
@@ -81,8 +76,8 @@ def extract_diario_date(pdf_path):
         # Step 3: If the date pattern is found, extract just the date part
         if match:
             date_only = match.group(1)  # Capture only the actual date part (e.g., "02 DE MAIO DE 2024")
-            day_part_match = re.match(r"(\d)\s+DE", date_only)
-            if day_part_match and len(day_part_match.group(1)) == 1:
+            # Dia com um dígito só ganha o zero na frente
+            if re.match(r"\d\s+DE", date_only):
                 date_only = "0" + date_only
             diario_date = date_only.lower()  # Convert the date to lowercase
             
@@ -102,35 +97,20 @@ def check_diario_date(driver, process_number):
     temp_download_dir = tempfile.mkdtemp()
 
     try:
-        # Step 1: Ensure the document tree is expanded
-        # if not abrir_arvore(driver):
-        #     raise Exception("Failed to expand the document tree.")
-            
-        # Step 2: Switch to the document tree iframe
+        # Step 1: Switch to the document tree iframe
         driver.switch_to.default_content()
         tree_iframe = WebDriverWait(driver, 10).until(
             EC.presence_of_element_located((By.XPATH, '//*[@id="ifrArvore"]'))
         )
         driver.switch_to.frame(tree_iframe)
-        
-        # Step 3: Search for "Diário Oficial" in the document tree
+
+        # Step 2: Search for "Diário Oficial" in the document tree
         document_elements = WebDriverWait(driver, 10).until(
             EC.presence_of_all_elements_located((By.XPATH, '//a[contains(@class, "infraArvoreNo")]'))
         )
         diario_found = False
         for element in reversed(document_elements):
-            if element.text.startswith("Diário Oficial"):
-                driver.execute_script("arguments[0].scrollIntoView(true);", element)
-                time.sleep(1)
-                try:
-                    element.click()
-                except Exception as e:
-                    logging.warning(f"Regular click failed: {str(e)}. Trying JavaScript click.")
-                    driver.execute_script("arguments[0].click();", element)
-                
-                diario_found = True
-                break
-            elif element.text.startswith("ANEXO Diário Ofício"):
+            if element.text.startswith(("Diário Oficial", "ANEXO Diário Ofício")):
                 driver.execute_script("arguments[0].scrollIntoView(true);", element)
                 time.sleep(1)
                 try:
@@ -188,11 +168,6 @@ def check_diario_date(driver, process_number):
     except Exception as e:
         logging.error(f"Error downloading 'Diário Oficial' for process {process_number}: {str(e)}")
         diario_date = None # Ensure it returns None on failure
-    # finally:
-    #     # --- Cleanup ---
-    #     try:
-    #         shutil.rmtree(temp_download_dir)
-    #     except Exception as e:
-    #         logging.error(f"Failed to remove temporary directory {temp_download_dir}. Error: {e}")
-            
+
+    # A pasta temporária é apagada pelo gerar_docs, depois de usada
     return diario_date, temp_download_dir

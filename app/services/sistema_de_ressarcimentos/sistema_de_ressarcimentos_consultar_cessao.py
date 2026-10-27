@@ -4101,32 +4101,88 @@ def gerar_pdf_planilha_ressarcimentos_service(dados):
             "erro": str(e)
         }
         
-        
+
+
 def salvar_vinculo_service(vinculos):
-    
+    """
+    Envia os vínculos informados no front-end para a API.
+    """
     try:
-        
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/salvar_vinculo_route',
-                                         headers= {"Content-Type": "application/json"},
-                                         json= {"vinculos": vinculos},
-                                         timeout = 30)
-        
-        
-        #Tratar erro http
+        response = requests_session.post(
+            (
+                f'{os.getenv("API_BASE_URL")}'
+                '/api/sistema_de_ressarcimentos/salvar_vinculo_route'
+            ),
+            headers={"Content-Type": "application/json"},
+            json={"vinculos": vinculos},
+            timeout=30
+        )
+
+        try:
+            dados = response.json()
+        except ValueError:
+            dados = {}
+
         if not response.ok:
             return {
-                "sucesso": False,
-                "status_code": response.status_code,
-                "erro": response.text
-            }
-        
-        return{
-            "sucesso": True,
-            "dados": response.json()
+                "success": False,
+                "message": dados.get(
+                    "message",
+                    "Não foi possível salvar os vínculos."
+                ),
+                "status_code": response.status_code
+            }, response.status_code
+
+        if not dados.get("success", False):
+            return {
+                "success": False,
+                "message": dados.get(
+                    "message",
+                    "A API não conseguiu salvar os vínculos."
+                )
+            }, 400
+
+        return {
+            "success": True,
+            "message": dados.get(
+                "message",
+                "Vínculo(s) salvo(s) com sucesso."
+            )
         }
-                
+
     except Exception as e:
-        return{
-            "sucesso": False,
-            "erro": str(e)
-        }
+        print(f"Erro ao enviar vínculos para a API: {e}")
+
+        return {
+            "success": False,
+            "message": "Erro de comunicação ao salvar os vínculos."
+        }, 500
+      
+# def salvar_vinculo_service(vinculos):
+    
+#     try:
+        
+#         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/salvar_vinculo_route',
+#                                          headers= {"Content-Type": "application/json"},
+#                                          json= {"vinculos": vinculos},
+#                                          timeout = 30)
+        
+        
+#         #Tratar erro http
+#         if not response.ok:
+#             return {
+#                 "sucesso": False,
+#                 "status_code": response.status_code,
+#                 "erro": response.text
+#             }
+        
+#         return{
+#             "sucesso": True,
+#             "dados": response.json()
+#         }
+                
+#     except Exception as e:
+#         return{
+#             "sucesso": False,
+#             "erro": str(e)
+#         }

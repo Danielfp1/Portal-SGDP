@@ -23,16 +23,14 @@ def executar_lote_finalizar(processos, mes, ano):
         driver = iniciar_chrome()
 
         if not realizar_login_rhn(driver):
-            logging.error("Login to RHnet failed.")
-            return None, None, None, None, None
-    
+            raise Exception("Falha no login do RHNet (Expresso).")
+
         click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
-    
+
         time.sleep(1)
 
         if not navigate_to_ocorrencias_servidor(driver):
-            logging.error("Navigation to 'Consultar Ficha Financeira' failed.")
-            return {'success': False, 'message': "Falha na navegação RHNet."}
+            raise Exception("Falha na navegação do RHNet.")
         
         for proc in processos:
             processo = proc.get('processo')
@@ -55,6 +53,9 @@ def executar_lote_finalizar(processos, mes, ano):
             
     except Exception as e:
         logging.error(f"Erro crítico na execução do lote: {str(e)}")
+        # Sem nenhum processo feito, o erro vai para a tela; com processos feitos, devolve os resultados para gravar o status deles
+        if not results:
+            raise
     finally:
         # O driver só é fechado aqui, após o loop terminar ou em caso de erro grave
         if driver:
