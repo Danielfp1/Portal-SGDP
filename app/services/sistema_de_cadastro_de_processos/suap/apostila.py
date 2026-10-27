@@ -1,13 +1,5 @@
 import logging
-import time
 import os
-from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
-from selenium.webdriver.common.action_chains import ActionChains
-from selenium.webdriver.support.ui import WebDriverWait, Select
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import TimeoutException
-from datetime import datetime
 from app.config.requests import requests_session
 from flask import session
 import re
@@ -99,15 +91,7 @@ def buscar_id_procedimento(process_number):
         logging.error(f"Erro ao consultar o processo {process_number} no SEI ({response.status_code}): {response.text}")
         return None
 
-    data_resp = response.json()
-
-    if data_resp.get("status") == "success" or "DocumentoFormatado" in data_resp:
-        id_procedimento = data_resp["data"].get("IdProcedimento")
-
-        return id_procedimento
-    else:
-        logging.error(f"Erro ao consultar o processo {process_number} no SEI: {data_resp.get('message')}")
-        return None
+    return response.json()["data"].get("IdProcedimento")
 
 def buscar_id_documento(numero_evento):
     payload = {
@@ -127,15 +111,7 @@ def buscar_id_documento(numero_evento):
         logging.error(f"Erro ao consultar o documento {numero_evento} no SEI ({response.status_code}): {response.text}")
         return None
 
-    data_resp = response.json()
-
-    if data_resp.get("status") == "success" or "DocumentoFormatado" in data_resp:
-        id_documento = data_resp["data"].get("IdDocumento")
-
-        return id_documento
-    else:
-        logging.error(f"Erro ao consultar o documento {numero_evento} no SEI: {data_resp.get('message')}")
-        return None
+    return response.json()["data"].get("IdDocumento")
 
 # Função Principal
 def automate_Apostila(titulo_portaria, evento_portaria, process_number, 
@@ -219,45 +195,43 @@ def automate_Apostila(titulo_portaria, evento_portaria, process_number,
             logging.error(f"Erro ao criar a Apostila no SEI ({response.status_code}): {response.text}")
             return False
 
-        data_resp = response.json()
-        
-        if data_resp.get("status") == "success" or "DocumentoFormatado" in data_resp:
-            evento = data_resp.get("DocumentoFormatado")
-            if not evento and "data" in data_resp and isinstance(data_resp["data"], dict):
-                evento = data_resp["data"].get("DocumentoFormatado")
-                link_acesso = data_resp["data"].get("LinkAcesso")
+        data_resp = response.json()["data"]
+        evento = data_resp.get("DocumentoFormatado")
+        link_acesso = data_resp.get("LinkAcesso")
 
-            servidor_id = session["servidor"]["id"]
-
-            payload_bloco_sgdp = {
-                "IdUnidade": idUnidade,
-                "IdBloco": bloco_assinatura,
-                "ProtocoloDocumento": evento
-            }
-
-            response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_sgdp)
-
-            response = requests_session.post(
-                f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
-                json={
-                    "servidor_id": servidor_id,
-                    "process_number": process_number, 
-                    "evento": evento,
-                    "idUnidade": idUnidade,
-                    "documento_gerado": "Apostila",
-                    "conteudo_documento": texto_formatado,
-                    "status": "apostilamento",
-                    "link_acesso": link_acesso,
-                    "bloco_interno": bloco_interno,
-                    "bloco_assinatura": bloco_assinatura
-                }
-            )
-            return True
-
-        else:
-            logging.error(f"Erro ao criar a Apostila no SEI: {data_resp.get('message')}")
-            return False
+        servidor_id = session["servidor"]["id"]
 
     except Exception as e:
         logging.error(f"Failed to edit Apostila: {str(e)}")
         return False
+
+    # Fora do try: se o registro falhar, a mensagem chega à tela com o nº da apostila, para ela não ser gerada de novo
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",
+        json={
+            "servidor_id": servidor_id,
+            "process_number": process_number,
+            "evento": evento,
+            "idUnidade": idUnidade,
+            "documento_gerado": "Apostila",
+            "conteudo_documento": texto_formatado,
+            "status": "apostilamento",
+            "link_acesso": link_acesso,
+            "bloco_interno": bloco_interno,
+            "bloco_assinatura": bloco_assinatura
+        }
+    )
+    if not response.ok:
+        raise Exception(f"Apostila {evento} criada no SEI, mas não foi registrada no Portal. Apague-a no SEI antes de gerar de novo.")
+
+    # Bloco de assinatura, depois do log: se só este passo falhar, a apostila não é gerada de novo
+    payload_bloco_sgdp = {
+        "IdUnidade": idUnidade,
+        "IdBloco": bloco_assinatura,
+        "ProtocoloDocumento": evento
+    }
+
+    response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_sgdp)
+    if not response.ok:
+        raise Exception(f"Apostila {evento} criada, mas não entrou no bloco de assinatura {bloco_assinatura}. Inclua-a pelo SEI.")
+    return True
