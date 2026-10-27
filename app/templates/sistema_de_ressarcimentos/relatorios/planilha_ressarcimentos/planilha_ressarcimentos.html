@@ -1,0 +1,842 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<style>
+
+/* ==========================================================
+   RELATÓRIO ANUAL DE RESSARCIMENTOS
+   Sistema SGDP
+========================================================== */
+
+/* ==========================================================
+   CONFIGURAÇÃO PDF
+========================================================== */
+
+@page{
+
+    size:A4 landscape;
+
+    margin:0mm 4mm 4mm 4mm;
+
+}
+
+
+/* ==========================================================
+   VARIÁVEIS
+========================================================== */
+
+:root{
+
+    --verde:#0b6e58;
+    --verde-escuro:#07573F;
+    --verde-claro:#EDF7F2;
+
+    --azul:#1E88E5;
+
+    --cinza:#F5F7F8;
+    --cinza-claro:#FAFBFC;
+    --cinza-borda:#DCE4E8;
+
+    --texto:#263238;
+    --texto-secundario:#607D8B;
+
+    --branco:#FFFFFF;
+
+}
+
+
+/* ==========================================================
+   RESET
+========================================================== */
+
+*{
+
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+
+}
+
+html,
+body{
+
+    width:100%;
+    height:auto;
+    margin:0;
+    padding:0;
+    font-family:
+        "Segoe UI",
+        Arial,
+        Helvetica,
+        sans-serif;
+
+    color:var(--texto);
+    font-size:9px;
+    background:white;
+
+}
+
+
+/* ==========================================================
+   REMOVE ESPAÇOS DO TEMPLATE
+========================================================== */
+
+.container,
+.container-fluid,
+.content,
+.content-wrapper,
+.row,
+main{
+
+    width:100% !important;
+    max-width:none !important;
+    margin:0 !important;
+    padding:0 !important;
+
+}
+
+
+/* ==========================================================
+   CONTAINER
+========================================================== */
+
+.relatorio{
+
+    width:100%;
+    margin:0;
+    padding:0;
+
+}
+
+
+/* ==========================================================
+   CABEÇALHO
+========================================================== */
+
+.header{
+
+    display:grid;
+    grid-template-columns:
+        180px
+        300px
+        1fr;
+
+    align-items:center;
+
+    background:
+        linear-gradient(
+            90deg,
+            white 0px,
+            white 150px,
+            var(--verde-escuro) 150px,
+            var(--verde) 100%
+        );
+
+    color:white;
+    padding:5px 10px;
+    border-radius:6px;
+    margin-bottom:10px;
+
+    box-shadow:
+        0 2px 6px rgba(0,0,0,.08);
+
+    position:relative;
+    top:-60px;
+
+}
+
+
+/* ----------------------------------------------------------
+   LOGO
+---------------------------------------------------------- */
+
+.logo{
+
+    position:relative;
+
+    height:80px;
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+}
+
+
+.logo img{
+
+    position:absolute;
+
+    left:-5px;
+
+    height:90px; /* você controla aqui */
+
+    width:auto;
+
+    top:50%;
+
+    transform:translateY(-50%);
+
+}
+
+
+/* ----------------------------------------------------------
+   ÓRGÃO
+---------------------------------------------------------- */
+
+.orgao{
+
+    padding-left:10px;
+    border-left:
+        1px solid rgba(255,255,255,.25);
+
+    line-height:1.35;
+
+}
+
+.governo{
+
+    font-size:15px;
+    font-weight:700;
+    letter-spacing:.4px;
+
+}
+
+.secretaria{
+    margin-top:2px;
+    font-size:13px;
+
+}
+
+.sistema{
+
+    margin-top:5px;
+    font-size:12px;
+    opacity:.90;
+
+}
+
+
+/* ----------------------------------------------------------
+   TÍTULO
+---------------------------------------------------------- */
+
+.cabecalho-centro{
+
+    text-align:right;
+
+}
+
+.cabecalho-centro h1{
+
+    font-size:17px;
+    font-weight:700;
+    letter-spacing:.5px;
+
+}
+
+.cabecalho-centro p{
+
+    margin-top:4px;
+    font-size:15px;
+    opacity:.95;
+
+}
+
+
+/* ==========================================================
+   PAINEL DE INDICADORES
+========================================================== */
+
+.painel{
+
+    display:grid;
+
+    grid-template-columns:
+        repeat(5,1fr);
+
+    gap:8px;
+
+    margin-bottom:12px;
+
+    transform: translateY(-5px);
+    margin-top:-50px;
+
+}
+
+
+/* ----------------------------------------------------------
+   CARD
+---------------------------------------------------------- */
+
+.indicador{
+
+    background:white;
+    border:
+        1px solid var(--cinza-borda);
+
+    border-left:
+        5px solid var(--verde);
+
+    border-radius:6px;
+    padding:8px 10px;
+    min-height:58px;
+    box-shadow:
+        0 1px 4px rgba(0,0,0,.05);
+
+}
+
+.indicador-titulo{
+
+    font-size:8px;
+    text-transform:uppercase;
+    letter-spacing:.5px;
+    color:var(--texto-secundario);
+    font-weight:600;
+
+}
+
+.indicador-valor{
+
+    margin-top:6px;
+    font-size:17px;
+    font-weight:700;
+    color:var(--verde);
+
+}
+
+
+/* ==========================================================
+   TABELA
+   (continua na Parte 2)
+========================================================== */
+
+/* ==========================================================
+   TABELA
+========================================================== */
+
+.tabela-relatorio{
+
+    width:100%;
+    border-collapse:collapse;
+    table-layout:fixed;
+    background:white;
+    border:1px solid var(--cinza-borda);
+    border-radius:6px;
+    overflow:hidden;
+
+}
+
+
+/* ==========================================================
+   CABEÇALHO
+========================================================== */
+
+thead{
+
+    display:table-header-group;
+
+}
+
+thead th{
+
+    background:
+        linear-gradient(
+            180deg,
+            var(--verde),
+            var(--verde-escuro)
+        );
+
+    color:white;
+    font-size:13px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:.3px;
+    padding:7px 4px;
+    border:1px solid rgba(255,255,255,.15);
+    text-align:center;
+
+}
+
+
+/* ==========================================================
+   CORPO
+========================================================== */
+
+tbody td{
+
+    border:1px solid var(--cinza-borda);
+    padding:6px 5px;
+    font-size:12px;
+    color:var(--texto);
+    vertical-align:middle;
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+
+}
+
+
+/* ==========================================================
+   LINHAS ALTERNADAS
+========================================================== */
+
+tbody tr:nth-child(odd){
+    background:white;
+}
+
+tbody tr:nth-child(even){
+    background:#F8FAFB;
+}
+
+
+/* ==========================================================
+   HOVER
+========================================================== */
+
+tbody tr:hover{
+    background:#EEF7F2;
+}
+
+
+/* ==========================================================
+   COLUNAS
+========================================================== */
+
+.cpf{
+    text-align:center;
+    font-size:11px;
+}
+
+.processo{
+
+    text-align:center;
+    font-size:11px;
+
+}
+
+.nome{
+
+    text-align:left;
+    font-weight:600;
+    padding-left:10px;
+
+}
+
+.valor{
+
+    text-align:right;
+    font-variant-numeric:tabular-nums;
+
+}
+
+.total-geral{
+
+    background:var(--verde-claro);
+    color:var(--verde-escuro);
+    font-weight:700;
+
+}
+
+
+/* ==========================================================
+   LARGURA DAS COLUNAS
+========================================================== */
+
+
+/* CPF */
+
+th:nth-child(1),
+td:nth-child(1){
+
+    width:90px;
+
+}
+
+
+/* PROCESSO */
+
+th:nth-child(2),
+td:nth-child(2){
+
+    width:130px;
+
+}
+
+
+/* SERVIDOR */
+
+th:nth-child(3),
+td:nth-child(3){
+
+    width:280px;
+
+}
+
+
+/* JANEIRO A DEZEMBRO */
+
+th:nth-child(n+4):nth-child(-n+15),
+td:nth-child(n+4):nth-child(-n+15){
+
+    width:58px;
+
+}
+
+
+/* TOTAL */
+
+th:nth-child(16),
+td:nth-child(16){
+
+    width:85px;
+
+}
+
+
+/* ==========================================================
+   RODAPÉ DA TABELA
+========================================================== */
+
+tfoot{
+
+    display:table-footer-group;
+
+}
+
+tfoot td{
+
+    background:
+        linear-gradient(
+            180deg,
+            var(--verde),
+            var(--verde-escuro)
+        );
+
+    color:white;
+    font-weight:700;
+    border:1px solid var(--verde-escuro);
+    padding:8px 5px;
+    font-size:8px;
+
+}
+
+tfoot td:first-child{
+
+    text-align:left;
+    padding-left:10px;
+    letter-spacing:.5px;
+
+}
+
+
+/* ==========================================================
+   RODAPÉ DO RELATÓRIO
+========================================================== */
+
+.rodape{
+
+    margin-top:10px;
+    padding-top:6px;
+    border-top:1px solid var(--cinza-borda);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    color:var(--texto-secundario);
+    font-size:10px;
+
+}
+
+
+/* ==========================================================
+   IMPRESSÃO
+========================================================== */
+
+@media print{
+
+    body{
+
+        -webkit-print-color-adjust:exact !important;
+        print-color-adjust:exact !important;
+
+    }
+
+    thead{
+        display:table-header-group;
+    }
+
+    tfoot{
+        display:table-footer-group;
+    }
+
+    tr{
+        page-break-inside:avoid;
+    }
+
+}
+
+
+</style>
+<html>
+<div class="relatorio">
+
+    <!-- ======================================================
+        CABEÇALHO
+    ======================================================= -->
+
+    <div class="header">
+
+        <div class="logo">
+
+            <img src="data:image/png;base64,{{ logo_principal }}">
+
+        </div>
+
+        <div class="orgao">
+
+            <div class="governo">
+                GOVERNO DO ESTADO DE GOIÁS
+            </div>
+
+            <div class="secretaria">
+                SECRETARIA DE ESTADO DA EDUCAÇÃO
+            </div>
+
+            <div class="sistema">
+                Sistema SGDP • Gestão de Ressarcimentos
+            </div>
+
+        </div>
+
+        <div class="cabecalho-centro">
+
+            <h1>
+                RELATÓRIO ANUAL DE RESSARCIMENTOS
+            </h1>
+
+            <p>
+                Demonstrativo Financeiro por Servidor
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- ======================================================
+        INDICADORES
+    ======================================================= -->
+
+    <div class="painel">
+
+        <div class="indicador">
+
+            <div class="indicador-titulo">
+                Exercício
+            </div>
+
+            <div class="indicador-valor">
+                {{ ano }}
+            </div>
+
+        </div>
+
+        <div class="indicador">
+
+            <div class="indicador-titulo">
+                Total Pago
+            </div>
+
+            <div class="indicador-valor">
+                {{ totais.total }}
+            </div>
+
+        </div>
+
+        <div class="indicador">
+
+            <div class="indicador-titulo">
+                Servidores
+            </div>
+
+            <div class="indicador-valor">
+                {{ servidores|length }}
+            </div>
+
+        </div>
+
+        <div class="indicador">
+
+            <div class="indicador-titulo">
+                Processos
+            </div>
+
+            <div class="indicador-valor">
+                {{ servidores|length }}
+            </div>
+
+        </div>
+
+        <div class="indicador">
+
+            <div class="indicador-titulo">
+                Emitido em
+            </div>
+
+            <div class="indicador-valor">
+                {{ data_geracao }}
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ======================================================
+        TABELA
+    ======================================================= -->
+
+    <table class="tabela-relatorio">
+
+        <thead>
+
+            <tr>
+
+                <th>CPF</th>
+
+                <th>Processo</th>
+
+                <th>Servidor</th>
+
+                <th>Jan</th>
+                <th>Fev</th>
+                <th>Mar</th>
+                <th>Abr</th>
+                <th>Mai</th>
+                <th>Jun</th>
+                <th>Jul</th>
+                <th>Ago</th>
+                <th>Set</th>
+                <th>Out</th>
+                <th>Nov</th>
+                <th>Dez</th>
+
+                <th>Total</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for servidor in servidores %}
+
+            <tr>
+
+                <td class="cpf">
+
+                    {{ servidor.cpf }}
+
+                </td>
+
+                <td class="processo">
+
+                    {{ servidor.processo }}
+
+                </td>
+
+                <td class="nome">
+
+                    {{ servidor.nome }}
+
+                </td>
+
+                <td class="valor">{{ servidor.janeiro or "-" }}</td>
+                <td class="valor">{{ servidor.fevereiro or "-" }}</td>
+                <td class="valor">{{ servidor.marco or "-" }}</td>
+                <td class="valor">{{ servidor.abril or "-" }}</td>
+                <td class="valor">{{ servidor.maio or "-" }}</td>
+                <td class="valor">{{ servidor.junho or "-" }}</td>
+                <td class="valor">{{ servidor.julho or "-" }}</td>
+                <td class="valor">{{ servidor.agosto or "-" }}</td>
+                <td class="valor">{{ servidor.setembro or "-" }}</td>
+                <td class="valor">{{ servidor.outubro or "-" }}</td>
+                <td class="valor">{{ servidor.novembro or "-" }}</td>
+                <td class="valor">{{ servidor.dezembro or "-" }}</td>
+
+                <td class="valor total-geral">
+
+                    {{ servidor.total }}
+
+                </td>
+
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+        <tfoot>
+
+            <tr>
+
+                <td colspan="3">
+
+                    TOTAL GERAL
+
+                </td>
+
+                <td class="valor">{{ totais.janeiro }}</td>
+                <td class="valor">{{ totais.fevereiro }}</td>
+                <td class="valor">{{ totais.marco }}</td>
+                <td class="valor">{{ totais.abril }}</td>
+                <td class="valor">{{ totais.maio }}</td>
+                <td class="valor">{{ totais.junho }}</td>
+                <td class="valor">{{ totais.julho }}</td>
+                <td class="valor">{{ totais.agosto }}</td>
+                <td class="valor">{{ totais.setembro }}</td>
+                <td class="valor">{{ totais.outubro }}</td>
+                <td class="valor">{{ totais.novembro }}</td>
+                <td class="valor">{{ totais.dezembro }}</td>
+
+                <td class="valor">
+
+                    {{ totais.total }}
+
+                </td>
+
+            </tr>
+
+        </tfoot>
+
+    </table>
+
+    <!-- ======================================================
+        RODAPÉ
+    ======================================================= -->
+
+    <div class="rodape">
+
+        <div>
+
+            Relatório emitido automaticamente pelo
+            <strong>Sistema SGDP</strong>
+
+        </div>
+
+        <div>
+
+            Secretaria de Estado da Educação
+
+        </div>
+
+    </div>
+
+</div>
+
+
+</html>
+
+
+{% endblock %}
