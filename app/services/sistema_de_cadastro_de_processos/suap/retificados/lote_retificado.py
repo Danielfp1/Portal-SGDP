@@ -34,9 +34,7 @@ def executar_lote_retificados(processos, assinaturas):
                 results.append({
                     'processo': processo,
                     'success': False,
-                    'message': 'Processo sem vínculo com data de início. Vincule o servidor antes de gerar os documentos.',
-                    'steps': {},
-                    'data': {}
+                    'message': 'Processo sem vínculo com data de início. Vincule o servidor antes de gerar os documentos.'
                 })
                 continue
             ano_vinculo = int(match.group(1))
@@ -46,7 +44,22 @@ def executar_lote_retificados(processos, assinaturas):
             cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
             
             # Passamos o driver ativo. O 'gerar_docs' usará este e NÃO irá fechá-lo.
-            result = gerar_docs_retificados(processo, cpf, vinculo, assinaturas, driver=driver, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
+            # Se a janela do Chrome for fechada no meio do processo, abre outra e refaz o processo uma vez.
+            # Os documentos que já foram gerados não são gerados de novo (o gerar_docs_retificados confere no verificar_documentos_suap)
+            for tentativa in range(2):
+                result = gerar_docs_retificados(processo, cpf, vinculo, assinaturas, driver=driver, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
+                try:
+                    driver.current_url
+                    break
+                except Exception:
+                    logging.warning(f"Janela do Chrome fechada durante o processo {processo}. Abrindo outra.")
+                    try:
+                        driver.quit()
+                    except Exception:
+                        pass
+                    driver = start_new_driver_session()
+                    if result.get('success'):
+                        break
 
             if result.get('login_failed'):
                 raise Exception("LOGIN_FAILED: Credenciais inválidas ou sessão do SEI expirada.")
@@ -55,9 +68,7 @@ def executar_lote_retificados(processos, assinaturas):
                 'processo': processo,
                 'success': result.get('success', False),
                 'aviso': result.get('aviso', False),
-                'message': result.get('message', ''),
-                'steps': result.get('steps', {}),
-                'data': result.get('data', {})
+                'message': result.get('message', '')
             })
             
     except Exception as e:

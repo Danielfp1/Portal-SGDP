@@ -284,7 +284,7 @@
                                     -
                                 </strong>
 
-                                <select id="editTipoAto"
+                                <select id="modalTipoAto"
                                         class="form-select form-select-sm d-none"
                                         data-edit="true"
                                         data-field="ato">
@@ -344,7 +344,6 @@
 
 
                 <!-- ================= ATO DE RETORNO ================= -->
-
                 <div class="modal-section">
 
                     <div class="modal-section-title">
@@ -354,44 +353,44 @@
 
                     <div class="row g-3">
 
-                        <!-- Tipo Ato Retorno -->
+                        <!-- Tipo do Ato de Retorno -->
                         <div class="col-md-3">
                             <div class="info-caixa">
 
-                                <span>Tipo do Ato de Retorno</span>
+                                <span>Tipo do Ato</span>
 
-                                <strong id="modalTipoAtoRetorno">
-                                    -
-                                </strong>
+                                <strong id="modalTipoAtoRetorno">-</strong>
 
-                                <select id="editTipoAtoRetorno"
-                                        class="form-select form-select-sm d-none"
-                                        data-edit="true"
-                                        data-field="ato_retorno">
+                                <select
+                                    id="editTipoAtoRetorno"
+                                    name="ato_retorno"
+                                    class="form-select form-select-sm d-none"
+                                    data-edit="true"
+                                    data-field="ato_retorno">
 
                                     <option value="">Selecione</option>
-                                    <option value="Decreto">Decreto</option>
-                                    <option value="Ofício">Ofício</option>
-                                    <option value="Portaria">Portaria</option>
+                                    <option value="DECRETO">DECRETO</option>
+                                    <option value="OFÍCIO">OFÍCIO</option>
+                                    <option value="PORTARIA">PORTARIA</option>
+                                    <option value="DESPACHO">DESPACHO</option>
 
                                 </select>
 
                             </div>
                         </div>
 
-
-                        <!-- Número -->
+                        <!-- Número do Ato -->
                         <div class="col-md-3">
                             <div class="info-caixa">
 
                                 <span>Número do Ato</span>
 
-                                <strong id="modalNumeroAtoRetorno">
-                                    -
-                                </strong>
+                                <strong id="modalNumeroAtoRetorno">-</strong>
 
-                                <input type="text"
+                                <input
+                                    type="text"
                                     id="editNumeroAtoRetorno"
+                                    name="numero_ato_retorno"
                                     class="form-control form-control-sm d-none"
                                     data-edit="true"
                                     data-field="numero_ato_retorno">
@@ -399,19 +398,18 @@
                             </div>
                         </div>
 
-
-                        <!-- Data -->
+                        <!-- Data do Documento -->
                         <div class="col-md-3">
                             <div class="info-caixa">
 
                                 <span>Data do Documento</span>
 
-                                <strong id="modalDataAtoRetorno">
-                                    -
-                                </strong>
+                                <strong id="modalDataAtoRetorno">-</strong>
 
-                                <input type="date"
+                                <input
+                                    type="date"
                                     id="editDataAtoRetorno"
+                                    name="data_retorno"
                                     class="form-control form-control-sm d-none"
                                     data-edit="true"
                                     data-field="data_retorno">
@@ -419,19 +417,19 @@
                             </div>
                         </div>
 
-
-                        <!-- Processo -->
+                        <!-- Processo de Retorno -->
                         <div class="col-md-3">
                             <div class="info-caixa">
 
-                                <span>Processo Retorno</span>
+                                <span>Processo de Retorno</span>
 
-                                <strong id="modalProcessoRetorno">
-                                    -
-                                </strong>
+                                <strong id="modalProcessoRetorno">-</strong>
 
-                                <input type="text"
+                                <input
+                                    type="text"
                                     id="editProcessoRetorno"
+                                    name="processo_retorno"
+                                    maxlength="15"
                                     class="form-control form-control-sm d-none"
                                     data-edit="true"
                                     data-field="processo_retorno">
@@ -439,8 +437,76 @@
                             </div>
                         </div>
 
+                        <!-- Tipo da Publicação de Retorno -->
+                        <div class="col-md-3">
+                            <div class="info-caixa">
+
+                                <span>Tipo da Publicação de Retorno</span>
+
+                                <strong id="modalTipoPublicacaoRetorno">-</strong>
+
+                                <select
+                                    id="editTipoPublicacaoRetorno"
+                                    name="tipo_publicacao_retorno"
+                                    class="form-select form-select-sm d-none"
+                                    data-edit="true"
+                                    data-field="tipo_publicacao_retorno">
+
+                                    <option value="">Selecione</option>
+                                    <option value="DIÁRIO OFICIAL">DIÁRIO OFICIAL</option>
+                                    <option value="DIÁRIO OFICIAL SUPLEMENTO">
+                                        DIÁRIO OFICIAL SUPLEMENTO
+                                    </option>
+                                    <option value="EDIÇÃO EXTRA">EDIÇÃO EXTRA</option>
+
+                                </select>
+
+                            </div>
+                        </div>
+
+                        <!-- Número do Diário Oficial -->
+                        <div class="col-md-3">
+                            <div class="info-caixa">
+
+                                <span>Número do Diário Oficial</span>
+
+                                <strong id="modalNumeroDiarioRetorno">-</strong>
+
+                                <input
+                                    type="text"
+                                    id="editNumeroDiarioRetorno"
+                                    name="numero_diario_retorno"
+                                    maxlength="30"
+                                    class="form-control form-control-sm d-none"
+                                    data-edit="true"
+                                    data-field="numero_diario_retorno">
+
+                            </div>
+                        </div>
+
+                        <!-- Data da Publicação de Retorno -->
+                        <div class="col-md-3">
+                            <div class="info-caixa">
+
+                                <span>Data da Publicação de Retorno</span>
+
+                                <strong id="modalDataPublicacaoRetorno">-</strong>
+
+                                <input
+                                    type="date"
+                                    id="editDataPublicacaoRetorno"
+                                    name="data_publicacao_retorno"
+                                    class="form-control form-control-sm d-none"
+                                    data-edit="true"
+                                    data-field="data_publicacao_retorno"
+                                >
+
+                            </div>
+                        </div>
+
                     </div>
                 </div>
+
 
 
                 <!-- ================= DIÁRIO OFICIAL ================= -->
@@ -454,36 +520,40 @@
 
                     <div class="row g-3">
 
-                        <!-- Número Diário -->
+                        <!-- Número do Diário Oficial -->
                         <div class="col-md-4">
                             <div class="info-caixa">
 
-                                <span>Número Diário</span>
+                                <span>Número do Diário Oficial</span>
 
                                 <strong id="modalNumeroDiario">-</strong>
 
                                 <input
                                     type="text"
                                     id="editNumeroDiario"
+                                    name="numero_diario_oficial"
+                                    maxlength="50"
                                     class="form-control form-control-sm d-none"
                                     data-edit="true"
                                     data-field="numero_diario_oficial"
+                                    placeholder="Informe o número do diário"
                                 >
 
                             </div>
                         </div>
 
-                        <!-- Data de Publicação -->
+                        <!-- Data da Publicação -->
                         <div class="col-md-4">
                             <div class="info-caixa">
 
-                                <span>Data Publicação</span>
+                                <span>Data da Publicação</span>
 
                                 <strong id="modalDataDiario">-</strong>
 
                                 <input
                                     type="date"
                                     id="editDataDiario"
+                                    name="data_diario_oficial"
                                     class="form-control form-control-sm d-none"
                                     data-edit="true"
                                     data-field="data_diario_oficial"
@@ -502,21 +572,25 @@
 
                                 <select
                                     id="editTipoPublicacao"
+                                    name="tipo_publicacao_cadastro"
                                     class="form-select form-select-sm d-none"
                                     data-edit="true"
-                                    data-field="tipo_publicacao"
+                                    data-field="tipo_publicacao_cadastro"
                                 >
-                                    <option value="">Selecione</option>
-                                    <option value="DIÁRIO OFICIAL">DIÁRIO OFICIAL</option>
+                                    <option value="">Selecione o tipo</option>
+                                    <option value="DIÁRIO OFICIAL">
+                                        DIÁRIO OFICIAL
+                                    </option>
                                     <option value="DIÁRIO OFICIAL SUPLEMENTO">
                                         DIÁRIO OFICIAL SUPLEMENTO
                                     </option>
-                                    <option value="EDIÇÃO EXTRA">EDIÇÃO EXTRA</option>
+                                    <option value="EDIÇÃO EXTRA">
+                                        EDIÇÃO EXTRA
+                                    </option>
                                 </select>
 
                             </div>
                         </div>
-
 
                         <!-- Observação -->
                         <div class="col-md-12">
@@ -524,21 +598,25 @@
 
                                 <span>Observação</span>
 
-                                <strong id="modalObservacao">
-                                    -
-                                </strong>
+                                <strong id="modalObservacao">-</strong>
 
-                                <textarea id="editObservacao"
-                                        class="form-control form-control-sm d-none"
-                                        rows="3"
-                                        data-edit="true"
-                                        data-field="observacao_diario_oficial"></textarea>
+                                <textarea
+                                    id="editObservacao"
+                                    name="observacao_diario_oficial"
+                                    class="form-control form-control-sm d-none"
+                                    rows="3"
+                                    maxlength="5000"
+                                    data-edit="true"
+                                    data-field="observacao_diario_oficial"
+                                    placeholder="Digite uma observação sobre a publicação..."
+                                ></textarea>
 
                             </div>
                         </div>
 
                     </div>
                 </div>
+
 
 
                 <!-- ================= CASA CIVIL ================= -->

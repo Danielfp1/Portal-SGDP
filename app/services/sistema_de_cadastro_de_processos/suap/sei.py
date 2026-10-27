@@ -1,6 +1,5 @@
 import re
 import os
-import json
 import logging
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -10,11 +9,8 @@ from selenium.common.exceptions import TimeoutException, NoSuchElementException
 from app.utils.selenium_utils import switch_to_frame
 import time
 from app.utils.sei_utils import click, send_keys, clear, buscar_processo, verificar_por_aviso, trocar_unidade, select_option
-from flask import session
 from app.config.socketio import socketio
 from app.utils.exceptions import ErroRealizarLoginSei
-from app.services.sistema_de_cadastro_de_processos.suap.utils import *
-from app.utils.sei_utils import realizar_login
 
 TARGET_PATTERNS = ['Despacho do Gabinete Nº Manual']
 UNIT_SIGLA = 'SEDUC/SUAP-06631'
@@ -173,10 +169,14 @@ def realizar_login_sei(driver: webdriver, exception: bool = True, socket: bool =
     click(driver, (By.ID, 'sbmAcessar'))
 
     # Verifica se o login foi realizado com sucesso
-    WebDriverWait(driver, 15).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[@id="txtPesquisaRapida"]')),
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Portal: Login ou senha invalidos!"]')),
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Erro solicitando recurso Portal: Login ou senha inv?lidos"]')),))
+    # Se o SEI não mostrar nenhuma das telas esperadas, conta como login que falhou (e não como erro na extração)
+    try:
+        WebDriverWait(driver, 15).until(EC.any_of(
+            EC.presence_of_element_located((By.XPATH, '//*[@id="txtPesquisaRapida"]')),
+            EC.presence_of_element_located((By.XPATH, '//*[text()="Portal: Login ou senha invalidos!"]')),
+            EC.presence_of_element_located((By.XPATH, '//*[text()="Erro solicitando recurso Portal: Login ou senha inv?lidos"]')),))
+    except TimeoutException:
+        pass
 
     # Verifica se o login foi realizado com sucesso
     if len(driver.find_elements(By.XPATH, '//*[@id="txtPesquisaRapida"]')) == 1:
@@ -305,28 +305,14 @@ def add_marker_and_save(driver, process_number):
     except Exception as e:
         logging.error(f"Error occurred while adding the marker: {e}")
         return False
-    finally:
-        pass
 
 def bold_selected_words(text):
     """Bold selected words in the text"""
-    words_to_bold = {"VENCIMENTO", 
-                "GRATIFICAÇÃO ADICIONAL", 
-                "GRATIFICAÇÃO DE INCENTIVO FUNCIONAL", 
-                "GRATIFICAÇÃO DE FORMAÇÃO AVANÇADA",
-                "COMPLEMENTAÇÃO DO SALÁRIO MÍNIMO",
-                "GRATIFICAÇÃO DE CAPACITAÇÃO CONTINUADA",
-                "VENCIMENTO EFETIVO"
-                }
-    for word in words_to_bold:
-        text = re.sub(rf'\b{word}\b', f'**{word}**', text)
-    return text
+    # Uma passada só, com "VENCIMENTO EFETIVO" antes de "VENCIMENTO", para a expressão longa sair inteira em negrito
+    return re.sub(r'\b(VENCIMENTO EFETIVO|VENCIMENTO|GRATIFICAÇÃO ADICIONAL|GRATIFICAÇÃO DE INCENTIVO FUNCIONAL|GRATIFICAÇÃO DE FORMAÇÃO AVANÇADA|COMPLEMENTAÇÃO DO SALÁRIO MÍNIMO|GRATIFICAÇÃO DE CAPACITAÇÃO CONTINUADA)\b', r'**\1**', text)
 
 def extract_data_from_sei(driver, process_number):
     try:
-        # if not realizar_login(driver, exception=False, socket=False):
-        #     raise Exception('Login falhou no SEI. Verifique suas credenciais.')
-        
         if not realizar_login_sei(driver, exception=False, socket=False):
             raise Exception('Login falhou no SEI. Verifique suas credenciais.')
         
@@ -339,11 +325,13 @@ def extract_data_from_sei(driver, process_number):
 
         abrir_arvore(driver)
 
-        # return driver, process_number
-
         eventos = get_eventos_from_tree(driver)
 
         evento = encontrar_evento(eventos)
+
+        # Sem o Despacho do Gabinete na árvore não há de onde tirar os dados da Apostila
+        if not evento:
+            raise Exception("Despacho do Gabinete não encontrado no processo.")
 
         evento_despacho = _extrair_numero_parenteses(evento)
 
@@ -374,12 +362,13 @@ def extract_data_from_sei(driver, process_number):
             add_marker_and_save(driver, process_number)            
             return evento_despacho, None, None, None, None
         
-        despacho_match = re.search(r"DESPACHO Nº\s*([\s\S]*?)\n", document_text)
-        titulo_despacho = despacho_match.group(0).strip() if despacho_match else "Unknown"
-        titulo_despacho = re.sub(r"^DESPACHO Nº\s*", "", titulo_despacho)
+        # O número do Despacho vai na Apostila: sem ele o processo para, em vez de gerar "Despacho nº Unknown"
+        despacho_match = re.search(r"DESPACHO N[º°]\s*([\s\S]*?)\n", document_text)
+        if not despacho_match:
+            raise Exception("Número do Despacho do Gabinete não encontrado.")
+        titulo_despacho = despacho_match.group(1).strip()
         logging.info(f"DESPACHO Nº: {titulo_despacho}")
 
-        # portaria_pattern = r"Portaria\s+n(?:\.|[º°])?\s*(\d+,\s*de\s*\d{1,2}\s*(?:de\s*)?([A-Za-zçãÁÉÍÓÚÂÊÎÔÛÀüÜ]+)\s*de\s*\d{4})"
         # Regex atualizada: Agora aceita [Mês de Ano] OU [do mesmo mês e ano]
         portaria_pattern = r"Portaria\s+(?:n(?:\.|[º°])?\s*)?(\d+,\s*de\s*\d{1,2}\s+(?:(?:de\s+)?([A-Za-zçãÁÉÍÓÚÂÊÎÔÛÀüÜ]+)\s+de\s+\d{4}|do\s+mesmo\s+mês\s+e\s+ano))"
         portaria_match = re.search(portaria_pattern, document_text, re.IGNORECASE)
@@ -408,51 +397,35 @@ def extract_data_from_sei(driver, process_number):
             titulo_portaria = None
             logging.warning("Portaria nº information not found in the document.")
 
-        # 1. Regex mais flexível: 
+        # O CPF marca onde começa o trecho do Despacho que vai para a Apostila
         # [-.\s]+ permite um ou mais caracteres de separação (espaço, ponto ou traço) entre o bloco 3 e o bloco 4
         cpf_pattern = r"CPF\s*(?:n[º°.]?\s*)?:?\s*(\d{3}\.\d{3}\.\d{3}[-.\s]+\d{2})"
         cpf_match = re.search(cpf_pattern, document_text, re.IGNORECASE)
-
-        # cpf_pattern = r"CPF n[º°]\s*:?\s*(\d{3}\.\d{3}\.\d{3}\s*[-\.]\s*\d{2})"
-        # cpf_match = re.search(cpf_pattern, document_text, re.IGNORECASE)
-        cpf_number = cpf_match.group(1).strip() if cpf_match else None
-        if cpf_number:
-            cpf_number = cpf_number.replace(" ", "")
-            cpf_number = re.sub(r'(\d{3})\.(\d{3})\.(\d{3})[.\-](\d{2})', r'\1.\2.\3-\4', cpf_number)
-            if not re.match(r'^\d{3}\.\d{3}\.\d{3}-\d{2}$', cpf_number):
-                logging.warning(f"CPF format could not be normalized: {cpf_number}")
-        if cpf_number and not re.match(r'^\d{3}\.\d{3}\.\d{3}-\d{2}$', cpf_number):
-            logging.warning(f"Extracted CPF does not match expected format: {cpf_number}")
-        elif not cpf_number:
+        if not cpf_match:
             logging.error("CPF number not found in the document text.")
             return None, titulo_despacho, titulo_portaria, None, None
 
         # --- START OF REGEX-BASED PHRASE SEARCH ---
-        start_index = cpf_match.end() if cpf_match else 0
+        start_index = cpf_match.end()
         search_text_after_cpf = document_text[start_index:]
 
+        # O trecho termina na primeira destas frases que aparecer depois do CPF
         patterns = [
-            {'pattern': r"cálculos de proventos \(Código SEI n[º°]\s*", 'priority': 1},
-            {'pattern': r"cálculos elaborados à planilha \(Código SEI n[º°]\s*", 'priority': 1},
-            {'pattern': r"cálculos de proventos \(", 'priority': 2}
+            r"cálculos de proventos \(",
+            r"cálculos elaborados à planilha \(Código SEI n[º°]\s*"
         ]
-        
+
         found_matches = []
-        for p in patterns:
-            match = re.search(p['pattern'], search_text_after_cpf, re.IGNORECASE)
+        for pattern in patterns:
+            match = re.search(pattern, search_text_after_cpf, re.IGNORECASE)
             if match:
-                found_matches.append({
-                    'start_pos': start_index + match.start(),
-                    'priority': p['priority']
-                })
+                found_matches.append(start_index + match.start())
 
         if not found_matches:
             logging.warning("No defined end phrase found after the CPF in the document text.")
             return evento_despacho, titulo_despacho, titulo_portaria, None, None
 
-        found_matches.sort(key=lambda x: (x['start_pos'], x['priority']))
-        best_match_info = found_matches[0]
-        end_phrase_start_index = best_match_info['start_pos']
+        end_phrase_start_index = min(found_matches)
         search_area_for_paren = document_text[end_phrase_start_index:]
         closing_paren_offset = search_area_for_paren.find(')')
         

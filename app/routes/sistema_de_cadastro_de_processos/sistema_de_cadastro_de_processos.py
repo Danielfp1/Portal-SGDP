@@ -2303,6 +2303,7 @@ def suap_page():
     ano = request.args.get("ano", default=ano_padrao, type=int)
     query = request.args.get("query", default=None, type=str)
     page = request.args.get("page", default=1, type=int)
+    page_size = request.args.get("page_size", default=15, type=int)
     usuario = request.args.get("usuario", default=0, type=int)
     status = request.args.getlist("status")
     if not status:
@@ -2316,7 +2317,7 @@ def suap_page():
         "usuario": usuario,
         "status": status,
         "page": page,
-        "page_size": 15,
+        "page_size": page_size,
         "usuario_logado": usuario_logado
     }
 
@@ -2367,6 +2368,7 @@ def suap_page():
         ano=ano,
         now=hoje,
         page=page,
+        page_size=page_size,
         pages=paginas_total,
         total_consulta=total_processos,
         usuarios=usuarios_lista,
