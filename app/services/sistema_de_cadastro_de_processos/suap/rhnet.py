@@ -13,30 +13,15 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException, StaleElementReferenceException
-from app.services.sistema_de_cadastro_de_processos.suap.utils import start_new_driver_session
 from app.utils.expresso_utils import clear, send_keys, click
-from app.utils.rhnet_utils import acessar_rhnet
 from app.utils.selenium_utils import click_on_invisible_element
-from PyPDF2 import PdfMerger
-import glob
 
 from selenium import webdriver
-from selenium.webdriver.chrome.service import Service as ChromeService
-from webdriver_manager.chrome import ChromeDriverManager
 from app.config.socketio import socketio
-from flask import session
-
-logging.getLogger('WDM').setLevel(logging.WARNING)
 
 def navigate_to_consultar_ficha_financeira(driver):
     """Navigate to the 'Consultar Ficha Financeira' page"""
     try:
-        # Updated XPath to find the element by the text "RHNet"
-        # rhnet_xpath = "//h3[normalize-space()='RHNet']"
-
-        # # Wait for it to be clickable
-        # rhnet_link = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, rhnet_xpath)))
-        # rhnet_link.click()
         time.sleep(2)
         driver.switch_to.frame("menu")
         processamento_button = WebDriverWait(driver, 30).until(EC.visibility_of_element_located((By.XPATH, '/html/body/div[2]/div[3]')))
@@ -85,7 +70,6 @@ def fill_form_and_select_option(driver, cpf_number, option_index=1):
             select = Select(dropdown_menu)
             options = select.options
             if option_index < len(options):
-                option = options[option_index]
                 try:
                     dropdown_menu = WebDriverWait(driver, 30).until(
                         EC.presence_of_element_located((By.XPATH, '/html/body/form/center[1]/table/tbody/tr[3]/td[2]/select'))
@@ -126,14 +110,14 @@ def extract_person_info(driver):
         logging.error(f"Person's name not found in the field to the right of the CPF textbox: {e}")
         return None
 
-def extract_vinculo_year_cargo(driver, vinculo):
-    """Extract vinculo number, year, and cargo by matching the specific vinculo ID from the dropdown."""
+def extract_vinculo_number(driver, vinculo):
+    """Select the vinculo in the dropdown by its ID and return that ID (the vinculo number)."""
     try:
         # 1. Extrai o ID do vínculo que queremos (ex: 243756) do parâmetro 'vinculo'
         target_id_match = re.search(r'\[(\d+)\]', vinculo)
         if not target_id_match:
             logging.error(f"Não foi possível extrair o ID do parâmetro vinculo: {vinculo}")
-            return None, None, None
+            return None
         
         target_id = target_id_match.group(1)
         target_bracket = f"[{target_id}]"
@@ -156,33 +140,15 @@ def extract_vinculo_year_cargo(driver, vinculo):
         
         if not found:
             logging.error(f"Vínculo com ID {target_bracket} não encontrado no dropdown do RHnet.")
-            return None, None, None
+            return None
 
         time.sleep(2)
 
-        # 4. Extração dos dados da opção selecionada
-        selected_option_text = select_second.first_selected_option.text
-        
-        # Extrair número do vínculo
-        vinculo_match = re.search(r'\[(\d+)\]', selected_option_text)
-        vinculo_number = vinculo_match.group(1) if vinculo_match else None
-        
-        # Extrair ano (da data de início)
-        year_match = re.search(r'(\d{2}/\d{2}/(\d{4}))', selected_option_text)
-        year = int(year_match.group(2)) if year_match else None
-        
-        # Extrair cargo
-        cargo_match = re.search(r'\d{2}/\d{2}/\d{4} - (.*?(Administrativo|Professor|Analista|C\.|Técnico)[\s\S]*?)\s*\[', selected_option_text)
-        cargo = cargo_match.group(1).strip() if cargo_match else None
-
-        if not all([vinculo_number, year, cargo]):
-            logging.error(f"Falha na extração parcial: Vínculo={vinculo_number}, Ano={year}, Cargo={cargo}")
-
-        return vinculo_number, year, cargo
+        return target_id
 
     except Exception as e:
-        logging.error(f"Erro ao selecionar/extrair vínculo no RHnet: {e}")
-        return None, None, None
+        logging.error(f"Erro ao selecionar o vínculo no RHnet: {e}")
+        return None
 
 def save_document_pages(driver, download_dir):
     """Saves each document page as a PDF to the specified directory."""
@@ -293,26 +259,28 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
 
         if not navigate_to_consultar_ficha_financeira(driver):
             logging.error("Navigation to 'Consultar Ficha Financeira' failed.")
-            return None, None, None, None, None
-            
+            return None, None, None
+
         success, next_index = fill_form_and_select_option(driver, cpf_number)
         if not success:
             logging.error("Form filling and option selection failed.")
-            success, next_index = fill_form_and_select_option(driver, cpf_number, option_index=next_index)
+            # Só tenta de novo se ainda houver outra opção no dropdown
+            if next_index is not None:
+                success, next_index = fill_form_and_select_option(driver, cpf_number, option_index=next_index)
             if not success:
                 logging.error("Failed to select a valid option after retry.")
-                return None, None, None, None, None
+                return None, None, None
 
         person_name = extract_person_info(driver)
         if not person_name:
             logging.error("Failed to extract person's name.")
-            return None, None, None, None, None
-            
-        vinculo_number, year, cargo = extract_vinculo_year_cargo(driver, vinculo)
-        if not vinculo_number or not year or not cargo:
-            logging.error("Failed to extract vinculo number, year, or cargo.")
-            return None, None, None, None, None
-        
+            return None, None, None
+
+        vinculo_number = extract_vinculo_number(driver, vinculo)
+        if not vinculo_number:
+            logging.error("Failed to select the vinculo.")
+            return None, None, None
+
         click_consultar_button(driver)
         click_checkboxes(driver)
         click_detalhar_button(driver)
@@ -323,7 +291,7 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
         if not save_document_pages(driver, temp_dir_path):
             logging.error("Failed to save Ficha Financeira pages.")
             shutil.rmtree(temp_dir_path, ignore_errors=True)
-            return None, None, None, None, None
+            return None, None, None
 
     except Exception as e:
         error_msg = str(e)
@@ -337,12 +305,12 @@ def automate_RHnet(cpf_number, vinculo, driver=None):
         # Em vez de retornar "None" silenciosamente.
         if "LOGIN_FAILED" in error_msg:
             raise e
-            
-        return None, None, None, None, None
+
+        return None, None, None
     finally:
         print("End RHNet exec")
-            
-    return person_name, vinculo_number, year, cargo, temp_dir_path
+
+    return person_name, vinculo_number, temp_dir_path
 
 def click_consultar_button(driver):
     """Click the 'Consultar' button"""
@@ -372,14 +340,3 @@ def click_detalhar_button(driver):
         time.sleep(2)
     except Exception as e:
         logging.error(f"Error clicking 'Detalhar' button: {e}")
-
-# Ficha Financeira
-def ensure_file_saved(filepath, timeout=10):
-    """Ensure the file is saved and not empty"""
-    elapsed_time = 0
-    while elapsed_time < timeout:
-        if os.path.exists(filepath) and os.path.getsize(filepath) > 0:
-            return True
-        time.sleep(1)
-        elapsed_time += 1
-    return False

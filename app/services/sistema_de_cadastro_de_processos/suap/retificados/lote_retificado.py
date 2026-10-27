@@ -34,9 +34,7 @@ def executar_lote_retificados(processos, assinaturas):
                 results.append({
                     'processo': processo,
                     'success': False,
-                    'message': 'Processo sem vínculo com data de início. Vincule o servidor antes de gerar os documentos.',
-                    'steps': {},
-                    'data': {}
+                    'message': 'Processo sem vínculo com data de início. Vincule o servidor antes de gerar os documentos.'
                 })
                 continue
             ano_vinculo = int(match.group(1))
@@ -70,9 +68,7 @@ def executar_lote_retificados(processos, assinaturas):
                 'processo': processo,
                 'success': result.get('success', False),
                 'aviso': result.get('aviso', False),
-                'message': result.get('message', ''),
-                'steps': result.get('steps', {}),
-                'data': result.get('data', {})
+                'message': result.get('message', '')
             })
             
     except Exception as e:
