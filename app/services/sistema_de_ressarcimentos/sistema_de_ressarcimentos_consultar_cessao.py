@@ -287,7 +287,8 @@ def cadastrar_cessao_service(data):
         "num_casa_civil": data.get("numCasaCivil"),
         "data_casa_civil": data.get("dataCasaCivil"),
 
-        "observacao": data.get("observacao")
+        "observacao": data.get("observacao"),
+        "tipo_publicacao_cadastro": data.get("tipoPublicacao"),
     }
 
     try:

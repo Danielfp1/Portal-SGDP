@@ -443,7 +443,7 @@
                 </div>
 
 
-                <!-- ================= DIÁRIO ================= -->
+                <!-- ================= DIÁRIO OFICIAL ================= -->
 
                 <div class="modal-section">
 
@@ -460,35 +460,59 @@
 
                                 <span>Número Diário</span>
 
-                                <strong id="modalNumeroDiario">
-                                    -
-                                </strong>
+                                <strong id="modalNumeroDiario">-</strong>
 
-                                <input type="text"
+                                <input
+                                    type="text"
                                     id="editNumeroDiario"
                                     class="form-control form-control-sm d-none"
                                     data-edit="true"
-                                    data-field="numero_diario_oficial">
+                                    data-field="numero_diario_oficial"
+                                >
 
                             </div>
                         </div>
 
-
-                        <!-- Data Publicação -->
+                        <!-- Data de Publicação -->
                         <div class="col-md-4">
                             <div class="info-caixa">
 
                                 <span>Data Publicação</span>
 
-                                <strong id="modalDataDiario">
-                                    -
-                                </strong>
+                                <strong id="modalDataDiario">-</strong>
 
-                                <input type="date"
+                                <input
+                                    type="date"
                                     id="editDataDiario"
                                     class="form-control form-control-sm d-none"
                                     data-edit="true"
-                                    data-field="data_diario_oficial">
+                                    data-field="data_diario_oficial"
+                                >
+
+                            </div>
+                        </div>
+
+                        <!-- Tipo da Publicação do Cadastro -->
+                        <div class="col-md-4">
+                            <div class="info-caixa">
+
+                                <span>Tipo da Publicação</span>
+
+                                <strong id="modalTipoPublicacao">-</strong>
+
+                                <select
+                                    id="editTipoPublicacao"
+                                    class="form-select form-select-sm d-none"
+                                    data-edit="true"
+                                    data-field="tipo_publicacao"
+                                >
+                                    <option value="">Selecione</option>
+                                    <option value="DIÁRIO OFICIAL">DIÁRIO OFICIAL</option>
+                                    <option value="DIÁRIO OFICIAL SUPLEMENTO">
+                                        DIÁRIO OFICIAL SUPLEMENTO
+                                    </option>
+                                    <option value="EDIÇÃO EXTRA">EDIÇÃO EXTRA</option>
+                                </select>
 
                             </div>
                         </div>
