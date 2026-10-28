@@ -43,6 +43,7 @@ from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_prog
     calcular_progressao_service,
     detalhar_servidor_service,
     gerar_requisicao_progressao_service,
+    buscar_afastamentos_servidor_service
     # gerar_relatorio_calculo_pdf_service,
 )
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
@@ -1301,6 +1302,28 @@ def update_status_solicitacao():
 
     # Envia para o banco
     response = update_progressao_status_service(id_solicitacao=id_solicitacao, status=status)
+    if response.get("status") == "success":
+        return response, 200
+    return response, 500
+
+
+@sistema_de_progressao_promove_blueprint.route("/buscar_afastamentos_servidor", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Analista")
+def buscar_afastamentos_servidor():
+    """
+    Endpoint que fica por conta de buscar os afastamentos do servidor
+    """
+    # Busca os dados vindo da requisição
+    dt_inicio_pontos = request.args.get("dt_inicio_pontos")
+    vinculo_servidor = request.args.get("vinculo_servidor")
+    id_vinculo_servidor = request.args.get("id_vinculo_servidor")
+
+    if not dt_inicio_pontos or (not vinculo_servidor and not id_vinculo_servidor):
+        return {"status": "error", "message": "Dados para a consulta não enviados ou inválidos. Consulta não realizada."}, 400
+
+    response = buscar_afastamentos_servidor_service(dt_inicio_pontos=dt_inicio_pontos, vinculo_servidor=vinculo_servidor, vinculo_id=id_vinculo_servidor)
+
     if response.get("status") == "success":
         return response, 200
     return response, 500

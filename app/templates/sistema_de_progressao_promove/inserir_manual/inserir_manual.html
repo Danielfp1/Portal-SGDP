@@ -216,11 +216,11 @@
                     <div>
                         <table class="mb-3 w-100">
                             <colgroup>
-                                <col style="width: 24%;">
-                                <col style="width: 24%;">
-                                <col style="width: 24%;">
-                                <col style="width: 24%;">
-                                <col style="width: 1%;">
+                                <col style="width: 23%;">
+                                <col style="width: 23%;">
+                                <col style="width: 23%;">
+                                <col style="width: 23%;">
+                                <col style="width: 8%;">
                             </colgroup>
                             <tbody id="afastamentos-table-body">
                                 <tr style="background-color: antiquewhite;">
@@ -247,14 +247,14 @@
                                     <td class="text-center">{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["dt_fim"]["label"] }}</td>
                                     <td class="text-center">{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["total_dias"]["label"] }}</td>
                                     <td class="text-center">{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["tipo_afastamento"]["label"] }}</td>
-                                    <td></td>
+                                    <td class="text-center"><button type="button" id="buscar-afastamentos-servidor" style="width: 100%;" class="justify-content-center btn btn-primary bg-custom-green-1 border-0 d-flex">Buscar</button></td>
                                 </tr>
                                 <tr class="afastamento-row" style="background-color: antiquewhite;">
                                     <td>{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["dt_inicio"](class="form-control text-center") }}</td>
                                     <td>{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["dt_fim"](class="form-control text-center") }}</td>
                                     <td>{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["total_dias"](class="form-control text-center") }}</td>
                                     <td>{{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["tipo_afastamento"](class="form-control") }}</td>
-                                    <td class="text-center"><button type="button" id="add-row-btn" style="width: 42px;" class="justify-content-center btn btn-primary bg-custom-green-1 border-0 d-flex"><b>+</b></button></td>
+                                    <td class="text-center"><button type="button" id="add-row-btn" style="width: 100%;" class="justify-content-center btn btn-primary bg-custom-green-1 border-0 d-flex"><b>+</b></button></td>
 
                                     {{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["id"]() }}
                                     {{ efetivo_exercicio["afastamentos_nao_considerados_efetivo_exercicio"][0]["situacao"]() }}
