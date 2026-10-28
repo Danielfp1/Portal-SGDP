@@ -228,13 +228,14 @@ def cadastrar_ferias():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias", descricao_nivel_minimo="Usuário")
 def consultar_ferias_sei_page():
-    """Página de consulta de férias: repassa à API a busca, os filtros de ano e de status, a ordem e a página que vêm na URL."""
+    """Página de consulta de férias: repassa à API a busca, os filtros de ano, de mês e de status, a ordem e a página que vêm na URL."""
 
     try:
         # Página 0 ou negativa digitada na URL vira a 1
         page = max(request.args.get("page", 1, type=int), 1)
         query = request.args.get("query", "", type=str)
         ano = request.args.get("ano", "", type=str)
+        mes = request.args.get("mes", "", type=str)
         status = request.args.get("status", "", type=str)
 
         data = buscar_ferias_cadastradas_service(
@@ -242,6 +243,7 @@ def consultar_ferias_sei_page():
             page_size=10,
             query=query,
             ano=ano,
+            mes=mes,
             status=status,
             ordenar=request.args.get("ordenar", "", type=str),
             direcao=request.args.get("direcao", "", type=str),
@@ -261,6 +263,7 @@ def consultar_ferias_sei_page():
             total=data["total"],
             query=query,
             ano=ano,
+            mes=mes,
             status=status,
             # A ordem que a API aplicou, com a padrão quando a URL não traz nenhuma
             ordenar=data["ordenar"],
