@@ -1,3 +1,5 @@
+import re
+import datetime
 from abc import ABCMeta
 
 from flask_wtf import FlaskForm
@@ -7,6 +9,22 @@ from wtforms.validators import ValidationError
 from wtforms.form import FormMeta
 
 from ._campos_calcular_progressao_page import *
+
+
+def formatar_dt_fim(string):
+    if string != "Em curso":
+        return str(datetime.date.fromisoformat(string))
+    return "Em curso"
+
+
+def validar_dt_fim(form, field):
+    if field.data.strip() == "Em curso" or re.match(r"^\d{4}-\d{2}-\d{2}$", str(datetime.date.fromisoformat(str(field.data).strip()))):
+        return True
+    raise ValidationError("Não foi possível validar que a data de fim do acelerador foi marcada como \"Em curso\" ou segue o formato ISO (YYYY-mm-dd).")
+
+
+class Agente_qtd_processos(FlaskForm):
+    qtd = IntegerField()
 
 
 class Quantia_acelerador(FlaskForm):
@@ -49,6 +67,13 @@ class Quantia_acelerador(FlaskForm):
     estagio_pos_doutoral = IntegerField(
         label="Pós-doutoral"
     )
+    # Agente de contratação
+    qtd_agente_contratacao = FieldList(IntegerField(
+        label="Quantidade de processos"
+    ), min_entries=1)
+    qtd_gestor_fiscal = FieldList(IntegerField(
+        label="Quantidade de processos"
+    ), min_entries=1)
 
 
 
@@ -322,11 +347,13 @@ class Cargos_em_comissao(anexos_servidor_chefia):
             validators.data_required()
         ]
     )
-    dt_fim = DateField(
+    dt_fim = StringField(
         label="Data de fim",
         validators=[
-            validators.data_required()
-        ]
+            validators.data_required(),
+            validar_dt_fim
+        ],
+        filters=[formatar_dt_fim]
     )
     sem_dt_fim = StringField(
         label="Não preencher",
@@ -376,11 +403,13 @@ class Fcs_grats(anexos_servidor_chefia):
             validators.data_required()
         ]
     )
-    dt_fim = DateField(
+    dt_fim = StringField(
         label="Data de fim",
         validators=[
-            validators.data_required()
-        ]
+            validators.data_required(),
+            validar_dt_fim
+        ],
+        filters=[formatar_dt_fim]
     )
     sem_dt_fim = StringField(
         render_kw={
@@ -426,11 +455,13 @@ class Funcao_designada(anexos_servidor_chefia):
             validators.data_required()
         ]
     )
-    dt_fim = DateField(
+    dt_fim = StringField(
         label="Data de fim",
         validators=[
-            validators.data_required()
-        ]
+            validators.data_required(),
+            validar_dt_fim
+        ],
+        filters=[formatar_dt_fim]
     )
     sem_dt_fim = StringField(
         render_kw={
@@ -475,11 +506,13 @@ class Conselhos_comites(anexos_servidor_chefia): # "conselhos_comites" {"pontuac
             validators.data_required()
         ]
     )
-    dt_fim = DateField(
+    dt_fim = StringField(
         label="Data de fim",
         validators=[
-            validators.data_required()
-        ]
+            validators.data_required(),
+            validar_dt_fim
+        ],
+        filters=[formatar_dt_fim]
     )
     sem_dt_fim = StringField(
         render_kw={
@@ -531,11 +564,13 @@ class Prioritarias(anexos_servidor_chefia):
             validators.data_required()
         ]
     )
-    dt_fim = DateField(
+    dt_fim = StringField(
         label="Data de fim",
         validators=[
-            validators.data_required()
-        ]
+            validators.data_required(),
+            validar_dt_fim
+        ],
+        filters=[formatar_dt_fim]
     )
     sem_dt_fim = StringField(
         render_kw={
@@ -944,11 +979,13 @@ class Estagio_pos_doutoral(anexos_servidor_chefia):
             validators.data_required()
         ]
     )
-    dt_fim = DateField(
+    dt_fim = StringField(
         label="Data de fim",
         validators=[
-            validators.data_required()
-        ]
+            validators.data_required(),
+            validar_dt_fim
+        ],
+        filters=[formatar_dt_fim]
     )
     duracao = IntegerField(
         label="Duração",
@@ -1004,12 +1041,235 @@ class Estagio_pos_doutoral(anexos_servidor_chefia):
     )
 
 
+class Processos_atuados_agente(FlaskForm):
+    processo = IntegerField(
+        label="Processo SEI",
+        validators=[
+            validators.data_required()
+        ]
+    )
+    objeto = StringField(
+        validators=[
+            validators.data_required()
+        ]
+    )
+    portaria = StringField(
+        label="Portaria",
+        validators=[
+            validators.data_required()
+        ]
+    )
+    anexo = StringField(
+        render_kw={
+            "hidden": True
+        }
+    )
+    id_documento_anexo = IntegerField(
+        validators=[
+            validators.optional()
+        ],
+        render_kw={
+            "hidden": True,
+            "readonly": True
+        }
+    )
+    documento_formatado_anexo = IntegerField(
+        label="Nro. comprovante",
+        validators=[
+            validators.data_required()
+        ]
+    )
+    link_acesso_anexo = StringField(
+        label="Link comprovante"
+    )
+    anexo_sei_criado = StringField(
+        default="True",
+        render_kw={
+            "hidden": True,
+            "readonly": True
+        }
+    )
+    dt_inclusao_sei_anexo = DateField(
+        validators=[
+            validators.optional()
+        ],
+        render_kw={
+            "hidden": True,
+            "readonly": True
+        }
+    )
+    validacao_chefia = BooleanField(
+        label="Validação chefia",
+        default=True
+    )
+    justificativa_chefia = StringField(
+        validators=[
+            validators.data_required()
+        ]
+    )
+    dt_validacao_chefia = DateField(
+        label="Dt. assinatura chefia",
+        validators=[
+            validators.optional()
+        ]
+    )
+
+
+class Processos_atuados_gestor(FlaskForm):
+    processo = IntegerField(
+        label="Nro. Processo",
+        validators=[
+            validators.data_required()
+        ]
+    )
+    objeto = StringField(
+        validators=[
+            validators.data_required()
+        ]
+    )
+    portaria = StringField(
+        validators=[
+            validators.data_required()
+        ]
+    )
+    nivel_complexidade = StringField(
+        validators=[
+            validators.data_required()
+        ]
+    )
+    anexo = StringField(
+        render_kw={
+            "hidden": True,
+            "readonly": True
+        }
+    )
+    id_documento_anexo = IntegerField(
+        validators=[
+            validators.optional()
+        ],
+        render_kw={
+            "hidden": True,
+            "readonly": True
+        }
+    )
+    documento_formatado_anexo = IntegerField(
+        label="Nro. comprovante",
+        validators=[
+            validators.data_required()
+        ]
+    )
+    link_acesso_anexo = StringField(
+        label="Link comprovante"
+    )
+    anexo_sei_criado = StringField(
+        default="True",
+        render_kw={
+            "hidden": True,
+            "readonly": True
+        }
+    )
+    dt_inclusao_sei_anexo = DateField(
+        label="Data de início",
+        validators=[
+            validators.optional()
+        ],
+        render_kw={
+            "hidden": True,
+            "readonly": True
+        }
+    )
+    validacao_chefia = BooleanField(
+        label="Validação chefia",
+        default=True
+    )
+    justificativa_chefia = StringField(
+        validators=[
+            validators.data_required()
+        ]
+    )
+    dt_validacao_chefia = DateField(
+        label="Data de início",
+        validators=[
+            validators.optional()
+        ]
+    )
+
+
+class Agente_contratacao(anexos_servidor_chefia):
+    qt_processos = IntegerField(
+        render_kw={
+            "hidden": True,
+            "readonly": True
+        }
+    )
+    processos_atuados = FieldList(FormField(Processos_atuados_agente))
+    faixa = SelectField(
+        label="Faixa",
+        choices=["I", "II", "III", "IV", "V"],
+        validators=[
+            validators.data_required()
+        ]
+    )
+    designado = SelectField(
+        label="FCRG ou GRG da Redecon?",
+        choices=[("checked", "Sim"), ("", "Não")],
+        validators=[
+            validators.data_required()
+        ]
+    )
+    periodo = IntegerField(
+        label="Período no mês",
+        validators=[
+            validators.data_required()
+        ]
+    )
+
+
+class Gestor_fiscal(anexos_servidor_chefia):
+    qt_processos = IntegerField(
+        render_kw={
+            "hidden": True,
+            "readonly": True
+        }
+    )
+    faixa = SelectField(
+        label="Faixa",
+        choices=["I", "II", "III", "IV", "V"],
+        validators=[
+            validators.data_required()
+        ]
+    )
+    periodo = IntegerField(
+        validators=[
+            validators.data_required()
+        ]
+    )
+    processos_atuados = FieldList(FormField(Processos_atuados_gestor))
+    designado = SelectField(
+        label="FCRG ou GRG da Redecon?",
+        choices=[("checked", "Sim"), ("", "Não")],
+        validators=[
+            validators.data_required()
+        ]
+    )
+    nivel_qtd = StringField(
+        validators=[
+            validators.data_required()
+        ]
+    )
+
+
 class Atuacoes_unicas(FlaskForm):
     publicacoes_issn = FieldList(FormField(Publicacoes_issn))
     publicacoes_isbn = FieldList(FormField(Publicacoes_isbn))
     publicacoes_eventos = FieldList(FormField(Publicacoes_eventos))
     publicacoes_patente_cultivar = FieldList(FormField(Publicacoes_patente_cultivar))
     estagio_pos_doutoral = FieldList(FormField(Estagio_pos_doutoral))
+
+
+class Contratos_convenios(FlaskForm):
+    agente_contratacao = FieldList(FormField(Agente_contratacao))
+    gestor_fiscal = FieldList(FormField(Gestor_fiscal))
 
 
 class Servidor(FlaskForm):

@@ -1,9 +1,189 @@
 <script>
+const btn_agente_contratacao = document.getElementById("adicionar-atuacao-agente_contratacao");
+if (btn_agente_contratacao) {
+    btn_agente_contratacao.addEventListener("click", function(e) {
+        const btn = e.target.closest('#add-row-btn');
+        if (!btn) return;
+    
+        e.preventDefault(); // Prevents form submission if inside a form
+    
+        const tbody = document.getElementById('adicionar-atuacao-agente_contratacao');
+        const rows = tbody.querySelectorAll('.agente_contratacao-row');
+        const newIndex = rows.length; // Next index (e.g., 1, 2, 3...)
+    
+        const templateRow = btn.closest('tr');
+    
+        // 1. Capture the exact runtime values from the original row before cloning
+        const originalInputs = templateRow.querySelectorAll('input, select');
+        const valuesToCopy = Array.from(originalInputs).map(el => el.value);
+    
+        // 2. Clone the row
+        const newRow = templateRow.cloneNode(true);
+    
+        // 3. Explicitly force the cloned row to use the exact values chosen
+        const clonedInputs = newRow.querySelectorAll('input, select');
+        clonedInputs.forEach((el, index) => {
+            if (valuesToCopy[index] !== undefined) {
+                el.value = valuesToCopy[index];
+            }
+        });
+    
+        // 4. Update attributes, LOCK the fields, and change the button to '-' on the copied row
+        newRow.querySelectorAll('input, select, button').forEach(el => {
+            if (el.name) {
+                el.name = el.name.replace(/-\d+$/, `-${newIndex}`);
+            }
+            if (el.id) {
+                el.id = el.id.replace(/-\d+$/, `-${newIndex}`);
+            }
+
+            // LOCK INPUTS & SELECTS ON THE NEW COPY
+            if (el.tagName === 'INPUT') {
+                el.readOnly = true; // Makes it uneditable, but still submits to Flask
+                el.classList.add('bg-light'); // Optional: gives it a greyed-out look
+            } else if (el.tagName === 'SELECT') {
+                // Disable unselected options so the user can't change it, but value still submits
+                Array.from(el.options).forEach(opt => {
+                    if (!opt.selected) opt.disabled = true;
+                });
+                el.classList.add('bg-light'); // Optional: gives it a greyed-out look
+            }
+
+            // Change the '+' button into a '-' button on the copy
+            if (el.id && el.id.includes('add-row-btn')) {
+                el.style.width = '42px';
+                el.id = 'remove-row-btn';
+                el.innerHTML = '<b>-</b>';
+                el.classList.add('btn-danger'); 
+                el.classList.add('justify-content-center'); 
+                el.classList.remove('bg-custom-green-1');
+            
+                el.addEventListener('click', function(delEvent) {
+                    delEvent.preventDefault();
+                    el.closest('tr').remove();
+                });
+            }
+        });
+    
+        // 5. Append the locked row to the table body
+        tbody.appendChild(newRow);
+    
+        // 6. Clear the fields on the original (OG) row so it becomes blank for a new entry
+        originalInputs.forEach(el => {
+            if (el.tagName === 'SELECT') {
+                el.selectedIndex = 0; 
+            } else if (el.type !== 'hidden') {
+                el.value = ''; 
+            }
+        });
+    })
+}
+
+
+const btn_gestor_contratacao = document.getElementById("adicionar-atuacao-gestor_contratacao");
+if (btn_gestor_contratacao) {
+    btn_gestor_contratacao.addEventListener("click", function(e) {
+        const btn = e.target.closest('#add-row-btn');
+        if (!btn) return;
+    
+        e.preventDefault(); // Prevents form submission if inside a form
+    
+        const tbody = document.getElementById('adicionar-atuacao-gestor_contratacao');
+        const rows = tbody.querySelectorAll('.gestor_contratacao-row');
+        const newIndex = rows.length; // Next index (e.g., 1, 2, 3...)
+    
+        const templateRow = btn.closest('tr');
+    
+        // 1. Capture the exact runtime values from the original row before cloning
+        const originalInputs = templateRow.querySelectorAll('input, select');
+        const valuesToCopy = Array.from(originalInputs).map(el => el.value);
+    
+        // 2. Clone the row
+        const newRow = templateRow.cloneNode(true);
+    
+        // 3. Explicitly force the cloned row to use the exact values chosen
+        const clonedInputs = newRow.querySelectorAll('input, select');
+        clonedInputs.forEach((el, index) => {
+            if (valuesToCopy[index] !== undefined) {
+                el.value = valuesToCopy[index];
+            }
+        });
+    
+        // 4. Update attributes, LOCK the fields, and change the button to '-' on the copied row
+        newRow.querySelectorAll('input, select, button').forEach(el => {
+            if (el.name) {
+                el.name = el.name.replace(/-\d+$/, `-${newIndex}`);
+            }
+            if (el.id) {
+                el.id = el.id.replace(/-\d+$/, `-${newIndex}`);
+            }
+
+            // LOCK INPUTS & SELECTS ON THE NEW COPY
+            if (el.tagName === 'INPUT') {
+                el.readOnly = true; // Makes it uneditable, but still submits to Flask
+                el.classList.add('bg-light'); // Optional: gives it a greyed-out look
+            } else if (el.tagName === 'SELECT') {
+                // Disable unselected options so the user can't change it, but value still submits
+                Array.from(el.options).forEach(opt => {
+                    if (!opt.selected) opt.disabled = true;
+                });
+                el.classList.add('bg-light'); // Optional: gives it a greyed-out look
+            }
+
+            // Change the '+' button into a '-' button on the copy
+            if (el.id && el.id.includes('add-row-btn')) {
+                el.style.width = '42px';
+                el.id = 'remove-row-btn';
+                el.innerHTML = '<b>-</b>';
+                el.classList.add('btn-danger'); 
+                el.classList.add('justify-content-center'); 
+                el.classList.remove('bg-custom-green-1');
+            
+                el.addEventListener('click', function(delEvent) {
+                    delEvent.preventDefault();
+                    el.closest('tr').remove();
+                });
+            }
+        });
+    
+        // 5. Append the locked row to the table body
+        tbody.appendChild(newRow);
+    
+        // 6. Clear the fields on the original (OG) row so it becomes blank for a new entry
+        originalInputs.forEach(el => {
+            if (el.tagName === 'SELECT') {
+                el.selectedIndex = 0; 
+            } else if (el.type !== 'hidden') {
+                el.value = ''; 
+            }
+        });
+    })
+}
+
+
 document.getElementById('afastamentos-table-body').addEventListener('click', function(e) {
     const btn = e.target.closest('#add-row-btn');
     if (!btn) return;
     
     e.preventDefault(); // Prevents form submission if inside a form
+
+    const element_qt_dias = document.getElementById("afastamentos_nao_considerados_efetivo_exercicio-0-total_dias");
+    const element_dt_inicio = document.getElementById("afastamentos_nao_considerados_efetivo_exercicio-0-dt_inicio");
+    const element_dt_fim = document.getElementById("afastamentos_nao_considerados_efetivo_exercicio-0-dt_fim");
+
+    if (!element_dt_inicio.value | !element_dt_fim.value) {
+        modalAviso("error", "Erro", "Datas do afastamento não corretamente preenchidas." || `Por favor, preencha ambas as datas para tentar adicionar um afastamento a progressão.`);
+        return;
+    }
+
+    var [y, m, d] = element_dt_inicio.value.split("-");
+    var data_inicio = new Date(y, m - 1, d);
+    var [y, m, d] = element_dt_fim.value.split("-");
+    var data_fim = new Date(y, m - 1, d);
+
+    var total_dias = Math.floor(((data_fim - data_inicio) / (1000 * 60 * 60 * 24)) + 1);
+
+    document.getElementById("afastamentos_nao_considerados_efetivo_exercicio-0-total_dias").value = total_dias;
     
     const tbody = document.getElementById('afastamentos-table-body');
     const rows = tbody.querySelectorAll('.afastamento-row');
@@ -17,6 +197,7 @@ document.getElementById('afastamentos-table-body').addEventListener('click', fun
     
     // 2. Clone the row
     const newRow = templateRow.cloneNode(true);
+    newRow.classList.add('adicionado-dinamicamente'); 
     
     // 3. Explicitly force the cloned row to use the exact values chosen
     const clonedInputs = newRow.querySelectorAll('input, select');
@@ -49,7 +230,7 @@ document.getElementById('afastamentos-table-body').addEventListener('click', fun
 
         // Change the '+' button into a '-' button on the copy
         if (el.id && el.id.includes('add-row-btn')) {
-            el.style.width = '42px';
+            el.style.width = '100%';
             el.id = 'remove-row-btn';
             el.innerHTML = '<b>-</b>';
             el.classList.add('btn-danger'); 
@@ -76,4 +257,51 @@ document.getElementById('afastamentos-table-body').addEventListener('click', fun
     });
 });
 
+const btn_buscar_fastamentos = document.getElementById("buscar-afastamentos-servidor");
+btn_buscar_fastamentos.addEventListener("click", async() => {
+    const element_dt_inicio = document.getElementById("afastamentos_nao_considerados_efetivo_exercicio-0-dt_inicio");
+    const element_dt_fim = document.getElementById("afastamentos_nao_considerados_efetivo_exercicio-0-dt_fim");
+    const element_qt_dias = document.getElementById("afastamentos_nao_considerados_efetivo_exercicio-0-total_dias");
+    const element_tipo_afastamento = document.getElementById("afastamentos_nao_considerados_efetivo_exercicio-0-tipo_afastamento");
+
+    const dt_inicio_pontos = document.getElementById("dt_inicio_pontos").value;
+    const vinculo_servidor = document.getElementById("vinculo_servidor").value;
+    const params = new URLSearchParams({
+        dt_inicio_pontos: dt_inicio_pontos,
+        vinculo_servidor: vinculo_servidor
+    });
+
+    // Faz a requisição
+    const response = await fetch(`/sistema_de_progressao_promove/buscar_afastamentos_servidor?${params.toString()}`, {
+        method: 'GET',
+        headers: {'Content-Type': 'application/json'}
+    })
+
+    // Pega a resposta vindo da requisição (a rota devolve JSON também em caso de erro)
+    const data = await response.json();
+    if (!response.ok || data["status"] !== "success") {
+        modalAviso("error", "Erro", data["message"] || `Não foi possível buscar os afastamentos para "${vinculo_servidor}.", tente novamente.`);
+        return;
+    }
+    else {
+        const linhas = document.querySelectorAll('tr.adicionado-dinamicamente');
+        linhas.forEach(linha => linha.remove());
+
+        data.data.forEach(afastamento => {
+            element_dt_inicio.value = afastamento.data_de_inicio;
+            element_dt_fim.value = afastamento.data_de_termino;
+            element_tipo_afastamento.value = afastamento.tipo_de_ocorrencia;
+
+            var [y, m, d] = element_dt_inicio.value.split("-");
+            var data_inicio = new Date(y, m - 1, d);
+            var [y, m, d] = element_dt_fim.value.split("-");
+            var data_fim = new Date(y, m - 1, d);
+            var total_dias = Math.floor(((data_fim - data_inicio) / (1000 * 60 * 60 * 24)) + 1);
+            element_qt_dias.value = total_dias;
+
+            btn_add_row_btn = document.getElementById("add-row-btn");
+            btn_add_row_btn.click();
+        })
+    }
+})
 </script>
