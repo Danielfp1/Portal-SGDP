@@ -31,7 +31,7 @@ from ..controle_progressao.controle_progressao_service import calcular_pontuacao
         # dados_pessoais = {"servidor": dados_servidor, "chefia": dados_chefia}
 
 
-def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_manual_titulacoes, form_inserir_manual_mensais_geral, form_inserir_manual_atuacoes_unicas, form_inserir_manual_aperfeicoamentos, form_efetivo_exercicio):
+def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_manual_titulacoes, form_inserir_manual_mensais_geral, form_inserir_manual_atuacoes_unicas, form_inserir_manual_aperfeicoamentos, form_efetivo_exercicio, form_inserir_manual_contratos_convenios):
     try:
         datetime_now = datetime.datetime.now()
         vinculo = int(form_servidor["vinculo_servidor"])
@@ -178,6 +178,45 @@ def salvar_progressao_realizada_manual(form_chefia, form_servidor, form_inserir_
             aceleradores_inclusao.append({"Atuações Únicas": atuacoes_unicas})
             del form_inserir_manual_atuacoes_unicas
             del atuacoes_unicas
+
+            # ---- Contratos e Convênios ---- #
+            del form_inserir_manual_contratos_convenios["csrf_token"]
+            contratos_convenios = copy.deepcopy(form_inserir_manual_contratos_convenios)
+            for k, v in form_inserir_manual_contratos_convenios.items():
+                if not v:
+                    del contratos_convenios[k]
+                else:
+                    for ui, entry in enumerate(v):
+                        for key, value in entry.items():
+                            if key == "csrf_token":
+                                del contratos_convenios[k][ui][key]
+                                continue
+                            elif key == "id":
+                                contratos_convenios[k][ui][key] = ui
+                            elif key in validacoes:
+                                contratos_convenios[k][ui][key] = "True" if True else "False"
+                            elif value is None:
+                                contratos_convenios[k][ui][key] = ""
+                            elif isinstance(value, datetime.date) or isinstance(value, datetime.datetime):
+                                contratos_convenios[k][ui][key] = str(value)
+                            elif key == "processos_atuados":
+                                for i, processo in enumerate(value):
+                                    for chave, valor in processo.items():
+                                        if chave == "csrf_token":
+                                            del contratos_convenios[k][ui][key][i][chave]
+                                        elif chave in validacoes:
+                                            contratos_convenios[k][ui][key][i][chave] == "True" if True else "False"
+                                        elif isinstance(valor, datetime.date) or isinstance(valor, datetime.datetime):
+                                            contratos_convenios[k][ui][key][i][chave] = str(valor)
+            if "agente_contratacao" in contratos_convenios.keys() and "gestor_fiscal" in contratos_convenios.keys():
+                aceleradores_inclusao.append({"Mensais - Contratos": {"agente_contratacao": {"pontuacao_total": 0, "atuacoes": contratos_convenios["agente_contratacao"]}, "gestor_fiscal": {"pontuacao_total": 0, "atuacoes": contratos_convenios["gestor_fiscal"]}}})
+            elif "agente_contratacao" in contratos_convenios.keys():
+                aceleradores_inclusao.append({"Mensais - Contratos": {"agente_contratacao": {"pontuacao_total": 0, "atuacoes": contratos_convenios["agente_contratacao"]}}})
+            else:
+                aceleradores_inclusao.append({"Mensais - Contratos": {"gestor_fiscal": {"pontuacao_total": 0, "atuacoes": contratos_convenios["gestor_fiscal"]}}})
+            del form_inserir_manual_contratos_convenios
+            del contratos_convenios
+
 
             for acelerador in aceleradores_inclusao:
                 tipo_acelerador = next(iter(acelerador))
