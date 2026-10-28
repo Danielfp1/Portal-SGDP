@@ -213,6 +213,8 @@ def calcular_progressao(dados_form: dict):
         # else:
             # raise KeyError("Chave de \"Aposentadoria Especial\" enviada incorreta ou inválida.")
 
+        pontuacao_total = round(pontuacao_total + float(dados_form["pontos_excedentes"]), 4)
+
         ################################################################################################################
         ####################################### VALIDAÇÃO DA PROGRESSÃO ################################################
         ################################################################################################################
@@ -232,12 +234,10 @@ def calcular_progressao(dados_form: dict):
         intersticio_real = intersticio
         intersticio = 15 if dados_form["aposentadoria_especial"] else 18 if intersticio >= 18 else 12 if pontuacao_total >= 96 else 0
         match intersticio:
-            case x if x in (18, 15):
-                pontos_excedentes = round((pontuacao_total - 48), 4)
             case 12:
                 pontos_excedentes = round((pontuacao_total - 96), 4)
             case _:
-                raise ValueError("Não foi possível discriminar o interstício da progressão.")
+                pontos_excedentes = round((pontuacao_total - 48), 4)
 
         logs["progressao"] = {
             "nivel_atual": dados_form["nivel_atual"],
