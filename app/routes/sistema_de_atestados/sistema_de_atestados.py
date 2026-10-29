@@ -2110,11 +2110,12 @@ def controle_permissoes_page():
         )
 
         return render_template("sistema_de_atestados/controle_permissoes/controle_permissoes.html", 
-                               unidade_atual=int(mdl), 
-                               unidades=unidades, 
-                               servidores=servidores_unidade,
-                               tem_autorizados=tem_autorizados,
-                               tem_cadastradores=tem_cadastradores
+            unidade_atual=int(mdl), 
+            unidades=unidades, 
+            servidores=servidores_unidade,
+            tem_autorizados=tem_autorizados,
+            tem_cadastradores=tem_cadastradores,
+            nivel_acesso=nivel_acesso
         )
 
     except Exception as e:

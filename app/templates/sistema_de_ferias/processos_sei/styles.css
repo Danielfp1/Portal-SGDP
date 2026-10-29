@@ -108,6 +108,12 @@ border-bottom: 1px solid var(--border);
 margin-bottom: 18px;
 }
 
+/* Toolbar com rótulo em cima de selects: a busca e os outros selects descem para a linha dos selects do grupo */
+.toolbar--com-rotulo,
+.toolbar--com-rotulo .toolbar-actions{
+align-items: flex-end;
+}
+
 .select-wrap{
 position: relative;
 }
@@ -145,6 +151,25 @@ border-right:2px solid var(--text-secondary);
 border-bottom:2px solid var(--text-secondary);
 transform: translateY(-65%) rotate(45deg);
 pointer-events:none;
+}
+
+/* Grupo de selects com um rótulo em cima (o período aquisitivo do Consultar Férias) */
+.filtro-grupo{
+display:flex;
+flex-direction:column;
+gap: 6px;
+}
+
+.filtro-grupo__rotulo{
+font-size: 12px;
+font-weight: 600;
+color: var(--text-secondary);
+padding-left: 14px;
+}
+
+.filtro-grupo__selects{
+display:flex;
+gap: 12px;
 }
 
 .search-wrap{
