@@ -1110,9 +1110,47 @@ def excluir_progressao_service(id_progressao: str):
     return data
 
 
-def calcular_pontuacao_validados_service(nro_processo: str | int, status: str):
+def buscar_dados_recalculo_service(nro_processo: str | int, status: str) -> dict:
+    """
+    Busca os dados do servidor e os afastamentos registrados na solicitação para o modal de recálculo da pontuação
+    """
     try:
-        id_solicitacao, pontuacao_total_recalculada, pontuacao_excedente_recalculada, logs, req_minimos, _ = recalculo_solicitacao(nro_processo=nro_processo, status=status)
+        dados_progressao = buscar_progressoes_solicitadas(query=nro_processo, status=status, page=1)
+        solicitacoes = dados_progressao.get("solicitacoes")
+        if not solicitacoes:
+            return {"status": "error", "message": f"Nenhuma solicitação com o status \"{status}\" foi encontrada para o processo nro. \"{nro_processo}\".", "data": "error"}
+
+        dados_solicitacao = solicitacoes[0]
+        dados_servidor = dados_solicitacao.get("dados_pessoais", {}).get("servidor", {})
+        dados_documento = dados_solicitacao.get("efetivo_exercicio", {}).get("dados_documento", {})
+
+        # Os períodos de substituição são gravados separados, mas o cálculo os recebe junto aos afastamentos
+        afastamentos = [*dados_documento.get("afastamentos_nao_considerados_efetivo_exercicio", []), *dados_documento.get("periodos_substituido", [])]
+
+    except Exception as e:
+        logging.error("Erro Service: buscar_dados_recalculo_service. Erro: %s", traceback.format_exc())
+        return {"status": "error", "message": "Não foi possível buscar os dados da solicitação requisitada.", "data": "error"}
+    else:
+        return {
+            "status": "success",
+            "message": "Dados da solicitação buscados com sucesso.",
+            "data": {
+                "nome": dados_solicitacao.get("nome"),
+                "cpf": dados_solicitacao.get("cpf"),
+                "vinculo": dados_servidor.get("vinculo_efetivo"),
+                "pontos": dados_solicitacao.get("pontos"),
+                "afastamentos": afastamentos
+            }
+        }
+
+
+def calcular_pontuacao_validados_service(nro_processo: str | int, status: str, afastamentos: list | None = None):
+    """
+    Recalcula a pontuação da solicitação e atualiza as pontuações no banco de dados.
+    Quando informados, os afastamentos substituem os registrados na solicitação.
+    """
+    try:
+        id_solicitacao, pontuacao_total_recalculada, pontuacao_excedente_recalculada, logs, req_minimos, _ = recalculo_solicitacao(nro_processo=nro_processo, status=status, afastamentos=afastamentos)
 
         efetivo_exercicio_desempenho = {"EFETIVO EXERCICIO": {"pontuacao": logs.get("efetivo_exercicio").get("pontuacao_total"), "dados_documento": logs.get("efetivo_exercicio")}, "DESEMPENHO": {"pontuacao": logs.get("desempenho").get("pontuacao_total"), "dados_documento": logs.get("desempenho")}}
 
@@ -1189,7 +1227,7 @@ def calcular_pontuacao_validados_service(nro_processo: str | int, status: str):
             return {"status": "success", "message": "A pontuação da solicitação requisitada foi recalculada e atualizada com sucesso!", "data": pontuacao_total_recalculada}
 
 
-def estruturar_aceleradores_recalculo(dados_solicitacao: dict, dt_fim_ajustada: str) -> dict:
+def estruturar_aceleradores_recalculo(dados_solicitacao: dict, dt_fim_ajustada: str, afastamentos: list | None = None) -> dict:
     try:
         dados_aceleradores = dados_solicitacao.get("dados_aceleradores")
         dados_aceleradores = {k: v for d in dados_aceleradores for k, v in d.items()}
@@ -1201,7 +1239,10 @@ def estruturar_aceleradores_recalculo(dados_solicitacao: dict, dt_fim_ajustada: 
         dados_calculo["vinculo_servidor"] = dados_servidor["vinculo_efetivo"]
         dados_calculo["aposentadoria_especial"] = dados_servidor["aposentadoria_especial"]
         dados_calculo["nivel_atual"] = dados_servidor["nivel_atual"]
-        dados_calculo["afastamentos"] = servidor_efetivo_exercicio.get("afastamentos_nao_considerados_efetivo_exercicio")
+        if afastamentos is None:
+            # Os períodos de substituição são gravados separados, mas o cálculo os recebe junto aos afastamentos
+            afastamentos = [*servidor_efetivo_exercicio.get("afastamentos_nao_considerados_efetivo_exercicio", []), *servidor_efetivo_exercicio.get("periodos_substituido", [])]
+        dados_calculo["afastamentos"] = afastamentos
         dados_calculo["dt_inicio_pontos"] = servidor_efetivo_exercicio.get("dt_inicio_pontos")
         dados_calculo["dt_fim_pontos"] = dt_fim_ajustada
         dados_calculo["dt_enquadramento"] = servidor_efetivo_exercicio.get("dt_enquadramento")
@@ -1983,7 +2024,7 @@ def update_portaria_progressao_service(id_solicitacao: int, nro_portaria: int = 
         return response
 
 
-def recalculo_solicitacao(nro_processo: int, status: str):
+def recalculo_solicitacao(nro_processo: int, status: str, afastamentos: list | None = None):
     try:
         dados_progressao = buscar_progressoes_solicitadas(query=nro_processo, status=status, page=1)
         if dados_progressao.get("status") != "success":
@@ -1996,7 +2037,7 @@ def recalculo_solicitacao(nro_processo: int, status: str):
         _d = datetime.datetime.strptime(dados_solicitacao["dt_pontuacao_atingida"], "%d/%m/%Y") - relativedelta(days=1)
         _d = datetime.datetime.strftime(_d, "%Y-%m-%d")
         # dt_fim_recalculo = f"{_d[-4:]}-{_d[3:5]}-{_d[:2]}" # O ùltimo dia do mês anterior ao da pontuação atingida (mês da validação)
-        dados_calculo = estruturar_aceleradores_recalculo(dados_solicitacao=dados_solicitacao, dt_fim_ajustada=_d)
+        dados_calculo = estruturar_aceleradores_recalculo(dados_solicitacao=dados_solicitacao, dt_fim_ajustada=_d, afastamentos=afastamentos)
         response = calcular_progressao(dados_form=dados_calculo)
 
         pontuacao_total_recalculada = response[0]
