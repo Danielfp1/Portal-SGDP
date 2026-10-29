@@ -1138,7 +1138,7 @@ def gerar_portaria_progressao():
         nro_processo = form_data.get("nro_processo")
         id_unidade = form_data.get("id_unidade")
         numero_portaria = form_data.get("numero_portaria")
-        dt_implementacao = form_data.get("dt_implementacao", None)
+        dt_implementacao = form_data.get("dt_implementacao")
 
         response = gerar_portaria_progressao_service(nro_processo=nro_processo, id_unidade=id_unidade, numero_portaria=numero_portaria, dt_implementacao=dt_implementacao)
         flash(response.get("message"), response.get("status"))

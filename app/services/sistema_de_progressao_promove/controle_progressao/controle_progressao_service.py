@@ -1673,22 +1673,14 @@ def gerar_relatorio_progressao_pdf_service(nro_processo: int, id_solicitacao: in
 
 def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero_portaria: int, dt_implementacao: str = None):
     try:
-        MESES = {1: "janeiro", 2: "fevereiro", 3: "março", 4: "abril", 5: "maio", 6: "junho", 7: "julho", 8: "agosto", 9: "setembro", 10: "outubro", 11: "novembro", 12: "dezembro"}
-
         nro_processo = int(nro_processo)
         id_unidade = int(id_unidade)
         numero_portaria = int(numero_portaria)
         solicitacoes = list()
         solicitacoes_status_atualizados = list()
 
-        # Ajusta para o dia primeiro do mês seguinte na ausência de dt. de implementação;
-        # Ao contrário usa o dia primeiro da data passada.
-        if dt_implementacao is None:
-            dt_implementacao = f"01/{datetime.datetime.now().month + 1}/{datetime.datetime.now().year}" if datetime.datetime.now().month + 1 <= 12 else f"01/01/{datetime.datetime.now().year + 1}"
-            periodo_implementacao = f"{MESES[datetime.datetime.now().month + 1]} de {datetime.datetime.now().year}" if datetime.datetime.now().month + 1 <= 12 else f"janeiro de {datetime.datetime.now().year + 1}"
-        else:
-            periodo_implementacao = f"{MESES[dt_implementacao.month]} de {dt_implementacao.strftime("%Y")}"
-            dt_implementacao = f"01/{dt_implementacao.strftime("%m")}/{dt_implementacao.strftime("%Y")}"
+        periodo_implementacao = f"{dt_implementacao:%m/%Y}"
+        dt_implementacao = f"{dt_implementacao:%d/%m/%Y}"
 
         paginas_totais = None
         continuar = True
@@ -1714,9 +1706,11 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
                     "vinculo_servidor": solicitacao.get("dados_pessoais").get("servidor").get("vinculo_efetivo"),
                     "nivel_atual": solicitacao.get("nivel_atual"),
                     "nivel_previsto": solicitacao.get("proximo_nivel"),
-                    "dt_pontuacao": solicitacao.get("dt_pontuacao_atingida")
+                    "pontuacao_total": solicitacao.get("pontos"),
+                    "pontuacao_excedente": solicitacao.get("pontos_excedentes"),
+                    "cargo_efetivo": solicitacao.get("dados_pessoais").get("servidor").get("cargo_efetivo").strip().upper()
                 })
-        solicitacoes = sorted(solicitacoes, key=lambda x: (x['nivel_atual'], x['nome_servidor']))
+        solicitacoes = sorted(solicitacoes, key=lambda x: (x['cargo_efetivo'], x['nivel_atual'], x['nome_servidor']))
 
         html = documento_portaria_html(solicitacoes=solicitacoes, dt_implementacao=dt_implementacao, periodo_implementacao=periodo_implementacao)
 
@@ -1732,12 +1726,12 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
             raise ConnectionError("Não foi possível realizar a comunicação com a requisição de criar um documento via SEI.")
         data = response.get("data")
 
-        for solicitacao in solicitacoes:
-            response = update_progressao_status_service(id_solicitacao=solicitacao.get("id_solicitacao"), status="AGUARDANDO DESPACHO")
-            if response.get("status") != "success":
-                raise ConnectionError("Não foi possível buscar toas as progressões da portaria, tente novamente.")
-            else:
-                solicitacoes_status_atualizados.append(solicitacao.get("id_solicitacao"))
+        # for solicitacao in solicitacoes:
+            # response = update_progressao_status_service(id_solicitacao=solicitacao.get("id_solicitacao"), status="AGUARDANDO DESPACHO")
+            # if response.get("status") != "success":
+                # raise ConnectionError("Não foi possível buscar toas as progressões da portaria, tente novamente.")
+            # else:
+                # solicitacoes_status_atualizados.append(solicitacao.get("id_solicitacao"))
 
     except Exception as e:
         logging.error("Service error: gerar_portaria_progressao-01. Erro: %s", e)
@@ -1769,21 +1763,31 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
 
 
 def documento_portaria_html(solicitacoes: list[dict], dt_implementacao: str, periodo_implementacao: str):
-    html = PORTARIA_INICIO
+    html = PORTARIA_INICIO\
+        .replace("@dt_implementacao@", dt_implementacao)\
+        .replace("@periodo_implementacao@", periodo_implementacao)
 
+    cargo_ultimo_servidor = ""
     for ui, solicitacao in enumerate(solicitacoes):
+        if (ui == 0) or (solicitacao.get("cargo_efetivo").upper() != cargo_ultimo_servidor.upper()):
+            html = html + PORTARIA_LINHA_CARGO\
+                .replace("@cargo_efetivo@", solicitacao.get("cargo_efetivo"))
+
         dados_solicitacao = PORTARIA_LINHA_TABELA\
             .replace("@nro_ordem@", str(ui + 1))\
             .replace("@nro_processo@", str(solicitacao.get("nro_processo")))\
             .replace("@nome_servidor@", solicitacao.get("nome_servidor"))\
-            .replace("@cpf_servidor@", f"***{solicitacao.get("cpf_servidor")[3:12]}**")\
+            .replace("@cpf_servidor@", f"***{str(solicitacao.get("cpf_servidor"))[3:12]}**")\
             .replace("@vinculo_servidor@", str(solicitacao.get("vinculo_servidor")))\
-            .replace("@nivel_atual@", solicitacao.get("nivel_atual"))\
-            .replace("@nivel_previsto@", solicitacao.get("nivel_previsto"))\
-            .replace("@dt_obtencao@", solicitacao.get("dt_pontuacao"))\
-            .replace("@dt_implementacao@", dt_implementacao)
+            .replace("@nivel_atual@", str(solicitacao.get("nivel_atual")))\
+            .replace("@nivel_previsto@", str(solicitacao.get("nivel_previsto")))\
+            .replace("@pontuacao_total@", str(solicitacao.get("pontuacao_total")))\
+            .replace("@pontuacao_excedente@", str(solicitacao.get("pontuacao_excedente")))
+
         html = html + dados_solicitacao
-    html = html + PORTARIA_FIM.replace("@mes_implementacao@", periodo_implementacao)
+        cargo_ultimo_servidor = solicitacao.get("cargo_efetivo")
+
+    html = html + PORTARIA_FIM
 
     return html
 
