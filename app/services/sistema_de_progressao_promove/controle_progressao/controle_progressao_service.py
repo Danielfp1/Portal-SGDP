@@ -1698,6 +1698,9 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
                 continuar = False
 
             for solicitacao in response.get("solicitacoes"):
+                # cargo_efetivo = solicitacao.get("dados_pessoais").get("servidor").get("cargo_efetivo").strip().upper()
+                cargo_efetivo = "AGENTE ADMINISTRATIVO EDUCACIONAL TÉCNICO - 22.493" # if cargo_efetivo in AGENTE_TECNICO else cargo_efetivo
+
                 solicitacoes.append({
                     "id_solicitacao": solicitacao.get("id_solicitacao"),
                     "nro_processo": solicitacao.get("processo"),
@@ -1708,7 +1711,7 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
                     "nivel_previsto": solicitacao.get("proximo_nivel"),
                     "pontuacao_total": solicitacao.get("pontos"),
                     "pontuacao_excedente": solicitacao.get("pontos_excedentes"),
-                    "cargo_efetivo": solicitacao.get("dados_pessoais").get("servidor").get("cargo_efetivo").strip().upper()
+                    "cargo_efetivo": cargo_efetivo
                 })
         solicitacoes = sorted(solicitacoes, key=lambda x: (x['cargo_efetivo'], x['nivel_atual'], x['nome_servidor']))
 
@@ -1726,12 +1729,12 @@ def gerar_portaria_progressao_service(nro_processo: int, id_unidade: int, numero
             raise ConnectionError("Não foi possível realizar a comunicação com a requisição de criar um documento via SEI.")
         data = response.get("data")
 
-        # for solicitacao in solicitacoes:
-            # response = update_progressao_status_service(id_solicitacao=solicitacao.get("id_solicitacao"), status="AGUARDANDO DESPACHO")
-            # if response.get("status") != "success":
-                # raise ConnectionError("Não foi possível buscar toas as progressões da portaria, tente novamente.")
-            # else:
-                # solicitacoes_status_atualizados.append(solicitacao.get("id_solicitacao"))
+        for solicitacao in solicitacoes:
+            response = update_progressao_status_service(id_solicitacao=solicitacao.get("id_solicitacao"), status="AGUARDANDO DESPACHO")
+            if response.get("status") != "success":
+                raise ConnectionError("Não foi possível buscar toas as progressões da portaria, tente novamente.")
+            else:
+                solicitacoes_status_atualizados.append(solicitacao.get("id_solicitacao"))
 
     except Exception as e:
         logging.error("Service error: gerar_portaria_progressao-01. Erro: %s", e)
